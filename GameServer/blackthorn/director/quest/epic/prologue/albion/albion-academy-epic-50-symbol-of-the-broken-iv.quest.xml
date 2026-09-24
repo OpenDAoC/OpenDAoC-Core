@@ -1,27 +1,216 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-academy-epic-50-symbol-of-the-broken-iv" version="2" name="Epic - Symbol of the Broken (Level 50)" startNpcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7" minLevel="50" maxLevel="50" repeatLimit="1">
-  <summary>Break Morgana's hold on the ruined tower after defeating Bechard, Silcharde, and their demonic minions.</summary>
-  <story>The jeweled ritual dagger is ready. Esmond directs you to the tower in Lyonesse, where Morgana watches over two demonic twins and the creatures bound to them.</story>
-  <notes>Sources: Allakhazam quest 648; supplied level-50 DOCX; Academy live log; existing Morgana encounter implementation. Production verified: Veteran Guardsman Esmond, Morgana, Morgana's Tower Ruins area controller, the Bechard and Silcharde NPC templates, and all eighteen Minstrel, Sorcerer, and Cabalist/Wizard epic-armor templates. Their deaths spawn demonic minions through MorganaBechardSilcharde.cs. The source records 1,937,768,448 XP at Master Ferowl; Allakhazam marks coin as not granted. Master Ferowl is absent from production, so Master Vismer carries his completion report.</notes>
-  <offer-npcs><npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7" /></offer-npcs>
-  <items>
-    <item id="academy50minstrel-arms" name="Sleeves of Coruscating Harmony" templateId="MinstrelEpicArms"/><item id="academy50minstrel-boots" name="Boots of Coruscating Harmony" templateId="MinstrelEpicBoots"/><item id="academy50minstrel-gloves" name="Gauntlets of Coruscating Harmony" templateId="MinstrelEpicGloves"/><item id="academy50minstrel-helm" name="Coif of Coruscating Harmony" templateId="MinstrelEpicHelm"/><item id="academy50minstrel-legs" name="Chaussess of Coruscating Harmony" templateId="MinstrelEpicLegs"/><item id="academy50minstrel-vest" name="Habergeon of Coruscating Harmony" templateId="MinstrelEpicVest"/>
-    <item id="academy50sorcerer-arms" name="Sleeves of Mental Acuity" templateId="SorcerorEpicArms"/><item id="academy50sorcerer-boots" name="Boots of Mental Acuity" templateId="SorcerorEpicBoots"/><item id="academy50sorcerer-gloves" name="Gloves of Mental Acuity" templateId="SorcerorEpicGloves"/><item id="academy50sorcerer-helm" name="Cap of Mental Acuity" templateId="SorcerorEpicHelm"/><item id="academy50sorcerer-legs" name="Pants of Mental Acuity" templateId="SorcerorEpicLegs"/><item id="academy50sorcerer-vest" name="Robe of Mental Acuity" templateId="SorcerorEpicVest"/>
-    <item id="academy50wizard-arms" name="Bernor's Numinous Sleeves" templateId="WizardEpicArms"/><item id="academy50wizard-boots" name="Bernor's Numinous Boots" templateId="WizardEpicBoots"/><item id="academy50wizard-gloves" name="Bernor's Numinous Gloves" templateId="WizardEpicGloves"/><item id="academy50wizard-helm" name="Bernor's Numinous Cap" templateId="WizardEpicHelm"/><item id="academy50wizard-legs" name="Bernor's Numinous Pants" templateId="WizardEpicLegs"/><item id="academy50wizard-vest" name="Bernor's Numinous Robes" templateId="WizardEpicVest"/>
-  </items>
-  <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /><quest-completed questId="albion-academy-epic-48-symbol-of-the-broken-iii" /><has-item itemId="albion_academy_epic_48_jeweled_ritual_dagger" count="1" /></eligibility>
-  <on-abandon><remove-item itemId="albion_academy_epic_48_jeweled_ritual_dagger" count="1" /></on-abandon>
-  <steps>
-    <step id="01-esmond"><title>The Fallen Tower</title><description>Esmond knows which of Lyonesse's towers the Academy seeks.</description><goal>Speak with Veteran Guardsman Esmond.</goal><npc-behaviors><npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7"><on-interact><actions><say-to-player target="event-player">You have returned with the jeweled dagger and reached the season when this can no longer be postponed. Follow the Telamon road into Lyonesse beyond most of the danaoin farmers. The fallen tower short of the greater telamon is the ruin you seek. Two powerful demons, Bechard and Silcharde, guard it while Morgana watches from above. Do not attack Morgana. Bring allies, isolate one twin while fighting the other, then destroy every demonic minion their deaths release before attempting the cleansing.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7" /></objectives></step>
-    <step id="02-twins"><title>The Demonic Twins</title><description>Bechard and Silcharde guard Morgana's tower near the source location in Lyonesse.</description><goal>Defeat Bechard and Silcharde.</goal><objectives><kill mobId="epic-albion-bechard" /><kill mobId="epic-albion-silcharde" /></objectives><on-complete><message>Both named demons fall, releasing swarms of demonic minions around the tower.</message></on-complete></step>
-    <step id="03-minions"><title>Sever the Living Ties</title><description>Each twin releases ten required demonic minions through the live encounter.</description><goal>Defeat twenty demonic minions.</goal><objectives><kill mobId="demonic minion" match="name" count="20" /></objectives><on-complete><message>Morgana denounces your victory and departs. The tower is clear of living necromantic ties.</message></on-complete></step>
-    <step id="04-tower"><title>The Jeweled Dagger</title><description>Enter Morgana's Tower Ruins with the jeweled ritual dagger.</description><goal>Enter the ruined tower's ritual area.</goal><objectives><enter-area areaId="7547efd5-83c9-41a5-8cc6-d69e85cd9f74" /></objectives><on-complete><start-timer target="tower-cleansing" value="00:00:05" /><message>The jeweled ritual dagger begins its five-count. Remain within the tower's bounds.</message></on-complete></step>
-    <step id="05-cleansing"><title>Render the Tower Useless</title><description>Remain at the tower until the dagger completes the cleansing.</description><goal>Complete the tower's five-count.</goal><objectives><timer target="tower-cleansing" duration="00:00:05" /></objectives><on-complete><remove-item itemId="albion_academy_epic_48_jeweled_ritual_dagger" count="1" /><play-effect effectId="7011" /><message>The dagger disintegrates. A sense of calm settles over the ruined tower.</message></on-complete></step>
-    <step id="06-vismer"><title>Morgana's Plan Broken</title><description>Master Vismer receives Master Ferowl's reports for the Academy.</description><goal>Report the victory to Master Vismer.</goal><npc-behaviors><npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"><on-interact><actions><say-to-player target="event-player">The tower has been rendered useless and Morgana driven from the field; that is the news Master Ferowl hoped to hear before age and weakness prevented him from meeting you himself. The Academy chose well. Morgana may grow reckless after this defeat, and in that carelessness lies Albion's chance to end her designs completely. You faced Bechard, Silcharde, and the host released from their broken bond, then performed the ritual under Morgana's own gaze. Your trainers will know that the honor of this victory belongs to you.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" /></objectives><on-complete><complete-quest>You complete Symbol of the Broken and break Morgana's necromantic tower.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="1937768448" money="0" realmPoints="0" bountyPoints="0">
-    <item itemId="academy50minstrel-arms" class="4" /><item itemId="academy50minstrel-boots" class="4" /><item itemId="academy50minstrel-gloves" class="4" /><item itemId="academy50minstrel-helm" class="4" /><item itemId="academy50minstrel-legs" class="4" /><item itemId="academy50minstrel-vest" class="4" />
-    <item itemId="academy50sorcerer-arms" class="8" /><item itemId="academy50sorcerer-boots" class="8" /><item itemId="academy50sorcerer-gloves" class="8" /><item itemId="academy50sorcerer-helm" class="8" /><item itemId="academy50sorcerer-legs" class="8" /><item itemId="academy50sorcerer-vest" class="8" />
-    <item itemId="academy50wizard-arms" class="7" /><item itemId="academy50wizard-boots" class="7" /><item itemId="academy50wizard-gloves" class="7" /><item itemId="academy50wizard-helm" class="7" /><item itemId="academy50wizard-legs" class="7" /><item itemId="academy50wizard-vest" class="7" />
-  </rewards>
+<quest visibility="live"
+       id="albion-academy-epic-50-symbol-of-the-broken-iv"
+       version="2"
+       name="Epic - Symbol of the Broken (Level 50)"
+       startNpcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7"
+       minLevel="50"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Break Morgana's hold on the ruined tower after defeating Bechard, Silcharde, and their demonic minions.</summary>
+    <story>The jeweled ritual dagger is ready. Esmond directs you to the tower in Lyonesse, where Morgana watches over two demonic twins and the creatures bound to them.</story>
+    <notes>Sources: Allakhazam quest 648; supplied level-50 DOCX; Academy live log; existing Morgana encounter implementation. Production verified: Veteran Guardsman Esmond, Morgana, Morgana's Tower Ruins area controller, the Bechard and Silcharde NPC templates, and all eighteen Minstrel, Sorcerer, and Cabalist/Wizard epic-armor templates. Their deaths spawn demonic minions through MorganaBechardSilcharde.cs. The source records 1,937,768,448 XP at Master Ferowl; Allakhazam marks coin as not granted. Master Ferowl is absent from production, so Master Vismer carries his completion report.</notes>
+    <offer-npcs>
+        <npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7" />
+    </offer-npcs>
+    <items>
+        <item id="academy50minstrel-arms"
+              name="Sleeves of Coruscating Harmony"
+              templateId="MinstrelEpicArms" />
+        <item id="academy50minstrel-boots"
+              name="Boots of Coruscating Harmony"
+              templateId="MinstrelEpicBoots" />
+        <item id="academy50minstrel-gloves"
+              name="Gauntlets of Coruscating Harmony"
+              templateId="MinstrelEpicGloves" />
+        <item id="academy50minstrel-helm"
+              name="Coif of Coruscating Harmony"
+              templateId="MinstrelEpicHelm" />
+        <item id="academy50minstrel-legs"
+              name="Chaussess of Coruscating Harmony"
+              templateId="MinstrelEpicLegs" />
+        <item id="academy50minstrel-vest"
+              name="Habergeon of Coruscating Harmony"
+              templateId="MinstrelEpicVest" />
+        <item id="academy50sorcerer-arms"
+              name="Sleeves of Mental Acuity"
+              templateId="SorcerorEpicArms" />
+        <item id="academy50sorcerer-boots"
+              name="Boots of Mental Acuity"
+              templateId="SorcerorEpicBoots" />
+        <item id="academy50sorcerer-gloves"
+              name="Gloves of Mental Acuity"
+              templateId="SorcerorEpicGloves" />
+        <item id="academy50sorcerer-helm"
+              name="Cap of Mental Acuity"
+              templateId="SorcerorEpicHelm" />
+        <item id="academy50sorcerer-legs"
+              name="Pants of Mental Acuity"
+              templateId="SorcerorEpicLegs" />
+        <item id="academy50sorcerer-vest"
+              name="Robe of Mental Acuity"
+              templateId="SorcerorEpicVest" />
+        <item id="academy50wizard-arms"
+              name="Bernor's Numinous Sleeves"
+              templateId="WizardEpicArms" />
+        <item id="academy50wizard-boots"
+              name="Bernor's Numinous Boots"
+              templateId="WizardEpicBoots" />
+        <item id="academy50wizard-gloves"
+              name="Bernor's Numinous Gloves"
+              templateId="WizardEpicGloves" />
+        <item id="academy50wizard-helm"
+              name="Bernor's Numinous Cap"
+              templateId="WizardEpicHelm" />
+        <item id="academy50wizard-legs"
+              name="Bernor's Numinous Pants"
+              templateId="WizardEpicLegs" />
+        <item id="academy50wizard-vest"
+              name="Bernor's Numinous Robes"
+              templateId="WizardEpicVest" />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="4, 8, 7" />
+        <quest-completed questId="albion-academy-epic-48-symbol-of-the-broken-iii" />
+        <has-item itemId="albion_academy_epic_48_jeweled_ritual_dagger"
+                  count="1" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="albion_academy_epic_48_jeweled_ritual_dagger"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-esmond">
+            <title>The Fallen Tower</title>
+            <description>Esmond knows which of Lyonesse's towers the Academy seeks. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Veteran Guardsman Esmond in Lyonesse.</goal>
+            <npc-behaviors>
+                <npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned with the jeweled dagger and reached the season when this can no longer be postponed. Follow the Telamon road into Lyonesse beyond most of the danaoin farmers. The fallen tower short of the greater telamon is the ruin you seek. Two powerful demons, Bechard and Silcharde, guard it while Morgana watches from above. Do not attack Morgana. Bring allies, isolate one twin while fighting the other, then destroy every demonic minion their deaths release before attempting the cleansing.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7" />
+            </objectives>
+        </step>
+        <step id="02-twins">
+            <title>The Demonic Twins</title>
+            <description>Bechard and Silcharde guard Morgana's tower near the source location in Lyonesse. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Bechard and Silcharde in Lyonesse.</goal>
+            <objectives>
+                <kill mobId="epic-albion-bechard" />
+                <kill mobId="epic-albion-silcharde" />
+            </objectives>
+            <on-complete>
+                <message>Both named demons fall, releasing swarms of demonic minions around the tower.</message>
+            </on-complete>
+        </step>
+        <step id="03-minions">
+            <title>Sever the Living Ties</title>
+            <description>Each twin releases ten required demonic minions through the live encounter. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat twenty demonic minions in Lyonesse.</goal>
+            <objectives>
+                <kill mobId="demonic minion"
+                      match="name"
+                      count="20" />
+            </objectives>
+            <on-complete>
+                <message>Morgana denounces your victory and departs. The tower is clear of living necromantic ties.</message>
+            </on-complete>
+        </step>
+        <step id="04-tower">
+            <title>The Jeweled Dagger</title>
+            <description>Enter Morgana's Tower Ruins with the jeweled ritual dagger. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Enter the ruined tower's ritual area in Lyonesse.</goal>
+            <objectives>
+                <enter-area areaId="7547efd5-83c9-41a5-8cc6-d69e85cd9f74" />
+            </objectives>
+            <on-complete>
+                <start-timer target="tower-cleansing"
+                             value="00:00:05" />
+                <message>The jeweled ritual dagger begins its five-count. Remain within the tower's bounds.</message>
+            </on-complete>
+        </step>
+        <step id="05-cleansing">
+            <title>Render the Tower Useless</title>
+            <description>Remain at the tower until the dagger completes the cleansing. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Complete the tower's five-count in Lyonesse.</goal>
+            <objectives>
+                <timer target="tower-cleansing"
+                       duration="00:00:05" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_academy_epic_48_jeweled_ritual_dagger"
+                             count="1" />
+                <play-effect effectId="7011" />
+                <message>The dagger disintegrates. A sense of calm settles over the ruined tower.</message>
+            </on-complete>
+        </step>
+        <step id="06-vismer">
+            <title>Morgana's Plan Broken</title>
+            <description>Master Vismer receives Master Ferowl's reports for the Academy. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Report the victory to Master Vismer in Lyonesse.</goal>
+            <npc-behaviors>
+                <npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The tower has been rendered useless and Morgana driven from the field; that is the news Master Ferowl hoped to hear before age and weakness prevented him from meeting you himself. The Academy chose well. Morgana may grow reckless after this defeat, and in that carelessness lies Albion's chance to end her designs completely. You faced Bechard, Silcharde, and the host released from their broken bond, then performed the ritual under Morgana's own gaze. Your trainers will know that the honor of this victory belongs to you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
+            </objectives>
+            <on-complete>
+                <complete-quest>You complete Symbol of the Broken and break Morgana's necromantic tower.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="1937768448"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="academy50minstrel-arms"
+              class="4" />
+        <item itemId="academy50minstrel-boots"
+              class="4" />
+        <item itemId="academy50minstrel-gloves"
+              class="4" />
+        <item itemId="academy50minstrel-helm"
+              class="4" />
+        <item itemId="academy50minstrel-legs"
+              class="4" />
+        <item itemId="academy50minstrel-vest"
+              class="4" />
+        <item itemId="academy50sorcerer-arms"
+              class="8" />
+        <item itemId="academy50sorcerer-boots"
+              class="8" />
+        <item itemId="academy50sorcerer-gloves"
+              class="8" />
+        <item itemId="academy50sorcerer-helm"
+              class="8" />
+        <item itemId="academy50sorcerer-legs"
+              class="8" />
+        <item itemId="academy50sorcerer-vest"
+              class="8" />
+        <item itemId="academy50wizard-arms"
+              class="7" />
+        <item itemId="academy50wizard-boots"
+              class="7" />
+        <item itemId="academy50wizard-gloves"
+              class="7" />
+        <item itemId="academy50wizard-helm"
+              class="7" />
+        <item itemId="academy50wizard-legs"
+              class="7" />
+        <item itemId="academy50wizard-vest"
+              class="7" />
+    </rewards>
 </quest>

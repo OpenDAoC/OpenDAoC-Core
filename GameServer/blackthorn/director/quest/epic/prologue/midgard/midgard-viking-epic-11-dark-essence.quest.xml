@@ -1,15 +1,138 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-viking-epic-11-dark-essence" version="10" name="Epic - Hill Cat Hunt" startNpcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="midgard-viking-epic-15-the-red-dagger-i">
-  <summary>Prove yourself to Thordia with five hill cat teeth, then hunt Hrrgyf for Viking Karl.</summary><story>Thordia demands proof that a young Warrior deserves honor in Tyr's house. Five hill cats are only the beginning; Viking Karl has lost men to the great cat Hrrgyf.</story><offer-npcs><npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" class="22" /></offer-npcs>
-  <items><item id="midgard_viking_epic_11_hill_cat_teeth" name="Hill Cat Teeth" model="106" /><item id="midgard_viking_epic_11_hrrgyfs_tooth" name="Hrrgyf's Tooth" model="106" />
-    <item id="midgard_viking_epic_11_dark_essence_reward_22" name="Viking Envoy's Bracer (Warrior)" model="619" templateId="BT_Ethereal_Bands163" />
-  </items><eligibility><realm value="Midgard" /><class value="22" /><quest-completed questId="midgard-viking-epic-07-traveler-s-way" /></eligibility><on-abandon><remove-item itemId="midgard_viking_epic_11_hill_cat_teeth" count="5" /><remove-item itemId="midgard_viking_epic_11_hrrgyfs_tooth" count="1" /></on-abandon>
-  <steps><step id="collect-teeth"><title>Five Hill Cat Teeth</title><description>Thordia demands a warrior's proof before granting honor in Tyr's house, and common hill cats are the first measure of your worth.</description>
-      <goal>Defeat five hill cats.</goal><objectives><kill mobId="hill cat" match="name" count="5" /></objectives><on-complete><give-item itemId="midgard_viking_epic_11_hill_cat_teeth" count="5" /></on-complete></step><step id="give-teeth"><title>Proof for Thordia</title><description>Five fresh teeth mark the first trial complete, but Thordia must examine the trophies before revealing the greater hunt.</description>
-      <goal>Give Hill Cat Teeth to Thordia in Jordheim.</goal><objectives><deliver-item npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" itemId="midgard_viking_epic_11_hill_cat_teeth" /></objectives><on-complete><remove-item itemId="midgard_viking_epic_11_hill_cat_teeth" count="5" /><dialogue>Thordia sends you to Viking Karl at the guard tower in the hills.</dialogue></on-complete></step>
-    <step id="meet-karl"><title>Viking Karl's Plight</title><description>Thordia's greater trial leads to Viking Karl, whose hunters have suffered beneath the claws of a beast named Hrrgyf.</description>
-      <goal>Say [on the hunt] to Viking Karl in Vale of Mularn.</goal><npc-behaviors><npc npcId="c97aa986-7b6e-4ab4-975a-0252db692e4d"><on-whisper phrase="on the hunt"><actions><say-to-player target="event-player">Karl asks you to kill Hrrgyf and bring back her tooth.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="c97aa986-7b6e-4ab4-975a-0252db692e4d" phrase="on the hunt" prompt="Karl asks whether you are [on the hunt]." /></objectives><on-complete><dialogue>Karl asks you to kill Hrrgyf and bring back her tooth.</dialogue></on-complete></step><step id="kill-hrrgyf"><title>Hrrgyf</title><description>Hrrgyf prowls near Karl's tower, a great cat whose attacks have already cost the veteran hunter dearly.</description>
-      <goal>Defeat Hrrgyf in Vale of Mularn.</goal><objectives><kill mobId="5d8e8093-5880-46ad-8476-3185ef1bbd35" /></objectives><on-complete><give-item itemId="midgard_viking_epic_11_hrrgyfs_tooth" count="1" /></on-complete></step><step id="give-tooth"><title>Hrrgyf's Tooth</title><description>Hrrgyf's tooth is the proof Karl needs before he can send word of your victory back to Thordia.</description>
-      <goal>Give Hrrgyf&apos;s Tooth to Viking Karl in Vale of Mularn.</goal><objectives><deliver-item npcId="c97aa986-7b6e-4ab4-975a-0252db692e4d" itemId="midgard_viking_epic_11_hrrgyfs_tooth" /></objectives><on-complete><remove-item itemId="midgard_viking_epic_11_hrrgyfs_tooth" count="1" /><grant-money amount="300" /><dialogue>Karl sends you back to Thordia.</dialogue></on-complete></step><step id="finish"><title>Honored by Tyr</title><description>Karl has recognized your victory over Hrrgyf, leaving Thordia to pronounce whether your deeds have earned Tyr's honor.</description>
-      <goal>Speak with Thordia in Jordheim.</goal><objectives><interact-npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" /></objectives><on-complete><complete-quest>Thordia gives you Blessed Warrior Gauntlets. You complete Hill Cat Hunt.</complete-quest></on-complete></step></steps><rewards experience="95000" money="1500" realmPoints="0" bountyPoints="0"><item itemId="midgard_viking_epic_11_dark_essence_reward_22" count="1" class="22" /></rewards>
+<quest visibility="live"
+       id="midgard-viking-epic-11-dark-essence"
+       version="10"
+       name="Epic - Hill Cat Hunt"
+       startNpcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
+       minLevel="11"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-viking-epic-15-the-red-dagger-i">
+    <summary>Prove yourself to Thordia with five hill cat teeth, then hunt Hrrgyf for Viking Karl.</summary>
+    <story>Thordia demands proof that a young Warrior deserves honor in Tyr's house. Five hill cats are only the beginning; Viking Karl has lost men to the great cat Hrrgyf.</story>
+    <offer-npcs>
+        <npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
+             class="22" />
+    </offer-npcs>
+    <items>
+        <item id="midgard_viking_epic_11_hill_cat_teeth"
+              name="Hill Cat Teeth"
+              model="106" />
+        <item id="midgard_viking_epic_11_hrrgyfs_tooth"
+              name="Hrrgyf's Tooth"
+              model="106" />
+        <item id="midgard_viking_epic_11_dark_essence_reward_22"
+              name="Viking Envoy's Bracer (Warrior)"
+              model="619"
+              templateId="BT_Ethereal_Bands163" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class value="22" />
+        <quest-completed questId="midgard-viking-epic-07-traveler-s-way" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_viking_epic_11_hill_cat_teeth"
+                     count="5" />
+        <remove-item itemId="midgard_viking_epic_11_hrrgyfs_tooth"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="collect-teeth">
+            <title>Five Hill Cat Teeth</title>
+            <description>Thordia demands a warrior's proof before granting honor in Tyr's house, and common hill cats are the first measure of your worth.</description>
+            <goal>Defeat five hill cats in Tyr's.</goal>
+            <objectives>
+                <kill mobId="hill cat"
+                      match="name"
+                      count="5" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_viking_epic_11_hill_cat_teeth"
+                           count="5" />
+            </on-complete>
+        </step>
+        <step id="give-teeth">
+            <title>Proof for Thordia</title>
+            <description>Five fresh teeth mark the first trial complete, but Thordia must examine the trophies before revealing the greater hunt.</description>
+            <goal>Give Hill Cat Teeth to Thordia in Jordheim.</goal>
+            <objectives>
+                <deliver-item npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
+                              itemId="midgard_viking_epic_11_hill_cat_teeth" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_viking_epic_11_hill_cat_teeth"
+                             count="5" />
+                <dialogue>Thordia sends you to Viking Karl at the guard tower in the hills. The wider story begins here: Thordia demands proof that a young Warrior deserves honor in Tyr's house. Here, five fresh teeth mark the first trial complete, but Thordia must examine the trophies before revealing the greater hunt. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="meet-karl">
+            <title>Viking Karl's Plight</title>
+            <description>Thordia's greater trial leads to Viking Karl, whose hunters have suffered beneath the claws of a beast named Hrrgyf.</description>
+            <goal>Tell Viking Karl in Vale of Mularn that you are on the hunt.</goal>
+            <npc-behaviors>
+                <npc npcId="c97aa986-7b6e-4ab4-975a-0252db692e4d">
+                    <on-whisper phrase="on the hunt">
+                        <actions>
+                            <say-to-player target="event-player">Karl asks you to kill Hrrgyf and bring back her tooth. The wider story begins here: Thordia demands proof that a young Warrior deserves honor in Tyr's house. Here, thordia's greater trial leads to Viking Karl, whose hunters have suffered beneath the claws of a beast named Hrrgyf. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="c97aa986-7b6e-4ab4-975a-0252db692e4d"
+                             phrase="on the hunt"
+                             prompt="Karl asks whether you are [on the hunt]. The wider story begins here: Thordia demands proof that a young Warrior deserves honor in Tyr's house. Here, thordia's greater trial leads to Viking Karl, whose hunters have suffered beneath the claws of a beast named Hrrgyf. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+            <on-complete>
+                <dialogue>Karl asks you to kill Hrrgyf and bring back her tooth. The wider story begins here: Thordia demands proof that a young Warrior deserves honor in Tyr's house. Here, thordia's greater trial leads to Viking Karl, whose hunters have suffered beneath the claws of a beast named Hrrgyf. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="kill-hrrgyf">
+            <title>Hrrgyf</title>
+            <description>Hrrgyf prowls near Karl's tower, a great cat whose attacks have already cost the veteran hunter dearly.</description>
+            <goal>Defeat Hrrgyf in Vale of Mularn.</goal>
+            <objectives>
+                <kill mobId="5d8e8093-5880-46ad-8476-3185ef1bbd35" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_viking_epic_11_hrrgyfs_tooth"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="give-tooth">
+            <title>Hrrgyf's Tooth</title>
+            <description>Hrrgyf's tooth is the proof Karl needs before he can send word of your victory back to Thordia. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Hrrgyf's Tooth to Viking Karl in Vale of Mularn.</goal>
+            <objectives>
+                <deliver-item npcId="c97aa986-7b6e-4ab4-975a-0252db692e4d"
+                              itemId="midgard_viking_epic_11_hrrgyfs_tooth" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_viking_epic_11_hrrgyfs_tooth"
+                             count="1" />
+                <grant-money amount="300" />
+                <dialogue>Karl sends you back to Thordia. The wider story begins here: Thordia demands proof that a young Warrior deserves honor in Tyr's house. Here, hrrgyf's tooth is the proof Karl needs before he can send word of your victory back to Thordia. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="finish">
+            <title>Honored by Tyr</title>
+            <description>Karl has recognized your victory over Hrrgyf, leaving Thordia to pronounce whether your deeds have earned Tyr's honor.</description>
+            <goal>Speak with Thordia in Jordheim.</goal>
+            <objectives>
+                <interact-npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" />
+            </objectives>
+            <on-complete>
+                <complete-quest>Thordia gives you Blessed Warrior Gauntlets. You complete Hill Cat Hunt.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="95000"
+             money="1500"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="midgard_viking_epic_11_dark_essence_reward_22"
+              count="1"
+              class="22" />
+    </rewards>
 </quest>

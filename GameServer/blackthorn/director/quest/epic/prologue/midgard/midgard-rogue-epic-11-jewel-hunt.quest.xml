@@ -1,13 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-rogue-epic-11-jewel-hunt" version="2" name="Epic - Jewel Hunt" startNpcId="a0d30676-6384-4bee-80cf-a732e1e4a743" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="midgard-rogue-epic-15-a-war-of-old-i">
-  <summary>Carry Boidoc's necklace through Lalida and Kyba to Gokstad, then visit Denise in Mularn.</summary><story>Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time.</story><offer-npcs><npc npcId="a0d30676-6384-4bee-80cf-a732e1e4a743" class="23" /></offer-npcs><items><item id="midgard_rogue_epic_11_plain_necklace" name="Boidoc's Necklace" model="101" description="A plain necklace which must be kept for Jewel Hunt." /></items>
-  <eligibility><realm value="Midgard" /><class value="23" /><quest-completed questId="midgard-rogue-epic-07-traveler-s-way" /></eligibility><on-accept><give-item itemId="midgard_rogue_epic_11_plain_necklace" count="1" /></on-accept><on-abandon><remove-item itemId="midgard_rogue_epic_11_plain_necklace" count="1" /></on-abandon>
-  <steps><step id="speak-to-lalida"><title>Lalida</title><description>Kyba's search leads to Lalida in Fort Atla, where the missing woman's account can set the jewel hunt in motion.</description>
-      <goal>Speak with Lalida in Gotar.</goal><objectives><interact-npc npcId="90d1d151-9b48-41d7-8d27-126b90f41012" /></objectives><on-complete><dialogue>Lalida sends you to Kyba in Vasudheim. Tell Kyba that Lalida is well.</dialogue></on-complete></step>
-    <step id="tell-kyba"><title>Lalida Is Well</title><description>Lalida is safe, but Kyba still waits in Vasudheim without word; carrying that news closes the first uncertainty.</description>
-      <goal>Say [Lalida is well] to Kyba in East Svealand.</goal><npc-behaviors><npc npcId="43a30238-993d-4b8d-9f6b-c9b541688cbe"><on-whisper phrase="Lalida is well"><actions><say-to-player target="event-player">Kyba sends you to Gokstad in the pass between the Vale of Mularn and Muspelheim.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="43a30238-993d-4b8d-9f6b-c9b541688cbe" phrase="Lalida is well" prompt="Tell Kyba that [Lalida is well]." /></objectives><on-complete><dialogue>Kyba sends you to Gokstad in the pass between the Vale of Mularn and Muspelheim.</dialogue></on-complete></step>
-    <step id="give-necklace-to-gokstad"><title>The Old Skald</title><description>The plain necklace Lalida entrusted to you belongs with Gokstad, an old skald beyond Haggerfel who knows its history.</description>
-      <goal>Give Boidoc&apos;s Necklace to Gokstad in Muspelheim.</goal><objectives><deliver-item npcId="3c70ced1-881e-47f3-92ec-526070caef53" itemId="midgard_rogue_epic_11_plain_necklace" /></objectives><on-complete><remove-item itemId="midgard_rogue_epic_11_plain_necklace" count="1" /><dialogue>Gokstad sends you to Denise in Mularn.</dialogue></on-complete></step>
-    <step id="speak-to-denise"><title>A Fine Norse Cloak</title><description>Gokstad's part in the jewel trail points back to Mularn, where Denise can turn what you learned into a fitting reward.</description>
-      <goal>Speak with Denise in Vale of Mularn.</goal><objectives><interact-npc npcId="ffc31091-96b4-4e9d-ad74-5c9efdee33fa" /></objectives><on-complete><complete-quest>Denise gives you a Fine Norse Cloak. You complete Jewel Hunt.</complete-quest></on-complete></step></steps><rewards experience="30000" money="0" realmPoints="0" bountyPoints="0"><item itemId="dbe_539753" count="1" /></rewards>
+<quest visibility="live"
+       id="midgard-rogue-epic-11-jewel-hunt"
+       version="2"
+       name="Epic - Jewel Hunt"
+       startNpcId="a0d30676-6384-4bee-80cf-a732e1e4a743"
+       minLevel="11"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-rogue-epic-15-a-war-of-old-i">
+    <summary>Carry Boidoc's necklace through Lalida and Kyba to Gokstad, then visit Denise in Mularn.</summary>
+    <story>Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time.</story>
+    <offer-npcs>
+        <npc npcId="a0d30676-6384-4bee-80cf-a732e1e4a743"
+             class="23" />
+    </offer-npcs>
+    <items>
+        <item id="midgard_rogue_epic_11_plain_necklace"
+              name="Boidoc's Necklace"
+              model="101"
+              description="A plain necklace which must be kept for Jewel Hunt." />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class value="23" />
+        <quest-completed questId="midgard-rogue-epic-07-traveler-s-way" />
+    </eligibility>
+    <on-accept>
+        <give-item itemId="midgard_rogue_epic_11_plain_necklace"
+                   count="1" />
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="midgard_rogue_epic_11_plain_necklace"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="speak-to-lalida">
+            <title>Lalida</title>
+            <description>Kyba's search leads to Lalida in Fort Atla, where the missing woman's account can set the jewel hunt in motion.</description>
+            <goal>Speak with Lalida in Gotar.</goal>
+            <objectives>
+                <interact-npc npcId="90d1d151-9b48-41d7-8d27-126b90f41012" />
+            </objectives>
+            <on-complete>
+                <dialogue>Lalida sends you to Kyba in Vasudheim. Tell Kyba that Lalida is well. The wider story begins here: Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time. Here, kyba's search leads to Lalida in Fort Atla, where the missing woman's account can set the jewel hunt in motion. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="tell-kyba">
+            <title>Lalida Is Well</title>
+            <description>Lalida is safe, but Kyba still waits in Vasudheim without word; carrying that news closes the first uncertainty.</description>
+            <goal>Tell Kyba in East Svealand that lalida is well.</goal>
+            <npc-behaviors>
+                <npc npcId="43a30238-993d-4b8d-9f6b-c9b541688cbe">
+                    <on-whisper phrase="Lalida is well">
+                        <actions>
+                            <say-to-player target="event-player">Kyba sends you to Gokstad in the pass between the Vale of Mularn and Muspelheim. The wider story begins here: Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time. Here, lalida is safe, but Kyba still waits in Vasudheim without word; carrying that news closes the first uncertainty. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="43a30238-993d-4b8d-9f6b-c9b541688cbe"
+                             phrase="Lalida is well"
+                             prompt="Tell Kyba that [Lalida is well]. The wider story begins here: Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time. Here, lalida is safe, but Kyba still waits in Vasudheim without word; carrying that news closes the first uncertainty. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Kyba sends you to Gokstad in the pass between the Vale of Mularn and Muspelheim. The wider story begins here: Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time. Here, lalida is safe, but Kyba still waits in Vasudheim without word; carrying that news closes the first uncertainty. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="give-necklace-to-gokstad">
+            <title>The Old Skald</title>
+            <description>The plain necklace Lalida entrusted to you belongs with Gokstad, an old skald beyond Haggerfel who knows its history.</description>
+            <goal>Give Boidoc's Necklace to Gokstad in Muspelheim.</goal>
+            <objectives>
+                <deliver-item npcId="3c70ced1-881e-47f3-92ec-526070caef53"
+                              itemId="midgard_rogue_epic_11_plain_necklace" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_rogue_epic_11_plain_necklace"
+                             count="1" />
+                <dialogue>Gokstad sends you to Denise in Mularn. The wider story begins here: Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time. Here, the plain necklace Lalida entrusted to you belongs with Gokstad, an old skald beyond Haggerfel who knows its history. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="speak-to-denise">
+            <title>A Fine Norse Cloak</title>
+            <description>Gokstad's part in the jewel trail points back to Mularn, where Denise can turn what you learned into a fitting reward.</description>
+            <goal>Speak with Denise in Vale of Mularn.</goal>
+            <objectives>
+                <interact-npc npcId="ffc31091-96b4-4e9d-ad74-5c9efdee33fa" />
+            </objectives>
+            <on-complete>
+                <complete-quest>Denise gives you a Fine Norse Cloak. You complete Jewel Hunt.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="30000"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="dbe_539753"
+              count="1" />
+    </rewards>
 </quest>

@@ -81,8 +81,8 @@
     <steps>
         <step id="01-ilisa">
             <title>The Enchanted Silver</title>
-            <description>Ilisa, the Elven smith in Mag Mell, is seeking help with an ancestral technique.</description>
-            <goal>Speak with Ilisa.</goal>
+            <description>Ilisa, the Elven smith in Mag Mell, is seeking help with an ancestral technique. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Ilisa in Mag Mell.</goal>
             <npc-behaviors>
                 <npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f">
                     <on-interact>
@@ -98,8 +98,8 @@
         </step>
         <step id="02-phaeghoul">
             <title>The Death-Bound Hand</title>
-            <description>Hunt a phaeghoul in Hibernia's frontier lands.</description>
-            <goal>Kill a phaeghoul.</goal>
+            <description>Hunt a phaeghoul in Hibernia's frontier lands. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Kill a phaeghoul in Hibernia's.</goal>
             <objectives>
                 <kill mobId="phaeghoul"
                       match="name" />
@@ -112,8 +112,8 @@
         </step>
         <step id="03-hand">
             <title>The First Component</title>
-            <description>Return the putrid hand to Ilisa.</description>
-            <goal>Give the hand to Ilisa.</goal>
+            <description>Return the putrid hand to Ilisa. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the hand to Ilisa in Mag Mell.</goal>
             <objectives>
                 <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
                               itemId="e40hand"
@@ -127,8 +127,8 @@
         </step>
         <step id="04-silvier">
             <title>Enchanted Silver</title>
-            <description>Search Coruscating Mine for the thralls forced to work its silver.</description>
-            <goal>Kill an enthralled silvier.</goal>
+            <description>Search Coruscating Mine for the thralls forced to work its silver. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Kill an enthralled silvier in Nuada's treasures.</goal>
             <objectives>
                 <kill mobId="enthralled silvier"
                       match="name" />
@@ -141,8 +141,8 @@
         </step>
         <step id="05-silver">
             <title>The Weapon Chosen</title>
-            <description>Ilisa must test the silver before the deeper working.</description>
-            <goal>Give the Enchanted Silver to Ilisa.</goal>
+            <description>Ilisa must test the silver before the deeper working. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Enchanted Silver to Ilisa in Mag Mell.</goal>
             <objectives>
                 <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
                               itemId="e40silver"
@@ -156,8 +156,8 @@
         </step>
         <step id="06-text">
             <title>The Smithing Song</title>
-            <description>Ilisa says a lesser banshee sings the ancient text in the Bog of Cullen.</description>
-            <goal>Continue speaking with Ilisa about the ancient text.</goal>
+            <description>Ilisa says a lesser banshee sings the ancient text in the Bog of Cullen. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Continue speaking with Ilisa in the Bog of Cullen about the ancient text.</goal>
             <objectives>
                 <interact-npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" />
             </objectives>
@@ -167,8 +167,8 @@
         </step>
         <step id="07-banshee">
             <title>Song Globe</title>
-            <description>Hunt lesser banshees at night in the Bog of Cullen.</description>
-            <goal>Kill a lesser banshee.</goal>
+            <description>Hunt lesser banshees at night in the Bog of Cullen. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Kill a lesser banshee in the Bog of Cullen.</goal>
             <objectives>
                 <kill mobId="lesser banshee"
                       match="name" />
@@ -181,8 +181,8 @@
         </step>
         <step id="08-caolan">
             <title>A Failed Translation</title>
-            <description>Several enchanters redirect the task; the captured route progresses at Caolan in Tir na Nog.</description>
-            <goal>Give the Song Globe to Caolan.</goal>
+            <description>Several enchanters redirect the task; the captured route progresses at Caolan in Tir na Nog. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Song Globe to Caolan in Tir na Nog.</goal>
             <objectives>
                 <deliver-item npcId="72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f"
                               itemId="e40globe"
@@ -196,8 +196,8 @@
         </step>
         <step id="09-boar">
             <title>The Clarity Stone</title>
-            <description>White boars roam Mount Collory, Emain Macha, and the frontier behind Dun Ailinne.</description>
-            <goal>Kill a white boar.</goal>
+            <description>White boars roam Mount Collory, Emain Macha, and the frontier behind Dun Ailinne. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Kill a white boar in Dun Ailinne.</goal>
             <objectives>
                 <kill mobId="white boar"
                       match="name" />
@@ -210,8 +210,8 @@
         </step>
         <step id="10-translation">
             <title>Dark Recipes</title>
-            <description>Caolan can polish the tusk and finish the translation.</description>
-            <goal>Give the White Boar Tusk to Caolan.</goal>
+            <description>Caolan can polish the tusk and finish the translation. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the White Boar Tusk to Caolan in Tir na Nog.</goal>
             <objectives>
                 <deliver-item npcId="72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f"
                               itemId="e40tusk"
@@ -227,8 +227,8 @@
         </step>
         <step id="11-ilisa">
             <title>The Final Component</title>
-            <description>Ilisa needs the translated text before naming the final reagent.</description>
-            <goal>Give the Translation to Ilisa.</goal>
+            <description>Ilisa needs the translated text before naming the final reagent. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Translation to Ilisa in Mag Mell.</goal>
             <objectives>
                 <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
                               itemId="e40translation"
@@ -242,8 +242,8 @@
         </step>
         <step id="12-bananach">
             <title>Unnatural Poison</title>
-            <description>Bananach haunt the frontier around the tower near Dun Bolg and southeast of Dun nGed tower four.</description>
-            <goal>Kill a bananach.</goal>
+            <description>Bananach haunt the frontier around the tower near Dun Bolg and southeast of Dun nGed tower four. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Kill a bananach in Dun Bolg.</goal>
             <objectives>
                 <kill mobId="bananach"
                       match="name" />
@@ -256,8 +256,8 @@
         </step>
         <step id="13-reward">
             <title>Ilisa's Trade</title>
-            <description>Ilisa can finish the weapon once she has the final component.</description>
-            <goal>Give the poison to Ilisa and choose your weapon.</goal>
+            <description>Ilisa can finish the weapon once she has the final component. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the poison to Ilisa and choose your weapon in Mag Mell.</goal>
             <objectives>
                 <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
                               itemId="e40poison"

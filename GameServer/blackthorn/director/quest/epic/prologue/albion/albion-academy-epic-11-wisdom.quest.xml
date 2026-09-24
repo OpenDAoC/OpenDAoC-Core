@@ -1,30 +1,139 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-academy-epic-11-wisdom" version="7" name="Epic - Wisdom" startNpcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-15-scura-tragedia">
-  <summary>Carry an ancient three-language book from your Academy trainer to Sage Nelson, Sage Lissa, and Sage Crystal, solve the final riddle, and return the translation.</summary>
-  <story>An ancient book uncovered near Stonehenge is written in three forgotten languages. The Academy's trainers know three sages stationed at guard towers across Camelot Hills and the South Black Mountains who can translate it. This errand requires judgment rather than force: preserve the book, follow each sage's directions, and answer the riddle that proves you understand what you carry.</story>
-  <offer-npcs><npc npcId="9fb00784-644e-4773-924d-be327e04bdb7" class="4" /><npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" class="8" /><npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b" class="7" /></offer-npcs>
-  <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /><quest-completed value="albion-academy-epic-07-stones-of-power" /></eligibility>
-  <items><item id="albion_academy_epic_11_ancient_book" name="Ancient Three-Tongued Book" model="498" description="THIS ITEM IS PART OF THE WISDOM EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_academy_epic_11_wisdom_reward_4" name="Academy Envoy's Bracer (Minstrel)" model="598" templateId="BT_Spectral_Bracer709" />
-    <item id="albion_academy_epic_11_wisdom_reward_8" name="Academy Envoy's Bracer (Sorcerer)" model="598" templateId="Tacticians_Ornamental_Honor_Bracer" />
-    <item id="albion_academy_epic_11_wisdom_reward_7" name="Academy Envoy's Bracer (Wizard)" model="598" templateId="Tacticians_Ornamental_Honor_Bracer" />
-  </items>
-  <on-accept><give-item itemId="albion_academy_epic_11_ancient_book" count="1" /><say npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">A book found near Stonehenge defeats our learning. Take it first to Sage Nelson in the guard tower near Prydwen Keep. She knows the Lemnian tongue and will direct you to the other two sages.</say></on-accept>
-  <steps>
-    <step id="sage-nelson"><title>The Lemnian Tongue</title><description>What you carry now bears the weight of The Lemnian Tongue. Give the Ancient Three-Tongued Book to Sage Nelson in the guard tower near Prydwen Keep, east of Camelot.</description>
-      <goal>Give Ancient Three-Tongued Book to Sage Nelson in Camelot Hills.</goal><objectives><deliver-item npcId="09b27bcd-1c44-4d54-a1a0-eaf275c1e56a" itemId="albion_academy_epic_11_ancient_book" /></objectives><on-complete><give-item itemId="albion_academy_epic_11_ancient_book" count="1" /><say npcId="09b27bcd-1c44-4d54-a1a0-eaf275c1e56a">The Lemnian writing yields, but another hand remains. Carry the book to Sage Lissa at the guard tower south of Ludlow.</say></on-complete></step>
-    <step id="sage-lissa"><title>The Second Language</title><description>What you carry now bears the weight of The Second Language.</description>
-      <goal>Give Ancient Three-Tongued Book to Sage Lissa in Black Mountains South.</goal><objectives><deliver-item npcId="92066446-1b03-4826-ad5d-09f272b59fcc" itemId="albion_academy_epic_11_ancient_book" /></objectives><on-complete><give-item itemId="albion_academy_epic_11_ancient_book" count="1" /><say npcId="92066446-1b03-4826-ad5d-09f272b59fcc">Two voices now agree. Sage Crystal watches from one of the two towers by the bridge north of Ludlow. She alone can read the final runes.</say></on-complete></step>
-    <step id="sage-crystal"><title>The Final Runes</title><description>What you carry now bears the weight of The Final Runes.</description>
-      <goal>Give Ancient Three-Tongued Book to Sage Crystal in Black Mountains South.</goal><objectives><deliver-item npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86" itemId="albion_academy_epic_11_ancient_book" /></objectives><on-complete><give-item itemId="albion_academy_epic_11_ancient_book" count="1" /><dialogue>Sage Crystal reads the final passage, then closes the book. "A hundred brothers lie beside one another, each bearing different words. They cannot speak their own thoughts, only another's voice. I hold them together, bound as one. What are they? Answer [books]."</dialogue></on-complete></step>
-    <step id="answer-the-riddle"><title>Sage Crystal's Riddle</title><description>Sage Crystal closes the ancient book and offers a final riddle: a hundred silent brothers lie bound together, each bearing another voice.</description>
-      <goal>Say [books] to Sage Crystal in Black Mountains South.</goal><npc-behaviors><npc npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86"><on-whisper phrase="books"><actions><say-to-player target="event-player">Correct. The three tongues now speak as one. Return the translated book to Magess Cormac at the Academy in Camelot.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86" phrase="books" prompt="Sage Crystal repeats the riddle's final clue: a hundred word-bearing brothers, [books], bound as one." /></objectives></step>
-    <step id="return-the-book"><title>Wisdom Returned</title><description>What you carry now bears the weight of Wisdom Returned.</description>
-      <goal>Give Ancient Three-Tongued Book to Magess Cormac in Camelot.</goal><objectives><deliver-item npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" itemId="albion_academy_epic_11_ancient_book" /></objectives><on-complete><say npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">Remarkable. The three sages have restored wisdom from Albion's earliest days, and your answer proved you understood more than the road between them.</say><complete-quest>The Academy receives the translated book, and the three ancient languages speak together again.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="76000" money="1500" realmPoints="0" bountyPoints="0">
-    <item itemId="albion_academy_epic_11_wisdom_reward_4" count="1" class="4" />
-    <item itemId="albion_academy_epic_11_wisdom_reward_8" count="1" class="8" />
-    <item itemId="albion_academy_epic_11_wisdom_reward_7" count="1" class="7" />
-  </rewards>
+<quest visibility="live"
+       id="albion-academy-epic-11-wisdom"
+       version="7"
+       name="Epic - Wisdom"
+       startNpcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a"
+       minLevel="11"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-academy-epic-15-scura-tragedia">
+    <summary>Carry an ancient three-language book from your Academy trainer to Sage Nelson, Sage Lissa, and Sage Crystal, solve the final riddle, and return the translation.</summary>
+    <story>An ancient book uncovered near Stonehenge is written in three forgotten languages. The Academy's trainers know three sages stationed at guard towers across Camelot Hills and the South Black Mountains who can translate it. This errand requires judgment rather than force: preserve the book, follow each sage's directions, and answer the riddle that proves you understand what you carry.</story>
+    <offer-npcs>
+        <npc npcId="9fb00784-644e-4773-924d-be327e04bdb7"
+             class="4" />
+        <npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a"
+             class="8" />
+        <npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b"
+             class="7" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="4, 8, 7" />
+        <quest-completed value="albion-academy-epic-07-stones-of-power" />
+    </eligibility>
+    <items>
+        <item id="albion_academy_epic_11_ancient_book"
+              name="Ancient Three-Tongued Book"
+              model="498"
+              description="THIS ITEM IS PART OF THE WISDOM EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="albion_academy_epic_11_wisdom_reward_4"
+              name="Academy Envoy's Bracer (Minstrel)"
+              model="598"
+              templateId="BT_Spectral_Bracer709" />
+        <item id="albion_academy_epic_11_wisdom_reward_8"
+              name="Academy Envoy's Bracer (Sorcerer)"
+              model="598"
+              templateId="Tacticians_Ornamental_Honor_Bracer" />
+        <item id="albion_academy_epic_11_wisdom_reward_7"
+              name="Academy Envoy's Bracer (Wizard)"
+              model="598"
+              templateId="Tacticians_Ornamental_Honor_Bracer" />
+    </items>
+    <on-accept>
+        <give-item itemId="albion_academy_epic_11_ancient_book"
+                   count="1" />
+        <say npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">A book found near Stonehenge defeats our learning. Take it first to Sage Nelson in the guard tower near Prydwen Keep. She knows the Lemnian tongue and will direct you to the other two sages. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. Here, carry an ancient three-language book from your Academy trainer to Sage Nelson, Sage Lissa, and Sage Crystal, solve the final riddle, and….</say>
+    </on-accept>
+    <steps>
+        <step id="sage-nelson">
+            <title>The Lemnian Tongue</title>
+            <description>What you carry now bears the weight of The Lemnian Tongue. Give the Ancient Three-Tongued Book to Sage Nelson in the guard tower near Prydwen Keep, east of Camelot.</description>
+            <goal>Give Ancient Three-Tongued Book to Sage Nelson in Camelot Hills.</goal>
+            <objectives>
+                <deliver-item npcId="09b27bcd-1c44-4d54-a1a0-eaf275c1e56a"
+                              itemId="albion_academy_epic_11_ancient_book" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_academy_epic_11_ancient_book"
+                           count="1" />
+                <say npcId="09b27bcd-1c44-4d54-a1a0-eaf275c1e56a">The Lemnian writing yields, but another hand remains. Carry the book to Sage Lissa at the guard tower south of Ludlow. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. Here, what you carry now bears the weight of The Lemnian Tongue. Give the Ancient Three-Tongued Book to Sage Nelson in the guard tower near…. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+            </on-complete>
+        </step>
+        <step id="sage-lissa">
+            <title>The Second Language</title>
+            <description>What you carry now bears the weight of The Second Language. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Ancient Three-Tongued Book to Sage Lissa in Black Mountains South.</goal>
+            <objectives>
+                <deliver-item npcId="92066446-1b03-4826-ad5d-09f272b59fcc"
+                              itemId="albion_academy_epic_11_ancient_book" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_academy_epic_11_ancient_book"
+                           count="1" />
+                <say npcId="92066446-1b03-4826-ad5d-09f272b59fcc">Two voices now agree. Sage Crystal watches from one of the two towers by the bridge north of Ludlow. She alone can read the final runes. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. Here, what you carry now bears the weight of The Second Language. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+            </on-complete>
+        </step>
+        <step id="sage-crystal">
+            <title>The Final Runes</title>
+            <description>What you carry now bears the weight of The Final Runes. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Ancient Three-Tongued Book to Sage Crystal in Black Mountains South.</goal>
+            <objectives>
+                <deliver-item npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86"
+                              itemId="albion_academy_epic_11_ancient_book" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_academy_epic_11_ancient_book"
+                           count="1" />
+                <dialogue>Sage Crystal reads the final passage, then closes the book. "A hundred brothers lie beside one another, each bearing different words. They cannot speak their own thoughts, only another's voice. I hold them together, bound as one. What are they? Answer [books]." The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. Here, what you carry now bears the weight of The Final Runes.</dialogue>
+            </on-complete>
+        </step>
+        <step id="answer-the-riddle">
+            <title>Sage Crystal's Riddle</title>
+            <description>Sage Crystal closes the ancient book and offers a final riddle: a hundred silent brothers lie bound together, each bearing another voice.</description>
+            <goal>Speak with Sage Crystal in Black Mountains South about the books.</goal>
+            <npc-behaviors>
+                <npc npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86">
+                    <on-whisper phrase="books">
+                        <actions>
+                            <say-to-player target="event-player">Correct. The three tongues now speak as one. Return the translated book to Magess Cormac at the Academy in Camelot. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. Here, sage Crystal closes the ancient book and offers a final riddle: a hundred silent brothers lie bound together, each bearing another voice. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86"
+                             phrase="books"
+                             prompt="Sage Crystal repeats the riddle's final clue: a hundred word-bearing brothers, [books], bound as one. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. Here, sage Crystal closes the ancient book and offers a final riddle: a hundred silent brothers lie bound together, each bearing another voice. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+        </step>
+        <step id="return-the-book">
+            <title>Wisdom Returned</title>
+            <description>What you carry now bears the weight of Wisdom Returned. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Ancient Three-Tongued Book to Magess Cormac in Camelot.</goal>
+            <objectives>
+                <deliver-item npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a"
+                              itemId="albion_academy_epic_11_ancient_book" />
+            </objectives>
+            <on-complete>
+                <say npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">Remarkable. The three sages have restored wisdom from Albion's earliest days, and your answer proved you understood more than the road between them. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. Here, what you carry now bears the weight of Wisdom Returned. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <complete-quest>The Academy receives the translated book, and the three ancient languages speak together again.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="76000"
+             money="1500"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_academy_epic_11_wisdom_reward_4"
+              count="1"
+              class="4" />
+        <item itemId="albion_academy_epic_11_wisdom_reward_8"
+              count="1"
+              class="8" />
+        <item itemId="albion_academy_epic_11_wisdom_reward_7"
+              count="1"
+              class="7" />
+    </rewards>
 </quest>

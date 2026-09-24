@@ -1,83 +1,121 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-seer-epic-43-the-desire-of-a-god-i" version="2" name="Epic - The Desire of a God (Level 43)" startNpcId="04023759-fe1c-4662-9366-c515c8520467" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-45-the-desire-of-a-god-ii">
-  <summary>Unmask Loki's first agents by defeating Vagn and Thorkatla.</summary>
-  <story>Inaksha and Miri see Loki reaching for Mimir's Rod through mortal servants.</story>
-  <notes>Sources: Allakhazam quest 709 and supplied shaman log, stages 0-10. Production verifies Inaksha, Miri, Vagn, and Thorkatla. The level-49 capture records 1,460,541,480 XP.</notes>
-  <offer-npcs>
-    <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
-  </offer-npcs>
-  <items>
-    <item id="seer43note" name="Vagn's Note" model="498" />
-    <item id="seer43flame1" name="Vagn's Dancing Flame" model="526" />
-    <item id="seer43flame2" name="Thorkatla's Dancing Flame" model="526" />
-  <item id="seer43belt" name="Fungus Covered Belt" templateId="dbe_37866" />
-    <item id="seer43neck" name="Healer's Touch Necklace" templateId="dbe_892704" />
-  </items>
-  <eligibility>
-    <realm value="Midgard" />
-    <class-any value="26, 28" />
-    <quest-completed questId="midgard-seer-epic-40-mimirs-protection" />
-  </eligibility>
-  <steps>
-    <step id="01-miri">
-      <title>Visions of Loki</title>
-      <description>Ask Miri in Jordheim about her visions of Loki.</description>
-      <goal>Ask Miri about [visions of Loki].</goal>
-      <npc-behaviors><npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"><on-whisper phrase="visions of Loki"><actions><say-to-player target="event-player">Miri confirms that Loki is seeking Mimir&apos;s Rod and names Vagn as the first servant carrying the god&apos;s enchanted flame.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives>
-        <whisper-npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" phrase="visions of Loki" />
-    </objectives>
-    <on-complete><dialogue>Miri confirms that Loki is seeking Mimir's Rod and names Vagn as the first servant carrying the god's enchanted flame.</dialogue></on-complete>
-  </step>
-    <step id="02-vagn">
-      <title>Vagn at Dirge's Corner</title>
-      <description>Vagn and his followers wait in Yggdra Forest south of Outpost Arvakr.</description>
-      <goal>Defeat Vagn.</goal>
-      <objectives>
-        <kill mobId="a972efa1-a29f-4618-8a0c-cea8b2146239" />
-      </objectives>
-      <on-complete>
-        <give-item itemId="seer43note" />
-        <give-item itemId="seer43flame1" />
-      </on-complete>
-    </step>
-    <step id="03-read">
-      <title>Vagn's Evidence</title>
-      <description>Use Vagn's note and dancing flame.</description>
-      <goal>Use Vagn's note.</goal>
-      <objectives>
-        <use-item itemId="seer43note" />
-      </objectives>
-    </step>
-    <step id="04-thorkatla">
-      <title>Thorkatla's Attack</title>
-      <description>Stop Thorkatla south-southeast of Fensalir Guardtower in Uppland.</description>
-      <goal>Defeat Thorkatla.</goal>
-      <objectives>
-        <kill mobId="95cfc573-629f-4826-a214-6e4f39ac0f35" />
-      </objectives>
-      <on-complete>
-        <give-item itemId="seer43flame2" />
-      </on-complete>
-    </step>
-    <step id="05-inaksha">
-      <title>Loki's First Move</title>
-      <description>Return Vagn's note and both flames to Inaksha.</description>
-      <goal>Give the evidence to Inaksha.</goal>
-      <objectives>
-        <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467" itemId="seer43note" />
-        <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467" itemId="seer43flame1" />
-        <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467" itemId="seer43flame2" />
-      </objectives>
-      <on-complete>
-        <remove-item itemId="seer43note" />
-        <remove-item itemId="seer43flame1" />
-        <remove-item itemId="seer43flame2" />
-        <complete-quest>Inaksha reads Loki's purpose in the evidence. You complete this chapter.</complete-quest>
-      </on-complete>
-    </step>
-  </steps>
-  <rewards experience="1460541480" money="0" realmPoints="0" bountyPoints="0">
-    <item itemId="seer43neck" class="26" />
-    <item itemId="seer43belt" class="28" />
-  </rewards>
+<quest visibility="live"
+       id="midgard-seer-epic-43-the-desire-of-a-god-i"
+       version="2"
+       name="Epic - The Desire of a God (Level 43)"
+       startNpcId="04023759-fe1c-4662-9366-c515c8520467"
+       minLevel="43"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-seer-epic-45-the-desire-of-a-god-ii">
+    <summary>Unmask Loki's first agents by defeating Vagn and Thorkatla.</summary>
+    <story>Inaksha and Miri see Loki reaching for Mimir's Rod through mortal servants.</story>
+    <notes>Sources: Allakhazam quest 709 and supplied shaman log, stages 0-10. Production verifies Inaksha, Miri, Vagn, and Thorkatla. The level-49 capture records 1,460,541,480 XP.</notes>
+    <offer-npcs>
+        <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+    </offer-npcs>
+    <items>
+        <item id="seer43note"
+              name="Vagn's Note"
+              model="498" />
+        <item id="seer43flame1"
+              name="Vagn's Dancing Flame"
+              model="526" />
+        <item id="seer43flame2"
+              name="Thorkatla's Dancing Flame"
+              model="526" />
+        <item id="seer43belt"
+              name="Fungus Covered Belt"
+              templateId="dbe_37866" />
+        <item id="seer43neck"
+              name="Healer's Touch Necklace"
+              templateId="dbe_892704" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="26, 28" />
+        <quest-completed questId="midgard-seer-epic-40-mimirs-protection" />
+    </eligibility>
+    <steps>
+        <step id="01-miri">
+            <title>Visions of Loki</title>
+            <description>Ask Miri in Jordheim about her visions of Loki. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Miri in Jordheim about visions of Loki.</goal>
+            <npc-behaviors>
+                <npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506">
+                    <on-whisper phrase="visions of Loki">
+                        <actions>
+                            <say-to-player target="event-player">Miri confirms that Loki is seeking Mimir's Rod and names Vagn as the first servant carrying the god's enchanted flame. The wider story begins here: Inaksha and Miri see Loki reaching for Mimir's Rod through mortal servants. Here, ask Miri in Jordheim about her visions of Loki. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"
+                             phrase="visions of Loki" />
+            </objectives>
+            <on-complete>
+                <dialogue>Miri confirms that Loki is seeking Mimir's Rod and names Vagn as the first servant carrying the god's enchanted flame. The wider story begins here: Inaksha and Miri see Loki reaching for Mimir's Rod through mortal servants. Here, ask Miri in Jordheim about her visions of Loki. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="02-vagn">
+            <title>Vagn at Dirge's Corner</title>
+            <description>Vagn and his followers wait in Yggdra Forest south of Outpost Arvakr. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Vagn in Yggdra Forest.</goal>
+            <objectives>
+                <kill mobId="a972efa1-a29f-4618-8a0c-cea8b2146239" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer43note" />
+                <give-item itemId="seer43flame1" />
+            </on-complete>
+        </step>
+        <step id="03-read">
+            <title>Vagn's Evidence</title>
+            <description>Use Vagn's note and dancing flame. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Use Vagn's note.</goal>
+            <objectives>
+                <use-item itemId="seer43note" />
+            </objectives>
+        </step>
+        <step id="04-thorkatla">
+            <title>Thorkatla's Attack</title>
+            <description>Stop Thorkatla south-southeast of Fensalir Guardtower in Uppland. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Thorkatla in Uppland.</goal>
+            <objectives>
+                <kill mobId="95cfc573-629f-4826-a214-6e4f39ac0f35" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer43flame2" />
+            </on-complete>
+        </step>
+        <step id="05-inaksha">
+            <title>Loki's First Move</title>
+            <description>Return Vagn's note and both flames to Inaksha. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the evidence to Inaksha.</goal>
+            <objectives>
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="seer43note" />
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="seer43flame1" />
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="seer43flame2" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="seer43note" />
+                <remove-item itemId="seer43flame1" />
+                <remove-item itemId="seer43flame2" />
+                <complete-quest>Inaksha reads Loki's purpose in the evidence. You complete this chapter.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="1460541480"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="seer43neck"
+              class="26" />
+        <item itemId="seer43belt"
+              class="28" />
+    </rewards>
 </quest>

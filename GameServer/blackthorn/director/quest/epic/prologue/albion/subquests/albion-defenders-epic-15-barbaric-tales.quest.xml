@@ -1,107 +1,126 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-15-barbaric-tales" version="4" name="Epic - Barbaric Tales" startNpcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" minLevel="15" maxLevel="50" repeatLimit="1">
-  <summary>Recover two goblin tomes for Sir Verin from Mystic Ulfwag and Grilk.</summary>
-  <story>Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Two goblin mystics carry complementary tomes: Mystic Ulfwag among the goblins of Black Mountains North, and Grilk near Tepok's Mine in Black Mountains South. Together their barbaric tales may reconstruct the Tome of Legends.</story>
-  <eligibility>
-    <realm value="Albion" />
-    <class-any value="2, 10, 3, 5"/>
-    <quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" />
-  </eligibility>
-  <items>
-    <item id="albion_defenders_epic_15_ulfwag_tome" model="499" name="Ulfwag's Goblin Tome" />
-    <item id="albion_defenders_epic_15_grilk_tome" model="499" name="Grilk's Goblin Tome" />
-  </items>
-  <steps>
-    <step id="hear-verins-tale">
-      <title>The Tome of Legends</title>
-       <description>Lady Nimue sent you to read fate in a tome. Its pages survive as two [barbaric tales] carried by goblin mystics.</description>
-       <goal>Say [barbaric tales] to Sir Verin in Black Mountains North.</goal>
-      <npc-behaviors>
-        <npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d">
-          <on-interact>
-            <actions>
-              <say-to-player target="event-player">Lady Nimue sent you to read fate in a tome. Its pages survive as two [barbaric tales] carried by goblin mystics.</say-to-player>
-            </actions>
-          </on-interact>
-          <on-whisper phrase="barbaric tales">
-            <actions>
-              <say-to-player target="event-player">Mystic Ulfwag keeps one tome in the goblin camp here in Black Mountains North. Grilk keeps the other inside the house near Tepok's Mine in Black Mountains South. Recover both and return them to me.</say-to-player>
-            </actions>
-          </on-whisper>
-        </npc>
-      </npc-behaviors>
-      <objectives>
-        <whisper-npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" phrase="barbaric tales" prompt="Sir Verin says two [barbaric tales] preserve the Tome of Legends." />
-      </objectives>
-      <transitions>
-        <transition to="recover-ulfwags-tome">
-        </transition>
-      </transitions>
-    </step>
-    <step id="recover-ulfwags-tome">
-      <title>Mystic Ulfwag's Tome</title>
-       <description>Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Two goblin mystics carry complementary tomes: Mystic Ulfwag among the goblins of Black Mountains North, and Grilk near Tepok's Mine in Black Mountains South.</description>
-       <goal>Defeat Mystic Ulfwag in Black Mountains North.</goal>
-      <objectives>
-        <kill mobId="32b59208-a0c6-4be6-b1a3-ca9e6fc17461" />
-      </objectives>
-      <on-complete>
-        <give-item itemId="albion_defenders_epic_15_ulfwag_tome" count="1" />
-        <message>You recover Ulfwag's Goblin Tome.</message>
-      </on-complete>
-      <transitions>
-        <transition to="recover-grilks-tome">
-        </transition>
-      </transitions>
-    </step>
-    <step id="recover-grilks-tome">
-      <title>Grilk's Tome</title>
-       <description>You recover Ulfwag's Goblin Tome.</description>
-       <goal>Defeat Grilk in Black Mountains South.</goal>
-      <objectives>
-        <kill mobId="f78934ae-5fee-4a58-9679-143440c516be" />
-      </objectives>
-      <on-complete>
-        <give-item itemId="albion_defenders_epic_15_grilk_tome" count="1" />
-        <message>You recover Grilk's Goblin Tome.</message>
-      </on-complete>
-      <transitions>
-        <transition to="return-ulfwags-tome">
-        </transition>
-      </transitions>
-    </step>
-    <step id="return-ulfwags-tome">
-      <title>The First Barbaric Tome</title>
-       <description>What you carry now bears the weight of The First Barbaric Tome.</description>
-       <goal>Give Ulfwag&apos;s Goblin Tome to Sir Verin in Black Mountains North.</goal>
-      <objectives>
-        <deliver-item npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" itemId="albion_defenders_epic_15_ulfwag_tome" />
-      </objectives>
-      <on-complete>
-        <remove-item itemId="albion_defenders_epic_15_ulfwag_tome" count="1" />
-      </on-complete>
-      <transitions>
-        <transition to="return-grilks-tome">
-        </transition>
-      </transitions>
-    </step>
-    <step id="return-grilks-tome">
-      <title>The Completed Tome</title>
-       <description>What you carry now bears the weight of The Completed Tome.</description>
-       <goal>Give Grilk&apos;s Goblin Tome to Sir Verin in Black Mountains North.</goal>
-      <objectives>
-        <deliver-item npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" itemId="albion_defenders_epic_15_grilk_tome" />
-      </objectives>
-      <on-complete>
-        <remove-item itemId="albion_defenders_epic_15_grilk_tome" count="1" />
-        <complete-quest />
-      </on-complete>
-    </step>
-  </steps>
-  <on-abandon>
-    <remove-item itemId="albion_defenders_epic_15_ulfwag_tome" count="1" />
-    <remove-item itemId="albion_defenders_epic_15_grilk_tome" count="1" />
-  </on-abandon>
-  <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0">
-  </rewards>
+<quest visibility="live"
+       id="albion-defenders-epic-15-barbaric-tales"
+       version="4"
+       name="Epic - Barbaric Tales"
+       startNpcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Recover two goblin tomes for Sir Verin from Mystic Ulfwag and Grilk.</summary>
+    <story>Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Two goblin mystics carry complementary tomes: Mystic Ulfwag among the goblins of Black Mountains North, and Grilk near Tepok's Mine in Black Mountains South. Together their barbaric tales may reconstruct the Tome of Legends.</story>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="2, 10, 3, 5" />
+        <quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" />
+    </eligibility>
+    <items>
+        <item id="albion_defenders_epic_15_ulfwag_tome"
+              model="499"
+              name="Ulfwag's Goblin Tome" />
+        <item id="albion_defenders_epic_15_grilk_tome"
+              model="499"
+              name="Grilk's Goblin Tome" />
+    </items>
+    <steps>
+        <step id="hear-verins-tale">
+            <title>The Tome of Legends</title>
+            <description>Lady Nimue sent you to read fate in a tome. Its pages survive as two barbaric tales carried by goblin mystics.</description>
+            <goal>Speak with Sir Verin in Black Mountains North about the barbaric tales.</goal>
+            <npc-behaviors>
+                <npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lady Nimue sent you to read fate in a tome. Its pages survive as two [barbaric tales] carried by goblin mystics. The wider story begins here: Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Here, lady Nimue sent you to read fate in a tome. Its pages survive as two barbaric tales carried by goblin mystics. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="barbaric tales">
+                        <actions>
+                            <say-to-player target="event-player">Mystic Ulfwag keeps one tome in the goblin camp here in Black Mountains North. Grilk keeps the other inside the house near Tepok's Mine in Black Mountains South. Recover both and return them to me. The wider story begins here: Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Here, lady Nimue sent you to read fate in a tome. Its pages survive as two barbaric tales carried by goblin mystics.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d"
+                             phrase="barbaric tales"
+                             prompt="Sir Verin says two [barbaric tales] preserve the Tome of Legends. The wider story begins here: Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Here, lady Nimue sent you to read fate in a tome. Its pages survive as two barbaric tales carried by goblin mystics. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <transitions>
+                <transition to="recover-ulfwags-tome" />
+            </transitions>
+        </step>
+        <step id="recover-ulfwags-tome">
+            <title>Mystic Ulfwag's Tome</title>
+            <description>Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Two goblin mystics carry complementary tomes: Mystic Ulfwag among the goblins of Black Mountains North, and Grilk near Tepok's Mine in Black Mountains South.</description>
+            <goal>Defeat Mystic Ulfwag in Black Mountains North.</goal>
+            <objectives>
+                <kill mobId="32b59208-a0c6-4be6-b1a3-ca9e6fc17461" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_defenders_epic_15_ulfwag_tome"
+                           count="1" />
+                <message>You recover Ulfwag's Goblin Tome.</message>
+            </on-complete>
+            <transitions>
+                <transition to="recover-grilks-tome" />
+            </transitions>
+        </step>
+        <step id="recover-grilks-tome">
+            <title>Grilk's Tome</title>
+            <description>You recover Ulfwag's Goblin Tome. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Grilk in Black Mountains South.</goal>
+            <objectives>
+                <kill mobId="f78934ae-5fee-4a58-9679-143440c516be" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_defenders_epic_15_grilk_tome"
+                           count="1" />
+                <message>You recover Grilk's Goblin Tome.</message>
+            </on-complete>
+            <transitions>
+                <transition to="return-ulfwags-tome" />
+            </transitions>
+        </step>
+        <step id="return-ulfwags-tome">
+            <title>The First Barbaric Tome</title>
+            <description>What you carry now bears the weight of The First Barbaric Tome. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Ulfwag's Goblin Tome to Sir Verin in Black Mountains North.</goal>
+            <objectives>
+                <deliver-item npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d"
+                              itemId="albion_defenders_epic_15_ulfwag_tome" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_defenders_epic_15_ulfwag_tome"
+                             count="1" />
+            </on-complete>
+            <transitions>
+                <transition to="return-grilks-tome" />
+            </transitions>
+        </step>
+        <step id="return-grilks-tome">
+            <title>The Completed Tome</title>
+            <description>What you carry now bears the weight of The Completed Tome. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Grilk's Goblin Tome to Sir Verin in Black Mountains North.</goal>
+            <objectives>
+                <deliver-item npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d"
+                              itemId="albion_defenders_epic_15_grilk_tome" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_defenders_epic_15_grilk_tome"
+                             count="1" />
+                <complete-quest />
+            </on-complete>
+        </step>
+    </steps>
+    <on-abandon>
+        <remove-item itemId="albion_defenders_epic_15_ulfwag_tome"
+                     count="1" />
+        <remove-item itemId="albion_defenders_epic_15_grilk_tome"
+                     count="1" />
+    </on-abandon>
+    <rewards experience="91920"
+             money="300"
+             realmPoints="0"
+             bountyPoints="0" />
 </quest>

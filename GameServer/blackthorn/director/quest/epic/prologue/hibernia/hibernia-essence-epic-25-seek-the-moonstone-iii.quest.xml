@@ -45,14 +45,14 @@
                 <npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You carry a collar bearing old tower-magic. Give it to me, and I will tell you what the hounds have scented.</say-to-player>
+                            <say-to-player target="event-player">You carry a collar bearing old tower-magic. Give it to me, and I will tell you what the hounds have scented. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, what you carry now bears the weight of The Hounds of Tir na mBeo. Find Duana or Edan wandering near the Ruined Tower of Tir na mBeo in…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
                 <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Watcher Rylie's collar remembers what mortal eyes overlook. Give it to me, and I will tell you where our quarry fled.</say-to-player>
+                            <say-to-player target="event-player">Watcher Rylie's collar remembers what mortal eyes overlook. Give it to me, and I will tell you where our quarry fled. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, what you carry now bears the weight of The Hounds of Tir na mBeo. Find Duana or Edan wandering near the Ruined Tower of Tir na mBeo in…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -68,26 +68,26 @@
             <on-complete>
                 <remove-item itemId="hibernia_essence_epic_20_collar"
                              count="1" />
-                <dialogue>The hound studies the collar's ancient enchantment. "What magic is this? An enchantment of this power, I've not seen since the greatest days of the Tower of Tir na mBeo. Have you the Moonstone?"</dialogue>
+                <dialogue>The hound studies the collar's ancient enchantment. "What magic is this? An enchantment of this power, I've not seen since the greatest days of the Tower of Tir na mBeo. Have you the Moonstone?" The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, what you carry now bears the weight of The Hounds of Tir na mBeo. Find Duana or Edan wandering near the Ruined Tower of Tir na mBeo in….</dialogue>
             </on-complete>
         </step>
         <step id="ask-the-hounds-about-the-moonstone"
               requiredObjectives="1">
             <title>The Scent of a Tracker</title>
             <description>The hound studies the collar's ancient enchantment and senses unfamiliar magic tied to the Moonstone.</description>
-            <goal>Say [the Moonstone] to Duana or Edan in Lough Derg.</goal>
+            <goal>Speak with Duana or Edan in Lough Derg about the Moonstone.</goal>
             <npc-behaviors>
                 <npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6">
                     <on-whisper phrase="the Moonstone">
                         <actions>
-                            <say-to-player target="event-player">We have followed a tracker. We know his smell, not his name. We tracked him south, and know he has befriended the Siabras in the lands of Silvermine. We have tracked him, but [can do nothing] to him.</say-to-player>
+                            <say-to-player target="event-player">We have followed a tracker. We know his smell, not his name. We tracked him south, and know he has befriended the Siabras in the lands of Silvermine. We have tracked him, but [can do nothing] to him. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, the hound studies the collar's ancient enchantment and senses unfamiliar magic tied to the Moonstone.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
                 <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb">
                     <on-whisper phrase="the Moonstone">
                         <actions>
-                            <say-to-player target="event-player">We have followed a tracker. We know his smell, not his name. We tracked him south, and know he has befriended the Siabras in the lands of Silvermine. We have tracked him, but [can do nothing] to him.</say-to-player>
+                            <say-to-player target="event-player">We have followed a tracker. We know his smell, not his name. We tracked him south, and know he has befriended the Siabras in the lands of Silvermine. We have tracked him, but [can do nothing] to him. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, the hound studies the collar's ancient enchantment and senses unfamiliar magic tied to the Moonstone.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -95,39 +95,39 @@
             <objectives>
                 <whisper-npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6"
                              phrase="the Moonstone"
-                             prompt="Duana asks whether you have [the Moonstone]." />
+                             prompt="Duana asks whether you have [the Moonstone]. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, the hound studies the collar's ancient enchantment and senses unfamiliar magic tied to the Moonstone. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
                 <whisper-npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb"
                              phrase="the Moonstone"
-                             prompt="Edan asks whether you have [the Moonstone]." />
+                             prompt="Edan asks whether you have [the Moonstone]. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, the hound studies the collar's ancient enchantment and senses unfamiliar magic tied to the Moonstone. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="learn-where-tremain-hides"
               requiredObjectives="1">
             <title>What Hounds Cannot Do</title>
             <description>The hounds followed Tremain's scent to its end, yet some power prevents them from acting against him.</description>
-            <goal>Say [can do nothing] to Duana or Edan in Lough Derg.</goal>
+            <goal>Speak with Duana or Edan in Lough Derg about the can do nothing.</goal>
             <npc-behaviors>
                 <npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">We followed his scent, but we [can do nothing] to him.</say-to-player>
+                            <say-to-player target="event-player">We followed his scent, but we [can do nothing] to him. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, the hounds followed Tremain's scent to its end, yet some power prevents them from acting against him. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="can do nothing">
                         <actions>
-                            <say-to-player target="event-player">What can we do? We are hounds. He is a powerful tracker. But you can find him. Prevent him from getting the Moonstone; to do that, you must kill him. He is in the Silvermine Mountains. Follow the southeastern shore from Lough Derg to the old Sheevra outpost, then search farther south for a hut among Sheevra archers and swordsmen. Wear Fagan's signet.</say-to-player>
+                            <say-to-player target="event-player">What can we do? We are hounds. He is a powerful tracker. But you can find him. Prevent him from getting the Moonstone; to do that, you must kill him. He is in the Silvermine Mountains. Follow the southeastern shore from Lough Derg to the old Sheevra outpost, then search farther south for a hut among Sheevra archers and swordsmen. Wear Fagan's signet. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
                 <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">We followed his scent, but we [can do nothing] to him.</say-to-player>
+                            <say-to-player target="event-player">We followed his scent, but we [can do nothing] to him. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, the hounds followed Tremain's scent to its end, yet some power prevents them from acting against him. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="can do nothing">
                         <actions>
-                            <say-to-player target="event-player">What can we do? We are hounds. He is a powerful tracker. But you can find him. Prevent him from getting the Moonstone; to do that, you must kill him. He is in the Silvermine Mountains. Follow the southeastern shore from Lough Derg to the old Sheevra outpost, then search farther south for a hut among Sheevra archers and swordsmen. Wear Fagan's signet.</say-to-player>
+                            <say-to-player target="event-player">What can we do? We are hounds. He is a powerful tracker. But you can find him. Prevent him from getting the Moonstone; to do that, you must kill him. He is in the Silvermine Mountains. Follow the southeastern shore from Lough Derg to the old Sheevra outpost, then search farther south for a hut among Sheevra archers and swordsmen. Wear Fagan's signet. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -135,27 +135,27 @@
             <objectives>
                 <whisper-npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6"
                              phrase="can do nothing"
-                             prompt="Duana says the hounds [can do nothing] against so powerful a tracker." />
+                             prompt="Duana says the hounds [can do nothing] against so powerful a tracker. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, the hounds followed Tremain's scent to its end, yet some power prevents them from acting against him. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
                 <whisper-npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb"
                              phrase="can do nothing"
-                             prompt="Edan says the hounds [can do nothing] against so powerful a tracker." />
+                             prompt="Edan says the hounds [can do nothing] against so powerful a tracker. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, the hounds followed Tremain's scent to its end, yet some power prevents them from acting against him. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="defeat-tracker-tremain">
             <title>The Hut Among the Sheevra</title>
-            <description>Fagan is a fool for sending you here. You have undertaken something too great for you.</description>
+            <description>Fagan is a fool for sending you here. You have undertaken something too great for you. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat Tracker Tremain in Lough Gur.</goal>
             <npc-behaviors>
                 <npc npcId="52113f8a-d875-4450-a0f8-83d44cc16228">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Fagan is a fool for sending you here. You have undertaken something too great for you. You are too weak to defy Blaieseach and Caithor. I bear no ill will toward you, but you will die.</say-to-player>
+                            <say-to-player target="event-player">Fagan is a fool for sending you here. You have undertaken something too great for you. You are too weak to defy Blaieseach and Caithor. I bear no ill will toward you, but you will die. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, fagan is a fool for sending you here. You have undertaken something too great for you. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                             <start-attack target="event-player" />
                         </actions>
                     </on-interact>
                     <on-death>
                         <actions>
-                            <say-to-player target="event-player">Blaieseach will succeed. My death will not stop him. Caithor will walk Hibernia as a champion once again. But that note will do you no good. Only enchanters can read enchanted script.</say-to-player>
+                            <say-to-player target="event-player">Blaieseach will succeed. My death will not stop him. Caithor will walk Hibernia as a champion once again. But that note will do you no good. Only enchanters can read enchanted script. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, fagan is a fool for sending you here. You have undertaken something too great for you. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-death>
                 </npc>
@@ -172,17 +172,17 @@
         <step id="find-an-enchanter">
             <title>Only Enchanters Can Read It</title>
             <description>You recover an Enchanted Note from Tracker Tremain. Its letters shift whenever you try to focus upon them.</description>
-            <goal>Say [enchanted scripts] to Kern in Lough Gur.</goal>
+            <goal>Speak with Kern in Lough Gur about the enchanted scripts.</goal>
             <npc-behaviors>
                 <npc npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">This town is a dreary place. I can read [enchanted scripts]; I know more about enchantments than anyone else, yet where am I?</say-to-player>
+                            <say-to-player target="event-player">This town is a dreary place. I can read [enchanted scripts]; I know more about enchantments than anyone else, yet where am I? The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, you recover an Enchanted Note from Tracker Tremain. Its letters shift whenever you try to focus upon them. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="enchanted scripts">
                         <actions>
-                            <say-to-player target="event-player">A lot of good that does me here. If you ever find yourself in need of someone with this archaic ability, give me the script and I'll read it for you.</say-to-player>
+                            <say-to-player target="event-player">A lot of good that does me here. If you ever find yourself in need of someone with this archaic ability, give me the script and I'll read it for you. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, you recover an Enchanted Note from Tracker Tremain. Its letters shift whenever you try to focus upon them. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -190,23 +190,23 @@
             <objectives>
                 <whisper-npc npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab"
                              phrase="enchanted scripts"
-                             prompt="Kern says he can read [enchanted scripts]." />
+                             prompt="Kern says he can read [enchanted scripts]. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, you recover an Enchanted Note from Tracker Tremain. Its letters shift whenever you try to focus upon them. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="give-kern-the-enchanted-note">
             <title>The Unnamed One Is Found</title>
-            <description>What you carry now bears the weight of The Unnamed One Is Found.</description>
+            <description>What you carry now bears the weight of The Unnamed One Is Found. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Enchanted Note to Kern in Lough Gur.</goal>
             <npc-behaviors>
                 <npc npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Hand me Tracker Tremain's script. I will attempt the translation.</say-to-player>
+                            <say-to-player target="event-player">Hand me Tracker Tremain's script. I will attempt the translation. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, what you carry now bears the weight of The Unnamed One Is Found. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_essence_epic_25_enchanted_note">
                         <actions>
-                            <say-to-player target="event-player">Oh. This is a difficult one. I don't know if I can translate it. Give me a moment to try.</say-to-player>
+                            <say-to-player target="event-player">Oh. This is a difficult one. I don't know if I can translate it. Give me a moment to try. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, what you carry now bears the weight of The Unnamed One Is Found. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                             <emote name="Cry" />
                         </actions>
                     </on-receive-item>
@@ -220,7 +220,7 @@
             <on-complete>
                 <remove-item itemId="hibernia_essence_epic_25_enchanted_note"
                              count="1" />
-                <say npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab">The Unnamed One - he is found! But this script was meant only for Caithor. It is my death you have brought upon me; the script has cursed me. You must hurry to the Unnamed One. He is hiding among Keeper Rasa's Empyreans. His name is Rory. That is...</say>
+                <say npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab">The Unnamed One - he is found! But this script was meant only for Caithor. It is my death you have brought upon me; the script has cursed me. You must hurry to the Unnamed One. He is hiding among Keeper Rasa's Empyreans. His name is Rory. That is... The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. Here, what you carry now bears the weight of The Unnamed One Is Found.</say>
                 <complete-quest>Kern's face pales and his eyes widen in horror as the enchanted script names Rory. At level 30, seek Rory among Keeper Rasa's Empyreans and learn why the Unnamed One took the Moonstone.</complete-quest>
             </on-complete>
         </step>

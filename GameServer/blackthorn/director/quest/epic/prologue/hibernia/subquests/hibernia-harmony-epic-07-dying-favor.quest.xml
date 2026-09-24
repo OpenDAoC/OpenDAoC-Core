@@ -20,7 +20,7 @@
     <steps>
         <step id="deliver-the-living-branch">
             <title>A Life That Remains</title>
-            <description>Lucan's final request is to place Ciar's living willow branch in Torrance's care.</description>
+            <description>Lucan's final request is to place Ciar's living willow branch in Torrance's care. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Live Willow Branch to Torrance in Ardee.</goal>
             <npc-behaviors>
                 <npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77">

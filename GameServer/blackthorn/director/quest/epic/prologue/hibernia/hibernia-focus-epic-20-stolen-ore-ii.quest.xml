@@ -146,7 +146,7 @@
         <step id="ask-dera-about-the-materials">
             <title>Three Tests for the Ore</title>
             <description>Dera suspects Cucugar's ore is the silver once used to fashion Nuada's hand, but three materials are needed to test that belief.</description>
-            <goal>Speak with Dera about the materials needed to test Cucugar's ore.</goal>
+            <goal>Speak with Dera in Innis Carthaig about the materials needed to test Cucugar's ore.</goal>
             <npc-behaviors>
                 <npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65">
                     <on-interact>
@@ -164,7 +164,7 @@
             <objectives>
                 <whisper-npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"
                              phrase="these materials"
-                             prompt="Dera says her tests require [these materials]." />
+                             prompt="Dera says her tests require [these materials]. The wider story begins here: Dera's first tests suggest that Cucugar's ore is akin to the silver once worked into Nuada's hand, but one sample cannot reveal how the Sheevra…. Here, dera suspects Cucugar's ore is the silver once used to fashion Nuada's hand, but three materials are needed to test that belief. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="recover-the-silver-tipped-arrow"
@@ -209,8 +209,8 @@
         <step id="take-a-hill-hound-pelt"
               requiredObjectives="1">
             <title>Pelt from the High Ground</title>
-            <description>Defeat a Hill Hound in the Silvermine Mountains and recover its pelt for Dera's test.</description>
-            <goal>Defeat a Hill Hound and take its pelt for Dera's examination.</goal>
+            <description>Defeat a Hill Hound in the Silvermine Mountains and recover its pelt for Dera's test. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat a Hill Hound and take its pelt for Dera's examination in the Silvermine Mountains.</goal>
             <objectives>
                 <kill mobId="0c855f69-f140-4b3c-bf3c-c50c6ba01e02" />
                 <kill mobId="0de079d5-4c02-41e0-b6da-01afa0a9318e" />
@@ -254,7 +254,7 @@
         <step id="ask-slevin-for-his-powder">
             <title>Slevin's Price</title>
             <description>Take the Silver-Tipped Sheevra Arrow and Hill Hound Pelt to Slevin, the merchant at his tower on the road to Innis Carthaig, then learn what he demands for his powder.</description>
-            <goal>Learn what price Slevin demands for the powder Dera needs.</goal>
+            <goal>Learn what price Slevin demands for the powder Dera needs in Innis Carthaig.</goal>
             <npc-behaviors>
                 <npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4">
                     <on-interact>
@@ -273,7 +273,7 @@
               requiredObjectives="1">
             <title>Hide from River or Well</title>
             <description>Defeat a Merman at Connla's Well or a Merrow on the large river island near the tower in Shannon Estuary. Recover one skin to trade with Slevin.</description>
-            <goal>Defeat a Merman or Merrow and take its skin for Slevin's bargain.</goal>
+            <goal>Defeat a Merman or Merrow and take its skin for Slevin's bargain in Shannon Estuary.</goal>
             <objectives>
                 <kill mobId="03cf141c-aa02-4d10-931b-abf1d4531753" />
                 <kill mobId="0a2a6a6e-f0f6-49b7-b3b3-f15b681550c2" />
@@ -393,7 +393,7 @@
         </step>
         <step id="give-dera-the-arrow">
             <title>The First Reagent</title>
-            <description>The Silver-Tipped Sheevra Arrow is ready for Dera's examination.</description>
+            <description>The Silver-Tipped Sheevra Arrow is ready for Dera's examination. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
             <goal>Place the Silver-Tipped Sheevra Arrow in Dera's hands for examination.</goal>
             <npc-behaviors>
                 <npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65">
@@ -416,8 +416,8 @@
         </step>
         <step id="give-dera-the-pelt">
             <title>The Second Reagent</title>
-            <description>The Hill Hound Pelt is ready to preserve the ore's residue for Dera's examination.</description>
-            <goal>Give Dera the Hill Hound Pelt so she can preserve the ore's residue.</goal>
+            <description>The Hill Hound Pelt is ready to preserve the ore's residue for Dera's examination. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Dera the Hill Hound Pelt so she can preserve the ore's residue in Innis Carthaig.</goal>
             <npc-behaviors>
                 <npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65">
                     <on-receive-item itemId="hibernia_focus_epic_20_hill_hound_pelt">
@@ -439,8 +439,8 @@
         </step>
         <step id="give-dera-the-powder">
             <title>The Silver of Nuada's Hand</title>
-            <description>The arrow, pelt, and Slevin's Powder are ready for Dera's final test.</description>
-            <goal>Deliver Slevin's Powder to Dera and complete her examination of the ore.</goal>
+            <description>The arrow, pelt, and Slevin's Powder are ready for Dera's final test. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Deliver Slevin's Powder to Dera and complete her examination of the ore in Innis Carthaig.</goal>
             <npc-behaviors>
                 <npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65">
                     <on-interact>

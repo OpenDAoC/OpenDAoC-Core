@@ -28,7 +28,7 @@ public static class QuestDirectorEpicStructureValidator
     {
         List<QuestDirectorStructureIssue> issues = new();
         ValidateWhisperContracts(quest, issues);
-        ValidateClickableSystemText(quest, issues);
+        ValidateNonPopupText(quest, issues);
         ValidateClassOfferCoverage(quest, issues);
         ValidateQuestCombatContracts(quest, issues);
         return issues;
@@ -57,12 +57,21 @@ public static class QuestDirectorEpicStructureValidator
         }
     }
 
-    private static void ValidateClickableSystemText(XElement quest, List<QuestDirectorStructureIssue> issues)
+    private static void ValidateNonPopupText(XElement quest, List<QuestDirectorStructureIssue> issues)
     {
-        foreach (XElement text in quest.Descendants().Where(element => element.Name.LocalName is "message" or "complete-quest"))
+        foreach (XElement text in quest.DescendantsAndSelf().Where(element => element.Name.LocalName is
+                     "title" or "description" or "goal" or "summary" or "story" or "notes" or "message" or "broadcast"))
         {
-            if (text.Value.Contains('[', StringComparison.Ordinal) && text.Value.Contains(']', StringComparison.Ordinal))
-                issues.Add(new(QuestDirectorStructureSeverity.Error, "inert-link", $"System text '{text.Name.LocalName}' contains a clickable whisper link; links belong in NPC speech or a whisper prompt."));
+            if (text.Value.Contains('[', StringComparison.Ordinal) || text.Value.Contains(']', StringComparison.Ordinal))
+                issues.Add(new(QuestDirectorStructureSeverity.Error, "inert-link", $"Non-popup text '{text.Name.LocalName}' contains bracket markup; clickable links belong in NPC speech, popup dialogue, or a whisper prompt."));
+        }
+
+        foreach (XAttribute attribute in quest.DescendantsAndSelf().Attributes())
+        {
+            if (attribute.Parent?.Name.LocalName == "whisper-npc" && attribute.Name.LocalName == "prompt")
+                continue;
+            if (attribute.Value.Contains('[', StringComparison.Ordinal) || attribute.Value.Contains(']', StringComparison.Ordinal))
+                issues.Add(new(QuestDirectorStructureSeverity.Error, "inert-link", $"Attribute '{attribute.Name.LocalName}' contains bracket markup outside a popup whisper prompt."));
         }
     }
 

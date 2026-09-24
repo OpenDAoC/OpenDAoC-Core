@@ -1,2 +1,98 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-seer-epic-50-the-desire-of-a-god-iv" version="2" name="Epic - The Desire of a God (Level 50)" startNpcId="04023759-fe1c-4662-9366-c515c8520467" minLevel="50" maxLevel="50" repeatLimit="1"><summary>Destroy Loken, break Loki's ball of flame, and return the Rod of Mimir.</summary><story>Loken is Loki's foothold in Midgard. His defeat will keep Ragnarok distant and let Miri return the Rod to Mimir.</story><notes>Sources: Allakhazam and supplied shaman log, stages 25-32. The log records 830,472,192 XP for the ball of flame, 1,384,120,320 final XP, five gold, and the complete Subterranean Shaman armor. Production verifies all Healer and Shaman armor templates.</notes><offer-npcs><npc npcId="04023759-fe1c-4662-9366-c515c8520467"/></offer-npcs><items><item id="seer50ball" name="Loken's Ball of Flame" model="526"/><item id="seer50pouch" name="Sealed Pouch for Miri" model="488"/></items><eligibility><realm value="Midgard"/><class-any value="26, 28"/><quest-completed questId="midgard-seer-epic-48-the-desire-of-a-god-iii"/></eligibility><steps><step id="01-loken"><title>Loken</title><description>Seek Loken among the stones beyond Raumarik's southern river.</description><goal>Defeat Loken.</goal><objectives><kill mobId="epic-midgard-loken"/></objectives><on-complete><give-item itemId="seer50ball"/></on-complete></step><step id="02-inaksha"><title>Loki's Foothold</title><description>Give Loken's ball of flame to Inaksha.</description><goal>Give the ball of flame to Inaksha.</goal><objectives><deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467" itemId="seer50ball"/></objectives><on-complete><remove-item itemId="seer50ball"/><give-item itemId="seer50pouch"/><dialogue>Inaksha destroys Loki's controlling flame and seals the Rod in a pouch for Miri.</dialogue></on-complete></step><step id="03-miri"><title>The Rod Returned</title><description>Take the sealed pouch to Miri in Jordheim.</description><goal>Give the pouch to Miri.</goal><objectives><deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" itemId="seer50pouch"/></objectives><on-complete><remove-item itemId="seer50pouch"/><complete-quest>Miri returns the Rod to Mimir and grants the complete armor of your discipline.</complete-quest></on-complete></step></steps><rewards experience="2214592512" money="50000" realmPoints="0" bountyPoints="0"><item itemId="HealerEpicArms" class="26"/><item itemId="HealerEpicBoots" class="26"/><item itemId="HealerEpicGloves" class="26"/><item itemId="HealerEpicHelm" class="26"/><item itemId="HealerEpicLegs" class="26"/><item itemId="HealerEpicVest" class="26"/><item itemId="ShamanEpicArms" class="28"/><item itemId="ShamanEpicBoots" class="28"/><item itemId="ShamanEpicGloves" class="28"/><item itemId="ShamanEpicHelm" class="28"/><item itemId="ShamanEpicLegs" class="28"/><item itemId="ShamanEpicVest" class="28"/></rewards></quest>
+<quest visibility="live"
+       id="midgard-seer-epic-50-the-desire-of-a-god-iv"
+       version="2"
+       name="Epic - The Desire of a God (Level 50)"
+       startNpcId="04023759-fe1c-4662-9366-c515c8520467"
+       minLevel="50"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Destroy Loken, break Loki's ball of flame, and return the Rod of Mimir.</summary>
+    <story>Loken is Loki's foothold in Midgard. His defeat will keep Ragnarok distant and let Miri return the Rod to Mimir.</story>
+    <notes>Sources: Allakhazam and supplied shaman log, stages 25-32. The log records 830,472,192 XP for the ball of flame, 1,384,120,320 final XP, five gold, and the complete Subterranean Shaman armor. Production verifies all Healer and Shaman armor templates.</notes>
+    <offer-npcs>
+        <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+    </offer-npcs>
+    <items>
+        <item id="seer50ball"
+              name="Loken's Ball of Flame"
+              model="526" />
+        <item id="seer50pouch"
+              name="Sealed Pouch for Miri"
+              model="488" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="26, 28" />
+        <quest-completed questId="midgard-seer-epic-48-the-desire-of-a-god-iii" />
+    </eligibility>
+    <steps>
+        <step id="01-loken">
+            <title>Loken</title>
+            <description>Seek Loken among the stones beyond Raumarik's southern river. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Loken in Raumarik.</goal>
+            <objectives>
+                <kill mobId="epic-midgard-loken" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer50ball" />
+            </on-complete>
+        </step>
+        <step id="02-inaksha">
+            <title>Loki's Foothold</title>
+            <description>Give Loken's ball of flame to Inaksha. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the ball of flame to Inaksha in Midgard.</goal>
+            <objectives>
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="seer50ball" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="seer50ball" />
+                <give-item itemId="seer50pouch" />
+                <dialogue>Inaksha destroys Loki's controlling flame and seals the Rod in a pouch for Miri. The wider story begins here: Loken is Loki's foothold in Midgard. Here, give Loken's ball of flame to Inaksha. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="03-miri">
+            <title>The Rod Returned</title>
+            <description>Take the sealed pouch to Miri in Jordheim. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the pouch to Miri in Jordheim.</goal>
+            <objectives>
+                <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"
+                              itemId="seer50pouch" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="seer50pouch" />
+                <complete-quest>Miri returns the Rod to Mimir and grants the complete armor of your discipline.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="2214592512"
+             money="50000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="HealerEpicArms"
+              class="26" />
+        <item itemId="HealerEpicBoots"
+              class="26" />
+        <item itemId="HealerEpicGloves"
+              class="26" />
+        <item itemId="HealerEpicHelm"
+              class="26" />
+        <item itemId="HealerEpicLegs"
+              class="26" />
+        <item itemId="HealerEpicVest"
+              class="26" />
+        <item itemId="ShamanEpicArms"
+              class="28" />
+        <item itemId="ShamanEpicBoots"
+              class="28" />
+        <item itemId="ShamanEpicGloves"
+              class="28" />
+        <item itemId="ShamanEpicHelm"
+              class="28" />
+        <item itemId="ShamanEpicLegs"
+              class="28" />
+        <item itemId="ShamanEpicVest"
+              class="28" />
+    </rewards>
+</quest>

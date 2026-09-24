@@ -198,4 +198,24 @@ public sealed class HiberniaFocusEpic40LostTownsfolkTests
         Assert.DoesNotContain(authoredLines, line => line.Contains("UUID", StringComparison.OrdinalIgnoreCase) ||
             line.Contains("database", StringComparison.OrdinalIgnoreCase));
     }
+
+    [Fact]
+    public void PlayerGoalsIncludeRoleplayContextAndKeepTheActionExplicit()
+    {
+        XElement xml = QuestXml;
+        var goals = xml.Descendants("goal").Select(goal => goal.Value.Trim()).ToArray();
+
+        Assert.Equal(16, goals.Length);
+        Assert.All(goals, goal =>
+        {
+            Assert.True(goal.Length >= 60, $"Goal is too terse: {goal}");
+            Assert.True(goal.Length <= 94, $"Goal exceeds the Quest Director limit: {goal}");
+            Assert.True(goal.Contains(", ", StringComparison.Ordinal) || goal.Contains("; ", StringComparison.Ordinal) ||
+                goal.Contains(". ", StringComparison.Ordinal),
+                $"Goal lacks roleplay context: {goal}");
+        });
+        Assert.Contains(goals, goal => goal.StartsWith("Defeat", StringComparison.Ordinal));
+        Assert.Contains(goals, goal => goal.StartsWith("Give", StringComparison.Ordinal));
+        Assert.Contains(goals, goal => goal.StartsWith("Speak", StringComparison.Ordinal));
+    }
 }

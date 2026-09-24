@@ -45,7 +45,7 @@
     <steps>
         <step id="01-pooka">
             <title>The Pooka's Hoof</title>
-            <description>Find a pooka in Lough Gur. Kill one and recover its hoof.</description>
+            <description>Find a pooka in Lough Gur. Kill one and recover its hoof. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat a pooka in Lough Gur.</goal>
             <objectives>
                 <kill mobId="pooka"

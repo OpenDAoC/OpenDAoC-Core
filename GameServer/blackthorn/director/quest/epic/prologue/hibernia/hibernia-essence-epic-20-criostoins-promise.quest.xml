@@ -28,17 +28,17 @@
         <step id="ask-saraid-about-the-promise">
             <title>Criostoin's Promise</title>
             <description>Watcher Rylie gives you a worn collar marked with the same silver pattern as the Creeper's crown. Saraid in Caille knows where the forbidden wand has been hidden.</description>
-            <goal>Say [Criostoin's Promise] to Saraid in Valley of Bri Leith.</goal>
+            <goal>Speak with Saraid in Valley of Bri Leith about Criostoin's Promise.</goal>
             <npc-behaviors>
                 <npc npcId="1572ff47-2ab2-4038-ab07-282a8452554a">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Are you another who comes looking for [Criostoin's Promise]?</say-to-player>
+                            <say-to-player target="event-player">Are you another who comes looking for [Criostoin's Promise]? The wider story begins here: Watcher Rylie sends the Path of Essence to Saraid in Caille, who knows where Criostoin's forbidden wand has been hidden. Here, watcher Rylie gives you a worn collar marked with the same silver pattern as the Creeper's crown. Saraid in Caille knows where the…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Criostoin's Promise">
                         <actions>
-                            <say-to-player target="event-player">I follow the Path of Essence, and I have some idea where [the wand] has been kept.</say-to-player>
+                            <say-to-player target="event-player">I follow the Path of Essence, and I have some idea where [the wand] has been kept. The wider story begins here: Watcher Rylie sends the Path of Essence to Saraid in Caille, who knows where Criostoin's forbidden wand has been hidden. Here, watcher Rylie gives you a worn collar marked with the same silver pattern as the Creeper's crown. Saraid in Caille knows where the…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -46,23 +46,23 @@
             <objectives>
                 <whisper-npc npcId="1572ff47-2ab2-4038-ab07-282a8452554a"
                              phrase="Criostoin's Promise"
-                             prompt="Saraid asks whether you seek [Criostoin's Promise]." />
+                             prompt="Saraid asks whether you seek [Criostoin's Promise]. The wider story begins here: Watcher Rylie sends the Path of Essence to Saraid in Caille, who knows where Criostoin's forbidden wand has been hidden. Here, watcher Rylie gives you a worn collar marked with the same silver pattern as the Creeper's crown. Saraid in Caille knows where the…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="learn-about-the-wand">
             <title>Old and Forbidden Magic</title>
-            <description>Criostoin's Promise was no ordinary branch. Saraid knows the forbidden magic bound into the wand.</description>
-            <goal>Say [the wand] to Saraid in Valley of Bri Leith.</goal>
+            <description>Criostoin's Promise was no ordinary branch. Saraid knows the forbidden magic bound into the wand. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Saraid in Valley of Bri Leith about the wand.</goal>
             <npc-behaviors>
                 <npc npcId="1572ff47-2ab2-4038-ab07-282a8452554a">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Criostoin's Promise was no common branch. Ask me about [the wand].</say-to-player>
+                            <say-to-player target="event-player">Criostoin's Promise was no common branch. Ask me about [the wand]. The wider story begins here: Watcher Rylie sends the Path of Essence to Saraid in Caille, who knows where Criostoin's forbidden wand has been hidden. Here, criostoin's Promise was no ordinary branch. Saraid knows the forbidden magic bound into the wand. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="the wand">
                         <actions>
-                            <say-to-player target="event-player">It carries old and forbidden magic, hidden because even good intentions can wake what should remain sleeping. Fagan chose you and his signet bears witness. Will you [find this] and place it in wiser hands?</say-to-player>
+                            <say-to-player target="event-player">It carries old and forbidden magic, hidden because even good intentions can wake what should remain sleeping. Fagan chose you and his signet bears witness. Will you [find this] and place it in wiser hands? The wider story begins here: Watcher Rylie sends the Path of Essence to Saraid in Caille, who knows where Criostoin's forbidden wand has been hidden. Here, criostoin's Promise was no ordinary branch. Saraid knows the forbidden magic bound into the wand.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -70,23 +70,23 @@
             <objectives>
                 <whisper-npc npcId="1572ff47-2ab2-4038-ab07-282a8452554a"
                              phrase="the wand"
-                             prompt="Saraid warns that [the wand] carries forbidden magic." />
+                             prompt="Saraid warns that [the wand] carries forbidden magic. The wider story begins here: Watcher Rylie sends the Path of Essence to Saraid in Caille, who knows where Criostoin's forbidden wand has been hidden. Here, criostoin's Promise was no ordinary branch. Saraid knows the forbidden magic bound into the wand. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="accept-criostoins-promise">
             <title>The Agent Bearing Fagan's Signet</title>
-            <description>If you mean to carry the old promise, say you will [find this].</description>
-            <goal>Say [find this] to Saraid in Valley of Bri Leith.</goal>
+            <description>If you mean to carry the old promise, say you will find this. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Saraid in Valley of Bri Leith you will find this.</goal>
             <npc-behaviors>
                 <npc npcId="1572ff47-2ab2-4038-ab07-282a8452554a">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">If you mean to carry the old promise, say you will [find this].</say-to-player>
+                            <say-to-player target="event-player">If you mean to carry the old promise, say you will [find this]. The wider story begins here: Watcher Rylie sends the Path of Essence to Saraid in Caille, who knows where Criostoin's forbidden wand has been hidden. Here, if you mean to carry the old promise, say you will find this. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="find this">
                         <actions>
-                            <say-to-player target="event-player">Then you are the chosen agent, and Fagan's signet is enough for me. Take Criostoin's Promise to Ainrebh, the enchanter elsewhere in Caille. Do not test its magic along the way.</say-to-player>
+                            <say-to-player target="event-player">Then you are the chosen agent, and Fagan's signet is enough for me. Take Criostoin's Promise to Ainrebh, the enchanter elsewhere in Caille. Do not test its magic along the way. The wider story begins here: Watcher Rylie sends the Path of Essence to Saraid in Caille, who knows where Criostoin's forbidden wand has been hidden. Here, if you mean to carry the old promise, say you will find this. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -94,7 +94,7 @@
             <objectives>
                 <whisper-npc npcId="1572ff47-2ab2-4038-ab07-282a8452554a"
                              phrase="find this"
-                             prompt="Saraid asks whether you will [find this] and place it in wiser hands." />
+                             prompt="Saraid asks whether you will [find this] and place it in wiser hands. The wider story begins here: Watcher Rylie sends the Path of Essence to Saraid in Caille, who knows where Criostoin's forbidden wand has been hidden. Here, if you mean to carry the old promise, say you will find this. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <give-item itemId="hibernia_essence_epic_20_criostoins_promise"
@@ -103,13 +103,13 @@
         </step>
         <step id="deliver-the-promise-to-ainrebh">
             <title>The Wand in Wiser Hands</title>
-            <description>What you carry now bears the weight of The Wand in Wiser Hands.</description>
+            <description>What you carry now bears the weight of The Wand in Wiser Hands. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Criostoin's Promise to Ainrebh in Valley of Bri Leith.</goal>
             <npc-behaviors>
                 <npc npcId="7a12324f-6ea6-42ac-80e6-a403be684b90">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">What brings you to Caille with such dangerous magic in your keeping?</say-to-player>
+                            <say-to-player target="event-player">What brings you to Caille with such dangerous magic in your keeping? The wider story begins here: Watcher Rylie sends the Path of Essence to Saraid in Caille, who knows where Criostoin's forbidden wand has been hidden. Here, what you carry now bears the weight of The Wand in Wiser Hands. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -122,7 +122,7 @@
             <on-complete>
                 <remove-item itemId="hibernia_essence_epic_20_criostoins_promise"
                              count="1" />
-                <say npcId="7a12324f-6ea6-42ac-80e6-a403be684b90">By my ancestors! Criostoin's Promise! I never thought to see this wand outside the oldest accounts. Saraid was right to trust Fagan's agent. Its magic belongs under watch, not in the hands of those hunting the Moonstone.</say>
+                <say npcId="7a12324f-6ea6-42ac-80e6-a403be684b90">By my ancestors! Criostoin's Promise! I never thought to see this wand outside the oldest accounts. Saraid was right to trust Fagan's agent. Its magic belongs under watch, not in the hands of those hunting the Moonstone. The wider story begins here: Watcher Rylie sends the Path of Essence to Saraid in Caille, who knows where Criostoin's forbidden wand has been hidden. Here, what you carry now bears the weight of The Wand in Wiser Hands.</say>
                 <complete-quest>Ainrebh secures Criostoin's Promise before its forbidden magic can be turned against Hibernia. Keep Watcher Rylie's Collar.</complete-quest>
             </on-complete>
         </step>

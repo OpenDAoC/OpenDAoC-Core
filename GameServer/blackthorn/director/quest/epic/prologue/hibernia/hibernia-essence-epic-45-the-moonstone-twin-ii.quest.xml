@@ -116,8 +116,8 @@
     <steps>
         <step id="01-maudalin">
             <title>Brigit Sent You</title>
-            <description>Maudalin stands atop the tower on the road to Caille.</description>
-            <goal>Speak with Maudalin.</goal>
+            <description>Maudalin stands atop the tower on the road to Caille. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Maudalin in the Cursed Forest.</goal>
             <npc-behaviors>
                 <npc npcId="c0c5523c-edb4-4731-8a61-61c4b8a52179">
                     <on-interact>
@@ -133,8 +133,8 @@
         </step>
         <step id="02-faerie">
             <title>Where the Steeds Roam</title>
-            <description>Find the tree faerie near the Bri Leith border around 16k,20k in the Cursed Forest.</description>
-            <goal>Speak with the tree faerie.</goal>
+            <description>Find the tree faerie near the Bri Leith border around 16k,20k in the Cursed Forest. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with the tree faerie in the Cursed Forest.</goal>
             <npc-behaviors>
                 <npc npcId="epic-hibernia-tree-faerie">
                     <on-interact>
@@ -150,8 +150,8 @@
         </step>
         <step id="03-cadoc">
             <title>The Lover at the River End</title>
-            <description>Follow the day-running Veil Steeds to the stones at the southern end near 14.4k,58.7k.</description>
-            <goal>Speak with Cadoc.</goal>
+            <description>Follow the day-running Veil Steeds to the stones at the southern end near 14.4k,58.7k. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Cadoc in the Cursed Forest.</goal>
             <npc-behaviors>
                 <npc npcId="epic-hibernia-cadoc">
                     <on-interact>
@@ -167,8 +167,8 @@
         </step>
         <step id="04-darkmare">
             <title>Cadoc's Beast-Shape</title>
-            <description>At night, find Darkmare running the river with the dark steeds.</description>
-            <goal>Defeat Darkmare.</goal>
+            <description>At night, find Darkmare running the river with the dark steeds. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Darkmare in the Cursed Forest.</goal>
             <objectives>
                 <kill mobId="100030839" />
             </objectives>
@@ -180,8 +180,8 @@
         </step>
         <step id="05-brigit">
             <title>The Two Halves</title>
-            <description>Return the second Half Stone to Brigit in Tir na Nog.</description>
-            <goal>Give the Half Stone to Brigit.</goal>
+            <description>Return the second Half Stone to Brigit in Tir na Nog. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Half Stone to Brigit in the Cursed Forest.</goal>
             <objectives>
                 <deliver-item npcId="epic-hibernia-brigit"
                               itemId="e45half"

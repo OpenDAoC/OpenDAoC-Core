@@ -224,8 +224,8 @@
               optional="true"
               requiredObjectives="1">
             <title>The Caoranach at the Well</title>
-            <description>A terrible beast is said to have taken [Connla's Well] in the Shannon Estuary.</description>
-            <goal>Ask Aodh, your Eldritch trainer, about [Connla's Well].</goal>
+            <description>A terrible beast is said to have taken Connla's Well in the Shannon Estuary. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Aodh, your Eldritch trainer, about Connla's Well in Shannon Estuary.</goal>
             <conditions>
                 <class value="40" />
             </conditions>
@@ -246,7 +246,7 @@
             <objectives>
                 <whisper-npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"
                              phrase="Connla's Well"
-                             prompt="Aodh says a terrible beast has taken [Connla's Well]." />
+                             prompt="Aodh says a terrible beast has taken [Connla's Well]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. Here, a terrible beast is said to have taken Connla's Well in the Shannon Estuary. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <message>Your trainer sends you to Edana in Connla to learn the route to Caora's lake.</message>
@@ -255,8 +255,8 @@
         <step id="hear-the-tale-of-connlas-well-hero"
               optional="true">
             <title>The Caoranach at the Well</title>
-            <description>A terrible beast is said to have taken [Connla's Well] in the Shannon Estuary.</description>
-            <goal>Ask Riofach, your Hero trainer, about [Connla's Well].</goal>
+            <description>A terrible beast is said to have taken Connla's Well in the Shannon Estuary. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Riofach, your Hero trainer, about Connla's Well in Shannon Estuary.</goal>
             <conditions>
                 <class value="44" />
             </conditions>
@@ -277,7 +277,7 @@
             <objectives>
                 <whisper-npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648"
                              phrase="Connla's Well"
-                             prompt="Riofach says a terrible beast has taken [Connla's Well]." />
+                             prompt="Riofach says a terrible beast has taken [Connla's Well]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. Here, a terrible beast is said to have taken Connla's Well in the Shannon Estuary. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <message>Your trainer sends you to Slevin at the guard tower north of Connla.</message>
@@ -286,8 +286,8 @@
         <step id="hear-the-tale-of-connlas-well-ranger"
               optional="true">
             <title>The Caoranach at the Well</title>
-            <description>A terrible beast is said to have taken [Connla's Well] in the Shannon Estuary.</description>
-            <goal>Ask Mavelle, your Ranger trainer, about [Connla's Well].</goal>
+            <description>A terrible beast is said to have taken Connla's Well in the Shannon Estuary. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Mavelle, your Ranger trainer, about Connla's Well in Shannon Estuary.</goal>
             <conditions>
                 <class value="50" />
             </conditions>
@@ -308,7 +308,7 @@
             <objectives>
                 <whisper-npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
                              phrase="Connla's Well"
-                             prompt="Mavelle says a terrible beast has taken [Connla's Well]." />
+                             prompt="Mavelle says a terrible beast has taken [Connla's Well]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. Here, a terrible beast is said to have taken Connla's Well in the Shannon Estuary. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <message>Your trainer sends you to Ronan in the large wooden hut at Connla.</message>
@@ -317,8 +317,8 @@
         <step id="hear-the-tale-of-connlas-well-warden"
               optional="true">
             <title>The Caoranach at the Well</title>
-            <description>A terrible beast is said to have taken [Connla's Well] in the Shannon Estuary.</description>
-            <goal>Ask Labhras, your Warden trainer, about [Connla's Well].</goal>
+            <description>A terrible beast is said to have taken Connla's Well in the Shannon Estuary. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Labhras, your Warden trainer, about Connla's Well in Shannon Estuary.</goal>
             <conditions>
                 <class value="46" />
             </conditions>
@@ -339,7 +339,7 @@
             <objectives>
                 <whisper-npc npcId="755b787d-73ce-4b38-86de-b2775642247e"
                              phrase="Connla's Well"
-                             prompt="Labhras says a terrible beast has taken [Connla's Well]." />
+                             prompt="Labhras says a terrible beast has taken [Connla's Well]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. Here, a terrible beast is said to have taken Connla's Well in the Shannon Estuary. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <message>Your trainer sends you to Edana in Connla to learn the route to Caora's lake.</message>
@@ -348,8 +348,8 @@
         <step id="ask-edana-about-caora-eldritch"
               optional="true">
             <title>Edana's Account</title>
-            <description>Edana knows where Caora emerges after dark at the small lake northeast of Connla.</description>
-            <goal>Ask Edana in Connla about [Caora at the well].</goal>
+            <description>Edana knows where Caora emerges after dark at the small lake northeast of Connla. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Edana in Connla about Caora at the well.</goal>
             <conditions>
                 <class value="40" />
             </conditions>
@@ -370,7 +370,7 @@
             <objectives>
                 <whisper-npc npcId="d44e0ec5-0615-4dfd-adb1-d9e2b72a7076"
                              phrase="Caora at the well"
-                             prompt="Ask Edana about [Caora at the well]." />
+                             prompt="Ask Edana about [Caora at the well]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. Here, edana knows where Caora emerges after dark at the small lake northeast of Connla. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <message>Edana gives you the verified route to the small lake northeast of Connla.</message>
@@ -379,8 +379,8 @@
         <step id="ask-edana-about-caora-warden"
               optional="true">
             <title>Edana's Account</title>
-            <description>Edana knows where Caora emerges after dark at the small lake northeast of Connla.</description>
-            <goal>Ask Edana in Connla about [Caora at the well].</goal>
+            <description>Edana knows where Caora emerges after dark at the small lake northeast of Connla. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Edana in Connla about Caora at the well.</goal>
             <conditions>
                 <class value="46" />
             </conditions>
@@ -401,7 +401,7 @@
             <objectives>
                 <whisper-npc npcId="d44e0ec5-0615-4dfd-adb1-d9e2b72a7076"
                              phrase="Caora at the well"
-                             prompt="Ask Edana about [Caora at the well]." />
+                             prompt="Ask Edana about [Caora at the well]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. Here, edana knows where Caora emerges after dark at the small lake northeast of Connla. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <message>Edana gives you the verified route to the small lake northeast of Connla.</message>
@@ -410,8 +410,8 @@
         <step id="ask-ronan-about-caora"
               optional="true">
             <title>Ronan's Route</title>
-            <description>Ronan knows the eastern approach to Caora's lake beyond Connla and when she emerges after dark.</description>
-            <goal>Ask Ronan in Connla about [Caora east of the river].</goal>
+            <description>Ronan knows the eastern approach to Caora's lake beyond Connla and when she emerges after dark. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Ronan in Connla about Caora east of the river.</goal>
             <conditions>
                 <class value="50" />
             </conditions>
@@ -432,7 +432,7 @@
             <objectives>
                 <whisper-npc npcId="1c1a183e-a263-4864-90d7-f3044104e63f"
                              phrase="Caora east of the river"
-                             prompt="Ask Ronan about [Caora east of the river]." />
+                             prompt="Ask Ronan about [Caora east of the river]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. Here, ronan knows the eastern approach to Caora's lake beyond Connla and when she emerges after dark. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <message>Ronan gives you the eastern route to Caora's lake.</message>
@@ -441,8 +441,8 @@
         <step id="find-caora-at-connlas-well-eldritch"
               optional="true">
             <title>The Lake's Boundary</title>
-            <description>After nightfall, reach [Connla's Well] and face Caora when she emerges to guard the lake.</description>
-            <goal>Reach [Connla's Well] after dark, then defeat Caora.</goal>
+            <description>After nightfall, reach Connla's Well and face Caora when she emerges to guard the lake. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Reach Connla's Well after dark, then defeat Caora in Ardee.</goal>
             <conditions>
                 <class value="40" />
             </conditions>
@@ -456,7 +456,9 @@
         <step id="defeat-caora-eldritch"
               optional="true">
             <title>Caora's Challenge</title>
-            <description>After nightfall, defeat Caora at Connla's Well.</description>
+            <description>After nightfall, defeat Caora at Connla's Well. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Defeat Caora at Connla's Well after nightfall.</goal>
+            <goal>Defeat Caora at Connla's Well after nightfall.</goal>
             <conditions>
                 <class value="40" />
             </conditions>
@@ -470,8 +472,8 @@
         <step id="find-caora-at-connlas-well-warden"
               optional="true">
             <title>The Lake's Boundary</title>
-            <description>After nightfall, reach [Connla's Well] and face Caora when she emerges to guard the lake.</description>
-            <goal>Reach [Connla's Well] after dark, then defeat Caora.</goal>
+            <description>After nightfall, reach Connla's Well and face Caora when she emerges to guard the lake. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Reach Connla's Well after dark, then defeat Caora in Ardee.</goal>
             <conditions>
                 <class value="46" />
             </conditions>
@@ -485,7 +487,9 @@
         <step id="defeat-caora-warden"
               optional="true">
             <title>Caora's Challenge</title>
-            <description>After nightfall, defeat Caora at Connla's Well.</description>
+            <description>After nightfall, defeat Caora at Connla's Well. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Defeat Caora at Connla's Well after nightfall.</goal>
+            <goal>Defeat Caora at Connla's Well after nightfall.</goal>
             <conditions>
                 <class value="46" />
             </conditions>
@@ -499,8 +503,8 @@
         <step id="find-caora-at-connlas-well-ranger"
               optional="true">
             <title>The Lake's Boundary</title>
-            <description>After nightfall, reach [Connla's Well] and face Caora when she emerges to guard the lake.</description>
-            <goal>Reach [Connla's Well] after dark, then defeat Caora.</goal>
+            <description>After nightfall, reach Connla's Well and face Caora when she emerges to guard the lake. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Reach Connla's Well after dark, then defeat Caora in Ardee.</goal>
             <conditions>
                 <class value="50" />
             </conditions>
@@ -514,7 +518,9 @@
         <step id="defeat-caora-ranger"
               optional="true">
             <title>Caora's Challenge</title>
-            <description>After nightfall, defeat Caora at Connla's Well.</description>
+            <description>After nightfall, defeat Caora at Connla's Well. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Defeat Caora at Connla's Well after nightfall.</goal>
+            <goal>Defeat Caora at Connla's Well after nightfall.</goal>
             <conditions>
                 <class value="50" />
             </conditions>
@@ -528,8 +534,8 @@
         <step id="ask-slevin-about-caora"
               optional="true">
             <title>Slevin's Doubt</title>
-            <description>Slevin asks whether you have come in pursuit of the [famed Caora].</description>
-            <goal>Say [famed Caora] to Slevin in Shannon Estuary.</goal>
+            <description>Slevin asks whether you have come in pursuit of the famed Caora. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Slevin in Shannon Estuary about the famed Caora.</goal>
             <conditions>
                 <class value="44" />
             </conditions>
@@ -550,14 +556,14 @@
             <objectives>
                 <whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"
                              phrase="famed Caora"
-                             prompt="Slevin asks whether you are after the [famed Caora]." />
+                             prompt="Slevin asks whether you are after the [famed Caora]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. Here, slevin asks whether you have come in pursuit of the famed Caora. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="hear-slevins-real-prize"
               optional="true">
             <title>The Empyrean Formula</title>
-            <description>Slevin dismisses the well as a treasure-seeker's tale, but claims to know of a prize that is real.</description>
-            <goal>Say [interested in hearing] to Slevin in Shannon Estuary.</goal>
+            <description>Slevin dismisses the well as a treasure-seeker's tale, but claims to know of a prize that is real. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Slevin in Shannon Estuary that you are interested in hearing.</goal>
             <conditions>
                 <class value="44" />
             </conditions>
@@ -578,14 +584,14 @@
             <objectives>
                 <whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"
                              phrase="interested in hearing"
-                             prompt="Slevin will tell you what is truly worthwhile if you are [interested in hearing] it." />
+                             prompt="Slevin will tell you what is truly worthwhile if you are [interested in hearing] it. The wider story begins here: The story of Connla's Well takes a different shape for each calling. Here, slevin dismisses the well as a treasure-seeker's tale, but claims to know of a prize that is real. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="accept-the-powder"
               optional="true">
             <title>Powder for Caille</title>
             <description>Slevin is prepared to surrender the powder needed in Caille once you accept the burden of carrying it.</description>
-            <goal>Say [powder to take to Caille] to Slevin in Shannon Estuary.</goal>
+            <goal>Speak with Slevin in Shannon Estuary about taking the powder to Caille.</goal>
             <conditions>
                 <class value="44" />
             </conditions>
@@ -606,7 +612,7 @@
             <objectives>
                 <whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"
                              phrase="powder to take to Caille"
-                             prompt="Slevin offers you the [powder to take to Caille]." />
+                             prompt="Slevin offers you the [powder to take to Caille]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. Here, slevin is prepared to surrender the powder needed in Caille once you accept the burden of carrying it. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <give-item itemId="hibernia_focus_epic_11_powder"
@@ -617,8 +623,8 @@
         <step id="offer-viola-the-powder"
               optional="true">
             <title>Viola of Caille</title>
-            <description>Carry the Powder Slevin gave you to Viola in Caille.</description>
-            <goal>Say [the powder] to Viola in Valley of Bri Leith.</goal>
+            <description>Carry the Powder Slevin gave you to Viola in Caille. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Viola in Valley of Bri Leith about the powder.</goal>
             <conditions>
                 <class value="44" />
             </conditions>
@@ -639,13 +645,13 @@
             <objectives>
                 <whisper-npc npcId="109f2fb1-67ee-40f9-8f9f-5042be973567"
                              phrase="the powder"
-                             prompt="Viola asks whether you have [the powder]." />
+                             prompt="Viola asks whether you have [the powder]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. Here, carry the Powder Slevin gave you to Viola in Caille. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="trade-the-powder"
               optional="true">
             <title>The Empyrean Trade</title>
-            <description>Give Slevin's Powder to Viola and receive the Empyrean Formula.</description>
+            <description>Give Slevin's Powder to Viola and receive the Empyrean Formula. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Powder to Viola in Valley of Bri Leith.</goal>
             <conditions>
                 <class value="44" />
@@ -680,8 +686,8 @@
         <step id="speak-with-maeve"
               optional="true">
             <title>Maeve, the Crone</title>
-            <description>Carry the Empyrean Formula from Viola to Maeve near Ardee.</description>
-            <goal>Say [a long journey] to Maeve, the Crone near Ardee.</goal>
+            <description>Carry the Empyrean Formula from Viola to Maeve near Ardee. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Maeve, the Crone near Ardee in Ardee about a long journey.</goal>
             <conditions>
                 <class value="44" />
             </conditions>
@@ -702,13 +708,13 @@
             <objectives>
                 <whisper-npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4"
                              phrase="a long journey"
-                             prompt="Maeve says you look as though you have returned from [a long journey]." />
+                             prompt="Maeve says you look as though you have returned from [a long journey]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. Here, carry the Empyrean Formula from Viola to Maeve near Ardee. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="give-maeve-the-formula"
               optional="true">
             <title>A Formula Read Once</title>
-            <description>Give the Empyrean Formula to Maeve so she can read its magic.</description>
+            <description>Give the Empyrean Formula to Maeve so she can read its magic. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give the Empyrean Formula to Maeve, the Crone near Ardee.</goal>
             <conditions>
                 <class value="44" />
@@ -735,7 +741,7 @@
             <on-complete>
                 <remove-item itemId="hibernia_focus_epic_11_empyrean_formula"
                              count="1" />
-                <dialogue>Maeve studies the formula and closes her eyes, muttering incomprehensibly over a piece of jewellery.</dialogue>
+                <dialogue>Maeve studies the formula and closes her eyes, muttering incomprehensibly over a piece of jewellery. The wider story begins here: The story of Connla's Well takes a different shape for each calling. Here, give the Empyrean Formula to Maeve so she can read its magic. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
                 <complete-quest>Maeve reads the Empyrean Formula and fashions its magic into a charm. At level 15, return to your Path of Focus trainer in Tir na Nog to begin Stolen Ore A.</complete-quest>
             </on-complete>
         </step>

@@ -36,7 +36,7 @@
         <quest-completed questId="hibernia-essence-epic-11-roane-skin" />
     </eligibility>
     <on-accept>
-        <dialogue>Your trainer says, “The Mad Sprite's warning has drawn Fagan into a hunt for the Moonstone. Find Fagan inside the largest building in Mag Mell and ask him why he must seek the Moonstone.”</dialogue>
+        <dialogue>Your trainer says, “The Mad Sprite's warning has drawn Fagan into a hunt for the Moonstone. Find Fagan inside the largest building in Mag Mell and ask him why he must seek the Moonstone.” The wider story begins here: Fagan believes the Moonstone can preserve the enchantment that binds the ancient champion Caithor, but the first trail leads into Siabra intrigue.…. Here, enter Fagan's service, bargain with Macnol at the Ruined Tower of Tir na mBeo, take Nock's head as the price of an answer, and survive….</dialogue>
     </on-accept>
     <on-abandon>
         <remove-item itemId="hibernia_essence_epic_15_fagans_signet"
@@ -48,17 +48,17 @@
         <step id="enter-fagans-service">
             <title>The Stone That Holds an Ancient Prison</title>
             <description>Your warning has revealed a greater danger than Fagan expected. The Moonstone must be found before Caithor's servants reach it.</description>
-            <goal>Say [seek the Moonstone] to Fagan in Lough Derg.</goal>
+            <goal>Tell Fagan in Lough Derg you will seek the Moonstone.</goal>
             <npc-behaviors>
                 <npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The warning you carried has become more dangerous than either of us knew. I must [seek the Moonstone] before Caithor's servants find it.</say-to-player>
+                            <say-to-player target="event-player">The warning you carried has become more dangerous than either of us knew. I must [seek the Moonstone] before Caithor's servants find it. The wider story begins here: Fagan believes the Moonstone can preserve the enchantment that binds the ancient champion Caithor, but the first trail leads into Siabra intrigue.…. Here, your warning has revealed a greater danger than Fagan expected. The Moonstone must be found before Caithor's servants reach it.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="seek the Moonstone">
                         <actions>
-                            <say-to-player target="event-player">The Moonstone can strengthen—or shatter—the enchantment that binds Caithor. Macnol may know who hunts it. Wear my signet so the dergans at the Ruined Tower of Tir na mBeo recognize my alliance, then ask Macnol about the Moonstone.</say-to-player>
+                            <say-to-player target="event-player">The Moonstone can strengthen—or shatter—the enchantment that binds Caithor. Macnol may know who hunts it. Wear my signet so the dergans at the Ruined Tower of Tir na mBeo recognize my alliance, then ask Macnol about the Moonstone. The wider story begins here: Fagan believes the Moonstone can preserve the enchantment that binds the ancient champion Caithor, but the first trail leads into Siabra intrigue.…. Here, your warning has revealed a greater danger than Fagan expected. The Moonstone must be found before Caithor's servants reach it.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -66,7 +66,7 @@
             <objectives>
                 <whisper-npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"
                              phrase="seek the Moonstone"
-                             prompt="Fagan must [seek the Moonstone] before Caithor's servants find it." />
+                             prompt="Fagan must [seek the Moonstone] before Caithor's servants find it. The wider story begins here: Fagan believes the Moonstone can preserve the enchantment that binds the ancient champion Caithor, but the first trail leads into Siabra intrigue.…. Here, your warning has revealed a greater danger than Fagan expected. The Moonstone must be found before Caithor's servants reach it. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <give-item itemId="hibernia_essence_epic_15_fagans_signet"
@@ -76,23 +76,23 @@
         </step>
         <step id="bargain-with-macnol">
             <title>The Ruined Tower of Tir na mBeo</title>
-            <description>Fagan gives you his signet. Keep it with you while dealing with Macnol and the dergans.</description>
-            <goal>Say [the Moonstone] to Macnol in Lough Derg.</goal>
+            <description>Fagan gives you his signet. Keep it with you while dealing with Macnol and the dergans. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Macnol in Lough Derg about the Moonstone.</goal>
             <npc-behaviors>
                 <npc npcId="18f4d5e4-e799-460d-99b4-a8219187177f">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">That ring reeks of Fagan's meddling. You have come asking after [the Moonstone], have you not?</say-to-player>
+                            <say-to-player target="event-player">That ring reeks of Fagan's meddling. You have come asking after [the Moonstone], have you not? The wider story begins here: Fagan believes the Moonstone can preserve the enchantment that binds the ancient champion Caithor, but the first trail leads into Siabra intrigue.…. Here, fagan gives you his signet. Keep it with you while dealing with Macnol and the dergans. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="the Moonstone">
                         <actions>
-                            <say-to-player target="event-player">Knowledge has a price. Nock has mocked my house for the last time. He dwells upon the dergan island in southern Lough Derg. Bring me [Nock's head], and perhaps I shall tell you what Fagan fears.</say-to-player>
+                            <say-to-player target="event-player">Knowledge has a price. Nock has mocked my house for the last time. He dwells upon the dergan island in southern Lough Derg. Bring me [Nock's head], and perhaps I shall tell you what Fagan fears. The wider story begins here: Fagan believes the Moonstone can preserve the enchantment that binds the ancient champion Caithor, but the first trail leads into Siabra intrigue.…. Here, fagan gives you his signet. Keep it with you while dealing with Macnol and the dergans.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="Nock's head">
                         <actions>
-                            <say-to-player target="event-player">Nock is a sheevra archer on the island in the middle of southern Lough Derg. Draw him away from his companions, kill him, and bring me his head.</say-to-player>
+                            <say-to-player target="event-player">Nock is a sheevra archer on the island in the middle of southern Lough Derg. Draw him away from his companions, kill him, and bring me his head. The wider story begins here: Fagan believes the Moonstone can preserve the enchantment that binds the ancient champion Caithor, but the first trail leads into Siabra intrigue.…. Here, fagan gives you his signet. Keep it with you while dealing with Macnol and the dergans.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -100,12 +100,12 @@
             <objectives>
                 <whisper-npc npcId="18f4d5e4-e799-460d-99b4-a8219187177f"
                              phrase="the Moonstone"
-                             prompt="Fagan believes Macnol knows who else seeks [the Moonstone]." />
+                             prompt="Fagan believes Macnol knows who else seeks [the Moonstone]. The wider story begins here: Fagan believes the Moonstone can preserve the enchantment that binds the ancient champion Caithor, but the first trail leads into Siabra intrigue.…. Here, fagan gives you his signet. Keep it with you while dealing with Macnol and the dergans. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="take-nocks-head">
             <title>Macnol's Blood-Price</title>
-            <description>Avoid fighting the surrounding sheevra unless necessary.</description>
+            <description>Avoid fighting the surrounding sheevra unless necessary. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat Nock in Lough Derg.</goal>
             <objectives>
                 <kill mobId="e27167fa-0950-40a5-8336-2814aa38c8bb" />
@@ -118,13 +118,13 @@
         </step>
         <step id="pay-macnols-price">
             <title>The Answer Behind the Bargain</title>
-            <description>What you carry now bears the weight of The Answer Behind the Bargain.</description>
+            <description>What you carry now bears the weight of The Answer Behind the Bargain. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Nock's Head to Macnol in Lough Derg.</goal>
             <npc-behaviors>
                 <npc npcId="18f4d5e4-e799-460d-99b4-a8219187177f">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Well? I see you're back. You must really want that information. Do you have Nock's head?</say-to-player>
+                            <say-to-player target="event-player">Well? I see you're back. You must really want that information. Do you have Nock's head? The wider story begins here: Fagan believes the Moonstone can preserve the enchantment that binds the ancient champion Caithor, but the first trail leads into Siabra intrigue.…. Here, what you carry now bears the weight of The Answer Behind the Bargain. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_essence_epic_15_nocks_head">
@@ -142,14 +142,14 @@
             <on-complete>
                 <remove-item itemId="hibernia_essence_epic_15_nocks_head"
                              count="1" />
-                <say npcId="18f4d5e4-e799-460d-99b4-a8219187177f">Ahh. Good. I shall have to hang this somewhere. Fagan is infatuated with the Moonstone because he knows that if Caithor is freed, he will be the first Caithor hunts down. Tell Fagan Tracker Tremain is hunting the Unnamed One. Only the damned hounds know where Tremain is, and only The Old and The Crone know who the hounds are.</say>
-                <say npcId="18f4d5e4-e799-460d-99b4-a8219187177f">Oh—but I do hope you make it out of here alive.</say>
+                <say npcId="18f4d5e4-e799-460d-99b4-a8219187177f">Ahh. Good. I shall have to hang this somewhere. Fagan is infatuated with the Moonstone because he knows that if Caithor is freed, he will be the first Caithor hunts down. Tell Fagan Tracker Tremain is hunting the Unnamed One. Only the damned hounds know where Tremain is, and only The Old and The Crone know who the hounds are. The wider story begins here: Fagan believes the Moonstone can preserve the enchantment that binds the ancient champion Caithor, but the first trail leads into Siabra intrigue.….</say>
+                <say npcId="18f4d5e4-e799-460d-99b4-a8219187177f">Oh—but I do hope you make it out of here alive. The wider story begins here: Fagan believes the Moonstone can preserve the enchantment that binds the ancient champion Caithor, but the first trail leads into Siabra intrigue.…. Here, what you carry now bears the weight of The Answer Behind the Bargain. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
                 <message>Macnol raises Nock's head and calls the dergans to avenge him. The bargain was a trap.</message>
             </on-complete>
         </step>
         <step id="survive-macnols-betrayal">
             <title>No Witness Leaves the Tower</title>
-            <description>Macnol raises Nock's head and calls the dergans to avenge him. The bargain was a trap.</description>
+            <description>Macnol raises Nock's head and calls the dergans to avenge him. The bargain was a trap. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat Macnol in Lough Derg.</goal>
             <objectives>
                 <kill mobId="18f4d5e4-e799-460d-99b4-a8219187177f" />
@@ -160,13 +160,13 @@
         </step>
         <step id="report-the-tracker">
             <title>The Old, the Crone, and the Hounds</title>
-            <description>Macnol falls. His answer survives the trap meant to bury it with you.</description>
+            <description>Macnol falls. His answer survives the trap meant to bury it with you. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
             <goal>Speak with Fagan in Lough Derg.</goal>
             <npc-behaviors>
                 <npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">So you spoke with Macnol, eh? Here, let me see that signet ring. What did the traitor reveal?</say-to-player>
+                            <say-to-player target="event-player">So you spoke with Macnol, eh? Here, let me see that signet ring. What did the traitor reveal? The wider story begins here: Fagan believes the Moonstone can preserve the enchantment that binds the ancient champion Caithor, but the first trail leads into Siabra intrigue.…. Here, macnol falls. His answer survives the trap meant to bury it with you. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -177,7 +177,7 @@
             <on-complete>
                 <remove-item itemId="hibernia_essence_epic_15_fagans_signet"
                              count="1" />
-                <say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">Speak with The Old or The Crone. They know more than most. Take this enchanted signet back and wear it; it will show your alliance with me. When you are ready for the next Moonstone chapter, seek Maeve the Crone and let her judge what the signet has purchased.</say>
+                <say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">Speak with The Old or The Crone. They know more than most. Take this enchanted signet back and wear it; it will show your alliance with me. When you are ready for the next Moonstone chapter, seek Maeve the Crone and let her judge what the signet has purchased. The wider story begins here: Fagan believes the Moonstone can preserve the enchantment that binds the ancient champion Caithor, but the first trail leads into Siabra intrigue.….</say>
                 <complete-quest>Fagan accepts Macnol's warning and entrusts you with his enchanted signet. Maeve the Crone now holds the next Moonstone chapter.</complete-quest>
             </on-complete>
         </step>

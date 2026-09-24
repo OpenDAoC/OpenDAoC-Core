@@ -35,24 +35,24 @@
     <steps>
         <step id="01-luriquay">
             <title>The Dancing Leprechauns</title>
-            <description>Luriquay dances in the Cursed Forest near 33,500 by 11,500.</description>
-            <goal>Defeat Luriquay.</goal>
+            <description>Luriquay dances in the Cursed Forest near 33,500 by 11,500. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Luriquay in the Cursed Forest.</goal>
             <objectives>
                 <kill mobId="0593237e-aa03-4783-ba77-23625e3debc5" />
             </objectives>
         </step>
         <step id="02-flame">
             <title>The Wraith Flame</title>
-            <description>Flame appears southwest of Luriquay's haunt.</description>
-            <goal>Defeat Flame.</goal>
+            <description>Flame appears southwest of Luriquay's haunt. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Flame southwest of Luriquay's haunt.</goal>
             <objectives>
                 <kill mobId="100031004" />
             </objectives>
         </step>
         <step id="03-maw">
             <title>Only the Highest</title>
-            <description>Green Maw waits inside the ruined tower atop the hill near 42,000 by 35,000.</description>
-            <goal>Defeat Green Maw.</goal>
+            <description>Green Maw waits inside the ruined tower atop the hill near 42,000 by 35,000. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Green Maw in the ruined tower atop the hill near 42.</goal>
             <objectives>
                 <kill mobId="af431e97-b8e6-4863-9714-d55f2627cb73" />
             </objectives>
@@ -63,8 +63,8 @@
         </step>
         <step id="04-key">
             <title>The Maw's Key</title>
-            <description>Return the key to Ainrebh in Caille.</description>
-            <goal>Give the key to Ainrebh.</goal>
+            <description>Return the key to Ainrebh in Caille. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the key to Ainrebh in Caille.</goal>
             <objectives>
                 <deliver-item npcId="7a12324f-6ea6-42ac-80e6-a403be684b90"
                               itemId="focus50key"
@@ -79,8 +79,8 @@
         </step>
         <step id="05-token">
             <title>Room for the Reward</title>
-            <description>Make room for six armor pieces, then return Ainrebh's token.</description>
-            <goal>Give the token to Ainrebh.</goal>
+            <description>Make room for six armor pieces, then return Ainrebh's token. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the token to Ainrebh in Caille.</goal>
             <objectives>
                 <deliver-item npcId="7a12324f-6ea6-42ac-80e6-a403be684b90"
                               itemId="focus50token"

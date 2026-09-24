@@ -1,64 +1,140 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-academy-epic-20-la-morti-parla" version="8" name="Epic - La Morti Parla" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-25-animare-il-morti">
-  <summary>Recover Roman Skeleton Dust from a skeletal legionnaire in Cornwall, bring Master Vismer an eye from a Filidh near West Downs, consult Master Ferowl in Cotswold, and return to Vismer.</summary>
-  <story>After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. He needs dust from a skeletal legionnaire in Cornwall and an eye from one of the Filidhs near West Downs. When both have been delivered, Master Ferowl - upstairs in Cotswold's northwestern tavern - must be consulted before Vismer can conclude this chapter.</story>
-  <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /><quest-completed questId="albion-academy-epic-15-scura-tragedia" /></eligibility>
-  <items>
-    <item id="quest_roman_skeleton_dust" name="Roman Skeleton Dust" model="541" description="THIS ITEM IS PART OF THE LA MORTI PARLA EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="quest_druids_eye" name="Druid Eye" model="496" description="THIS ITEM IS PART OF THE LA MORTI PARLA EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_academy_epic_20_leggings_of_comfort" name="Leggings of Comfort" model="1252" templateId="BT_Thornweave_Greaves375" />
-    <item id="albion_academy_epic_20_invokers_robes" name="Invoker's Robes" model="66" templateId="BT_Abyssal_Shroud695" />
-    <item id="albion_academy_epic_20_robes_of_scintillation" name="Robes of Scintillation" model="66" templateId="BT_Abyssal_Shroud695" />
-  </items>
-  <on-accept><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Begin in Cornwall. Follow the road guarded by skeletal centurions until you reach the undead camp, then kill a skeletal legionnaire and bring me its Roman Skeleton Dust.</say></on-accept>
-  <on-abandon><remove-item itemId="quest_roman_skeleton_dust" count="1" /><remove-item itemId="quest_druids_eye" count="1" /></on-abandon>
-  <steps>
-    <step id="recover-roman-skeleton-dust">
-      <title>The Cornwall Legion</title>
-      <description>In Cornwall, follow the road guarded by skeletal centurions to the undead camp.</description>
-      <goal>Defeat a skeletal legionnaire in Cornwall.</goal>
-      <objectives><kill target="skeletal legionnaire" match="name" /></objectives>
-      <on-complete><give-item itemId="quest_roman_skeleton_dust" count="1" /><message>You receive the Roman Skeleton Dust.</message></on-complete>
-    </step>
-    <step id="give-dust-to-vismer">
-      <title>Dust of the Legion</title>
-      <description>What you carry now bears the weight of Dust of the Legion.</description>
-      <goal>Give Roman Skeleton Dust to Master Vismer in Camelot.</goal>
-      <objectives><deliver-item npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" itemId="quest_roman_skeleton_dust" /></objectives>
-      <on-complete><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Now travel to the Filidh ring near West Downs in Salisbury Plains. The Filidhs appear during the day. Kill one and bring me its eye.</say></on-complete>
-    </step>
-    <step id="recover-filidh-eye">
-      <title>The Filidh Ring</title>
-      <description>Now travel to the Filidh ring near West Downs in Salisbury Plains. The Filidhs appear during the day.</description>
-      <goal>Defeat a filidh.</goal>
-      <objectives><kill target="filidh" match="name" /></objectives>
-      <on-complete><give-item itemId="quest_druids_eye" count="1" /><message>You receive a Druid Eye.</message></on-complete>
-    </step>
-    <step id="give-eye-to-vismer">
-      <title>An Eye for Vismer</title>
-      <description>What you carry now bears the weight of An Eye for Vismer.</description>
-      <goal>Give Druid Eye to Master Vismer in Camelot.</goal>
-      <objectives><deliver-item npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" itemId="quest_druids_eye" /></objectives>
-      <on-complete><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Take word of what you have recovered to Master Ferowl. He is upstairs in the tavern farthest northwest in Cotswold - the first tavern on your left when leaving Camelot.</say></on-complete>
-    </step>
-    <step id="consult-master-ferowl">
-      <title>The Master Upstairs</title>
-      <description>Take word of what you have recovered to Master Ferowl. He is upstairs in the tavern farthest northwest in Cotswold - the first tavern on your left when leaving Camelot.</description>
-      <goal>Speak with Master Ferowl in Camelot Hills.</goal>
-      <objectives><interact-npc npcId="epic-albion-master-ferowl" /></objectives>
-      <on-complete><say npcId="epic-albion-master-ferowl">Vismer has what he needs. Return to him in the Academy in Camelot; he will finish this matter and give you your reward.</say></on-complete>
-    </step>
-    <step id="return-to-vismer">
-      <title>La Morti Parla</title>
-      <description>Vismer has what he needs. Return to him in the Academy in Camelot; he will finish this matter and give you your reward.</description>
-      <goal>Speak with Master Vismer in Camelot.</goal>
-      <objectives><interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" /></objectives>
-      <on-complete><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">You have done everything asked of you. La Morti Parla is complete.</say><complete-quest>You return from Master Ferowl and complete La Morti Parla.</complete-quest></on-complete>
-    </step>
-  </steps>
-  <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0">
-    <item itemId="albion_academy_epic_20_leggings_of_comfort" count="1" class="4" />
-    <item itemId="albion_academy_epic_20_invokers_robes" count="1" class="7" />
-    <item itemId="albion_academy_epic_20_robes_of_scintillation" count="1" class="8" />
-  </rewards>
+<quest visibility="live"
+       id="albion-academy-epic-20-la-morti-parla"
+       version="8"
+       name="Epic - La Morti Parla"
+       startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"
+       minLevel="20"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-academy-epic-25-animare-il-morti">
+    <summary>Recover Roman Skeleton Dust from a skeletal legionnaire in Cornwall, bring Master Vismer an eye from a Filidh near West Downs, consult Master Ferowl in Cotswold, and return to Vismer.</summary>
+    <story>After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. He needs dust from a skeletal legionnaire in Cornwall and an eye from one of the Filidhs near West Downs. When both have been delivered, Master Ferowl - upstairs in Cotswold's northwestern tavern - must be consulted before Vismer can conclude this chapter.</story>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="4, 8, 7" />
+        <quest-completed questId="albion-academy-epic-15-scura-tragedia" />
+    </eligibility>
+    <items>
+        <item id="quest_roman_skeleton_dust"
+              name="Roman Skeleton Dust"
+              model="541"
+              description="THIS ITEM IS PART OF THE LA MORTI PARLA EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="quest_druids_eye"
+              name="Druid Eye"
+              model="496"
+              description="THIS ITEM IS PART OF THE LA MORTI PARLA EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="albion_academy_epic_20_leggings_of_comfort"
+              name="Leggings of Comfort"
+              model="1252"
+              templateId="BT_Thornweave_Greaves375" />
+        <item id="albion_academy_epic_20_invokers_robes"
+              name="Invoker's Robes"
+              model="66"
+              templateId="BT_Abyssal_Shroud695" />
+        <item id="albion_academy_epic_20_robes_of_scintillation"
+              name="Robes of Scintillation"
+              model="66"
+              templateId="BT_Abyssal_Shroud695" />
+    </items>
+    <on-accept>
+        <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Begin in Cornwall. Follow the road guarded by skeletal centurions until you reach the undead camp, then kill a skeletal legionnaire and bring me its Roman Skeleton Dust. The wider story begins here: After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. Here, recover Roman Skeleton Dust from a skeletal legionnaire in Cornwall, bring Master Vismer an eye from a Filidh near West Downs, consult….</say>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="quest_roman_skeleton_dust"
+                     count="1" />
+        <remove-item itemId="quest_druids_eye"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="recover-roman-skeleton-dust">
+            <title>The Cornwall Legion</title>
+            <description>In Cornwall, follow the road guarded by skeletal centurions to the undead camp. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat a skeletal legionnaire in Cornwall.</goal>
+            <objectives>
+                <kill target="skeletal legionnaire"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="quest_roman_skeleton_dust"
+                           count="1" />
+                <message>You receive the Roman Skeleton Dust.</message>
+            </on-complete>
+        </step>
+        <step id="give-dust-to-vismer">
+            <title>Dust of the Legion</title>
+            <description>What you carry now bears the weight of Dust of the Legion. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Roman Skeleton Dust to Master Vismer in Camelot.</goal>
+            <objectives>
+                <deliver-item npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"
+                              itemId="quest_roman_skeleton_dust" />
+            </objectives>
+            <on-complete>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Now travel to the Filidh ring near West Downs in Salisbury Plains. The Filidhs appear during the day. Kill one and bring me its eye. The wider story begins here: After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. Here, what you carry now bears the weight of Dust of the Legion. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+            </on-complete>
+        </step>
+        <step id="recover-filidh-eye">
+            <title>The Filidh Ring</title>
+            <description>Now travel to the Filidh ring near West Downs in Salisbury Plains. The Filidhs appear during the day.</description>
+            <goal>Defeat a filidh in Salisbury Plains.</goal>
+            <objectives>
+                <kill target="filidh"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="quest_druids_eye"
+                           count="1" />
+                <message>You receive a Druid Eye.</message>
+            </on-complete>
+        </step>
+        <step id="give-eye-to-vismer">
+            <title>An Eye for Vismer</title>
+            <description>What you carry now bears the weight of An Eye for Vismer. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Druid Eye to Master Vismer in Camelot.</goal>
+            <objectives>
+                <deliver-item npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"
+                              itemId="quest_druids_eye" />
+            </objectives>
+            <on-complete>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Take word of what you have recovered to Master Ferowl. He is upstairs in the tavern farthest northwest in Cotswold - the first tavern on your left when leaving Camelot. The wider story begins here: After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. Here, what you carry now bears the weight of An Eye for Vismer. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+            </on-complete>
+        </step>
+        <step id="consult-master-ferowl">
+            <title>The Master Upstairs</title>
+            <description>Take word of what you have recovered to Master Ferowl. He is upstairs in the tavern farthest northwest in Cotswold - the first tavern on your left when leaving Camelot.</description>
+            <goal>Speak with Master Ferowl in Camelot Hills.</goal>
+            <objectives>
+                <interact-npc npcId="epic-albion-master-ferowl" />
+            </objectives>
+            <on-complete>
+                <say npcId="epic-albion-master-ferowl">Vismer has what he needs. Return to him in the Academy in Camelot; he will finish this matter and give you your reward. The wider story begins here: After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. Here, take word of what you have recovered to Master Ferowl. He is upstairs in the tavern farthest northwest in Cotswold - the first tavern on…. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+            </on-complete>
+        </step>
+        <step id="return-to-vismer">
+            <title>La Morti Parla</title>
+            <description>Vismer has what he needs. Return to him in the Academy in Camelot; he will finish this matter and give you your reward.</description>
+            <goal>Speak with Master Vismer in Camelot.</goal>
+            <objectives>
+                <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
+            </objectives>
+            <on-complete>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">You have done everything asked of you. La Morti Parla is complete. The wider story begins here: After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. Here, vismer has what he needs. Return to him in the Academy in Camelot; he will finish this matter and give you your reward. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <complete-quest>You return from Master Ferowl and complete La Morti Parla.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="2583696"
+             money="6000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_academy_epic_20_leggings_of_comfort"
+              count="1"
+              class="4" />
+        <item itemId="albion_academy_epic_20_invokers_robes"
+              count="1"
+              class="7" />
+        <item itemId="albion_academy_epic_20_robes_of_scintillation"
+              count="1"
+              class="8" />
+    </rewards>
 </quest>

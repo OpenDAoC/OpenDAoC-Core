@@ -1,12 +1,148 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-mystic-epic-48-saving-the-clan-iii" version="2" name="Epic - Saving the Clan (Level 48)" startNpcId="epic-midgard-mystic-danica" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-50-saving-the-clan-iv">
- <summary>Cure Arnfinn, recover Serk's totem, and take Jango's map to Danica.</summary><story>Arnfinn has been poisoned, and the wyvern Serk holds both the cure's source and another cursed totem. Jango knows where Kelic waits.</story><notes>Sources: Allakhazam quest 1780 and supplied Saving the Clan captures, steps 18-30. The runtime preserves the poison-sac cure, Arnfinn, totem, Jango, and map handoffs. The capture records 871,995,801 XP at the map revelation. All existing actors are production verified.</notes><offer-npcs><npc npcId="epic-midgard-mystic-danica"/></offer-npcs><items><item id="myst48poison" name="Serk's Poison Sac" model="503"/><item id="myst48totem" name="Cup-Engraved Totem" model="110"/><item id="myst48cure" name="Aud's Cure" model="602"/><item id="myst48map" name="Jango's Map" model="498"/></items><eligibility><realm value="Midgard"/><class-any value="29, 27, 30"/><quest-completed questId="midgard-mystic-epic-45-saving-the-clan-ii"/></eligibility><on-abandon><remove-item itemId="myst48poison" count="1"/><remove-item itemId="myst48totem" count="1"/><remove-item itemId="myst48cure" count="1"/><remove-item itemId="myst48map" count="1"/></on-abandon><steps>
- <step id="01-arnfinn"><title>Arnfinn's Illness</title><description>Arnfinn is gravely ill in Vasudheim.</description><goal>Speak with Arnfinn.</goal><objectives><interact-npc npcId="d2482862-ac01-45b5-9d9c-69ba37f5659b"/></objectives><on-complete><message>Arnfinn identifies the wyvern Serk as the source of his poison.</message></on-complete></step>
- <step id="02-serk"><title>Serk</title><description>Serk waits east of Munr Wastes in Jamtland Mountains.</description><goal>Defeat Serk.</goal><objectives><kill mobId="d825f70a-a2ca-4dc6-9e98-bd5baa4850d6"/></objectives><on-complete><give-item itemId="myst48poison" count="1"/><give-item itemId="myst48totem" count="1"/></on-complete></step>
- <step id="03-aud"><title>The Healer's Cure</title><description>Aud is the healer in Vasudheim.</description><goal>Give Serk's poison sac to Aud.</goal><objectives><deliver-item npcId="d0677f9f-979c-40ad-9297-e74215837cd3" itemId="myst48poison" count="1"/></objectives><on-complete><remove-item itemId="myst48poison" count="1"/><give-item itemId="myst48cure" count="1"/></on-complete></step>
- <step id="04-arnfinn"><title>Arnfinn Cured</title><description>Return Aud's cure to Arnfinn.</description><goal>Give the cure to Arnfinn.</goal><objectives><deliver-item npcId="d2482862-ac01-45b5-9d9c-69ba37f5659b" itemId="myst48cure" count="1"/></objectives><on-complete><remove-item itemId="myst48cure" count="1"/></on-complete></step>
- <step id="05-danica"><title>Serk's Totem</title><description>Tell Danica Arnfinn is well and deliver Serk's totem.</description><goal>Give the totem to Danica.</goal><objectives><deliver-item npcId="epic-midgard-mystic-danica" itemId="myst48totem" count="1"/></objectives><on-complete><remove-item itemId="myst48totem" count="1"/></on-complete></step>
- <step id="06-jango"><title>Jango's Cohorts</title><description>Jango waits in Vanern Swamp.</description><goal>Defeat Jango and recover his map.</goal><objectives><kill mobId="100005160"/></objectives><on-complete><give-item itemId="myst48map" count="1"/></on-complete></step>
- <step id="07-map"><title>Kelic's Location</title><description>Danica can read Jango's map.</description><goal>Give Jango's Map to Danica.</goal><objectives><deliver-item npcId="epic-midgard-mystic-danica" itemId="myst48map" count="1"/></objectives><on-complete><remove-item itemId="myst48map" count="1"/><complete-quest>The map reveals Kelic's refuge in Raumarik.</complete-quest></on-complete></step>
- </steps><rewards experience="871995801" money="0" realmPoints="0" bountyPoints="0"/>
+<quest visibility="live"
+       id="midgard-mystic-epic-48-saving-the-clan-iii"
+       version="2"
+       name="Epic - Saving the Clan (Level 48)"
+       startNpcId="epic-midgard-mystic-danica"
+       minLevel="48"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-mystic-epic-50-saving-the-clan-iv">
+    <summary>Cure Arnfinn, recover Serk's totem, and take Jango's map to Danica.</summary>
+    <story>Arnfinn has been poisoned, and the wyvern Serk holds both the cure's source and another cursed totem. Jango knows where Kelic waits.</story>
+    <notes>Sources: Allakhazam quest 1780 and supplied Saving the Clan captures, steps 18-30. The runtime preserves the poison-sac cure, Arnfinn, totem, Jango, and map handoffs. The capture records 871,995,801 XP at the map revelation. All existing actors are production verified.</notes>
+    <offer-npcs>
+        <npc npcId="epic-midgard-mystic-danica" />
+    </offer-npcs>
+    <items>
+        <item id="myst48poison"
+              name="Serk's Poison Sac"
+              model="503" />
+        <item id="myst48totem"
+              name="Cup-Engraved Totem"
+              model="110" />
+        <item id="myst48cure"
+              name="Aud's Cure"
+              model="602" />
+        <item id="myst48map"
+              name="Jango's Map"
+              model="498" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="29, 27, 30" />
+        <quest-completed questId="midgard-mystic-epic-45-saving-the-clan-ii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="myst48poison"
+                     count="1" />
+        <remove-item itemId="myst48totem"
+                     count="1" />
+        <remove-item itemId="myst48cure"
+                     count="1" />
+        <remove-item itemId="myst48map"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-arnfinn">
+            <title>Arnfinn's Illness</title>
+            <description>Arnfinn is gravely ill in Vasudheim. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Arnfinn in Vasudheim.</goal>
+            <objectives>
+                <interact-npc npcId="d2482862-ac01-45b5-9d9c-69ba37f5659b" />
+            </objectives>
+            <on-complete>
+                <message>Arnfinn identifies the wyvern Serk as the source of his poison.</message>
+            </on-complete>
+        </step>
+        <step id="02-serk">
+            <title>Serk</title>
+            <description>Serk waits east of Munr Wastes in Jamtland Mountains. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Serk in Jamtland Mountains.</goal>
+            <objectives>
+                <kill mobId="d825f70a-a2ca-4dc6-9e98-bd5baa4850d6" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="myst48poison"
+                           count="1" />
+                <give-item itemId="myst48totem"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="03-aud">
+            <title>The Healer's Cure</title>
+            <description>Aud is the healer in Vasudheim. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Serk's poison sac to Aud in Vasudheim.</goal>
+            <objectives>
+                <deliver-item npcId="d0677f9f-979c-40ad-9297-e74215837cd3"
+                              itemId="myst48poison"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="myst48poison"
+                             count="1" />
+                <give-item itemId="myst48cure"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="04-arnfinn">
+            <title>Arnfinn Cured</title>
+            <description>Return Aud's cure to Arnfinn. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the cure to Arnfinn in Vasudheim.</goal>
+            <objectives>
+                <deliver-item npcId="d2482862-ac01-45b5-9d9c-69ba37f5659b"
+                              itemId="myst48cure"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="myst48cure"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="05-danica">
+            <title>Serk's Totem</title>
+            <description>Tell Danica Arnfinn is well and deliver Serk's totem. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the totem to Danica.</goal>
+            <objectives>
+                <deliver-item npcId="epic-midgard-mystic-danica"
+                              itemId="myst48totem"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="myst48totem"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="06-jango">
+            <title>Jango's Cohorts</title>
+            <description>Jango waits in Vanern Swamp. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Jango and recover his map in Vanern Swamp.</goal>
+            <objectives>
+                <kill mobId="100005160" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="myst48map"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="07-map">
+            <title>Kelic's Location</title>
+            <description>Danica can read Jango's map. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Jango's Map to Danica.</goal>
+            <objectives>
+                <deliver-item npcId="epic-midgard-mystic-danica"
+                              itemId="myst48map"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="myst48map"
+                             count="1" />
+                <complete-quest>The map reveals Kelic's refuge in Raumarik.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="871995801"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0" />
 </quest>

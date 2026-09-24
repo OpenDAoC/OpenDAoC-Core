@@ -1,56 +1,178 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-07-supply-run" version="9" name="Epic - Supply Run" startNpcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-11-entry-into-tomorrow">
-  <summary>Carry Lundeg Tranyth's supplies along the road past Prydwen Keep to Guard Blaen's threatened outpost.</summary>
-  <story>The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts. Lundeg Tranyth needs someone swift enough to reach Lady Aelawen beyond the bridge and disciplined enough to remain on the road under her protection. The parcel may look ordinary, but delivering it proves that the Guild of Shadows can move what Albion needs through country where a marching patrol would draw every hostile eye.</story>
-  <items><item id="albion_shadows_epic_07_supplies" name="Supplies" model="488" description="THIS ITEM IS PART OF THE SUPPLY RUN EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_shadows_epic_07_supply_run_reward_13" name="Shadows Initiate's Jewel (Cabalist)" model="114" templateId="BT_Bogmire_Trinket740" />
-    <item id="albion_shadows_epic_07_supply_run_reward_9" name="Shadows Initiate's Jewel (Infiltrator)" model="111" templateId="BT_Glimmering_Eye608" />
-    <item id="albion_shadows_epic_07_supply_run_reward_12" name="Shadows Initiate's Jewel (Necromancer)" model="114" templateId="BT_Bogmire_Trinket740" />
-    <item id="albion_shadows_epic_07_supply_run_reward_19" name="Shadows Initiate's Jewel (Reaver)" model="111" templateId="BT_Glimmering_Eye608" />
-    <item id="albion_shadows_epic_07_supply_run_reward_33" name="Shadows Initiate's Jewel (Heretic)" model="111" templateId="BT_Glimmering_Eye608" />
-    <item id="albion_shadows_epic_07_supply_run_usable_11" name="Sleeves of Might" model="33" templateId="BT_Arachnid_Grasp809" />
-  </items>
-  <eligibility><realm value="Albion" /><class-any value="13, 9, 11, 12, 19, 33" /></eligibility>
-  <on-accept><say npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">Are you here to help [deliver supplies]?</say></on-accept>
-  <on-abandon><remove-item itemId="albion_shadows_epic_07_supplies" count="1" /></on-abandon>
-  <steps>
-    <step id="take-the-supplies">
-      <title>Lundeg's Little Quest</title>
-      <description>Ah, hail good adventurer. You seem a strong and able soul.</description>
-      <goal>Say [deliver supplies] to Lundeg Tranyth in Camelot Hills.</goal>
-      <npc-behaviors><npc npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a"><on-interact><actions><say-to-player target="event-player">Ah, hail good adventurer. You seem a strong and able soul. Would you care to go on a little [quest] of mine?</say-to-player></actions></on-interact><on-whisper phrase="quest"><actions><say-to-player target="event-player">The guards nearest Salisbury Plains need provisions. Say you will [deliver supplies], and I will entrust them to you.</say-to-player></actions></on-whisper><on-whisper phrase="deliver supplies"><actions><say-to-player target="event-player">Speak with Lady Aelawen just past the bridge toward Salisbury Plains. She is the escort to the nearest supply station; stay close to her.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a" phrase="deliver supplies" prompt="Lundeg Tranyth needs someone to [deliver supplies] to the threatened outpost." /></objectives>
-      <on-complete><give-item itemId="albion_shadows_epic_07_supplies" count="1" /><message>You receive the Supplies from Lundeg Tranyth.</message></on-complete>
-    </step>
-    <step id="meet-lady-aelawen">
-      <title>The Escort Beyond the Bridge</title>
-      <description>You receive the Supplies from Lundeg Tranyth.</description>
-      <goal>Speak with Lady Aelawen in Camelot Hills.</goal>
-      <npc-behaviors><npc npcId="d22717e1-17ab-4735-be6b-f7945c1f8db8"><on-interact><actions><say-to-player target="event-player">Glad you have arrived! I have been escorting several adventurers delivering supplies. Stay on the path. There are bandits roaming and many hungry beasts!</say-to-player><say-to-player target="event-player">Stay near me. I am your protection, for it is vital these supplies get to Guard Blaen. If we get separated, follow the road to the merchants. He is there.</say-to-player></actions></on-interact></npc></npc-behaviors>
-      <objectives><interact-npc npcId="d22717e1-17ab-4735-be6b-f7945c1f8db8" /></objectives>
-    </step>
-    <step id="deliver-to-guard-blaen">
-      <title>Guard Blaen's Outpost</title>
-      <description>What you carry now bears the weight of Guard Blaen's Outpost. Follow the road southwest from Lady Aelawen to the merchants at the Salisbury Plains outpost.</description>
-      <goal>Give Supplies to Guard Blaen in Salisbury Plains.</goal>
-      <npc-behaviors><npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d"><on-interact><actions><say-to-player target="event-player">Well met, citizen. If you are travelling south, avoid the dangers by sticking to the road.</say-to-player><say-to-player target="event-player">Have you supplies for me from Lundeg Tranyth? Give them to me.</say-to-player></actions></on-interact></npc></npc-behaviors>
-      <objectives><deliver-item npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d" itemId="albion_shadows_epic_07_supplies" /></objectives>
-      <on-complete><remove-item itemId="albion_shadows_epic_07_supplies" count="1" /><say npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d">Well done! I shall have these delivered the rest of the way. It is far too dangerous for you in [Salisbury Plains].</say></on-complete>
-    </step>
-    <step id="ask-about-salisbury-plains">
-      <title>The Road Ahead</title>
-      <description>Guard Blaen can send the supplies onward, but his warning turns to the dangers waiting beyond the outpost.</description>
-      <goal>Say [Salisbury Plains] to Guard Blaen.</goal>
-      <npc-behaviors><npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d"><on-whisper phrase="Salisbury Plains"><actions><say-to-player target="event-player">Yes, it is a dangerous place. We will have need of you when you are more experienced. But here, take this gift. We are very thankful for these supplies.</say-to-player><say-to-player target="event-player">I suggest you catch up to Lady Aelawen and follow the road back. I cannot guarantee your safety should you choose to explore farther.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d" phrase="Salisbury Plains" prompt="Guard Blaen says the country beyond the outpost is known as [Salisbury Plains]." /></objectives>
-      <on-complete><complete-quest>Guard Blaen accepts the supplies and remembers that you kept Albion's frontier road open. At level 11, seek Captain Dillon near Ludlow for Entry into Tomorrow.</complete-quest></on-complete>
-    </step>
-  </steps>
-  <rewards experience="4600" money="500" realmPoints="0" bountyPoints="0"><item itemId="albion_shadows_epic_07_supply_run_usable_11" count="1" class="11" />
-    <item itemId="albion_shadows_epic_07_supply_run_reward_13" count="1" class="13" />
-    <item itemId="albion_shadows_epic_07_supply_run_reward_9" count="1" class="9" />
-    <item itemId="albion_shadows_epic_07_supply_run_reward_12" count="1" class="12" />
-    <item itemId="albion_shadows_epic_07_supply_run_reward_19" count="1" class="19" />
-    <item itemId="albion_shadows_epic_07_supply_run_reward_33" count="1" class="33" />
-  </rewards>
+<quest visibility="live"
+       id="albion-shadows-epic-07-supply-run"
+       version="9"
+       name="Epic - Supply Run"
+       startNpcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a"
+       minLevel="7"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-shadows-epic-11-entry-into-tomorrow">
+    <summary>Carry Lundeg Tranyth's supplies along the road past Prydwen Keep to Guard Blaen's threatened outpost.</summary>
+    <story>The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts. Lundeg Tranyth needs someone swift enough to reach Lady Aelawen beyond the bridge and disciplined enough to remain on the road under her protection. The parcel may look ordinary, but delivering it proves that the Guild of Shadows can move what Albion needs through country where a marching patrol would draw every hostile eye.</story>
+    <items>
+        <item id="albion_shadows_epic_07_supplies"
+              name="Supplies"
+              model="488"
+              description="THIS ITEM IS PART OF THE SUPPLY RUN EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="albion_shadows_epic_07_supply_run_reward_13"
+              name="Shadows Initiate's Jewel (Cabalist)"
+              model="114"
+              templateId="BT_Bogmire_Trinket740" />
+        <item id="albion_shadows_epic_07_supply_run_reward_9"
+              name="Shadows Initiate's Jewel (Infiltrator)"
+              model="111"
+              templateId="BT_Glimmering_Eye608" />
+        <item id="albion_shadows_epic_07_supply_run_reward_12"
+              name="Shadows Initiate's Jewel (Necromancer)"
+              model="114"
+              templateId="BT_Bogmire_Trinket740" />
+        <item id="albion_shadows_epic_07_supply_run_reward_19"
+              name="Shadows Initiate's Jewel (Reaver)"
+              model="111"
+              templateId="BT_Glimmering_Eye608" />
+        <item id="albion_shadows_epic_07_supply_run_reward_33"
+              name="Shadows Initiate's Jewel (Heretic)"
+              model="111"
+              templateId="BT_Glimmering_Eye608" />
+        <item id="albion_shadows_epic_07_supply_run_usable_11"
+              name="Sleeves of Might"
+              model="33"
+              templateId="BT_Arachnid_Grasp809" />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="13, 9, 11, 12, 19, 33" />
+    </eligibility>
+    <on-accept>
+        <say npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">Are you here to help [deliver supplies]? The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. Here, carry Lundeg Tranyth's supplies along the road past Prydwen Keep to Guard Blaen's threatened outpost. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="albion_shadows_epic_07_supplies"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="take-the-supplies">
+            <title>Lundeg's Little Quest</title>
+            <description>Ah, hail good adventurer. You seem a strong and able soul. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Lundeg Tranyth in Camelot Hills you will deliver supplies.</goal>
+            <npc-behaviors>
+                <npc npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ah, hail good adventurer. You seem a strong and able soul. Would you care to go on a little [quest] of mine? The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. Here, ah, hail good adventurer. You seem a strong and able soul. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="quest">
+                        <actions>
+                            <say-to-player target="event-player">The guards nearest Salisbury Plains need provisions. Say you will [deliver supplies], and I will entrust them to you. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. Here, ah, hail good adventurer. You seem a strong and able soul. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="deliver supplies">
+                        <actions>
+                            <say-to-player target="event-player">Speak with Lady Aelawen just past the bridge toward Salisbury Plains. She is the escort to the nearest supply station; stay close to her. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. Here, ah, hail good adventurer. You seem a strong and able soul. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a"
+                             phrase="deliver supplies"
+                             prompt="Lundeg Tranyth needs someone to [deliver supplies] to the threatened outpost. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. Here, ah, hail good adventurer. You seem a strong and able soul. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_shadows_epic_07_supplies"
+                           count="1" />
+                <message>You receive the Supplies from Lundeg Tranyth.</message>
+            </on-complete>
+        </step>
+        <step id="meet-lady-aelawen">
+            <title>The Escort Beyond the Bridge</title>
+            <description>You receive the Supplies from Lundeg Tranyth. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Lady Aelawen in Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="d22717e1-17ab-4735-be6b-f7945c1f8db8">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Glad you have arrived! I have been escorting several adventurers delivering supplies. Stay on the path. There are bandits roaming and many hungry beasts! The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. Here, you receive the Supplies from Lundeg Tranyth. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Stay near me. I am your protection, for it is vital these supplies get to Guard Blaen. If we get separated, follow the road to the merchants. He is there. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. Here, you receive the Supplies from Lundeg Tranyth. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d22717e1-17ab-4735-be6b-f7945c1f8db8" />
+            </objectives>
+        </step>
+        <step id="deliver-to-guard-blaen">
+            <title>Guard Blaen's Outpost</title>
+            <description>What you carry now bears the weight of Guard Blaen's Outpost. Follow the road southwest from Lady Aelawen to the merchants at the Salisbury Plains outpost.</description>
+            <goal>Give Supplies to Guard Blaen in Salisbury Plains.</goal>
+            <npc-behaviors>
+                <npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Well met, citizen. If you are travelling south, avoid the dangers by sticking to the road. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. Here, what you carry now bears the weight of Guard Blaen's Outpost. Follow the road southwest from Lady Aelawen to the merchants at the Salisbury….</say-to-player>
+                            <say-to-player target="event-player">Have you supplies for me from Lundeg Tranyth? Give them to me. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. Here, what you carry now bears the weight of Guard Blaen's Outpost. Follow the road southwest from Lady Aelawen to the merchants at the Salisbury…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d"
+                              itemId="albion_shadows_epic_07_supplies" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_shadows_epic_07_supplies"
+                             count="1" />
+                <say npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d">Well done! I shall have these delivered the rest of the way. It is far too dangerous for you in [Salisbury Plains]. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. Here, what you carry now bears the weight of Guard Blaen's Outpost. Follow the road southwest from Lady Aelawen to the merchants at the Salisbury….</say>
+            </on-complete>
+        </step>
+        <step id="ask-about-salisbury-plains">
+            <title>The Road Ahead</title>
+            <description>Guard Blaen can send the supplies onward, but his warning turns to the dangers waiting beyond the outpost.</description>
+            <goal>Speak with Guard Blaen in Salisbury Plains about Salisbury Plains.</goal>
+            <npc-behaviors>
+                <npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d">
+                    <on-whisper phrase="Salisbury Plains">
+                        <actions>
+                            <say-to-player target="event-player">Yes, it is a dangerous place. We will have need of you when you are more experienced. But here, take this gift. We are very thankful for these supplies. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. Here, guard Blaen can send the supplies onward, but his warning turns to the dangers waiting beyond the outpost.</say-to-player>
+                            <say-to-player target="event-player">I suggest you catch up to Lady Aelawen and follow the road back. I cannot guarantee your safety should you choose to explore farther. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. Here, guard Blaen can send the supplies onward, but his warning turns to the dangers waiting beyond the outpost.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d"
+                             phrase="Salisbury Plains"
+                             prompt="Guard Blaen says the country beyond the outpost is known as [Salisbury Plains]. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. Here, guard Blaen can send the supplies onward, but his warning turns to the dangers waiting beyond the outpost. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <complete-quest>Guard Blaen accepts the supplies and remembers that you kept Albion's frontier road open. At level 11, seek Captain Dillon near Ludlow for Entry into Tomorrow.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="4600"
+             money="500"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_shadows_epic_07_supply_run_usable_11"
+              count="1"
+              class="11" />
+        <item itemId="albion_shadows_epic_07_supply_run_reward_13"
+              count="1"
+              class="13" />
+        <item itemId="albion_shadows_epic_07_supply_run_reward_9"
+              count="1"
+              class="9" />
+        <item itemId="albion_shadows_epic_07_supply_run_reward_12"
+              count="1"
+              class="12" />
+        <item itemId="albion_shadows_epic_07_supply_run_reward_19"
+              count="1"
+              class="19" />
+        <item itemId="albion_shadows_epic_07_supply_run_reward_33"
+              count="1"
+              class="33" />
+    </rewards>
 </quest>

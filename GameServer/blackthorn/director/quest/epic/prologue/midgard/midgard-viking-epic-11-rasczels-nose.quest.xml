@@ -39,7 +39,7 @@
                 <kill mobId="100005421" />
             </objectives>
             <on-complete>
-                <dialogue>Rasczel taunts you that he has given his nose away to another hobyah. Search the hobyah camp for the stolen trophy.</dialogue>
+                <dialogue>Rasczel taunts you that he has given his nose away to another hobyah. Search the hobyah camp for the stolen trophy. The wider story begins here: Your trainer demands the nose of Rasczel, a named hobyah haunting the deep forest near Fort Veldon. Here, rasczel haunts the deep forest among the hobyahs, and your trainer will accept nothing less than the creature's nose. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="recover-nose"

@@ -1,2 +1,92 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-viking-epic-48-an-end-to-the-daggers-iii" version="2" name="Epic - An End to the Daggers (Level 48)" startNpcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="midgard-viking-epic-50-an-end-to-the-daggers-iv"><summary>Destroy Hagall, stop the Albion buyers, and expose Ydenia.</summary><story>Hagall means to sell Elizabeth's Tome through a seithkona intermediary to Albion.</story><notes>Sources: supplied log steps 19-27. Production verifies Hagall, Albion Leader, Audun, and Lynnleigh. Logged awards are 1,979,292,057 at each Audun scroll turn-in and 1,598,658,969 at Lynnleigh.</notes><offer-npcs><npc npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c"/></offer-npcs><items><item id="vik48sealed" name="Sealed Red Dagger Scroll" model="498"/><item id="vik48seith" name="Seithkona Scroll" model="498"/></items><eligibility><realm value="Midgard"/><class-any value="22, 31, 24, 21, 32"/><quest-completed questId="midgard-viking-epic-45-an-end-to-the-daggers-ii"/></eligibility><steps><step id="01-hagall"><title>The Red Dagger Camp</title><description>Find Hagall's camp beyond the long mountains in Raumarik.</description><goal>Defeat Hagall the Red Dagger.</goal><objectives><kill mobId="312eb67e-7f07-406f-9f81-eb2e9a83ce5d"/></objectives><on-complete><give-item itemId="vik48sealed"/></on-complete></step><step id="02-audun"><title>The Sale to Albion</title><description>Give Hagall's sealed scroll to Audun.</description><goal>Give the scroll to Audun.</goal><objectives><deliver-item npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c" itemId="vik48sealed"/></objectives><on-complete><remove-item itemId="vik48sealed"/></on-complete></step><step id="03-albions"><title>The Waiting Buyers</title><description>Follow Uppland's river into Jamtland and strike the Albion camp to the east.</description><goal>Defeat the Albion Leader.</goal><objectives><kill mobId="40914835-31fe-461f-a069-1e330a4c6419"/></objectives><on-complete><give-item itemId="vik48seith"/></on-complete></step><step id="04-audun"><title>Ydenia Named</title><description>Take the Seithkona Scroll to Audun.</description><goal>Give the scroll to Audun.</goal><objectives><deliver-item npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c" itemId="vik48seith"/></objectives></step><step id="05-lynnleigh"><title>The Seithkona of Vanern</title><description>Carry the Seithkona Scroll to Lynnleigh.</description><goal>Give the scroll to Lynnleigh.</goal><objectives><deliver-item npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" itemId="vik48seith"/></objectives><on-complete><remove-item itemId="vik48seith"/><complete-quest>Lynnleigh identifies Ydenia and her island deep in Vanern Swamp.</complete-quest></on-complete></step></steps><rewards experience="5557243083" money="0" realmPoints="0" bountyPoints="0"/></quest>
+<quest visibility="live"
+       id="midgard-viking-epic-48-an-end-to-the-daggers-iii"
+       version="2"
+       name="Epic - An End to the Daggers (Level 48)"
+       startNpcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c"
+       minLevel="48"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-viking-epic-50-an-end-to-the-daggers-iv">
+    <summary>Destroy Hagall, stop the Albion buyers, and expose Ydenia.</summary>
+    <story>Hagall means to sell Elizabeth's Tome through a seithkona intermediary to Albion.</story>
+    <notes>Sources: supplied log steps 19-27. Production verifies Hagall, Albion Leader, Audun, and Lynnleigh. Logged awards are 1,979,292,057 at each Audun scroll turn-in and 1,598,658,969 at Lynnleigh.</notes>
+    <offer-npcs>
+        <npc npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c" />
+    </offer-npcs>
+    <items>
+        <item id="vik48sealed"
+              name="Sealed Red Dagger Scroll"
+              model="498" />
+        <item id="vik48seith"
+              name="Seithkona Scroll"
+              model="498" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="22, 31, 24, 21, 32" />
+        <quest-completed questId="midgard-viking-epic-45-an-end-to-the-daggers-ii" />
+    </eligibility>
+    <steps>
+        <step id="01-hagall">
+            <title>The Red Dagger Camp</title>
+            <description>Find Hagall's camp beyond the long mountains in Raumarik. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Hagall the Red Dagger in Raumarik.</goal>
+            <objectives>
+                <kill mobId="312eb67e-7f07-406f-9f81-eb2e9a83ce5d" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="vik48sealed" />
+            </on-complete>
+        </step>
+        <step id="02-audun">
+            <title>The Sale to Albion</title>
+            <description>Give Hagall's sealed scroll to Audun. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the scroll to Audun.</goal>
+            <objectives>
+                <deliver-item npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c"
+                              itemId="vik48sealed" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="vik48sealed" />
+            </on-complete>
+        </step>
+        <step id="03-albions">
+            <title>The Waiting Buyers</title>
+            <description>Follow Uppland's river into Jamtland and strike the Albion camp to the east. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat the Albion Leader in Uppland.</goal>
+            <objectives>
+                <kill mobId="40914835-31fe-461f-a069-1e330a4c6419" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="vik48seith" />
+            </on-complete>
+        </step>
+        <step id="04-audun">
+            <title>Ydenia Named</title>
+            <description>Take the Seithkona Scroll to Audun. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the scroll to Audun.</goal>
+            <objectives>
+                <deliver-item npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c"
+                              itemId="vik48seith" />
+            </objectives>
+        </step>
+        <step id="05-lynnleigh">
+            <title>The Seithkona of Vanern</title>
+            <description>Carry the Seithkona Scroll to Lynnleigh. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the scroll to Lynnleigh.</goal>
+            <objectives>
+                <deliver-item npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
+                              itemId="vik48seith" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="vik48seith" />
+                <complete-quest>Lynnleigh identifies Ydenia and her island deep in Vanern Swamp.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="5557243083"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

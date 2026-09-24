@@ -1,29 +1,162 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-rogue-epic-25-a-war-of-old-iii" version="6" name="Epic - A War of Old III: The Witch" startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="midgard-rogue-epic-30-a-war-of-old-iv">
-  <summary>Discover who controls Arthur's restless soldiers, hunt the Witch in northern Myrkwood, and recover her stolen treatise.</summary>
-  <story>Lieutenant Salurn is destroyed, yet Arthur's dead still march. Morlin Caan believes that finding the hand which commands them matters more than cutting down another rank of soldiers. Keapi has heard of a Seithkona haunting northern Myrkwood—a witch whose secret may expose the power behind the old invasion.</story>
-  <items><item id="midgard_rogue_epic_25_merlins_treatise" name="Merlin's Treatise on Undead Control" model="498" description="THIS ITEM IS PART OF THE A WAR OF OLD III: THE WITCH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="midgard_rogue_epic_25_a_war_of_old_iii_reward_25" name="Rogue Exemplar's Necklace (Hunter)" model="101" templateId="dbe_615057" />
-    <item id="midgard_rogue_epic_25_a_war_of_old_iii_reward_23" name="Rogue Exemplar's Necklace (Shadowblade)" model="101" templateId="dbe_615057" />
-  </items>
-  <eligibility><realm value="Midgard" /><class-any value="25, 23" /><quest-completed questId="midgard-rogue-epic-20-a-war-of-old-ii" /></eligibility>
-  <on-abandon><remove-item itemId="midgard_rogue_epic_25_merlins_treatise" count="1" /></on-abandon>
-  <steps>
-    <step id="ask-who-controls-the-dead"><title>The Hand Behind the Dead</title><description>Lieutenant Salurn is destroyed, yet Arthur's dead still march. Morlin Caan believes that finding the hand which commands them matters more than cutting down another rank of soldiers.</description>
-      <goal>Say [controls them] to Morlin Caan in Jordheim.</goal><npc-behaviors><npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"><on-whisper phrase="controls them"><actions><say-to-player target="event-player">Morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" phrase="controls them" prompt="Killing Arthur's soldiers one by one will never end this war. We must learn who [controls them]." /></objectives><on-complete><dialogue>Morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned.</dialogue></on-complete></step>
-    <step id="ask-keapi-what-returned"><title>The Dead Just Come Back</title><description>Morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned.</description>
-      <goal>Say [just come back] to Keapi in Gotar.</goal><npc-behaviors><npc npcId="epic-midgard-keapi"><on-whisper phrase="just come back"><actions><say-to-player target="event-player">Keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their [leader].</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="epic-midgard-keapi" phrase="just come back" prompt="You broke Salurn's band, but the dead [just come back]. That should frighten you more than any soldier." /></objectives><on-complete><dialogue>Keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their [leader].</dialogue></on-complete></step>
-    <step id="name-the-witch"><title>A Seithkona in Myrkwood</title><description>Keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their [leader].</description>
-      <goal>Say [leader] to Keapi in Gotar.</goal><npc-behaviors><npc npcId="epic-midgard-keapi"><on-whisper phrase="leader"><actions><say-to-player target="event-player">Keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="epic-midgard-keapi" phrase="leader" prompt="Steel against servants changes nothing. If you want an ending, ask about their [leader]." /></objectives><on-complete><dialogue>Keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead.</dialogue></on-complete></step>
-    <step id="defeat-the-witch"><title>The Witch of Northern Myrkwood</title><description>Keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead.</description>
-      <goal>Defeat Witch in Skona Ravine.</goal><npc-behaviors><npc npcId="3d1303a8-28e8-4637-a9c6-e519525baa45"><on-death><actions><say-to-player target="event-player">Aye, fool! You seek me? Now you've made her even more powerful! Her power is unchallenged—unless you can translate a treatise!</say-to-player></actions></on-death></npc></npc-behaviors><objectives><kill mobId="3d1303a8-28e8-4637-a9c6-e519525baa45" /></objectives><on-complete><give-item itemId="midgard_rogue_epic_25_merlins_treatise" count="1" /><dialogue>Among the Witch's possessions you find Merlin's Treatise on Undead Control. Return to Keapi in Nalliten and show her what the Witch guarded.</dialogue></on-complete></step>
-    <step id="show-keapi-the-treatise"><title>A Book Keapi Will Not Touch</title><description>Among the Witch's possessions you find Merlin's Treatise on Undead Control. Return to Keapi in Nalliten and show her what the Witch guarded.</description>
-      <goal>Speak with Keapi in Gotar.</goal><objectives><interact-npc npcId="epic-midgard-keapi" /></objectives><on-complete><dialogue>Keapi recoils from the treatise. She cannot translate such magic, but Masrim may know why the Witch spoke of Pellinistra. Take the book to Masrim inside Fort Atla.</dialogue></on-complete></step>
-    <step id="deliver-the-treatise"><title>Merlin's Treatise</title><description>What you carry now bears the weight of Merlin's Treatise.</description>
-      <goal>Give Merlin&apos;s Treatise on Undead Control to Masrim.</goal><objectives><deliver-item npcId="epic-midgard-masrim" itemId="midgard_rogue_epic_25_merlins_treatise" /></objectives><on-complete><remove-item itemId="midgard_rogue_epic_25_merlins_treatise" count="1" /><complete-quest>Masrim accepts the treatise and recognizes a darker name behind its magic: Pellinistra. At level 30, return to Morlin Caan in Jordheim; by then Masrim may know where the ancient witch hides. You complete A War of Old III.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="10597216" money="10000" realmPoints="0" bountyPoints="0">
-    <item itemId="midgard_rogue_epic_25_a_war_of_old_iii_reward_25" count="1" class="25" />
-    <item itemId="midgard_rogue_epic_25_a_war_of_old_iii_reward_23" count="1" class="23" />
-  </rewards>
+<quest visibility="live"
+       id="midgard-rogue-epic-25-a-war-of-old-iii"
+       version="6"
+       name="Epic - A War of Old III: The Witch"
+       startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
+       minLevel="25"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-rogue-epic-30-a-war-of-old-iv">
+    <summary>Discover who controls Arthur's restless soldiers, hunt the Witch in northern Myrkwood, and recover her stolen treatise.</summary>
+    <story>Lieutenant Salurn is destroyed, yet Arthur's dead still march. Morlin Caan believes that finding the hand which commands them matters more than cutting down another rank of soldiers. Keapi has heard of a Seithkona haunting northern Myrkwood—a witch whose secret may expose the power behind the old invasion.</story>
+    <items>
+        <item id="midgard_rogue_epic_25_merlins_treatise"
+              name="Merlin's Treatise on Undead Control"
+              model="498"
+              description="THIS ITEM IS PART OF THE A WAR OF OLD III: THE WITCH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="midgard_rogue_epic_25_a_war_of_old_iii_reward_25"
+              name="Rogue Exemplar's Necklace (Hunter)"
+              model="101"
+              templateId="dbe_615057" />
+        <item id="midgard_rogue_epic_25_a_war_of_old_iii_reward_23"
+              name="Rogue Exemplar's Necklace (Shadowblade)"
+              model="101"
+              templateId="dbe_615057" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="25, 23" />
+        <quest-completed questId="midgard-rogue-epic-20-a-war-of-old-ii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_rogue_epic_25_merlins_treatise"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-who-controls-the-dead">
+            <title>The Hand Behind the Dead</title>
+            <description>Lieutenant Salurn is destroyed, yet Arthur's dead still march. Morlin Caan believes that finding the hand which commands them matters more than cutting down another rank of soldiers.</description>
+            <goal>Speak with Morlin Caan in Jordheim about the controls them.</goal>
+            <npc-behaviors>
+                <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1">
+                    <on-whisper phrase="controls them">
+                        <actions>
+                            <say-to-player target="event-player">Morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, lieutenant Salurn is destroyed, yet Arthur's dead still march. Morlin Caan believes that finding the hand which commands them matters more…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
+                             phrase="controls them"
+                             prompt="Killing Arthur's soldiers one by one will never end this war. We must learn who [controls them]. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, lieutenant Salurn is destroyed, yet Arthur's dead still march. Morlin Caan believes that finding the hand which commands them matters more…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, lieutenant Salurn is destroyed, yet Arthur's dead still march. Morlin Caan believes that finding the hand which commands them matters more…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="ask-keapi-what-returned">
+            <title>The Dead Just Come Back</title>
+            <description>Morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned.</description>
+            <goal>Speak with Keapi in Gotar about the just come back.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-keapi">
+                    <on-whisper phrase="just come back">
+                        <actions>
+                            <say-to-player target="event-player">Keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their [leader]. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-keapi"
+                             phrase="just come back"
+                             prompt="You broke Salurn's band, but the dead [just come back]. That should frighten you more than any soldier. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their [leader]. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="name-the-witch">
+            <title>A Seithkona in Myrkwood</title>
+            <description>Keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their leader.</description>
+            <goal>Speak with Keapi in Gotar about the leader.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-keapi">
+                    <on-whisper phrase="leader">
+                        <actions>
+                            <say-to-player target="event-player">Keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their leader. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-keapi"
+                             phrase="leader"
+                             prompt="Steel against servants changes nothing. If you want an ending, ask about their [leader]. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their leader. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their leader. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="defeat-the-witch">
+            <title>The Witch of Northern Myrkwood</title>
+            <description>Keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead.</description>
+            <goal>Defeat Witch in Skona Ravine.</goal>
+            <npc-behaviors>
+                <npc npcId="3d1303a8-28e8-4637-a9c6-e519525baa45">
+                    <on-death>
+                        <actions>
+                            <say-to-player target="event-player">Aye, fool! You seek me? Now you've made her even more powerful! Her power is unchallenged—unless you can translate a treatise! The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-death>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill mobId="3d1303a8-28e8-4637-a9c6-e519525baa45" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_rogue_epic_25_merlins_treatise"
+                           count="1" />
+                <dialogue>Among the Witch's possessions you find Merlin's Treatise on Undead Control. Return to Keapi in Nalliten and show her what the Witch guarded. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="show-keapi-the-treatise">
+            <title>A Book Keapi Will Not Touch</title>
+            <description>Among the Witch's possessions you find Merlin's Treatise on Undead Control. Return to Keapi in Nalliten and show her what the Witch guarded.</description>
+            <goal>Speak with Keapi in Gotar.</goal>
+            <objectives>
+                <interact-npc npcId="epic-midgard-keapi" />
+            </objectives>
+            <on-complete>
+                <dialogue>Keapi recoils from the treatise. She cannot translate such magic, but Masrim may know why the Witch spoke of Pellinistra. Take the book to Masrim inside Fort Atla. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, among the Witch's possessions you find Merlin's Treatise on Undead Control. Return to Keapi in Nalliten and show her what the Witch guarded. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="deliver-the-treatise">
+            <title>Merlin's Treatise</title>
+            <description>What you carry now bears the weight of Merlin's Treatise. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Merlin's Treatise on Undead Control to Masrim in northern Myrkwood.</goal>
+            <objectives>
+                <deliver-item npcId="epic-midgard-masrim"
+                              itemId="midgard_rogue_epic_25_merlins_treatise" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_rogue_epic_25_merlins_treatise"
+                             count="1" />
+                <complete-quest>Masrim accepts the treatise and recognizes a darker name behind its magic: Pellinistra. At level 30, return to Morlin Caan in Jordheim; by then Masrim may know where the ancient witch hides. You complete A War of Old III.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="10597216"
+             money="10000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="midgard_rogue_epic_25_a_war_of_old_iii_reward_25"
+              count="1"
+              class="25" />
+        <item itemId="midgard_rogue_epic_25_a_war_of_old_iii_reward_23"
+              count="1"
+              class="23" />
+    </rewards>
 </quest>

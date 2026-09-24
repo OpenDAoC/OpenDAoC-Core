@@ -1,18 +1,175 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-43-passage-to-eternity-i" version="3" name="Epic - Passage to Eternity (Level 43)" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-45-passage-to-eternity-ii">
-  <summary>Trace the revived Path of Purity from the frontier Templars to Uther's threatened tomb.</summary>
-  <story>Clerics and paladins have abandoned the Church for an ancient Templar discipline. Sister Deane and Bertie Dracon must help you uncover what called them away.</story>
-  <notes>Sources: Allakhazam quest 278 and the supplied Passage of Eternity DOCX/live log. Production verified: Lady Winchell, Sister Deane, Bertie Dracon, frontier templars, and the Templar Avenger in Stonehenge Barrows. The supplied log records 2,069,325,888 completion XP and the cleric Ring of Defiant Soul. Both ring definitions explicitly preserve their linked Allakhazam magic level, class, bonuses, quality, and level requirement; the supplied capture independently confirms Ring of Defiant Soul.</notes>
-  <offer-npcs><npc npcId="f7732987-a055-4f00-a88e-7996baaba927" /></offer-npcs>
-  <items><item id="albion_church_epic_43_templar_focus_gem" name="Templar Focus Gem" model="110" /><item id="albion_church_epic_43_ring_defiant_soul" name="Ring of Defiant Soul" model="103" templateId="ringofarawn"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="35" bonus1="15" bonus1Type="3" bonus2="15" bonus2Type="2" bonus3="6" bonus3Type="13" bonus4="6" bonus4Type="9" bonusLevel="27" levelRequirement="43" allowedClasses="6" /></item><item id="albion_church_epic_43_ring_iron_will" name="Ring of the Iron Will" model="103" templateId="ringofarawn"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="35" bonus1="16" bonus1Type="3" bonus2="16" bonus2Type="2" bonus3="16" bonus3Type="6" bonus4="6" bonus4Type="11" bonusLevel="27" levelRequirement="43" allowedClasses="1" /></item></items>
-  <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-40-departed-fellowship" /></eligibility>
-  <on-abandon><remove-item itemId="albion_church_epic_43_templar_focus_gem" count="1" /></on-abandon>
-  <steps>
-    <step id="01-deane"><title>The New Evil</title><description>Sister Deane waits at Vetusta Abbey northwest of Camelot.</description><goal>Speak with Sister Deane about the new evil.</goal><npc-behaviors><npc npcId="e9359d9a-a8ba-4ea3-9874-eb4c27e6b1f5"><on-interact><actions><say-to-player target="event-player">I scarcely believed that servants of our own Church could turn upon the light until Templars attacked me on the frontier road. They claim that we are diseased and that only their Path of Purity can cleanse Albion. Once that title was an honor under Uther, but its commander betrayed him and the whole order died in disgrace. Find the Templars who now gather in Hadrian's Wall and force one to reveal what binds this new order together. If you recover any charm or written token, take it to Bertie Dracon at Swanton Keep; he has studied the rites of Uther's age more deeply than I.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="e9359d9a-a8ba-4ea3-9874-eb4c27e6b1f5" /></objectives></step>
-    <step id="02-templar"><title>A Fallen Templar</title><description>The source places the neutral Templars in Hadrian's Wall near the Hibernian portal route.</description><goal>Challenge and defeat a frontier templar.</goal><objectives><kill mobId="templar" match="name" /></objectives><on-complete><give-item itemId="albion_church_epic_43_templar_focus_gem" count="1" /><message>You retrieve a crystal Templar Focus Gem from the fallen churchman.</message></on-complete></step>
-    <step id="03-bertie"><title>The Path of Purity</title><description>Bertie Dracon resides at Swanton Keep in the North Black Mountains.</description><goal>Give the Templar Focus Gem to Bertie Dracon.</goal><npc-behaviors><npc npcId="59a35560-fd55-4686-bbe3-df0bd31021e4"><on-receive-item itemId="albion_church_epic_43_templar_focus_gem"><actions><say-to-player target="event-player">This gem is a binding charm from Uther's reign, when the Path of Purity was the trial by which knights entered his Templar order. Their commander betrayed the Pendragon and every Templar was slain; Uther then named the path treason. If the dead order has returned, its servants may seek revenge against the king who condemned them. They cannot strike Uther in life, but they can profane his tomb. Take the gem back. It will pulse near others carrying the same bond. Descend into Stonehenge Barrows, find the Templar Avenger near Uther's resting place, and destroy the defilers before their rite is finished.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="59a35560-fd55-4686-bbe3-df0bd31021e4" itemId="albion_church_epic_43_templar_focus_gem" count="1" /></objectives><on-complete><remove-item itemId="albion_church_epic_43_templar_focus_gem" count="1" /><give-item itemId="albion_church_epic_43_templar_focus_gem" count="1" /></on-complete></step>
-    <step id="04-avenger"><title>Defend Uther's Tomb</title><description>Carry the focus gem into Stonehenge Barrows; it pulses near the Templar Avenger.</description><goal>Defeat the Templar Avenger near Uther's tomb.</goal><objectives><kill mobId="5ed7d8dc-3b61-4d2a-b58a-455e2ec21d2f" /></objectives><on-complete><message>The Templar Avenger falls before Uther's tomb can be defiled.</message></on-complete></step>
-    <step id="05-winchell"><title>Report to the Church</title><description>Lady Winchell awaits the result in Camelot.</description><goal>Report the Templar defeat to Lady Winchell.</goal><npc-behaviors><npc npcId="f7732987-a055-4f00-a88e-7996baaba927"><on-interact><actions><say-to-player target="event-player">You chose action when cautious voices urged only study, and Uther's tomb remains inviolate because of it. Yet destroying these Templars does not answer who revived their disgraced path or what power could bind members of our own Church so completely. We will compare Bertie's account with every surviving chronicle while you carry this ring as proof of faithful service. Keep the focus gem as well; its pulse may warn you if the order gathers again. At your forty-fifth season return to me, for Snowdonia's tormented cyhraeth may reveal how this corruption first entered mortal thought.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" /></objectives><on-complete><complete-quest>You complete the first Passage to Eternity chapter.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="2069325888" money="0" realmPoints="0" bountyPoints="0"><item itemId="albion_church_epic_43_ring_defiant_soul" count="1" class="6" /><item itemId="albion_church_epic_43_ring_iron_will" count="1" class="1" /></rewards>
+<quest visibility="live"
+       id="albion-church-epic-43-passage-to-eternity-i"
+       version="3"
+       name="Epic - Passage to Eternity (Level 43)"
+       startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
+       minLevel="43"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-church-epic-45-passage-to-eternity-ii">
+    <summary>Trace the revived Path of Purity from the frontier Templars to Uther's threatened tomb.</summary>
+    <story>Clerics and paladins have abandoned the Church for an ancient Templar discipline. Sister Deane and Bertie Dracon must help you uncover what called them away.</story>
+    <notes>Sources: Allakhazam quest 278 and the supplied Passage of Eternity DOCX/live log. Production verified: Lady Winchell, Sister Deane, Bertie Dracon, frontier templars, and the Templar Avenger in Stonehenge Barrows. The supplied log records 2,069,325,888 completion XP and the cleric Ring of Defiant Soul. Both ring definitions explicitly preserve their linked Allakhazam magic level, class, bonuses, quality, and level requirement; the supplied capture independently confirms Ring of Defiant Soul.</notes>
+    <offer-npcs>
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+    </offer-npcs>
+    <items>
+        <item id="albion_church_epic_43_templar_focus_gem"
+              name="Templar Focus Gem"
+              model="110" />
+        <item id="albion_church_epic_43_ring_defiant_soul"
+              name="Ring of Defiant Soul"
+              model="103"
+              templateId="ringofarawn">
+            <stats level="45"
+                   quality="100"
+                   objectType="41"
+                   itemType="35"
+                   weight="2"
+                   bonus="35"
+                   bonus1="15"
+                   bonus1Type="3"
+                   bonus2="15"
+                   bonus2Type="2"
+                   bonus3="6"
+                   bonus3Type="13"
+                   bonus4="6"
+                   bonus4Type="9"
+                   bonusLevel="27"
+                   levelRequirement="43"
+                   allowedClasses="6" />
+        </item>
+        <item id="albion_church_epic_43_ring_iron_will"
+              name="Ring of the Iron Will"
+              model="103"
+              templateId="ringofarawn">
+            <stats level="45"
+                   quality="100"
+                   objectType="41"
+                   itemType="35"
+                   weight="2"
+                   bonus="35"
+                   bonus1="16"
+                   bonus1Type="3"
+                   bonus2="16"
+                   bonus2Type="2"
+                   bonus3="16"
+                   bonus3Type="6"
+                   bonus4="6"
+                   bonus4Type="11"
+                   bonusLevel="27"
+                   levelRequirement="43"
+                   allowedClasses="1" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="6, 1" />
+        <quest-completed questId="albion-church-epic-40-departed-fellowship" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="albion_church_epic_43_templar_focus_gem"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-deane">
+            <title>The New Evil</title>
+            <description>Sister Deane waits at Vetusta Abbey northwest of Camelot. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Sister Deane in Camelot about the new evil.</goal>
+            <npc-behaviors>
+                <npc npcId="e9359d9a-a8ba-4ea3-9874-eb4c27e6b1f5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I scarcely believed that servants of our own Church could turn upon the light until Templars attacked me on the frontier road. They claim that we are diseased and that only their Path of Purity can cleanse Albion. Once that title was an honor under Uther, but its commander betrayed him and the whole order died in disgrace. Find the Templars who now gather in Hadrian's Wall and force one to reveal what binds this new order together. If you recover any charm or written token, take it to Bertie Dracon at Swanton Keep; he has studied the rites of Uther's age more deeply than I.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e9359d9a-a8ba-4ea3-9874-eb4c27e6b1f5" />
+            </objectives>
+        </step>
+        <step id="02-templar">
+            <title>A Fallen Templar</title>
+            <description>The source places the neutral Templars in Hadrian's Wall near the Hibernian portal route. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Challenge and defeat a frontier templar in Hadrian's Wall.</goal>
+            <objectives>
+                <kill mobId="templar"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_church_epic_43_templar_focus_gem"
+                           count="1" />
+                <message>You retrieve a crystal Templar Focus Gem from the fallen churchman.</message>
+            </on-complete>
+        </step>
+        <step id="03-bertie">
+            <title>The Path of Purity</title>
+            <description>Bertie Dracon resides at Swanton Keep in the North Black Mountains. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Templar Focus Gem to Bertie Dracon in Swanton Keep.</goal>
+            <npc-behaviors>
+                <npc npcId="59a35560-fd55-4686-bbe3-df0bd31021e4">
+                    <on-receive-item itemId="albion_church_epic_43_templar_focus_gem">
+                        <actions>
+                            <say-to-player target="event-player">This gem is a binding charm from Uther's reign, when the Path of Purity was the trial by which knights entered his Templar order. Their commander betrayed the Pendragon and every Templar was slain; Uther then named the path treason. If the dead order has returned, its servants may seek revenge against the king who condemned them. They cannot strike Uther in life, but they can profane his tomb. Take the gem back. It will pulse near others carrying the same bond. Descend into Stonehenge Barrows, find the Templar Avenger near Uther's resting place, and destroy the defilers before their rite is finished.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="59a35560-fd55-4686-bbe3-df0bd31021e4"
+                              itemId="albion_church_epic_43_templar_focus_gem"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_church_epic_43_templar_focus_gem"
+                             count="1" />
+                <give-item itemId="albion_church_epic_43_templar_focus_gem"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="04-avenger">
+            <title>Defend Uther's Tomb</title>
+            <description>Carry the focus gem into Stonehenge Barrows; it pulses near the Templar Avenger. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat the Templar Avenger near Uther's tomb.</goal>
+            <objectives>
+                <kill mobId="5ed7d8dc-3b61-4d2a-b58a-455e2ec21d2f" />
+            </objectives>
+            <on-complete>
+                <message>The Templar Avenger falls before Uther's tomb can be defiled.</message>
+            </on-complete>
+        </step>
+        <step id="05-winchell">
+            <title>Report to the Church</title>
+            <description>Lady Winchell awaits the result in Camelot. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Report the Templar defeat to Lady Winchell in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="f7732987-a055-4f00-a88e-7996baaba927">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You chose action when cautious voices urged only study, and Uther's tomb remains inviolate because of it. Yet destroying these Templars does not answer who revived their disgraced path or what power could bind members of our own Church so completely. We will compare Bertie's account with every surviving chronicle while you carry this ring as proof of faithful service. Keep the focus gem as well; its pulse may warn you if the order gathers again. At your forty-fifth season return to me, for Snowdonia's tormented cyhraeth may reveal how this corruption first entered mortal thought.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+            </objectives>
+            <on-complete>
+                <complete-quest>You complete the first Passage to Eternity chapter.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="2069325888"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_church_epic_43_ring_defiant_soul"
+              count="1"
+              class="6" />
+        <item itemId="albion_church_epic_43_ring_iron_will"
+              count="1"
+              class="1" />
+    </rewards>
 </quest>

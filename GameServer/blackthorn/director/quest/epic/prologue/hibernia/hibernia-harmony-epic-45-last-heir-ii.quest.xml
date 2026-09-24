@@ -143,7 +143,7 @@
         <step id="01-wraith">
             <title>The Shrieking Tree</title>
             <description>Seek the Shrieking Tree in the Bog of Cullen after dark. Hear the wraiths' warning, then defeat the Shrieking Wraith defending it. Only one who has gained enough experience can understand what the wraiths cry.</description>
-            <goal>Defeat the Shrieking Wraith defending the tree.</goal>
+            <goal>Defeat the Shrieking Wraith defending the tree in the Bog of Cullen.</goal>
             <objectives>
                 <kill mobId="shrieking wraith"
                       match="name" />
@@ -152,7 +152,7 @@
         <step id="02-donnchadh">
             <title>The Beast</title>
             <description>Return to Donnchadh at the Innis Parthanan Farm, in the house at the top of the small hill, and tell him what the wraiths revealed.</description>
-            <goal>Say [Beast] to Donnchadh about the warning.</goal>
+            <goal>Speak with Donnchadh at Innis Parthanan Farm about the Beast warning.</goal>
             <npc-behaviors>
                 <npc npcId="5a9cb235-34c3-43f7-a131-06336a6fc984">
                     <on-whisper phrase="Beast">
@@ -165,7 +165,7 @@
             <objectives>
                 <whisper-npc npcId="5a9cb235-34c3-43f7-a131-06336a6fc984"
                              phrase="Beast"
-                             prompt="Donnchadh asks what the wraiths revealed. Ask him about [Beast]." />
+                             prompt="Donnchadh asks what the wraiths revealed. Ask him about [Beast]. The wider story begins here: Your trainer in Tir na Nog sends you to the Shrieking Tree. Here, return to Donnchadh at the Innis Parthanan Farm, in the house at the top of the small hill, and tell him what the wraiths revealed. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <message>Donnchadh believes the hoof will lead you to Develin. Your trainer can send you on that hunt when you are ready.</message>

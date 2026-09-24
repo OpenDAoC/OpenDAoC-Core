@@ -34,8 +34,8 @@
     <steps>
         <step id="01-torrance">
             <title>Torrance's Course</title>
-            <description>Torrance is a Druid Trainer in Ardee.</description>
-            <goal>Speak with Torrance.</goal>
+            <description>Torrance is a Druid Trainer in Ardee. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Torrance in Ardee.</goal>
             <objectives>
                 <interact-npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77" />
             </objectives>
@@ -48,8 +48,8 @@
         </step>
         <step id="02-asthore">
             <title>The Crystal Merchant</title>
-            <description>Asthore in Innis Carthaig knew the murdered crystal merchant.</description>
-            <goal>Ask Asthore about the crystals.</goal>
+            <description>Asthore in Innis Carthaig knew the murdered crystal merchant. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Asthore in Innis Carthaig about the crystals.</goal>
             <objectives>
                 <interact-npc npcId="85722b9b-1897-4513-881d-8e6cb9f46a0f" />
             </objectives>
@@ -62,8 +62,8 @@
         </step>
         <step id="03-lirla">
             <title>Ysberin</title>
-            <description>Lirla is one of the locals in Alainn Bin who knows Ysberin's fate.</description>
-            <goal>Ask Lirla about Ysberin.</goal>
+            <description>Lirla is one of the locals in Alainn Bin who knows Ysberin's fate. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Lirla in Alainn Bin about Ysberin.</goal>
             <objectives>
                 <interact-npc npcId="7446b62d-33d1-48fd-a269-f2b0ebfb3d63" />
             </objectives>
@@ -77,7 +77,7 @@
         <step id="04-madawg">
             <title>The Siabra Magus</title>
             <description>Madawg killed Ysberin and roams north along the lake near 47,500 by 12,300. After defeating Madawg, return the item to Lovernios.</description>
-            <goal>Defeat Madawg and then return the item to Lovernios</goal>
+            <goal>Defeat Madawg and then return the item to Lovernios in the lake.</goal>
             <objectives>
                 <kill mobId="7a32d990-9e58-49c1-a062-00002fe8497c" />
             </objectives>
@@ -91,8 +91,8 @@
         </step>
         <step id="05-lovernios">
             <title>The Staff Returned</title>
-            <description>Lovernios must examine the Crystal Staff.</description>
-            <goal>Give the staff to Lovernios.</goal>
+            <description>Lovernios must examine the Crystal Staff. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the staff to Lovernios in vile magic.</goal>
             <objectives>
                 <deliver-item npcId="7b71879b-6117-468a-b772-d98ab5d00b96"
                               itemId="focus45staff"
@@ -108,8 +108,8 @@
         </step>
         <step id="06-brigit">
             <title>The Court's Letter</title>
-            <description>Brigit waits in the Tir na Nog palace.</description>
-            <goal>Speak with Brigit.</goal>
+            <description>Brigit waits in the Tir na Nog palace. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Brigit in Tir na Nog.</goal>
             <objectives>
                 <interact-npc npcId="epic-hibernia-brigit" />
             </objectives>
@@ -124,8 +124,8 @@
         </step>
         <step id="07-ilisa">
             <title>Ilisa's Gift</title>
-            <description>Deliver the Elven Court's letter to Ilisa in Mag Mell.</description>
-            <goal>Give the letter to Ilisa.</goal>
+            <description>Deliver the Elven Court's letter to Ilisa in Mag Mell. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the letter to Ilisa in Mag Mell.</goal>
             <objectives>
                 <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
                               itemId="focus45letter"
@@ -143,8 +143,8 @@
         </step>
         <step id="08-ainrebh">
             <title>Ilisa Sent Me</title>
-            <description>Ainrebh waits in Caille.</description>
-            <goal>Give Ilisa's gift to Ainrebh.</goal>
+            <description>Ainrebh waits in Caille. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Ilisa's gift to Ainrebh in Caille.</goal>
             <objectives>
                 <deliver-item npcId="7a12324f-6ea6-42ac-80e6-a403be684b90"
                               itemId="focus45gift"

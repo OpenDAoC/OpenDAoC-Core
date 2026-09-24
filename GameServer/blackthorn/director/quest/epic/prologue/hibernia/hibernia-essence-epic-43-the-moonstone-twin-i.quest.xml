@@ -126,8 +126,8 @@
     <steps>
         <step id="01-brigit">
             <title>The Moonstone's Twin</title>
-            <description>Brigit waits in the Tir na Nog palace.</description>
-            <goal>Speak with Brigit.</goal>
+            <description>Brigit waits in the Tir na Nog palace. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Brigit in Tir na Nog.</goal>
             <npc-behaviors>
                 <npc npcId="epic-hibernia-brigit">
                     <on-interact>
@@ -143,8 +143,8 @@
         </step>
         <step id="02-robena">
             <title>The Immortal Queen</title>
-            <description>Harper Robena lives in a quiet Tir na Nog home.</description>
-            <goal>Ask Robena about the half stones.</goal>
+            <description>Harper Robena lives in a quiet Tir na Nog home. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Robena in Tir na Nog about the half stones.</goal>
             <npc-behaviors>
                 <npc npcId="epic-hibernia-harper-robena">
                     <on-interact>
@@ -160,8 +160,8 @@
         </step>
         <step id="03-seren">
             <title>The Night Court</title>
-            <description>Seren takes her rest near Blanche, the dye merchant.</description>
-            <goal>Ask Seren about the Faerie Court.</goal>
+            <description>Seren takes her rest near Blanche, the dye merchant. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Seren in Blanche about the Faerie Court.</goal>
             <objectives>
                 <interact-npc npcId="4ee0b488-d562-49e2-ad5d-abd9b92a38c6" />
             </objectives>
@@ -172,7 +172,7 @@
         <step id="04-court">
             <title>The First Half-Stone</title>
             <description>At night, hunt the Faerie Court in the Cursed Forest. The source capture recovered the stone from a faerie steed.</description>
-            <goal>Defeat a faerie steed.</goal>
+            <goal>Defeat a faerie steed in the Cursed Forest.</goal>
             <objectives>
                 <kill mobId="faerie steed"
                       match="name" />
@@ -185,8 +185,8 @@
         </step>
         <step id="05-brigit">
             <title>The Lover's Half</title>
-            <description>Return the first Half-Stone to Brigit.</description>
-            <goal>Give the Half-Stone to Brigit.</goal>
+            <description>Return the first Half-Stone to Brigit. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Half-Stone to Brigit in Tir na Nog.</goal>
             <objectives>
                 <deliver-item npcId="epic-hibernia-brigit"
                               itemId="e43half"

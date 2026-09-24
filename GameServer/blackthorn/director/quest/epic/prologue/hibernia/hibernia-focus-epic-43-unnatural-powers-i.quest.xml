@@ -122,8 +122,8 @@
     <steps>
         <step id="01-lovernios">
             <title>The Druid Prince</title>
-            <description>Lovernios waits in the Tir na Nog palace garden.</description>
-            <goal>Speak with Lovernios.</goal>
+            <description>Lovernios waits in the Tir na Nog palace garden. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Lovernios in the Bog of Cullen.</goal>
             <objectives>
                 <interact-npc npcId="7b71879b-6117-468a-b772-d98ab5d00b96" />
             </objectives>
@@ -133,8 +133,8 @@
         </step>
         <step id="02-ide">
             <title>Dark Magic</title>
-            <description>Ide stands among the Fruadan Draoi north of Alainn Bin in the Bog of Cullen.</description>
-            <goal>Ask Ide about the dark magic that corrupted her friend.</goal>
+            <description>Ide stands among the Fruadan Draoi north of Alainn Bin in the Bog of Cullen. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Ide about the dark magic that corrupted her friend in the Bog of Cullen.</goal>
             <objectives>
                 <interact-npc npcId="efa434d8-aec0-4b1a-a356-6e30be9f74f7" />
             </objectives>
@@ -144,8 +144,8 @@
         </step>
         <step id="03-saemus">
             <title>Saemus' Crystal</title>
-            <description>Saemus roams the waters of the Bog of Cullen near 21,000 by 25,000.</description>
-            <goal>Defeat Saemus and recover his crystal.</goal>
+            <description>Saemus roams the waters of the Bog of Cullen near 21,000 by 25,000. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Saemus and recover his crystal in the Bog of Cullen.</goal>
             <objectives>
                 <kill mobId="d5e0035d-8dd6-412c-b59b-d9ca3cabde10" />
             </objectives>
@@ -156,8 +156,8 @@
         </step>
         <step id="04-lovernios">
             <title>The Crystal Studied</title>
-            <description>Bring the crystal to Lovernios so the Druid Court may study it.</description>
-            <goal>Give Saemus' Crystal to Lovernios.</goal>
+            <description>Bring the crystal to Lovernios so the Druid Court may study it. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Saemus' Crystal to Lovernios in the Bog of Cullen.</goal>
             <objectives>
                 <deliver-item npcId="7b71879b-6117-468a-b772-d98ab5d00b96"
                               itemId="focus43crystal"

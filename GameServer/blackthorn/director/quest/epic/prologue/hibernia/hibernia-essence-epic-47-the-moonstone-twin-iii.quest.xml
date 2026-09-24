@@ -36,8 +36,8 @@
     <steps>
         <step id="01-robena">
             <title>The First of Three Stones</title>
-            <description>Harper Robena knows where the first strengthening stone is held.</description>
-            <goal>Ask Robena about the three stones.</goal>
+            <description>Harper Robena knows where the first strengthening stone is held. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Robena in the Bog of Cullen about the three stones.</goal>
             <npc-behaviors>
                 <npc npcId="epic-hibernia-harper-robena">
                     <on-interact>
@@ -54,7 +54,7 @@
         <step id="02-rioldna">
             <title>Banshee Rioldna</title>
             <description>Rioldna roams west-southwest of Alainn Binn near the source location 44.2k,52.4k, reportedly at night.</description>
-            <goal>Defeat Banshee Rioldna.</goal>
+            <goal>Defeat Banshee Rioldna in the Bog of Cullen.</goal>
             <objectives>
                 <kill mobId="596a422f-57d4-4290-9c23-8cb24dbcae0f" />
             </objectives>
@@ -66,8 +66,8 @@
         </step>
         <step id="03-ceri">
             <title>The Apparition</title>
-            <description>Ask at Alainn Binn about the apparition of the Faerie Queen.</description>
-            <goal>Speak with the healer Ceri.</goal>
+            <description>Ask at Alainn Binn about the apparition of the Faerie Queen. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with the healer Ceri in the Bog of Cullen.</goal>
             <npc-behaviors>
                 <npc npcId="4178cef0-0559-4820-b3e2-022c5b4f2a4a">
                     <on-interact>
@@ -84,7 +84,7 @@
         <step id="04-queen">
             <title>The Banished Faerie Queen</title>
             <description>At night, find the Faerie Queen among the stones in the Cursed Forest. Her Queen's Maids defend her.</description>
-            <goal>Defeat the Faerie Queen.</goal>
+            <goal>Defeat the Faerie Queen in the Bog of Cullen.</goal>
             <objectives>
                 <kill mobId="100030790" />
             </objectives>

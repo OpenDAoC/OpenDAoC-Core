@@ -1,59 +1,132 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-rogue-epic-20-a-war-of-old-ii" version="6" name="Epic - A War of Old II: Lieutenant Salurn" startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="midgard-rogue-epic-25-a-war-of-old-iii">
-  <summary>Answer Masrim's summons, follow Keapi's reports into southern Gotar, and destroy Lieutenant Salurn's undead raiders.</summary>
-  <story>Scout Argyle was only one splinter of Arthur's lost army. Masrim's ancestors now sense an undead lieutenant raiding the roads between Nalliten and Myrkwood. The dead do not tire, fear, or spare travelers. Find the officer who still commands them and break another link in the old invasion.</story>
-  <eligibility><realm value="Midgard" /><class-any value="25, 23" /><quest-completed questId="midgard-rogue-epic-15-a-war-of-old-i" /></eligibility>
-  <items>
-    <item id="midgard_rogue_epic_20_a_war_of_old_ii_reward_25" name="Rogue Defender's Cloak (Hunter)" model="560" templateId="BT_Shadowfang_Shroud490" />
-    <item id="midgard_rogue_epic_20_a_war_of_old_ii_reward_23" name="Rogue Defender's Cloak (Shadowblade)" model="560" templateId="BT_Shadowfang_Shroud490" />
-  </items>
-  <steps>
-    <step id="answer-masrims-summons">
-      <title>Another Scrap of Arthur's Army</title>
-      <description>Scout Argyle was only one splinter of Arthur's lost army. Masrim's ancestors now sense an undead lieutenant raiding the roads between Nalliten and Myrkwood.</description>
-      <goal>Speak with Masrim.</goal>
-      <objectives><interact-npc npcId="epic-midgard-masrim" /></objectives>
-      <on-start><dialogue>Morlin Caan has received word at last: Masrim's ancestors found another piece of the undead army and asked for you by name.</dialogue></on-start>
-      <on-complete><dialogue>Masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful report. Ask her about the Albion undead.</dialogue></on-complete>
-    </step>
-    <step id="ask-keapi-about-the-undead">
-      <title>Keapi's Warning</title>
-      <description>Masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful report.</description>
-      <goal>Say [Albion undead] to Keapi in Gotar.</goal>
-      <npc-behaviors><npc npcId="epic-midgard-keapi"><on-whisper phrase="Albion undead"><actions><say-to-player target="event-player">Keapi calls you foolish. Salurn&apos;s soldiers slaughter travelers without tiring or resting. If you still intend to hunt them, tell her you wish to [find this group].</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="epic-midgard-keapi" phrase="Albion undead" prompt="You did not wander into Nalliten by accident. If Masrim sent you, ask what you came to ask—about the [Albion undead]." /></objectives>
-      <on-complete><dialogue>Keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. If you still intend to hunt them, tell her you wish to [find this group].</dialogue></on-complete>
-    </step>
-    <step id="ask-where-salurn-hunts">
-      <title>A Fate Southeast of Nalliten</title>
-      <description>Keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting.</description>
-      <goal>Say [find this group] to Keapi in Gotar.</goal>
-      <npc-behaviors><npc npcId="epic-midgard-keapi"><on-whisper phrase="find this group"><actions><say-to-player target="event-player">Keapi sends you southeast, toward the high ridge south of the Cursed Tomb. Lieutenant Salurn and his undead armsmen were last seen there.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="epic-midgard-keapi" phrase="find this group" prompt="Weeks of slaughter have not frightened you away? Then say it: you mean to [find this group]." /></objectives>
-      <on-complete><dialogue>Keapi sends you southeast, toward the high ridge south of the Cursed Tomb. Lieutenant Salurn and his undead armsmen were last seen there.</dialogue></on-complete>
-    </step>
-    <step id="destroy-lieutenant-salurn">
-      <title>The Lieutenant on the Ridge</title>
-      <description>Keapi sends you southeast, toward the high ridge south of the Cursed Tomb. Lieutenant Salurn and his undead armsmen were last seen there.</description>
-      <goal>Defeat Lieutenant Salurn in Myrkwood Forest.</goal>
-      <objectives><kill mobId="epic-midgard-lieutenant-salurn" /></objectives>
-      <on-complete><dialogue>Salurn falls still promising to haunt Midgard's dreams. The roads are safer, but the magic raising Arthur's soldiers remains. Return to Masrim in Fort Atla.</dialogue></on-complete>
-    </step>
-    <step id="report-to-masrim">
-      <title>Safer Roads, Deeper Questions</title>
-      <description>Salurn falls still promising to haunt Midgard's dreams. The roads are safer, but the magic raising Arthur's soldiers remains.</description>
-      <goal>Speak with Masrim.</goal>
-      <objectives><interact-npc npcId="epic-midgard-masrim" /></objectives>
-      <on-complete><dialogue>Masrim gives the thanks of Gotar and sends word to Morlin. Return to Morlin Caan beside the temple in Jordheim.</dialogue></on-complete>
-    </step>
-    <step id="return-to-morlin">
-      <title>Morlin's Special Gift</title>
-      <description>Masrim gives the thanks of Gotar and sends word to Morlin. Return to Morlin Caan beside the temple in Jordheim.</description>
-      <goal>Speak with Morlin Caan in Jordheim.</goal>
-      <objectives><interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" /></objectives>
-      <on-complete><complete-quest>Morlin and Masrim are impressed, but killing scattered soldiers will not end an army that repeatedly rises. Return to Morlin Caan at level 25, when they have learned what controls the dead.</complete-quest></on-complete>
-    </step>
-  </steps>
-  <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0">
-    <item itemId="midgard_rogue_epic_20_a_war_of_old_ii_reward_25" count="1" class="25" />
-    <item itemId="midgard_rogue_epic_20_a_war_of_old_ii_reward_23" count="1" class="23" />
-  </rewards>
+<quest visibility="live"
+       id="midgard-rogue-epic-20-a-war-of-old-ii"
+       version="6"
+       name="Epic - A War of Old II: Lieutenant Salurn"
+       startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
+       minLevel="20"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-rogue-epic-25-a-war-of-old-iii">
+    <summary>Answer Masrim's summons, follow Keapi's reports into southern Gotar, and destroy Lieutenant Salurn's undead raiders.</summary>
+    <story>Scout Argyle was only one splinter of Arthur's lost army. Masrim's ancestors now sense an undead lieutenant raiding the roads between Nalliten and Myrkwood. The dead do not tire, fear, or spare travelers. Find the officer who still commands them and break another link in the old invasion.</story>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="25, 23" />
+        <quest-completed questId="midgard-rogue-epic-15-a-war-of-old-i" />
+    </eligibility>
+    <items>
+        <item id="midgard_rogue_epic_20_a_war_of_old_ii_reward_25"
+              name="Rogue Defender's Cloak (Hunter)"
+              model="560"
+              templateId="BT_Shadowfang_Shroud490" />
+        <item id="midgard_rogue_epic_20_a_war_of_old_ii_reward_23"
+              name="Rogue Defender's Cloak (Shadowblade)"
+              model="560"
+              templateId="BT_Shadowfang_Shroud490" />
+    </items>
+    <steps>
+        <step id="answer-masrims-summons">
+            <title>Another Scrap of Arthur's Army</title>
+            <description>Scout Argyle was only one splinter of Arthur's lost army. Masrim's ancestors now sense an undead lieutenant raiding the roads between Nalliten and Myrkwood.</description>
+            <goal>Speak with Masrim in Gotar.</goal>
+            <objectives>
+                <interact-npc npcId="epic-midgard-masrim" />
+            </objectives>
+            <on-start>
+                <dialogue>Morlin Caan has received word at last: Masrim's ancestors found another piece of the undead army and asked for you by name. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. Here, scout Argyle was only one splinter of Arthur's lost army. Masrim's ancestors now sense an undead lieutenant raiding the roads between…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-start>
+            <on-complete>
+                <dialogue>Masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful report. Ask her about the Albion undead. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. Here, scout Argyle was only one splinter of Arthur's lost army. Masrim's ancestors now sense an undead lieutenant raiding the roads between…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="ask-keapi-about-the-undead">
+            <title>Keapi's Warning</title>
+            <description>Masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful report.</description>
+            <goal>Speak with Keapi in Gotar about Albion undead.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-keapi">
+                    <on-whisper phrase="Albion undead">
+                        <actions>
+                            <say-to-player target="event-player">Keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. If you still intend to hunt them, tell her you wish to [find this group]. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. Here, masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-keapi"
+                             phrase="Albion undead"
+                             prompt="You did not wander into Nalliten by accident. If Masrim sent you, ask what you came to ask—about the [Albion undead]. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. Here, masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. If you still intend to hunt them, tell her you wish to [find this group]. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. Here, masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="ask-where-salurn-hunts">
+            <title>A Fate Southeast of Nalliten</title>
+            <description>Keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Keapi in Gotar you will find this group.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-keapi">
+                    <on-whisper phrase="find this group">
+                        <actions>
+                            <say-to-player target="event-player">Keapi sends you southeast, toward the high ridge south of the Cursed Tomb. Lieutenant Salurn and his undead armsmen were last seen there. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. Here, keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-keapi"
+                             phrase="find this group"
+                             prompt="Weeks of slaughter have not frightened you away? Then say it: you mean to [find this group]. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. Here, keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+            <on-complete>
+                <dialogue>Keapi sends you southeast, toward the high ridge south of the Cursed Tomb. Lieutenant Salurn and his undead armsmen were last seen there. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. Here, keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="destroy-lieutenant-salurn">
+            <title>The Lieutenant on the Ridge</title>
+            <description>Keapi sends you southeast, toward the high ridge south of the Cursed Tomb. Lieutenant Salurn and his undead armsmen were last seen there.</description>
+            <goal>Defeat Lieutenant Salurn in Myrkwood Forest.</goal>
+            <objectives>
+                <kill mobId="epic-midgard-lieutenant-salurn" />
+            </objectives>
+            <on-complete>
+                <dialogue>Salurn falls still promising to haunt Midgard's dreams. The roads are safer, but the magic raising Arthur's soldiers remains. Return to Masrim in Fort Atla. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. Here, keapi sends you southeast, toward the high ridge south of the Cursed Tomb. Lieutenant Salurn and his undead armsmen were last seen there. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="report-to-masrim">
+            <title>Safer Roads, Deeper Questions</title>
+            <description>Salurn falls still promising to haunt Midgard's dreams. The roads are safer, but the magic raising Arthur's soldiers remains.</description>
+            <goal>Speak with Masrim in Gotar.</goal>
+            <objectives>
+                <interact-npc npcId="epic-midgard-masrim" />
+            </objectives>
+            <on-complete>
+                <dialogue>Masrim gives the thanks of Gotar and sends word to Morlin. Return to Morlin Caan beside the temple in Jordheim. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. Here, salurn falls still promising to haunt Midgard's dreams. The roads are safer, but the magic raising Arthur's soldiers remains. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="return-to-morlin">
+            <title>Morlin's Special Gift</title>
+            <description>Masrim gives the thanks of Gotar and sends word to Morlin. Return to Morlin Caan beside the temple in Jordheim.</description>
+            <goal>Speak with Morlin Caan in Jordheim.</goal>
+            <objectives>
+                <interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" />
+            </objectives>
+            <on-complete>
+                <complete-quest>Morlin and Masrim are impressed, but killing scattered soldiers will not end an army that repeatedly rises. Return to Morlin Caan at level 25, when they have learned what controls the dead.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="2583696"
+             money="6000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="midgard_rogue_epic_20_a_war_of_old_ii_reward_25"
+              count="1"
+              class="25" />
+        <item itemId="midgard_rogue_epic_20_a_war_of_old_ii_reward_23"
+              count="1"
+              class="23" />
+    </rewards>
 </quest>

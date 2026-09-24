@@ -1,41 +1,105 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-11-list-of-denial" version="11" name="Epic - List of Denial" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-15-abolishment-of-sacrifice">
-  <summary>Stop two convert guards from carrying Albion's stolen battle plans through Castle Sauvage, return the plans to Lady Winchell, and report to Scribe Veral in Camelot Castle.</summary>
-  <story>Lady Winchell learns that two corrupted guards have stolen Camelot's battle plans. They intend to escape through the Castle Sauvage portal with the next departing warriors. The traitors wait near the guard tower south of Castle Sauvage and aid one another in battle; a Dwarven Priest may be with them.</story>
-  <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /><npc npcId="f7732987-a055-4f00-a88e-7996baaba927" class="6" /></offer-npcs>
-  <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-07-church-aid" /></eligibility>
-  <items>
-    <item id="quest_battle_plans" name="Battle Plans" model="499" description="THIS ITEM IS PART OF THE LIST OF DENIAL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_church_epic_11_helm_of_the_observant" name="Helm of the Observant" model="824" templateId="BT_Arachnid_Veil693"><stats level="12" dpsAf="24" speedAbs="19" objectType="34" itemType="21" /></item>
-    <item id="albion_church_epic_11_bracer_of_the_stoic_defender" name="Bracer of the Stoic Defender" model="101" templateId="BT_Spectral_Bracer709" />
-  </items>
-  <on-accept><say npcId="f7732987-a055-4f00-a88e-7996baaba927">Two convert guards stole Camelot's battle plans and mean to escape through Castle Sauvage. Find them near the guard tower south of the keep. Recover the plans; any magical item they carry is yours to keep.</say></on-accept>
-  <on-abandon><remove-item itemId="quest_battle_plans" count="1" /></on-abandon>
-  <steps>
-    <step id="defeat-the-convert-guards">
-      <title>The Traitors Near Castle Sauvage</title>
-      <description>Find the clearing southwest of the guard tower south of Castle Sauvage and defeat two creatures named convert guard. They aid each other, and a Dwarven Priest may accompany them.</description>
-      <goal>Defeat two convert guards.</goal>
-      <objectives><kill target="convert guard" match="name" count="2" /></objectives>
-      <on-complete><give-item itemId="quest_battle_plans" count="1" /><message>You recover Camelot's stolen Battle Plans from the fallen traitors. Return them to Lady Winchell in the Cleric Guild in Camelot.</message></on-complete>
-    </step>
-    <step id="return-the-plans">
-      <title>Return the Battle Plans</title>
-      <description>What you carry now bears the weight of Return the Battle Plans.</description>
-      <goal>Give Battle Plans to Lady Winchell in Camelot.</goal>
-      <objectives><deliver-item npcId="f7732987-a055-4f00-a88e-7996baaba927" itemId="quest_battle_plans" /></objectives>
-      <on-complete><remove-item itemId="quest_battle_plans" count="1" /><dialogue>Lady Winchell secures the plans. "You prevented a grave betrayal. Seek Scribe Veral in the royal scribes' room in Camelot Castle, near the Name Registrar. He must record what happened."</dialogue></on-complete>
-    </step>
-    <step id="speak-with-scribe-veral">
-      <title>The Royal Scribe</title>
-      <description>Lady Winchell has secured the traitors' plans. Their betrayal was stopped, but the Royal Scribe must now preserve the evidence.</description>
-      <goal>Speak with Scribe Veral in Camelot.</goal>
-      <objectives><interact-npc npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0" /></objectives>
-      <on-complete><say npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0">Lady Winchell sent word of your deeds. The plans are safe, the traitors are stopped, and their denial of duty is entered into the royal record.</say><complete-quest>Scribe Veral records the recovered plans and you complete List of Denial.</complete-quest></on-complete>
-    </step>
-  </steps>
-  <rewards experience="76000" money="1500" realmPoints="0" bountyPoints="0">
-    <item itemId="albion_church_epic_11_helm_of_the_observant" count="1" class="6" />
-    <item itemId="albion_church_epic_11_bracer_of_the_stoic_defender" count="1" class="1" />
-  </rewards>
+<quest visibility="live"
+       id="albion-church-epic-11-list-of-denial"
+       version="11"
+       name="Epic - List of Denial"
+       startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
+       minLevel="11"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-church-epic-15-abolishment-of-sacrifice">
+    <summary>Stop two convert guards from carrying Albion's stolen battle plans through Castle Sauvage, return the plans to Lady Winchell, and report to Scribe Veral in Camelot Castle.</summary>
+    <story>Lady Winchell learns that two corrupted guards have stolen Camelot's battle plans. They intend to escape through the Castle Sauvage portal with the next departing warriors. The traitors wait near the guard tower south of Castle Sauvage and aid one another in battle; a Dwarven Priest may be with them.</story>
+    <offer-npcs>
+        <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+             class="1" />
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
+             class="6" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="6, 1" />
+        <quest-completed questId="albion-church-epic-07-church-aid" />
+    </eligibility>
+    <items>
+        <item id="quest_battle_plans"
+              name="Battle Plans"
+              model="499"
+              description="THIS ITEM IS PART OF THE LIST OF DENIAL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="albion_church_epic_11_helm_of_the_observant"
+              name="Helm of the Observant"
+              model="824"
+              templateId="BT_Arachnid_Veil693">
+            <stats level="12"
+                   dpsAf="24"
+                   speedAbs="19"
+                   objectType="34"
+                   itemType="21" />
+        </item>
+        <item id="albion_church_epic_11_bracer_of_the_stoic_defender"
+              name="Bracer of the Stoic Defender"
+              model="101"
+              templateId="BT_Spectral_Bracer709" />
+    </items>
+    <on-accept>
+        <say npcId="f7732987-a055-4f00-a88e-7996baaba927">Two convert guards stole Camelot's battle plans and mean to escape through Castle Sauvage. Find them near the guard tower south of the keep. Recover the plans; any magical item they carry is yours to keep. The wider story begins here: Lady Winchell learns that two corrupted guards have stolen Camelot's battle plans. Here, stop two convert guards from carrying Albion's stolen battle plans through Castle Sauvage, return the plans to Lady Winchell, and report to….</say>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="quest_battle_plans"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="defeat-the-convert-guards">
+            <title>The Traitors Near Castle Sauvage</title>
+            <description>Find the clearing southwest of the guard tower south of Castle Sauvage and defeat two creatures named convert guard. They aid each other, and a Dwarven Priest may accompany them.</description>
+            <goal>Defeat two convert guards in Castle Sauvage.</goal>
+            <objectives>
+                <kill target="convert guard"
+                      match="name"
+                      count="2" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="quest_battle_plans"
+                           count="1" />
+                <message>You recover Camelot's stolen Battle Plans from the fallen traitors. Return them to Lady Winchell in the Cleric Guild in Camelot.</message>
+            </on-complete>
+        </step>
+        <step id="return-the-plans">
+            <title>Return the Battle Plans</title>
+            <description>What you carry now bears the weight of Return the Battle Plans. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Battle Plans to Lady Winchell in Camelot.</goal>
+            <objectives>
+                <deliver-item npcId="f7732987-a055-4f00-a88e-7996baaba927"
+                              itemId="quest_battle_plans" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="quest_battle_plans"
+                             count="1" />
+                <dialogue>Lady Winchell secures the plans. "You prevented a grave betrayal. Seek Scribe Veral in the royal scribes' room in Camelot Castle, near the Name Registrar. He must record what happened." The wider story begins here: Lady Winchell learns that two corrupted guards have stolen Camelot's battle plans. Here, what you carry now bears the weight of Return the Battle Plans. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="speak-with-scribe-veral">
+            <title>The Royal Scribe</title>
+            <description>Lady Winchell has secured the traitors' plans. Their betrayal was stopped, but the Royal Scribe must now preserve the evidence.</description>
+            <goal>Speak with Scribe Veral in Camelot.</goal>
+            <objectives>
+                <interact-npc npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0" />
+            </objectives>
+            <on-complete>
+                <say npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0">Lady Winchell sent word of your deeds. The plans are safe, the traitors are stopped, and their denial of duty is entered into the royal record. The wider story begins here: Lady Winchell learns that two corrupted guards have stolen Camelot's battle plans. Here, lady Winchell has secured the traitors' plans. Their betrayal was stopped, but the Royal Scribe must now preserve the evidence. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <complete-quest>Scribe Veral records the recovered plans and you complete List of Denial.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="76000"
+             money="1500"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_church_epic_11_helm_of_the_observant"
+              count="1"
+              class="6" />
+        <item itemId="albion_church_epic_11_bracer_of_the_stoic_defender"
+              count="1"
+              class="1" />
+    </rewards>
 </quest>

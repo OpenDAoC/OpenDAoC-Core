@@ -206,8 +206,8 @@
     <steps>
         <step id="01-harkin">
             <title>Harkin's Warning</title>
-            <description>Harkin visits Lovernios in the Tir na Nog palace garden during the late hours.</description>
-            <goal>Speak with Harkin.</goal>
+            <description>Harkin visits Lovernios in the Tir na Nog palace garden during the late hours. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Harkin in Tir na Nog.</goal>
             <objectives>
                 <interact-npc npcId="epic-hibernia-harmony-harkin" />
             </objectives>
@@ -217,8 +217,8 @@
         </step>
         <step id="02-cathbad">
             <title>The Howth Druid</title>
-            <description>Cathbad waits in Howth.</description>
-            <goal>Speak with Cathbad.</goal>
+            <description>Cathbad waits in Howth. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Cathbad in Howth.</goal>
             <objectives>
                 <interact-npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be" />
             </objectives>
@@ -228,7 +228,7 @@
         </step>
         <step id="03-sholto">
             <title>The Innis Carthaig Druid</title>
-            <description>Sholto in Innis Carthaig knows how Morven's heirs may be found.</description>
+            <description>Sholto in Innis Carthaig knows how Morven's heirs may be found. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
             <goal>Speak with Sholto in Innis Carthaig.</goal>
             <objectives>
                 <interact-npc npcId="8172bbb5-6b13-42b8-addd-85241983876d" />
@@ -239,8 +239,8 @@
         </step>
         <step id="04-gem">
             <title>The Gemclicker Horder</title>
-            <description>Hunt the named Gemclicker Horder in the Coruscating Mines.</description>
-            <goal>Defeat the Gemclicker Horder.</goal>
+            <description>Hunt the named Gemclicker Horder in the Coruscating Mines. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat the Gemclicker Horder in the Coruscating Mines.</goal>
             <objectives>
                 <kill mobId="100031204" />
             </objectives>
@@ -251,8 +251,8 @@
         </step>
         <step id="05-enchantress">
             <title>Summon Lucan</title>
-            <description>The Enchantress lives north-west of Tir na Nog, beyond the Cluricaun village.</description>
-            <goal>Give the Soul Gem to the Enchantress.</goal>
+            <description>The Enchantress lives north-west of Tir na Nog, beyond the Cluricaun village. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Soul Gem to the Enchantress in Tir na Nog.</goal>
             <objectives>
                 <deliver-item npcId="f228e1de-a055-4ea4-9102-911ddb465f93"
                               itemId="harm40soul"
@@ -265,8 +265,8 @@
         </step>
         <step id="06-lucan">
             <title>Morven's Heirs</title>
-            <description>Lucan appears beside the Enchantress.</description>
-            <goal>Ask Lucan about Morven's heirs.</goal>
+            <description>Lucan appears beside the Enchantress. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Lucan about Morven's heirs in the Enchantress.</goal>
             <objectives>
                 <interact-npc npcId="dc9cba7d-b5c8-43d1-b2f8-f3fd67bf60f7" />
             </objectives>
@@ -276,7 +276,7 @@
         </step>
         <step id="07-ronat">
             <title>Ronat</title>
-            <description>Ronat waits east of Dun Lamfhota in Cruachan Gorge.</description>
+            <description>Ronat waits east of Dun Lamfhota in Cruachan Gorge. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat Ronat east of Dun Lamfhota.</goal>
             <objectives>
                 <kill mobId="6b05774f-9aaa-4d45-9abf-0f6b6541c913" />
@@ -288,8 +288,8 @@
         </step>
         <step id="08-uileog">
             <title>Uileog</title>
-            <description>Uileog waits in Cruachan Gorge west of Bedwen Island.</description>
-            <goal>Defeat Uileog.</goal>
+            <description>Uileog waits in Cruachan Gorge west of Bedwen Island. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Uileog in Cruachan Gorge.</goal>
             <objectives>
                 <kill mobId="epic-hibernia-harmony-uileog" />
             </objectives>
@@ -300,7 +300,7 @@
         </step>
         <step id="09-raemon">
             <title>Raemon</title>
-            <description>Raemon waits in the cyclops tower south-west of Dun Bolg in Breifine.</description>
+            <description>Raemon waits in the cyclops tower south-west of Dun Bolg in Breifine. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat Raemon south-west of Dun Bolg.</goal>
             <objectives>
                 <kill mobId="6c10366b-334a-405e-8844-660002997cf1" />
@@ -312,8 +312,8 @@
         </step>
         <step id="10-heads">
             <title>The Three Heads</title>
-            <description>Lovernios waits in Tir na Nog for proof that every heir is dead.</description>
-            <goal>Bring all three heads to Lovernios.</goal>
+            <description>Lovernios waits in Tir na Nog for proof that every heir is dead. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Bring all three heads to Lovernios in Tir na Nog.</goal>
             <objectives>
                 <deliver-item npcId="7b71879b-6117-468a-b772-d98ab5d00b96"
                               itemId="harm40ronat"
@@ -336,7 +336,7 @@
         </step>
         <step id="11-morven">
             <title>Morven Returns</title>
-            <description>Morven roams Breifine north-east of Dun da Behnn.</description>
+            <description>Morven roams Breifine north-east of Dun da Behnn. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat Morven north-east of Dun da Behnn.</goal>
             <objectives>
                 <kill mobId="778a547e-7a36-459a-890c-6b6618adeb88" />
@@ -348,8 +348,8 @@
         </step>
         <step id="12-cathbad">
             <title>Morven's End</title>
-            <description>Return Morven's head to Cathbad in Howth.</description>
-            <goal>Give Morven's Head to Cathbad.</goal>
+            <description>Return Morven's head to Cathbad in Howth. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Morven's Head to Cathbad in Howth.</goal>
             <objectives>
                 <deliver-item npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"
                               itemId="harm40morven"

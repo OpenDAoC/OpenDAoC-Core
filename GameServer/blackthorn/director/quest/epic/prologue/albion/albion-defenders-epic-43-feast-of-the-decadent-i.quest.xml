@@ -1,19 +1,267 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-43-feast-of-the-decadent-i" version="2" name="Epic - Feast of the Decadent (Level 43)" startNpcId="726ede61-70ed-4b55-b0a2-1de11fe9867f" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-45-feast-of-the-decadent-ii">
-  <summary>Trace the fury spreading among Snowdonia's bwcas through a blood-marked hide and Tylwyth Teg vision brew.</summary>
-  <story>Angry bwcas have begun striking Albion's outposts. Arly Camden believes their blood carries evidence of the power provoking them.</story>
-  <notes>Sources: Allakhazam quest 303 and the supplied Feast of the Decadent DOCX/live log. Production verified: the four Camelot class trainers, Arly Camden, angry bwca populations, Caelin Finan, Elvinia Dareal, and Tylwyth Teg rangers. The supplied log records 2,956,179,840 completion XP; the older page's 985 million is a rounded/version-dependent report. Reward names, class assignments, magic levels, bonuses, quality, and level requirements are source-authored. The supplied capture's bonus level is retained for Ring of Prayers.</notes>
-  <offer-npcs><npc npcId="72e7471e-7230-4822-a39d-b03310062461" class="2" /><npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd" class="10" /><npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706" class="3" /><npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f" class="5" /></offer-npcs>
-  <items><item id="albion_defenders_epic_43_bwca_hide" name="Blood Marked Bwca Hide" model="142" /><item id="albion_defenders_epic_43_elven_brew" name="Bottle of Elven Brew" model="490" /><item id="albion_defenders_epic_43_ring_stalwart" name="Ring of the Stalwart Arm" model="103" templateId="ringofarawn"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="20" bonus1="16" bonus1Type="1" bonus2="16" bonus2Type="3" bonus3="16" bonus3Type="2" bonus4="6" bonus4Type="17" bonusLevel="27" levelRequirement="43" allowedClasses="2" /></item><item id="albion_defenders_epic_43_ring_prayers" name="Ring of Prayers" model="103" templateId="ringofarawn"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="35" bonus1="3" bonus1Type="48" bonus2="18" bonus2Type="2" bonus3="15" bonus3Type="6" bonus4="6" bonus4Type="18" bonusLevel="24" levelRequirement="43" allowedClasses="10" /></item><item id="albion_defenders_epic_43_ring_vigilant" name="Ring of Vigilant Defense" model="103" templateId="ringofarawn"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="35" bonus1="16" bonus1Type="3" bonus2="16" bonus2Type="2" bonus3="16" bonus3Type="4" bonus4="6" bonus4Type="19" bonusLevel="27" levelRequirement="43" allowedClasses="3" /></item><item id="albion_defenders_epic_43_ring_shielding" name="Ring of Shielding Power" model="103" templateId="ringofarawn"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="35" bonus1="3" bonus1Type="29" bonus2="3" bonus2Type="34" bonus3="3" bonus3Type="51" bonus4="18" bonus4Type="5" bonusLevel="27" levelRequirement="43" allowedClasses="5" /></item></items>
-  <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-completed questId="albion-defenders-epic-40-the-craft-of-retribution" /></eligibility>
-  <on-abandon><remove-item itemId="albion_defenders_epic_43_bwca_hide" count="1" /><remove-item itemId="albion_defenders_epic_43_elven_brew" count="1" /></on-abandon>
-  <steps>
-    <step id="01-arly"><title>Attacks from the Bwcas</title><description>Arly Camden waits within Castle Sauvage.</description><goal>Speak with Arly Camden.</goal><npc-behaviors><npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f"><on-interact><actions><say-to-player target="event-player">Bwcas that once hid from patrols now attack outposts with a fury beyond their nature. Ordinary specimens reveal nothing; you must find the angry bwcas gathering in Snowdonia and the Pennine border, slay one, and recover the blood-marked hide it leaves behind. Bring that hide to Caelin Finan here at Castle Sauvage. Caelin can read the first signs in it, but he will likely send you south to Elvinia Dareal at Caer Witrin, whose visions reach causes hidden from ordinary examination. Move quickly - the attacks are spreading, and every delayed answer leaves another frontier watch exposed.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f" /></objectives></step>
-    <step id="02-bwca"><title>Blood-Marked Hide</title><description>Only an angry bwca, not an ordinary bwca, carries the evidence Arly requires.</description><goal>Defeat an angry bwca.</goal><objectives><kill mobId="angry bwca" match="name" /></objectives><on-complete><give-item itemId="albion_defenders_epic_43_bwca_hide" count="1" /><message>You recover a Blood Marked Bwca Hide.</message></on-complete></step>
-    <step id="03-caelin"><title>Caelin's Examination</title><description>Caelin Finan stands within Castle Sauvage.</description><goal>Give the Blood Marked Bwca Hide to Caelin Finan.</goal><npc-behaviors><npc npcId="7cfdce19-7740-45a9-abc8-679fc4b8b273"><on-receive-item itemId="albion_defenders_epic_43_bwca_hide"><actions><say-to-player target="event-player">The blood has soaked through the hide in patterns no wound could naturally make. Something is using the bwca's own fear as a channel, turning a skittish creature into a deliberate weapon against Albion. I can identify the mark but not the hand behind it. Take the hide to Elvinia Dareal at Caer Witrin. Her visions can follow a magical stain backward to its source, though the effort will require a draught used by the Tylwyth Teg. I have resealed the hide so its influence does not spread through your pack. Give it directly to Elvinia and follow her instructions concerning the ranger and its brew.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="7cfdce19-7740-45a9-abc8-679fc4b8b273" itemId="albion_defenders_epic_43_bwca_hide" count="1" /></objectives><on-complete><remove-item itemId="albion_defenders_epic_43_bwca_hide" count="1" /><give-item itemId="albion_defenders_epic_43_bwca_hide" count="1" /></on-complete></step>
-    <step id="04-elvinia"><title>A Vision Requires Brew</title><description>Elvinia Dareal lives at Caer Witrin in Avalon Marsh.</description><goal>Give the Blood Marked Bwca Hide to Elvinia Dareal.</goal><npc-behaviors><npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0"><on-receive-item itemId="albion_defenders_epic_43_bwca_hide"><actions><say-to-player target="event-player">Caelin was right: this mark is not written upon the hide but forced through the creature's blood. I can follow it in vision, yet not without the brew carried by Tylwyth Teg rangers. Those elves range through Corrigan Wood and the northern Snowdonia border. Slay one and bring me its Bottle of Elven Brew. The draught will let me endure the bwca's terror without mistaking it for my own, and the hide will reveal whether one focus or several are disturbing the creatures. Do not drink the bottle yourself; its enchantment is prepared for elven senses and could leave a mortal wandering inside another being's memories.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0" itemId="albion_defenders_epic_43_bwca_hide" count="1" /></objectives><on-complete><remove-item itemId="albion_defenders_epic_43_bwca_hide" count="1" /></on-complete></step>
-    <step id="05-ranger"><title>Tylwyth Teg Brew</title><description>Tylwyth Teg rangers patrol Corrigan Wood and the northern Snowdonia border.</description><goal>Defeat a Tylwyth Teg ranger and recover its brew.</goal><objectives><kill mobId="tylwyth teg ranger" match="name" /></objectives><on-complete><give-item itemId="albion_defenders_epic_43_elven_brew" count="1" /><message>You recover a Bottle of Elven Brew.</message></on-complete></step>
-    <step id="06-vision"><title>The Disturbed Foci</title><description>Elvinia can now complete the vision begun with the blood-marked hide.</description><goal>Give the Bottle of Elven Brew to Elvinia Dareal.</goal><npc-behaviors><npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0"><on-receive-item itemId="albion_defenders_epic_43_elven_brew"><actions><say-to-player target="event-player">The brew has opened the path, and the hide's memory divides around two distant fires. Two magical foci are driving the bwcas into violence: one moves beneath the Snowdonian night, while the other burns with an undead will inside Stonehenge Barrows. I need time to separate their images and prepare safe instructions. Take the ring of your calling as payment for the roads you have already crossed, then return when you have achieved your forty-fifth season. By then I will know the first focus by name and have a sealed message ready for the watcher who can identify the second.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0" itemId="albion_defenders_epic_43_elven_brew" count="1" /></objectives><on-complete><remove-item itemId="albion_defenders_epic_43_elven_brew" count="1" /><complete-quest>You complete the first Feast of the Decadent chapter.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="2956179840" money="0" realmPoints="0" bountyPoints="0"><item itemId="albion_defenders_epic_43_ring_stalwart" count="1" class="2" /><item itemId="albion_defenders_epic_43_ring_prayers" count="1" class="10" /><item itemId="albion_defenders_epic_43_ring_vigilant" count="1" class="3" /><item itemId="albion_defenders_epic_43_ring_shielding" count="1" class="5" /></rewards>
+<quest visibility="live"
+       id="albion-defenders-epic-43-feast-of-the-decadent-i"
+       version="2"
+       name="Epic - Feast of the Decadent (Level 43)"
+       startNpcId="726ede61-70ed-4b55-b0a2-1de11fe9867f"
+       minLevel="43"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-defenders-epic-45-feast-of-the-decadent-ii">
+    <summary>Trace the fury spreading among Snowdonia's bwcas through a blood-marked hide and Tylwyth Teg vision brew.</summary>
+    <story>Angry bwcas have begun striking Albion's outposts. Arly Camden believes their blood carries evidence of the power provoking them.</story>
+    <notes>Sources: Allakhazam quest 303 and the supplied Feast of the Decadent DOCX/live log. Production verified: the four Camelot class trainers, Arly Camden, angry bwca populations, Caelin Finan, Elvinia Dareal, and Tylwyth Teg rangers. The supplied log records 2,956,179,840 completion XP; the older page's 985 million is a rounded/version-dependent report. Reward names, class assignments, magic levels, bonuses, quality, and level requirements are source-authored. The supplied capture's bonus level is retained for Ring of Prayers.</notes>
+    <offer-npcs>
+        <npc npcId="72e7471e-7230-4822-a39d-b03310062461"
+             class="2" />
+        <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd"
+             class="10" />
+        <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706"
+             class="3" />
+        <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f"
+             class="5" />
+    </offer-npcs>
+    <items>
+        <item id="albion_defenders_epic_43_bwca_hide"
+              name="Blood Marked Bwca Hide"
+              model="142" />
+        <item id="albion_defenders_epic_43_elven_brew"
+              name="Bottle of Elven Brew"
+              model="490" />
+        <item id="albion_defenders_epic_43_ring_stalwart"
+              name="Ring of the Stalwart Arm"
+              model="103"
+              templateId="ringofarawn">
+            <stats level="45"
+                   quality="100"
+                   objectType="41"
+                   itemType="35"
+                   weight="2"
+                   bonus="20"
+                   bonus1="16"
+                   bonus1Type="1"
+                   bonus2="16"
+                   bonus2Type="3"
+                   bonus3="16"
+                   bonus3Type="2"
+                   bonus4="6"
+                   bonus4Type="17"
+                   bonusLevel="27"
+                   levelRequirement="43"
+                   allowedClasses="2" />
+        </item>
+        <item id="albion_defenders_epic_43_ring_prayers"
+              name="Ring of Prayers"
+              model="103"
+              templateId="ringofarawn">
+            <stats level="45"
+                   quality="100"
+                   objectType="41"
+                   itemType="35"
+                   weight="2"
+                   bonus="35"
+                   bonus1="3"
+                   bonus1Type="48"
+                   bonus2="18"
+                   bonus2Type="2"
+                   bonus3="15"
+                   bonus3Type="6"
+                   bonus4="6"
+                   bonus4Type="18"
+                   bonusLevel="24"
+                   levelRequirement="43"
+                   allowedClasses="10" />
+        </item>
+        <item id="albion_defenders_epic_43_ring_vigilant"
+              name="Ring of Vigilant Defense"
+              model="103"
+              templateId="ringofarawn">
+            <stats level="45"
+                   quality="100"
+                   objectType="41"
+                   itemType="35"
+                   weight="2"
+                   bonus="35"
+                   bonus1="16"
+                   bonus1Type="3"
+                   bonus2="16"
+                   bonus2Type="2"
+                   bonus3="16"
+                   bonus3Type="4"
+                   bonus4="6"
+                   bonus4Type="19"
+                   bonusLevel="27"
+                   levelRequirement="43"
+                   allowedClasses="3" />
+        </item>
+        <item id="albion_defenders_epic_43_ring_shielding"
+              name="Ring of Shielding Power"
+              model="103"
+              templateId="ringofarawn">
+            <stats level="45"
+                   quality="100"
+                   objectType="41"
+                   itemType="35"
+                   weight="2"
+                   bonus="35"
+                   bonus1="3"
+                   bonus1Type="29"
+                   bonus2="3"
+                   bonus2Type="34"
+                   bonus3="3"
+                   bonus3Type="51"
+                   bonus4="18"
+                   bonus4Type="5"
+                   bonusLevel="27"
+                   levelRequirement="43"
+                   allowedClasses="5" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="2, 10, 3, 5" />
+        <quest-completed questId="albion-defenders-epic-40-the-craft-of-retribution" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="albion_defenders_epic_43_bwca_hide"
+                     count="1" />
+        <remove-item itemId="albion_defenders_epic_43_elven_brew"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-arly">
+            <title>Attacks from the Bwcas</title>
+            <description>Arly Camden waits within Castle Sauvage. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Arly Camden in Castle Sauvage.</goal>
+            <npc-behaviors>
+                <npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Bwcas that once hid from patrols now attack outposts with a fury beyond their nature. Ordinary specimens reveal nothing; you must find the angry bwcas gathering in Snowdonia and the Pennine border, slay one, and recover the blood-marked hide it leaves behind. Bring that hide to Caelin Finan here at Castle Sauvage. Caelin can read the first signs in it, but he will likely send you south to Elvinia Dareal at Caer Witrin, whose visions reach causes hidden from ordinary examination. Move quickly - the attacks are spreading, and every delayed answer leaves another frontier watch exposed.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f" />
+            </objectives>
+        </step>
+        <step id="02-bwca">
+            <title>Blood-Marked Hide</title>
+            <description>Only an angry bwca, not an ordinary bwca, carries the evidence Arly requires. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat an angry bwca in Snowdonia.</goal>
+            <objectives>
+                <kill mobId="angry bwca"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_defenders_epic_43_bwca_hide"
+                           count="1" />
+                <message>You recover a Blood Marked Bwca Hide.</message>
+            </on-complete>
+        </step>
+        <step id="03-caelin">
+            <title>Caelin's Examination</title>
+            <description>Caelin Finan stands within Castle Sauvage. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Blood Marked Bwca Hide to Caelin Finan in Castle Sauvage.</goal>
+            <npc-behaviors>
+                <npc npcId="7cfdce19-7740-45a9-abc8-679fc4b8b273">
+                    <on-receive-item itemId="albion_defenders_epic_43_bwca_hide">
+                        <actions>
+                            <say-to-player target="event-player">The blood has soaked through the hide in patterns no wound could naturally make. Something is using the bwca's own fear as a channel, turning a skittish creature into a deliberate weapon against Albion. I can identify the mark but not the hand behind it. Take the hide to Elvinia Dareal at Caer Witrin. Her visions can follow a magical stain backward to its source, though the effort will require a draught used by the Tylwyth Teg. I have resealed the hide so its influence does not spread through your pack. Give it directly to Elvinia and follow her instructions concerning the ranger and its brew.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="7cfdce19-7740-45a9-abc8-679fc4b8b273"
+                              itemId="albion_defenders_epic_43_bwca_hide"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_defenders_epic_43_bwca_hide"
+                             count="1" />
+                <give-item itemId="albion_defenders_epic_43_bwca_hide"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="04-elvinia">
+            <title>A Vision Requires Brew</title>
+            <description>Elvinia Dareal lives at Caer Witrin in Avalon Marsh. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Blood Marked Bwca Hide to Elvinia Dareal in Avalon Marsh.</goal>
+            <npc-behaviors>
+                <npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0">
+                    <on-receive-item itemId="albion_defenders_epic_43_bwca_hide">
+                        <actions>
+                            <say-to-player target="event-player">Caelin was right: this mark is not written upon the hide but forced through the creature's blood. I can follow it in vision, yet not without the brew carried by Tylwyth Teg rangers. Those elves range through Corrigan Wood and the northern Snowdonia border. Slay one and bring me its Bottle of Elven Brew. The draught will let me endure the bwca's terror without mistaking it for my own, and the hide will reveal whether one focus or several are disturbing the creatures. Do not drink the bottle yourself; its enchantment is prepared for elven senses and could leave a mortal wandering inside another being's memories.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0"
+                              itemId="albion_defenders_epic_43_bwca_hide"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_defenders_epic_43_bwca_hide"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="05-ranger">
+            <title>Tylwyth Teg Brew</title>
+            <description>Tylwyth Teg rangers patrol Corrigan Wood and the northern Snowdonia border. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat a Tylwyth Teg ranger and recover its brew in Snowdonia.</goal>
+            <objectives>
+                <kill mobId="tylwyth teg ranger"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_defenders_epic_43_elven_brew"
+                           count="1" />
+                <message>You recover a Bottle of Elven Brew.</message>
+            </on-complete>
+        </step>
+        <step id="06-vision">
+            <title>The Disturbed Foci</title>
+            <description>Elvinia can now complete the vision begun with the blood-marked hide. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Bottle of Elven Brew to Elvinia Dareal in Snowdonia.</goal>
+            <npc-behaviors>
+                <npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0">
+                    <on-receive-item itemId="albion_defenders_epic_43_elven_brew">
+                        <actions>
+                            <say-to-player target="event-player">The brew has opened the path, and the hide's memory divides around two distant fires. Two magical foci are driving the bwcas into violence: one moves beneath the Snowdonian night, while the other burns with an undead will inside Stonehenge Barrows. I need time to separate their images and prepare safe instructions. Take the ring of your calling as payment for the roads you have already crossed, then return when you have achieved your forty-fifth season. By then I will know the first focus by name and have a sealed message ready for the watcher who can identify the second.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0"
+                              itemId="albion_defenders_epic_43_elven_brew"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_defenders_epic_43_elven_brew"
+                             count="1" />
+                <complete-quest>You complete the first Feast of the Decadent chapter.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="2956179840"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_defenders_epic_43_ring_stalwart"
+              count="1"
+              class="2" />
+        <item itemId="albion_defenders_epic_43_ring_prayers"
+              count="1"
+              class="10" />
+        <item itemId="albion_defenders_epic_43_ring_vigilant"
+              count="1"
+              class="3" />
+        <item itemId="albion_defenders_epic_43_ring_shielding"
+              count="1"
+              class="5" />
+    </rewards>
 </quest>
