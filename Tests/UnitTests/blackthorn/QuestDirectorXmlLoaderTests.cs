@@ -1066,7 +1066,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "d44e0ec5-0615-4dfd-adb1-d9e2b72a7076" && objective.Phrase == "Caora at the well");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "1c1a183e-a263-4864-90d7-f3044104e63f" && objective.Phrase == "Caora east of the river");
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "1837c165-4a9a-4a9b-8346-83af323fba5d");
-        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "hibernia-focus-epic-11-caora");
+        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "49864a6a-bee0-46d7-b8bd-ba8d67e90859");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "755b787d-73ce-4b38-86de-b2775642247e" && objective.Phrase == "Connla's Well");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "famed Caora");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "interested in hearing");
@@ -1080,9 +1080,14 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "391f642e-4790-47e6-91be-6b7f5a01fda4" && objective.ItemId == "hibernia_focus_epic_11_empyrean_formula");
         Assert.True(definition.Rewards.Experience >= 41778);
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_focus_epic_11_eldritch_charm" && reward.ClassName == "40");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_focus_epic_11_eldritch_staff_of_inner_power" && reward.ClassName == "40" && reward.Choice);
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_focus_epic_11_hero_charm" && reward.ClassName == "44");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_focus_epic_11_hero_protectors_cloak" && reward.ClassName == "44" && reward.Choice);
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_focus_epic_11_ranger_charm" && reward.ClassName == "50");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_focus_epic_11_ranger_jewel_of_speed" && reward.ClassName == "50" && reward.Choice);
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_focus_epic_11_warden_charm" && reward.ClassName == "46");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_focus_epic_11_warden_gloves_of_agility" && reward.ClassName == "46" && reward.Choice);
+        Assert.Equal(8, definition.Rewards.Items.Count(reward => reward.Choice));
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
         Assert.Contains("Caille", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Viola", playerText, StringComparison.OrdinalIgnoreCase);
