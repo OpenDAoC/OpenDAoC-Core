@@ -4,11 +4,11 @@ Implemented 2026-09-12 for the existing 67 main chapters and five nested quests 
 
 ## Policy
 
-Every main chapter gives positive completion XP, coin and fixed equipment for every eligible class, including Heretic where the existing Shadows eligibility includes it. Five nested quests give smaller XP/coin awards; their existing equipment is retained where present. No new repeatability, realm points or bounty points.
+Every main chapter gives positive completion XP and fixed equipment for every eligible class, including Heretic where the existing Shadows eligibility includes it. Coin follows the authored/source payout, so verified no-coin chapters remain at zero. Five nested quests give smaller XP/coin awards; their existing equipment is retained where present. No new repeatability, realm points or bounty points.
 
 XP uses the difference between the server's current level thresholds at the chapter's minimum level. The budget is 20% for up to eight steps, 25% for nine to fourteen, 30% for fifteen or more, and 35% for the level-30 finale. Existing larger payouts are not reduced. Intermediate XP and required nested-quest completion payouts are subtracted before calculating a top-up. Completion has a 5% minimum so a long journey still ends with a payout; nested quests use a 5% budget and 1% completion minimum. Step count is an initial estimate of effort, to be refined with playthrough timings.
 
-Coin budgets, in the server's copper units, are 500 / 1,500 / 3,000 / 6,000 / 10,000 / 20,000 at levels 7 / 11 / 15 / 20 / 25 / 30. Intermediate and required nested payouts are deducted; the minimum completion payout is 10% of that budget. Nested quests receive 10%. Existing larger coin awards remain intact.
+Coin budgets, in the server's copper units, are 500 / 1,500 / 3,000 / 6,000 / 10,000 / 20,000 at levels 7 / 11 / 15 / 20 / 25 / 30. Intermediate and required nested payouts are deducted; the minimum completion payout is 10% of that budget. Nested quests receive 10%. Existing larger coin awards remain intact unless the source explicitly records no coin.
 
 New equipment uses named quest-local copies of production templates. The usual added slots are starter jewels, level-11 bracers, level-15 rings, level-20 cloaks, level-25 necklaces, and level-30 cloaks or equivalent class equipment. Historical weapons and armor retain their identity. Base templates were selected for realm, level gates, equipment proficiency, useful stats and slot; the additions avoid charged/proc items. New choices are fixed by class so a player cannot accidentally choose an unusable reward.
 
@@ -60,7 +60,7 @@ The amounts below exclude intermediate payouts. An item count includes all class
 | [hibernia-essence-epic-30-seek-the-moonstone-iv](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-essence-epic-30-seek-the-moonstone-iv.quest.xml) | 30 | 76,562,168 | 20,000 | 4 |
 | [hibernia-focus-epic-07-destructive-forces](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-focus-epic-07-destructive-forces.quest.xml) | 7 | 15,000 | 500 | 4 |
 | [hibernia-focus-epic-11-connla-s-well](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-focus-epic-11-connla-s-well.quest.xml) | 11 | 76,000 | 1,500 | 4 |
-| [hibernia-focus-epic-15-stolen-ore-i](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-focus-epic-15-stolen-ore-i.quest.xml) | 15 | 367,680 | 3,000 | 4 |
+| [hibernia-focus-epic-15-stolen-ore-i](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-focus-epic-15-stolen-ore-i.quest.xml) | 15 | 367,680 | 0 | 4 |
 | [hibernia-focus-epic-20-stolen-ore-ii](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-focus-epic-20-stolen-ore-ii.quest.xml) | 20 | 3,229,620 | 6,000 | 4 |
 | [hibernia-focus-epic-25-secret-of-nuada-s-silver-i](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-focus-epic-25-secret-of-nuada-s-silver-i.quest.xml) | 25 | 13,246,520 | 10,000 | 4 |
 | [hibernia-focus-epic-30-secret-of-nuada-s-silver-ii](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-focus-epic-30-secret-of-nuada-s-silver-ii.quest.xml) | 30 | 76,562,168 | 20,000 | 4 |
@@ -234,7 +234,7 @@ Each base ID below was read from production MariaDB on 2026-09-12. `templateId` 
 | `albion_shadows_epic_11_entry_into_tomorrow_usable_13` | Bookworm's Ring | `BT_Grimshadow_Band25` | 12 | Correct realm restriction |
 | `albion_shadows_epic_11_entry_into_tomorrow_usable_12` | Flayed Skin Necklace | `WispHeartAmulet` | 12 | Correct realm restriction, level restriction |
 | `albion_defenders_epic_15_forged_excellence_usable_2` | Sequence Ring | `BT_Cubs_Embrace913` | 16 | Correct realm restriction, level restriction |
-| `hibernia_focus_epic_15_stolen_ore_i_usable_44` | Ore Bow | `dbe_968869` | 15 | Correct weapon proficiency |
+| `hibernia_focus_epic_15_stolen_ore_i_usable_44` | Ore Bow | `dbe_77356` | 15 | Correct weapon proficiency; archived stats overridden in quest XML |
 | `hibernia_focus_epic_20_stolen_ore_ii_usable_40` | Woven Sash | `BT_Whispering_Girdle201` | 21 | Correct level restriction |
 | `hibernia_focus_epic_20_stolen_ore_ii_usable_50` | Ire Boots | `Runic_Spraggon_Boots` | 21 | Correct realm restriction, level restriction |
 | `hibernia_focus_epic_20_stolen_ore_ii_usable_46` | Ire Shield | `Adroit Tower Shield` | 21 | Correct weapon proficiency |

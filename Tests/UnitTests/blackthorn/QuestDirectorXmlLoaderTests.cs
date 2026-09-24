@@ -1112,17 +1112,54 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("7fd7c7ec-0a2a-441a-8b9f-b87ee6674016", definition.StartNpcId);
         Assert.Equal(4, definition.OfferNpcs.Count);
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "4313692f-df05-46a7-a3a7-b9d777d8403b");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "4313692f-df05-46a7-a3a7-b9d777d8403b" && objective.Phrase == "the road to Cucugar");
+        Assert.DoesNotContain(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "4313692f-df05-46a7-a3a7-b9d777d8403b" && objective.Phrase == "the road to Cucugar");
+        string[] trainerBranches = { "receive-the-trainers-charge", "receive-the-trainers-charge-hero", "receive-the-trainers-charge-ranger", "receive-the-trainers-charge-warden" };
+        Assert.All(trainerBranches, stepId => Assert.NotEmpty(definition.Steps.Single(step => step.Id == stepId).NpcBehaviors));
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "e02ae154-f454-4057-8236-abedac0df3a6");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "4313692f-df05-46a7-a3a7-b9d777d8403b" && objective.ItemId == "hibernia_focus_epic_15_ore_sample");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "ad7cac42-4af5-4ed4-a24d-ea78f9240d65" && objective.ItemId == "hibernia_focus_epic_15_ore_sample");
-        Assert.True(definition.Rewards.Money > 0);
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_596950" && reward.ClassName == "40");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_focus_epic_15_stolen_ore_i_usable_44" && reward.ClassName == "44");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_341324" && reward.ClassName == "50");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_178010" && reward.ClassName == "46");
+        Assert.Equal(0, definition.Rewards.Money);
+        Assert.Empty(definition.Rewards.Items);
+        Assert.Equal(4, definition.Steps.Count(step => step.Id.StartsWith("show-proinnsias-the-ore-", StringComparison.Ordinal)));
+        Assert.Contains(definition.Steps.Single(step => step.Id == "show-proinnsias-the-ore-eldritch").OnComplete,
+            action => action.Type == "give-item" && action.Value == "hibernia_focus_epic_15_ore_necklace");
+        Assert.Contains(definition.Steps.Single(step => step.Id == "show-proinnsias-the-ore-hero").OnComplete,
+            action => action.Type == "give-item" && action.Value == "hibernia_focus_epic_15_stolen_ore_i_usable_44");
+        Assert.Contains(definition.Steps.Single(step => step.Id == "show-proinnsias-the-ore-ranger").OnComplete,
+            action => action.Type == "give-item" && action.Value == "hibernia_focus_epic_15_ore_ring");
+        Assert.Contains(definition.Steps.Single(step => step.Id == "show-proinnsias-the-ore-warden").OnComplete,
+            action => action.Type == "give-item" && action.Value == "hibernia_focus_epic_15_silver_threaded_forest_cloak");
+        QuestDirectorItemStats bowStats = Assert.Single(definition.Items, item => item.Id == "hibernia_focus_epic_15_stolen_ore_i_usable_44").Stats!;
+        Assert.Equal(63, bowStats.DpsAf);
+        Assert.Equal(42, bowStats.SpeedAbs);
+        Assert.Equal(9, bowStats.Bonus1);
+        Assert.Equal(10, bowStats.Bonus2);
+        Assert.Equal(17, bowStats.Level);
+        Assert.Equal(570, Assert.Single(definition.Items, item => item.Id == "hibernia_focus_epic_15_stolen_ore_i_usable_44").Model);
+        QuestDirectorItemStats necklaceStats = Assert.Single(definition.Items, item => item.Id == "hibernia_focus_epic_15_ore_necklace").Stats!;
+        Assert.Equal(17, necklaceStats.Level);
+        Assert.Equal(2, necklaceStats.Bonus1);
+        Assert.Equal(7, necklaceStats.Bonus2);
+        Assert.Equal(20, necklaceStats.Bonus3);
+        QuestDirectorItemStats ringStats = Assert.Single(definition.Items, item => item.Id == "hibernia_focus_epic_15_ore_ring").Stats!;
+        Assert.Equal(2, ringStats.Bonus1);
+        Assert.Equal(7, ringStats.Bonus2);
+        Assert.Equal(7, ringStats.Bonus3);
+        Assert.Equal(17, ringStats.Level);
+        QuestDirectorItemStats cloakStats = Assert.Single(definition.Items, item => item.Id == "hibernia_focus_epic_15_silver_threaded_forest_cloak").Stats!;
+        Assert.Equal(7, cloakStats.Bonus1);
+        Assert.Equal(7, cloakStats.Bonus2);
+        Assert.Equal(7, cloakStats.Bonus3);
+        Assert.Equal(16, cloakStats.Level);
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
-        Assert.Contains("hills southeast of Howth", playerText, StringComparison.OrdinalIgnoreCase);
+        string npcDialogue = string.Join(" ", definition.Steps
+            .SelectMany(step => step.NpcBehaviors)
+            .SelectMany(behavior => behavior.Events)
+            .SelectMany(@event => @event.Actions)
+            .Select(action => action.Text));
+        Assert.Contains("water badgers", npcDialogue, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("hill hounds", npcDialogue, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("east-northeast", npcDialogue, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Howth", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Mag Mell", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Boglach", playerText, StringComparison.OrdinalIgnoreCase);
