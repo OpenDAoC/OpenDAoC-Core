@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-07-destructive-forces"
-       version="9"
+       version="10"
        name="Epic - Destructive Forces"
        startNpcId="755b787d-73ce-4b38-86de-b2775642247e"
        minLevel="7"
@@ -36,10 +36,14 @@
     </on-abandon>
     <steps>
         <step id="agree-to-serve-the-path"
+              optional="true"
               requiredObjectives="1">
             <title>Beyond Tir na Nog</title>
             <description>You have trained hard. Are you ready to further the aims of your chosen path?</description>
-            <goal>Tell your trainer in Tir na Nog that you [agree on this].</goal>
+            <goal>Tell Aodh, your Eldritch trainer, that you [agree on this].</goal>
+            <conditions>
+                <class value="40" />
+            </conditions>
             <npc-behaviors>
                 <npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb">
                     <on-interact>
@@ -94,22 +98,68 @@
                 <whisper-npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"
                              phrase="agree on this"
                              prompt="Aodh asks whether you [agree on this]." />
+            </objectives>
+        </step>
+        <step id="agree-to-serve-the-path-hero"
+              optional="true">
+            <title>Beyond Tir na Nog</title>
+            <description>You have trained hard. Are you ready to further the aims of your chosen path?</description>
+            <goal>Tell Riofach, your Hero trainer, that you [agree on this].</goal>
+            <conditions>
+                <class value="44" />
+            </conditions>
+            <objectives>
                 <whisper-npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648"
                              phrase="agree on this"
                              prompt="Riofach asks whether you [agree on this]." />
+            </objectives>
+            <on-complete>
+                <message>Your trainer sends you to the abandoned camp west of Ardee.</message>
+            </on-complete>
+        </step>
+        <step id="agree-to-serve-the-path-ranger"
+              optional="true">
+            <title>Beyond Tir na Nog</title>
+            <description>You have trained hard. Are you ready to further the aims of your chosen path?</description>
+            <goal>Tell Mavelle, your Ranger trainer, that you [agree on this].</goal>
+            <conditions>
+                <class value="50" />
+            </conditions>
+            <objectives>
                 <whisper-npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
                              phrase="agree on this"
                              prompt="Mavelle asks whether you [agree on this]." />
+            </objectives>
+            <on-complete>
+                <message>Your trainer sends you to the abandoned camp west of Ardee.</message>
+            </on-complete>
+        </step>
+        <step id="agree-to-serve-the-path-warden"
+              optional="true">
+            <title>Beyond Tir na Nog</title>
+            <description>You have trained hard. Are you ready to further the aims of your chosen path?</description>
+            <goal>Tell Labhras, your Warden trainer, that you [agree on this].</goal>
+            <conditions>
+                <class value="46" />
+            </conditions>
+            <objectives>
                 <whisper-npc npcId="755b787d-73ce-4b38-86de-b2775642247e"
                              phrase="agree on this"
                              prompt="Labhras asks whether you [agree on this]." />
             </objectives>
+            <on-complete>
+                <message>Your trainer sends you to the abandoned camp west of Ardee.</message>
+            </on-complete>
         </step>
         <step id="learn-of-the-abandoned-grove"
+              optional="true"
               requiredObjectives="1">
             <title>Not Safe to Stay</title>
             <description>The grove is [not safe to stay] in once the shadows lengthen.</description>
-            <goal>Ask your trainer why it is [not safe to stay] at the abandoned grove.</goal>
+            <goal>Ask Aodh, your Eldritch trainer, why it is [not safe to stay].</goal>
+            <conditions>
+                <class value="40" />
+            </conditions>
             <npc-behaviors>
                 <npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb">
                     <on-interact>
@@ -164,16 +214,58 @@
                 <whisper-npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"
                              phrase="not safe to stay"
                              prompt="Aodh warns that it is [not safe to stay]." />
+            </objectives>
+        </step>
+        <step id="learn-of-the-abandoned-grove-hero"
+              optional="true">
+            <title>Not Safe to Stay</title>
+            <description>The grove is [not safe to stay] in once the shadows lengthen.</description>
+            <goal>Ask Riofach, your Hero trainer, why it is [not safe to stay].</goal>
+            <conditions>
+                <class value="44" />
+            </conditions>
+            <objectives>
                 <whisper-npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648"
                              phrase="not safe to stay"
                              prompt="Riofach warns that it is [not safe to stay]." />
+            </objectives>
+            <on-complete>
+                <message>Your trainer directs you northwest from Ardee toward the ruined camp near Druim Ligen.</message>
+            </on-complete>
+        </step>
+        <step id="learn-of-the-abandoned-grove-ranger"
+              optional="true">
+            <title>Not Safe to Stay</title>
+            <description>The grove is [not safe to stay] in once the shadows lengthen.</description>
+            <goal>Ask Mavelle, your Ranger trainer, why it is [not safe to stay].</goal>
+            <conditions>
+                <class value="50" />
+            </conditions>
+            <objectives>
                 <whisper-npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
                              phrase="not safe to stay"
                              prompt="Mavelle warns that it is [not safe to stay]." />
+            </objectives>
+            <on-complete>
+                <message>Your trainer directs you northwest from Ardee toward the ruined camp near Druim Ligen.</message>
+            </on-complete>
+        </step>
+        <step id="learn-of-the-abandoned-grove-warden"
+              optional="true">
+            <title>Not Safe to Stay</title>
+            <description>The grove is [not safe to stay] in once the shadows lengthen.</description>
+            <goal>Ask Labhras, your Warden trainer, why it is [not safe to stay].</goal>
+            <conditions>
+                <class value="46" />
+            </conditions>
+            <objectives>
                 <whisper-npc npcId="755b787d-73ce-4b38-86de-b2775642247e"
                              phrase="not safe to stay"
                              prompt="Labhras warns that it is [not safe to stay]." />
             </objectives>
+            <on-complete>
+                <message>Your trainer directs you northwest from Ardee toward the ruined camp near Druim Ligen.</message>
+            </on-complete>
         </step>
         <step id="defeat-windaille">
             <title>Windaille at the Firepit</title>

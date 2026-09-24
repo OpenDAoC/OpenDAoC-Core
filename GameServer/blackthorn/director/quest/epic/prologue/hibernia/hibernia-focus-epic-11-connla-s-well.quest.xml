@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-11-connla-s-well"
-       version="9"
+       version="10"
        name="Epic - Connla's Well"
        startNpcId="755b787d-73ce-4b38-86de-b2775642247e"
        minLevel="11"
@@ -59,10 +59,14 @@
     </on-abandon>
     <steps>
         <step id="hear-the-tale-of-connlas-well"
+              optional="true"
               requiredObjectives="1">
             <title>The Caoranach at the Well</title>
             <description>A terrible beast is said to have taken [Connla's Well] in the Shannon Estuary.</description>
-            <goal>Ask your Path of Focus trainer about [Connla's Well] in Tir na Nog.</goal>
+            <goal>Ask Aodh, your Eldritch trainer, about [Connla's Well].</goal>
+            <conditions>
+                <class value="40" />
+            </conditions>
             <npc-behaviors>
                 <npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb">
                     <on-interact>
@@ -117,16 +121,58 @@
                 <whisper-npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"
                              phrase="Connla's Well"
                              prompt="Aodh says a terrible beast has taken [Connla's Well]." />
+            </objectives>
+        </step>
+        <step id="hear-the-tale-of-connlas-well-hero"
+              optional="true">
+            <title>The Caoranach at the Well</title>
+            <description>A terrible beast is said to have taken [Connla's Well] in the Shannon Estuary.</description>
+            <goal>Ask Riofach, your Hero trainer, about [Connla's Well].</goal>
+            <conditions>
+                <class value="44" />
+            </conditions>
+            <objectives>
                 <whisper-npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648"
                              phrase="Connla's Well"
                              prompt="Riofach says a terrible beast has taken [Connla's Well]." />
+            </objectives>
+            <on-complete>
+                <message>Your trainer tells you to find Slevin at the guard tower north of Connla.</message>
+            </on-complete>
+        </step>
+        <step id="hear-the-tale-of-connlas-well-ranger"
+              optional="true">
+            <title>The Caoranach at the Well</title>
+            <description>A terrible beast is said to have taken [Connla's Well] in the Shannon Estuary.</description>
+            <goal>Ask Mavelle, your Ranger trainer, about [Connla's Well].</goal>
+            <conditions>
+                <class value="50" />
+            </conditions>
+            <objectives>
                 <whisper-npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
                              phrase="Connla's Well"
                              prompt="Mavelle says a terrible beast has taken [Connla's Well]." />
+            </objectives>
+            <on-complete>
+                <message>Your trainer tells you to find Slevin at the guard tower north of Connla.</message>
+            </on-complete>
+        </step>
+        <step id="hear-the-tale-of-connlas-well-warden"
+              optional="true">
+            <title>The Caoranach at the Well</title>
+            <description>A terrible beast is said to have taken [Connla's Well] in the Shannon Estuary.</description>
+            <goal>Ask Labhras, your Warden trainer, about [Connla's Well].</goal>
+            <conditions>
+                <class value="46" />
+            </conditions>
+            <objectives>
                 <whisper-npc npcId="755b787d-73ce-4b38-86de-b2775642247e"
                              phrase="Connla's Well"
                              prompt="Labhras says a terrible beast has taken [Connla's Well]." />
             </objectives>
+            <on-complete>
+                <message>Your trainer tells you to find Slevin at the guard tower north of Connla.</message>
+            </on-complete>
         </step>
         <step id="ask-slevin-about-caora">
             <title>Slevin's Doubt</title>

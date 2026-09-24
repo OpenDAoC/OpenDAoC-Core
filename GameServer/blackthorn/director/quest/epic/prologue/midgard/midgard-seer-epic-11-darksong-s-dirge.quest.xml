@@ -1,16 +1,113 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-seer-epic-11-darksong-s-dirge" version="10" name="Epic - Darksong's Dirge" startNpcId="f4543822-f778-45a6-ba26-fdf8384730cd" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-15-wisdom-of-time">
-  <summary>Release Darksong's wandering spirit, carry a lock of her hair to Lilib, and report her peace.</summary><story>Darksong and her husband were killed while traveling. Her ghost now wanders the snowfield near Dvalin, unable to find peace.</story>
-  <offer-npcs><npc npcId="f4543822-f778-45a6-ba26-fdf8384730cd" class="26" /><npc npcId="62406fb9-64ba-4d8e-9958-5bdb6a65602c" class="28" /></offer-npcs><items><item id="midgard_seer_epic_11_darksongs_hair" name="Lock of Darksong's Hair" model="500" description="Proof that Darksong's spirit has been put to rest." />
-    <item id="midgard_seer_epic_11_darksong_s_dirge_reward_26" name="Seer Envoy's Bracer (Healer)" model="598" templateId="BT_Envious_Serpentbrace927" />
-    <item id="midgard_seer_epic_11_darksong_s_dirge_reward_28" name="Seer Envoy's Bracer (Shaman)" model="598" templateId="BT_Envious_Serpentbrace927" />
-  </items>
-  <eligibility><realm value="Midgard" /><class-any value="26, 28" /><quest-completed questId="midgard-seer-epic-07-traveler-s-way" /></eligibility><on-abandon><remove-item itemId="midgard_seer_epic_11_darksongs_hair" count="1" /></on-abandon>
-  <steps><step id="release-darksong"><title>Darksong's Rest</title><description>Darksong's ghost wanders the snowfield near Dvalin, trapped by the violent end she and her husband suffered on the road.</description>
-      <goal>Defeat Darksong in East Svealand.</goal><objectives><kill mobId="100005481" /></objectives><on-complete><give-item itemId="midgard_seer_epic_11_darksongs_hair" count="1" /><message>You take a lock of Darksong's hair as proof.</message></on-complete></step>
-    <step id="bring-hair-to-lilib"><title>Proof for Lilib</title><description>A lock of Darksong's hair remains as proof that her wandering has ended, and Lilib waits nearby to receive it.</description>
-      <goal>Give Lock of Darksong&apos;s Hair to Lilib in East Svealand.</goal><objectives><deliver-item npcId="4d19db9b-5e33-4a0c-989d-0cfc0a295dc9" itemId="midgard_seer_epic_11_darksongs_hair" /></objectives><on-complete><remove-item itemId="midgard_seer_epic_11_darksongs_hair" count="1" /><dialogue>Lilib tells you to return to your trainer with the story of Darksong being put to rest.</dialogue></on-complete></step>
-    <step id="report-darksongs-rest" requiredObjectives="1"><title>The Dirge Ends</title><description>Lilib has confirmed Darksong's peace; only your trainer in Jordheim remains to hear how the long and sorrowful dirge ended.</description>
-      <goal>Speak with Per or Dane in Jordheim.</goal><objectives><interact-npc npcId="f4543822-f778-45a6-ba26-fdf8384730cd" /><interact-npc npcId="62406fb9-64ba-4d8e-9958-5bdb6a65602c" /></objectives><on-complete><complete-quest>Your trainer says Darksong can finally rest and tells you to keep the Pious Ring. You complete Darksong's Dirge.</complete-quest></on-complete></step></steps>
-  <rewards experience="95000" money="1500" realmPoints="0" bountyPoints="0"><item itemId="midgard_seer_epic_11_darksong_s_dirge_reward_26" count="1" class="26" /><item itemId="midgard_seer_epic_11_darksong_s_dirge_reward_28" count="1" class="28" /></rewards>
+<quest visibility="live"
+       id="midgard-seer-epic-11-darksong-s-dirge"
+       version="11"
+       name="Epic - Darksong's Dirge"
+       startNpcId="f4543822-f778-45a6-ba26-fdf8384730cd"
+       minLevel="11"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-seer-epic-15-wisdom-of-time">
+    <summary>Release Darksong's wandering spirit, carry a lock of her hair to Lilib, and report her peace.</summary>
+    <story>Darksong and her husband were killed while traveling. Her ghost now wanders the snowfield near Dvalin, unable to find peace.</story>
+    <offer-npcs>
+        <npc npcId="f4543822-f778-45a6-ba26-fdf8384730cd"
+             class="26" />
+        <npc npcId="62406fb9-64ba-4d8e-9958-5bdb6a65602c"
+             class="28" />
+    </offer-npcs>
+    <items>
+        <item id="midgard_seer_epic_11_darksongs_hair"
+              name="Lock of Darksong's Hair"
+              model="500"
+              description="Proof that Darksong's spirit has been put to rest." />
+        <item id="midgard_seer_epic_11_darksong_s_dirge_reward_26"
+              name="Seer Envoy's Bracer (Healer)"
+              model="598"
+              templateId="BT_Envious_Serpentbrace927" />
+        <item id="midgard_seer_epic_11_darksong_s_dirge_reward_28"
+              name="Seer Envoy's Bracer (Shaman)"
+              model="598"
+              templateId="BT_Envious_Serpentbrace927" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="26, 28" />
+        <quest-completed questId="midgard-seer-epic-07-traveler-s-way" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_seer_epic_11_darksongs_hair"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="release-darksong">
+            <title>Darksong's Rest</title>
+            <description>Darksong's ghost wanders the snowfield near Dvalin, trapped by the violent end she and her husband suffered on the road.</description>
+            <goal>Defeat Darksong in East Svealand.</goal>
+            <objectives>
+                <kill mobId="100005481" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_seer_epic_11_darksongs_hair"
+                           count="1" />
+                <message>You take a lock of Darksong's hair as proof.</message>
+            </on-complete>
+        </step>
+        <step id="bring-hair-to-lilib">
+            <title>Proof for Lilib</title>
+            <description>A lock of Darksong's hair remains as proof that her wandering has ended, and Lilib waits nearby to receive it.</description>
+            <goal>Give Lock of Darksong's Hair to Lilib in East Svealand.</goal>
+            <objectives>
+                <deliver-item npcId="4d19db9b-5e33-4a0c-989d-0cfc0a295dc9"
+                              itemId="midgard_seer_epic_11_darksongs_hair" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_seer_epic_11_darksongs_hair"
+                             count="1" />
+                <dialogue>Lilib tells you to return to your trainer with the story of Darksong being put to rest.</dialogue>
+            </on-complete>
+        </step>
+        <step id="report-darksongs-rest"
+              optional="true"
+              requiredObjectives="1">
+            <title>The Dirge Ends</title>
+            <description>Lilib has confirmed Darksong's peace; only your trainer in Jordheim remains to hear how the long and sorrowful dirge ended.</description>
+            <goal>Speak with Per, your Healer trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="26" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="f4543822-f778-45a6-ba26-fdf8384730cd" />
+            </objectives>
+            <on-complete>
+                <complete-quest>Your trainer says Darksong can finally rest and tells you to keep the Pious Ring. You complete Darksong's Dirge.</complete-quest>
+            </on-complete>
+        </step>
+        <step id="report-darksongs-rest-shaman"
+              optional="true">
+            <title>The Dirge Ends</title>
+            <description>Lilib has confirmed Darksong's peace; only your trainer in Jordheim remains to hear how the long and sorrowful dirge ended.</description>
+            <goal>Speak with Dane, your Shaman trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="28" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="62406fb9-64ba-4d8e-9958-5bdb6a65602c" />
+            </objectives>
+            <on-complete>
+                <complete-quest>Your trainer says Darksong can finally rest and tells you to keep the Pious Ring. You complete Darksong's Dirge.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="95000"
+             money="1500"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="midgard_seer_epic_11_darksong_s_dirge_reward_26"
+              count="1"
+              class="26" />
+        <item itemId="midgard_seer_epic_11_darksong_s_dirge_reward_28"
+              count="1"
+              class="28" />
+    </rewards>
 </quest>

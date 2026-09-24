@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-essence-epic-07-strange-matters-indeed"
-       version="8"
+       version="9"
        name="Epic - Strange Matters Indeed"
        startNpcId="24738032-094b-409d-aa75-d4b965c31b99"
        minLevel="7"
@@ -39,10 +39,14 @@
     </on-abandon>
     <steps>
         <step id="receive-trainers-warning"
+              optional="true"
               requiredObjectives="1">
             <title>The Path's First Warning</title>
             <description>Your own Path of Essence trainer must brief you before you follow the dead oak's warning.</description>
-            <goal>Speak with your Path of Essence trainer in Tir na Nog.</goal>
+            <goal>Speak with Selia, your Bard trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="48" />
+            </conditions>
             <npc-behaviors>
                 <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903">
                     <on-interact>
@@ -75,16 +79,62 @@
             </npc-behaviors>
             <objectives>
                 <interact-npc npcId="e3ddfd06-df60-49d7-89db-aed059867903" />
-                <interact-npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870" />
-                <interact-npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb" />
-                <interact-npc npcId="24738032-094b-409d-aa75-d4b965c31b99" />
             </objectives>
         </step>
+        <step id="receive-trainers-warning-champion"
+              optional="true">
+            <title>The Path's First Warning</title>
+            <description>Your own Path of Essence trainer must brief you before you follow the dead oak's warning.</description>
+            <goal>Speak with Lasairiona, your Champion trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="45" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870" />
+            </objectives>
+            <on-complete>
+                <message>Your Path of Essence trainer sends you to the dead oak beyond Tir na mBeo.</message>
+            </on-complete>
+        </step>
+        <step id="receive-trainers-warning-enchanter"
+              optional="true">
+            <title>The Path's First Warning</title>
+            <description>Your own Path of Essence trainer must brief you before you follow the dead oak's warning.</description>
+            <goal>Speak with Anwar, your Enchanter trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="41" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb" />
+            </objectives>
+            <on-complete>
+                <message>Your Path of Essence trainer sends you to the dead oak beyond Tir na mBeo.</message>
+            </on-complete>
+        </step>
+        <step id="receive-trainers-warning-nightshade"
+              optional="true">
+            <title>The Path's First Warning</title>
+            <description>Your own Path of Essence trainer must brief you before you follow the dead oak's warning.</description>
+            <goal>Speak with Blathnaid, your Nightshade trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="49" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="24738032-094b-409d-aa75-d4b965c31b99" />
+            </objectives>
+            <on-complete>
+                <message>Your Path of Essence trainer sends you to the dead oak beyond Tir na mBeo.</message>
+            </on-complete>
+        </step>
         <step id="ask-about-the-dead-oak"
+              optional="true"
               requiredObjectives="1">
             <title>The Oak That Dies and Grows</title>
             <description>Have you heard of the [dead oak among the trees] beside the forest pond?</description>
-            <goal>Say [dead oak among the trees] to your Path of Essence trainer in Tir na Nog.</goal>
+            <goal>Say [dead oak among the trees] to Selia, your Bard trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="48" />
+            </conditions>
             <npc-behaviors>
                 <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903">
                     <on-interact>
@@ -139,22 +189,68 @@
                 <whisper-npc npcId="e3ddfd06-df60-49d7-89db-aed059867903"
                              phrase="dead oak among the trees"
                              prompt="Selia asks you about [dead oak among the trees]." />
+            </objectives>
+        </step>
+        <step id="ask-about-the-dead-oak-champion"
+              optional="true">
+            <title>The Oak That Dies and Grows</title>
+            <description>Have you heard of the [dead oak among the trees] beside the forest pond?</description>
+            <goal>Say [dead oak among the trees] to Lasairiona, your Champion trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="45" />
+            </conditions>
+            <objectives>
                 <whisper-npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870"
                              phrase="dead oak among the trees"
                              prompt="Lasairiona asks you about [dead oak among the trees]." />
+            </objectives>
+            <on-complete>
+                <message>Your trainer explains that the dead oak still grows and sends you to learn the Mad Sprite's warning.</message>
+            </on-complete>
+        </step>
+        <step id="ask-about-the-dead-oak-enchanter"
+              optional="true">
+            <title>The Oak That Dies and Grows</title>
+            <description>Have you heard of the [dead oak among the trees] beside the forest pond?</description>
+            <goal>Say [dead oak among the trees] to Anwar, your Enchanter trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="41" />
+            </conditions>
+            <objectives>
                 <whisper-npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb"
                              phrase="dead oak among the trees"
                              prompt="Anwar asks you about [dead oak among the trees]." />
+            </objectives>
+            <on-complete>
+                <message>Your trainer explains that the dead oak still grows and sends you to learn the Mad Sprite's warning.</message>
+            </on-complete>
+        </step>
+        <step id="ask-about-the-dead-oak-nightshade"
+              optional="true">
+            <title>The Oak That Dies and Grows</title>
+            <description>Have you heard of the [dead oak among the trees] beside the forest pond?</description>
+            <goal>Say [dead oak among the trees] to Blathnaid, your Nightshade trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="49" />
+            </conditions>
+            <objectives>
                 <whisper-npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
                              phrase="dead oak among the trees"
                              prompt="Blathnaid asks you about [dead oak among the trees]." />
             </objectives>
+            <on-complete>
+                <message>Your trainer explains that the dead oak still grows and sends you to learn the Mad Sprite's warning.</message>
+            </on-complete>
         </step>
         <step id="seek-the-mad-sprite"
+              optional="true"
               requiredObjectives="1">
             <title>An Oracle Without Sense</title>
             <description>The elders believe the sprite's [nonsensical phrases] may conceal a warning.</description>
-            <goal>Say [nonsensical phrases] to your Path of Essence trainer in Tir na Nog.</goal>
+            <goal>Say [nonsensical phrases] to Selia, your Bard trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="48" />
+            </conditions>
             <npc-behaviors>
                 <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903">
                     <on-interact>
@@ -209,16 +305,58 @@
                 <whisper-npc npcId="e3ddfd06-df60-49d7-89db-aed059867903"
                              phrase="nonsensical phrases"
                              prompt="Selia asks you about [nonsensical phrases]." />
+            </objectives>
+        </step>
+        <step id="seek-the-mad-sprite-champion"
+              optional="true">
+            <title>An Oracle Without Sense</title>
+            <description>The elders believe the sprite's [nonsensical phrases] may conceal a warning.</description>
+            <goal>Say [nonsensical phrases] to Lasairiona, your Champion trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="45" />
+            </conditions>
+            <objectives>
                 <whisper-npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870"
                              phrase="nonsensical phrases"
                              prompt="Lasairiona asks you about [nonsensical phrases]." />
+            </objectives>
+            <on-complete>
+                <message>Your trainer sends you south of Tir na Nog to learn what the Mad Sprite's warning means.</message>
+            </on-complete>
+        </step>
+        <step id="seek-the-mad-sprite-enchanter"
+              optional="true">
+            <title>An Oracle Without Sense</title>
+            <description>The elders believe the sprite's [nonsensical phrases] may conceal a warning.</description>
+            <goal>Say [nonsensical phrases] to Anwar, your Enchanter trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="41" />
+            </conditions>
+            <objectives>
                 <whisper-npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb"
                              phrase="nonsensical phrases"
                              prompt="Anwar asks you about [nonsensical phrases]." />
+            </objectives>
+            <on-complete>
+                <message>Your trainer sends you south of Tir na Nog to learn what the Mad Sprite's warning means.</message>
+            </on-complete>
+        </step>
+        <step id="seek-the-mad-sprite-nightshade"
+              optional="true">
+            <title>An Oracle Without Sense</title>
+            <description>The elders believe the sprite's [nonsensical phrases] may conceal a warning.</description>
+            <goal>Say [nonsensical phrases] to Blathnaid, your Nightshade trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="49" />
+            </conditions>
+            <objectives>
                 <whisper-npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
                              phrase="nonsensical phrases"
                              prompt="Blathnaid asks you about [nonsensical phrases]." />
             </objectives>
+            <on-complete>
+                <message>Your trainer sends you south of Tir na Nog to learn what the Mad Sprite's warning means.</message>
+            </on-complete>
         </step>
         <step id="ask-why-the-ocean-falls">
             <title>The Falling Ocean</title>

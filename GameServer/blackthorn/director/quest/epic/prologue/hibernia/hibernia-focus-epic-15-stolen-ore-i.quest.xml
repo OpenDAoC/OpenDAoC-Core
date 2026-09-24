@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-15-stolen-ore-i"
-       version="6"
+       version="7"
        name="Epic - Stolen Ore I"
        startNpcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
        minLevel="15"
@@ -41,10 +41,14 @@
     </on-abandon>
     <steps>
         <step id="receive-the-trainers-charge"
+              optional="true"
               requiredObjectives="1">
             <title>Word from Howth</title>
             <description>Chief Proinnsias has asked the Path of Focus for aid. Find him inside the lodge at the centre of Howth.</description>
-            <goal>Speak with Aodh, Riofach, Mavelle, or Labhras in Tir na Nog.</goal>
+            <goal>Speak with Aodh, your Eldritch trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="40" />
+            </conditions>
             <npc-behaviors>
                 <npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb">
                     <on-interact>
@@ -77,10 +81,52 @@
             </npc-behaviors>
             <objectives>
                 <interact-npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb" />
+            </objectives>
+        </step>
+        <step id="receive-the-trainers-charge-hero"
+              optional="true">
+            <title>Word from Howth</title>
+            <description>Chief Proinnsias has asked the Path of Focus for aid. Find him inside the lodge at the centre of Howth.</description>
+            <goal>Speak with Riofach, your Hero trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="44" />
+            </conditions>
+            <objectives>
                 <interact-npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648" />
+            </objectives>
+            <on-complete>
+                <message>Your trainer sends you to Chief Proinnsias in Howth to learn about the silver mines.</message>
+            </on-complete>
+        </step>
+        <step id="receive-the-trainers-charge-ranger"
+              optional="true">
+            <title>Word from Howth</title>
+            <description>Chief Proinnsias has asked the Path of Focus for aid. Find him inside the lodge at the centre of Howth.</description>
+            <goal>Speak with Mavelle, your Ranger trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="50" />
+            </conditions>
+            <objectives>
                 <interact-npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" />
+            </objectives>
+            <on-complete>
+                <message>Your trainer sends you to Chief Proinnsias in Howth to learn about the silver mines.</message>
+            </on-complete>
+        </step>
+        <step id="receive-the-trainers-charge-warden"
+              optional="true">
+            <title>Word from Howth</title>
+            <description>Chief Proinnsias has asked the Path of Focus for aid. Find him inside the lodge at the centre of Howth.</description>
+            <goal>Speak with Labhras, your Warden trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="46" />
+            </conditions>
+            <objectives>
                 <interact-npc npcId="755b787d-73ce-4b38-86de-b2775642247e" />
             </objectives>
+            <on-complete>
+                <message>Your trainer sends you to Chief Proinnsias in Howth to learn about the silver mines.</message>
+            </on-complete>
         </step>
         <step id="hear-proinnsias-plan">
             <title>Reclaiming the Silver Mines</title>
