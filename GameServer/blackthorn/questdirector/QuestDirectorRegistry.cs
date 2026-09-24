@@ -156,6 +156,7 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
         if (stats.BonusLevel.HasValue) item.BonusLevel = stats.BonusLevel.Value;
         if (stats.LevelRequirement.HasValue) item.LevelRequirement = stats.LevelRequirement.Value;
         if (stats.Realm.HasValue) item.Realm = stats.Realm.Value;
+        if (stats.Utility.HasValue) item.Utility = stats.Utility.Value;
         if (!string.IsNullOrWhiteSpace(stats.AllowedClasses)) item.AllowedClasses = stats.AllowedClasses;
     }
 

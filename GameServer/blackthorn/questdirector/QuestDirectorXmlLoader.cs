@@ -152,6 +152,7 @@ public static class QuestDirectorXmlLoader
                     NullableInt(stats, "maxCharges", 0, 32767, path), NullableInt(stats, "canUseEvery", 0, int.MaxValue, path),
                     NullableInt(stats, "procSpellId", 0, int.MaxValue, path), NullableInt(stats, "bonusLevel", 0, 255, path),
                     NullableInt(stats, "levelRequirement", 0, 255, path), NullableInt(stats, "realm", 0, 3, path),
+                    NullableDouble(stats, "utility", 0, double.MaxValue, path),
                     Optional(stats, "allowedClasses", string.Empty).Trim()) };
             }
             result.Add(definition);
@@ -430,6 +431,7 @@ public static class QuestDirectorXmlLoader
     private static void RequireValue(string value, XElement element, string path, string message) { if (string.IsNullOrWhiteSpace(value)) throw Error(path, element, message); }
     private static int Int(XElement e,string n,int d,int min,int max,string p){string s=(string)e.Attribute(n);if(s==null)return d;if(!int.TryParse(s,NumberStyles.Integer,CultureInfo.InvariantCulture,out int v)||v<min||v>max)throw Error(p,e,$"Attribute '{n}' must be between {min} and {max}.");return v;} private static long Long(XElement e,string n,long d,long min,long max,string p){string s=(string)e.Attribute(n);if(s==null)return d;if(!long.TryParse(s,NumberStyles.Integer,CultureInfo.InvariantCulture,out long v)||v<min||v>max)throw Error(p,e,$"Attribute '{n}' must be between {min} and {max}.");return v;}
     private static int? NullableInt(XElement e,string n,int min,int max,string p){string s=(string)e.Attribute(n);if(s==null)return null;if(!int.TryParse(s,NumberStyles.Integer,CultureInfo.InvariantCulture,out int v)||v<min||v>max)throw Error(p,e,$"Attribute '{n}' must be between {min} and {max}.");return v;}
+    private static double? NullableDouble(XElement e,string n,double min,double max,string p){string s=(string)e.Attribute(n);if(s==null)return null;if(!double.TryParse(s,NumberStyles.Float,CultureInfo.InvariantCulture,out double v)||double.IsNaN(v)||double.IsInfinity(v)||v<min||v>max)throw Error(p,e,$"Attribute '{n}' must be a non-negative finite number.");return v;}
     private static bool Bool(XElement e,string n,bool d,string p){string s=(string)e.Attribute(n);if(s==null)return d;if(!bool.TryParse(s,out bool v))throw Error(p,e,$"Attribute '{n}' must be true or false.");return v;} private static int Duration(XElement e,string n,int d,string p){string s=(string)e.Attribute(n);if(s==null)return d;if(TimeSpan.TryParse(s,CultureInfo.InvariantCulture,out TimeSpan t)&&t>=TimeSpan.Zero&&t.TotalMilliseconds<=int.MaxValue)return(int)t.TotalMilliseconds;throw Error(p,e,$"Attribute '{n}' must be a non-negative TimeSpan (for example 00:05:00).");}
     private static string Text(XElement e)=>e?.Value.Trim()??string.Empty; private static QuestDirectorLoadException Error(string p,XObject n,string m)=>new(p,n,m);
 }
