@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-43-unnatural-powers-i"
-       version="2"
+       version="3"
        name="Epic - Unnatural Powers (Level 43)"
        startNpcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
        minLevel="43"
        maxLevel="50"
        repeatLimit="1"
+       category="Epic"
        nextQuestId="hibernia-focus-epic-45-unnatural-powers-ii">
-    <summary>Trace the dark crystal from Lovernios through Ide and Saemus.</summary>
-    <story>The Druid Court fears a beast corrupted by unnatural magic. Lovernios sends you into the Bog of Cullen to recover the crystal at its heart.</story>
-    <notes>Sources: Allakhazam quest 500, its four classic class-reward records (items 4710-4723), and supplied FOCUSRanger43to50.log/.docx. The capture records steps 1-4, 2,263,839,294 XP, and twelve gold; Allakhazam supplies the Hero, Eldritch, Warden, and Ranger rewards. All trainers and route actors are production verified. Warder's Ring has no exact production template, so its source-authored identity and stats override the verified generic ring base.</notes>
+    <summary>Ask Lovernios and Ide about the unnatural magic in the Bog of Cullen, defeat Saemus, and return his crystal.</summary>
+    <story>The Druid Court fears that a dark power has twisted a creature in the Bog of Cullen. Lovernios sends you to Ide for the truth, then to Saemus for the crystal that will carry the investigation into its next chapter.</story>
+    <notes>Sources: Allakhazam quest 500, its walkthrough and comments, the linked classic reward pages 4710, 4721, 4722, and 4723, and the captured level-43 reward record. The archive's first four actions are preserved: speak with Lovernios, ask Ide about [dark magic], defeat Saemus for his crystal, and return the crystal to Lovernios. The archive page was later updated to list Bainshee and item 23928, but the classic 1.65 Path of Focus roster and every following production chapter in this repository are Eldritch, Hero, Ranger, and Warden; Bainshee is therefore recorded as a historical archive difference rather than offered a broken one-chapter route. Live MariaDB verification on 2026-09-24 confirmed every trainer, Lovernios, Ide, Saemus, and Torrance reference. The four reward templates exist in MariaDB, but their live base values do not fully match the archive records, so the known archive values are explicitly overridden below. Warder's Ring uses Ring_of_Lost_Valor only as a verified generic ring base because the exact historical template is absent; its name and archive stats remain authored explicitly. The archive has no linked Saemus' Crystal item record or model; model 3435 is the repository's standard custom crystal/gem visual and remains an implementation limitation rather than an independently proven archive value.</notes>
     <offer-npcs>
         <npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"
              class="40" />
@@ -24,7 +25,8 @@
     <items>
         <item id="focus43crystal"
               name="Saemus' Crystal"
-              model="103" />
+              model="3435"
+              description="A crystal taken from Saemus for Lovernios and the Druid Court. THIS ITEM IS PART OF THE UNNATURAL POWERS EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         <item id="focus43belt"
               name="Dueler's Belt"
               templateId="dbe_664506">
@@ -44,6 +46,7 @@
                    bonus4Type="17"
                    bonusLevel="27"
                    levelRequirement="43"
+                   realm="3"
                    allowedClasses="44" />
         </item>
         <item id="focus43strand"
@@ -65,6 +68,7 @@
                    bonus4Type="15"
                    bonusLevel="27"
                    levelRequirement="43"
+                   realm="3"
                    allowedClasses="40" />
         </item>
         <item id="focus43ring"
@@ -86,6 +90,7 @@
                    bonus4="6"
                    bonus4Type="9"
                    levelRequirement="43"
+                   realm="3"
                    allowedClasses="46" />
         </item>
         <item id="focus43cloak"
@@ -107,6 +112,7 @@
                    bonus4Type="10"
                    bonusLevel="26"
                    levelRequirement="43"
+                   realm="3"
                    allowedClasses="50" />
         </item>
     </items>
@@ -122,42 +128,68 @@
     <steps>
         <step id="01-lovernios">
             <title>The Druid Prince</title>
-            <description>Lovernios waits in the Tir na Nog palace garden. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Lovernios in the Bog of Cullen.</goal>
+            <description>Lovernios waits in the palace garden of Tir na Nog. He has heard troubling reports from the Bog of Cullen and needs the Path of Focus to learn what kind of magic has entered the lives of its people.</description>
+            <goal>Speak with Lovernios in the Tir na Nog palace garden.</goal>
+            <npc-behaviors>
+                <npc npcId="7b71879b-6117-468a-b772-d98ab5d00b96">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You arrive while the Druid Court is still deciding whether the disturbance in the Bog of Cullen is a sickness, a weapon, or a warning meant for Hibernia. Something in those waters has been touched by a power that does not belong among living things, and the reports have grown too strange to leave to rumor. Travel to the Bog of Cullen and speak with Ide among the Fruadan Draoi north of Alainn Bin. She knows the shape of the corruption and the sorrow it has brought to someone once close to her. Ask her patiently, because the truth will be guarded by grief before it is offered as a name.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="7b71879b-6117-468a-b772-d98ab5d00b96" />
             </objectives>
             <on-complete>
-                <message>Lovernios sends you to Ide in the Bog of Cullen.</message>
+                <message>Lovernios sends you to Ide among the Fruadan Draoi north of Alainn Bin in the Bog of Cullen.</message>
             </on-complete>
         </step>
         <step id="02-ide">
             <title>Dark Magic</title>
-            <description>Ide stands among the Fruadan Draoi north of Alainn Bin in the Bog of Cullen. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <description>Ide stands among the Fruadan Draoi north of Alainn Bin in the Bog of Cullen. Ask her about the corruption that changed her friend and learn the name of the creature carrying the dangerous crystal.</description>
             <goal>Ask Ide about the dark magic that corrupted her friend in the Bog of Cullen.</goal>
+            <npc-behaviors>
+                <npc npcId="efa434d8-aec0-4b1a-a356-6e30be9f74f7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The marsh has a way of making every truth sound like a distant cry, but this one is close enough to wound. I knew the creature before the corruption took hold, when its presence in the water meant only danger that could be understood and survived. Now a crystal has changed the balance around it, and the magic clings to the beast like a second will. If you have come from Lovernios, ask me about [dark magic] with the care you would show to a wounded companion, for the answer will send you against the one who carries the crystal and not merely against an ordinary enemy.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="dark magic">
+                        <actions>
+                            <say-to-player target="event-player">The name is Saemus. He moves through the water of the Bog of Cullen near the old route at roughly 21,000 by 25,000, and the crystal has made him more dangerous than his strength alone would suggest. Travel into the bog, face Saemus, and defeat him so the crystal can be carried back to Lovernios. Do not mistake the work for a simple trophy hunt: the Druid Court needs the crystal intact as proof of what has entered the marsh, and the next decision in this investigation depends on whether you return with more than a story of a difficult fight.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
-                <interact-npc npcId="efa434d8-aec0-4b1a-a356-6e30be9f74f7" />
+                <whisper-npc npcId="efa434d8-aec0-4b1a-a356-6e30be9f74f7"
+                             phrase="dark magic"
+                             prompt="Ide says the corruption began with a power that does not belong in the Bog of Cullen. Ask her about the [dark magic] that changed her friend and forced the Druid Court to seek an answer beyond rumor. The phrase in brackets is the exact subject Ide recognizes; speaking it opens the account of what happened, names the creature carrying the crystal, and gives you the meaningful next action in this chapter rather than asking you to search for any unverified object or mark." />
             </objectives>
             <on-complete>
-                <message>Ide names Saemus as the bearer of the corrupted crystal.</message>
+                <message>Ide names Saemus and sends you into the Bog of Cullen to defeat him and recover the corrupted crystal.</message>
             </on-complete>
         </step>
         <step id="03-saemus">
             <title>Saemus' Crystal</title>
-            <description>Saemus roams the waters of the Bog of Cullen near 21,000 by 25,000. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat Saemus and recover his crystal in the Bog of Cullen.</goal>
+            <description>Saemus roams the water of the Bog of Cullen near the archive's 21,000 by 25,000 location. Reach the verified encounter area, defeat Saemus, and take the crystal the Druid Court needs for its investigation.</description>
+            <goal>Defeat Saemus in the Bog of Cullen and recover Saemus' Crystal.</goal>
             <objectives>
                 <kill mobId="d5e0035d-8dd6-412c-b59b-d9ca3cabde10" />
             </objectives>
             <on-complete>
                 <give-item itemId="focus43crystal"
                            count="1" />
+                <message>Saemus' Crystal is now in your possession. Return to Lovernios in the Tir na Nog palace garden and deliver it to the Druid Court.</message>
             </on-complete>
         </step>
         <step id="04-lovernios">
             <title>The Crystal Studied</title>
-            <description>Bring the crystal to Lovernios so the Druid Court may study it. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Saemus' Crystal to Lovernios in the Bog of Cullen.</goal>
+            <description>Return from the Bog of Cullen to Lovernios in the Tir na Nog palace garden. Deliver Saemus' Crystal so the Druid Court can study the corruption and determine where the Path of Focus must turn next.</description>
+            <goal>Give Saemus' Crystal to Lovernios in Tir na Nog.</goal>
             <objectives>
                 <deliver-item npcId="7b71879b-6117-468a-b772-d98ab5d00b96"
                               itemId="focus43crystal"
@@ -166,7 +198,8 @@
             <on-complete>
                 <remove-item itemId="focus43crystal"
                              count="1" />
-                <complete-quest>Lovernios directs you to Torrance at level 45.</complete-quest>
+                <say npcId="7b71879b-6117-468a-b772-d98ab5d00b96">The crystal confirms that the danger in the Bog of Cullen is part of a wider traffic in unnatural power, and the Druid Court will not pretend that one defeated creature ends the matter. You have carried the first proof from the marsh, and that proof now belongs where it can be studied without placing another traveler at needless risk. When you are ready for the next chapter, seek Torrance in Ardee at level 45. He will take up the trail from this evidence and send the Path of Focus toward the people who have been moving such magic through Hibernia.</say>
+                <complete-quest>Lovernios accepts the crystal. Seek Torrance in Ardee when you are ready for the level-45 continuation.</complete-quest>
             </on-complete>
         </step>
     </steps>
