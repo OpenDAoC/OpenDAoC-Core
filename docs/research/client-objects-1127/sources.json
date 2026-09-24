@@ -1,0 +1,1153 @@
+{
+  "date": "2026-09-25",
+  "git_head": "7e77a3e63bd5b7dfb578a244ef1e7d77039f8e2f",
+  "note": "Hashes describe actual working-tree source, including pre-existing edits. Method inventory selects the nearest declaration by name; overload dispatch needs manual inspection.",
+  "inheritance_chain": [
+    "PacketLib1127",
+    "PacketLib1126",
+    "PacketLib1125",
+    "PacketLib1124",
+    "PacketLib1123",
+    "PacketLib1122",
+    "PacketLib1121",
+    "PacketLib1120",
+    "PacketLib1119",
+    "PacketLib1118",
+    "PacketLib1117",
+    "PacketLib1116",
+    "PacketLib1115",
+    "PacketLib1114",
+    "PacketLib1113",
+    "PacketLib1112",
+    "PacketLib1111",
+    "PacketLib1110",
+    "PacketLib1109",
+    "PacketLib1108",
+    "PacketLib1107",
+    "PacketLib1106",
+    "PacketLib1105",
+    "PacketLib1104",
+    "PacketLib1103",
+    "PacketLib1102",
+    "PacketLib1101",
+    "PacketLib1100",
+    "PacketLib199",
+    "PacketLib198",
+    "PacketLib197",
+    "PacketLib196",
+    "PacketLib195",
+    "PacketLib194",
+    "PacketLib193",
+    "PacketLib192",
+    "PacketLib191",
+    "PacketLib190",
+    "PacketLib189",
+    "PacketLib188",
+    "PacketLib187",
+    "PacketLib186",
+    "PacketLib185",
+    "PacketLib184",
+    "PacketLib183",
+    "PacketLib182",
+    "PacketLib181",
+    "PacketLib180",
+    "PacketLib179",
+    "PacketLib178",
+    "PacketLib177",
+    "PacketLib176",
+    "PacketLib175",
+    "PacketLib174",
+    "PacketLib173",
+    "PacketLib172",
+    "PacketLib171",
+    "PacketLib170",
+    "PacketLib169",
+    "PacketLib168"
+  ],
+  "effective_methods": {
+    "SendPlayerCreate": {
+      "class": "PacketLib1124",
+      "path": "GameServer/packets/Server/PacketLib1124.cs",
+      "line": 361
+    },
+    "SendNPCCreate": {
+      "class": "PacketLib1124",
+      "path": "GameServer/packets/Server/PacketLib1124.cs",
+      "line": 140
+    },
+    "SendLivingEquipmentUpdate": {
+      "class": "PacketLib1124",
+      "path": "GameServer/packets/Server/PacketLib1124.cs",
+      "line": 57
+    },
+    "SendPlayerPositionAndObjectID": {
+      "class": "PacketLib1124",
+      "path": "GameServer/packets/Server/PacketLib1124.cs",
+      "line": 469
+    },
+    "SendInventoryItemsUpdate": {
+      "class": "PacketLib189",
+      "path": "GameServer/packets/Server/PacketLib189.cs",
+      "line": 90
+    },
+    "SendCombatAnimation": {
+      "class": "PacketLib186",
+      "path": "GameServer/packets/Server/PacketLib186.cs",
+      "line": 54
+    },
+    "SendPetWindow": {
+      "class": "PacketLib181",
+      "path": "GameServer/packets/Server/PacketLib181.cs",
+      "line": 102
+    },
+    "SendUpdatePlayer": {
+      "class": "PacketLib179",
+      "path": "GameServer/packets/Server/PacketLib179.cs",
+      "line": 23
+    },
+    "SendObjectCreate": {
+      "class": "PacketLib176",
+      "path": "GameServer/packets/Server/PacketLib176.cs",
+      "line": 73
+    },
+    "SendSpellEffectAnimation": {
+      "class": "PacketLib174",
+      "path": "GameServer/packets/Server/PacketLib174.cs",
+      "line": 413
+    },
+    "SendLivingDataUpdate": {
+      "class": "PacketLib171",
+      "path": "GameServer/packets/Server/PacketLib171.cs",
+      "line": 343
+    },
+    "SendMovingObjectCreate": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 3366
+    },
+    "SendObjectUpdate": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 726
+    },
+    "SendModelChange": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 981
+    },
+    "SendModelAndSizeChange": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 989
+    },
+    "SendPlayerModelTypeChange": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 2871
+    },
+    "SendObjectRemove": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 879
+    },
+    "SendObjectDelete": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 2882
+    },
+    "SendPlayerJump": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 519
+    },
+    "SendPlayerDied": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 1979
+    },
+    "SendPlayerRevive": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 1993
+    },
+    "SendSpellCastAnimation": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 1280
+    },
+    "SendEmoteAnimation": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 1005
+    },
+    "SendRiding": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 1308
+    },
+    "SendDoorState": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 1763
+    },
+    "SendChangeTarget": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 2942
+    },
+    "SendPlayerInitFinished": {
+      "class": "PacketLib168",
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "line": 543
+    }
+  },
+  "packet_constants": {
+    "eServerPackets": {
+      "InventoryUpdate": "0x2",
+      "HouseUserPermissions": "0x3",
+      "CharacterJump": "0x4",
+      "HousingPermissions": "0x5",
+      "HouseEnter": "0x8",
+      "HousingItem": "0x9",
+      "HouseExit": "0xa",
+      "HouseTogglePoints": "0xf",
+      "MovingObjectCreate": "0x12",
+      "EquipmentUpdate": "0x15",
+      "VariousUpdate": "0x16",
+      "MerchantWindow": "0x17",
+      "HouseDecorationRotate": "0x18",
+      "SpellEffectAnimation": "0x1b",
+      "ConsignmentMerchantMoney": "0x1e",
+      "MarketExplorerWindow": "0x1f",
+      "PositionAndObjectID": "0x20",
+      "DebugMode": "0x21",
+      "CryptKey": "0x22",
+      "SessionID": "0x28",
+      "PingReply": "0x29",
+      "LoginGranted": "0x2a",
+      "CharacterInitFinished": "0x2b",
+      "LoginDenied": "0x2c",
+      "GameOpenReply": "0x2d",
+      "UDPInitReply": "0x2f",
+      "MinotaurRelicMapRemove": "0x45",
+      "MinotaurRelicMapUpdate": "0x46",
+      "WarMapClaimedKeeps": "0x49",
+      "WarMapDetailUpdate": "0x4a",
+      "PlayerCreate172": "0x4b",
+      "VisualEffect": "0x4c",
+      "ControlledHorse": "0x4e",
+      "MinotaurRelicRealm": "0x59",
+      "XFire": "0x5c",
+      "KeepComponentInteractResponse": "0x61",
+      "KeepClaim": "0x62",
+      "KeepComponentHookpointStore": "0x63",
+      "KeepComponentHookpointUpdate": "0x65",
+      "WarmapBonuses": "0x66",
+      "KeepComponentUpdate": "0x67",
+      "KeepInfo": "0x69",
+      "KeepRealmUpdate": "0x6a",
+      "KeepRemove": "0x6b",
+      "KeepComponentInfo": "0x6c",
+      "KeepComponentDetailUpdate": "0x6d",
+      "KeepComponentRemove": "0x6e",
+      "GroupMemberUpdate": "0x70",
+      "SpellCastAnimation": "0x72",
+      "InterruptSpellCast": "0x73",
+      "AttackMode": "0x74",
+      "ConcentrationList": "0x75",
+      "TrainerWindow": "0x7b",
+      "Time": "0x7e",
+      "UpdateIcons": "0x7f",
+      "Dialog": "0x81",
+      "QuestEntry": "0x83",
+      "FindGroupUpdate": "0x86",
+      "PetWindow": "0x88",
+      "PlayerRevive": "0x89",
+      "PlayerModelTypeChange": "0x8d",
+      "CharacterPointsUpdate": "0x91",
+      "Weather": "0x92",
+      "DoorState": "0x99",
+      "ClientRegions": "0x9e",
+      "ClientRegion": "0xb1",
+      "ObjectUpdate": "0xa1",
+      "RemoveObject": "0xa2",
+      "Quit": "0xa4",
+      "PlayerPosition": "0xa9",
+      "CharacterStatusUpdate": "0xad",
+      "PlayerDeath": "0xae",
+      "Message": "0xaf",
+      "MaxSpeed": "0xb6",
+      "RegionChanged": "0xb7",
+      "PlayerHeading": "0xba",
+      "CombatAnimation": "0xbc",
+      "Encumberance": "0xbd",
+      "BadNameCheckReply": "0xc3",
+      "DetailWindow": "0xc4",
+      "AddFriend": "0xc5",
+      "RemoveFriend": "0xc6",
+      "Riding": "0xc8",
+      "SoundEffect": "0xc9",
+      "DupNameCheckReply": "0xcc",
+      "HouseCreate": "0xd1",
+      "HouseChangeGarden": "0xd2",
+      "PlaySound": "0xd3",
+      "PlayerCreate": "0xd4",
+      "DisableSkills": "0xd6",
+      "DelveInfo": "0xd8",
+      "ObjectCreate": "0xd9",
+      "NPCCreate": "0xda",
+      "ModelChange": "0xdb",
+      "ObjectGuildID": "0xde",
+      "ObjectDelete": "0xe1",
+      "EmblemDialogue": "0xe2",
+      "SiegeWeaponAnimation": "0xe3",
+      "TradeWindow": "0xea",
+      "ChangeGroundTarget": "0xec",
+      "ObjectDataUpdate": "0xee",
+      "RegionSound": "0xef",
+      "CharacterCreateReply": "0xf0",
+      "TimerWindow": "0xf3",
+      "SiegeWeaponInterface": "0xf5",
+      "ChangeTarget": "0xf6",
+      "HelpWindow": "0xf7",
+      "EmoteAnimation": "0xf9",
+      "MoneyUpdate": "0xfa",
+      "StatsUpdate": "0xfb",
+      "CharacterOverview1126": "0xfc",
+      "CharacterOverview": "0xfd",
+      "Realm": "0xfe",
+      "MasterLevelWindow": "0x13",
+      "CheckLOSRequest": "0xd0"
+    },
+    "eClientPackets": {
+      "PlayerCancelsEffect": "0xf8",
+      "168": "0xa8",
+      "PlayerAttackRequest": "0x74",
+      "PlayerAppraiseItemRequest": "0xe0",
+      "PetWindow": "0x8a",
+      "ObjectInteractRequest": "0x7a",
+      "InviteToGroup": "0x87",
+      "HouseEnterLeave": "0xb",
+      "DoorRequest": "0x99",
+      "DisbandFromGroup": "0x9f",
+      "DialogResponse": "0x82",
+      "CheckLosRequest": "0xd0",
+      "UseSpell": "0x7d",
+      "UseSlot": "0x71",
+      "UseSkill": "0xbb",
+      "RemoveConcentrationEffect": "0x76",
+      "PlayerRegionChangeRequest": "0x90",
+      "QuestRewardChosen": "0x40",
+      "PlayerTarget": "0xb0",
+      "PlayerSitRequest": "0xc7",
+      "PlayerInitRequest": "0xe8",
+      "PlayerGroundTarget": "0xec",
+      "PlayerDismountRequest": "0xc8",
+      "PlayerHeadingUpdate": "0xba",
+      "PlayerPickupHouseItem": "0xd",
+      "ClientFilterSettings": "0xdc",
+      "PlayerMoveItem": "0xdd",
+      "DetailRequest": "0xd8",
+      "BuyHookPoint": "0x64",
+      "CharacterCreateRequest": "0xff",
+      "CharacterDeleteRequest": "0xc0",
+      "CharacterOverviewRequest": "0xfc",
+      "CharacterSelectRequest": "0x10",
+      "ClientCrash": "0x37",
+      "CryptKeyRequest": "0xf4",
+      "DestroyItemRequest": "0x80",
+      "DuplicateNameCheck": "0xcb",
+      "EmblemDialogResponse": "0xe2",
+      "GameOpenRequest": "0xbf",
+      "HouseEdit": "0x1",
+      "HousePermissionRequest": "0x5",
+      "HousePermissionSet": "0x7",
+      "HouseUserPermissionRequest": "0x3",
+      "HouseUserPermissionSet": "0x6",
+      "HouseDecorationRotate": "0xe",
+      "HouseDecorationRequest": "0x18",
+      "HouseMenuRequest": "0x0",
+      "HousePlaceItem": "0xc",
+      "KeepComponentInteract": "0x6f",
+      "LoginRequest": "0xa7",
+      "LookingForGroupFlag": "0x84",
+      "LookingForGroup": "0x85",
+      "CraftRequest": "0xed",
+      "MinotaurRelicWindow": "0x4c",
+      "CreateObjectRequest": "0xbe",
+      "ObjectUpdateRequest": "0xa5",
+      "PingRequest": "0xa3",
+      "BonusesListRequest": "0xca",
+      "BuyRequest": "0x78",
+      "CommandHandler": "0xaf",
+      "CreatePlayerRequest": "0xd5",
+      "MarketSearchRequest": "0x11",
+      "ModifyTrade": "0xeb",
+      "PickUpRequest": "0xb5",
+      "PositionUpdate": "0xa9",
+      "SellRequest": "0x79",
+      "SetMarketPrice": "0x1a",
+      "ChampionTrainHandler": "0x7c",
+      "TrainHandler": "0x53",
+      "TrainWindowHandler": "0x7b",
+      "WithDrawMerchantMoney": "0x1c",
+      "RemoveQuestRequest": "0x4f",
+      "RegionListRequest": "0x9d",
+      "ShipHookPoint": "0xe4",
+      "SiegeCommandRequest": "0xf5",
+      "UDPInitRequest": "0x14",
+      "UDPPingRequest": "0xf2",
+      "WarmapBonusRequest": "0x66",
+      "ShowWarmapRequest": "0x48",
+      "WorldInitRequest": "0xd4"
+    }
+  },
+  "sources": [
+    {
+      "path": "CoreBase/Network/PacketOut.cs",
+      "sha256": "cd55e30f20f8ed64d90b4a8ccb7ac39e9a505dafd7aa551e30772cb90be776db"
+    },
+    {
+      "path": "GameServer/ECS-Effects/StealthECSEffect.cs",
+      "sha256": "c6c51638d6326cc5101a06ccf8b233e5f0990952a8b009b3dce2c35fcfc680de"
+    },
+    {
+      "path": "GameServer/ECS-Services/ClientService.cs",
+      "sha256": "0e12cec59e77ece9d3cc86a01b46b002d98988aa6ce311989f69842b80d34fd9"
+    },
+    {
+      "path": "GameServer/gameobjects/GameNPC.cs",
+      "sha256": "0c4d728febc8ab118947298fe429a24fda89ecc56a1705134c157e3cba8d4f3a"
+    },
+    {
+      "path": "GameServer/gameobjects/GameObject.cs",
+      "sha256": "93a15e2ea8db753b4574810a0d79ea3eeb4ffe5669814b771152c488ba1abf06"
+    },
+    {
+      "path": "GameServer/gameobjects/GamePlayer.cs",
+      "sha256": "caa01672a56fe14fb42c00b33f45aba6f2d5e8b2da870fa6809cac68b0946e12"
+    },
+    {
+      "path": "GameServer/gameobjects/WorldInventoryItem.cs",
+      "sha256": "6a6bb1e4f6f79c3b03b1c099d5ac9cae8694db52ca0f00754e53c54110c5f7b4"
+    },
+    {
+      "path": "GameServer/packets/Client/168/CreateObjectRequestHandler.cs",
+      "sha256": "14ebec822dc95c5cd7354395de431f03305850a794cd01c9f95df1fc9c88543d"
+    },
+    {
+      "path": "GameServer/packets/Client/168/ObjectInteractRequestHandler.cs",
+      "sha256": "d9c2d3b88bdae163cecbc6ca4a53a66924653da757bca655913329dae11bb1c6"
+    },
+    {
+      "path": "GameServer/packets/Client/168/ObjectUpdateRequestHandler.cs",
+      "sha256": "e23c4db0e252f7b06a6ce57bfd6b1b4c2ff46c6051204b3267d4ff5e6fe6f89e"
+    },
+    {
+      "path": "GameServer/packets/Client/168/PlayerAttackRequestHandler.cs",
+      "sha256": "71fbc8bc1d1f1490156a086a7fb17fac1e6e50bcebdb1d95777c24a1fc4fb559"
+    },
+    {
+      "path": "GameServer/packets/Client/168/PlayerCreationRequestHandler.cs",
+      "sha256": "8eb6ecc86f5684b50e28bee365d6b23c2bc0eaaa42a2a66072008eeaca154930"
+    },
+    {
+      "path": "GameServer/packets/Client/168/PlayerGroundTargetHandler.cs",
+      "sha256": "7be2cfa9cf6420490a55ab34c21f6dca1694b94ac1cec24a7d07e905b603fef2"
+    },
+    {
+      "path": "GameServer/packets/Client/168/PlayerHeadingUpdateHandler.cs",
+      "sha256": "7bec3df4d36f72d21d29815414735743ff65424504061fe64ca9afe73317e020"
+    },
+    {
+      "path": "GameServer/packets/Client/168/PlayerInitRequestHandler.cs",
+      "sha256": "4a6f53bfdfc26ba5d44a2ac4538784cca88269e7d629229c82478f57bcb81765"
+    },
+    {
+      "path": "GameServer/packets/Client/168/PlayerPickUpRequestHandler.cs",
+      "sha256": "6b86efa6f72607ea47d259f7e9aaccc8364f741473b7ad5a0850043da78869cc"
+    },
+    {
+      "path": "GameServer/packets/Client/168/PlayerPositionUpdateHandler.cs",
+      "sha256": "a5c3aa507b068a26c0970910693fa4bea48524451fc9dd2e2286db033ed70c4b"
+    },
+    {
+      "path": "GameServer/packets/Client/168/PlayerTargetHandler.cs",
+      "sha256": "bc70108ab96ba8ea0e8de191ffd733e2615293496b2345b79660b933cb05604b"
+    },
+    {
+      "path": "GameServer/packets/Client/168/WorldInitRequestHandler.cs",
+      "sha256": "f7a18cba63f99155dee23bbd2de75d8f248860389e7e3159710fc2092d984148"
+    },
+    {
+      "path": "GameServer/packets/Server/AbstractPacketLib.cs",
+      "sha256": "da9706070b6ca7b57054ea1b19ed519f168f13d82944bb2f5c3f4f48683a50d0"
+    },
+    {
+      "path": "GameServer/packets/Server/GSTCPPacketOut.cs",
+      "sha256": "b720130f10599d0695a003f2b2a0aff1784ee5bd9fbb74cf6a6bde58b8c5b158"
+    },
+    {
+      "path": "GameServer/packets/Server/GSUDPPacketOut.cs",
+      "sha256": "6089a86f1cbfc693f4dfac14cb55bee9db82684640e4b3d82df55474419cd4b1"
+    },
+    {
+      "path": "GameServer/packets/Server/IPacketLib.cs",
+      "sha256": "665374b9a156e06f225691082a92f0110588faff8865c5191c23d5957ea42259"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1100.cs",
+      "sha256": "0f06f27ed25f3911cdc33ff1a3372b790e7803a08a2713aca73260d9c4bbd18c"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1101.cs",
+      "sha256": "fc7fd8ee14c497df26aa997fecb87582ca89f00d810e7af11a7b5028d4018619"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1102.cs",
+      "sha256": "bb93bc6733fdd2204026f9e410dbed5af9109823ceeb5a10fb4212403edc7374"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1103.cs",
+      "sha256": "fc156f6324043df198fe6bc3f119d2bcabc12a674c5d3648f29bcb138784de9c"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1104.cs",
+      "sha256": "49e9d865b6f9e7477da6a0b7dc9b0b899bce3134374d041531f227efd835f624"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1105.cs",
+      "sha256": "c54dcfac55b127937e512ee0955d92ad29a102b4e454f92b8b8a39eea59f7187"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1106.cs",
+      "sha256": "0e7fd9fbae0e9429805665948fa1f101c6a09861288db4f35054503420182a8c"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1107.cs",
+      "sha256": "7bcf402363a276a5a2b804441e7d713f8dfdcbe94012d39c520ba2d3410851a1"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1108.cs",
+      "sha256": "171ccb5bb24c137c40db91c9f031cdda2d08fec870843bb4284d0d74da9f4263"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1109.cs",
+      "sha256": "b4923d79ff5dc0a44604435e4e6d8788bdf1a9ffb70a4b86e05b480eba9b12e4"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1110.cs",
+      "sha256": "ee0552f88507c857d93e76612f8b450d0cc2ae5d0075a0e5e3f30e5944629f6d"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1111.cs",
+      "sha256": "148fba1141f06dd265290f9fd24529aa225bf92dcd38f03f0d7a83e3948b5f7a"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1112.cs",
+      "sha256": "dace19efb181fc9f13fb3f800014bbc524298782a4d3a5bc169be6612acf2fbe"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1113.cs",
+      "sha256": "331268b94262faa4c1261a13985b3c3bb09002ff4144421894d590ac6e2b8015"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1114.cs",
+      "sha256": "b7fee88885c83759ef5c3cac6a9614be44441f626c8cbb7ccf1122c851cbf1ac"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1115.cs",
+      "sha256": "47f8dfeaf37abb70581c42a76d8aa5bd7739c9f57d3109a6e7fed353f4c7be6a"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1116.cs",
+      "sha256": "939ab32705534d984383144fed1c9e1b9d430c6bd1484e4fe911232f31bc134a"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1117.cs",
+      "sha256": "4b7fddf1bb25b29518bbb026a4bbbaaef2a67cfdfa2000e1099efaa0b2826d72"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1118.cs",
+      "sha256": "9805f1752f94d83ebe1acbef82902c3bda8b4ac95e4d92a523ee7fa68fa24f13"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1119.cs",
+      "sha256": "f46c5e122fe3f41b85ca5b88b90c2910ba6a8afd3fb9689a9344433c97658785"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1120.cs",
+      "sha256": "ddec73e7e45c15bb83f97c354ef03c486c0240fc846ffe53ef93de706056e0eb"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1121.cs",
+      "sha256": "8bc13b2f0bd37eab7929af02e054c4aa8c048eecf65fd15213b709e1df572c5a"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1122.cs",
+      "sha256": "677d1f398a73ff90f39dd5a48eb186f499a7c5609eebf344d583f05f55ae4ea6"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1123.cs",
+      "sha256": "916834acba77d2b907b466455edbcfdb222d6889f881208c8a063dd1100041e8"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1124.cs",
+      "sha256": "4cdbcfe906270ef692dc8cb8da8bc04ff4d54bdfe759db6804a29b85d44d3fe4"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1125.cs",
+      "sha256": "304ccfaba6fc6a970d60f79cbec7f38378bdebda886338d68a2e0a6583f408b9"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1126.cs",
+      "sha256": "4872b632207e32b583069835cd6fd9bc9e6bd660f9d54fc93301974ec1f52892"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib1127.cs",
+      "sha256": "c6aad8b9d14bf9ee01c4f744842b28e8192d22a5d0cc49033ef494f651887267"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib168.cs",
+      "sha256": "f58c24c2c0ef8cdf1f5aec8e8af3aba2e806aba7d79a6d34f18296e419cd7eda"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib169.cs",
+      "sha256": "585dc0315f8472974b52a5c499be9595a9c96c7fc3c04602dccedf64e8fde615"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib170.cs",
+      "sha256": "4a7cf51c7927f64d7f4bb72aff4e07f6fd37f1afe530bc5b76bdf555d33bfe39"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib171.cs",
+      "sha256": "ca88bfa8c3ebf12b23d240fa4bfbd2f9ea02e103032b22b1a53ed0275b947e96"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib172.cs",
+      "sha256": "45b84dce6dbd24df8b50887770639e01435491f69f677bdccc93a684a799dcca"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib173.cs",
+      "sha256": "b659528b4def621ccf9d0d2679f85e043f390e638d351fb71583d0c2994b7318"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib174.cs",
+      "sha256": "117c273817259a166756e2186f8c4e53e2eea6f3793ff1973d2751dd331057e3"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib175.cs",
+      "sha256": "00f05aff570802a8bf0defaf0c6570fab2f2f7b65b4327d4349d60079d3f9621"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib176.cs",
+      "sha256": "11742c91fbbee8c277b36d93e2d00ab9c85aeb2546fe61d90168cddf4f2bed9f"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib177.cs",
+      "sha256": "b80e870c6b63c2a4dddd62991a6d42763de4bd047d7834dcdcc144913c0eafbd"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib178.cs",
+      "sha256": "22f21ad20681264aaa68f6526faded3c6ff65b26bae92875b954a813c8ea72ea"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib179.cs",
+      "sha256": "9940158bbf00f44c6f3025ef39b08160f9f2aff29060615363dc3d185012f2ff"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib180.cs",
+      "sha256": "d8fd9541e036b71ae52cf3eaa581aa2c420e146dd26386939f841f88c6a39538"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib181.cs",
+      "sha256": "48db6fd8a12eed2f75939057af8f9bf432853778a97814900df52dce7b7f2c7b"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib182.cs",
+      "sha256": "58c2f2cfd4923d6a81391103165f2d2813dd7aa3cc5be4e0d4ac00c88f691336"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib183.cs",
+      "sha256": "0b41d0c9eb6da2cccb251cac0d2cdfab9f45e1b24823fa309e6c012c76fe9404"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib184.cs",
+      "sha256": "34cdef7bfc39538d2f4d80b60e3c400c29241572fdca15105dcb71848f4591ca"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib185.cs",
+      "sha256": "24e7f06c4f87861d301c24bc5ece64229ce5ed16a3f64cc55cd89c5c242115c4"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib186.cs",
+      "sha256": "a70ce2a413684daff54d79221bf1e2039e06a3c9837b76d1d4757336955d16ba"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib187.cs",
+      "sha256": "a2c2edd0971fcada827e60492d1c9671a30dc9cc902f473db170ca2630bce446"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib188.cs",
+      "sha256": "a895be14d30c4b5bc04d013de9d519cc7de0444040bbf9a2b8d67ded10d2fa4c"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib189.cs",
+      "sha256": "3b8fa731149a6ddbc999f17f26a5b08baa57d1f215ea3b95505c63775165c18d"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib190.cs",
+      "sha256": "2e3e6615b75cea1b2553893904d9e05c3a423aea4e2eacb81aa1f62ac6836f8f"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib191.cs",
+      "sha256": "3de6aa74e78a491baff2e31338b8a55ab809670431198a3af613f141016fe9cf"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib192.cs",
+      "sha256": "19c1d3cc5b01014026768c40897dfedef67194eab640e1044b55acc19038afac"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib193.cs",
+      "sha256": "b35b5138fb9493d7202ab282e40db515f3257f9d9268a20cf19e8f4f0e95c6d9"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib194.cs",
+      "sha256": "919334d9939b8034c0d10f22d1f137489cbd490ed8e5a9b927082d7c2d6883ce"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib195.cs",
+      "sha256": "0b7d96d4145c45136144c4c934fb6d26ee889d19d31ed2dd5949333ce8cee66b"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib196.cs",
+      "sha256": "f007718f584244e17d51b5f04c8fa56616210d55361af449fafaaebb6b00a857"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib197.cs",
+      "sha256": "47d016b74254b281c9e1298250bec43f8bd9d33247061213c9c305f784abe28d"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib198.cs",
+      "sha256": "f5b6caa5f002beb2e01e8c713b3c88467364b87f20d5a46c69d6fe5637cf9625"
+    },
+    {
+      "path": "GameServer/packets/Server/PacketLib199.cs",
+      "sha256": "d852b844cc14ff7bcf0a8905839b2a396fcfa1d616e445a45f50ab19673beab0"
+    },
+    {
+      "path": "GameServer/world/Region.cs",
+      "sha256": "76eaac4df7419384d0e49241f27dd6fe40c27ef57784761e7ca85c368afcba04"
+    }
+  ],
+  "extracted_tables": [
+    {
+      "name": "objects.csv",
+      "sha256": "063994e9cbbb2cfc3be3ed47e3e326715f8c464e98a5d7c620c26a7fab648ee4",
+      "size": 848281,
+      "records_including_headers": 4687,
+      "example_rows": [
+        [
+          "Information",
+          "",
+          "NIF",
+          "Icon",
+          "Skins",
+          "Fem",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "Head",
+          "Body",
+          "Lbody",
+          "Cloak",
+          "On",
+          "",
+          "Combat",
+          "Left",
+          "Sound",
+          "Apply",
+          "Show",
+          "Alternate",
+          "Use",
+          "Siege",
+          "detail",
+          "Alternate",
+          "Alternate",
+          "Alternate",
+          "Alternate",
+          "Arms",
+          "Gloves",
+          "Legs",
+          "Boots",
+          "HouseItem",
+          "Fem",
+          "Fem",
+          "Fem",
+          "Fem",
+          "Fem",
+          "Fem",
+          "House",
+          "Garden House",
+          "Length",
+          "Width",
+          "X Offset",
+          "Y Off Set",
+          "Multi 1",
+          "Multi 2",
+          "Env Map",
+          "Colideable",
+          "Object Idle",
+          "Object Run",
+          "Object",
+          "Alb Realm",
+          "Mid Realm",
+          "Hib Realm",
+          "Siege",
+          "Siege",
+          "Siege",
+          "# Small",
+          "# Large",
+          "Player",
+          "Cata",
+          "CataSkin",
+          "CataSkin",
+          "CataSkin",
+          "CataSkin",
+          "CataSkin",
+          "CataSkin",
+          "CataSkin",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata",
+          "Cata Helm",
+          "RVR",
+          "Weapon",
+          "Weapon",
+          "Ground",
+          "Full Helm",
+          "Ignore Cata"
+        ],
+        [
+          "ID",
+          "name",
+          "#",
+          "#",
+          "Body",
+          "Body",
+          "Arms",
+          "Gloves",
+          "Lbody",
+          "Legs",
+          "Boots",
+          "Cloak",
+          "Helm",
+          "#",
+          "#",
+          "#",
+          "#",
+          "Belt",
+          "Shield",
+          "Stance",
+          "Hand",
+          "Set",
+          "Texture",
+          "Name",
+          "NIF",
+          "Emblem",
+          "Equipment",
+          "texture",
+          "Nif 2",
+          "Nif 3",
+          "Nif 4",
+          "Nif 5",
+          "#",
+          "#",
+          "#",
+          "#",
+          "Nif",
+          "Body#",
+          "Lbody#",
+          "Arms#",
+          "Gloves#",
+          "Legs#",
+          "Boots#",
+          "Collide",
+          "Height",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "Anim",
+          "Anim",
+          "Effect",
+          "Effect",
+          "Effect",
+          "Effect",
+          "Load",
+          "Fire",
+          "Effect",
+          "Siege",
+          "Siege",
+          "Boat Flag",
+          "Status",
+          "Body",
+          "Fbody",
+          "Arms",
+          "Gloves",
+          "Legs",
+          "Boots",
+          "Cloak",
+          "Body#",
+          "Gloves#",
+          "Boots#",
+          "Arms#",
+          "Legs#",
+          "Cloak#",
+          "Nif1",
+          "Nif2",
+          "Nif3",
+          "Nif4",
+          "Nif5",
+          "Nif6",
+          "Nif7",
+          "Nif8",
+          "Nif9",
+          "Nif10",
+          "Nif11",
+          "Nif12",
+          "Texture",
+          "Precache",
+          "Effect",
+          "Post Scale",
+          "Nif",
+          "Head Swap",
+          "NoArmor Helm"
+        ],
+        [
+          "1",
+          "briton dagger",
+          "166",
+          "201",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "1",
+          "0",
+          "21",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "",
+          "0",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "items.csv",
+      "sha256": "57c6aef9e47c483b1518082d1e4c0528c49ce72d38baad7a13ea4e28849e4f17",
+      "size": 207172,
+      "records_including_headers": 2850,
+      "example_rows": [
+        [
+          "2500 Limit",
+          "",
+          "NIF",
+          "",
+          "Expansion",
+          "[0] Flex",
+          "[1] Flex",
+          "[2] Flex",
+          "[3] Flex",
+          "[4] Flex",
+          "[5] Flex",
+          "[6] Flex",
+          "[7] Flex",
+          "[8] Flex",
+          "[9] Flex",
+          "Back",
+          "Housing",
+          "Frontiers",
+          "New",
+          "Cata Morph",
+          "Cata Morph",
+          "Cata Morph",
+          "Cata Morph",
+          "Cata",
+          "Cata %",
+          "Helm"
+        ],
+        [
+          "ID",
+          "Textual Name",
+          "Name",
+          "Strip Textures",
+          "Only",
+          "Idle",
+          "Cidle",
+          "Atk High",
+          "Atk Mid",
+          "CS01",
+          "CS03",
+          "CS04",
+          "CS06",
+          "CS07",
+          "Parry",
+          "Offset",
+          "Only",
+          "Only",
+          "Figure",
+          "Override 1",
+          "Override 2",
+          "Override 3",
+          "Override 4",
+          "Helm Hair",
+          "Helm Hair",
+          "Scale"
+        ],
+        [
+          "1",
+          "Generic Loot",
+          "loot",
+          "0",
+          "0",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "",
+          ""
+        ]
+      ]
+    }
+  ],
+  "gamedata_source": {
+    "path": "C:\\games\\btnew\\gamedata.mpk",
+    "sha256": "d0ef9031a12758b1d553e84593458e63e0203d89f9b88d360ce939428aa477a2"
+  },
+  "tiny_mpk": {
+    "path": "D:\\Projects\\blackthorn\\zoneeditor\\tinympk\\bin\\Release\\net8.0\\mpk.dll",
+    "sha256": "7f27fce337de1d5174d25b58224477623aea259157410d64212d046b85f3997b"
+  }
+}
