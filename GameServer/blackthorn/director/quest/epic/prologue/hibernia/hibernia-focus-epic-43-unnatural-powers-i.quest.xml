@@ -9,8 +9,8 @@
        repeatLimit="1"
        category="Epic"
        nextQuestId="hibernia-focus-epic-45-unnatural-powers-ii">
-    <summary>Ask Lovernios and Ide about the unnatural magic in the Bog of Cullen, defeat Saemus, and return his crystal.</summary>
-    <story>The Druid Court fears that a dark power has twisted a creature in the Bog of Cullen. Lovernios sends you to Ide for the truth, then to Saemus for the crystal that will carry the investigation into its next chapter.</story>
+    <summary>Follow the Druid Court's trail from Lovernios to Ide, defeat Saemus, and return his crystal.</summary>
+    <story>The Druid Court fears that an unnatural power has entered the Bog of Cullen. Lovernios sends you to Ide for the truth, then to Saemus for the crystal that may reveal who is moving this corruption through Hibernia.</story>
     <notes>Sources: Allakhazam quest 500, its walkthrough and comments, the linked classic reward pages 4710, 4721, 4722, and 4723, and the captured level-43 reward record. The archive's first four actions are preserved: speak with Lovernios, ask Ide about [dark magic], defeat Saemus for his crystal, and return the crystal to Lovernios. The archive page was later updated to list Bainshee and item 23928, but the classic 1.65 Path of Focus roster and every following production chapter in this repository are Eldritch, Hero, Ranger, and Warden; Bainshee is therefore recorded as a historical archive difference rather than offered a broken one-chapter route. Live MariaDB verification on 2026-09-24 confirmed every trainer, Lovernios, Ide, Saemus, and Torrance reference. The four reward templates exist in MariaDB, but their live base values do not fully match the archive records, so the known archive values are explicitly overridden below. Warder's Ring uses Ring_of_Lost_Valor only as a verified generic ring base because the exact historical template is absent; its name and archive stats remain authored explicitly. The archive has no linked Saemus' Crystal item record or model; model 3435 is the repository's standard custom crystal/gem visual and remains an implementation limitation rather than an independently proven archive value.</notes>
     <offer-npcs>
         <npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"
@@ -159,7 +159,7 @@
                     </on-interact>
                     <on-whisper phrase="dark magic">
                         <actions>
-                            <say-to-player target="event-player">The name is Saemus. He moves through the water of the Bog of Cullen near the old route at roughly 21,000 by 25,000, and the crystal has made him more dangerous than his strength alone would suggest. Travel into the bog, face Saemus, and defeat him so the crystal can be carried back to Lovernios. Do not mistake the work for a simple trophy hunt: the Druid Court needs the crystal intact as proof of what has entered the marsh, and the next decision in this investigation depends on whether you return with more than a story of a difficult fight.</say-to-player>
+                            <say-to-player target="event-player">The name is Saemus. He moves through the waters of the Bog of Cullen, and the crystal has made him more dangerous than his strength alone would suggest. Travel into the bog, face Saemus, and defeat him so the crystal can be carried back to Lovernios. Do not mistake the work for a simple trophy hunt: the Druid Court needs the crystal intact as proof of what has entered the marsh, and the next decision in this investigation depends on whether you return with more than a story of a difficult fight. If the corruption has taken root in him, the crystal may be the only voice left that can tell us how deeply it has spread.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -175,7 +175,7 @@
         </step>
         <step id="03-saemus">
             <title>Saemus' Crystal</title>
-            <description>Saemus roams the water of the Bog of Cullen near the archive's 21,000 by 25,000 location. Reach the verified encounter area, defeat Saemus, and take the crystal the Druid Court needs for its investigation.</description>
+            <description>Saemus roams the waters of the Bog of Cullen. Defeat him and take the crystal the Druid Court needs to understand the corruption.</description>
             <goal>Defeat Saemus in the Bog of Cullen and recover Saemus' Crystal.</goal>
             <objectives>
                 <kill mobId="d5e0035d-8dd6-412c-b59b-d9ca3cabde10" />
