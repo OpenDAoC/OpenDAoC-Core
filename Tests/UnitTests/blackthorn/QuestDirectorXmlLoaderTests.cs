@@ -1876,7 +1876,8 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(ringQuest.Eligibility, condition => condition.Type == "quest-active" && condition.Value == "hibernia-harmony-epic-50-last-heir-iv");
         Assert.Contains(ringQuest.Eligibility, condition => condition.Type == "quest-step" && condition.Value == "hibernia-harmony-epic-50-last-heir-iv" && condition.Name == "03-niamh");
         Assert.Contains(ringQuest.Steps.Single().Objectives, objective => objective.Type == "interact-npc" && objective.Target == "epic-hibernia-harmony-revelin-parthanan-stable");
-        Assert.Contains(ringQuest.Steps.Single().OnComplete, action => action.Type == "give-item" && action.Value == "Revelin`s Ring");
+        Assert.DoesNotContain(ringQuest.Steps.Single().OnComplete, action => action.Type == "give-item" && action.Value == "Revelin`s Ring");
+        Assert.Contains(ringQuest.Rewards.Items, reward => reward.ItemId == "Revelin`s Ring" && reward.Count == 1 && !reward.Choice);
         Assert.Empty(ringQuest.Items);
         NpcDirectorEventDefinition ringResponse = Assert.Single(ringQuest.Steps.Single().NpcBehaviors.Single().Events);
         Assert.Equal(NpcDirectorEventType.Interact, ringResponse.Type);

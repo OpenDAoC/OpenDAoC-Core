@@ -1,5 +1,6 @@
 using Blackthorn.GS;
 using Blackthorn.GS.NpcDirector;
+using DOL.Database;
 using DOL.GS;
 using DOL.GS.Commands;
 using System.IO;
@@ -10,13 +11,13 @@ namespace Blackthorn.UnitTests;
 public sealed class NpcDirectorXmlLoaderTests
 {
     [Fact]
-    public void BindingSavedMobPreservesGmEditsAndDoesNotBindTemporaryCopies()
+    public void BindingSavedMobAppliesXmlFieldsAndDoesNotBindTemporaryCopies()
     {
         string directory = Path.Combine(Path.GetTempPath(), "npc-persistence-" + System.Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {
-            File.WriteAllText(Path.Combine(directory, "persistent.npc.xml"), "<npc id=\"persisted\" name=\"XML name\" model=\"1\" level=\"1\" flags=\"1\"><spawn regionId=\"1\" x=\"10\" y=\"20\" z=\"30\" /></npc>");
+            File.WriteAllText(Path.Combine(directory, "persistent.npc.xml"), "<npc id=\"persisted\" name=\"XML name\" model=\"2\" level=\"3\" size=\"60\" realm=\"1\" speed=\"180\" flags=\"1\"><spawn regionId=\"1\" x=\"10\" y=\"20\" z=\"30\" /></npc>");
             Assert.True(NpcDirectorRegistry.Initialize(directory));
             var saved = new DOL.GS.GameNPC { InternalID = "persisted", Name = "GM name", X = 700, Y = 800, Z = 900, Heading = 42 };
             var temporary = new DOL.GS.GameNPC { LoadedFromScript = true };
@@ -25,11 +26,15 @@ public sealed class NpcDirectorXmlLoaderTests
             NpcDirectorRegistry.BindPersistedNpcs(npcs, present);
             Assert.IsType<DOL.AI.Brain.NpcDirectorBrain>(saved.Brain);
             Assert.False(saved.LoadedFromScript);
-            Assert.Equal("GM name", saved.Name);
-            Assert.Equal(700, saved.X);
-            Assert.Equal(800, saved.Y);
-            Assert.Equal(900, saved.Z);
-            Assert.Equal(42, saved.Heading);
+            Assert.Equal("XML name", saved.Name);
+            Assert.Equal((ushort)2, saved.Model);
+            Assert.Equal((byte)60, saved.Size);
+            Assert.Equal((eRealm)1, saved.Realm);
+            Assert.Equal((short)180, saved.MaxSpeedBase);
+            Assert.Equal(10, saved.X);
+            Assert.Equal(20, saved.Y);
+            Assert.Equal(30, saved.Z);
+            Assert.Equal(0, saved.Heading);
             Assert.True(saved.Flags.HasFlag(GameNPC.eFlags.GHOST));
             Assert.Single(present);
             Assert.IsNotType<DOL.AI.Brain.NpcDirectorBrain>(temporary.Brain);
@@ -37,6 +42,47 @@ public sealed class NpcDirectorXmlLoaderTests
             Assert.Single(present);
         }
         finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public void PersistedMobFieldsAreReplacedUsingTheDefinitionIdAsTheKey()
+    {
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse("""
+            <npc id="persisted-director" name="XML Keeper" model="10" level="20" size="55" realm="2" speed="150" respawnInterval="5m">
+              <spawn regionId="1" x="100" y="200" z="300" heading="400" />
+              <behaviors><aggressive aggroLevel="25" aggroRange="350" /></behaviors>
+            </npc>
+            """);
+        DbMob mob = new()
+        {
+            ObjectId = "persisted-director",
+            Name = "GM Keeper",
+            Model = 999,
+            Level = 1,
+            Region = 9,
+            X = 1,
+            Y = 2,
+            Z = 3,
+            Heading = 4
+        };
+
+        NpcDirectorRegistry.ApplyDefinitionToPersistedMob(mob, definition);
+
+        Assert.Equal("XML Keeper", mob.Name);
+        Assert.Equal((ushort)10, mob.Model);
+        Assert.Equal((byte)20, mob.Level);
+        Assert.Equal((byte)55, mob.Size);
+        Assert.Equal((byte)2, mob.Realm);
+        Assert.Equal(150, mob.Speed);
+        Assert.Equal(300, mob.RespawnInterval);
+        Assert.Equal(1, mob.Region);
+        Assert.Equal(100, mob.X);
+        Assert.Equal(200, mob.Y);
+        Assert.Equal(300, mob.Z);
+        Assert.Equal((ushort)400, mob.Heading);
+        Assert.Equal(25, mob.AggroLevel);
+        Assert.Equal(350, mob.AggroRange);
+        Assert.Equal(string.Empty, mob.Brain);
     }
 
     [Fact]

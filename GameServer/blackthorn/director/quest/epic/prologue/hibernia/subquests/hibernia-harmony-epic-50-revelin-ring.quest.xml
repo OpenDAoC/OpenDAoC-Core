@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-harmony-epic-50-revelin-ring"
-       version="2"
+       version="3"
        name="Optional - Revelin's Ring"
        startNpcId="epic-hibernia-harmony-revelin-parthanan-stable"
        minLevel="50"
@@ -34,8 +34,6 @@
                 <interact-npc npcId="epic-hibernia-harmony-revelin-parthanan-stable" />
             </objectives>
             <on-complete>
-                <give-item itemId="Revelin`s Ring"
-                           count="1" />
                 <complete-quest>You claim Revelin's ring; the Last Heir armor quest continues separately.</complete-quest>
             </on-complete>
         </step>
@@ -43,5 +41,8 @@
     <rewards experience="0"
              money="0"
              realmPoints="0"
-             bountyPoints="0" />
+             bountyPoints="0">
+        <item itemId="Revelin`s Ring"
+              count="1" />
+    </rewards>
 </quest>

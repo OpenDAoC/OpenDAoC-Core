@@ -125,7 +125,12 @@ public static class NpcDirectorRegistry
                             npcs[i].Delete();
                             continue;
                         }
-                        ApplyQuestNpcFlags(npcs[i], scriptDefinition);
+                        if (!TryApplyDefinitionToNpc(npcs[i], scriptDefinition, out string applyError))
+                        {
+                            Log.Error($"Could not apply NPC Director definition '{scriptDefinition.Id}' to the live NPC during reload: {applyError}");
+                            continue;
+                        }
+                        SynchronizePersistedMob(scriptDefinition);
                     }
                     directorBrain.Reload(scriptDefinition);
                     rebound++;
@@ -137,7 +142,7 @@ public static class NpcDirectorRegistry
             }
         }
         List<DirectorLoadIssue> issues = GetLoadIssuesSnapshot();
-        BindPersistedNpcs(npcs, fixedSpawns);
+        BindPersistedNpcs(npcs, fixedSpawns, synchronizeDatabase: true);
         int spawned = SpawnMissingFixedDefinitions(fixedSpawns, issues, out int failed);
         DirectorIssuePersistenceService.Replace("NPC", issues);
         message = $"{message} Rebound {rebound} live NPC instance(s) and spawned {spawned} persistent NPC(s).";
@@ -153,7 +158,7 @@ public static class NpcDirectorRegistry
         {
             HashSet<string> present = new(StringComparer.OrdinalIgnoreCase);
             List<GameNPC> npcs = WorldMgr.GetAllNPCs();
-            BindPersistedNpcs(npcs, present);
+            BindPersistedNpcs(npcs, present, synchronizeDatabase: true);
             int spawned = SpawnMissingFixedDefinitions(present, issues, out int failed);
             DirectorIssuePersistenceService.Replace("NPC", issues);
             message = $"Spawned {spawned} fixed NPC Director NPC(s).";
@@ -289,45 +294,17 @@ public static class NpcDirectorRegistry
 
             try
             {
-                DbMob mob = GameServer.Database.FindObjectByKey<DbMob>(definition.Id);
-                ushort spawnRegion = definition.Spawn.RegionId;
-                if (mob != null)
-                {
-                    bool spawnChanged = mob.Region != spawnRegion
-                        || mob.X != definition.Spawn.X
-                        || mob.Y != definition.Spawn.Y
-                        || mob.Z != definition.Spawn.Z
-                        || mob.Heading != definition.Spawn.Heading;
-                    if (spawnChanged)
-                    {
-                        mob.Region = spawnRegion;
-                        mob.X = definition.Spawn.X;
-                        mob.Y = definition.Spawn.Y;
-                        mob.Z = definition.Spawn.Z;
-                        mob.Heading = definition.Spawn.Heading;
-                        if (!GameServer.Database.SaveObject(mob))
-                            throw new InvalidOperationException($"Could not update persisted director mob '{definition.Id}' spawn.");
-                    }
-                }
-                Region region = WorldMgr.GetRegion(spawnRegion);
-                if (region == null || region.IsInstance)
-                    throw new InvalidOperationException($"Persistent director region {spawnRegion} is unavailable or instanced.");
-                if (mob == null)
-                {
-                    mob = CreateDefaultMob(definition);
-                    if (!GameServer.Database.AddObject(mob))
-                        throw new InvalidOperationException($"Could not insert director mob '{definition.Id}'.");
-                }
+                EnsurePersistentSpawnIsAvailable(definition);
+                DbMob mob = SynchronizePersistedMob(definition);
                 GameNPC npc = new();
                 npc.LoadFromDatabase(mob);
-                ApplyConfiguredRespawn(npc, definition);
-                ApplyQuestNpcFlags(npc, definition);
                 npc.SetOwnBrain(new NpcDirectorBrain(definition)
                 {
                     AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
                     AggroRange = definition.AggroRange
                 });
-                ApplyEquipment(npc, definition);
+                if (!TryApplyDefinitionToNpc(npc, definition, out string applyError))
+                    throw new InvalidOperationException(applyError);
                 if (!npc.AddToWorld())
                     throw new InvalidOperationException($"Could not add fixed NPC Director definition '{definition.Id}' to region {definition.Spawn.RegionId}.");
                 present.Add(definition.Id);
@@ -358,18 +335,27 @@ public static class NpcDirectorRegistry
     }
 
     // Called only during startup/reload, after ordinary database mobs have loaded.
-    internal static void BindPersistedNpcs(List<GameNPC> npcs, HashSet<string> present)
+    internal static void BindPersistedNpcs(List<GameNPC> npcs, HashSet<string> present, bool synchronizeDatabase = false)
     {
         for (int i = 0; i < npcs.Count; i++)
         {
             GameNPC npc = npcs[i];
             if (!TryGetById(npc.InternalID, out NpcDirectorDefinition definition) || definition.Spawn == null)
                 continue;
-            if (!present.Add(definition.Id))
+            if (present.Contains(definition.Id))
                 continue;
+
+            if (!TryApplyDefinitionToNpc(npc, definition, out string applyError))
+            {
+                Log.Error($"Could not apply NPC Director definition '{definition.Id}' to persisted NPC: {applyError}");
+                continue;
+            }
+
+            if (synchronizeDatabase)
+                SynchronizePersistedMob(definition);
+
+            present.Add(definition.Id);
             npc.LoadedFromScript = false;
-            ApplyConfiguredRespawn(npc, definition);
-            ApplyQuestNpcFlags(npc, definition);
             if (npc.Brain is NpcDirectorBrain brain)
                 brain.Reload(definition);
             else
@@ -378,41 +364,50 @@ public static class NpcDirectorRegistry
                     AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
                     AggroRange = definition.AggroRange
                 });
-            ApplyEquipment(npc, definition);
         }
     }
 
     internal static DbMob CreateDefaultMob(NpcDirectorDefinition definition)
     {
-        NpcDirectorSpawnDefinition spawn = definition.Spawn;
-        return new DbMob
-        {
-            ObjectId = definition.Id,
-            Name = definition.Name,
-            Guild = definition.GuildName,
-            Model = definition.Model,
-            Level = definition.Level,
-            Size = definition.Size,
-            Realm = definition.Realm,
-            Speed = definition.Speed,
-            Region = spawn.RegionId,
-            X = spawn.X,
-            Y = spawn.Y,
-            Z = spawn.Z,
-            Heading = spawn.Heading,
-            RespawnInterval = ToDatabaseRespawnInterval(definition.RespawnInterval),
-            Flags = definition.Flags | (definition.Passive ? (uint)GameNPC.eFlags.PEACE : 0),
-            AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
-            AggroRange = definition.AggroRange
-        };
+        DbMob mob = new() { ObjectId = definition.Id };
+        ApplyDefinitionToPersistedMob(mob, definition);
+        return mob;
     }
 
-    private static void ApplyConfiguredRespawn(GameNPC npc, NpcDirectorDefinition definition)
+    internal static void ApplyDefinitionToPersistedMob(DbMob mob, NpcDirectorDefinition definition)
     {
-        if (npc == null || definition == null || definition.RespawnInterval <= 0 || npc.RespawnInterval > 0)
-            return;
+        if (mob == null)
+            throw new ArgumentNullException(nameof(mob));
+        if (definition == null)
+            throw new ArgumentNullException(nameof(definition));
+        if (!string.Equals(mob.ObjectId, definition.Id, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"Cannot apply NPC Director definition '{definition.Id}' to Mob row '{mob.ObjectId}'.");
 
-        npc.RespawnInterval = definition.RespawnInterval;
+        mob.ClassType = DbMob.DEFAULT_NPC_CLASSTYPE;
+        mob.Name = definition.Name;
+        mob.Guild = definition.GuildName;
+        mob.Model = definition.Model;
+        mob.Level = definition.Level;
+        mob.Size = definition.Size;
+        mob.Realm = definition.Realm;
+        mob.Speed = definition.Speed;
+        mob.RespawnInterval = ToDatabaseRespawnInterval(definition.RespawnInterval);
+        mob.Flags = GetConfiguredFlags(definition);
+        mob.AggroLevel = definition.Passive ? 0 : definition.AggroLevel;
+        mob.AggroRange = definition.AggroRange;
+        mob.Brain = string.Empty;
+
+        if (definition.Spawn != null)
+        {
+            mob.Region = definition.Spawn.RegionId;
+            mob.X = definition.Spawn.X;
+            mob.Y = definition.Spawn.Y;
+            mob.Z = definition.Spawn.Z;
+            mob.Heading = definition.Spawn.Heading;
+        }
+
+        if (definition.EquipmentSpecified)
+            mob.EquipmentTemplateID = definition.EquipmentTemplateID ?? string.Empty;
     }
 
     private static int ToDatabaseRespawnInterval(int respawnIntervalMilliseconds)
@@ -423,30 +418,137 @@ public static class NpcDirectorRegistry
         return Math.Max(1, respawnIntervalMilliseconds / 1000);
     }
 
+    private static uint GetConfiguredFlags(NpcDirectorDefinition definition)
+    {
+        uint flags = definition.Flags;
+        if (definition.Passive)
+            flags |= (uint)GameNPC.eFlags.PEACE;
+        else
+            flags &= ~(uint)GameNPC.eFlags.PEACE;
+        return flags;
+    }
+
+    private static void EnsurePersistentSpawnIsAvailable(NpcDirectorDefinition definition)
+    {
+        if (definition.Spawn == null)
+            return;
+
+        Region region = WorldMgr.GetRegion(definition.Spawn.RegionId);
+        if (region == null || region.IsInstance)
+            throw new InvalidOperationException($"Persistent director region {definition.Spawn.RegionId} is unavailable or instanced.");
+        if (region.GetZone(definition.Spawn.X, definition.Spawn.Y) == null)
+            throw new InvalidOperationException($"Persistent director spawn ({definition.Spawn.X}, {definition.Spawn.Y}) is outside a zone in region {definition.Spawn.RegionId}.");
+    }
+
+    private static DbMob SynchronizePersistedMob(NpcDirectorDefinition definition)
+    {
+        EnsurePersistentSpawnIsAvailable(definition);
+        DbMob mob = GameServer.Database.FindObjectByKey<DbMob>(definition.Id);
+        if (mob == null)
+        {
+            mob = CreateDefaultMob(definition);
+            if (!GameServer.Database.AddObject(mob))
+                throw new InvalidOperationException($"Could not insert director mob '{definition.Id}'.");
+            return mob;
+        }
+
+        ApplyDefinitionToPersistedMob(mob, definition);
+        if (!GameServer.Database.SaveObject(mob))
+            throw new InvalidOperationException($"Could not update persisted director mob '{definition.Id}'.");
+        return mob;
+    }
+
+    private static bool TryApplyDefinitionToNpc(GameNPC npc, NpcDirectorDefinition definition, out string error)
+    {
+        error = null;
+        if (npc == null || definition == null)
+        {
+            error = "NPC or definition was null.";
+            return false;
+        }
+        if (!string.Equals(npc.InternalID, definition.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            error = $"NPC identity '{npc.InternalID}' does not match definition id '{definition.Id}'.";
+            return false;
+        }
+
+        NpcDirectorSpawnDefinition spawn = definition.Spawn;
+        bool positionChanged = spawn != null && (npc.CurrentRegionID != spawn.RegionId
+            || npc.X != spawn.X
+            || npc.Y != spawn.Y
+            || npc.Z != spawn.Z
+            || npc.Heading != spawn.Heading);
+
+        if (positionChanged && npc.ObjectState == GameObject.eObjectState.Active)
+        {
+            try
+            {
+                EnsurePersistentSpawnIsAvailable(definition);
+            }
+            catch (Exception exception)
+            {
+                error = exception.Message;
+                return false;
+            }
+
+            if (!npc.MoveTo(spawn.RegionId, spawn.X, spawn.Y, spawn.Z, spawn.Heading))
+            {
+                error = $"Could not move the active NPC to ({spawn.RegionId}, {spawn.X}, {spawn.Y}, {spawn.Z}, {spawn.Heading}).";
+                return false;
+            }
+        }
+        else if (positionChanged && npc.ObjectState != GameObject.eObjectState.Active)
+        {
+            npc.CurrentRegionID = spawn.RegionId;
+            npc.X = spawn.X;
+            npc.Y = spawn.Y;
+            npc.Z = spawn.Z;
+            npc.Heading = spawn.Heading;
+        }
+
+        npc.Name = definition.Name;
+        npc.GuildName = definition.GuildName;
+        npc.Model = definition.Model;
+        // GameNPC.Level recalculates stats through the live server/database. The
+        // guard also keeps isolated loader tests from requiring a running server.
+        if (npc.Level != definition.Level && GameServer.Instance != null)
+            npc.Level = definition.Level;
+        npc.Size = definition.Size;
+        npc.Realm = (eRealm)definition.Realm;
+        npc.MaxSpeedBase = definition.Speed;
+        npc.RespawnInterval = definition.RespawnInterval;
+        ApplyQuestNpcFlags(npc, definition);
+        ApplyEquipment(npc, definition);
+        return true;
+    }
+
     private static void ApplyQuestNpcFlags(GameNPC npc, NpcDirectorDefinition definition)
     {
-        npc.Flags |= (GameNPC.eFlags)definition.Flags;
-
-        // Passive Director NPCs remain protected; active encounter NPCs must be
-        // attackable, so their persisted PEACE bit must also be cleared.
-        if (definition.Passive)
-            npc.Flags |= GameNPC.eFlags.PEACE;
-        else
-            npc.Flags &= ~GameNPC.eFlags.PEACE;
+        npc.Flags = (GameNPC.eFlags)GetConfiguredFlags(definition);
 
         // Realm 0 definitions are encounter actors. Keep them player-attackable even
         // though PEACE normally blocks all attacks through the server rules.
         if (definition.Realm == 0)
             npc.TempProperties.SetProperty(PlayerAttackableProperty, true);
+        else
+            npc.TempProperties.RemoveProperty(PlayerAttackableProperty);
     }
 
     private static void ApplyEquipment(GameNPC npc, NpcDirectorDefinition definition)
     {
-        if (npc == null || definition == null)
+        if (npc == null || definition == null || !definition.EquipmentSpecified)
             return;
 
         if (!string.IsNullOrWhiteSpace(definition.EquipmentTemplateID))
+        {
+            npc.EquipmentTemplateID = string.Empty;
             npc.LoadEquipmentTemplateFromDatabase(definition.EquipmentTemplateID);
+        }
+        else if (definition.Equipment.Count == 0)
+        {
+            npc.EquipmentTemplateID = string.Empty;
+            npc.Inventory = null;
+        }
 
         if (definition.Equipment == null || definition.Equipment.Count == 0)
             return;
@@ -458,6 +560,9 @@ public static class NpcDirectorRegistry
             template.AddNPCEquipment(item.Slot, item.Model, item.Color, item.Effect, item.Extension);
         }
         npc.Inventory = template.CloseTemplate();
+        npc.EquipmentTemplateID = string.Empty;
+        npc.InitializeActiveWeaponFromInventory();
+        npc.UpdateNPCEquipmentAppearance();
     }
 
     private static void ValidateDatabaseReferences(NpcDirectorDefinition definition, string path)

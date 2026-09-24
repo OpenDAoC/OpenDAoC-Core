@@ -166,6 +166,7 @@ public static class NpcDirectorXmlLoader
             AggroLevel = aggroLevel,
             AggroRange = aggroRange,
             EquipmentTemplateID = equipmentTemplateId,
+            EquipmentSpecified = root.Element("equipment") != null || root.Element("equiptemplate") != null,
             InitialState = initialState,
             Equipment = equipment,
             Events = events,
