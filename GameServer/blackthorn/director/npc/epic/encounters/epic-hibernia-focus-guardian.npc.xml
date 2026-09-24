@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-hibernia-focus-guardian" version="1" name="Guardian" model="441" level="30" size="50" realm="0" speed="0" respawnInterval="5m" guild="Spirit of the Silver Mine">
+<npc visibility="live" id="epic-hibernia-focus-guardian" version="1" name="Guardian" model="441" level="30" size="50" realm="0" speed="0" respawnInterval="5m" flags="1">
   <spawn regionId="241" x="367488" y="608864" z="7750" heading="2048" />
   <behaviors><aggressive aggroLevel="0" aggroRange="0" /></behaviors>
 </npc>
