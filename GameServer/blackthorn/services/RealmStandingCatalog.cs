@@ -31,7 +31,8 @@ namespace DOL.GS
         SkinGlowExtraction = 6,
         /// <summary>Doubles the size of the rested buffer the player can hold.</summary>
         RestedIncrease = 7,
-        RealmPointSharing = 2,      // not implemented
+        /// <summary>Shares part of the realm points a player kill pays with another of your characters.</summary>
+        RealmPointSharing = 2,
 
         // Rank 6
         /// <summary>Unlocks the realm standing chat channel and the forum standing group.</summary>
@@ -59,7 +60,8 @@ namespace DOL.GS
         AutoTrinket = 18,
         /// <summary>Step unlock: each step opens another set of world bosses to /bosscheck.</summary>
         BossCheck = 19,
-        Bannerlord = 3,             // not implemented
+        /// <summary>Holds back a scout or supply capture announcement, and quickens a sworn group's scout post capture.</summary>
+        Bannerlord = 3,
 
         // Rank 3
         /// <summary>Unlocks /customise, which resets the stats the character was created with.</summary>
@@ -74,7 +76,8 @@ namespace DOL.GS
         // Rank 2
         /// <summary>Step unlock: the first step opens /spec with two saved specs, the second a third.</summary>
         UnlockSpecSwap = 28,
-        DoubleDailies = 4,          // not implemented
+        /// <summary>Lets a daily rotation quest be completed twice in a rotation window instead of once.</summary>
+        DoubleDailies = 4,
         /// <summary>Step unlock: each step widens how far a merchant may be and still sell to the crafting window.</summary>
         CraftBuyDistance = 34,
         /// <summary>Extra minutes the campfire rest buff lasts once the player walks away from the fire.</summary>
@@ -691,7 +694,9 @@ namespace DOL.GS
         public static bool IsImplemented(EStandingBonus bonus)
         {
             return bonus is EStandingBonus.SkinGlowExtraction
+                or EStandingBonus.RealmPointSharing
                 or EStandingBonus.NeverWasteADrop
+                or EStandingBonus.DoubleDailies
                 or EStandingBonus.BossCheck
                 or EStandingBonus.MasterpieceChance
                 or EStandingBonus.StandingChannel
@@ -714,7 +719,8 @@ namespace DOL.GS
                 or EStandingBonus.GroupExperienceGain
                 or EStandingBonus.DropChance
                 or EStandingBonus.SummonNpc
-                or EStandingBonus.AutoTrinket;
+                or EStandingBonus.AutoTrinket
+                or EStandingBonus.Bannerlord;
         }
 
         /// <summary>
@@ -923,8 +929,11 @@ namespace DOL.GS
                 EStandingBonus.SkinGlowExtraction => "Lets you cut the appearance off an item into a pattern anyone of its realm and class can trade for and use, or the glow off a weapon or shield into one anyone can use. The item must first be primed at a keep and worn in battle until it is fully charged. An appearance needs 1000 in the craft that makes the item, a glow 1000 in Spellcrafting or Alchemy.",
                 EStandingBonus.RestedIncrease => "Doubles the rested buffer you can hold, so a full pool is worth twice as much. It fills at the same rate, so filling it takes two weeks away rather than one.",
                 EStandingBonus.SummonNpc => "Unlocks a Realm Standing spell line carrying three summons: a merchant, a vault keeper and an account vault keeper. Each one answers for five minutes, none of them can be called while you are in combat, and all three share a one hour timer.",
-                EStandingBonus.StandingMerchant => $"Lets you buy zone tomes for Veil Dust from the tome merchants. A mainland or frontier tome costs {GameVeilDustMerchant.BasePrice}, a frontier dungeon or dragon zone tome {GameVeilDustMerchant.HardZonePrice}, and a Summoner's Hall or Darkness Falls tome {GameVeilDustMerchant.EpicZonePrice}.",
+                EStandingBonus.StandingMerchant => $"Lets you zone tomes, tinderboxes, respec stones and more for Veil Dust from the standing merchants.",
+                EStandingBonus.DoubleDailies => "Lets you complete each of your daily quests twice in a day rather than once. Both the solo daily and the group daily can be taken again from the same giver once you have turned the first one in, and the second run pays exactly what the first did. The allowance goes back to one of each at the daily rotation.",
                 EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach.",
+                EStandingBonus.RealmPointSharing => $"Unlocks /rpshare, which names one of your own characters of this realm to share with. Every character on the account playing this realm then keeps {RealmPointSharingPolicy.KeptShare * 100.0:0.#}% of the realm points an enemy player kill pays them, sets {RealmPointSharingPolicy.TargetShare * 100.0:0.#}% aside for the character you named, and loses the last {RealmPointSharingPolicy.CostShare * 100.0:0.#}% as the price of sharing. Only realm points from enemy player kills are shared: keeps, siege, quests and everything else pay you in full, as do the kills of the character you are sharing with. What is set aside is collected the next time you play that character.",
+                EStandingBonus.Bannerlord => $"Holds back word of a scout post or supply camp you take: the announcement to the region and the map both wait {BannerlordPolicy.AnnouncementDelayMilliseconds / 1000} seconds, so the enemy hears about it late. Anyone standing at it sees your banner go up at once. While you are sworn, a scout post falls {(int) (BannerlordPolicy.SwornCaptureSpeedBonus * 100.0)}% quicker for everyone taking it with you, so long as you are standing there yourself.",
                 EStandingBonus.NeverWasteADrop => "When you die to the enemy in RvR and release, any potion buff with more than ten minutes left on it is still running when you arrive at your release point instead of being lost with the rest. Being resurrected instead, or dying to a monster or in a duel, does not count. Your potions also go further: a twenty minute potion runs for thirty, and drinking more of the same potion stacks its timer up to an hour instead of half an hour.",
                 _ => $"Unlocks {GetBonusName(bonus)}."
             };
@@ -991,7 +1000,9 @@ namespace DOL.GS
         public static bool IsSwitchBonus(EStandingBonus bonus)
         {
             return bonus is EStandingBonus.SkinGlowExtraction
+                or EStandingBonus.RealmPointSharing
                 or EStandingBonus.RestedIncrease
+                or EStandingBonus.DoubleDailies
                 or EStandingBonus.AccountVault
                 or EStandingBonus.StandingChannel
                 or EStandingBonus.NeverWasteADrop
@@ -999,7 +1010,8 @@ namespace DOL.GS
                 or EStandingBonus.StandingMerchant
                 or EStandingBonus.AutoTrinket
                 or EStandingBonus.UnlockStatRespec
-                or EStandingBonus.FrontierMobility;
+                or EStandingBonus.FrontierMobility
+                or EStandingBonus.Bannerlord;
         }
     }
 }

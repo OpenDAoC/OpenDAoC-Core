@@ -55,6 +55,9 @@ public sealed class GameVeilDustMerchantTests
     [InlineData("zonetome_216", 10)]
     [InlineData("zonetome_248", 15)]
     [InlineData("zonetome_249", 15)]
+    [InlineData("respec_full", 75)]
+    [InlineData("respec_realm", 75)]
+    [InlineData("tinderbox", 3)]
     [InlineData(null, 5)]
     public void GetPrice_StepsUpWithZoneDifficulty(string templateId, int expected)
     {

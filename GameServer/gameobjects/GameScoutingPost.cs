@@ -353,15 +353,20 @@ namespace DOL.GS
 		public int GetCaptureTime(GamePlayer player = null)
 		{
 			int baseTime = Properties.SCOUTING_POST_CAPTURE_TIME;
+			int captureTime;
 
 			if (player != null && player.Group != null)
 			{
 				int groupSize = player.Group.MemberCount;
-				return groupSize * baseTime * 1000;
+				captureTime = groupSize * baseTime * 1000;
+			}
+			else
+			{
+				// Solo player: 1x the base time
+				captureTime = baseTime * 1000;
 			}
 
-			// Solo player: 1x the base time
-			return baseTime * 1000;
+			return BannerlordPolicy.ApplyToCaptureTime(player, this, captureTime);
 		}
 
 		private void OpenCaptureTimer(GamePlayer player)

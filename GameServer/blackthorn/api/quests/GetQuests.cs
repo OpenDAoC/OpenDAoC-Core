@@ -475,7 +475,12 @@ namespace DOL.GS
                     continue;
                 }
 
-                if (finishedQuestIds != null && finishedQuestIds.Contains(entry.Quest.ID))
+                // A daily rotation quest is meant to come round again, so having finished it once
+                // never takes it off the list. How many times it may still be done this window is
+                // the rotation gate's business, and it was asked above.
+                if (finishedQuestIds != null
+                    && finishedQuestIds.Contains(entry.Quest.ID)
+                    && entry.Template is not { IsDailyRotationQuest: true })
                 {
                     continue;
                 }

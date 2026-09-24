@@ -4313,6 +4313,19 @@ namespace DOL.GS
         /// <param name="notify"></param>
         public virtual void GainRealmPoints(long amount, bool modify, bool sendMessage, bool notify)
         {
+            GainRealmPoints(amount, modify, sendMessage, notify, ERealmPointGainOptions.None);
+        }
+
+        /// <summary>
+        /// Called when this player gains realm points
+        /// </summary>
+        /// <param name="amount">The amount of realm points gained</param>
+        /// <param name="modify">Should we apply the rp modifer</param>
+        /// <param name="sendMessage">Wether to send a message like "You have gained N realmpoints"</param>
+        /// <param name="notify"></param>
+        /// <param name="options">How the award is treated beyond what <paramref name="modify"/> decides.</param>
+        public virtual void GainRealmPoints(long amount, bool modify, bool sendMessage, bool notify, ERealmPointGainOptions options)
+        {
             if (!GainRP)
                 return;
 
@@ -4329,7 +4342,7 @@ namespace DOL.GS
                     {
                         Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int)(zoneBonus * ServerProperties.Properties.RP_RATE), ZoneBonusType.Rp),
                             eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        GainRealmPoints((long)(zoneBonus * ServerProperties.Properties.RP_RATE), false, false, false);
+                        GainRealmPoints((long)(zoneBonus * ServerProperties.Properties.RP_RATE), false, false, false, options);
                     }
                 }
 
@@ -4340,12 +4353,14 @@ namespace DOL.GS
                 }
             }
 
-            int relicBonus = RelicMgr.GetRealmEconomyBonusPercent(Realm);
+            bool isFlat = (options & ERealmPointGainOptions.Flat) != 0;
+
+            int relicBonus = isFlat ? 0 : RelicMgr.GetRealmEconomyBonusPercent(Realm);
             if (amount > 0 && relicBonus > 0)
                 amount += (amount * relicBonus) / 100;
 
             long bonusRP = 0;
-            if (RestedExperience.RestedBuffer > 0 && amount > 0)
+            if (!isFlat && RestedExperience.RestedBuffer > 0 && amount > 0)
             {
                 bonusRP = amount / 2; // 50% bonus
                 long drain = RestedExperienceUtil.CalculateRPDrain(bonusRP);
@@ -4365,6 +4380,23 @@ namespace DOL.GS
             }
             
             long finalAmount = amount + bonusRP;
+
+            // Realm Point Sharing takes its cut of what the kill finally paid, after every bonus
+            // above. The rested buffer is drained against the whole award on purpose, so sharing
+            // costs rested at the rate the full kill would have.
+            RealmPointSharingPolicy.ShareResult share = (options & ERealmPointGainOptions.ShareEligible) != 0
+                ? RealmPointSharingPolicy.OnRealmPointsEarned(this, finalAmount)
+                : default;
+
+            if (share.Diverted > 0)
+            {
+                finalAmount -= share.Diverted;
+
+                // The messages below report what was earned rather than what was credited, so both
+                // halves of the award are cut back to the share that was actually kept.
+                amount = (long) (amount * RealmPointSharingPolicy.KeptShare);
+                bonusRP = (long) (bonusRP * RealmPointSharingPolicy.KeptShare);
+            }
 
             if (notify)
                 base.GainRealmPoints(finalAmount);
@@ -4396,6 +4428,9 @@ namespace DOL.GS
                     Out.SendMessage("Your rested realm point bonus has been depleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
             }
+
+            if (sendMessage)
+                share.SendMessage(this);
 
             while (RealmPoints >= CalculateRPsFromRealmLevel(RealmLevel + 1) && RealmLevel < (REALMPOINTS_FOR_LEVEL.Length - 1))
             {
@@ -14372,12 +14407,6 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// UTC instant this character last completed any quest belonging to the given daily rotation
-        /// category, or DateTime.MinValue when none was ever completed. Completing one quest in a
-        /// category consumes that category for the rest of the rotation window, whichever quest in it
-        /// the player happened to be carrying.
-        /// </summary>
-        /// <summary>
         /// True when this character is currently carrying a quest from the given daily rotation
         /// category. A category holds one quest at a time, so the newly rotated-in quest is only
         /// offered once the carried one is dropped or turned in.
@@ -14400,27 +14429,28 @@ namespace DOL.GS
             return false;
         }
 
-        internal DateTime GetLastDailyRotationCompletionUtc(string category)
+        /// <summary>
+        /// How many quests belonging to the given daily rotation category this character completed
+        /// inside the window starting at <paramref name="windowStartUtc"/>. Every quest in a category
+        /// draws on the same allowance, whichever of them the player happened to be carrying, and a
+        /// player holding Double Dailies may spend that allowance twice.
+        /// </summary>
+        internal int GetDailyRotationCompletionCount(string category, DateTime windowStartUtc)
         {
             if (string.IsNullOrEmpty(category))
-                return DateTime.MinValue;
+                return 0;
 
             lock (_questListFinishedLock)
             {
                 if (!_finishedRewardQuestsByDailyCategory.TryGetValue(category, out List<PlayerRewardQuestProgress> finishedQuests))
-                    return DateTime.MinValue;
+                    return 0;
 
-                DateTime lastCompletedUtc = DateTime.MinValue;
+                int completions = 0;
 
                 foreach (PlayerRewardQuestProgress finishedQuest in finishedQuests)
-                {
-                    DbCharacterXRewardQuest charQuest = finishedQuest.CharDataQuest;
+                    completions += DailyQuestRotationManager.GetWindowCompletions(finishedQuest.CharDataQuest, windowStartUtc);
 
-                    if (charQuest != null && charQuest.LastCompletedUtc > lastCompletedUtc)
-                        lastCompletedUtc = charQuest.LastCompletedUtc;
-                }
-
-                return lastCompletedUtc;
+                return completions;
             }
         }
 

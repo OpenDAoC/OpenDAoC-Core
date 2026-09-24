@@ -461,13 +461,35 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AStubIsNotGivenAnInventedEffect()
     {
-        StandingBonusGrant grant = Choice(2, EStandingBonus.DoubleDailies);
+        StandingBonusGrant grant = Choice(8, EStandingBonus.RvrObjective);
 
-        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.DoubleDailies));
+        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.RvrObjective));
         Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
 
         // A stub is named and left at that, never given a magnitude it does not have.
+        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.RvrObjective), RealmStandingCatalog.GetShortLabel(grant));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void DoubleDailies_IsLiveAndSaysHowFarTheRepeatGoes()
+    {
+        StandingBonusGrant grant = Choice(2, EStandingBonus.DoubleDailies);
+        string text = RealmStandingCatalog.DescribeGrant(grant);
+
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.DoubleDailies));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.DoubleDailies));
+        Assert.DoesNotContain("not active yet", text);
+
+        // Both dailies double, the repeat pays the same, and the allowance comes back at the
+        // rotation. A player who reads only this sentence must not be surprised by any of the three.
+        Assert.Contains("twice", text);
+        Assert.Contains("group daily", text);
+        Assert.Contains("rotation", text);
+
+        // A switch carries no magnitude, so the chip is the name alone.
         Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.DoubleDailies), RealmStandingCatalog.GetShortLabel(grant));
+        Assert.Equal(DoubleDailiesPolicy.BaseCompletionsPerWindow + 1, DoubleDailiesPolicy.BonusCompletionsPerWindow);
     }
 
     [Theory]
@@ -530,13 +552,63 @@ public sealed class RealmStandingPolicyTests
         Assert.Equal(max, RestedExperienceUtil.CalculateBufferToAdd(168.0, max, fillRate: 1.25));
     }
 
+    #region Realm point sharing
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(1000, 250, 250)]
+    [InlineData(1, 0, 0)]
+    [InlineData(3, 0, 0)]
+    [InlineData(4, 1, 1)]
+    [InlineData(999, 249, 249)]
+    [InlineData(0, 0, 0)]
+    [InlineData(-500, 0, 0)]
+    public void AKillIsSplitAQuarterToTheTargetAndAQuarterToTheCost(long finalAmount, long expectedShared, long expectedCost)
+    {
+        RealmPointSharingPolicy.GetSplit(finalAmount, out long shared, out long cost);
+
+        Assert.Equal(expectedShared, shared);
+        Assert.Equal(expectedCost, cost);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(1000)]
+    [InlineData(999)]
+    [InlineData(7)]
+    [InlineData(1)]
+    public void TheEarnerKeepsAtLeastHalfOfWhatTheKillPaid(long finalAmount)
+    {
+        RealmPointSharingPolicy.GetSplit(finalAmount, out long shared, out long cost);
+        long kept = finalAmount - shared - cost;
+
+        // Rounding is never allowed to pay out more than the kill was worth, and what it does
+        // leave over belongs to the earner rather than the target.
+        Assert.True(shared + cost <= finalAmount);
+        Assert.True(kept >= finalAmount / 2);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RealmPointSharingIsLiveAndSaysWhatItSharesAndWhatItCosts()
+    {
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.RealmPointSharing));
+
+        string description = RealmStandingCatalog.DescribeGrant(Choice(7, EStandingBonus.RealmPointSharing));
+
+        Assert.DoesNotContain("not active yet", description);
+        Assert.Contains("/rpshare", description);
+        Assert.Contains("player kill", description);
+        Assert.Contains("50%", description);
+        Assert.Contains("25%", description);
+    }
+
+    #endregion
+
     [Theory]
     [Trait("Category", "Unit")]
     // Declared so the ladder can show the whole shape while the behaviour is still to be written.
     [InlineData(EStandingBonus.MarkEnemy, 5)]
-    [InlineData(EStandingBonus.RealmPointSharing, 7)]
-    [InlineData(EStandingBonus.Bannerlord, 4)]
-    [InlineData(EStandingBonus.DoubleDailies, 2)]
     [InlineData(EStandingBonus.RvrObjective, 8)]
     [InlineData(EStandingBonus.PveObjective, 8)]
     [InlineData(EStandingBonus.ExtractionCrafter, 8)]
@@ -1848,6 +1920,86 @@ public sealed class RealmStandingPolicyTests
     }
 
     #endregion Siege master
+
+    #region Bannerlord
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // The quiet half is the part anyone holding it gets, so the bonus is a switch offered at rank 4.
+    public void Bannerlord_IsASwitchOfferedAtRankFour()
+    {
+        StandingBonusGrant grant = Choice(4, EStandingBonus.Bannerlord);
+
+        Assert.Equal(EStandingBonus.Bannerlord, grant.Bonus);
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.Bannerlord));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.Bannerlord));
+        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.Bannerlord), RealmStandingCatalog.GetShortLabel(grant));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Rank 4 is as far as an unsworn holder reaches, so the bonus has to read as held from there up.
+    [InlineData(4)]
+    [InlineData(6)]
+    [InlineData(8)]
+    public void Bannerlord_IsHeldAtEveryRankFromTheOneThatGrantsIt(int currentRank)
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            rank: currentRank,
+            choiceByRank: ChoiceAt(4, EStandingBonus.Bannerlord));
+
+        Assert.Equal(RealmStandingBonusMgr.NoBonus, table.Values[(int)EStandingBonus.Bannerlord], 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Both halves have to reach the player, and the offer has to say which one the oath pays for.
+    public void Bannerlord_OfferNamesTheDelayTheSpeedAndTheOath()
+    {
+        string text = RealmStandingCatalog.DescribeGrant(Choice(4, EStandingBonus.Bannerlord));
+
+        Assert.Contains("10 seconds", text);
+        Assert.Contains("50%", text);
+        Assert.Contains("sworn", text);
+        Assert.Contains("scout post", text);
+        Assert.Contains("supply camp", text);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // The numbers the sentence quotes are the ones the game plays by, not a second copy of them.
+    public void Bannerlord_DelayIsTenSecondsAndTheSpeedIsHalf()
+    {
+        Assert.Equal(10000, BannerlordPolicy.AnnouncementDelayMilliseconds);
+        Assert.Equal(0.50, BannerlordPolicy.SwornCaptureSpeedBonus, 6);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Nobody holding the bonus is the common case by far, and it must cost a capture nothing.
+    [InlineData(30000)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Bannerlord_LeavesACaptureTimeAloneWithoutTheBonus(int captureTime)
+    {
+        Assert.Equal(captureTime, BannerlordPolicy.ApplyToCaptureTime(capturer: null, post: null, captureTime));
+        Assert.False(BannerlordPolicy.HasSwornHolderPresent(capturer: null, post: null));
+        Assert.False(BannerlordPolicy.HasBonus(player: null));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Without a holder to hold it back, the announcement is made there and then.
+    public void Bannerlord_AnnouncesAtOnceWithoutAHolder()
+    {
+        int announced = 0;
+
+        BannerlordPolicy.Announce(capturer: null, objective: null, () => announced++);
+
+        Assert.Equal(1, announced);
+    }
+
+    #endregion Bannerlord
 
     #region Drop chance
 

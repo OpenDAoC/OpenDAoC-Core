@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using DOL.Database;
 
 namespace Blackthorn.UnitTests;
 
@@ -151,6 +152,82 @@ public sealed class DailyQuestRotationTests
         Assert.False(DailyQuestRotationManager.IsRotationCategory("Introduction"));
         Assert.False(DailyQuestRotationManager.IsRotationCategory(""));
         Assert.False(DailyQuestRotationManager.IsRotationCategory(null));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RecordCompletion_StartsTheCountInANewWindow()
+    {
+        DateTime windowStartUtc = new DateTime(2026, 8, 15, 1, 0, 0, DateTimeKind.Utc);
+        DbCharacterXRewardQuest charQuest = new();
+
+        DailyQuestRotationManager.RecordCompletion(charQuest, windowStartUtc);
+
+        Assert.Equal(windowStartUtc, charQuest.DailyWindowStartUtc);
+        Assert.Equal(1, charQuest.DailyWindowCount);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RecordCompletion_AddsToTheCountInsideTheSameWindow()
+    {
+        DateTime windowStartUtc = new DateTime(2026, 8, 15, 1, 0, 0, DateTimeKind.Utc);
+        DbCharacterXRewardQuest charQuest = new();
+
+        DailyQuestRotationManager.RecordCompletion(charQuest, windowStartUtc);
+        DailyQuestRotationManager.RecordCompletion(charQuest, windowStartUtc);
+
+        Assert.Equal(2, charQuest.DailyWindowCount);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RecordCompletion_ForgetsAnEarlierWindowRatherThanAddingToIt()
+    {
+        DateTime firstWindowStartUtc = new DateTime(2026, 8, 15, 1, 0, 0, DateTimeKind.Utc);
+        DateTime secondWindowStartUtc = firstWindowStartUtc.AddDays(1);
+        DbCharacterXRewardQuest charQuest = new();
+
+        DailyQuestRotationManager.RecordCompletion(charQuest, firstWindowStartUtc);
+        DailyQuestRotationManager.RecordCompletion(charQuest, firstWindowStartUtc);
+        DailyQuestRotationManager.RecordCompletion(charQuest, secondWindowStartUtc);
+
+        Assert.Equal(secondWindowStartUtc, charQuest.DailyWindowStartUtc);
+        Assert.Equal(1, charQuest.DailyWindowCount);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetWindowCompletions_CountsOnlyTheCurrentWindow()
+    {
+        DateTime windowStartUtc = new DateTime(2026, 8, 15, 1, 0, 0, DateTimeKind.Utc);
+        DbCharacterXRewardQuest charQuest = new();
+
+        DailyQuestRotationManager.RecordCompletion(charQuest, windowStartUtc);
+        DailyQuestRotationManager.RecordCompletion(charQuest, windowStartUtc);
+
+        Assert.Equal(2, DailyQuestRotationManager.GetWindowCompletions(charQuest, windowStartUtc));
+        Assert.Equal(0, DailyQuestRotationManager.GetWindowCompletions(charQuest, windowStartUtc.AddDays(1)));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetWindowCompletions_FallsBackToTheCompletionInstantForARowWrittenBeforeTheCounter()
+    {
+        DateTime windowStartUtc = new DateTime(2026, 8, 15, 1, 0, 0, DateTimeKind.Utc);
+        DbCharacterXRewardQuest completedThisWindow = new() { LastCompletedUtc = windowStartUtc.AddHours(2) };
+        DbCharacterXRewardQuest completedLastWindow = new() { LastCompletedUtc = windowStartUtc.AddHours(-2) };
+
+        Assert.Equal(1, DailyQuestRotationManager.GetWindowCompletions(completedThisWindow, windowStartUtc));
+        Assert.Equal(0, DailyQuestRotationManager.GetWindowCompletions(completedLastWindow, windowStartUtc));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetWindowCompletions_IgnoresAQuestThatWasNeverCompleted()
+    {
+        Assert.Equal(0, DailyQuestRotationManager.GetWindowCompletions(new DbCharacterXRewardQuest(), new DateTime(2026, 8, 15, 1, 0, 0, DateTimeKind.Utc)));
+        Assert.Equal(0, DailyQuestRotationManager.GetWindowCompletions(null, new DateTime(2026, 8, 15, 1, 0, 0, DateTimeKind.Utc)));
     }
 
     [Fact]

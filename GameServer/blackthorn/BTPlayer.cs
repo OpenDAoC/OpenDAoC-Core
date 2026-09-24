@@ -1249,6 +1249,9 @@ namespace DOL.GS
         {
             base.Notify(e, sender, args);
 
+            if (e == GamePlayerEvent.GameEntered)
+                RealmPointSharingPolicy.PayPending(this);
+
             if (e == GamePlayerEvent.GameEntered && CharacterModeRules.IsI50(this))
             {
                 bool statsAreCorrect = CharacterStatValidator.ValidateCurrentStats(this, out int distributedPoints);
@@ -1845,6 +1848,23 @@ namespace DOL.GS
             {
                 m_accountSettings = value;
             }
+        }
+
+        private RealmPointSharingPolicy.ShareTarget m_realmPointShareTarget;
+
+        /// <summary>
+        /// The character this player's realm point shares go to, resolved once per login so a kill
+        /// costs no lookup. Read through <see cref="RealmPointSharingPolicy.GetTarget(GamePlayer)"/>.
+        /// </summary>
+        public RealmPointSharingPolicy.ShareTarget RealmPointShareTarget => m_realmPointShareTarget;
+
+        /// <summary>Whether the share target has been resolved yet, since "nothing set" is a real answer.</summary>
+        public bool RealmPointShareTargetResolved { get; private set; }
+
+        public void SetRealmPointShareTarget(RealmPointSharingPolicy.ShareTarget target)
+        {
+            m_realmPointShareTarget = target;
+            RealmPointShareTargetResolved = true;
         }
 
         private IList<DBPlayerEntityInfluence> m_entityInfluences;

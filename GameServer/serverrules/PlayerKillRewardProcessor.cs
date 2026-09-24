@@ -185,8 +185,10 @@ namespace DOL.GS
             // actually paid rather than the pot everyone divides.
             realmPoints = (int) (realmPoints * RvRFirstKillPolicy.GetRealmPointMultiplier(_playerToAward, isFirstKill));
 
+            // Flagged share eligible so Realm Point Sharing can divert part of it. Only an enemy
+            // player kill is ever shared, and this is the one place one is paid.
             if (realmPoints > 0)
-                _playerToAward.GainRealmPoints(realmPoints, true);
+                _playerToAward.GainRealmPoints(amount: realmPoints, modify: true, sendMessage: true, notify: true, options: ERealmPointGainOptions.ShareEligible);
 
             return realmPoints;
         }
