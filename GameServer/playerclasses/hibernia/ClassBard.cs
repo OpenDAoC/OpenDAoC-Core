@@ -30,7 +30,7 @@ namespace DOL.GS.PlayerClass
 			m_profession = "PlayerClass.Profession.PathofEssence";
 			m_specializationMultiplier = 15;
 			m_primaryStat = eStat.CHR;
-			m_secondaryStat = eStat.EMP;
+			m_secondaryStat = eStat.STR;
 			m_tertiaryStat = eStat.CON;
 			m_manaStat = eStat.CHR;
 			m_wsbase = 360;
