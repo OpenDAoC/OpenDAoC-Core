@@ -50,6 +50,7 @@ public static class NpcDirectorRegistry
                     try
                     {
                         definition = LoadDefinition(path, overloads);
+                        ValidateNpcClassType(definition, path);
                         ValidateDatabaseReferences(definition, path);
                         _ = definition.EventIndex;
                         if (!loadedById.TryAdd(definition.Id, definition))
@@ -120,6 +121,11 @@ public static class NpcDirectorRegistry
                 {
                     if (scriptDefinition.Spawn != null && string.Equals(npcs[i].InternalID, scriptDefinition.Id, StringComparison.OrdinalIgnoreCase))
                     {
+                        if (!IsExpectedNpcType(npcs[i], scriptDefinition))
+                        {
+                            npcs[i].Delete();
+                            continue;
+                        }
                         if (!fixedSpawns.Add(scriptDefinition.Id))
                         {
                             npcs[i].Delete();
@@ -210,23 +216,23 @@ public static class NpcDirectorRegistry
             return false;
         }
 
-        GameNPC created = new()
-        {
-            Name = definition.Name,
-            GuildName = definition.GuildName,
-            Model = definition.Model,
-            Level = definition.Level,
-            Size = definition.Size,
-            Realm = (eRealm)definition.Realm,
-            MaxSpeedBase = definition.Speed,
-            X = anchor.X,
-            Y = anchor.Y,
-            Z = anchor.Z,
-            Heading = anchor.Heading,
-            CurrentRegion = anchor.CurrentRegion,
-            RespawnInterval = definition.RespawnInterval,
-            LoadedFromScript = true
-        };
+        if (!TryCreateNpcInstance(definition, out GameNPC created, out error))
+            return false;
+
+        created.Name = definition.Name;
+        created.GuildName = definition.GuildName;
+        created.Model = definition.Model;
+        created.Level = definition.Level;
+        created.Size = definition.Size;
+        created.Realm = (eRealm)definition.Realm;
+        created.MaxSpeedBase = definition.Speed;
+        created.X = anchor.X;
+        created.Y = anchor.Y;
+        created.Z = anchor.Z;
+        created.Heading = anchor.Heading;
+        created.CurrentRegion = anchor.CurrentRegion;
+        created.RespawnInterval = definition.RespawnInterval;
+        created.LoadedFromScript = true;
         ApplyQuestNpcFlags(created, definition);
         NpcDirectorBrain brain = new(definition)
         {
@@ -252,23 +258,23 @@ public static class NpcDirectorRegistry
         if (region == null || !TryGetById(definitionId, out NpcDirectorDefinition definition))
             return false;
 
-        GameNPC created = new()
-        {
-            Name = definition.Name,
-            GuildName = definition.GuildName,
-            Model = definition.Model,
-            Level = definition.Level,
-            Size = definition.Size,
-            Realm = (eRealm)definition.Realm,
-            MaxSpeedBase = definition.Speed,
-            X = x,
-            Y = y,
-            Z = z,
-            Heading = heading,
-            CurrentRegion = region,
-            RespawnInterval = definition.RespawnInterval,
-            LoadedFromScript = true
-        };
+        if (!TryCreateNpcInstance(definition, out GameNPC created, out _))
+            return false;
+
+        created.Name = definition.Name;
+        created.GuildName = definition.GuildName;
+        created.Model = definition.Model;
+        created.Level = definition.Level;
+        created.Size = definition.Size;
+        created.Realm = (eRealm)definition.Realm;
+        created.MaxSpeedBase = definition.Speed;
+        created.X = x;
+        created.Y = y;
+        created.Z = z;
+        created.Heading = heading;
+        created.CurrentRegion = region;
+        created.RespawnInterval = definition.RespawnInterval;
+        created.LoadedFromScript = true;
         ApplyQuestNpcFlags(created, definition);
         created.SetOwnBrain(new NpcDirectorBrain(definition)
         {
@@ -296,7 +302,8 @@ public static class NpcDirectorRegistry
             {
                 EnsurePersistentSpawnIsAvailable(definition);
                 DbMob mob = SynchronizePersistedMob(definition);
-                GameNPC npc = new();
+                if (!TryCreateNpcInstance(definition, out GameNPC npc, out string createError))
+                    throw new InvalidOperationException(createError);
                 npc.LoadFromDatabase(mob);
                 npc.SetOwnBrain(new NpcDirectorBrain(definition)
                 {
@@ -345,6 +352,12 @@ public static class NpcDirectorRegistry
             if (present.Contains(definition.Id))
                 continue;
 
+            if (!IsExpectedNpcType(npc, definition))
+            {
+                npc.Delete();
+                continue;
+            }
+
             if (!TryApplyDefinitionToNpc(npc, definition, out string applyError))
             {
                 Log.Error($"Could not apply NPC Director definition '{definition.Id}' to persisted NPC: {applyError}");
@@ -383,7 +396,7 @@ public static class NpcDirectorRegistry
         if (!string.Equals(mob.ObjectId, definition.Id, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException($"Cannot apply NPC Director definition '{definition.Id}' to Mob row '{mob.ObjectId}'.");
 
-        mob.ClassType = DbMob.DEFAULT_NPC_CLASSTYPE;
+        mob.ClassType = definition.ClassType;
         mob.Name = definition.Name;
         mob.Guild = definition.GuildName;
         mob.Model = definition.Model;
@@ -521,6 +534,66 @@ public static class NpcDirectorRegistry
         ApplyEquipment(npc, definition);
         return true;
     }
+
+    private static void ValidateNpcClassType(NpcDirectorDefinition definition, string path)
+    {
+        if (!TryResolveNpcType(definition.ClassType, out _, out string error))
+            throw new InvalidOperationException($"{path}: {error}");
+    }
+
+    private static bool TryResolveNpcType(string classType, out Type npcType, out string error)
+    {
+        npcType = null;
+        error = null;
+        if (string.IsNullOrWhiteSpace(classType))
+        {
+            error = "NPC classType cannot be empty.";
+            return false;
+        }
+
+        npcType = ScriptMgr.GetType(classType.Trim());
+        if (npcType == null)
+        {
+            error = $"NPC classType '{classType}' was not found in the server or script assemblies.";
+            return false;
+        }
+        if (!typeof(GameNPC).IsAssignableFrom(npcType) || npcType.IsAbstract)
+        {
+            error = $"NPC classType '{classType}' must be a non-abstract GameNPC class.";
+            return false;
+        }
+        if (npcType.GetConstructor(Type.EmptyTypes) == null)
+        {
+            error = $"NPC classType '{classType}' must have a public parameterless constructor.";
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool TryCreateNpcInstance(NpcDirectorDefinition definition, out GameNPC npc, out string error)
+    {
+        npc = null;
+        if (!TryResolveNpcType(definition.ClassType, out Type npcType, out error))
+            return false;
+
+        try
+        {
+            npc = (GameNPC)Activator.CreateInstance(npcType);
+            error = null;
+            return true;
+        }
+        catch (Exception exception)
+        {
+            error = $"Could not create NPC classType '{definition.ClassType}': {exception.Message}";
+            return false;
+        }
+    }
+
+    private static bool IsExpectedNpcType(GameNPC npc, NpcDirectorDefinition definition) =>
+        npc != null &&
+        TryResolveNpcType(definition.ClassType, out Type npcType, out _) &&
+        npc.GetType() == npcType;
 
     private static void ApplyQuestNpcFlags(GameNPC npc, NpcDirectorDefinition definition)
     {

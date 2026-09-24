@@ -751,33 +751,71 @@ public sealed class QuestDirectorXmlLoaderTests
 
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-essence-epic-07-strange-matters-indeed.quest.xml"));
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
+        string questPath = Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-essence-epic-07-strange-matters-indeed.quest.xml");
+        XDocument xml = XDocument.Load(questPath);
 
         Assert.Equal("24738032-094b-409d-aa75-d4b965c31b99", definition.StartNpcId);
-        foreach (string trainerId in new[] { "e3ddfd06-df60-49d7-89db-aed059867903", "8691201a-2941-4afe-a4a5-b391ba6a3870", "70a2771e-e66a-4b49-b6e9-bc96c0fc93bb", "24738032-094b-409d-aa75-d4b965c31b99" })
+        Assert.Equal(7, definition.MinLevel);
+        Assert.Equal(14, definition.MaxLevel);
+        Assert.Equal(0, definition.Rewards.Money);
+        Assert.Equal("hibernia-essence-epic-11-roane-skin", definition.NextQuestId);
+        foreach ((string classId, string trainerName, string trainerId, string trainerStepId, string oakStepId) in new[]
         {
-            Assert.Contains(definition.Steps.Single(step => step.Id == "ask-about-the-dead-oak").Objectives, objective => objective.Type == "whisper-npc" && objective.Target == trainerId);
-            Assert.Contains(definition.Steps.Single(step => step.Id == "seek-the-mad-sprite").Objectives, objective => objective.Type == "whisper-npc" && objective.Target == trainerId);
+            ("48", "Selia", "e3ddfd06-df60-49d7-89db-aed059867903", "receive-trainers-warning", "ask-about-the-dead-oak"),
+            ("45", "Lasairiona", "8691201a-2941-4afe-a4a5-b391ba6a3870", "receive-trainers-warning-champion", "ask-about-the-dead-oak-champion"),
+            ("41", "Anwar", "70a2771e-e66a-4b49-b6e9-bc96c0fc93bb", "receive-trainers-warning-enchanter", "ask-about-the-dead-oak-enchanter"),
+            ("49", "Blathnaid", "24738032-094b-409d-aa75-d4b965c31b99", "receive-trainers-warning-nightshade", "ask-about-the-dead-oak-nightshade")
+        })
+        {
+            QuestDirectorStep trainerStep = definition.Steps.Single(step => step.Id == trainerStepId);
+            QuestDirectorStep oakStep = definition.Steps.Single(step => step.Id == oakStepId);
+            Assert.Contains(trainerStep.Conditions, condition => condition.Type == "class" && condition.Value == classId);
+            Assert.Contains(trainerName, trainerStep.Goal, StringComparison.Ordinal);
+            Assert.Contains(trainerStep.Objectives, objective => objective.Type == "interact-npc" && objective.Target == trainerId);
+            Assert.Contains(oakStep.Conditions, condition => condition.Type == "class" && condition.Value == classId);
+            Assert.Contains(trainerName, oakStep.Goal, StringComparison.Ordinal);
+            Assert.DoesNotContain("Whisper", oakStep.Goal, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("[", oakStep.Goal, StringComparison.Ordinal);
+            Assert.DoesNotContain("]", oakStep.Goal, StringComparison.Ordinal);
+            Assert.Contains(oakStep.Objectives, objective => objective.Type == "whisper-npc" && objective.Target == trainerId && objective.Phrase == "dead oak among the trees");
         }
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "24738032-094b-409d-aa75-d4b965c31b99" && objective.Phrase == "dead oak among the trees");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "24738032-094b-409d-aa75-d4b965c31b99" && objective.Phrase == "nonsensical phrases");
+        Assert.DoesNotContain(definition.Steps.Select(step => step.Goal), goal => goal.StartsWith("Whisper", StringComparison.OrdinalIgnoreCase));
+        Assert.All(xml.Descendants().Where(element => element.Name.LocalName is "title" or "description" or "goal" or "summary" or "story" or "notes" or "message"), element =>
+            Assert.DoesNotContain("[", element.Value, StringComparison.Ordinal));
+        Assert.All(xml.Descendants().Where(element => element.Name.LocalName is "title" or "description" or "goal" or "summary" or "story" or "notes" or "message"), element =>
+            Assert.DoesNotContain("]", element.Value, StringComparison.Ordinal));
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "e3ddfd06-df60-49d7-89db-aed059867903" && objective.Phrase == "dead oak among the trees");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "e0837217-7245-4d22-9407-d8d71b2f8f93" && objective.Phrase == "nonsensical phrases");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "e0837217-7245-4d22-9407-d8d71b2f8f93" && objective.Phrase == "ocean is falling");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "e0837217-7245-4d22-9407-d8d71b2f8f93" && objective.Phrase == "before the worlds were one");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "e0837217-7245-4d22-9407-d8d71b2f8f93" && objective.Phrase == "the only Veil");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "437986ac-42e0-4f2d-8c66-1bf91b9569d9" && objective.ItemId == "hibernia_essence_epic_07_fagans_message");
+        Assert.Single(xml.Descendants("give-item"), element => (string?)element.Attribute("itemId") == "hibernia_essence_epic_07_fagans_message");
+        Assert.Equal(2, xml.Descendants("remove-item").Count(element => (string?)element.Attribute("itemId") == "hibernia_essence_epic_07_fagans_message"));
         Assert.True(definition.Rewards.Experience >= 9600);
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_148087" && reward.ClassName == "48");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_242811" && reward.ClassName == "45");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_984804" && reward.ClassName == "41");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_836239" && reward.ClassName == "49");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_essence_epic_07_reward_bard" && reward.ClassName == "48");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_essence_epic_07_reward_champion" && reward.ClassName == "45");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_essence_epic_07_reward_enchanter" && reward.ClassName == "41");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_essence_epic_07_reward_nightshade" && reward.ClassName == "49");
+        Assert.Equal("dbe_148087", definition.Items.Single(item => item.Id == "hibernia_essence_epic_07_reward_bard").TemplateId);
+        Assert.Equal(40, definition.Items.Single(item => item.Id == "hibernia_essence_epic_07_reward_champion").Stats.Bonus1Type);
+        Assert.Equal(67, definition.Items.Single(item => item.Id == "hibernia_essence_epic_07_reward_enchanter").Stats.Bonus3Type);
+        Assert.Equal(196, definition.Items.Single(item => item.Id == "hibernia_essence_epic_07_reward_nightshade").Stats.Bonus4Type);
+        Assert.DoesNotContain(objectives, objective => objective.Type == "kill");
+        Assert.All(xml.Descendants("whisper-npc"), element => Assert.True(((string?)element.Attribute("prompt"))?.Length >= 400, "Whisper prompts must be substantial."));
+        Assert.All(xml.Descendants().Where(element => element.Name.LocalName is "say-to-player" or "say"), element => Assert.True(element.Value.Length >= 400, "NPCSay lines must be substantial."));
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
-        Assert.DoesNotContain("Keeper Siofra", playerText, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Valley of Bri Leith", playerText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Lucan", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Path of Essence trainer", File.ReadAllText(questPath), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Tir na Nog", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Lough Derg", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Mag Mell", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("The Bark Scroll", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Valley of Bri Leith", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Shrouded Isles", playerText, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public void HiberniaEssenceRoaneSkinRestoresResasRescue()
+    public void HiberniaEssenceRoaneSkinRestoresPrimaryArchiveRoute()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-essence-epic-11-roane-skin.quest.xml")))
@@ -791,12 +829,9 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "e3ddfd06-df60-49d7-89db-aed059867903" && npc.ClassName == "48");
         Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "8691201a-2941-4afe-a4a5-b391ba6a3870" && npc.ClassName == "45");
         Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "70a2771e-e66a-4b49-b6e9-bc96c0fc93bb" && npc.ClassName == "41");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "Roane named Resa");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "b9dce98c-aac9-45e6-abc8-907fc39c5a1f" && objective.Phrase == "Resa's trail");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-hibernia-essence-resa" && objective.Phrase == "her stolen skin");
-        Assert.All(
-            definition.Steps.SelectMany(step => step.NpcBehaviors).Where(behavior => behavior.NpcId == "epic-hibernia-essence-resa"),
-            behavior => Assert.Equal("epic-hibernia-essence-resa", behavior.DirectorId));
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "b9dce98c-aac9-45e6-abc8-907fc39c5a1f" && objective.Phrase == "Resa");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "Resa");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-hibernia-essence-resa" && objective.Phrase == "Hazard");
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "50b2af4f-0f97-4316-a490-62426cbab072");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "epic-hibernia-essence-resa" && objective.ItemId == "hibernia_essence_epic_11_roane_skin");
         Assert.True(definition.Rewards.Experience >= 31000);

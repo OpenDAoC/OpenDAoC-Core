@@ -76,6 +76,10 @@ public sealed class NpcDirectorBrain : StandardMobBrain
 
     public override void Think()
     {
+        GameNPC body = Body;
+        if (body is TimeDependentSpawnNpc timeDependentSpawn && !body.InCombat)
+            timeDependentSpawn.CheckVisibility();
+
         NpcDirectorRuntime runtime = _runtime;
         if (runtime != null) runtime.Tick();
         base.Think();

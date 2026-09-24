@@ -52,7 +52,7 @@ The amounts below exclude intermediate payouts. An item count includes all class
 | [albion-defenders-epic-15-forged-excellence](../GameServer/blackthorn/director/quest/epic/prologue/albion/subquests/albion-defenders-epic-15-forged-excellence.quest.xml) (nested) | 15 | 91,920 | 300 | 1 |
 | [albion-defenders-epic-15-lisreens-plight](../GameServer/blackthorn/director/quest/epic/prologue/albion/subquests/albion-defenders-epic-15-lisreens-plight.quest.xml) (nested) | 15 | 91,920 | 300 | 0 |
 | [albion-defenders-epic-15-wizard-lost](../GameServer/blackthorn/director/quest/epic/prologue/albion/subquests/albion-defenders-epic-15-wizard-lost.quest.xml) (nested) | 15 | 91,920 | 300 | 0 |
-| [hibernia-essence-epic-07-strange-matters-indeed](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-essence-epic-07-strange-matters-indeed.quest.xml) | 7 | 9,600 | 500 | 4 |
+| [hibernia-essence-epic-07-strange-matters-indeed](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-essence-epic-07-strange-matters-indeed.quest.xml) | 7 | 9,600 | 0 | 4 |
 | [hibernia-essence-epic-11-roane-skin](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-essence-epic-11-roane-skin.quest.xml) | 11 | 76,000 | 1,500 | 4 |
 | [hibernia-essence-epic-15-seek-the-moonstone-i](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-essence-epic-15-seek-the-moonstone-i.quest.xml) | 15 | 1,651,506 | 3,000 | 1 |
 | [hibernia-essence-epic-20-seek-the-moonstone-ii](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-essence-epic-20-seek-the-moonstone-ii.quest.xml) | 20 | 1,181,490 | 5,300 | 4 |

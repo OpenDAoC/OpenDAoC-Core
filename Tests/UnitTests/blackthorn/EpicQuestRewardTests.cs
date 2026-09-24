@@ -79,7 +79,7 @@ public sealed class EpicQuestRewardTests
         var definition = QuestDirectorXmlLoader.Parse(File.ReadAllText(path), path);
         var xml = XDocument.Load(path).Root!;
         Assert.True(definition.Rewards.Experience > 0, definition.Id);
-        if (definition.Id == "hibernia-focus-epic-25-secret-of-nuada-s-silver-i")
+        if (definition.Id is "hibernia-focus-epic-25-secret-of-nuada-s-silver-i" or "hibernia-essence-epic-07-strange-matters-indeed")
             Assert.Equal(0, definition.Rewards.Money);
         else
             Assert.True(definition.Rewards.Money > 0, definition.Id);

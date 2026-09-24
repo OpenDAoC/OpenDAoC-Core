@@ -11,6 +11,7 @@ public sealed class NpcDirectorDefinition
     public DirectorVisibility Visibility { get; init; } = DirectorVisibility.Live;
     public string Id { get; init; }
     public int Version { get; init; }
+    public string ClassType { get; init; } = typeof(GameNPC).FullName;
     public string Name { get; init; }
     public ushort Model { get; init; }
     public byte Level { get; init; }

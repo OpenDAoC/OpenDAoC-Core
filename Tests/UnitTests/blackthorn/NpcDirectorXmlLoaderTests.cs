@@ -83,6 +83,35 @@ public sealed class NpcDirectorXmlLoaderTests
         Assert.Equal(25, mob.AggroLevel);
         Assert.Equal(350, mob.AggroRange);
         Assert.Equal(string.Empty, mob.Brain);
+        Assert.Equal(typeof(GameNPC).FullName, mob.ClassType);
+    }
+
+    [Fact]
+    public void ParsesNpcClassTypeAndPersistsIt()
+    {
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse("""
+            <npc id="night-director" name="Night Keeper" model="10" level="20" classType="DOL.GS.NightSpawn" />
+            """);
+        DbMob mob = new() { ObjectId = "night-director" };
+
+        NpcDirectorRegistry.ApplyDefinitionToPersistedMob(mob, definition);
+
+        Assert.Equal("DOL.GS.NightSpawn", definition.ClassType);
+        Assert.Equal("DOL.GS.NightSpawn", mob.ClassType);
+    }
+
+    [Fact]
+    public void ResaUsesExistingNightSpawnClass()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-hibernia-essence-resa.npc.xml")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.LoadFile(Path.Combine(
+            directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-hibernia-essence-resa.npc.xml"));
+
+        Assert.Equal("DOL.GS.NightSpawn", definition.ClassType);
     }
 
     [Fact]
@@ -241,6 +270,7 @@ public sealed class NpcDirectorXmlLoaderTests
         Assert.Equal("The Challenger", definition.Name);
         Assert.Equal((ushort)40, definition.Model);
         Assert.Equal((byte)50, definition.Level);
+        Assert.Equal(typeof(GameNPC).FullName, definition.ClassType);
         Assert.True(definition.Passive);
     }
 

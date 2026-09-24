@@ -68,6 +68,9 @@ public static class NpcDirectorXmlLoader
         if (id.Length > 255)
             throw Error(sourcePath, root, "NPC id must fit the Mob_ID database key (at most 255 characters).");
         int version = OptionalInt(root, "version", 1, sourcePath, 1, int.MaxValue);
+        string classType = Optional(root, "classType", typeof(GameNPC).FullName).Trim();
+        if (classType.Length == 0)
+            throw Error(sourcePath, root, "Attribute 'classType' cannot be empty.");
         string name = Required(root, "name", sourcePath);
         ushort model = (ushort)RequiredInt(root, "model", sourcePath, 1, ushort.MaxValue);
         byte level = (byte)RequiredInt(root, "level", sourcePath, 1, byte.MaxValue);
@@ -151,6 +154,7 @@ public static class NpcDirectorXmlLoader
             Visibility = visibility,
             Id = id,
             Version = version,
+            ClassType = classType,
             Name = name,
             Model = model,
             Level = level,
