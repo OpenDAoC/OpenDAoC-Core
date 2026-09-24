@@ -73,6 +73,7 @@ public static class NpcDirectorXmlLoader
         byte level = (byte)RequiredInt(root, "level", sourcePath, 1, byte.MaxValue);
         byte size = (byte)OptionalInt(root, "size", 50, sourcePath, 1, byte.MaxValue);
         byte realm = (byte)OptionalInt(root, "realm", 0, sourcePath, 0, 3);
+        uint flags = OptionalUInt(root, "flags", 0, sourcePath);
         short speed = (short)OptionalInt(root, "speed", 200, sourcePath, 0, short.MaxValue);
         string guildName = Optional(root, "guild", string.Empty);
         int respawnInterval = OptionalDuration(root, "respawnInterval", -1, sourcePath);
@@ -155,6 +156,7 @@ public static class NpcDirectorXmlLoader
             Level = level,
             Size = size,
             Realm = realm,
+            Flags = flags,
             Speed = speed,
             GuildName = guildName,
             RespawnInterval = respawnInterval,
@@ -498,6 +500,14 @@ public static class NpcDirectorXmlLoader
     {
         string value = (string)element.Attribute(name);
         return string.IsNullOrWhiteSpace(value) ? fallback : ParseInt(value, element, name, sourcePath, min, max);
+    }
+    private static uint OptionalUInt(XElement element, string name, uint fallback, string sourcePath)
+    {
+        string value = (string)element.Attribute(name);
+        if (string.IsNullOrWhiteSpace(value)) return fallback;
+        if (!uint.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint parsed))
+            throw Error(sourcePath, element, $"Attribute '{name}' must be an unsigned integer.");
+        return parsed;
     }
     private static int ParseInt(string value, XElement element, string name, string sourcePath, int min, int max)
     {

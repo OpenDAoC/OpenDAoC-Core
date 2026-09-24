@@ -401,7 +401,7 @@ public static class NpcDirectorRegistry
             Z = spawn.Z,
             Heading = spawn.Heading,
             RespawnInterval = ToDatabaseRespawnInterval(definition.RespawnInterval),
-            Flags = definition.Passive ? (uint)GameNPC.eFlags.PEACE : 0,
+            Flags = definition.Flags | (definition.Passive ? (uint)GameNPC.eFlags.PEACE : 0),
             AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
             AggroRange = definition.AggroRange
         };
@@ -425,6 +425,8 @@ public static class NpcDirectorRegistry
 
     private static void ApplyQuestNpcFlags(GameNPC npc, NpcDirectorDefinition definition)
     {
+        npc.Flags |= (GameNPC.eFlags)definition.Flags;
+
         // Passive Director NPCs remain protected; active encounter NPCs must be
         // attackable, so their persisted PEACE bit must also be cleared.
         if (definition.Passive)

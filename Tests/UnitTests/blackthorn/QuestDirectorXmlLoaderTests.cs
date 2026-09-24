@@ -1054,8 +1054,19 @@ public sealed class QuestDirectorXmlLoaderTests
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
 
         Assert.Equal("755b787d-73ce-4b38-86de-b2775642247e", definition.StartNpcId);
-        foreach (string trainerId in new[] { "c4e71392-ed9a-4d21-84da-77051908bffb", "e5cd7e09-9475-4519-a8ae-55de0a390648", "7fd7c7ec-0a2a-441a-8b9f-b87ee6674016", "755b787d-73ce-4b38-86de-b2775642247e" })
-            Assert.Contains(definition.Steps.Single(step => step.Id == "hear-the-tale-of-connlas-well").Objectives, objective => objective.Type == "whisper-npc" && objective.Target == trainerId);
+        (string TrainerId, string StepId)[] trainerBranches =
+        {
+            ("c4e71392-ed9a-4d21-84da-77051908bffb", "hear-the-tale-of-connlas-well"),
+            ("e5cd7e09-9475-4519-a8ae-55de0a390648", "hear-the-tale-of-connlas-well-hero"),
+            ("7fd7c7ec-0a2a-441a-8b9f-b87ee6674016", "hear-the-tale-of-connlas-well-ranger"),
+            ("755b787d-73ce-4b38-86de-b2775642247e", "hear-the-tale-of-connlas-well-warden")
+        };
+        foreach ((string trainerId, string stepId) in trainerBranches)
+            Assert.Contains(definition.Steps.Single(step => step.Id == stepId).Objectives, objective => objective.Type == "whisper-npc" && objective.Target == trainerId);
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "d44e0ec5-0615-4dfd-adb1-d9e2b72a7076" && objective.Phrase == "Caora at the well");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "1c1a183e-a263-4864-90d7-f3044104e63f" && objective.Phrase == "Caora east of the river");
+        Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "1837c165-4a9a-4a9b-8346-83af323fba5d");
+        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "hibernia-focus-epic-11-caora");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "755b787d-73ce-4b38-86de-b2775642247e" && objective.Phrase == "Connla's Well");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "famed Caora");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "interested in hearing");

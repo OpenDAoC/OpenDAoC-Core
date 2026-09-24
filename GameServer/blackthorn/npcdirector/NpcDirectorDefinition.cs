@@ -16,6 +16,7 @@ public sealed class NpcDirectorDefinition
     public byte Level { get; init; }
     public byte Size { get; init; } = 50;
     public byte Realm { get; init; }
+    public uint Flags { get; init; }
     public short Speed { get; init; } = 200;
     public string GuildName { get; init; } = string.Empty;
     public int RespawnInterval { get; init; } = -1;

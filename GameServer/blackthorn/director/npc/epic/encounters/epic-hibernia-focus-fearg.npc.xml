@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-hibernia-focus-fearg" version="1" name="Fearg" model="97" level="7" size="55" realm="0" speed="180" guild="Guardian of the Abandoned Grove">
-  <on-spawn><actions><broadcast radius="900">Roots tear through the soil beside the firepit. Fearg rises to defend the abandoned grove.</broadcast><start-attack target="event-player" /></actions></on-spawn>
+<npc visibility="live" id="epic-hibernia-focus-fearg" version="2" name="Fearg" model="97" level="7" size="55" realm="0" speed="180">
+  <on-spawn><actions><broadcast radius="900">Roots tear through the soil beside the firepit. Fearg rises to defend the abandoned grove.</broadcast></actions></on-spawn>
 </npc>
