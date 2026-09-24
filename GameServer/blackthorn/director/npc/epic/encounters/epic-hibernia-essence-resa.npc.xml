@@ -2,6 +2,7 @@
 <npc visibility="live"
      id="epic-hibernia-essence-resa"
      version="2"
+     classType="DOL.GS.NightSpawn"
      name="Resa"
      model="310"
      level="12"
