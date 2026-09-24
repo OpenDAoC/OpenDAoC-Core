@@ -167,7 +167,7 @@ is added.
 
 The recent Endoria DM reports map to these repository rules and repairs:
 
-- “Cad Goddeau I sends me to the Blademaster” maps to Hibernia Harmony 15: the objective is
+- “Cad Goddeau A sends me to the Blademaster” maps to Hibernia Harmony 15: the objective is
   now the Old Hermit, while the shared Blademaster remains a neutral, passive,
   quest-attackable encounter rather than a globally hostile NPC.
 - “Strange Matters Indeed” and the Albion Paladin trainer mismatch map to class-specific
