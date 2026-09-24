@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Blackthorn.GS;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
@@ -288,7 +289,26 @@ namespace DOL.GS
 			if (speedSpell == null || spellLine == null)
 				return;
 
+			// Apply buff to player
 			ScriptMgr.CreateSpellHandler(player, speedSpell, spellLine)?.StartSpell(player);
+
+			// Apply buff to player's main pet (if any)
+			if (player.ControlledBrain?.Body is GameNPC petBody && petBody.IsAlive)
+			{
+				ScriptMgr.CreateSpellHandler(player, speedSpell, spellLine)?.StartSpell(petBody);
+
+				// Apply buff to main pet's subpets (e.g., Bonedancer subpets)
+				if (petBody.ControlledNpcList != null)
+				{
+					foreach (IControlledBrain subPetBrain in petBody.ControlledNpcList)
+					{
+						if (subPetBrain?.Body is GameNPC subPet && subPet.IsAlive)
+						{
+							ScriptMgr.CreateSpellHandler(player, speedSpell, spellLine)?.StartSpell(subPet);
+						}
+					}
+				}
+			}
 		}
 
 		public bool IsEnemyOf(GamePlayer player)
