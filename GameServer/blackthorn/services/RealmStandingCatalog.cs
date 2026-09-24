@@ -51,7 +51,8 @@ namespace DOL.GS
         SummonNpc = 14,
         /// <summary>Multiplier on the chance a monster drops gear, seals, alchemy ingredients or remains trophies.</summary>
         DropChance = 15,
-        MarkEnemy = 1,              // not implemented
+        /// <summary>Unlocks /mark, which reports a larger enemy group to the realm and pays when it is thinned.</summary>
+        MarkEnemy = 1,
 
         // Rank 4
         /// <summary>Potion buffs with over five minutes left survive releasing from an RvR death.</summary>
@@ -720,7 +721,8 @@ namespace DOL.GS
                 or EStandingBonus.DropChance
                 or EStandingBonus.SummonNpc
                 or EStandingBonus.AutoTrinket
-                or EStandingBonus.Bannerlord;
+                or EStandingBonus.Bannerlord
+                or EStandingBonus.MarkEnemy;
         }
 
         /// <summary>
@@ -935,6 +937,7 @@ namespace DOL.GS
                 EStandingBonus.RealmPointSharing => $"Unlocks /rpshare, which names one of your own characters of this realm to share with. Every character on the account playing this realm then keeps {RealmPointSharingPolicy.KeptShare * 100.0:0.#}% of the realm points an enemy player kill pays them, sets {RealmPointSharingPolicy.TargetShare * 100.0:0.#}% aside for the character you named, and loses the last {RealmPointSharingPolicy.CostShare * 100.0:0.#}% as the price of sharing. Only realm points from enemy player kills are shared: keeps, siege, quests and everything else pay you in full, as do the kills of the character you are sharing with. What is set aside is collected the next time you play that character.",
                 EStandingBonus.Bannerlord => $"Holds back word of a scout post or supply camp you take: the announcement to the region and the map both wait {BannerlordPolicy.AnnouncementDelayMilliseconds / 1000} seconds, so the enemy hears about it late. Anyone standing at it sees your banner go up at once. While you are sworn, a scout post falls {(int) (BannerlordPolicy.SwornCaptureSpeedBonus * 100.0)}% quicker for everyone taking it with you, so long as you are standing there yourself.",
                 EStandingBonus.NeverWasteADrop => "When you die to the enemy in RvR and release, any potion buff with more than ten minutes left on it is still running when you arrive at your release point instead of being lost with the rest. Being resurrected instead, or dying to a monster or in a duel, does not count. Your potions also go further: a twenty minute potion runs for thirty, and drinking more of the same potion stacks its timer up to an hour instead of half an hour.",
+                EStandingBonus.MarkEnemy => $"Unlocks /mark, which reports the enemy player you have targeted to your realm when their group is larger than yours: everyone of your realm in the zone is told where it was sighted, and the whole realm sees which polygon the group was in on the map for {MarkEnemyPolicy.DurationMinutes} minutes.  Neither group may be in combat. When any of your realm next earns realm points killing one of that group, everyone who marked it collects {MarkEnemyPolicy.RealmPointReward} realm points. Should another realm make that kill first, the mark is lost.",
                 _ => $"Unlocks {GetBonusName(bonus)}."
             };
         }
@@ -1011,7 +1014,8 @@ namespace DOL.GS
                 or EStandingBonus.AutoTrinket
                 or EStandingBonus.UnlockStatRespec
                 or EStandingBonus.FrontierMobility
-                or EStandingBonus.Bannerlord;
+                or EStandingBonus.Bannerlord
+                or EStandingBonus.MarkEnemy;
         }
     }
 }

@@ -354,5 +354,8 @@ namespace Blackthorn.GS
 
         [StringValue("MapPing")]
         MapPing = 24,
+
+        [StringValue("EnemyMark")]
+        EnemyMark = 27,
     }
 }

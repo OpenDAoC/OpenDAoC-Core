@@ -608,7 +608,6 @@ public sealed class RealmStandingPolicyTests
     [Theory]
     [Trait("Category", "Unit")]
     // Declared so the ladder can show the whole shape while the behaviour is still to be written.
-    [InlineData(EStandingBonus.MarkEnemy, 5)]
     [InlineData(EStandingBonus.RvrObjective, 8)]
     [InlineData(EStandingBonus.PveObjective, 8)]
     [InlineData(EStandingBonus.ExtractionCrafter, 8)]
@@ -2000,6 +1999,83 @@ public sealed class RealmStandingPolicyTests
     }
 
     #endregion Bannerlord
+
+    #region Mark enemy
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void MarkEnemy_IsASwitchOfferedAtRankFive()
+    {
+        StandingBonusGrant grant = Choice(5, EStandingBonus.MarkEnemy);
+
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.MarkEnemy));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.MarkEnemy));
+        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.MarkEnemy), RealmStandingCatalog.GetShortLabel(grant));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void MarkEnemy_OfferNamesTheCommandTheRewardAndTheRules()
+    {
+        string text = RealmStandingCatalog.DescribeGrant(Choice(5, EStandingBonus.MarkEnemy));
+
+        Assert.Contains("/mark", text);
+        Assert.Contains($"{MarkEnemyPolicy.RealmPointReward} realm points", text);
+        Assert.Contains("larger", text);
+        Assert.Contains("combat", text);
+        Assert.DoesNotContain("not active yet", text);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Only a strictly larger group is worth marking, which leaves a solo enemy unmarkable.
+    [InlineData(1, 2, true)]
+    [InlineData(4, 8, true)]
+    [InlineData(8, 8, false)]
+    [InlineData(6, 5, false)]
+    [InlineData(1, 1, false)]
+    [InlineData(0, 1, false)]
+    public void MarkEnemy_RequiresALargerGroup(int markerSize, int targetSize, bool expected)
+    {
+        Assert.Equal(expected, MarkEnemyPolicy.IsLargerGroup(markerGroupSize: markerSize, targetGroupSize: targetSize));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(0L, 1000L, false)]
+    [InlineData(10_000L, 69_999L, true)]
+    [InlineData(10_000L, 70_000L, false)]
+    public void MarkEnemy_CooldownRunsFromTheLastMark(long lastMarkedAt, long now, bool expected)
+    {
+        Assert.Equal(expected, MarkEnemyPolicy.IsOnCooldown(lastMarkedAt: lastMarkedAt, now: now, cooldownSeconds: 60));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // A death that paid nobody leaves the mark, the marking realm earning pays it, and only
+    // another realm earning spends it for nothing.
+    public void MarkEnemy_SettlesAgainstTheRealmsThatEarned()
+    {
+        int albion = MarkEnemyPolicy.GetRealmBit(eRealm.Albion);
+        int hibernia = MarkEnemyPolicy.GetRealmBit(eRealm.Hibernia);
+
+        Assert.Equal(MarkEnemyPolicy.ESettlement.Keep, MarkEnemyPolicy.Settle(earningRealms: 0, markingRealm: eRealm.Albion));
+        Assert.Equal(MarkEnemyPolicy.ESettlement.Pay, MarkEnemyPolicy.Settle(earningRealms: albion, markingRealm: eRealm.Albion));
+        Assert.Equal(MarkEnemyPolicy.ESettlement.Pay, MarkEnemyPolicy.Settle(earningRealms: albion | hibernia, markingRealm: eRealm.Albion));
+        Assert.Equal(MarkEnemyPolicy.ESettlement.Lose, MarkEnemyPolicy.Settle(earningRealms: hibernia, markingRealm: eRealm.Albion));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(eRealm.Albion, "An Albion enemy group of 8 has been sighted by Telchar in Downy Fellwood Camp")]
+    [InlineData(eRealm.Midgard, "A Midgard enemy group of 8 has been sighted by Telchar in Downy Fellwood Camp")]
+    [InlineData(eRealm.Hibernia, "A Hibernia enemy group of 8 has been sighted by Telchar in Downy Fellwood Camp")]
+    public void MarkEnemy_SightingReadsNaturallyForEveryRealm(eRealm enemyRealm, string expected)
+    {
+        Assert.Equal(expected, MarkEnemyPolicy.BuildSightingMessage(enemyRealm: enemyRealm, groupSize: 8, markerName: "Telchar", polygonName: "Downy Fellwood Camp"));
+    }
+
+    #endregion Mark enemy
 
     #region Drop chance
 

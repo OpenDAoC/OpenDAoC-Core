@@ -130,6 +130,7 @@ namespace DOL.GS
             AddEmptyLotMapMarkers(player, markers);
             AddSupplyCampMapMarkers(markers);
             AddScoutCampMapMarkers(markers);
+            MarkEnemyPolicy.AddMapMarkers(player.Realm, markers);
             markers.AddRange(FrontierPortalService.LocationMapMarkers);
             markers.AddRange(EchoService.Instance.EchoCampMapMarkers);
 
@@ -210,6 +211,23 @@ namespace DOL.GS
                 if (player is BTPlayer btPlayer)
                 {
                     btPlayer.WebSocket?.SendUpdateMapObjects(payload);
+                }
+            }
+        }
+
+        /// <summary>Pushes markers that only one realm may see to every online player of that realm.</summary>
+        public static void SendRealmMapMarkerUpdate(eRealm realm, List<BTUIMapMarker> markers)
+        {
+            if (markers == null || markers.Count == 0)
+            {
+                return;
+            }
+
+            foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+            {
+                if (player.Realm == realm && player is BTPlayer btPlayer)
+                {
+                    btPlayer.WebSocket?.SendUpdateMapObjects(markers);
                 }
             }
         }

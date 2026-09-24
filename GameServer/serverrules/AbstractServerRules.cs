@@ -1963,6 +1963,7 @@ namespace DOL.GS.ServerRules
 
             bool isWorthAnything = false;
             int deathBlowRpReward = 0;
+            int earningRealms = 0;
             GamePlayer deathBlowPlayer = GetPlayerKiller(killer) ?? mostDamagingPlayer.Owner as GamePlayer;
             GroupBlackthornStuff(out long stolenBountyDividend);
             
@@ -1977,8 +1978,13 @@ namespace DOL.GS.ServerRules
 
                     if (player == deathBlowPlayer)
                         deathBlowRpReward = realmPointsEarned;
+
+                    if (realmPointsEarned > 0)
+                        earningRealms |= MarkEnemyPolicy.GetRealmBit(player.Realm);
                 }
             }
+
+            MarkEnemyPolicy.OnPlayerKilled(killedPlayer, earningRealms);
 
             // Track player kills and assists for keep siege defender activity scoring
             foreach (var pair in playerCountAndDamage)
