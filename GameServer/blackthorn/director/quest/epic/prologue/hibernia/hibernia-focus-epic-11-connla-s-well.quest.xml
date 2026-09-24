@@ -736,7 +736,7 @@
                 <remove-item itemId="hibernia_focus_epic_11_empyrean_formula"
                              count="1" />
                 <dialogue>Maeve studies the formula and closes her eyes, muttering incomprehensibly over a piece of jewellery.</dialogue>
-                <complete-quest>Maeve reads the Empyrean Formula and fashions its magic into a charm. At level 15, return to your Path of Focus trainer in Tir na Nog to begin Stolen Ore I.</complete-quest>
+                <complete-quest>Maeve reads the Empyrean Formula and fashions its magic into a charm. At level 15, return to your Path of Focus trainer in Tir na Nog to begin Stolen Ore A.</complete-quest>
             </on-complete>
         </step>
     </steps>

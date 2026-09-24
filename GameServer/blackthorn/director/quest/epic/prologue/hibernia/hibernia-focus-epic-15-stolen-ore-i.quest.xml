@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="hibernia-focus-epic-15-stolen-ore-i"
        version="7"
-       name="Epic - Stolen Ore I"
+       name="Epic - Stolen Ore A"
        startNpcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
        minLevel="15"
        maxLevel="50"
@@ -24,7 +24,7 @@
         <item id="hibernia_focus_epic_15_ore_sample"
               name="Cucugar's Ore Sample"
               model="490"
-              description="THIS ITEM IS PART OF THE STOLEN ORE I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+              description="THIS ITEM IS PART OF THE STOLEN ORE A EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         <item id="hibernia_focus_epic_15_stolen_ore_i_usable_44"
               name="Ore Bow"
               model="569"
@@ -248,7 +248,7 @@
             <on-complete>
                 <remove-item itemId="hibernia_focus_epic_15_ore_sample"
                              count="1" />
-                <complete-quest>Dera accepts Cucugar's Ore Sample and begins her examination. At level 20, return to Dera beside the forge in Mag Mell and ask about these materials to begin Stolen Ore II.</complete-quest>
+                <complete-quest>Dera accepts Cucugar's Ore Sample and begins her examination. At level 20, return to Dera beside the forge in Mag Mell and ask about these materials to begin Stolen Ore B.</complete-quest>
             </on-complete>
         </step>
     </steps>
