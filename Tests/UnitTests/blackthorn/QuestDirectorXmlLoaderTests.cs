@@ -1320,6 +1320,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("hibernia-focus-epic-40-lost-townsfolk-of-bran-llyr", definition.NextQuestId);
         Assert.Equal(30, definition.MinLevel);
         Assert.Equal(50, definition.MaxLevel);
+        Assert.Equal("Talk with Chief Proinnsias about where the Guardian waits.", definition.Steps.Single(step => step.Id == "learn-the-guardians-road").Goal);
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "4313692f-df05-46a7-a3a7-b9d777d8403b" && objective.Phrase == "where the Guardian waits");
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "epic-hibernia-focus-guardian");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "4313692f-df05-46a7-a3a7-b9d777d8403b" && objective.ItemId == "hibernia_focus_epic_30_silver_bracelet");
