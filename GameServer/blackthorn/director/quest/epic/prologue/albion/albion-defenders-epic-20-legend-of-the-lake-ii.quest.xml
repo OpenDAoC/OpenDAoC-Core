@@ -46,12 +46,12 @@
                 <npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Time is short! Your skill will soon be needed to challenge the darkness that grows within our land. You must seek out and learn from [those long dead] in order to understand the evil that brews within the heart of Albion! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. Here, lady Nimue warns that time is short and that your skill will soon be tested against a darkness growing within Albion.</say-to-player>
+                            <say-to-player target="event-player">Time is short! Your skill will soon be needed to challenge the darkness that grows within our land. You must seek out and learn from [those long dead] in order to understand the evil that brews within the heart of Albion! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue warns that time is short and that your skill will soon be tested against a darkness growing within Albion.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="those long dead">
                         <actions>
-                            <say-to-player target="event-player">Before darkness blanketed the realm, one would search the documents of history for the tales of old. We have not the time. To my knowledge there exist [ways to speak] to those who have risen and now walk our lands as undead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. Here, lady Nimue warns that time is short and that your skill will soon be tested against a darkness growing within Albion.</say-to-player>
+                            <say-to-player target="event-player">Before darkness blanketed the realm, one would search the documents of history for the tales of old. We have not the time. To my knowledge there exist [ways to speak] to those who have risen and now walk our lands as undead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue warns that time is short and that your skill will soon be tested against a darkness growing within Albion.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -59,7 +59,7 @@
             <objectives>
                 <whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"
                              phrase="those long dead"
-                             prompt="Lady Nimue says you must learn from [those long dead]. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. Here, lady Nimue warns that time is short and that your skill will soon be tested against a darkness growing within Albion. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Lady Nimue says you must learn from [those long dead]. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue warns that time is short and that your skill will soon be tested against a darkness growing within Albion. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="ask-about-ways-to-speak">
@@ -70,12 +70,12 @@
                 <npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">There exist [ways to speak] to those who have risen and walk our lands as undead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. Here, lady Nimue knows rites by which the living may speak with those who have risen to walk Albion as undead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">There exist [ways to speak] to those who have risen and walk our lands as undead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue knows rites by which the living may speak with those who have risen to walk Albion as undead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="ways to speak">
                         <actions>
-                            <say-to-player target="event-player">I know not these ways, but I know who can glean such details from the dead. If you are truly interested in unlocking the key to master your own [fate], then speak and I shall prepare the way. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. Here, lady Nimue knows rites by which the living may speak with those who have risen to walk Albion as undead.</say-to-player>
+                            <say-to-player target="event-player">I know not these ways, but I know who can glean such details from the dead. If you are truly interested in unlocking the key to master your own [fate], then speak and I shall prepare the way. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue knows rites by which the living may speak with those who have risen to walk Albion as undead.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -83,7 +83,7 @@
             <objectives>
                 <whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"
                              phrase="ways to speak"
-                             prompt="Lady Nimue knows of [ways to speak] with the dead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. Here, lady Nimue knows rites by which the living may speak with those who have risen to walk Albion as undead. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Lady Nimue knows of [ways to speak] with the dead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue knows rites by which the living may speak with those who have risen to walk Albion as undead. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="accept-fates-road">
@@ -94,12 +94,12 @@
                 <npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">If you are truly interested in unlocking the key to master your own [fate], then speak. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. Here, if you are truly interested in unlocking the key to master your own fate, then speak. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">If you are truly interested in unlocking the key to master your own [fate], then speak. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: If you are truly interested in unlocking the key to master your own fate, then speak. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="fate">
                         <actions>
-                            <say-to-player target="event-player">You have chosen! Your path lies in Black Mountains South. Seek Shaman Aslis, who once traveled the barbaric lands of the north. She alone can speak to the dead and tell you how to perform the unholy act. Do not return before you have learned all that is required! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. Here, if you are truly interested in unlocking the key to master your own fate, then speak.</say-to-player>
+                            <say-to-player target="event-player">You have chosen! Your path lies in Black Mountains South. Seek Shaman Aslis, who once traveled the barbaric lands of the north. She alone can speak to the dead and tell you how to perform the unholy act. Do not return before you have learned all that is required! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: If you are truly interested in unlocking the key to master your own fate, then speak.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -107,7 +107,7 @@
             <objectives>
                 <whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"
                              phrase="fate"
-                             prompt="Lady Nimue asks whether you will unlock your [fate]. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. Here, if you are truly interested in unlocking the key to master your own fate, then speak. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Lady Nimue asks whether you will unlock your [fate]. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: If you are truly interested in unlocking the key to master your own fate, then speak. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="challenge-shaman-aslis">
@@ -118,22 +118,22 @@
                 <npc npcId="5eeb884c-4237-4f1f-8f69-a1c9b0ed0321">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You seek something you cannot have! Your kind is [too weak] for the power of the dead. Leave me and seek this path no more! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. Here, you seek something you cannot have! Your kind is too weak for the power of the dead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You seek something you cannot have! Your kind is [too weak] for the power of the dead. Leave me and seek this path no more! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: You seek something you cannot have! Your kind is too weak for the power of the dead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="too weak">
                         <actions>
-                            <say-to-player target="event-player">We shamans are the link from death to life. It is a link learned from birth that none other can [embrace]. Your talk angers the spirits! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. Here, you seek something you cannot have! Your kind is too weak for the power of the dead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">We shamans are the link from death to life. It is a link learned from birth that none other can [embrace]. Your talk angers the spirits! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: You seek something you cannot have! Your kind is too weak for the power of the dead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="embrace">
                         <actions>
-                            <say-to-player target="event-player">The [collar] I possess is a symbol to the dead that I have learned their ways. So long as I wear it, they understand my words, and I understand their own. Leave me now! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. Here, you seek something you cannot have! Your kind is too weak for the power of the dead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The [collar] I possess is a symbol to the dead that I have learned their ways. So long as I wear it, they understand my words, and I understand their own. Leave me now! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: You seek something you cannot have! Your kind is too weak for the power of the dead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="collar">
                         <actions>
-                            <say-to-player target="event-player">No! Your kind is all the same! Your lack of understanding will be your undoing. If it is the dead you seek, you shall join them and speak their language for eternity! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. Here, you seek something you cannot have! Your kind is too weak for the power of the dead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">No! Your kind is all the same! Your lack of understanding will be your undoing. If it is the dead you seek, you shall join them and speak their language for eternity! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: You seek something you cannot have! Your kind is too weak for the power of the dead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                             <spawn-npc-director definitionId="epic-albion-aslis-summoned-skeleton"
                                                 target="event-player"
                                                 count="2"
@@ -160,7 +160,7 @@
             <objectives>
                 <whisper-npc npcId="5eeb884c-4237-4f1f-8f69-a1c9b0ed0321"
                              phrase="collar"
-                             prompt="Shaman Aslis says her [collar] lets her understand the dead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. Here, you seek something you cannot have! Your kind is too weak for the power of the dead. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Shaman Aslis says her [collar] lets her understand the dead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: You seek something you cannot have! Your kind is too weak for the power of the dead. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="slay-shaman-aslis">

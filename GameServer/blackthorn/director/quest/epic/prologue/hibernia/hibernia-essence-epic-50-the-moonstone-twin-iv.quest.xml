@@ -45,7 +45,7 @@
         <step id="01-brigit">
             <title>The Third Stone</title>
             <description>Brigit explains how to force Caithor into mortal time. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Brigit in Caithor's.</goal>
+            <goal>Speak with Brigit at Caithor's camp.</goal>
             <npc-behaviors>
                 <npc npcId="epic-hibernia-brigit">
                     <on-interact>
@@ -114,7 +114,7 @@
         <step id="04-brigit">
             <title>The Twin Condemned</title>
             <description>Take the three stones and Moonstone's Twin to Brigit. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the Moonstone's Twin to Brigit in Caithor's.</goal>
+            <goal>Give the Moonstone's Twin to Brigit at Caithor's camp.</goal>
             <objectives>
                 <deliver-item npcId="epic-hibernia-brigit"
                               itemId="e50twin"

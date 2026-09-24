@@ -44,7 +44,7 @@
                 <npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You wear Fagan's favour and carry a dead watcher's crown. Finish both promises and give me the crown, then ask what is owed to [Fagan's Signet]. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. Here, complete Merle's Informant and Criostoin's Promise, then give Creeper's Silver Crown to Maeve. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You wear Fagan's favour and carry a dead watcher's crown. Finish both promises and give me the crown, then ask what is owed to [Fagan's Signet]. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Complete Merle's Informant and Criostoin's Promise, then give Creeper's Silver Crown to Maeve. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -59,7 +59,7 @@
             <on-complete>
                 <remove-item itemId="hibernia_essence_epic_20_silver_crown"
                              count="1" />
-                <dialogue>Maeve turns the little crown over once, then closes her hand around it. “The hounds have shown their teeth. Now ask what your ring purchased.” The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. Here, complete Merle's Informant and Criostoin's Promise, then give Creeper's Silver Crown to Maeve. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Maeve turns the little crown over once, then closes her hand around it. “The hounds have shown their teeth. Now ask what your ring purchased.” The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Complete Merle's Informant and Criostoin's Promise, then give Creeper's Silver Crown to Maeve. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="hear-maeves-story">
@@ -70,7 +70,7 @@
                 <npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4">
                     <on-whisper phrase="Fagan's Signet">
                         <actions>
-                            <say-to-player target="event-player">Long before Macnol betrayed his oath, the Moonstone passed between mortal hands and those who guard the Veil. Fagan's signet marks you as one trusted to follow that passage. Find Empar behind the northern hut in Caille. Tell him Maeve sends you to the black stone. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. Here, maeve turns the little crown in her hand and recognizes the work of hounds that have finally shown their teeth.</say-to-player>
+                            <say-to-player target="event-player">Long before Macnol betrayed his oath, the Moonstone passed between mortal hands and those who guard the Veil. Fagan's signet marks you as one trusted to follow that passage. Find Empar behind the northern hut in Caille. Tell him Maeve sends you to the black stone. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Maeve turns the little crown in her hand and recognizes the work of hounds that have finally shown their teeth.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -78,7 +78,7 @@
             <objectives>
                 <whisper-npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4"
                              phrase="Fagan's Signet"
-                             prompt="Maeve will explain the debt carried by [Fagan's Signet]. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. Here, maeve turns the little crown in her hand and recognizes the work of hounds that have finally shown their teeth. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Maeve will explain the debt carried by [Fagan's Signet]. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Maeve turns the little crown in her hand and recognizes the work of hounds that have finally shown their teeth. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="find-empar-in-caille">
@@ -89,12 +89,12 @@
                 <npc npcId="7fdb6833-9101-4ae9-a43b-bab344636b85">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Maeve sent word ahead. You seek the watcher stationed beside the [black stone] southeast of Caille. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. Here, maeve sent word ahead. You seek the watcher stationed beside the black stone southeast of Caille. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Maeve sent word ahead. You seek the watcher stationed beside the [black stone] southeast of Caille. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Maeve sent word ahead. You seek the watcher stationed beside the black stone southeast of Caille. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="black stone">
                         <actions>
-                            <say-to-player target="event-player">Watcher Rylie waits near the tall black stone at Moonstone Lake, southeast of Caille. Trackers run between the trees and the stone; they will not welcome Fagan's agent. Reach Rylie and hear him before they surround you. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. Here, maeve sent word ahead. You seek the watcher stationed beside the black stone southeast of Caille.</say-to-player>
+                            <say-to-player target="event-player">Watcher Rylie waits near the tall black stone at Moonstone Lake, southeast of Caille. Trackers run between the trees and the stone; they will not welcome Fagan's agent. Reach Rylie and hear him before they surround you. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Maeve sent word ahead. You seek the watcher stationed beside the black stone southeast of Caille.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -102,7 +102,7 @@
             <objectives>
                 <whisper-npc npcId="7fdb6833-9101-4ae9-a43b-bab344636b85"
                              phrase="black stone"
-                             prompt="Empar knows who waits beside the [black stone]. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. Here, maeve sent word ahead. You seek the watcher stationed beside the black stone southeast of Caille. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Empar knows who waits beside the [black stone]. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Maeve sent word ahead. You seek the watcher stationed beside the black stone southeast of Caille. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="reach-watcher-rylie">
@@ -113,7 +113,7 @@
                 <npc npcId="100030893">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You crossed the trackers' ground alive. Good. The Moonstone was moved under an older promise, and this collar will open the next trail. But first you must recover Criostoin's Promise. Saraid in Caille knows where that forbidden wand has been hidden. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. Here, you crossed the trackers' ground alive. Good.</say-to-player>
+                            <say-to-player target="event-player">You crossed the trackers' ground alive. Good. The Moonstone was moved under an older promise, and this collar will open the next trail. But first you must recover Criostoin's Promise. Saraid in Caille knows where that forbidden wand has been hidden. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: You crossed the trackers' ground alive. Good.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -135,7 +135,7 @@
                 <npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The Old's informant and Criostoin's forbidden promise are settled. Rylie trusted you with his collar, and I can now send you onward along the Moonstone trail. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. Here, both promises are fulfilled. Return to Maeve with Watcher Rylie's Collar. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The Old's informant and Criostoin's forbidden promise are settled. Rylie trusted you with his collar, and I can now send you onward along the Moonstone trail. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Both promises are fulfilled. Return to Maeve with Watcher Rylie's Collar. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>

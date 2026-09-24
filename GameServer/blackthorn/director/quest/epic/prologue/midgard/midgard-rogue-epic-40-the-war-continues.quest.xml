@@ -191,7 +191,7 @@
                 <interact-npc npcId="bfa1ec0f-e469-4547-8cf0-2252ffadee2c" />
             </objectives>
             <on-complete>
-                <dialogue>Gunnolf saw two black-cloaked figures exchange a round white object. Undead began roaming beside Yggdra's water at night soon afterward. The wider story begins here: Pellinistra's death did not still Arthur's dead. Here, morlin sends you to Gunnolf, the Shadowblade trainer in Vindsaul Faste. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Gunnolf saw two black-cloaked figures exchange a round white object. Undead began roaming beside Yggdra's water at night soon afterward. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Morlin sends you to Gunnolf, the Shadowblade trainer in Vindsaul Faste. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="02-rayburn">
@@ -220,7 +220,7 @@
                              count="1" />
                 <give-item itemId="rog40skull"
                            count="1" />
-                <dialogue>Gunnolf recognizes the object and orders you to carry it immediately to Masrim in Fort Atla. The wider story begins here: Pellinistra's death did not still Arthur's dead. Here, show the recovered skull to Gunnolf. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Gunnolf recognizes the object and orders you to carry it immediately to Masrim in Fort Atla. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Show the recovered skull to Gunnolf. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="04-masrim">
@@ -235,7 +235,7 @@
             <on-complete>
                 <remove-item itemId="rog40skull"
                              count="1" />
-                <dialogue>Masrim's ancestors sense a woman shielding herself from their sight. A replacement scrying crystal can pierce that veil. The wider story begins here: Pellinistra's death did not still Arthur's dead. Here, masrim waits inside Fort Atla. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Masrim's ancestors sense a woman shielding herself from their sight. A replacement scrying crystal can pierce that veil. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Masrim waits inside Fort Atla. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="05-crystal">
@@ -263,7 +263,7 @@
             <on-complete>
                 <remove-item itemId="rog40crystal"
                              count="1" />
-                <dialogue>The clearer vision places the hidden woman west of Mjollner Faste in Uppland. Masrim commands you to learn her name. The wider story begins here: Pellinistra's death did not still Arthur's dead. Here, return the crystal to Masrim in Fort Atla. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>The clearer vision places the hidden woman west of Mjollner Faste in Uppland. Masrim commands you to learn her name. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Return the crystal to Masrim in Fort Atla. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="07-eibhilin">
@@ -288,7 +288,7 @@
                 <npc npcId="epic-midgard-masrim">
                     <on-whisper phrase="Eibhilin">
                         <actions>
-                            <say-to-player target="event-player">Masrim recognizes the name as Celtic rather than Albion. The wider story begins here: Pellinistra's death did not still Arthur's dead. Here, tell Masrim the enemy's name. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Masrim recognizes the name as Celtic rather than Albion. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Tell Masrim the enemy's name. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -298,7 +298,7 @@
                              phrase="Eibhilin" />
             </objectives>
             <on-complete>
-                <dialogue>Masrim recognizes the name as Celtic rather than Albion. The wider story begins here: Pellinistra's death did not still Arthur's dead. Here, tell Masrim the enemy's name. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Masrim recognizes the name as Celtic rather than Albion. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Tell Masrim the enemy's name. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="09-talisman">
@@ -327,7 +327,7 @@
             <on-complete>
                 <remove-item itemId="rog40book"
                              count="1" />
-                <dialogue>The writing resembles druid texts. Masrim concludes Hibernia has joined the plot and sends you to warn Morlin. The wider story begins here: Pellinistra's death did not still Arthur's dead. Here, give Eibhilin's book to Masrim. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>The writing resembles druid texts. Masrim concludes Hibernia has joined the plot and sends you to warn Morlin. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Give Eibhilin's book to Masrim. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="11-morlin">
@@ -338,7 +338,7 @@
                 <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1">
                     <on-whisper phrase="Hibernians are involved">
                         <actions>
-                            <say-to-player target="event-player">Warn Morlin Caan in Jordheim. The wider story begins here: Pellinistra's death did not still Arthur's dead. Here, warn Morlin Caan in Jordheim. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Warn Morlin Caan in Jordheim. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Warn Morlin Caan in Jordheim. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>

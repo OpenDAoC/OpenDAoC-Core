@@ -46,7 +46,7 @@
         <quest-completed questId="albion-shadows-epic-07-supply-run" />
     </eligibility>
     <on-accept>
-        <say npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c">Brodic has been terrorising these hills, and no common blade can finish him. Only a Crediac will do that - but thieves named Frund and Agisthil stole the rough stones from which one must be cut. The wider story begins here: Something undead stalks the wooded hills beyond Ludlow. Here, recover the stolen Crediac stones, have Omis cut them, and hunt the undead Brodic in the southern Black Mountains. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+        <say npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c">Brodic has been terrorising these hills, and no common blade can finish him. Only a Crediac will do that - but thieves named Frund and Agisthil stole the rough stones from which one must be cut. The wider story begins here: Something undead stalks the wooded hills beyond Ludlow. The immediate scene is this: Recover the stolen Crediac stones, have Omis cut them, and hunt the undead Brodic in the southern Black Mountains. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
     </on-accept>
     <on-abandon>
         <remove-item itemId="albion_shadows_epic_11_frunds_rough_stone"
@@ -91,7 +91,7 @@
                 <npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Captain Dillon sent you, did he? Let me see the rough stones. Give me Frund's stone first, then Agisthil's, and I will cut them into a single Crediac. The wider story begins here: Something undead stalks the wooded hills beyond Ludlow. Here, what you carry now bears the weight of The Gemcutter at Swanton Keep. Give him Frund's Rough Crediac Stone first. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Captain Dillon sent you, did he? Let me see the rough stones. Give me Frund's stone first, then Agisthil's, and I will cut them into a single Crediac. The wider story begins here: Something undead stalks the wooded hills beyond Ludlow. The immediate scene is this: What you carry now bears the weight of The Gemcutter at Swanton Keep. Give him Frund's Rough Crediac Stone first. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -118,7 +118,7 @@
                              count="1" />
                 <give-item itemId="albion_shadows_epic_11_crediac"
                            count="1" />
-                <say npcId="5eddf464-2886-4084-8607-5a7c5aaff750">There. Cut, polished, and whole. Carry the Crediac back toward the twin towers north of Ludlow. Its pouch will glow with warmth and light when Brodic is close. The wider story begins here: Something undead stalks the wooded hills beyond Ludlow. Here, what you carry now bears the weight of Cut and Polish. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="5eddf464-2886-4084-8607-5a7c5aaff750">There. Cut, polished, and whole. Carry the Crediac back toward the twin towers north of Ludlow. Its pouch will glow with warmth and light when Brodic is close. The wider story begins here: Something undead stalks the wooded hills beyond Ludlow. The immediate scene is this: What you carry now bears the weight of Cut and Polish. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
             </on-complete>
         </step>
         <step id="slay-brodic">
@@ -143,7 +143,7 @@
                 <interact-npc npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c" />
             </objectives>
             <on-complete>
-                <say npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c">Thank you. You have slain the evil Brodic and made the land a little safer. Here is a small token of my appreciation. I will send word to Camelot of the outstanding service you have done. The wider story begins here: Something undead stalks the wooded hills beyond Ludlow. Here, the Crediac shatters as Brodic is slain. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c">Thank you. You have slain the evil Brodic and made the land a little safer. Here is a small token of my appreciation. I will send word to Camelot of the outstanding service you have done. The wider story begins here: Something undead stalks the wooded hills beyond Ludlow. The immediate scene is this: The Crediac shatters as Brodic is slain. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
                 <complete-quest>Captain Dillon sends word of your service to Camelot. At level 15, seek Captain Rhodri at Snowdonia Fortress to begin Rebellion Accepted.</complete-quest>
             </on-complete>
         </step>

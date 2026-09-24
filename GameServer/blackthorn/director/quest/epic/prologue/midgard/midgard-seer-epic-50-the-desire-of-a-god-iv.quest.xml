@@ -49,7 +49,7 @@
             <on-complete>
                 <remove-item itemId="seer50ball" />
                 <give-item itemId="seer50pouch" />
-                <dialogue>Inaksha destroys Loki's controlling flame and seals the Rod in a pouch for Miri. The wider story begins here: Loken is Loki's foothold in Midgard. Here, give Loken's ball of flame to Inaksha. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Inaksha destroys Loki's controlling flame and seals the Rod in a pouch for Miri. The wider story begins here: Loken is Loki's foothold in Midgard. The immediate scene is this: Give Loken's ball of flame to Inaksha. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="03-miri">

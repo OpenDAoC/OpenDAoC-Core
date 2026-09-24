@@ -42,7 +42,7 @@
               templateId="BT_Spectral_Bracer709" />
     </items>
     <on-accept>
-        <say npcId="f7732987-a055-4f00-a88e-7996baaba927">Two convert guards stole Camelot's battle plans and mean to escape through Castle Sauvage. Find them near the guard tower south of the keep. Recover the plans; any magical item they carry is yours to keep. The wider story begins here: Lady Winchell learns that two corrupted guards have stolen Camelot's battle plans. Here, stop two convert guards from carrying Albion's stolen battle plans through Castle Sauvage, return the plans to Lady Winchell, and report to….</say>
+        <say npcId="f7732987-a055-4f00-a88e-7996baaba927">Two convert guards stole Camelot's battle plans and mean to escape through Castle Sauvage. Find them near the guard tower south of the keep. Recover the plans; any magical item they carry is yours to keep. The wider story begins here: Lady Winchell learns that two corrupted guards have stolen Camelot's battle plans. The immediate scene is this: Stop two convert guards from carrying Albion's stolen battle plans through Castle Sauvage, return the plans to Lady Winchell, and report to….</say>
     </on-accept>
     <on-abandon>
         <remove-item itemId="quest_battle_plans"
@@ -75,7 +75,7 @@
             <on-complete>
                 <remove-item itemId="quest_battle_plans"
                              count="1" />
-                <dialogue>Lady Winchell secures the plans. "You prevented a grave betrayal. Seek Scribe Veral in the royal scribes' room in Camelot Castle, near the Name Registrar. He must record what happened." The wider story begins here: Lady Winchell learns that two corrupted guards have stolen Camelot's battle plans. Here, what you carry now bears the weight of Return the Battle Plans. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Lady Winchell secures the plans. "You prevented a grave betrayal. Seek Scribe Veral in the royal scribes' room in Camelot Castle, near the Name Registrar. He must record what happened." The wider story begins here: Lady Winchell learns that two corrupted guards have stolen Camelot's battle plans. The immediate scene is this: What you carry now bears the weight of Return the Battle Plans. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="speak-with-scribe-veral">
@@ -86,7 +86,7 @@
                 <interact-npc npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0" />
             </objectives>
             <on-complete>
-                <say npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0">Lady Winchell sent word of your deeds. The plans are safe, the traitors are stopped, and their denial of duty is entered into the royal record. The wider story begins here: Lady Winchell learns that two corrupted guards have stolen Camelot's battle plans. Here, lady Winchell has secured the traitors' plans. Their betrayal was stopped, but the Royal Scribe must now preserve the evidence. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0">Lady Winchell sent word of your deeds. The plans are safe, the traitors are stopped, and their denial of duty is entered into the royal record. The wider story begins here: Lady Winchell learns that two corrupted guards have stolen Camelot's battle plans. The immediate scene is this: Lady Winchell has secured the traitors' plans. Their betrayal was stopped, but the Royal Scribe must now preserve the evidence. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
                 <complete-quest>Scribe Veral records the recovered plans and you complete List of Denial.</complete-quest>
             </on-complete>
         </step>

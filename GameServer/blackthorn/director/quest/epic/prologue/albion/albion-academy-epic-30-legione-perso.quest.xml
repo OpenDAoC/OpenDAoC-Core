@@ -36,7 +36,7 @@
     <on-accept>
         <give-item itemId="quest_lunaris_spell_components"
                    count="1" />
-        <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">The hour is upon us. Lunaris Primus Pilus is our final target. Take these components to the crumbled monastery in Llyn Barfog. Put him to rest within its walls, or he will rise again. Do not hesitate to join forces with others. The wider story begins here: The Academy has chosen the final subject for its Roman summoning spell. Here, carry Master Vismer's spell components to the crumbled monastery in Llyn Barfog, confront Lunaris Primus Pilus within its walls, and….</say>
+        <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">The hour is upon us. Lunaris Primus Pilus is our final target. Take these components to the crumbled monastery in Llyn Barfog. Put him to rest within its walls, or he will rise again. Do not hesitate to join forces with others. The wider story begins here: The Academy has chosen the final subject for its Roman summoning spell. The immediate scene is this: Carry Master Vismer's spell components to the crumbled monastery in Llyn Barfog, confront Lunaris Primus Pilus within its walls, and….</say>
     </on-accept>
     <on-abandon>
         <remove-item itemId="quest_lunaris_spell_components"
@@ -62,7 +62,7 @@
                 <npc npcId="epic-albion-lunaris-primus-pilus">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The Roman commander fixes his dead gaze upon you. Master Vismer said the spell is unchanged: [abeo decido animus exspecto terra]. The wider story begins here: The Academy has chosen the final subject for its Roman summoning spell. Here, lunaris Primus Pilus stirs behind the monastery wall. The Lunaris Spell Components pulse with the five words used before. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The Roman commander fixes his dead gaze upon you. Master Vismer said the spell is unchanged: [abeo decido animus exspecto terra]. The wider story begins here: The Academy has chosen the final subject for its Roman summoning spell. The immediate scene is this: Lunaris Primus Pilus stirs behind the monastery wall. The Lunaris Spell Components pulse with the five words used before. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="abeo decido animus exspecto terra">
@@ -80,7 +80,7 @@
             <objectives>
                 <whisper-npc npcId="epic-albion-lunaris-primus-pilus"
                              phrase="abeo decido animus exspecto terra"
-                             prompt="Master Vismer said the spell was unchanged: [abeo decido animus exspecto terra]. The wider story begins here: The Academy has chosen the final subject for its Roman summoning spell. Here, lunaris Primus Pilus stirs behind the monastery wall. The Lunaris Spell Components pulse with the five words used before. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Master Vismer said the spell was unchanged: [abeo decido animus exspecto terra]. The wider story begins here: The Academy has chosen the final subject for its Roman summoning spell. The immediate scene is this: Lunaris Primus Pilus stirs behind the monastery wall. The Lunaris Spell Components pulse with the five words used before. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <remove-item itemId="quest_lunaris_spell_components"
@@ -96,7 +96,7 @@
                 <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
             </objectives>
             <on-complete>
-                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Morgana revealed herself at last. Though she took Lunaris from us, you have exposed the power raising Albion's dead. The Academy will not forget your courage. The wider story begins here: The Academy has chosen the final subject for its Roman summoning spell. Here, morgana turns her power upon Lunaris Primus Pilus. Do not attack her. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Morgana revealed herself at last. Though she took Lunaris from us, you have exposed the power raising Albion's dead. The Academy will not forget your courage. The wider story begins here: The Academy has chosen the final subject for its Roman summoning spell. The immediate scene is this: Morgana turns her power upon Lunaris Primus Pilus. Do not attack her. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
                 <complete-quest>You report Morgana's intervention and complete Legione Perso.</complete-quest>
             </on-complete>
         </step>

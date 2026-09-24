@@ -162,7 +162,7 @@
         <step id="07-aclee">
             <title>Aclee's Ring</title>
             <description>Aclee Marlow waits atop the highest tower of Caer Ulfwych. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Tell Aclee Marlow the Glyph will soon be whole.</goal>
+            <goal>Tell Aclee Marlow in Caer Ulfwych the Glyph will soon be whole.</goal>
             <npc-behaviors>
                 <npc npcId="3220c2ad-b111-4afa-8063-6e581755ffe7">
                     <on-interact>

@@ -66,10 +66,10 @@
                 <interact-npc npcId="5d3a8617-de38-46dd-80ca-76d7cefd4773" />
             </objectives>
             <on-start>
-                <dialogue>Your trainer reports bandit activity around Mularn. One householder drove the intruders away and found something they left behind. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. Here, bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more….</dialogue>
+                <dialogue>Your trainer reports bandit activity around Mularn. One householder drove the intruders away and found something they left behind. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. The immediate scene is this: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more….</dialogue>
             </on-start>
             <on-complete>
-                <dialogue>Gordin Tuhan shows you the mark left by the intruders: a red dagger. He fears it belongs to a larger design and sends you to Karl Gat, the guard in Vasudheim who has been gathering similar reports. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. Here, bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more….</dialogue>
+                <dialogue>Gordin Tuhan shows you the mark left by the intruders: a red dagger. He fears it belongs to a larger design and sends you to Karl Gat, the guard in Vasudheim who has been gathering similar reports. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. The immediate scene is this: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more….</dialogue>
             </on-complete>
         </step>
         <step id="question-karl-gat">
@@ -80,7 +80,7 @@
                 <interact-npc npcId="d5b614c0-f16c-4d5f-a5a4-102cae4548cf" />
             </objectives>
             <on-complete>
-                <dialogue>Karl Gat names a rogue who fled when questioned: Joseph Domr. Find him north of Fort Atla in Gotar and recover whatever proof he carries. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. Here, gordin Tuhan shows you the mark left by the intruders: a red dagger. He fears it belongs to a larger design and sends you to Karl Gat, the….</dialogue>
+                <dialogue>Karl Gat names a rogue who fled when questioned: Joseph Domr. Find him north of Fort Atla in Gotar and recover whatever proof he carries. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. The immediate scene is this: Gordin Tuhan shows you the mark left by the intruders: a red dagger. He fears it belongs to a larger design and sends you to Karl Gat, the….</dialogue>
             </on-complete>
         </step>
         <step id="confront-joseph-domr">
@@ -93,7 +93,7 @@
             <on-complete>
                 <give-item itemId="midgard_viking_epic_15_red_dagger"
                            count="1" />
-                <dialogue>Joseph dies with the red weapon still in his hand. Take the Red Dagger to Karl Gat in Vasudheim. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. Here, karl Gat names a rogue who fled when questioned: Joseph Domr. Find him north of Fort Atla in Gotar and recover whatever proof he carries.</dialogue>
+                <dialogue>Joseph dies with the red weapon still in his hand. Take the Red Dagger to Karl Gat in Vasudheim. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. The immediate scene is this: Karl Gat names a rogue who fled when questioned: Joseph Domr. Find him north of Fort Atla in Gotar and recover whatever proof he carries.</dialogue>
             </on-complete>
         </step>
         <step id="deliver-the-dagger">
@@ -105,7 +105,7 @@
                               itemId="midgard_viking_epic_15_red_dagger" />
             </objectives>
             <on-complete>
-                <dialogue>Karl Gat recognizes the weapon and fears the conspiracy reaches farther than one fugitive. Joseph's sister Lynnleigh may know why he joined them. Find her on the tiny island outside Vasudheim. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. Here, what you carry now bears the weight of Proof for Karl Gat.</dialogue>
+                <dialogue>Karl Gat recognizes the weapon and fears the conspiracy reaches farther than one fugitive. Joseph's sister Lynnleigh may know why he joined them. Find her on the tiny island outside Vasudheim. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. The immediate scene is this: What you carry now bears the weight of Proof for Karl Gat.</dialogue>
             </on-complete>
         </step>
         <step id="hear-lynnleighs-grief">
@@ -116,7 +116,7 @@
                 <interact-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" />
             </objectives>
             <on-complete>
-                <dialogue>Lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith's secret craft. Warn Genlu Edrill in Haggerfel that the red daggers seek wisdom. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. Here, karl Gat recognizes the weapon and fears the conspiracy reaches farther than one fugitive.</dialogue>
+                <dialogue>Lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith's secret craft. Warn Genlu Edrill in Haggerfel that the red daggers seek wisdom. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. The immediate scene is this: Karl Gat recognizes the weapon and fears the conspiracy reaches farther than one fugitive.</dialogue>
             </on-complete>
         </step>
         <step id="warn-genlu-edrill">
@@ -127,7 +127,7 @@
                 <npc npcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8">
                     <on-whisper phrase="red daggers seek wisdom">
                         <actions>
-                            <say-to-player target="event-player">Lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith's secret craft. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. Here, lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith's secret craft.</say-to-player>
+                            <say-to-player target="event-player">Lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith's secret craft. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. The immediate scene is this: Lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith's secret craft.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -135,7 +135,7 @@
             <objectives>
                 <whisper-npc npcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8"
                              phrase="red daggers seek wisdom"
-                             prompt="Why has Lynnleigh sent you to my forge? If her warning concerns my craft, tell me plainly: do the [red daggers seek wisdom]? The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. Here, lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith's secret craft." />
+                             prompt="Why has Lynnleigh sent you to my forge? If her warning concerns my craft, tell me plainly: do the [red daggers seek wisdom]? The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. The immediate scene is this: Lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith's secret craft." />
             </objectives>
             <on-complete>
                 <complete-quest>Genlu is shaken. The Red Daggers cannot use his craft without the knowledge of the seithkona—but if they gain both, Midgard will face something far worse than banditry. Return to Genlu Edrill in Haggerfel at level 20, when you have gained the strength and wisdom to continue.</complete-quest>

@@ -44,7 +44,7 @@
     <on-accept>
         <give-item itemId="albion_academy_epic_11_ancient_book"
                    count="1" />
-        <say npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">A book found near Stonehenge defeats our learning. Take it first to Sage Nelson in the guard tower near Prydwen Keep. She knows the Lemnian tongue and will direct you to the other two sages. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. Here, carry an ancient three-language book from your Academy trainer to Sage Nelson, Sage Lissa, and Sage Crystal, solve the final riddle, and….</say>
+        <say npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">A book found near Stonehenge defeats our learning. Take it first to Sage Nelson in the guard tower near Prydwen Keep. She knows the Lemnian tongue and will direct you to the other two sages. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. The immediate scene is this: Carry an ancient three-language book from your Academy trainer to Sage Nelson, Sage Lissa, and Sage Crystal, solve the final riddle, and….</say>
     </on-accept>
     <steps>
         <step id="sage-nelson">
@@ -58,7 +58,7 @@
             <on-complete>
                 <give-item itemId="albion_academy_epic_11_ancient_book"
                            count="1" />
-                <say npcId="09b27bcd-1c44-4d54-a1a0-eaf275c1e56a">The Lemnian writing yields, but another hand remains. Carry the book to Sage Lissa at the guard tower south of Ludlow. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. Here, what you carry now bears the weight of The Lemnian Tongue. Give the Ancient Three-Tongued Book to Sage Nelson in the guard tower near…. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="09b27bcd-1c44-4d54-a1a0-eaf275c1e56a">The Lemnian writing yields, but another hand remains. Carry the book to Sage Lissa at the guard tower south of Ludlow. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. The immediate scene is this: What you carry now bears the weight of The Lemnian Tongue. Give the Ancient Three-Tongued Book to Sage Nelson in the guard tower near…. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
             </on-complete>
         </step>
         <step id="sage-lissa">
@@ -72,7 +72,7 @@
             <on-complete>
                 <give-item itemId="albion_academy_epic_11_ancient_book"
                            count="1" />
-                <say npcId="92066446-1b03-4826-ad5d-09f272b59fcc">Two voices now agree. Sage Crystal watches from one of the two towers by the bridge north of Ludlow. She alone can read the final runes. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. Here, what you carry now bears the weight of The Second Language. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="92066446-1b03-4826-ad5d-09f272b59fcc">Two voices now agree. Sage Crystal watches from one of the two towers by the bridge north of Ludlow. She alone can read the final runes. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. The immediate scene is this: What you carry now bears the weight of The Second Language. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
             </on-complete>
         </step>
         <step id="sage-crystal">
@@ -86,7 +86,7 @@
             <on-complete>
                 <give-item itemId="albion_academy_epic_11_ancient_book"
                            count="1" />
-                <dialogue>Sage Crystal reads the final passage, then closes the book. "A hundred brothers lie beside one another, each bearing different words. They cannot speak their own thoughts, only another's voice. I hold them together, bound as one. What are they? Answer [books]." The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. Here, what you carry now bears the weight of The Final Runes.</dialogue>
+                <dialogue>Sage Crystal reads the final passage, then closes the book. "A hundred brothers lie beside one another, each bearing different words. They cannot speak their own thoughts, only another's voice. I hold them together, bound as one. What are they? Answer [books]." The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. The immediate scene is this: What you carry now bears the weight of The Final Runes.</dialogue>
             </on-complete>
         </step>
         <step id="answer-the-riddle">
@@ -97,7 +97,7 @@
                 <npc npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86">
                     <on-whisper phrase="books">
                         <actions>
-                            <say-to-player target="event-player">Correct. The three tongues now speak as one. Return the translated book to Magess Cormac at the Academy in Camelot. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. Here, sage Crystal closes the ancient book and offers a final riddle: a hundred silent brothers lie bound together, each bearing another voice. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Correct. The three tongues now speak as one. Return the translated book to Magess Cormac at the Academy in Camelot. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. The immediate scene is this: Sage Crystal closes the ancient book and offers a final riddle: a hundred silent brothers lie bound together, each bearing another voice. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -105,7 +105,7 @@
             <objectives>
                 <whisper-npc npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86"
                              phrase="books"
-                             prompt="Sage Crystal repeats the riddle's final clue: a hundred word-bearing brothers, [books], bound as one. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. Here, sage Crystal closes the ancient book and offers a final riddle: a hundred silent brothers lie bound together, each bearing another voice. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Sage Crystal repeats the riddle's final clue: a hundred word-bearing brothers, [books], bound as one. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. The immediate scene is this: Sage Crystal closes the ancient book and offers a final riddle: a hundred silent brothers lie bound together, each bearing another voice. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="return-the-book">
@@ -117,7 +117,7 @@
                               itemId="albion_academy_epic_11_ancient_book" />
             </objectives>
             <on-complete>
-                <say npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">Remarkable. The three sages have restored wisdom from Albion's earliest days, and your answer proved you understood more than the road between them. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. Here, what you carry now bears the weight of Wisdom Returned. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">Remarkable. The three sages have restored wisdom from Albion's earliest days, and your answer proved you understood more than the road between them. The wider story begins here: An ancient book uncovered near Stonehenge is written in three forgotten languages. The immediate scene is this: What you carry now bears the weight of Wisdom Returned. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
                 <complete-quest>The Academy receives the translated book, and the three ancient languages speak together again.</complete-quest>
             </on-complete>
         </step>

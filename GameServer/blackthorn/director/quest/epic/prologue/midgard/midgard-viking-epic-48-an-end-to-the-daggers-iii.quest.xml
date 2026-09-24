@@ -42,7 +42,7 @@
         <step id="02-audun">
             <title>The Sale to Albion</title>
             <description>Give Hagall's sealed scroll to Audun. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the scroll to Audun.</goal>
+            <goal>Give the scroll to Audun in Jordheim.</goal>
             <objectives>
                 <deliver-item npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c"
                               itemId="vik48sealed" />
@@ -65,7 +65,7 @@
         <step id="04-audun">
             <title>Ydenia Named</title>
             <description>Take the Seithkona Scroll to Audun. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the scroll to Audun.</goal>
+            <goal>Give the scroll to Audun in Jordheim.</goal>
             <objectives>
                 <deliver-item npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c"
                               itemId="vik48seith" />
@@ -74,7 +74,7 @@
         <step id="05-lynnleigh">
             <title>The Seithkona of Vanern</title>
             <description>Carry the Seithkona Scroll to Lynnleigh. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the scroll to Lynnleigh.</goal>
+            <goal>Give the scroll to Lynnleigh in East Svealand.</goal>
             <objectives>
                 <deliver-item npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
                               itemId="vik48seith" />

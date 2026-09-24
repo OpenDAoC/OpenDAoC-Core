@@ -77,7 +77,7 @@
                 <npc npcId="710d72d5-1c00-48cf-b403-b343540c5586">
                     <on-whisper phrase="Fjall">
                         <actions>
-                            <say-to-player target="event-player">Jana identifies Fjall and the Fenrir warband moving between their fort and the road to Vindsaul Faste. The wider story begins here: Inaksha's reading points toward Fjall and the Fenrir gathered in Yggdra Forest. Here, travel to Vasudheim and ask Jana about Fjall. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Jana identifies Fjall and the Fenrir warband moving between their fort and the road to Vindsaul Faste. The wider story begins here: Inaksha's reading points toward Fjall and the Fenrir gathered in Yggdra Forest. The immediate scene is this: Travel to Vasudheim and ask Jana about Fjall. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -87,7 +87,7 @@
                              phrase="Fjall" />
             </objectives>
             <on-complete>
-                <dialogue>Jana identifies Fjall and the Fenrir warband moving between their fort and the road to Vindsaul Faste. The wider story begins here: Inaksha's reading points toward Fjall and the Fenrir gathered in Yggdra Forest. Here, travel to Vasudheim and ask Jana about Fjall. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Jana identifies Fjall and the Fenrir warband moving between their fort and the road to Vindsaul Faste. The wider story begins here: Inaksha's reading points toward Fjall and the Fenrir gathered in Yggdra Forest. The immediate scene is this: Travel to Vasudheim and ask Jana about Fjall. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="02-fjall">

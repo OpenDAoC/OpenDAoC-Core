@@ -16,7 +16,7 @@
         <quest-completed questId="albion-shadows-epic-11-entry-into-tomorrow" />
     </eligibility>
     <on-accept>
-        <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">We need truth from Llyn Barfog before we can move against Albion's own guards. Seek Elrigh upstairs at Snowdonia Station and ask what the locals have told him. The wider story begins here: Reports from Llyn Barfog no longer agree. Here, trace rumours from Snowdonia Station to a Camelot tavern and uncover Sir Dillus's renegade garrison in Llyn Barfog. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+        <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">We need truth from Llyn Barfog before we can move against Albion's own guards. Seek Elrigh upstairs at Snowdonia Station and ask what the locals have told him. The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: Trace rumours from Snowdonia Station to a Camelot tavern and uncover Sir Dillus's renegade garrison in Llyn Barfog. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
     </on-accept>
     <items>
         <item id="albion_shadows_epic_15_rebellion_accepted_reward_13"
@@ -53,12 +53,12 @@
                 <npc npcId="18605038-b27f-40b6-8e44-d129f54d7a43">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Rhodri sent you, then? Soldiers count banners. Travellers hear the people beneath them. Ask me about the [locals] of Barfog. The wider story begins here: Reports from Llyn Barfog no longer agree. Here, rhodri sent you, then? Soldiers count banners. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Rhodri sent you, then? Soldiers count banners. Travellers hear the people beneath them. Ask me about the [locals] of Barfog. The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: Rhodri sent you, then? Soldiers count banners. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="locals">
                         <actions>
-                            <say-to-player target="event-player">The locals say the garrison bars help from entering while hobgoblins terrorise their homes. I heard the same accusation from Andri, who frequents The Stone tavern inside Camelot. Ask him first about Barfog. The wider story begins here: Reports from Llyn Barfog no longer agree. Here, rhodri sent you, then? Soldiers count banners. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The locals say the garrison bars help from entering while hobgoblins terrorise their homes. I heard the same accusation from Andri, who frequents The Stone tavern inside Camelot. Ask him first about Barfog. The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: Rhodri sent you, then? Soldiers count banners. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -66,7 +66,7 @@
             <objectives>
                 <whisper-npc npcId="18605038-b27f-40b6-8e44-d129f54d7a43"
                              phrase="locals"
-                             prompt="Elrigh travels among the Black Mountains and listens to the [locals] within Llyn Barfog. The wider story begins here: Reports from Llyn Barfog no longer agree. Here, rhodri sent you, then? Soldiers count banners. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Elrigh travels among the Black Mountains and listens to the [locals] within Llyn Barfog. The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: Rhodri sent you, then? Soldiers count banners. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="ask-andri-about-barfog">
@@ -77,12 +77,12 @@
                 <npc npcId="a6153163-10c7-4afd-89a2-139256ab7d1d">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Keep your voice down. Elrigh should not have sent you unless this concerns [Barfog]. The wider story begins here: Reports from Llyn Barfog no longer agree. Here, keep your voice down. Elrigh should not have sent you unless this concerns Barfog. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Keep your voice down. Elrigh should not have sent you unless this concerns [Barfog]. The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: Keep your voice down. Elrigh should not have sent you unless this concerns Barfog. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Barfog">
                         <actions>
-                            <say-to-player target="event-player">Barfog's people are trapped between hobgoblins and the very garrison meant to defend them. The guards answer to Sir Dillus, but those wearing his colours now call themselves [Renegade]. The wider story begins here: Reports from Llyn Barfog no longer agree. Here, keep your voice down. Elrigh should not have sent you unless this concerns Barfog. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Barfog's people are trapped between hobgoblins and the very garrison meant to defend them. The guards answer to Sir Dillus, but those wearing his colours now call themselves [Renegade]. The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: Keep your voice down. Elrigh should not have sent you unless this concerns Barfog. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -90,7 +90,7 @@
             <objectives>
                 <whisper-npc npcId="a6153163-10c7-4afd-89a2-139256ab7d1d"
                              phrase="Barfog"
-                             prompt="Andri frequents Camelot's taverns and has heard troubling news from [Barfog]. The wider story begins here: Reports from Llyn Barfog no longer agree. Here, keep your voice down. Elrigh should not have sent you unless this concerns Barfog. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Andri frequents Camelot's taverns and has heard troubling news from [Barfog]. The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: Keep your voice down. Elrigh should not have sent you unless this concerns Barfog. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="name-the-renegades">
@@ -101,12 +101,12 @@
                 <npc npcId="a6153163-10c7-4afd-89a2-139256ab7d1d">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You know the place. Now ask what became of its [Renegade] guards. The wider story begins here: Reports from Llyn Barfog no longer agree. Here, you know the place. Now ask what became of its Renegade guards. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">You know the place. Now ask what became of its [Renegade] guards. The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: You know the place. Now ask what became of its Renegade guards. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Renegade">
                         <actions>
-                            <say-to-player target="event-player">They refuse aid, frighten witnesses away, and answer to Sir Dillus rather than Camelot. Take that name back to Captain Rhodri. He needs to hear both [Renegade] and Sir Dillus from you. The wider story begins here: Reports from Llyn Barfog no longer agree. Here, you know the place. Now ask what became of its Renegade guards. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">They refuse aid, frighten witnesses away, and answer to Sir Dillus rather than Camelot. Take that name back to Captain Rhodri. He needs to hear both [Renegade] and Sir Dillus from you. The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: You know the place. Now ask what became of its Renegade guards. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -114,7 +114,7 @@
             <objectives>
                 <whisper-npc npcId="a6153163-10c7-4afd-89a2-139256ab7d1d"
                              phrase="Renegade"
-                             prompt="Andri says the guards who isolate Llyn Barfog have become [Renegade]. The wider story begins here: Reports from Llyn Barfog no longer agree. Here, you know the place. Now ask what became of its Renegade guards. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Andri says the guards who isolate Llyn Barfog have become [Renegade]. The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: You know the place. Now ask what became of its Renegade guards. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="report-the-renegades">
@@ -125,12 +125,12 @@
                 <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have crossed half the realm for this report. Tell me first of the [Renegade] guards, then name the officer behind them. The wider story begins here: Reports from Llyn Barfog no longer agree. Here, captain Rhodri has waited through your long crossing for proof about the Renegade guards and the officer directing them. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You have crossed half the realm for this report. Tell me first of the [Renegade] guards, then name the officer behind them. The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: Captain Rhodri has waited through your long crossing for proof about the Renegade guards and the officer directing them. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Renegade">
                         <actions>
-                            <say-to-player target="event-player">Then the locals' silence was forced, not chosen. One name remains. Tell me what Andri said of [Sir Dillus]. The wider story begins here: Reports from Llyn Barfog no longer agree. Here, captain Rhodri has waited through your long crossing for proof about the Renegade guards and the officer directing them. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Then the locals' silence was forced, not chosen. One name remains. Tell me what Andri said of [Sir Dillus]. The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: Captain Rhodri has waited through your long crossing for proof about the Renegade guards and the officer directing them. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -138,7 +138,7 @@
             <objectives>
                 <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
                              phrase="Renegade"
-                             prompt="Captain Rhodri needs your report concerning the [Renegade] guards in Llyn Barfog. The wider story begins here: Reports from Llyn Barfog no longer agree. Here, captain Rhodri has waited through your long crossing for proof about the Renegade guards and the officer directing them. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Captain Rhodri needs your report concerning the [Renegade] guards in Llyn Barfog. The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: Captain Rhodri has waited through your long crossing for proof about the Renegade guards and the officer directing them. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="name-sir-dillus">
@@ -149,12 +149,12 @@
                 <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Say the name plainly. Does this treason lead to [Sir Dillus]? The wider story begins here: Reports from Llyn Barfog no longer agree. Here, say the name plainly. Does this treason lead to Sir Dillus. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Say the name plainly. Does this treason lead to [Sir Dillus]? The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: Say the name plainly. Does this treason lead to Sir Dillus. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Sir Dillus">
                         <actions>
-                            <say-to-player target="event-player">That is enough to begin, but not enough to condemn him. Continue your training. At level 20, return here and we will find proof inside the renegade tower. The wider story begins here: Reports from Llyn Barfog no longer agree. Here, say the name plainly. Does this treason lead to Sir Dillus. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">That is enough to begin, but not enough to condemn him. Continue your training. At level 20, return here and we will find proof inside the renegade tower. The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: Say the name plainly. Does this treason lead to Sir Dillus. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -162,7 +162,7 @@
             <objectives>
                 <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
                              phrase="Sir Dillus"
-                             prompt="Andri's evidence names [Sir Dillus] as the officer commanding the renegades. The wider story begins here: Reports from Llyn Barfog no longer agree. Here, say the name plainly. Does this treason lead to Sir Dillus. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Andri's evidence names [Sir Dillus] as the officer commanding the renegades. The wider story begins here: Reports from Llyn Barfog no longer agree. The immediate scene is this: Say the name plainly. Does this treason lead to Sir Dillus. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <complete-quest>Captain Rhodri accepts the witnesses' account and begins a case against Sir Dillus. At level 20, return to Captain Rhodri at Snowdonia Fortress for Path of the Renegade.</complete-quest>

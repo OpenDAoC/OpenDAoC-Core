@@ -100,7 +100,7 @@
         <step id="01-danica">
             <title>The Grenlock Curse</title>
             <description>Danica waits in Mularn. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Tell Danica that Anrid sent you in Mularn.</goal>
+            <goal>Tell Danica in Mularn that Anrid sent you.</goal>
             <objectives>
                 <interact-npc npcId="epic-midgard-mystic-danica" />
             </objectives>
@@ -123,7 +123,7 @@
         <step id="03-book">
             <title>Ljagnid's Account</title>
             <description>Return the book to Danica. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Ljagnid's Book to Danica.</goal>
+            <goal>Give Ljagnid's Book to Danica in Mularn.</goal>
             <objectives>
                 <deliver-item npcId="epic-midgard-mystic-danica"
                               itemId="myst43book"
@@ -149,7 +149,7 @@
         <step id="05-scrolls">
             <title>The Visitors</title>
             <description>Danica must study Runil's scrolls. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Runil's Scrolls to Danica.</goal>
+            <goal>Give Runil's Scrolls to Danica in Mularn.</goal>
             <objectives>
                 <deliver-item npcId="epic-midgard-mystic-danica"
                               itemId="myst43scrolls"

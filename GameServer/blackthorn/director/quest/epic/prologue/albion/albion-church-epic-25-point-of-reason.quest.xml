@@ -84,7 +84,7 @@
                               count="1" />
             </objectives>
             <on-complete>
-                <say npcId="5c8055d3-f1fc-4380-bb1f-10bc8c21df1d">Oh my! I was aware that the report of the injured scout was true, but to see the map he held! This may just be the clue we need to locate this Aricoer. The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. Here, what you carry now bears the weight of The Dying Scout's Map. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="5c8055d3-f1fc-4380-bb1f-10bc8c21df1d">Oh my! I was aware that the report of the injured scout was true, but to see the map he held! This may just be the clue we need to locate this Aricoer. The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. The immediate scene is this: What you carry now bears the weight of The Dying Scout's Map. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
                 <message>Sir Benitt reviews the map.</message>
                 <say npcId="5c8055d3-f1fc-4380-bb1f-10bc8c21df1d">Ah! Yes! I know of this broken tower! It lay in Cornwall, past the first station and just off the main road. The place is said to be infested with evil! Return to Camelot! I am sure the Church will desire you to seek out this place and rid the land of its evil! The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden….</say>
             </on-complete>
@@ -114,7 +114,7 @@
                 <npc npcId="2fa89236-6d37-47ca-baf5-785db5f42137">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Yes? What can I do for you? You seek the broken [tower]? The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. Here, your trainer sends you into Cornwall with the Church's blessing, where Sar Aldar can reveal the road to the broken tower. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Yes? What can I do for you? You seek the broken [tower]? The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. The immediate scene is this: Your trainer sends you into Cornwall with the Church's blessing, where Sar Aldar can reveal the road to the broken tower. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="tower">
@@ -127,7 +127,7 @@
             <objectives>
                 <whisper-npc npcId="2fa89236-6d37-47ca-baf5-785db5f42137"
                              phrase="tower"
-                             prompt="Sar Aldar asks what you seek. Ask him about the broken [tower]. The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. Here, your trainer sends you into Cornwall with the Church's blessing, where Sar Aldar can reveal the road to the broken tower. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Sar Aldar asks what you seek. Ask him about the broken [tower]. The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. The immediate scene is this: Your trainer sends you into Cornwall with the Church's blessing, where Sar Aldar can reveal the road to the broken tower. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <transitions>
                 <transition to="confirm-with-sar-aldar" />
@@ -141,17 +141,17 @@
                 <npc npcId="2fa89236-6d37-47ca-baf5-785db5f42137">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The ridge lies west of here in Cornwall. Are you sure you really want to go there? [Yes] [No] The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. Here, the ridge lies west of here in Cornwall. Are you sure you really want to go there. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The ridge lies west of here in Cornwall. Are you sure you really want to go there? [Yes] [No] The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. The immediate scene is this: The ridge lies west of here in Cornwall. Are you sure you really want to go there. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Yes">
                         <actions>
-                            <say-to-player target="event-player">Well only go during the day! No one returns when it gets dark... The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. Here, the ridge lies west of here in Cornwall. Are you sure you really want to go there. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Well only go during the day! No one returns when it gets dark... The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. The immediate scene is this: The ridge lies west of here in Cornwall. Are you sure you really want to go there. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="No">
                         <actions>
-                            <say-to-player target="event-player">Sounds good to me! Then stay awhile and buy me a drink... The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. Here, the ridge lies west of here in Cornwall. Are you sure you really want to go there. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Sounds good to me! Then stay awhile and buy me a drink... The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. The immediate scene is this: The ridge lies west of here in Cornwall. Are you sure you really want to go there. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -159,7 +159,7 @@
             <objectives>
                 <whisper-npc npcId="2fa89236-6d37-47ca-baf5-785db5f42137"
                              phrase="Yes"
-                             prompt="Sar Aldar asks if you truly intend to go. Answer [Yes]. The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. Here, the ridge lies west of here in Cornwall. Are you sure you really want to go there. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Sar Aldar asks if you truly intend to go. Answer [Yes]. The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. The immediate scene is this: The ridge lies west of here in Cornwall. Are you sure you really want to go there. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <transitions>
                 <transition to="defeat-aricoer" />

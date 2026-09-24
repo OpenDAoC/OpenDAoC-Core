@@ -29,12 +29,12 @@
                 <npc npcId="a8b69f55-7d6d-410f-8b2a-dc1ce2687f17">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Fagan's signet opens doors, but it also tells our enemies whom to watch. A tracker near Mag Mell claims a rogue [creeper] has been hiding beneath Moonstone Lake. Learn what the tracker knows, then return to me. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. Here, fagan's signet opens doors but also marks its bearer for his enemies. A tracker near Mag Mell claims a rogue creeper hides beneath….</say-to-player>
+                            <say-to-player target="event-player">Fagan's signet opens doors, but it also tells our enemies whom to watch. A tracker near Mag Mell claims a rogue [creeper] has been hiding beneath Moonstone Lake. Learn what the tracker knows, then return to me. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. The immediate scene is this: Fagan's signet opens doors but also marks its bearer for his enemies. A tracker near Mag Mell claims a rogue creeper hides beneath….</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="creeper">
                         <actions>
-                            <say-to-player target="event-player">First speak with the Tracker on the road northeast of Mag Mell. Ask him about the Moonstone. If his tale points back here, I will tell you how to draw the spy from the lake. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. Here, fagan's signet opens doors but also marks its bearer for his enemies. A tracker near Mag Mell claims a rogue creeper hides beneath….</say-to-player>
+                            <say-to-player target="event-player">First speak with the Tracker on the road northeast of Mag Mell. Ask him about the Moonstone. If his tale points back here, I will tell you how to draw the spy from the lake. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. The immediate scene is this: Fagan's signet opens doors but also marks its bearer for his enemies. A tracker near Mag Mell claims a rogue creeper hides beneath….</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -42,7 +42,7 @@
             <objectives>
                 <whisper-npc npcId="a8b69f55-7d6d-410f-8b2a-dc1ce2687f17"
                              phrase="creeper"
-                             prompt="Merle believes a [creeper] has watched the Path from beneath Moonstone Lake. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. Here, fagan's signet opens doors but also marks its bearer for his enemies. A tracker near Mag Mell claims a rogue creeper hides beneath…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Merle believes a [creeper] has watched the Path from beneath Moonstone Lake. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. The immediate scene is this: Fagan's signet opens doors but also marks its bearer for his enemies. A tracker near Mag Mell claims a rogue creeper hides beneath…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="question-the-tracker">
@@ -53,12 +53,12 @@
                 <npc npcId="c25fa9bd-f4e3-4036-863e-1d5ccf357d56">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">I have naught much to say to one wearing Fagan's sign. What is it you require? The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. Here, the Tracker distrusts anyone wearing Fagan's sign, and must be persuaded to reveal what waits beneath the lake. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">I have naught much to say to one wearing Fagan's sign. What is it you require? The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. The immediate scene is this: The Tracker distrusts anyone wearing Fagan's sign, and must be persuaded to reveal what waits beneath the lake. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Moonstone">
                         <actions>
-                            <say-to-player target="event-player">A foolish search. A Creeper lies at the bottom of the lake, listening where no honest creature could breathe. He is not one of your friends. Poor Merle knows more than I. Go bother the Old. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. Here, the Tracker distrusts anyone wearing Fagan's sign, and must be persuaded to reveal what waits beneath the lake.</say-to-player>
+                            <say-to-player target="event-player">A foolish search. A Creeper lies at the bottom of the lake, listening where no honest creature could breathe. He is not one of your friends. Poor Merle knows more than I. Go bother the Old. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. The immediate scene is this: The Tracker distrusts anyone wearing Fagan's sign, and must be persuaded to reveal what waits beneath the lake.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -66,7 +66,7 @@
             <objectives>
                 <whisper-npc npcId="c25fa9bd-f4e3-4036-863e-1d5ccf357d56"
                              phrase="Moonstone"
-                             prompt="The Tracker will say what he knows if you ask about the [Moonstone]. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. Here, the Tracker distrusts anyone wearing Fagan's sign, and must be persuaded to reveal what waits beneath the lake. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="The Tracker will say what he knows if you ask about the [Moonstone]. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. The immediate scene is this: The Tracker distrusts anyone wearing Fagan's sign, and must be persuaded to reveal what waits beneath the lake. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="learn-merles-plan">
@@ -77,12 +77,12 @@
                 <npc npcId="a8b69f55-7d6d-410f-8b2a-dc1ce2687f17">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The tracker sent you back, then. Speak the creature's name plainly: [Creeper]. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. Here, the tracker sent you back, then. Speak the creature's name plainly: Creeper. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">The tracker sent you back, then. Speak the creature's name plainly: [Creeper]. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. The immediate scene is this: The tracker sent you back, then. Speak the creature's name plainly: Creeper. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Creeper">
                         <actions>
-                            <say-to-player target="event-player">So the hound hides in a Creeper's skin. Find the Creeper in the lake east of Mag Mell and destroy it. Search what remains for a silver crown—the token Maeve will recognize. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. Here, the tracker sent you back, then. Speak the creature's name plainly: Creeper. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">So the hound hides in a Creeper's skin. Find the Creeper in the lake east of Mag Mell and destroy it. Search what remains for a silver crown—the token Maeve will recognize. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. The immediate scene is this: The tracker sent you back, then. Speak the creature's name plainly: Creeper. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -90,7 +90,7 @@
             <objectives>
                 <whisper-npc npcId="a8b69f55-7d6d-410f-8b2a-dc1ce2687f17"
                              phrase="Creeper"
-                             prompt="Merle needs to hear that the watcher is a [Creeper]. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. Here, the tracker sent you back, then. Speak the creature's name plainly: Creeper. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Merle needs to hear that the watcher is a [Creeper]. The wider story begins here: Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. The immediate scene is this: The tracker sent you back, then. Speak the creature's name plainly: Creeper. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="take-the-silver-crown">

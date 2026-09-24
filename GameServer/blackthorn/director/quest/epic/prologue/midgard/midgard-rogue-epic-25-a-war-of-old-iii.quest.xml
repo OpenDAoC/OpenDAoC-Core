@@ -42,7 +42,7 @@
                 <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1">
                     <on-whisper phrase="controls them">
                         <actions>
-                            <say-to-player target="event-player">Morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, lieutenant Salurn is destroyed, yet Arthur's dead still march. Morlin Caan believes that finding the hand which commands them matters more…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. The immediate scene is this: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Morlin Caan believes that finding the hand which commands them matters more…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -50,10 +50,10 @@
             <objectives>
                 <whisper-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
                              phrase="controls them"
-                             prompt="Killing Arthur's soldiers one by one will never end this war. We must learn who [controls them]. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, lieutenant Salurn is destroyed, yet Arthur's dead still march. Morlin Caan believes that finding the hand which commands them matters more…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Killing Arthur's soldiers one by one will never end this war. We must learn who [controls them]. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. The immediate scene is this: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Morlin Caan believes that finding the hand which commands them matters more…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
-                <dialogue>Morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, lieutenant Salurn is destroyed, yet Arthur's dead still march. Morlin Caan believes that finding the hand which commands them matters more…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. The immediate scene is this: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Morlin Caan believes that finding the hand which commands them matters more…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="ask-keapi-what-returned">
@@ -64,7 +64,7 @@
                 <npc npcId="epic-midgard-keapi">
                     <on-whisper phrase="just come back">
                         <actions>
-                            <say-to-player target="event-player">Keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their [leader]. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their [leader]. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. The immediate scene is this: Morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -72,10 +72,10 @@
             <objectives>
                 <whisper-npc npcId="epic-midgard-keapi"
                              phrase="just come back"
-                             prompt="You broke Salurn's band, but the dead [just come back]. That should frighten you more than any soldier. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="You broke Salurn's band, but the dead [just come back]. That should frighten you more than any soldier. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. The immediate scene is this: Morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
-                <dialogue>Keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their [leader]. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their [leader]. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. The immediate scene is this: Morlin says Keapi has heard troubling news from Myrkwood. Find the poison merchant in Nalliten and ask what has returned. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="name-the-witch">
@@ -86,7 +86,7 @@
                 <npc npcId="epic-midgard-keapi">
                     <on-whisper phrase="leader">
                         <actions>
-                            <say-to-player target="event-player">Keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their leader. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. The immediate scene is this: Keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their leader. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -94,10 +94,10 @@
             <objectives>
                 <whisper-npc npcId="epic-midgard-keapi"
                              phrase="leader"
-                             prompt="Steel against servants changes nothing. If you want an ending, ask about their [leader]. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their leader. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Steel against servants changes nothing. If you want an ending, ask about their [leader]. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. The immediate scene is this: Keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their leader. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
-                <dialogue>Keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their leader. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. The immediate scene is this: Keapi says the soldiers will keep rising until their leader is destroyed. Ask her about their leader. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="defeat-the-witch">
@@ -108,7 +108,7 @@
                 <npc npcId="3d1303a8-28e8-4637-a9c6-e519525baa45">
                     <on-death>
                         <actions>
-                            <say-to-player target="event-player">Aye, fool! You seek me? Now you've made her even more powerful! Her power is unchallenged—unless you can translate a treatise! The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Aye, fool! You seek me? Now you've made her even more powerful! Her power is unchallenged—unless you can translate a treatise! The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. The immediate scene is this: Keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-death>
                 </npc>
@@ -119,7 +119,7 @@
             <on-complete>
                 <give-item itemId="midgard_rogue_epic_25_merlins_treatise"
                            count="1" />
-                <dialogue>Among the Witch's possessions you find Merlin's Treatise on Undead Control. Return to Keapi in Nalliten and show her what the Witch guarded. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Among the Witch's possessions you find Merlin's Treatise on Undead Control. Return to Keapi in Nalliten and show her what the Witch guarded. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. The immediate scene is this: Keapi names a Witch—a Seithkona haunting northern Myrkwood. Find her there and end her command over the undead. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="show-keapi-the-treatise">
@@ -130,7 +130,7 @@
                 <interact-npc npcId="epic-midgard-keapi" />
             </objectives>
             <on-complete>
-                <dialogue>Keapi recoils from the treatise. She cannot translate such magic, but Masrim may know why the Witch spoke of Pellinistra. Take the book to Masrim inside Fort Atla. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. Here, among the Witch's possessions you find Merlin's Treatise on Undead Control. Return to Keapi in Nalliten and show her what the Witch guarded. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Keapi recoils from the treatise. She cannot translate such magic, but Masrim may know why the Witch spoke of Pellinistra. Take the book to Masrim inside Fort Atla. The wider story begins here: Lieutenant Salurn is destroyed, yet Arthur's dead still march. The immediate scene is this: Among the Witch's possessions you find Merlin's Treatise on Undead Control. Return to Keapi in Nalliten and show her what the Witch guarded. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="deliver-the-treatise">

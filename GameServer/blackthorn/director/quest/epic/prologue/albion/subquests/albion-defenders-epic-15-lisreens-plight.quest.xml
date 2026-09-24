@@ -39,7 +39,7 @@
                 <npc npcId="90d43f9e-a9b0-43bb-92a4-bd0ec354f46a">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Lady Nimue sent you, did she? Then you seek her dagger, [Lisreen]. The wider story begins here: Lady Nimue's dagger Lisreen lies hidden among scores of stolen blades in the Salisbury slave camp. Here, lady Nimue sent you, did she? Then you seek her dagger, Lisreen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Lady Nimue sent you, did she? Then you seek her dagger, [Lisreen]. The wider story begins here: Lady Nimue's dagger Lisreen lies hidden among scores of stolen blades in the Salisbury slave camp. The immediate scene is this: Lady Nimue sent you, did she? Then you seek her dagger, Lisreen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Lisreen">
@@ -49,7 +49,7 @@
                     </on-whisper>
                     <on-whisper phrase="destroy one">
                         <actions>
-                            <say-to-player target="event-player">Seek the druid seers atop the hill near the northwestern guard tower of Salisbury Plains, almost directly west of West Downs. Without the heart, finding one dagger among the slavers' crates may take an eternity. The wider story begins here: Lady Nimue's dagger Lisreen lies hidden among scores of stolen blades in the Salisbury slave camp. Here, lady Nimue sent you, did she? Then you seek her dagger, Lisreen.</say-to-player>
+                            <say-to-player target="event-player">Seek the druid seers atop the hill near the northwestern guard tower of Salisbury Plains, almost directly west of West Downs. Without the heart, finding one dagger among the slavers' crates may take an eternity. The wider story begins here: Lady Nimue's dagger Lisreen lies hidden among scores of stolen blades in the Salisbury slave camp. The immediate scene is this: Lady Nimue sent you, did she? Then you seek her dagger, Lisreen.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -57,7 +57,7 @@
             <objectives>
                 <whisper-npc npcId="90d43f9e-a9b0-43bb-92a4-bd0ec354f46a"
                              phrase="Lisreen"
-                             prompt="Archibald Oakheart has knowledge of [Lisreen]. The wider story begins here: Lady Nimue's dagger Lisreen lies hidden among scores of stolen blades in the Salisbury slave camp. Here, lady Nimue sent you, did she? Then you seek her dagger, Lisreen. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Archibald Oakheart has knowledge of [Lisreen]. The wider story begins here: Lady Nimue's dagger Lisreen lies hidden among scores of stolen blades in the Salisbury slave camp. The immediate scene is this: Lady Nimue sent you, did she? Then you seek her dagger, Lisreen. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="take-fellwood-heart">
@@ -98,7 +98,7 @@
             <on-complete>
                 <remove-item itemId="albion_defenders_epic_15_fellwood_heart"
                              count="1" />
-                <dialogue>Archibald Oakheart says, "Then the old method still holds. Take Lisreen home to Lady Nimue." The wider story begins here: Lady Nimue's dagger Lisreen lies hidden among scores of stolen blades in the Salisbury slave camp. Here, what you carry now bears the weight of Oakheart's Proof. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Archibald Oakheart says, "Then the old method still holds. Take Lisreen home to Lady Nimue." The wider story begins here: Lady Nimue's dagger Lisreen lies hidden among scores of stolen blades in the Salisbury slave camp. The immediate scene is this: What you carry now bears the weight of Oakheart's Proof. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="return-lisreen">

@@ -164,7 +164,7 @@
             <objectives>
                 <whisper-npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"
                              phrase="these materials"
-                             prompt="Dera says her tests require [these materials]. The wider story begins here: Dera's first tests suggest that Cucugar's ore is akin to the silver once worked into Nuada's hand, but one sample cannot reveal how the Sheevra…. Here, dera suspects Cucugar's ore is the silver once used to fashion Nuada's hand, but three materials are needed to test that belief. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Dera says her tests require [these materials]. The wider story begins here: Dera's first tests suggest that Cucugar's ore is akin to the silver once worked into Nuada's hand, but one sample cannot reveal how the Sheevra…. The immediate scene is this: Dera suspects Cucugar's ore is the silver once used to fashion Nuada's hand, but three materials are needed to test that belief. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="recover-the-silver-tipped-arrow"

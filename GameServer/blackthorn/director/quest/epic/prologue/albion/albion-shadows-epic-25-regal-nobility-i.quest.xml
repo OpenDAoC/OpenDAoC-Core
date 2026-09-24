@@ -50,7 +50,7 @@
         <quest-completed questId="albion-shadows-epic-20-path-of-the-renegade" />
     </eligibility>
     <on-accept>
-        <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">It is good to see you alive and in good health. Sir Bors has asked me to ensure this [matter] with the renegades is finished once and for all. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, bring Sir Dillus to justice, prove his betrayal to Twr ap Alsig, and win Llyn Barfog's support by defeating a bwgan hunter. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+        <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">It is good to see you alive and in good health. Sir Bors has asked me to ensure this [matter] with the renegades is finished once and for all. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Bring Sir Dillus to justice, prove his betrayal to Twr ap Alsig, and win Llyn Barfog's support by defeating a bwgan hunter. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
     </on-accept>
     <on-abandon>
         <remove-item itemId="albion_shadows_epic_25_arawnite_orders"
@@ -67,12 +67,12 @@
                 <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Sir Bors wants this [matter] with the renegades finished once and for all. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, sir Bors wants this matter with the renegades finished once and for all. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Sir Bors wants this [matter] with the renegades finished once and for all. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Sir Bors wants this matter with the renegades finished once and for all. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="matter">
                         <actions>
-                            <say-to-player target="event-player">Sir Bors would win the support of Barfog's locals. Return to the renegade post and [dispatch] the outcasts who sold their duty. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, sir Bors wants this matter with the renegades finished once and for all. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Sir Bors would win the support of Barfog's locals. Return to the renegade post and [dispatch] the outcasts who sold their duty. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Sir Bors wants this matter with the renegades finished once and for all. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -80,7 +80,7 @@
             <objectives>
                 <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
                              phrase="matter"
-                             prompt="Sir Bors has ordered Captain Rhodri to finish the [matter] of the renegades. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, sir Bors wants this matter with the renegades finished once and for all. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Sir Bors has ordered Captain Rhodri to finish the [matter] of the renegades. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Sir Bors wants this matter with the renegades finished once and for all. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="accept-justice-for-dillus">
@@ -91,12 +91,12 @@
                 <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Return to Sir Dillus's post and [dispatch] the outcasts. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, return to Sir Dillus's post and dispatch the outcasts. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Return to Sir Dillus's post and [dispatch] the outcasts. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Return to Sir Dillus's post and dispatch the outcasts. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="dispatch">
                         <actions>
-                            <say-to-player target="event-player">Justice must reach Dillus and his officers. Then visit Twr ap Alsig at the local outpost. Take the Arawnite Orders as proof of Dillus's betrayal and tell Twr that Sir Bors offers support. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, return to Sir Dillus's post and dispatch the outcasts. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Justice must reach Dillus and his officers. Then visit Twr ap Alsig at the local outpost. Take the Arawnite Orders as proof of Dillus's betrayal and tell Twr that Sir Bors offers support. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Return to Sir Dillus's post and dispatch the outcasts. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -104,7 +104,7 @@
             <objectives>
                 <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
                              phrase="dispatch"
-                             prompt="Rhodri orders you to [dispatch] Sir Dillus and the renegades who abandoned Barfog. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, return to Sir Dillus's post and dispatch the outcasts. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Rhodri orders you to [dispatch] Sir Dillus and the renegades who abandoned Barfog. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Return to Sir Dillus's post and dispatch the outcasts. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <give-item itemId="albion_shadows_epic_25_arawnite_orders"
@@ -137,12 +137,12 @@
                 <npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Yes, traveller? What do you want? The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, yes, traveller? What do you want. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Yes, traveller? What do you want? The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Yes, traveller? What do you want. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="support">
                         <actions>
-                            <say-to-player target="event-player">Support, you say? Why should we accept it? Camelot has forgotten us for too long. Killing one officer proves little. Speak of [Sir Dillus] and show me why his betrayal concerns my people. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, yes, traveller? What do you want. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Support, you say? Why should we accept it? Camelot has forgotten us for too long. Killing one officer proves little. Speak of [Sir Dillus] and show me why his betrayal concerns my people. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Yes, traveller? What do you want. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -150,7 +150,7 @@
             <objectives>
                 <whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
                              phrase="support"
-                             prompt="Tell Twr ap Alsig that Sir Bors wishes to lend Barfog [support]. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, yes, traveller? What do you want. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Tell Twr ap Alsig that Sir Bors wishes to lend Barfog [support]. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Yes, traveller? What do you want. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="name-dillus-betrayal">
@@ -161,12 +161,12 @@
                 <npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You killed him, but what proof have you against [Sir Dillus]? The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, you killed him, but what proof have you against Sir Dillus. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">You killed him, but what proof have you against [Sir Dillus]? The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: You killed him, but what proof have you against Sir Dillus. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Sir Dillus">
                         <actions>
-                            <say-to-player target="event-player">We know you killed him. Do you have proof of anything that should keep us from driving you away? Give me the Arawnite Orders. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, you killed him, but what proof have you against Sir Dillus. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">We know you killed him. Do you have proof of anything that should keep us from driving you away? Give me the Arawnite Orders. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: You killed him, but what proof have you against Sir Dillus. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -174,7 +174,7 @@
             <objectives>
                 <whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
                              phrase="Sir Dillus"
-                             prompt="The translated orders prove [Sir Dillus] was paid to seal Llyn Barfog against aid. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, you killed him, but what proof have you against Sir Dillus. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="The translated orders prove [Sir Dillus] was paid to seal Llyn Barfog against aid. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: You killed him, but what proof have you against Sir Dillus. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="show-the-arawnite-orders">
@@ -188,7 +188,7 @@
             <on-complete>
                 <remove-item itemId="albion_shadows_epic_25_arawnite_orders"
                              count="1" />
-                <say npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">Heavens! How can this be? I scarcely believe my eyes. Yet I must be [certain] where your loyalties lie. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, what you carry now bears the weight of Proof Before Trust. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
+                <say npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">Heavens! How can this be? I scarcely believe my eyes. Yet I must be [certain] where your loyalties lie. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: What you carry now bears the weight of Proof Before Trust. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
             </on-complete>
         </step>
         <step id="accept-twrs-test">
@@ -199,7 +199,7 @@
                 <npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">
                     <on-whisper phrase="certain">
                         <actions>
-                            <say-to-player target="event-player">A band of hobgoblins lives across the lake. Slay any bwgan hunter and return with its spear. Do that, and I will lend the support you seek. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, heavens! How can this be. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">A band of hobgoblins lives across the lake. Slay any bwgan hunter and return with its spear. Do that, and I will lend the support you seek. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Heavens! How can this be. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -207,7 +207,7 @@
             <objectives>
                 <whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
                              phrase="certain"
-                             prompt="Twr ap Alsig must be [certain] that your loyalty extends to Barfog's people. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, heavens! How can this be. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Twr ap Alsig must be [certain] that your loyalty extends to Barfog's people. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Heavens! How can this be. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="take-the-rib-piercer">
@@ -232,7 +232,7 @@
                 <npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">I still seek proof of your deeds. Do you have the hunter's spear? The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, what you carry now bears the weight of A Token Between Peoples. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">I still seek proof of your deeds. Do you have the hunter's spear? The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: What you carry now bears the weight of A Token Between Peoples. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -244,7 +244,7 @@
             <on-complete>
                 <remove-item itemId="albion_shadows_epic_25_bwgan_rib_piercer"
                              count="1" />
-                <say npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">You have done well! We shall support your cause and welcome you always. Let this stand as a token of trust between our peoples. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, what you carry now bears the weight of A Token Between Peoples. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">You have done well! We shall support your cause and welcome you always. Let this stand as a token of trust between our peoples. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: What you carry now bears the weight of A Token Between Peoples. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
             </on-complete>
         </step>
         <step id="report-barfogs-support">
@@ -255,7 +255,7 @@
                 <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
             </objectives>
             <on-complete>
-                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You have done well and strengthened the defence of our realm. Twr ap Alsig has already bestowed his trust. I shall report your deeds to Sir Bors and take this matter before the Court of Camelot. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Here, llyn Barfog's people now pledge their support and promise that you will remain welcome among them.</say>
+                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You have done well and strengthened the defence of our realm. Twr ap Alsig has already bestowed his trust. I shall report your deeds to Sir Bors and take this matter before the Court of Camelot. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Llyn Barfog's people now pledge their support and promise that you will remain welcome among them.</say>
                 <complete-quest>Captain Rhodri rewards the alliance you earned rather than merely the enemy you killed. At level 30, return to him at Snowdonia Fortress for the final chapter before Albion's paths converge.</complete-quest>
             </on-complete>
         </step>

@@ -36,7 +36,7 @@
     <on-accept>
         <give-item itemId="quest_summoning_spell_components"
                    count="1" />
-        <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Take these Summoning Spell Components to the old Roman camp in Cornwall. Slay Centurion Favius, then return to Cornwall's Lost Tower, where the Spirit of the Unspoken appeared. The wider story begins here: Master Vismer's work on the Roman undead continues. Here, take Master Vismer's Summoning Spell Components to Cornwall, slay Centurion Favius, return to the Lost Tower, and speak the five words that…. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+        <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Take these Summoning Spell Components to the old Roman camp in Cornwall. Slay Centurion Favius, then return to Cornwall's Lost Tower, where the Spirit of the Unspoken appeared. The wider story begins here: Master Vismer's work on the Roman undead continues. The immediate scene is this: Take Master Vismer's Summoning Spell Components to Cornwall, slay Centurion Favius, return to the Lost Tower, and speak the five words that…. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
     </on-accept>
     <on-abandon>
         <remove-item itemId="quest_summoning_spell_components"
@@ -62,7 +62,7 @@
                 <npc npcId="epic-albion-spirit-unspoken">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The components grow warm inside Cornwall's Lost Tower. Master Ferowl's five words were [abeo decido animus exspecto terra]. The wider story begins here: Master Vismer's work on the Roman undead continues. Here, centurion Favius falls. Carry the Summoning Spell Components back to Cornwall's Lost Tower, around loc 40,000 / 54,000. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The components grow warm inside Cornwall's Lost Tower. Master Ferowl's five words were [abeo decido animus exspecto terra]. The wider story begins here: Master Vismer's work on the Roman undead continues. The immediate scene is this: Centurion Favius falls. Carry the Summoning Spell Components back to Cornwall's Lost Tower, around loc 40,000 / 54,000. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="abeo decido animus exspecto terra">
@@ -82,7 +82,7 @@
             <objectives>
                 <whisper-npc npcId="epic-albion-spirit-unspoken"
                              phrase="abeo decido animus exspecto terra"
-                             prompt="The components answer Master Ferowl's five words: [abeo decido animus exspecto terra]. The wider story begins here: Master Vismer's work on the Roman undead continues. Here, centurion Favius falls. Carry the Summoning Spell Components back to Cornwall's Lost Tower, around loc 40,000 / 54,000. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="The components answer Master Ferowl's five words: [abeo decido animus exspecto terra]. The wider story begins here: Master Vismer's work on the Roman undead continues. The immediate scene is this: Centurion Favius falls. Carry the Summoning Spell Components back to Cornwall's Lost Tower, around loc 40,000 / 54,000. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <remove-item itemId="quest_summoning_spell_components"
@@ -98,7 +98,7 @@
                 <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
             </objectives>
             <on-complete>
-                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Favius is defeated and the five words awakened the circle. You have completed Animare Il Morti. The wider story begins here: Master Vismer's work on the Roman undead continues. Here, the Summoning Spell Components are consumed. A Roman Burning Knight appears; return to Master Vismer. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Favius is defeated and the five words awakened the circle. You have completed Animare Il Morti. The wider story begins here: Master Vismer's work on the Roman undead continues. The immediate scene is this: The Summoning Spell Components are consumed. A Roman Burning Knight appears; return to Master Vismer. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
                 <complete-quest>You report the appearance of the Roman Burning Knight and complete Animare Il Morti.</complete-quest>
             </on-complete>
         </step>

@@ -42,7 +42,7 @@
                 <interact-npc npcId="90d1d151-9b48-41d7-8d27-126b90f41012" />
             </objectives>
             <on-complete>
-                <dialogue>Lalida sends you to Kyba in Vasudheim. Tell Kyba that Lalida is well. The wider story begins here: Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time. Here, kyba's search leads to Lalida in Fort Atla, where the missing woman's account can set the jewel hunt in motion. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Lalida sends you to Kyba in Vasudheim. Tell Kyba that Lalida is well. The wider story begins here: Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time. The immediate scene is this: Kyba's search leads to Lalida in Fort Atla, where the missing woman's account can set the jewel hunt in motion. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="tell-kyba">
@@ -53,7 +53,7 @@
                 <npc npcId="43a30238-993d-4b8d-9f6b-c9b541688cbe">
                     <on-whisper phrase="Lalida is well">
                         <actions>
-                            <say-to-player target="event-player">Kyba sends you to Gokstad in the pass between the Vale of Mularn and Muspelheim. The wider story begins here: Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time. Here, lalida is safe, but Kyba still waits in Vasudheim without word; carrying that news closes the first uncertainty. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Kyba sends you to Gokstad in the pass between the Vale of Mularn and Muspelheim. The wider story begins here: Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time. The immediate scene is this: Lalida is safe, but Kyba still waits in Vasudheim without word; carrying that news closes the first uncertainty. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -61,10 +61,10 @@
             <objectives>
                 <whisper-npc npcId="43a30238-993d-4b8d-9f6b-c9b541688cbe"
                              phrase="Lalida is well"
-                             prompt="Tell Kyba that [Lalida is well]. The wider story begins here: Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time. Here, lalida is safe, but Kyba still waits in Vasudheim without word; carrying that news closes the first uncertainty. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Tell Kyba that [Lalida is well]. The wider story begins here: Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time. The immediate scene is this: Lalida is safe, but Kyba still waits in Vasudheim without word; carrying that news closes the first uncertainty. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
-                <dialogue>Kyba sends you to Gokstad in the pass between the Vale of Mularn and Muspelheim. The wider story begins here: Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time. Here, lalida is safe, but Kyba still waits in Vasudheim without word; carrying that news closes the first uncertainty. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Kyba sends you to Gokstad in the pass between the Vale of Mularn and Muspelheim. The wider story begins here: Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time. The immediate scene is this: Lalida is safe, but Kyba still waits in Vasudheim without word; carrying that news closes the first uncertainty. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="give-necklace-to-gokstad">
@@ -78,7 +78,7 @@
             <on-complete>
                 <remove-item itemId="midgard_rogue_epic_11_plain_necklace"
                              count="1" />
-                <dialogue>Gokstad sends you to Denise in Mularn. The wider story begins here: Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time. Here, the plain necklace Lalida entrusted to you belongs with Gokstad, an old skald beyond Haggerfel who knows its history. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Gokstad sends you to Denise in Mularn. The wider story begins here: Boidoc entrusts a plain necklace to a Shadowblade and begins an errand whose purpose is revealed one contact at a time. The immediate scene is this: The plain necklace Lalida entrusted to you belongs with Gokstad, an old skald beyond Haggerfel who knows its history. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="speak-to-denise">

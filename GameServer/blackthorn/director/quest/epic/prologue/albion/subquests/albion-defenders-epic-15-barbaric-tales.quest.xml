@@ -31,12 +31,12 @@
                 <npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Lady Nimue sent you to read fate in a tome. Its pages survive as two [barbaric tales] carried by goblin mystics. The wider story begins here: Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Here, lady Nimue sent you to read fate in a tome. Its pages survive as two barbaric tales carried by goblin mystics. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Lady Nimue sent you to read fate in a tome. Its pages survive as two [barbaric tales] carried by goblin mystics. The wider story begins here: Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. The immediate scene is this: Lady Nimue sent you to read fate in a tome. Its pages survive as two barbaric tales carried by goblin mystics. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="barbaric tales">
                         <actions>
-                            <say-to-player target="event-player">Mystic Ulfwag keeps one tome in the goblin camp here in Black Mountains North. Grilk keeps the other inside the house near Tepok's Mine in Black Mountains South. Recover both and return them to me. The wider story begins here: Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Here, lady Nimue sent you to read fate in a tome. Its pages survive as two barbaric tales carried by goblin mystics.</say-to-player>
+                            <say-to-player target="event-player">Mystic Ulfwag keeps one tome in the goblin camp here in Black Mountains North. Grilk keeps the other inside the house near Tepok's Mine in Black Mountains South. Recover both and return them to me. The wider story begins here: Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. The immediate scene is this: Lady Nimue sent you to read fate in a tome. Its pages survive as two barbaric tales carried by goblin mystics.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -44,7 +44,7 @@
             <objectives>
                 <whisper-npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d"
                              phrase="barbaric tales"
-                             prompt="Sir Verin says two [barbaric tales] preserve the Tome of Legends. The wider story begins here: Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Here, lady Nimue sent you to read fate in a tome. Its pages survive as two barbaric tales carried by goblin mystics. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Sir Verin says two [barbaric tales] preserve the Tome of Legends. The wider story begins here: Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. The immediate scene is this: Lady Nimue sent you to read fate in a tome. Its pages survive as two barbaric tales carried by goblin mystics. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <transitions>
                 <transition to="recover-ulfwags-tome" />

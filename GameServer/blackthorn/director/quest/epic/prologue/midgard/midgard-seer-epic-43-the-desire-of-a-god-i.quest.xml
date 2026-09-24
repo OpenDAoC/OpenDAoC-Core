@@ -45,7 +45,7 @@
                 <npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506">
                     <on-whisper phrase="visions of Loki">
                         <actions>
-                            <say-to-player target="event-player">Miri confirms that Loki is seeking Mimir's Rod and names Vagn as the first servant carrying the god's enchanted flame. The wider story begins here: Inaksha and Miri see Loki reaching for Mimir's Rod through mortal servants. Here, ask Miri in Jordheim about her visions of Loki. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Miri confirms that Loki is seeking Mimir's Rod and names Vagn as the first servant carrying the god's enchanted flame. The wider story begins here: Inaksha and Miri see Loki reaching for Mimir's Rod through mortal servants. The immediate scene is this: Ask Miri in Jordheim about her visions of Loki. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -55,7 +55,7 @@
                              phrase="visions of Loki" />
             </objectives>
             <on-complete>
-                <dialogue>Miri confirms that Loki is seeking Mimir's Rod and names Vagn as the first servant carrying the god's enchanted flame. The wider story begins here: Inaksha and Miri see Loki reaching for Mimir's Rod through mortal servants. Here, ask Miri in Jordheim about her visions of Loki. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Miri confirms that Loki is seeking Mimir's Rod and names Vagn as the first servant carrying the god's enchanted flame. The wider story begins here: Inaksha and Miri see Loki reaching for Mimir's Rod through mortal servants. The immediate scene is this: Ask Miri in Jordheim about her visions of Loki. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="02-vagn">
@@ -73,7 +73,7 @@
         <step id="03-read">
             <title>Vagn's Evidence</title>
             <description>Use Vagn's note and dancing flame. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Use Vagn's note.</goal>
+            <goal>Use Vagn's note to reveal the next clue.</goal>
             <objectives>
                 <use-item itemId="seer43note" />
             </objectives>
@@ -92,7 +92,7 @@
         <step id="05-inaksha">
             <title>Loki's First Move</title>
             <description>Return Vagn's note and both flames to Inaksha. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the evidence to Inaksha.</goal>
+            <goal>Give the evidence to Inaksha in Vale of Mularn.</goal>
             <objectives>
                 <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
                               itemId="seer43note" />

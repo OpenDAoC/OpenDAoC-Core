@@ -52,7 +52,7 @@
             <on-complete>
                 <give-item itemId="albion_defenders_epic_30_four_cords"
                            count="1" />
-                <dialogue>Edric knots four cords around your wrist. "Stand without speaking. Whatever offers the fifth knot must hear your silence as refusal." The wider story begins here: The lost company's true order warned against a seal of five joined hands. Here, speak with Marshal Edric near Adribard's Retreat in Avalon Marsh to begin the vigil of the four guilds. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Edric knots four cords around your wrist. "Stand without speaking. Whatever offers the fifth knot must hear your silence as refusal." The wider story begins here: The lost company's true order warned against a seal of five joined hands. The immediate scene is this: Speak with Marshal Edric near Adribard's Retreat in Avalon Marsh to begin the vigil of the four guilds. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="hunt-the-false-fate">
@@ -66,7 +66,7 @@
             <on-complete>
                 <remove-item itemId="albion_defenders_epic_30_four_cords"
                              count="1" />
-                <dialogue>The lion dissolves into five shadows. Four return toward Albion's guilds; the fifth flees toward the old compact waiting to be reopened. The wider story begins here: The lost company's true order warned against a seal of five joined hands. Here, your refusal breaks the shadow's grip. Far away, a black lion roars - the rejected prophecy has taken flesh in Campacorentin Forest. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>The lion dissolves into five shadows. Four return toward Albion's guilds; the fifth flees toward the old compact waiting to be reopened. The wider story begins here: The lost company's true order warned against a seal of five joined hands. The immediate scene is this: Your refusal breaks the shadow's grip. Far away, a black lion roars - the rejected prophecy has taken flesh in Campacorentin Forest. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="choose-the-fifth-hand">
@@ -77,7 +77,7 @@
                 <npc npcId="epic-albion-defenders-marshal">
                     <on-whisper phrase="the realm is the fifth hand">
                         <actions>
-                            <say-to-player target="event-player">The lion dissolves into five shadows. Four return toward Albion's guilds; the fifth flees toward the old compact waiting to be reopened. The wider story begins here: The lost company's true order warned against a seal of five joined hands. Here, the lion dissolves into five shadows. Four return toward Albion's guilds; the fifth flees toward the old compact waiting to be reopened. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The lion dissolves into five shadows. Four return toward Albion's guilds; the fifth flees toward the old compact waiting to be reopened. The wider story begins here: The lost company's true order warned against a seal of five joined hands. The immediate scene is this: The lion dissolves into five shadows. Four return toward Albion's guilds; the fifth flees toward the old compact waiting to be reopened. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -85,7 +85,7 @@
             <objectives>
                 <whisper-npc npcId="epic-albion-defenders-marshal"
                              phrase="the realm is the fifth hand"
-                             prompt="The testimony of Hands of Fate turns upon one declaration. Give it now: [the realm is the fifth hand]. The wider story begins here: The lost company's true order warned against a seal of five joined hands. Here, the lion dissolves into five shadows. Four return toward Albion's guilds; the fifth flees toward the old compact waiting to be reopened. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="The testimony of Hands of Fate turns upon one declaration. Give it now: [the realm is the fifth hand]. The wider story begins here: The lost company's true order warned against a seal of five joined hands. The immediate scene is this: The lion dissolves into five shadows. Four return toward Albion's guilds; the fifth flees toward the old compact waiting to be reopened. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <complete-quest>Edric bows. "Then the enemy's seal becomes our answer. You have given the Defenders their rightful witness."</complete-quest>

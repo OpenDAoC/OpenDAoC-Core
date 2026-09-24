@@ -60,36 +60,36 @@
                 <npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have trained hard. Are you ready to further the aims of your chosen path? Tell me if you [agree on this]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, you have trained hard. Are you ready to further the aims of your chosen path. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You have trained hard. Are you ready to further the aims of your chosen path? Tell me if you [agree on this]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: You have trained hard. Are you ready to further the aims of your chosen path. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="agree on this">
                         <actions>
-                            <say-to-player target="event-player">Then hear your first charge beyond these walls. An abandoned camp lies in a forgotten grove west of the road to Ardee. It is [not safe to stay] there after darkness wakes the anger sprites. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, you have trained hard. Are you ready to further the aims of your chosen path. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Then hear your first charge beyond these walls. An abandoned camp lies in a forgotten grove west of the road to Ardee. It is [not safe to stay] there after darkness wakes the anger sprites. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: You have trained hard. Are you ready to further the aims of your chosen path. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
                 <npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have trained hard. Are you ready to further the aims of your chosen path? Tell me if you [agree on this]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, you have trained hard. Are you ready to further the aims of your chosen path. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You have trained hard. Are you ready to further the aims of your chosen path? Tell me if you [agree on this]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: You have trained hard. Are you ready to further the aims of your chosen path. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="agree on this">
                         <actions>
-                            <say-to-player target="event-player">Then hear your first charge beyond these walls. An abandoned camp lies in a forgotten grove west of the road to Ardee. It is [not safe to stay] there after darkness wakes the anger sprites. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, you have trained hard. Are you ready to further the aims of your chosen path. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Then hear your first charge beyond these walls. An abandoned camp lies in a forgotten grove west of the road to Ardee. It is [not safe to stay] there after darkness wakes the anger sprites. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: You have trained hard. Are you ready to further the aims of your chosen path. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
                 <npc npcId="755b787d-73ce-4b38-86de-b2775642247e">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have trained hard. Are you ready to further the aims of your chosen path? Tell me if you [agree on this]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, you have trained hard. Are you ready to further the aims of your chosen path. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You have trained hard. Are you ready to further the aims of your chosen path? Tell me if you [agree on this]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: You have trained hard. Are you ready to further the aims of your chosen path. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="agree on this">
                         <actions>
-                            <say-to-player target="event-player">Then hear your first charge beyond these walls. An abandoned camp lies in a forgotten grove west of the road to Ardee. It is [not safe to stay] there after darkness wakes the anger sprites. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, you have trained hard. Are you ready to further the aims of your chosen path. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Then hear your first charge beyond these walls. An abandoned camp lies in a forgotten grove west of the road to Ardee. It is [not safe to stay] there after darkness wakes the anger sprites. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: You have trained hard. Are you ready to further the aims of your chosen path. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -97,7 +97,7 @@
             <objectives>
                 <whisper-npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"
                              phrase="agree on this"
-                             prompt="Aodh asks whether you [agree on this]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, you have trained hard. Are you ready to further the aims of your chosen path. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Aodh asks whether you [agree on this]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: You have trained hard. Are you ready to further the aims of your chosen path. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="agree-to-serve-the-path-hero"
@@ -125,7 +125,7 @@
             <objectives>
                 <whisper-npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648"
                              phrase="agree on this"
-                             prompt="Riofach asks whether you [agree on this]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, you have trained hard. Are you ready to further the aims of your chosen path. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Riofach asks whether you [agree on this]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: You have trained hard. Are you ready to further the aims of your chosen path. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <message>Your trainer sends you to the abandoned camp west of Ardee.</message>
@@ -156,7 +156,7 @@
             <objectives>
                 <whisper-npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
                              phrase="agree on this"
-                             prompt="Mavelle asks whether you [agree on this]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, you have trained hard. Are you ready to further the aims of your chosen path. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Mavelle asks whether you [agree on this]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: You have trained hard. Are you ready to further the aims of your chosen path. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <message>Your trainer sends you to the abandoned camp west of Ardee.</message>
@@ -187,7 +187,7 @@
             <objectives>
                 <whisper-npc npcId="755b787d-73ce-4b38-86de-b2775642247e"
                              phrase="agree on this"
-                             prompt="Labhras asks whether you [agree on this]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, you have trained hard. Are you ready to further the aims of your chosen path. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Labhras asks whether you [agree on this]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: You have trained hard. Are you ready to further the aims of your chosen path. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <message>Your trainer sends you to the abandoned camp west of Ardee.</message>
@@ -218,36 +218,36 @@
                 <npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The grove is [not safe to stay] in once the shadows lengthen. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, the grove is not safe to stay in once the shadows lengthen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">The grove is [not safe to stay] in once the shadows lengthen. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: The grove is not safe to stay in once the shadows lengthen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="not safe to stay">
                         <actions>
-                            <say-to-player target="event-player">Anger sprites and worse prowl there. Travel northwest from Ardee and find the ruined camp on the hill. Windaille watches near its firepit. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, the grove is not safe to stay in once the shadows lengthen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Anger sprites and worse prowl there. Travel northwest from Ardee and find the ruined camp on the hill. Windaille watches near its firepit. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: The grove is not safe to stay in once the shadows lengthen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
                 <npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The grove is [not safe to stay] in once the shadows lengthen. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, the grove is not safe to stay in once the shadows lengthen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">The grove is [not safe to stay] in once the shadows lengthen. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: The grove is not safe to stay in once the shadows lengthen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="not safe to stay">
                         <actions>
-                            <say-to-player target="event-player">Anger sprites and worse prowl there. Travel northwest from Ardee toward Druim Ligen and find the ruined camp on the hill. Windaille watches near its firepit. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, the grove is not safe to stay in once the shadows lengthen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Anger sprites and worse prowl there. Travel northwest from Ardee toward Druim Ligen and find the ruined camp on the hill. Windaille watches near its firepit. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: The grove is not safe to stay in once the shadows lengthen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
                 <npc npcId="755b787d-73ce-4b38-86de-b2775642247e">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The grove is [not safe to stay] in once the shadows lengthen. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, the grove is not safe to stay in once the shadows lengthen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">The grove is [not safe to stay] in once the shadows lengthen. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: The grove is not safe to stay in once the shadows lengthen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="not safe to stay">
                         <actions>
-                            <say-to-player target="event-player">Anger sprites and worse prowl there. Travel northwest from Ardee toward Druim Ligen and find the ruined camp on the hill. Windaille watches near its firepit. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, the grove is not safe to stay in once the shadows lengthen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Anger sprites and worse prowl there. Travel northwest from Ardee toward Druim Ligen and find the ruined camp on the hill. Windaille watches near its firepit. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: The grove is not safe to stay in once the shadows lengthen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -255,7 +255,7 @@
             <objectives>
                 <whisper-npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"
                              phrase="not safe to stay"
-                             prompt="Aodh warns that it is [not safe to stay]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, the grove is not safe to stay in once the shadows lengthen. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Aodh warns that it is [not safe to stay]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: The grove is not safe to stay in once the shadows lengthen. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="learn-of-the-abandoned-grove-hero"
@@ -283,7 +283,7 @@
             <objectives>
                 <whisper-npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648"
                              phrase="not safe to stay"
-                             prompt="Riofach warns that it is [not safe to stay]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, the grove is not safe to stay in once the shadows lengthen. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Riofach warns that it is [not safe to stay]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: The grove is not safe to stay in once the shadows lengthen. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <message>Your trainer directs you northwest from Ardee toward the ruined camp near Druim Ligen.</message>
@@ -314,7 +314,7 @@
             <objectives>
                 <whisper-npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
                              phrase="not safe to stay"
-                             prompt="Mavelle warns that it is [not safe to stay]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, the grove is not safe to stay in once the shadows lengthen. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Mavelle warns that it is [not safe to stay]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: The grove is not safe to stay in once the shadows lengthen. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <message>Your trainer directs you northwest from Ardee toward the ruined camp near Druim Ligen.</message>
@@ -345,7 +345,7 @@
             <objectives>
                 <whisper-npc npcId="755b787d-73ce-4b38-86de-b2775642247e"
                              phrase="not safe to stay"
-                             prompt="Labhras warns that it is [not safe to stay]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, the grove is not safe to stay in once the shadows lengthen. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Labhras warns that it is [not safe to stay]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: The grove is not safe to stay in once the shadows lengthen. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <message>Your trainer directs you northwest from Ardee toward the ruined camp near Druim Ligen.</message>
@@ -389,7 +389,7 @@
                 <kill mobId="epic-hibernia-focus-fearg" />
             </objectives>
             <on-complete>
-                <dialogue>Fearg splinters and falls. Bas waits beside the ruined guardian, and the grove's oldest secret is ready to answer you. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, the trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Fearg splinters and falls. Bas waits beside the ruined guardian, and the grove's oldest secret is ready to answer you. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="defeat-bas">
@@ -426,12 +426,12 @@
                 <npc npcId="epic-hibernia-focus-empyrean">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have broken Bas' hold on this place. Ask me about [ancient groves], and I will tell you what his gem remembers. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, you receive Bas' Gem. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">You have broken Bas' hold on this place. Ask me about [ancient groves], and I will tell you what his gem remembers. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: You receive Bas' Gem. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="ancient groves">
                         <actions>
-                            <say-to-player target="event-player">This was an ancient grove before Bas bound Windaille to its ashes. Fearg rose to break that binding, but Bas carried the memory of the crime in his gem. Take it south to Cathbad in the lodge at the centre of Howth. Ask him about ancient groves. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, you receive Bas' Gem. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">This was an ancient grove before Bas bound Windaille to its ashes. Fearg rose to break that binding, but Bas carried the memory of the crime in his gem. Take it south to Cathbad in the lodge at the centre of Howth. Ask him about ancient groves. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: You receive Bas' Gem. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -439,7 +439,7 @@
             <objectives>
                 <whisper-npc npcId="epic-hibernia-focus-empyrean"
                              phrase="ancient groves"
-                             prompt="Ask the Empyrean about [ancient groves]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, you receive Bas' Gem. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Ask the Empyrean about [ancient groves]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: You receive Bas' Gem. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="ask-cathbad-about-ancient-groves">
@@ -463,7 +463,7 @@
             <objectives>
                 <whisper-npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"
                              phrase="ancient groves"
-                             prompt="Speak with Cathbad and ask him about [ancient groves]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, the Empyrean sent you to Cathbad in the lodge at the centre of Howth. Speak with Cathbad, then ask him about ancient groves to learn what…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Speak with Cathbad and ask him about [ancient groves]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: The Empyrean sent you to Cathbad in the lodge at the centre of Howth. Speak with Cathbad, then ask him about ancient groves to learn what…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="tell-cathbad-what-guarded-the-grove">
@@ -474,12 +474,12 @@
                 <npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">What did you find [guarding the grove]? The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, what did you find guarding the grove. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">What did you find [guarding the grove]? The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: What did you find guarding the grove. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="guarding the grove">
                         <actions>
-                            <say-to-player target="event-player">Fearg, Bas, and an Empyrean witness - then the old account was true. If Bas left anything behind, give it to me. The gem will tell us which force first poisoned that place. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, what did you find guarding the grove. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Fearg, Bas, and an Empyrean witness - then the old account was true. If Bas left anything behind, give it to me. The gem will tell us which force first poisoned that place. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: What did you find guarding the grove. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -487,7 +487,7 @@
             <objectives>
                 <whisper-npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"
                              phrase="guarding the grove"
-                             prompt="Cathbad asks what was [guarding the grove]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, what did you find guarding the grove. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Cathbad asks what was [guarding the grove]. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: What did you find guarding the grove. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="give-cathbad-bas-gem">
@@ -498,12 +498,12 @@
                 <npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Give me Bas' Gem. I will keep its memory from being buried with the grove. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, what you carry now bears the weight of The Memory in the Gem. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Give me Bas' Gem. I will keep its memory from being buried with the grove. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: What you carry now bears the weight of The Memory in the Gem. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_focus_epic_07_bas_gem">
                         <actions>
-                            <say-to-player target="event-player">You have done well. The gem confirms that the danger beneath Hibernia's old places is spreading. At level 11, seek Labhras in Tir na Nog; he will send you to Connla's Well. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. Here, what you carry now bears the weight of The Memory in the Gem. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You have done well. The gem confirms that the danger beneath Hibernia's old places is spreading. At level 11, seek Labhras in Tir na Nog; he will send you to Connla's Well. The wider story begins here: The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. The immediate scene is this: What you carry now bears the weight of The Memory in the Gem. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>

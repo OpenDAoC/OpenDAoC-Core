@@ -22,7 +22,7 @@
         <step id="01-rhodri">
             <title>Assault on Infevesco Woods</title>
             <description>Rhodri's forces are already attacking the Ellyllon keep. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Receive the final battle orders.</goal>
+            <goal>Receive final battle orders from Captain Rhodri at Snowdonia Fortress.</goal>
             <npc-behaviors>
                 <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
                     <on-interact>

@@ -46,7 +46,7 @@
                 <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Welcome! Are you prepared to [complete] the journey you started long ago? The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, welcome! Are you prepared to complete the journey you started long ago. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Welcome! Are you prepared to [complete] the journey you started long ago? The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: Welcome! Are you prepared to complete the journey you started long ago. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="complete">
@@ -56,7 +56,7 @@
                     </on-whisper>
                     <on-whisper phrase="did not return">
                         <actions>
-                            <say-to-player target="event-player">Seek the skeleton camp in Muspelheim. If Gunnar's shade remains there, free him and recover the last piece of the Grenlock Crest. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, welcome! Are you prepared to complete the journey you started long ago. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Seek the skeleton camp in Muspelheim. If Gunnar's shade remains there, free him and recover the last piece of the Grenlock Crest. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: Welcome! Are you prepared to complete the journey you started long ago. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -64,10 +64,10 @@
             <objectives>
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="complete"
-                             prompt="Anrid asks if you are prepared to [complete] the journey. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, welcome! Are you prepared to complete the journey you started long ago. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Anrid asks if you are prepared to [complete] the journey. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: Welcome! Are you prepared to complete the journey you started long ago. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="did not return"
-                             prompt="Gunnar entered Muspelheim and [did not return]. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, welcome! Are you prepared to complete the journey you started long ago. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Gunnar entered Muspelheim and [did not return]. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: Welcome! Are you prepared to complete the journey you started long ago. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="free-gunnars-shade">
@@ -104,7 +104,7 @@
                 <remove-item itemId="midgard_mystic_epic_30_gunnar_crest_piece"
                              count="1" />
                 <grant-experience amount="35943011" />
-                <dialogue>Anrid takes the final piece with shaking hands. "At last - all four fragments. Will you [fulfill the wish] of Svan Alfevson and restore his crest?" The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, what you carry now bears the weight of The Fourth Fragment. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Anrid takes the final piece with shaking hands. "At last - all four fragments. Will you [fulfill the wish] of Svan Alfevson and restore his crest?" The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: What you carry now bears the weight of The Fourth Fragment. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="accept-svans-wish">
@@ -115,17 +115,17 @@
                 <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
                     <on-whisper phrase="fulfill the wish">
                         <actions>
-                            <say-to-player target="event-player">The broken crest must be [forged within Muspelheim], where its metal can be made whole beneath the mountain's fire. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, anrid gathers all four crest fragments with shaking hands and asks whether Svan Alfevson's final wish will be fulfilled. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The broken crest must be [forged within Muspelheim], where its metal can be made whole beneath the mountain's fire. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: Anrid gathers all four crest fragments with shaking hands and asks whether Svan Alfevson's final wish will be fulfilled. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="forged within Muspelheim">
                         <actions>
-                            <say-to-player target="event-player">Take the four [crest pieces] to Sinyr in Muspelheim. Give them to him one at a time, and stand ready for whatever the old oath awakens. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, anrid gathers all four crest fragments with shaking hands and asks whether Svan Alfevson's final wish will be fulfilled. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Take the four [crest pieces] to Sinyr in Muspelheim. Give them to him one at a time, and stand ready for whatever the old oath awakens. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: Anrid gathers all four crest fragments with shaking hands and asks whether Svan Alfevson's final wish will be fulfilled. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="crest pieces">
                         <actions>
-                            <say-to-player target="event-player">Guard them well. Sinyr is the smith who can restore what Svan's enemies broke. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, anrid gathers all four crest fragments with shaking hands and asks whether Svan Alfevson's final wish will be fulfilled. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Guard them well. Sinyr is the smith who can restore what Svan's enemies broke. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: Anrid gathers all four crest fragments with shaking hands and asks whether Svan Alfevson's final wish will be fulfilled. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -133,13 +133,13 @@
             <objectives>
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="fulfill the wish"
-                             prompt="Anrid asks you to [fulfill the wish] of Svan Alfevson. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, anrid gathers all four crest fragments with shaking hands and asks whether Svan Alfevson's final wish will be fulfilled. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Anrid asks you to [fulfill the wish] of Svan Alfevson. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: Anrid gathers all four crest fragments with shaking hands and asks whether Svan Alfevson's final wish will be fulfilled. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="forged within Muspelheim"
-                             prompt="The crest must be [forged within Muspelheim]. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, anrid gathers all four crest fragments with shaking hands and asks whether Svan Alfevson's final wish will be fulfilled. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="The crest must be [forged within Muspelheim]. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: Anrid gathers all four crest fragments with shaking hands and asks whether Svan Alfevson's final wish will be fulfilled. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="crest pieces"
-                             prompt="Ask Anrid for the four [crest pieces]. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, anrid gathers all four crest fragments with shaking hands and asks whether Svan Alfevson's final wish will be fulfilled. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Ask Anrid for the four [crest pieces]. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: Anrid gathers all four crest fragments with shaking hands and asks whether Svan Alfevson's final wish will be fulfilled. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <give-item itemId="midgard_mystic_epic_30_grenlock_crest_piece"
@@ -159,7 +159,7 @@
                 <remove-item itemId="midgard_mystic_epic_30_grenlock_crest_piece"
                              count="1" />
                 <grant-experience amount="17971504" />
-                <dialogue>Sinyr says, "Oh! A piece of the Grenlock crest! Have you more?" The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, what you carry now bears the weight of The First Piece. Find Sinyr in Muspelheim and hand him one Grenlock Crest Piece. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Sinyr says, "Oh! A piece of the Grenlock crest! Have you more?" The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: What you carry now bears the weight of The First Piece. Find Sinyr in Muspelheim and hand him one Grenlock Crest Piece. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="give-sinyr-second-piece">
@@ -174,7 +174,7 @@
                 <remove-item itemId="midgard_mystic_epic_30_grenlock_crest_piece"
                              count="1" />
                 <grant-experience amount="17971504" />
-                <dialogue>Sinyr says, "You are indeed a great mystic! You don't perhaps have another, do you?" The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, what you carry now bears the weight of The Second Piece. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Sinyr says, "You are indeed a great mystic! You don't perhaps have another, do you?" The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: What you carry now bears the weight of The Second Piece. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="give-sinyr-third-piece">
@@ -189,7 +189,7 @@
                 <remove-item itemId="midgard_mystic_epic_30_grenlock_crest_piece"
                              count="1" />
                 <grant-experience amount="17971504" />
-                <dialogue>Sinyr says, "My word! This is beyond belief! You are lucky to have come by so many pieces. I may fall dead if you have a fourth!" The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, what you carry now bears the weight of The Third Piece. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Sinyr says, "My word! This is beyond belief! You are lucky to have come by so many pieces. I may fall dead if you have a fourth!" The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: What you carry now bears the weight of The Third Piece. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="give-sinyr-fourth-piece">
@@ -204,11 +204,11 @@
                 <remove-item itemId="midgard_mystic_epic_30_grenlock_crest_piece"
                              count="1" />
                 <grant-experience amount="17971504" />
-                <dialogue>Sinyr says, "I now see what must be done! Stand aside - I must forge anew this ancient crest!" The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, what you carry now bears the weight of The Crest Made Whole. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Sinyr says, "I now see what must be done! Stand aside - I must forge anew this ancient crest!" The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: What you carry now bears the weight of The Crest Made Whole. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
                 <play-effect target="025ccff1-984f-4a16-978a-f902a6c6f91a"
                              effectId="7011" />
-                <dialogue>The heat bends the air, and the apparition of Svan Alfevson stands within the forge-light. "You have done well in returning that which is mine! For your tireless effort in fulfilling my ancient request, I bestow upon your smith the final piece of the Grenlock Crest! Use it wisely or you shall feel my wrath!" The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, what you carry now bears the weight of The Crest Made Whole.</dialogue>
-                <dialogue>Sinyr says, "There! I still cannot believe that the crest is whole once more. This day shall forever be spoken by the Dverge!" The wider story begins here: Gunnar was the last of Svan Alfevson's sons. Here, what you carry now bears the weight of The Crest Made Whole. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>The heat bends the air, and the apparition of Svan Alfevson stands within the forge-light. "You have done well in returning that which is mine! For your tireless effort in fulfilling my ancient request, I bestow upon your smith the final piece of the Grenlock Crest! Use it wisely or you shall feel my wrath!" The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: What you carry now bears the weight of The Crest Made Whole.</dialogue>
+                <dialogue>Sinyr says, "There! I still cannot believe that the crest is whole once more. This day shall forever be spoken by the Dverge!" The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: What you carry now bears the weight of The Crest Made Whole. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
                 <give-item itemId="midgard_mystic_epic_30_completed_grenlock_crest"
                            count="1" />
             </on-complete>

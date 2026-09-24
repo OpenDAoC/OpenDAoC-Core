@@ -125,17 +125,17 @@
         <step id="declare-the-path">
             <title>The Druid Beside Howth's Fire</title>
             <description>Callough warned Cathbad that a true walker of Cad Goddeau's path might come seeking an ancient treasure.</description>
-            <goal>Tell Cathbad in Howth i walk the path of Cad Goddeau.</goal>
+            <goal>Tell Cathbad in Howth I walk the path of Cad Goddeau.</goal>
             <npc-behaviors>
                 <npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">What brings you here? Callough sent word that one who could truthfully say [I walk the path of Cad Goddeau] might come seeking an old treasure. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. Here, callough warned Cathbad that a true walker of Cad Goddeau's path might come seeking an ancient treasure. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">What brings you here? Callough sent word that one who could truthfully say [I walk the path of Cad Goddeau] might come seeking an old treasure. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: Callough warned Cathbad that a true walker of Cad Goddeau's path might come seeking an ancient treasure. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="I walk the path of Cad Goddeau">
                         <actions>
-                            <say-to-player target="event-player">Then you know why the forbidden histories matter. The Old Hermit needs a jewel that can reveal what ordinary sight cannot. Tell me if [I need Bas' Jewel]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. Here, callough warned Cathbad that a true walker of Cad Goddeau's path might come seeking an ancient treasure.</say-to-player>
+                            <say-to-player target="event-player">Then you know why the forbidden histories matter. The Old Hermit needs a jewel that can reveal what ordinary sight cannot. Tell me if [I need Bas' Jewel]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: Callough warned Cathbad that a true walker of Cad Goddeau's path might come seeking an ancient treasure.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -143,23 +143,23 @@
             <objectives>
                 <whisper-npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"
                              phrase="I walk the path of Cad Goddeau"
-                             prompt="Cathbad asks why you have come. Tell him [I walk the path of Cad Goddeau]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. Here, callough warned Cathbad that a true walker of Cad Goddeau's path might come seeking an ancient treasure. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Cathbad asks why you have come. Tell him [I walk the path of Cad Goddeau]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: Callough warned Cathbad that a true walker of Cad Goddeau's path might come seeking an ancient treasure. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="ask-for-bas-jewel">
             <title>The Jewel from the Ebony Staff</title>
             <description>Cathbad accepts that you walk the old path, but requires you to name the treasure that will let the Hermit see the unseen.</description>
-            <goal>Tell Cathbad in Howth i need Bas' Jewel.</goal>
+            <goal>Tell Cathbad in Howth I need Bas' Jewel.</goal>
             <npc-behaviors>
                 <npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You walk the old path, but you must name what will let the Hermit see the unseen. Say [I need Bas' Jewel]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. Here, cathbad accepts that you walk the old path, but requires you to name the treasure that will let the Hermit see the unseen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You walk the old path, but you must name what will let the Hermit see the unseen. Say [I need Bas' Jewel]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: Cathbad accepts that you walk the old path, but requires you to name the treasure that will let the Hermit see the unseen. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="I need Bas' Jewel">
                         <actions>
-                            <say-to-player target="event-player">So you shall have it, if it is what you need. Take Bas' Jewel to the Old Hermit in the Valley of Bri Leith. With this, he can see what is unseen. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. Here, cathbad accepts that you walk the old path, but requires you to name the treasure that will let the Hermit see the unseen.</say-to-player>
+                            <say-to-player target="event-player">So you shall have it, if it is what you need. Take Bas' Jewel to the Old Hermit in the Valley of Bri Leith. With this, he can see what is unseen. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: Cathbad accepts that you walk the old path, but requires you to name the treasure that will let the Hermit see the unseen.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -167,7 +167,7 @@
             <objectives>
                 <whisper-npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"
                              phrase="I need Bas' Jewel"
-                             prompt="Cathbad asks you to name the treasure. Say [I need Bas' Jewel]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. Here, cathbad accepts that you walk the old path, but requires you to name the treasure that will let the Hermit see the unseen. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Cathbad asks you to name the treasure. Say [I need Bas' Jewel]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: Cathbad accepts that you walk the old path, but requires you to name the treasure that will let the Hermit see the unseen. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <give-item itemId="hibernia_harmony_epic_25_bas_jewel"
@@ -183,7 +183,7 @@
                 <npc npcId="528dc314-1f20-4a88-bf77-d20332ad4362">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have freed Harkin and returned already. What have you brought me? If it is Bas' Jewel, place it in my hands. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. Here, what you carry now bears the weight of What the Jewel Reveals. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You have freed Harkin and returned already. What have you brought me? If it is Bas' Jewel, place it in my hands. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: What you carry now bears the weight of What the Jewel Reveals. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_harmony_epic_25_bas_jewel">
@@ -219,7 +219,7 @@
                 <npc npcId="528dc314-1f20-4a88-bf77-d20332ad4362">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The vision is not finished. Face the Druid Spirit and claim the armband it guards. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. Here, defeat the Druid Spirit spawned by the Old Hermit's vision. Its defeat reveals the armband that identifies Riocard. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The vision is not finished. Face the Druid Spirit and claim the armband it guards. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: Defeat the Druid Spirit spawned by the Old Hermit's vision. Its defeat reveals the armband that identifies Riocard. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                             <spawn-npc-director definitionId="epic-hibernia-harmony-druid-spirit"
                                                 target="event-player"
                                                 count="1"
@@ -245,12 +245,12 @@
                 <npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">What brings you to Innis Carthaig carrying one of those Druids' armbands? The Old Hermit sent you to ask about [Riocard], did he not? The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. Here, you recover a Decorative Armband from the fallen Druid. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">What brings you to Innis Carthaig carrying one of those Druids' armbands? The Old Hermit sent you to ask about [Riocard], did he not? The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: You recover a Decorative Armband from the fallen Druid. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Riocard">
                         <actions>
-                            <say-to-player target="event-player">You look for the druid Riocard? Aye, my guards have crossed his trail before. He is very powerful. What reason have you to seek such a vile man? Tell me whether [I walk the path of Cad Goddeau]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. Here, you recover a Decorative Armband from the fallen Druid. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You look for the druid Riocard? Aye, my guards have crossed his trail before. He is very powerful. What reason have you to seek such a vile man? Tell me whether [I walk the path of Cad Goddeau]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: You recover a Decorative Armband from the fallen Druid. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -258,18 +258,18 @@
             <objectives>
                 <whisper-npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6"
                              phrase="Riocard"
-                             prompt="Chieftess Niamh asks whom you seek. Ask her about [Riocard]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. Here, you recover a Decorative Armband from the fallen Druid. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Chieftess Niamh asks whom you seek. Ask her about [Riocard]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: You recover a Decorative Armband from the fallen Druid. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="prove-the-path">
             <title>The Fourth Figure</title>
             <description>Riocard is no ordinary renegade. Chieftess Niamh demands proof of your oath before revealing where her scouts found his trail.</description>
-            <goal>Tell Chieftess Niamh in Innis Carthaig i walk the path of Cad Goddeau.</goal>
+            <goal>Tell Chieftess Niamh in Innis Carthaig I walk the path of Cad Goddeau.</goal>
             <npc-behaviors>
                 <npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Riocard is no ordinary renegade. Before I reveal where my scouts last found his trail, tell me whether [I walk the path of Cad Goddeau] is truly your oath. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. Here, riocard is no ordinary renegade. Chieftess Niamh demands proof of your oath before revealing where her scouts found his trail.</say-to-player>
+                            <say-to-player target="event-player">Riocard is no ordinary renegade. Before I reveal where my scouts last found his trail, tell me whether [I walk the path of Cad Goddeau] is truly your oath. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: Riocard is no ordinary renegade. Chieftess Niamh demands proof of your oath before revealing where her scouts found his trail.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="I walk the path of Cad Goddeau">
@@ -282,7 +282,7 @@
             <objectives>
                 <whisper-npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6"
                              phrase="I walk the path of Cad Goddeau"
-                             prompt="Chieftess Niamh asks why you seek Riocard. Tell her [I walk the path of Cad Goddeau]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. Here, riocard is no ordinary renegade. Chieftess Niamh demands proof of your oath before revealing where her scouts found his trail. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Chieftess Niamh asks why you seek Riocard. Tell her [I walk the path of Cad Goddeau]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: Riocard is no ordinary renegade. Chieftess Niamh demands proof of your oath before revealing where her scouts found his trail. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <remove-item itemId="hibernia_harmony_epic_25_decorative_armband"

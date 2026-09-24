@@ -42,7 +42,7 @@
                 <interact-npc npcId="db213640-db1b-4980-b8ce-f2d9bfe67fe1" />
             </objectives>
             <on-complete>
-                <dialogue>Jora asks you to kill the envy drake Dorga northwest of the bridge near Fort Atla and bring back its eye. The wider story begins here: Hauk sends Midgard's newest hunter to Trapper Jora in Audliten, where an envy drake named Dorga has become a grave concern. Here, hauk has sent you to Audliten, where Trapper Jora needs a hunter willing to face the envy drake troubling the wilds. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Jora asks you to kill the envy drake Dorga northwest of the bridge near Fort Atla and bring back its eye. The wider story begins here: Hauk sends Midgard's newest hunter to Trapper Jora in Audliten, where an envy drake named Dorga has become a grave concern. The immediate scene is this: Hauk has sent you to Audliten, where Trapper Jora needs a hunter willing to face the envy drake troubling the wilds. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="hunt-dorga">
@@ -68,7 +68,7 @@
             <on-complete>
                 <remove-item itemId="midgard_rogue_epic_11_dorgas_eye"
                              count="1" />
-                <dialogue>Jora accepts the eye and sends you back to Hauk. The wider story begins here: Hauk sends Midgard's newest hunter to Trapper Jora in Audliten, where an envy drake named Dorga has become a grave concern. Here, dorga's eye is the proof Jora requested, and its return will show that the danger outside Fort Atla has ended. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Jora accepts the eye and sends you back to Hauk. The wider story begins here: Hauk sends Midgard's newest hunter to Trapper Jora in Audliten, where an envy drake named Dorga has become a grave concern. The immediate scene is this: Dorga's eye is the proof Jora requested, and its return will show that the danger outside Fort Atla has ended. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="return-to-hauk">

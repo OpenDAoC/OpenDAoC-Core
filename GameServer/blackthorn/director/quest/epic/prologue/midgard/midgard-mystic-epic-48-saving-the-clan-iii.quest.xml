@@ -102,7 +102,7 @@
         <step id="05-danica">
             <title>Serk's Totem</title>
             <description>Tell Danica Arnfinn is well and deliver Serk's totem. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the totem to Danica.</goal>
+            <goal>Give the totem to Danica in Mularn.</goal>
             <objectives>
                 <deliver-item npcId="epic-midgard-mystic-danica"
                               itemId="myst48totem"
@@ -128,7 +128,7 @@
         <step id="07-map">
             <title>Kelic's Location</title>
             <description>Danica can read Jango's map. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Jango's Map to Danica.</goal>
+            <goal>Give Jango's Map to Danica in Mularn.</goal>
             <objectives>
                 <deliver-item npcId="epic-midgard-mystic-danica"
                               itemId="myst48map"

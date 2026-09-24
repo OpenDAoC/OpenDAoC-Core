@@ -99,7 +99,7 @@
         <step id="02-phaeghoul">
             <title>The Death-Bound Hand</title>
             <description>Hunt a phaeghoul in Hibernia's frontier lands. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Kill a phaeghoul in Hibernia's.</goal>
+            <goal>Kill a phaeghoul in Hibernia's frontier lands.</goal>
             <objectives>
                 <kill mobId="phaeghoul"
                       match="name" />

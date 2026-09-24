@@ -46,12 +46,12 @@
                 <interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" />
             </objectives>
             <on-start>
-                <dialogue>Your trainer sends you to Morlin Caan, who has spent years collecting reports of armed corpses moving with a soldier's discipline. The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. Here, before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Your trainer sends you to Morlin Caan, who has spent years collecting reports of armed corpses moving with a soldier's discipline. The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. The immediate scene is this: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-start>
             <on-complete>
                 <give-item itemId="midgard_rogue_epic_15_morlin_ring"
                            count="1" />
-                <dialogue>Morlin tells you of the Albion host destroyed in Midgard before Arthur's death. Carry his ring to Masrim in Fort Atla; it will tell her that you are the one he chose. The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. Here, before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Morlin tells you of the Albion host destroyed in Midgard before Arthur's death. Carry his ring to Masrim in Fort Atla; it will tell her that you are the one he chose. The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. The immediate scene is this: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="bring-masrim-the-ring">
@@ -63,7 +63,7 @@
                               itemId="midgard_rogue_epic_15_morlin_ring" />
             </objectives>
             <on-complete>
-                <dialogue>Masrim measures you against the warning of her ancestors. If you are prepared to face dead soldiers on the border road, tell her you are [ready to begin]. The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. Here, what you carry now bears the weight of Morlin's Chosen. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Masrim measures you against the warning of her ancestors. If you are prepared to face dead soldiers on the border road, tell her you are [ready to begin]. The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. The immediate scene is this: What you carry now bears the weight of Morlin's Chosen. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="accept-masrims-hunt">
@@ -74,7 +74,7 @@
                 <npc npcId="epic-midgard-masrim">
                     <on-whisper phrase="ready to begin">
                         <actions>
-                            <say-to-player target="event-player">Masrim has located a fragment of the undead army below Vindsaul Faste. Scout Argyle leads two undead scouts near the fork in the border road. Send the patrol to its final death. The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. Here, masrim measures you against the warning of her ancestors. If you are prepared to face dead soldiers on the border road, tell her you are….</say-to-player>
+                            <say-to-player target="event-player">Masrim has located a fragment of the undead army below Vindsaul Faste. Scout Argyle leads two undead scouts near the fork in the border road. Send the patrol to its final death. The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. The immediate scene is this: Masrim measures you against the warning of her ancestors. If you are prepared to face dead soldiers on the border road, tell her you are….</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -82,10 +82,10 @@
             <objectives>
                 <whisper-npc npcId="epic-midgard-masrim"
                              phrase="ready to begin"
-                             prompt="Morlin chose wisely, but choice is not courage. Are you [ready to begin]? The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. Here, masrim measures you against the warning of her ancestors. If you are prepared to face dead soldiers on the border road, tell her you are…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Morlin chose wisely, but choice is not courage. Are you [ready to begin]? The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. The immediate scene is this: Masrim measures you against the warning of her ancestors. If you are prepared to face dead soldiers on the border road, tell her you are…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
-                <dialogue>Masrim has located a fragment of the undead army below Vindsaul Faste. Scout Argyle leads two undead scouts near the fork in the border road. Send the patrol to its final death. The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. Here, masrim measures you against the warning of her ancestors. If you are prepared to face dead soldiers on the border road, tell her you are….</dialogue>
+                <dialogue>Masrim has located a fragment of the undead army below Vindsaul Faste. Scout Argyle leads two undead scouts near the fork in the border road. Send the patrol to its final death. The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. The immediate scene is this: Masrim measures you against the warning of her ancestors. If you are prepared to face dead soldiers on the border road, tell her you are….</dialogue>
             </on-complete>
         </step>
         <step id="destroy-argyles-patrol">
@@ -99,7 +99,7 @@
                       count="2" />
             </objectives>
             <on-complete>
-                <dialogue>Argyle promises to live in Midgard's nightmares even as the old command leaves his corpse. Return to Masrim in Fort Atla. The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. Here, masrim has located a fragment of the undead army below Vindsaul Faste. Scout Argyle leads two undead scouts near the fork in the border…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Argyle promises to live in Midgard's nightmares even as the old command leaves his corpse. Return to Masrim in Fort Atla. The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. The immediate scene is this: Masrim has located a fragment of the undead army below Vindsaul Faste. Scout Argyle leads two undead scouts near the fork in the border…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="report-to-masrim">
@@ -110,7 +110,7 @@
                 <interact-npc npcId="epic-midgard-masrim" />
             </objectives>
             <on-complete>
-                <dialogue>Masrim's ancestors will search for the other remnants of Arthur's army. Return to Morlin Caan beside the temple in Jordheim for your reward. The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. Here, argyle promises to live in Midgard's nightmares even as the old command leaves his corpse. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Masrim's ancestors will search for the other remnants of Arthur's army. Return to Morlin Caan beside the temple in Jordheim for your reward. The wider story begins here: Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. The immediate scene is this: Argyle promises to live in Midgard's nightmares even as the old command leaves his corpse. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="return-to-morlin">

@@ -43,7 +43,7 @@
     </items>
     <on-accept>
         <grant-money amount="1100" />
-        <dialogue>Master Graent says, "I am planning training classes, but the shipment of weapons never arrived. Take this money and purchase five bronze war mattocks. Bring them to me here at Prydwen Keep, and these recruits will not lose their day." The wider story begins here: Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. Here, supply Master Graent with five bronze war mattocks, carry provisions to Sergeant Grum southeast of Prydwen Keep, and report back to Prydwen….</dialogue>
+        <dialogue>Master Graent says, "I am planning training classes, but the shipment of weapons never arrived. Take this money and purchase five bronze war mattocks. Bring them to me here at Prydwen Keep, and these recruits will not lose their day." The wider story begins here: Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. The immediate scene is this: Supply Master Graent with five bronze war mattocks, carry provisions to Sergeant Grum southeast of Prydwen Keep, and report back to Prydwen….</dialogue>
     </on-accept>
     <on-abandon>
         <remove-item itemId="albion_defenders_epic_11_food_shipment"
@@ -72,7 +72,7 @@
                               count="5" />
             </objectives>
             <on-complete>
-                <say npcId="deecddf1-2306-4194-a3e8-bab803d450fa">You have proven trustworthy, and now I need your help once more. Sergeant Grum's food shipment has not arrived. Take these provisions to him on the Camelot Hills side of the bridge southeast of Prydwen Keep. The wider story begins here: Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. Here, what you carry now bears the weight of Master Graent's Training Class.</say>
+                <say npcId="deecddf1-2306-4194-a3e8-bab803d450fa">You have proven trustworthy, and now I need your help once more. Sergeant Grum's food shipment has not arrived. Take these provisions to him on the Camelot Hills side of the bridge southeast of Prydwen Keep. The wider story begins here: Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. The immediate scene is this: What you carry now bears the weight of Master Graent's Training Class.</say>
                 <give-item itemId="albion_defenders_epic_11_food_shipment"
                            count="1" />
             </on-complete>
@@ -87,7 +87,7 @@
                               count="1" />
             </objectives>
             <on-complete>
-                <say npcId="ccc5bd7f-b596-4a15-92b3-c7b5f720911a">At last - Master Graent's provisions. You have the thanks of every soldier on this patrol. Return to Master Graent at Prydwen Keep and tell him the shipment reached us safely. The wider story begins here: Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. Here, what you carry now bears the weight of The Missing Food Shipment. Deliver the Food Shipment to Sergeant Grum on the Camelot Hills side of….</say>
+                <say npcId="ccc5bd7f-b596-4a15-92b3-c7b5f720911a">At last - Master Graent's provisions. You have the thanks of every soldier on this patrol. Return to Master Graent at Prydwen Keep and tell him the shipment reached us safely. The wider story begins here: Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. The immediate scene is this: What you carry now bears the weight of The Missing Food Shipment. Deliver the Food Shipment to Sergeant Grum on the Camelot Hills side of….</say>
             </on-complete>
         </step>
         <step id="return-to-master-graent">
@@ -98,7 +98,7 @@
                 <interact-npc npcId="deecddf1-2306-4194-a3e8-bab803d450fa" />
             </objectives>
             <on-complete>
-                <say npcId="deecddf1-2306-4194-a3e8-bab803d450fa">You have saved my training class and supplied Sergeant Grum's patrol. Trustworthy hands are rarer than weapons, and Albion is fortunate to have yours. The wider story begins here: Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. Here, at last - Master Graent's provisions. You have the thanks of every soldier on this patrol. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="deecddf1-2306-4194-a3e8-bab803d450fa">You have saved my training class and supplied Sergeant Grum's patrol. Trustworthy hands are rarer than weapons, and Albion is fortunate to have yours. The wider story begins here: Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. The immediate scene is this: At last - Master Graent's provisions. You have the thanks of every soldier on this patrol. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
                 <complete-quest>You complete Fortune of Few. Your next Defenders of Albion epic chapter begins at level 15.</complete-quest>
             </on-complete>
         </step>

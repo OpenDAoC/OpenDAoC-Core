@@ -49,7 +49,7 @@
                 <interact-npc npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5" />
             </objectives>
             <on-complete>
-                <say npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5">Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge. Ask the guard there about Harish, and follow his directions. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. Here, speak with Belef on the second floor of Castle Humberton in the South Black Mountains, near 20,360 / 40,475.</say>
+                <say npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5">Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge. Ask the guard there about Harish, and follow his directions. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The immediate scene is this: Speak with Belef on the second floor of Castle Humberton in the South Black Mountains, near 20,360 / 40,475.</say>
             </on-complete>
         </step>
         <step id="ask-the-tower-guard">
@@ -60,12 +60,12 @@
                 <npc npcId="epic-albion-humberton-tower-guard">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The council warned me you would come. You are looking for [Harish]. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. Here, harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The council warned me you would come. You are looking for [Harish]. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The immediate scene is this: Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Harish">
                         <actions>
-                            <say-to-player target="event-player">Head north up the great hill. You will find one band of filidhs first; Harish waits farther left and behind their camp, beneath a huge tree. When his body falls, be ready for what follows. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. Here, harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge.</say-to-player>
+                            <say-to-player target="event-player">Head north up the great hill. You will find one band of filidhs first; Harish waits farther left and behind their camp, beneath a huge tree. When his body falls, be ready for what follows. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The immediate scene is this: Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -73,7 +73,7 @@
             <objectives>
                 <whisper-npc npcId="epic-albion-humberton-tower-guard"
                              phrase="Harish"
-                             prompt="The tower guard says the council sent you to ask about [Harish]. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. Here, harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="The tower guard says the council sent you to ask about [Harish]. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The immediate scene is this: Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="defeat-sacrificer-harish">
@@ -122,7 +122,7 @@
                 <interact-npc npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5" />
             </objectives>
             <on-complete>
-                <say npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5">You have broken Harish's hold over our people. Take this Humberton Tithe to the Church in Camelot as our thanks for its aid. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. Here, the Shade of Harish dissipates, and its summoned filidhs vanish with it. Return to Belef in Castle Humberton. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5">You have broken Harish's hold over our people. Take this Humberton Tithe to the Church in Camelot as our thanks for its aid. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The immediate scene is this: The Shade of Harish dissipates, and its summoned filidhs vanish with it. Return to Belef in Castle Humberton. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
                 <give-item itemId="quest_humberton_tithe"
                            count="1" />
             </on-complete>
@@ -138,7 +138,7 @@
             <on-complete>
                 <remove-item itemId="quest_humberton_tithe"
                              count="1" />
-                <say npcId="f7732987-a055-4f00-a88e-7996baaba927">Humberton is free, and its tithe has returned with you. The Church will remember the faith and courage that ended Harish's sacrifice. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. Here, what you carry now bears the weight of Humberton's Thanks. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="f7732987-a055-4f00-a88e-7996baaba927">Humberton is free, and its tithe has returned with you. The Church will remember the faith and courage that ended Harish's sacrifice. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The immediate scene is this: What you carry now bears the weight of Humberton's Thanks. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
                 <complete-quest>You deliver the Humberton Tithe and complete Abolishment of Sacrifice.</complete-quest>
             </on-complete>
         </step>

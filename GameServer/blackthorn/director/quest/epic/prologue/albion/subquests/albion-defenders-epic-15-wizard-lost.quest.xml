@@ -33,12 +33,12 @@
                 <npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The first road follows the wizard who received Excalibur from my hand. Ask me of [Merlin]. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. Here, lady Nimue's first lead concerns Merlin, the wizard who received Excalibur from her hand. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The first road follows the wizard who received Excalibur from my hand. Ask me of [Merlin]. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. The immediate scene is this: Lady Nimue's first lead concerns Merlin, the wizard who received Excalibur from her hand. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Merlin">
                         <actions>
-                            <say-to-player target="event-player">Merlin understood the burden of Arthur's sword, but Morgana's shadow obscures his fate. Seek Magess Islia at Merlin's Tower in Camelot. She has followed the witch's trail farther than any living scholar. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. Here, lady Nimue's first lead concerns Merlin, the wizard who received Excalibur from her hand.</say-to-player>
+                            <say-to-player target="event-player">Merlin understood the burden of Arthur's sword, but Morgana's shadow obscures his fate. Seek Magess Islia at Merlin's Tower in Camelot. She has followed the witch's trail farther than any living scholar. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. The immediate scene is this: Lady Nimue's first lead concerns Merlin, the wizard who received Excalibur from her hand.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -46,7 +46,7 @@
             <objectives>
                 <whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"
                              phrase="Merlin"
-                             prompt="Lady Nimue says the first road follows [Merlin]. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. Here, lady Nimue's first lead concerns Merlin, the wizard who received Excalibur from her hand. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Lady Nimue says the first road follows [Merlin]. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. The immediate scene is this: Lady Nimue's first lead concerns Merlin, the wizard who received Excalibur from her hand. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="consult-magess-islia">
@@ -57,12 +57,12 @@
                 <npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Morgana hid more than spells in Campacorentin Forest. A [Green Witch] appears there only at night. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. Here, morgana hid more than spells in Campacorentin Forest. A Green Witch appears there only at night. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Morgana hid more than spells in Campacorentin Forest. A [Green Witch] appears there only at night. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. The immediate scene is this: Morgana hid more than spells in Campacorentin Forest. A Green Witch appears there only at night. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Green Witch">
                         <actions>
-                            <say-to-player target="event-player">Find her after nightfall and demand what she knows of Morgana. If she attacks, defend yourself and recover the locked box she carries. Bring it to me unopened. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. Here, morgana hid more than spells in Campacorentin Forest. A Green Witch appears there only at night. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Find her after nightfall and demand what she knows of Morgana. If she attacks, defend yourself and recover the locked box she carries. Bring it to me unopened. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. The immediate scene is this: Morgana hid more than spells in Campacorentin Forest. A Green Witch appears there only at night. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -70,7 +70,7 @@
             <objectives>
                 <whisper-npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8"
                              phrase="Green Witch"
-                             prompt="Magess Islia has traced Morgana's secret to the [Green Witch]. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. Here, morgana hid more than spells in Campacorentin Forest. A Green Witch appears there only at night. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Magess Islia has traced Morgana's secret to the [Green Witch]. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. The immediate scene is this: Morgana hid more than spells in Campacorentin Forest. A Green Witch appears there only at night. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="confront-green-witch">

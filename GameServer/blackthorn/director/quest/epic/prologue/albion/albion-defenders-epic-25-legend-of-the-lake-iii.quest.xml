@@ -56,7 +56,7 @@
                 <npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Welcome back. I am surprised you have returned so quickly. Fate must surely have an important [path] for you. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. Here, lady Nimue did not expect your swift return, yet fate has already prepared another path for you. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Welcome back. I am surprised you have returned so quickly. Fate must surely have an important [path] for you. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: Lady Nimue did not expect your swift return, yet fate has already prepared another path for you. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="path">
@@ -69,23 +69,23 @@
             <objectives>
                 <whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"
                              phrase="path"
-                             prompt="Lady Nimue says fate has prepared an important [path] for you. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. Here, lady Nimue did not expect your swift return, yet fate has already prepared another path for you. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Lady Nimue says fate has prepared an important [path] for you. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: Lady Nimue did not expect your swift return, yet fate has already prepared another path for you. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="recover-scrolls-of-fate">
             <title>The Spell-Bound Scrolls</title>
             <description>The spell upon the recovered box has been broken, revealing the Scrolls of Fate concealed within. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Tell Magess Islia in Camelot you will break the spell.</goal>
+            <goal>Tell Magess Islia in Camelot that you will break the spell.</goal>
             <npc-behaviors>
                 <npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">We were able to [break the spell] on that box you recovered. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. Here, the spell upon the recovered box has been broken, revealing the Scrolls of Fate concealed within. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">We were able to [break the spell] on that box you recovered. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: The spell upon the recovered box has been broken, revealing the Scrolls of Fate concealed within. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="break the spell">
                         <actions>
-                            <say-to-player target="event-player">Yes! It took us quite some time. Unfortunately, what it contained was two scrolls that are unreadable. As they serve no purpose here, I will give them to you in hopes you can find some use for them. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. Here, the spell upon the recovered box has been broken, revealing the Scrolls of Fate concealed within.</say-to-player>
+                            <say-to-player target="event-player">Yes! It took us quite some time. Unfortunately, what it contained was two scrolls that are unreadable. As they serve no purpose here, I will give them to you in hopes you can find some use for them. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: The spell upon the recovered box has been broken, revealing the Scrolls of Fate concealed within.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -93,7 +93,7 @@
             <objectives>
                 <whisper-npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8"
                              phrase="break the spell"
-                             prompt="Magess Islia says she was able to [break the spell] on the recovered box. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. Here, the spell upon the recovered box has been broken, revealing the Scrolls of Fate concealed within. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Magess Islia says she was able to [break the spell] on the recovered box. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: The spell upon the recovered box has been broken, revealing the Scrolls of Fate concealed within. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <give-item itemId="albion_defenders_epic_25_scrolls_of_fate"
@@ -109,12 +109,12 @@
                 <npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">I am glad you have returned to us! I have news! We were able to determine the [contents] of the tome you found for us. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. Here, you receive the Scrolls of Fate from Magess Islia. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">I am glad you have returned to us! I have news! We were able to determine the [contents] of the tome you found for us. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: You receive the Scrolls of Fate from Magess Islia. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="contents">
                         <actions>
-                            <say-to-player target="event-player">Aye! Our friars have produced a copy of the tome in our own language. I would gladly give it to you. While its contents tell us much, it may lend more help in your travels. Here, take the tome! The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. Here, you receive the Scrolls of Fate from Magess Islia. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Aye! Our friars have produced a copy of the tome in our own language. I would gladly give it to you. While its contents tell us much, it may lend more help in your travels. The immediate scene is this: Take the tome! The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: You receive the Scrolls of Fate from Magess Islia. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -122,7 +122,7 @@
             <objectives>
                 <whisper-npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d"
                              phrase="contents"
-                             prompt="Sir Verin says his friars have determined the [contents] of the tome. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. Here, you receive the Scrolls of Fate from Magess Islia. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Sir Verin says his friars have determined the [contents] of the tome. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: You receive the Scrolls of Fate from Magess Islia. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <give-item itemId="albion_defenders_epic_25_tome_of_the_dead"

@@ -36,7 +36,7 @@
                 <npc npcId="5842e750-c2c8-4474-a126-8e658b4b27e4">
                     <on-whisper phrase="Loki seeks to cause trouble">
                         <actions>
-                            <say-to-player target="event-player">Lyngheid reveals what Loki demanded of her and points toward Storslange, who carries the next dancing flame. The wider story begins here: Loki's servants carry enchanted flames that reveal the road to his chosen mortal agent. Here, speak with Lyngheid at Fort Atla. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Lyngheid reveals what Loki demanded of her and points toward Storslange, who carries the next dancing flame. The wider story begins here: Loki's servants carry enchanted flames that reveal the road to his chosen mortal agent. The immediate scene is this: Speak with Lyngheid at Fort Atla. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -46,13 +46,13 @@
                              phrase="Loki seeks to cause trouble" />
             </objectives>
             <on-complete>
-                <dialogue>Lyngheid reveals what Loki demanded of her and points toward Storslange, who carries the next dancing flame. The wider story begins here: Loki's servants carry enchanted flames that reveal the road to his chosen mortal agent. Here, speak with Lyngheid at Fort Atla. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Lyngheid reveals what Loki demanded of her and points toward Storslange, who carries the next dancing flame. The wider story begins here: Loki's servants carry enchanted flames that reveal the road to his chosen mortal agent. The immediate scene is this: Speak with Lyngheid at Fort Atla. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="02-storslange">
             <title>Storslange by Night</title>
             <description>At night, find Storslange in the water near Skona's sidhe draoi. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat Storslange in Skona's.</goal>
+            <goal>Defeat Storslange near Skona's sidhe draoi.</goal>
             <objectives>
                 <kill mobId="a7d56f7b-2cea-4fec-98db-2705700bc10a" />
             </objectives>
@@ -63,7 +63,7 @@
         <step id="03-use">
             <title>The First Vision</title>
             <description>Use Storslange's dancing flame. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Use the dancing flame.</goal>
+            <goal>Use Storslange's dancing flame.</goal>
             <objectives>
                 <use-item itemId="seer48flame1" />
             </objectives>
@@ -82,7 +82,7 @@
         <step id="05-use">
             <title>Loken Revealed</title>
             <description>Use Ulfketill's dancing flame. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Use the second dancing flame.</goal>
+            <goal>Use Ulfketill's dancing flame.</goal>
             <objectives>
                 <use-item itemId="seer48flame2" />
             </objectives>
@@ -90,7 +90,7 @@
         <step id="06-inaksha">
             <title>The Two Flames</title>
             <description>Return both dancing flames to Inaksha. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the flames to Inaksha.</goal>
+            <goal>Give the flames to Inaksha in Vale of Mularn.</goal>
             <objectives>
                 <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
                               itemId="seer48flame1" />

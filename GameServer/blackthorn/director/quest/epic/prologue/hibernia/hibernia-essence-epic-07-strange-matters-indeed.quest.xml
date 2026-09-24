@@ -31,7 +31,7 @@
         <class-any value="48, 45, 41, 49" />
     </eligibility>
     <on-accept>
-        <dialogue>Your Path of Essence trainer has heard of a dead oak beside the pond beyond Tir na mBeo. Speak with your trainer to receive the first warning. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, listen to the Mad Sprite's prophecy beside the dead oak south of Tir na Nog, then carry his bark-scroll warning to Fagan in Mag Mell.</dialogue>
+        <dialogue>Your Path of Essence trainer has heard of a dead oak beside the pond beyond Tir na mBeo. Speak with your trainer to receive the first warning. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Listen to the Mad Sprite's prophecy beside the dead oak south of Tir na Nog, then carry his bark-scroll warning to Fagan in Mag Mell.</dialogue>
     </on-accept>
     <on-abandon>
         <remove-item itemId="hibernia_essence_epic_07_fagans_message"
@@ -51,28 +51,28 @@
                 <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">I have not trained you long, yet I already see promise. The Path has heard of a dead oak beside the pond beyond Tir na mBeo. Listen carefully, then follow the warning to learn what circles it. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, your own Path of Essence trainer must brief you before you follow the dead oak's warning.</say-to-player>
+                            <say-to-player target="event-player">I have not trained you long, yet I already see promise. The Path has heard of a dead oak beside the pond beyond Tir na mBeo. Listen carefully, then follow the warning to learn what circles it. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Your own Path of Essence trainer must brief you before you follow the dead oak's warning.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
                 <npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">I have not trained you long, yet I already see promise. The Path has heard of a dead oak beside the pond beyond Tir na mBeo. Listen carefully, then follow the warning to learn what circles it. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, your own Path of Essence trainer must brief you before you follow the dead oak's warning.</say-to-player>
+                            <say-to-player target="event-player">I have not trained you long, yet I already see promise. The Path has heard of a dead oak beside the pond beyond Tir na mBeo. Listen carefully, then follow the warning to learn what circles it. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Your own Path of Essence trainer must brief you before you follow the dead oak's warning.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
                 <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">I have not trained you long, yet I already see promise. The Path has heard of a dead oak beside the pond beyond Tir na mBeo. Listen carefully, then follow the warning to learn what circles it. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, your own Path of Essence trainer must brief you before you follow the dead oak's warning.</say-to-player>
+                            <say-to-player target="event-player">I have not trained you long, yet I already see promise. The Path has heard of a dead oak beside the pond beyond Tir na mBeo. Listen carefully, then follow the warning to learn what circles it. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Your own Path of Essence trainer must brief you before you follow the dead oak's warning.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
                 <npc npcId="24738032-094b-409d-aa75-d4b965c31b99">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">I have not trained you long, yet I already see promise. The Path has heard of a dead oak beside the pond beyond Tir na mBeo. Listen carefully, then follow the warning to learn what circles it. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, your own Path of Essence trainer must brief you before you follow the dead oak's warning.</say-to-player>
+                            <say-to-player target="event-player">I have not trained you long, yet I already see promise. The Path has heard of a dead oak beside the pond beyond Tir na mBeo. Listen carefully, then follow the warning to learn what circles it. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Your own Path of Essence trainer must brief you before you follow the dead oak's warning.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -139,48 +139,48 @@
                 <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Have you heard of the [dead oak among the trees] beside the forest pond? The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, have you heard of the dead oak among the trees beside the forest pond. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Have you heard of the [dead oak among the trees] beside the forest pond? The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Have you heard of the dead oak among the trees beside the forest pond. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="dead oak among the trees">
                         <actions>
-                            <say-to-player target="event-player">It has stood at the centre of songs for years. It is dead, but still grows. A creature called Mad Sprite now circles it from midnight to midday reciting [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, have you heard of the dead oak among the trees beside the forest pond.</say-to-player>
+                            <say-to-player target="event-player">It has stood at the centre of songs for years. It is dead, but still grows. A creature called Mad Sprite now circles it from midnight to midday reciting [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Have you heard of the dead oak among the trees beside the forest pond.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
                 <npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Have you heard of the [dead oak among the trees] beside the forest pond? The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, have you heard of the dead oak among the trees beside the forest pond. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Have you heard of the [dead oak among the trees] beside the forest pond? The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Have you heard of the dead oak among the trees beside the forest pond. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="dead oak among the trees">
                         <actions>
-                            <say-to-player target="event-player">It has stood at the centre of songs for years. It is dead, but still grows. A creature called Mad Sprite now circles it from midnight to midday reciting [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, have you heard of the dead oak among the trees beside the forest pond.</say-to-player>
+                            <say-to-player target="event-player">It has stood at the centre of songs for years. It is dead, but still grows. A creature called Mad Sprite now circles it from midnight to midday reciting [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Have you heard of the dead oak among the trees beside the forest pond.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
                 <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Have you heard of the [dead oak among the trees] beside the forest pond? The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, have you heard of the dead oak among the trees beside the forest pond. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Have you heard of the [dead oak among the trees] beside the forest pond? The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Have you heard of the dead oak among the trees beside the forest pond. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="dead oak among the trees">
                         <actions>
-                            <say-to-player target="event-player">It has stood at the centre of songs for years. It is dead, but still grows. A creature called Mad Sprite now circles it from midnight to midday reciting [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, have you heard of the dead oak among the trees beside the forest pond.</say-to-player>
+                            <say-to-player target="event-player">It has stood at the centre of songs for years. It is dead, but still grows. A creature called Mad Sprite now circles it from midnight to midday reciting [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Have you heard of the dead oak among the trees beside the forest pond.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
                 <npc npcId="24738032-094b-409d-aa75-d4b965c31b99">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Have you heard of the [dead oak among the trees] beside the forest pond? The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, have you heard of the dead oak among the trees beside the forest pond. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Have you heard of the [dead oak among the trees] beside the forest pond? The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Have you heard of the dead oak among the trees beside the forest pond. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="dead oak among the trees">
                         <actions>
-                            <say-to-player target="event-player">It has stood at the centre of songs for years. It is dead, but still grows. A creature called Mad Sprite now circles it from midnight to midday reciting [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, have you heard of the dead oak among the trees beside the forest pond.</say-to-player>
+                            <say-to-player target="event-player">It has stood at the centre of songs for years. It is dead, but still grows. A creature called Mad Sprite now circles it from midnight to midday reciting [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Have you heard of the dead oak among the trees beside the forest pond.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -188,7 +188,7 @@
             <objectives>
                 <whisper-npc npcId="e3ddfd06-df60-49d7-89db-aed059867903"
                              phrase="dead oak among the trees"
-                             prompt="Selia asks you about [dead oak among the trees]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, have you heard of the dead oak among the trees beside the forest pond. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Selia asks you about [dead oak among the trees]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Have you heard of the dead oak among the trees beside the forest pond. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="ask-about-the-dead-oak-champion"
@@ -202,7 +202,7 @@
             <objectives>
                 <whisper-npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870"
                              phrase="dead oak among the trees"
-                             prompt="Lasairiona asks you about [dead oak among the trees]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, have you heard of the dead oak among the trees beside the forest pond. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Lasairiona asks you about [dead oak among the trees]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Have you heard of the dead oak among the trees beside the forest pond. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <message>Your trainer explains that the dead oak still grows and sends you to learn the Mad Sprite's warning.</message>
@@ -219,7 +219,7 @@
             <objectives>
                 <whisper-npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb"
                              phrase="dead oak among the trees"
-                             prompt="Anwar asks you about [dead oak among the trees]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, have you heard of the dead oak among the trees beside the forest pond. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Anwar asks you about [dead oak among the trees]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Have you heard of the dead oak among the trees beside the forest pond. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <message>Your trainer explains that the dead oak still grows and sends you to learn the Mad Sprite's warning.</message>
@@ -236,7 +236,7 @@
             <objectives>
                 <whisper-npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
                              phrase="dead oak among the trees"
-                             prompt="Blathnaid asks you about [dead oak among the trees]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, have you heard of the dead oak among the trees beside the forest pond. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Blathnaid asks you about [dead oak among the trees]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: Have you heard of the dead oak among the trees beside the forest pond. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <message>Your trainer explains that the dead oak still grows and sends you to learn the Mad Sprite's warning.</message>
@@ -255,48 +255,48 @@
                 <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The elders believe the sprite's [nonsensical phrases] may conceal a warning. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the elders believe the sprite's nonsensical phrases may conceal a warning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The elders believe the sprite's [nonsensical phrases] may conceal a warning. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The elders believe the sprite's nonsensical phrases may conceal a warning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="nonsensical phrases">
                         <actions>
-                            <say-to-player target="event-player">The elders of every class upon our Path believe Mad Sprite is an oracle - an insane one, perhaps, but his message must be discovered. Find him south of Tir na Nog's east gate, at the woods beside the hill, and learn what you can. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the elders believe the sprite's nonsensical phrases may conceal a warning.</say-to-player>
+                            <say-to-player target="event-player">The elders of every class upon our Path believe Mad Sprite is an oracle - an insane one, perhaps, but his message must be discovered. Find him south of Tir na Nog's east gate, at the woods beside the hill, and learn what you can. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The elders believe the sprite's nonsensical phrases may conceal a warning.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
                 <npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The elders believe the sprite's [nonsensical phrases] may conceal a warning. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the elders believe the sprite's nonsensical phrases may conceal a warning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The elders believe the sprite's [nonsensical phrases] may conceal a warning. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The elders believe the sprite's nonsensical phrases may conceal a warning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="nonsensical phrases">
                         <actions>
-                            <say-to-player target="event-player">The elders of every class upon our Path believe Mad Sprite is an oracle - an insane one, perhaps, but his message must be discovered. Find him south of Tir na Nog's east gate, at the woods beside the hill, and learn what you can. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the elders believe the sprite's nonsensical phrases may conceal a warning.</say-to-player>
+                            <say-to-player target="event-player">The elders of every class upon our Path believe Mad Sprite is an oracle - an insane one, perhaps, but his message must be discovered. Find him south of Tir na Nog's east gate, at the woods beside the hill, and learn what you can. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The elders believe the sprite's nonsensical phrases may conceal a warning.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
                 <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The elders believe the sprite's [nonsensical phrases] may conceal a warning. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the elders believe the sprite's nonsensical phrases may conceal a warning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The elders believe the sprite's [nonsensical phrases] may conceal a warning. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The elders believe the sprite's nonsensical phrases may conceal a warning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="nonsensical phrases">
                         <actions>
-                            <say-to-player target="event-player">The elders of every class upon our Path believe Mad Sprite is an oracle - an insane one, perhaps, but his message must be discovered. Find him south of Tir na Nog's east gate, at the woods beside the hill, and learn what you can. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the elders believe the sprite's nonsensical phrases may conceal a warning.</say-to-player>
+                            <say-to-player target="event-player">The elders of every class upon our Path believe Mad Sprite is an oracle - an insane one, perhaps, but his message must be discovered. Find him south of Tir na Nog's east gate, at the woods beside the hill, and learn what you can. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The elders believe the sprite's nonsensical phrases may conceal a warning.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
                 <npc npcId="24738032-094b-409d-aa75-d4b965c31b99">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The elders believe the sprite's [nonsensical phrases] may conceal a warning. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the elders believe the sprite's nonsensical phrases may conceal a warning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The elders believe the sprite's [nonsensical phrases] may conceal a warning. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The elders believe the sprite's nonsensical phrases may conceal a warning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="nonsensical phrases">
                         <actions>
-                            <say-to-player target="event-player">The elders of every class upon our Path believe Mad Sprite is an oracle - an insane one, perhaps, but his message must be discovered. Find him south of Tir na Nog's east gate, at the woods beside the hill, and learn what you can. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the elders believe the sprite's nonsensical phrases may conceal a warning.</say-to-player>
+                            <say-to-player target="event-player">The elders of every class upon our Path believe Mad Sprite is an oracle - an insane one, perhaps, but his message must be discovered. Find him south of Tir na Nog's east gate, at the woods beside the hill, and learn what you can. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The elders believe the sprite's nonsensical phrases may conceal a warning.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -304,7 +304,7 @@
             <objectives>
                 <whisper-npc npcId="e3ddfd06-df60-49d7-89db-aed059867903"
                              phrase="nonsensical phrases"
-                             prompt="Selia asks you about [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the elders believe the sprite's nonsensical phrases may conceal a warning. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Selia asks you about [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The elders believe the sprite's nonsensical phrases may conceal a warning. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="seek-the-mad-sprite-champion"
@@ -318,7 +318,7 @@
             <objectives>
                 <whisper-npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870"
                              phrase="nonsensical phrases"
-                             prompt="Lasairiona asks you about [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the elders believe the sprite's nonsensical phrases may conceal a warning. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Lasairiona asks you about [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The elders believe the sprite's nonsensical phrases may conceal a warning. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <message>Your trainer sends you south of Tir na Nog to learn what the Mad Sprite's warning means.</message>
@@ -335,7 +335,7 @@
             <objectives>
                 <whisper-npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb"
                              phrase="nonsensical phrases"
-                             prompt="Anwar asks you about [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the elders believe the sprite's nonsensical phrases may conceal a warning. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Anwar asks you about [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The elders believe the sprite's nonsensical phrases may conceal a warning. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <message>Your trainer sends you south of Tir na Nog to learn what the Mad Sprite's warning means.</message>
@@ -352,7 +352,7 @@
             <objectives>
                 <whisper-npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
                              phrase="nonsensical phrases"
-                             prompt="Blathnaid asks you about [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the elders believe the sprite's nonsensical phrases may conceal a warning. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Blathnaid asks you about [nonsensical phrases]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The elders believe the sprite's nonsensical phrases may conceal a warning. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <message>Your trainer sends you south of Tir na Nog to learn what the Mad Sprite's warning means.</message>
@@ -366,12 +366,12 @@
                 <npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The oceans are falling. The seas are spinning. The land is sinking. What do you want? The [ocean is falling]. I must swim away. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the oceans are falling. The seas are spinning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The oceans are falling. The seas are spinning. The land is sinking. What do you want? The [ocean is falling]. I must swim away. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The oceans are falling. The seas are spinning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="ocean is falling">
                         <actions>
-                            <say-to-player target="event-player">Not yet. The Veil is coming and the ocean will fall through it, just like [before the worlds were one]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the oceans are falling. The seas are spinning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Not yet. The Veil is coming and the ocean will fall through it, just like [before the worlds were one]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The oceans are falling. The seas are spinning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -379,7 +379,7 @@
             <objectives>
                 <whisper-npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"
                              phrase="ocean is falling"
-                             prompt="Mad Sprite insists that the [ocean is falling]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the oceans are falling. The seas are spinning. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Mad Sprite insists that the [ocean is falling]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The oceans are falling. The seas are spinning. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="ask-of-the-first-veil">
@@ -390,12 +390,12 @@
                 <npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The Veil is slipping. The Veil is dipping. Remember [before the worlds were one]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the Veil is slipping. The Veil is dipping. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The Veil is slipping. The Veil is dipping. Remember [before the worlds were one]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The Veil is slipping. The Veil is dipping. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="before the worlds were one">
                         <actions>
-                            <say-to-player target="event-player">Tell that to old Lug Lamfhota. He will know about the ocean falling. You think this is the first Veil - and [the only Veil]? Oh, too rich! The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the Veil is slipping. The Veil is dipping. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Tell that to old Lug Lamfhota. He will know about the ocean falling. You think this is the first Veil - and [the only Veil]? Oh, too rich! The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The Veil is slipping. The Veil is dipping. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -403,7 +403,7 @@
             <objectives>
                 <whisper-npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"
                              phrase="before the worlds were one"
-                             prompt="The sprite remembers a time [before the worlds were one]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, the Veil is slipping. The Veil is dipping. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="The sprite remembers a time [before the worlds were one]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: The Veil is slipping. The Veil is dipping. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="take-the-sprites-warning">
@@ -414,12 +414,12 @@
                 <npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You still believe this is [the only Veil]? The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, you still believe this is the only Veil. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">You still believe this is [the only Veil]? The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: You still believe this is the only Veil. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="the only Veil">
                         <actions>
-                            <say-to-player target="event-player">Ah, ah, ah! I know what you want. Here - take it and go now. Go now! The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, you still believe this is the only Veil. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Ah, ah, ah! I know what you want. Here - take it and go now. Go now! The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: You still believe this is the only Veil. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -427,7 +427,7 @@
             <objectives>
                 <whisper-npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"
                              phrase="the only Veil"
-                             prompt="Mad Sprite laughs at the belief that this is [the only Veil]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, you still believe this is the only Veil. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Mad Sprite laughs at the belief that this is [the only Veil]. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: You still believe this is the only Veil. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <give-item itemId="hibernia_essence_epic_07_fagans_message"
@@ -443,7 +443,7 @@
                 <npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Is there something I can do for you? You must have a reason to be here, else you would be helping defend Hibernia. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, what you carry now bears the weight of The Bark Scroll in Mag Mell. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Is there something I can do for you? You must have a reason to be here, else you would be helping defend Hibernia. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: What you carry now bears the weight of The Bark Scroll in Mag Mell. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -455,7 +455,7 @@
             <on-complete>
                 <remove-item itemId="hibernia_essence_epic_07_fagans_message"
                              count="1" />
-                <say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">What is this? It is written in - oh, the smell - never mind. This is interesting. I must inform Lug Lamfhota himself. Here; I hope you never need to know what this message foretells. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. Here, what you carry now bears the weight of The Bark Scroll in Mag Mell.</say>
+                <say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">What is this? It is written in - oh, the smell - never mind. This is interesting. I must inform Lug Lamfhota himself. Here; I hope you never need to know what this message foretells. The wider story begins here: A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and…. The immediate scene is this: What you carry now bears the weight of The Bark Scroll in Mag Mell.</say>
                 <complete-quest>Fagan accepts the Mad Sprite's warning and prepares to inform Lug Lamfhota. At level 11, return to your Path of Essence trainer in Tir na Nog for Roane Skin.</complete-quest>
             </on-complete>
         </step>

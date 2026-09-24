@@ -50,7 +50,7 @@
                 <npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">What do you want here? Why have you sought me out? You wear [Fagan's Signet]. Think that we are on the same side? The wider story begins here: Kern's cursed translation has named the Unnamed One at last. Here, rory greets your arrival with suspicion and demands to know why you sought him among Keeper Rasa's Empyreans. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">What do you want here? Why have you sought me out? You wear [Fagan's Signet]. Think that we are on the same side? The wider story begins here: Kern's cursed translation has named the Unnamed One at last. The immediate scene is this: Rory greets your arrival with suspicion and demands to know why you sought him among Keeper Rasa's Empyreans. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -67,7 +67,7 @@
                 <npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You wear [Fagan's Signet]. Think that we are on the same side? The wider story begins here: Kern's cursed translation has named the Unnamed One at last. Here, rory recognizes Fagan's ring, but doubts that carrying his signet makes you allies. Discover what he knows of Fagan's purpose. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You wear [Fagan's Signet]. Think that we are on the same side? The wider story begins here: Kern's cursed translation has named the Unnamed One at last. The immediate scene is this: Rory recognizes Fagan's ring, but doubts that carrying his signet makes you allies. Discover what he knows of Fagan's purpose. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Fagan's Signet">
@@ -80,7 +80,7 @@
             <objectives>
                 <whisper-npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7"
                              phrase="Fagan's Signet"
-                             prompt="Rory challenges the meaning of [Fagan's Signet]. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. Here, rory recognizes Fagan's ring, but doubts that carrying his signet makes you allies. Discover what he knows of Fagan's purpose. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Rory challenges the meaning of [Fagan's Signet]. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. The immediate scene is this: Rory recognizes Fagan's ring, but doubts that carrying his signet makes you allies. Discover what he knows of Fagan's purpose. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="receive-the-moonstone">
@@ -91,12 +91,12 @@
                 <npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The Moonstone is made of the same substance as the Veil. It is [too powerful] for Fagan. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. Here, rory claims the Moonstone was formed from the same substance as the Veil itself, and fears its power is too great for Fagan. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The Moonstone is made of the same substance as the Veil. It is [too powerful] for Fagan. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. The immediate scene is this: Rory claims the Moonstone was formed from the same substance as the Veil itself, and fears its power is too great for Fagan. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="too powerful">
                         <actions>
-                            <say-to-player target="event-player">But he is the only one ancient enough to recognize the Moonstone. I only hope he will not use the power for himself, but for Hibernia. I am dying now, so I give you the Moonstone. Take it to Fagan, least dear of all my friends. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. Here, rory claims the Moonstone was formed from the same substance as the Veil itself, and fears its power is too great for Fagan.</say-to-player>
+                            <say-to-player target="event-player">But he is the only one ancient enough to recognize the Moonstone. I only hope he will not use the power for himself, but for Hibernia. I am dying now, so I give you the Moonstone. Take it to Fagan, least dear of all my friends. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. The immediate scene is this: Rory claims the Moonstone was formed from the same substance as the Veil itself, and fears its power is too great for Fagan.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -104,29 +104,29 @@
             <objectives>
                 <whisper-npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7"
                              phrase="too powerful"
-                             prompt="Rory warns that the Moonstone is [too powerful] for Fagan. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. Here, rory claims the Moonstone was formed from the same substance as the Veil itself, and fears its power is too great for Fagan. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Rory warns that the Moonstone is [too powerful] for Fagan. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. The immediate scene is this: Rory claims the Moonstone was formed from the same substance as the Veil itself, and fears its power is too great for Fagan. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <give-item itemId="hibernia_essence_epic_30_radiant_moonstone"
                            count="1" />
                 <message>You receive the Radiant Moonstone from Rory.</message>
-                <dialogue>The hunt for the Moonstone has taken its price from Rory. The Unnamed One draws his last breath. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. Here, rory claims the Moonstone was formed from the same substance as the Veil itself, and fears its power is too great for Fagan. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>The hunt for the Moonstone has taken its price from Rory. The Unnamed One draws his last breath. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. The immediate scene is this: Rory claims the Moonstone was formed from the same substance as the Veil itself, and fears its power is too great for Fagan. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="tell-fagan-rory-was-found">
             <title>The Moonstone Returns</title>
             <description>Rory entrusted the Radiant Moonstone to you with his dying breath. Carry it to Fagan in Mag Mell and tell him what became of the Unnamed One.</description>
-            <goal>Tell Fagan in Lough Derg you will found the unnamed one.</goal>
+            <goal>Tell Fagan in Lough Derg that you found the unnamed one.</goal>
             <npc-behaviors>
                 <npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Really! How glad it makes my heart to see you alive! Truthfully, I didn't think you'd survive! Have you [found the unnamed one]? Or has Blaieseach succeeded? The wider story begins here: Kern's cursed translation has named the Unnamed One at last. Here, rory entrusted the Radiant Moonstone to you with his dying breath. Carry it to Fagan in Mag Mell and tell him what became of the Unnamed…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Really! How glad it makes my heart to see you alive! Truthfully, I didn't think you'd survive! Have you [found the unnamed one]? Or has Blaieseach succeeded? The wider story begins here: Kern's cursed translation has named the Unnamed One at last. The immediate scene is this: Rory entrusted the Radiant Moonstone to you with his dying breath. Carry it to Fagan in Mag Mell and tell him what became of the Unnamed…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="found the unnamed one">
                         <actions>
-                            <say-to-player target="event-player">Then you have the Moonstone? You've no idea what this means to Hibernia. Give me the Moonstone, and you will be well rewarded. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. Here, rory entrusted the Radiant Moonstone to you with his dying breath. Carry it to Fagan in Mag Mell and tell him what became of the Unnamed…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Then you have the Moonstone? You've no idea what this means to Hibernia. Give me the Moonstone, and you will be well rewarded. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. The immediate scene is this: Rory entrusted the Radiant Moonstone to you with his dying breath. Carry it to Fagan in Mag Mell and tell him what became of the Unnamed…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -134,7 +134,7 @@
             <objectives>
                 <whisper-npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"
                              phrase="found the unnamed one"
-                             prompt="Fagan asks whether you [found the unnamed one]. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. Here, rory entrusted the Radiant Moonstone to you with his dying breath. Carry it to Fagan in Mag Mell and tell him what became of the Unnamed…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Fagan asks whether you [found the unnamed one]. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. The immediate scene is this: Rory entrusted the Radiant Moonstone to you with his dying breath. Carry it to Fagan in Mag Mell and tell him what became of the Unnamed…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="give-fagan-the-moonstone">
@@ -145,12 +145,12 @@
                 <npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Give me the Radiant Moonstone. Its return will keep Caithor bound. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. Here, what you carry now bears the weight of Fagan's Reward. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Give me the Radiant Moonstone. Its return will keep Caithor bound. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. The immediate scene is this: What you carry now bears the weight of Fagan's Reward. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_essence_epic_30_radiant_moonstone">
                         <actions>
-                            <say-to-player target="event-player">Take this gift. You have earned it well. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. Here, what you carry now bears the weight of Fagan's Reward. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Take this gift. You have earned it well. The wider story begins here: Kern's cursed translation has named the Unnamed One at last. The immediate scene is this: What you carry now bears the weight of Fagan's Reward. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>

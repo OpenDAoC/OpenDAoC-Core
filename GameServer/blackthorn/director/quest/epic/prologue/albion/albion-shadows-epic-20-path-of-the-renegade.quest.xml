@@ -17,7 +17,7 @@
         <quest-completed questId="albion-shadows-epic-15-rebellion-accepted" />
     </eligibility>
     <on-accept>
-        <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">Hail! We are glad you have returned. The locals complain of hobgoblins who [terrorize] their homes and lands. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, infiltrate Sir Dillus's tower, seize a guard's diary, intercept the Arawnite messenger, and have Omis decipher the stolen orders. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+        <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">Hail! We are glad you have returned. The locals complain of hobgoblins who [terrorize] their homes and lands. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: Infiltrate Sir Dillus's tower, seize a guard's diary, intercept the Arawnite messenger, and have Omis decipher the stolen orders. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
     </on-accept>
     <items>
         <item id="albion_shadows_epic_20_guards_diary"
@@ -38,12 +38,12 @@
                 <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The locals complain of hobgoblins who [terrorize] their homes and lands. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, the locals complain of hobgoblins who terrorize their homes and lands. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">The locals complain of hobgoblins who [terrorize] their homes and lands. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The locals complain of hobgoblins who terrorize their homes and lands. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="terrorize">
                         <actions>
-                            <say-to-player target="event-player">Aye, and the renegades have done little to assist them. The most the [guards] have accomplished is denying outsiders the chance to help. That is why we need you again. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, the locals complain of hobgoblins who terrorize their homes and lands. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Aye, and the renegades have done little to assist them. The most the [guards] have accomplished is denying outsiders the chance to help. That is why we need you again. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The locals complain of hobgoblins who terrorize their homes and lands. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -51,7 +51,7 @@
             <objectives>
                 <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
                              phrase="terrorize"
-                             prompt="Rhodri says hobgoblins [terrorize] the homes and lands of Llyn Barfog. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, the locals complain of hobgoblins who terrorize their homes and lands. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Rhodri says hobgoblins [terrorize] the homes and lands of Llyn Barfog. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The locals complain of hobgoblins who terrorize their homes and lands. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <transitions>
                 <transition to="accept-the-infiltration" />
@@ -65,12 +65,12 @@
                 <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The [guards] keep help out of Barfog. Ask what must be done before they silence another witness. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, the guards keep help out of Barfog. Ask what must be done before they silence another witness. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The [guards] keep help out of Barfog. Ask what must be done before they silence another witness. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The guards keep help out of Barfog. Ask what must be done before they silence another witness. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="guards">
                         <actions>
-                            <say-to-player target="event-player">We cannot actively move on the renegades without a reason. Go to their tower under cover of darkness, subdue one guard, and learn all you can. The moment you find evidence, return to me. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, the guards keep help out of Barfog. Ask what must be done before they silence another witness. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">We cannot actively move on the renegades without a reason. Go to their tower under cover of darkness, subdue one guard, and learn all you can. The moment you find evidence, return to me. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The guards keep help out of Barfog. Ask what must be done before they silence another witness. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                             <spawn-npc-director count="1"
                                                 radius="200"
                                                 target="current-target"
@@ -82,7 +82,7 @@
             <objectives>
                 <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
                              phrase="guards"
-                             prompt="The renegade [guards] prevent anyone outside Sir Dillus's command from helping Barfog. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, the guards keep help out of Barfog. Ask what must be done before they silence another witness. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="The renegade [guards] prevent anyone outside Sir Dillus's command from helping Barfog. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The guards keep help out of Barfog. Ask what must be done before they silence another witness. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <transitions>
                 <transition to="take-the-guards-diary" />
@@ -112,7 +112,7 @@
                 <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">What news have you? Give me whatever you recovered from the renegade tower. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, what you carry now bears the weight of The Messenger Named Within. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">What news have you? Give me whatever you recovered from the renegade tower. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: What you carry now bears the weight of The Messenger Named Within. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -124,7 +124,7 @@
             <on-complete>
                 <remove-item itemId="albion_shadows_epic_20_guards_diary"
                              count="1" />
-                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You must move with haste! The diary says a [messenger] is delivering orders to the renegades through the pass between Barfog and the Black Mountains. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, what you carry now bears the weight of The Messenger Named Within. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You must move with haste! The diary says a [messenger] is delivering orders to the renegades through the pass between Barfog and the Black Mountains. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: What you carry now bears the weight of The Messenger Named Within. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
             </on-complete>
             <transitions>
                 <transition to="hunt-the-messenger" />
@@ -138,7 +138,7 @@
                 <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
                     <on-whisper phrase="messenger">
                         <actions>
-                            <say-to-player target="event-player">The messenger usually reaches the renegades through the pass between Barfog and the Black Mountains. Take the orders and return them to me immediately. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, you must move with haste! The diary says a messenger is delivering orders to the renegades through the pass between Barfog and the Black….</say-to-player>
+                            <say-to-player target="event-player">The messenger usually reaches the renegades through the pass between Barfog and the Black Mountains. Take the orders and return them to me immediately. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: You must move with haste! The diary says a messenger is delivering orders to the renegades through the pass between Barfog and the Black….</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -146,7 +146,7 @@
             <objectives>
                 <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
                              phrase="messenger"
-                             prompt="The diary reveals an Arawnite [messenger] carrying orders through the mountain pass. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, you must move with haste! The diary says a messenger is delivering orders to the renegades through the pass between Barfog and the Black…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="The diary reveals an Arawnite [messenger] carrying orders through the mountain pass. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: You must move with haste! The diary says a messenger is delivering orders to the renegades through the pass between Barfog and the Black…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <transitions>
                 <transition to="seize-the-arawnite-orders" />
@@ -182,7 +182,7 @@
                              count="1" />
                 <give-item itemId="albion_shadows_epic_20_arawnite_orders"
                            count="1" />
-                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">I cannot read this. It appears to be written in a [strange language]! The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, what you carry now bears the weight of A Strange Language. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
+                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">I cannot read this. It appears to be written in a [strange language]! The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: What you carry now bears the weight of A Strange Language. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
             </on-complete>
             <transitions>
                 <transition to="seek-the-gemcutter" />
@@ -196,7 +196,7 @@
                 <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
                     <on-whisper phrase="strange language">
                         <actions>
-                            <say-to-player target="event-player">Omis at Swanton Keep may decipher them. Take the scroll to him and say that Rhodri sent you. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, captain Rhodri cannot read the captured orders. Their strange script requires someone with rarer knowledge. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Omis at Swanton Keep may decipher them. Take the scroll to him and say that Rhodri sent you. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: Captain Rhodri cannot read the captured orders. Their strange script requires someone with rarer knowledge. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -204,7 +204,7 @@
             <objectives>
                 <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
                              phrase="strange language"
-                             prompt="Rhodri cannot read the orders' [strange language]. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, captain Rhodri cannot read the captured orders. Their strange script requires someone with rarer knowledge. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Rhodri cannot read the orders' [strange language]. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: Captain Rhodri cannot read the captured orders. Their strange script requires someone with rarer knowledge. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <transitions>
                 <transition to="give-orders-to-omis" />
@@ -218,7 +218,7 @@
                 <npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Oh! What a pretty piece of parchment. Who sent you with it? The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, what you carry now bears the weight of The Pretty Parchment. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Oh! What a pretty piece of parchment. Who sent you with it? The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: What you carry now bears the weight of The Pretty Parchment. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -243,7 +243,7 @@
                 <npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750">
                     <on-whisper phrase="Rhodri">
                         <actions>
-                            <say-to-player target="event-player">Oh! Then it must be urgent if he wishes my help. I have learned the [secrets] of this scroll. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Oh! Then it must be urgent if he wishes my help. I have learned the [secrets] of this scroll. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -251,7 +251,7 @@
             <objectives>
                 <whisper-npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750"
                              phrase="Rhodri"
-                             prompt="Omis asks who sent you. Answer [Rhodri]. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Omis asks who sent you. Answer [Rhodri]. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <transitions>
                 <transition to="hear-the-scrolls-secrets" />
@@ -265,12 +265,12 @@
                 <npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The script is strange, but its [secrets] are plain enough now. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, the script is strange, but its secrets are plain enough now. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">The script is strange, but its [secrets] are plain enough now. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The script is strange, but its secrets are plain enough now. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="secrets">
                         <actions>
-                            <say-to-player target="event-player">The Arawnite host seeks death and destruction throughout Barfog. More importantly, this scroll records [payments] to Sir Dillus so his renegades will keep outsiders away. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, the script is strange, but its secrets are plain enough now. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The Arawnite host seeks death and destruction throughout Barfog. More importantly, this scroll records [payments] to Sir Dillus so his renegades will keep outsiders away. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The script is strange, but its secrets are plain enough now. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -278,7 +278,7 @@
             <objectives>
                 <whisper-npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750"
                              phrase="secrets"
-                             prompt="Omis has learned the [secrets] of the Arawnite Orders. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, the script is strange, but its secrets are plain enough now. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Omis has learned the [secrets] of the Arawnite Orders. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The script is strange, but its secrets are plain enough now. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <transitions>
                 <transition to="take-omis-notes" />
@@ -292,12 +292,12 @@
                 <npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The scroll records [payments] for treason. Rhodri must see this. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, the scroll records payments for treason. Rhodri must see this. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">The scroll records [payments] for treason. Rhodri must see this. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The scroll records payments for treason. Rhodri must see this. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="payments">
                         <actions>
-                            <say-to-player target="event-player">The Arawnites paid Sir Dillus to keep people from entering Llyn Barfog. I have written notes upon the scroll. Take it back to Rhodri, and good luck if you continue this mission. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, the scroll records payments for treason. Rhodri must see this. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The Arawnites paid Sir Dillus to keep people from entering Llyn Barfog. I have written notes upon the scroll. Take it back to Rhodri, and good luck if you continue this mission. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The scroll records payments for treason. Rhodri must see this. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -305,7 +305,7 @@
             <objectives>
                 <whisper-npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750"
                              phrase="payments"
-                             prompt="The orders record [payments] made so the renegades would isolate Llyn Barfog. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, the scroll records payments for treason. Rhodri must see this. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="The orders record [payments] made so the renegades would isolate Llyn Barfog. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The scroll records payments for treason. Rhodri must see this. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <give-item itemId="albion_shadows_epic_20_arawnite_orders"
@@ -327,7 +327,7 @@
             <on-complete>
                 <remove-item itemId="albion_shadows_epic_20_arawnite_orders"
                              count="1" />
-                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">This is grave news indeed. I will pass it to Sir Bors immediately. Continue your training; at level 25, return here and we will finish this matter with the renegades. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. Here, what you carry now bears the weight of Grave News for Sir Bors. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">This is grave news indeed. I will pass it to Sir Bors immediately. Continue your training; at level 25, return here and we will finish this matter with the renegades. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: What you carry now bears the weight of Grave News for Sir Bors. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
                 <complete-quest />
             </on-complete>
         </step>

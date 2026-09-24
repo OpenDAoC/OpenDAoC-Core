@@ -38,7 +38,7 @@
               templateId="BT_Abyssal_Shroud695" />
     </items>
     <on-accept>
-        <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Begin in Cornwall. Follow the road guarded by skeletal centurions until you reach the undead camp, then kill a skeletal legionnaire and bring me its Roman Skeleton Dust. The wider story begins here: After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. Here, recover Roman Skeleton Dust from a skeletal legionnaire in Cornwall, bring Master Vismer an eye from a Filidh near West Downs, consult….</say>
+        <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Begin in Cornwall. Follow the road guarded by skeletal centurions until you reach the undead camp, then kill a skeletal legionnaire and bring me its Roman Skeleton Dust. The wider story begins here: After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. The immediate scene is this: Recover Roman Skeleton Dust from a skeletal legionnaire in Cornwall, bring Master Vismer an eye from a Filidh near West Downs, consult….</say>
     </on-accept>
     <on-abandon>
         <remove-item itemId="quest_roman_skeleton_dust"
@@ -70,7 +70,7 @@
                               itemId="quest_roman_skeleton_dust" />
             </objectives>
             <on-complete>
-                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Now travel to the Filidh ring near West Downs in Salisbury Plains. The Filidhs appear during the day. Kill one and bring me its eye. The wider story begins here: After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. Here, what you carry now bears the weight of Dust of the Legion. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Now travel to the Filidh ring near West Downs in Salisbury Plains. The Filidhs appear during the day. Kill one and bring me its eye. The wider story begins here: After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. The immediate scene is this: What you carry now bears the weight of Dust of the Legion. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
             </on-complete>
         </step>
         <step id="recover-filidh-eye">
@@ -96,7 +96,7 @@
                               itemId="quest_druids_eye" />
             </objectives>
             <on-complete>
-                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Take word of what you have recovered to Master Ferowl. He is upstairs in the tavern farthest northwest in Cotswold - the first tavern on your left when leaving Camelot. The wider story begins here: After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. Here, what you carry now bears the weight of An Eye for Vismer. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Take word of what you have recovered to Master Ferowl. He is upstairs in the tavern farthest northwest in Cotswold - the first tavern on your left when leaving Camelot. The wider story begins here: After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. The immediate scene is this: What you carry now bears the weight of An Eye for Vismer. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
             </on-complete>
         </step>
         <step id="consult-master-ferowl">
@@ -107,7 +107,7 @@
                 <interact-npc npcId="epic-albion-master-ferowl" />
             </objectives>
             <on-complete>
-                <say npcId="epic-albion-master-ferowl">Vismer has what he needs. Return to him in the Academy in Camelot; he will finish this matter and give you your reward. The wider story begins here: After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. Here, take word of what you have recovered to Master Ferowl. He is upstairs in the tavern farthest northwest in Cotswold - the first tavern on…. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="epic-albion-master-ferowl">Vismer has what he needs. Return to him in the Academy in Camelot; he will finish this matter and give you your reward. The wider story begins here: After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. The immediate scene is this: Take word of what you have recovered to Master Ferowl. He is upstairs in the tavern farthest northwest in Cotswold - the first tavern on…. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
             </on-complete>
         </step>
         <step id="return-to-vismer">
@@ -118,7 +118,7 @@
                 <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
             </objectives>
             <on-complete>
-                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">You have done everything asked of you. La Morti Parla is complete. The wider story begins here: After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. Here, vismer has what he needs. Return to him in the Academy in Camelot; he will finish this matter and give you your reward. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">You have done everything asked of you. La Morti Parla is complete. The wider story begins here: After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. The immediate scene is this: Vismer has what he needs. Return to him in the Academy in Camelot; he will finish this matter and give you your reward. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
                 <complete-quest>You return from Master Ferowl and complete La Morti Parla.</complete-quest>
             </on-complete>
         </step>

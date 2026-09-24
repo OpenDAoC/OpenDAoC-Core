@@ -29,7 +29,7 @@
         <class-any value="25, 23" />
     </eligibility>
     <on-accept>
-        <dialogue>Your trainer says, "It is time to journey beyond our halls. Tell the people there of our goodwill and aid those you can. Begin with Adriane at the second guard tower west of Mularn." The wider story begins here: Your trainer says that skill means little unless it serves Midgard. Here, carry your guild's goodwill beyond Jordheim, clear the road to Audliten, and receive the town's thanks. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+        <dialogue>Your trainer says, "It is time to journey beyond our halls. Tell the people there of our goodwill and aid those you can. Begin with Adriane at the second guard tower west of Mularn." The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: Carry your guild's goodwill beyond Jordheim, clear the road to Audliten, and receive the town's thanks. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
     </on-accept>
     <on-abandon>
         <remove-item itemId="midgard_rogue_epic_07_sveawolf_prowler_skin"
@@ -39,17 +39,17 @@
         <step id="answer-adrianes-call">
             <title>A Town in Need</title>
             <description>G'day to you. Would a traveler from Jordheim be willing to aid a town in need? This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Tell Adriane in Vale of Mularn you will aid a town in need.</goal>
+            <goal>Tell Adriane in Vale of Mularn that you will aid a town in need.</goal>
             <npc-behaviors>
                 <npc npcId="ea1b1586-4dad-44fa-a1b7-1976cb496b52">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">G'day to you. Would a traveler from Jordheim be willing to [aid a town in need]? The wider story begins here: Your trainer says that skill means little unless it serves Midgard. Here, g'day to you. Would a traveler from Jordheim be willing to aid a town in need. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">G'day to you. Would a traveler from Jordheim be willing to [aid a town in need]? The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: G'day to you. Would a traveler from Jordheim be willing to aid a town in need. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="aid a town in need">
                         <actions>
-                            <say-to-player target="event-player">Adriane says sveawolf prowlers roam near Audliten and the road past the next guard tower is unsafe. Hunt three and bring their skins to Sveck at the tower across from town. The wider story begins here: Your trainer says that skill means little unless it serves Midgard. Here, g'day to you. Would a traveler from Jordheim be willing to aid a town in need. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Adriane says sveawolf prowlers roam near Audliten and the road past the next guard tower is unsafe. Hunt three and bring their skins to Sveck at the tower across from town. The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: G'day to you. Would a traveler from Jordheim be willing to aid a town in need. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -57,11 +57,11 @@
             <objectives>
                 <whisper-npc npcId="ea1b1586-4dad-44fa-a1b7-1976cb496b52"
                              phrase="aid a town in need"
-                             prompt="Adriane studies the road and asks whether someone of your talents will [aid a town in need]. The wider story begins here: Your trainer says that skill means little unless it serves Midgard. Here, g'day to you. Would a traveler from Jordheim be willing to aid a town in need. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Adriane studies the road and asks whether someone of your talents will [aid a town in need]. The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: G'day to you. Would a traveler from Jordheim be willing to aid a town in need. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
                 <grant-money amount="200" />
-                <dialogue>Adriane says sveawolf prowlers roam near Audliten and the road past the next guard tower is unsafe. Hunt three and bring their skins to Sveck at the tower across from town. The wider story begins here: Your trainer says that skill means little unless it serves Midgard. Here, g'day to you. Would a traveler from Jordheim be willing to aid a town in need. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Adriane says sveawolf prowlers roam near Audliten and the road past the next guard tower is unsafe. Hunt three and bring their skins to Sveck at the tower across from town. The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: G'day to you. Would a traveler from Jordheim be willing to aid a town in need. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="collect-prowler-skins">
@@ -87,7 +87,7 @@
                 <npc npcId="485efea4-99db-45fe-bdd1-a18c25811335">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Aye there, got those skins, haven't you? Give them to me. The wider story begins here: Your trainer says that skill means little unless it serves Midgard. Here, what you carry now bears the weight of The First Skin. Find Sveck in the guard tower across from Audliten and hand him one Sveawolf Prowler…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Aye there, got those skins, haven't you? Give them to me. The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: What you carry now bears the weight of The First Skin. Find Sveck in the guard tower across from Audliten and hand him one Sveawolf Prowler…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -99,7 +99,7 @@
             <on-complete>
                 <remove-item itemId="midgard_rogue_epic_07_sveawolf_prowler_skin"
                              count="1" />
-                <dialogue>Sveck says, "You've got two more, haven't you?" The wider story begins here: Your trainer says that skill means little unless it serves Midgard. Here, what you carry now bears the weight of The First Skin. Find Sveck in the guard tower across from Audliten and hand him one Sveawolf Prowler…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Sveck says, "You've got two more, haven't you?" The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: What you carry now bears the weight of The First Skin. Find Sveck in the guard tower across from Audliten and hand him one Sveawolf Prowler…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="give-sveck-second-skin">
@@ -113,7 +113,7 @@
             <on-complete>
                 <remove-item itemId="midgard_rogue_epic_07_sveawolf_prowler_skin"
                              count="1" />
-                <dialogue>Sveck says, "One more skin ought to do it." The wider story begins here: Your trainer says that skill means little unless it serves Midgard. Here, what you carry now bears the weight of The Second Skin. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Sveck says, "One more skin ought to do it." The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: What you carry now bears the weight of The Second Skin. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="give-sveck-third-skin">
@@ -128,7 +128,7 @@
                 <remove-item itemId="midgard_rogue_epic_07_sveawolf_prowler_skin"
                              count="1" />
                 <grant-experience amount="3708" />
-                <dialogue>Sveck says, "Well done. I shall look kindly on your house forever! Go now to Pireda in Audliten, across the bridge. She has fashioned a gift on behalf of the town." The wider story begins here: Your trainer says that skill means little unless it serves Midgard. Here, what you carry now bears the weight of The Third Skin. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Sveck says, "Well done. I shall look kindly on your house forever! Go now to Pireda in Audliten, across the bridge. She has fashioned a gift on behalf of the town." The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: What you carry now bears the weight of The Third Skin. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="receive-audlitens-thanks">

@@ -61,8 +61,8 @@
             <on-complete>
                 <remove-item itemId="quest_church_letter"
                              count="1" />
-                <say npcId="6698c218-a664-4151-8975-8c9537d344ed">Ah, have you a message from the Church? The wider story begins here: At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. Here, what you carry now bears the weight of The Captain in Humberton. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
-                <say npcId="6698c218-a664-4151-8975-8c9537d344ed">Oh, dark times, this bodes of very dark times. I just received word myself that Cotswold needed help. I must send you there. I have no choice. Seek Cemmeth Budgwold of Cotswold, and take this coin, for 'tis another long journey. The wider story begins here: At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. Here, what you carry now bears the weight of The Captain in Humberton.</say>
+                <say npcId="6698c218-a664-4151-8975-8c9537d344ed">Ah, have you a message from the Church? The wider story begins here: At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. The immediate scene is this: What you carry now bears the weight of The Captain in Humberton. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
+                <say npcId="6698c218-a664-4151-8975-8c9537d344ed">Oh, dark times, this bodes of very dark times. I just received word myself that Cotswold needed help. I must send you there. I have no choice. Seek Cemmeth Budgwold of Cotswold, and take this coin, for 'tis another long journey. The wider story begins here: At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. The immediate scene is this: What you carry now bears the weight of The Captain in Humberton.</say>
             </on-complete>
         </step>
         <step id="speak-with-cemmeth">
@@ -73,8 +73,8 @@
                 <interact-npc npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090" />
             </objectives>
             <on-complete>
-                <say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Captain Ryder has sent you to me? We live in darkness, my young adventurer, and evil seems to be around us all. We must do all we can. Though you aren't fit to fight our greatest enemies, there are plenty within our own lands! The wider story begins here: At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. Here, captain Ryder has received troubling word from Cotswold and sent you to Cemmeth Budgwold before the danger worsens.</say>
-                <say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Yes, this is why I asked the Church of Albion for aid. River sprites infest the riverbank. We ask all to do their part. My people are tired. Bring me three of their toes, and I will be satisfied. The wider story begins here: At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. Here, captain Ryder has received troubling word from Cotswold and sent you to Cemmeth Budgwold before the danger worsens.</say>
+                <say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Captain Ryder has sent you to me? We live in darkness, my young adventurer, and evil seems to be around us all. We must do all we can. Though you aren't fit to fight our greatest enemies, there are plenty within our own lands! The wider story begins here: At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. The immediate scene is this: Captain Ryder has received troubling word from Cotswold and sent you to Cemmeth Budgwold before the danger worsens.</say>
+                <say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Yes, this is why I asked the Church of Albion for aid. River sprites infest the riverbank. We ask all to do their part. My people are tired. Bring me three of their toes, and I will be satisfied. The wider story begins here: At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. The immediate scene is this: Captain Ryder has received troubling word from Cotswold and sent you to Cemmeth Budgwold before the danger worsens.</say>
             </on-complete>
         </step>
         <step id="first-sprite">
@@ -130,7 +130,7 @@
             <on-complete>
                 <remove-item itemId="quest_river_sprite_toe"
                              count="1" />
-                <say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">And the second? The wider story begins here: At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. Here, what you carry now bears the weight of The First Toe. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
+                <say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">And the second? The wider story begins here: At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. The immediate scene is this: What you carry now bears the weight of The First Toe. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
             </on-complete>
         </step>
         <step id="deliver-second-toe">
@@ -144,7 +144,7 @@
             <on-complete>
                 <remove-item itemId="quest_river_sprite_toe"
                              count="1" />
-                <say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">And the third? The wider story begins here: At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. Here, what you carry now bears the weight of The Second Toe. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
+                <say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">And the third? The wider story begins here: At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. The immediate scene is this: What you carry now bears the weight of The Second Toe. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
             </on-complete>
         </step>
         <step id="deliver-third-toe">
@@ -158,7 +158,7 @@
             <on-complete>
                 <remove-item itemId="quest_river_sprite_toe"
                              count="1" />
-                <say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Ah, thank you. You are part of the light that makes Camelot shine so brightly to the savage lands that border us! Take this, as tribute. The wider story begins here: At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. Here, what you carry now bears the weight of The Third Toe. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Ah, thank you. You are part of the light that makes Camelot shine so brightly to the savage lands that border us! Take this, as tribute. The wider story begins here: At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. The immediate scene is this: What you carry now bears the weight of The Third Toe. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
                 <complete-quest>You give Cemmeth the final toe and complete Church Aid.</complete-quest>
             </on-complete>
         </step>

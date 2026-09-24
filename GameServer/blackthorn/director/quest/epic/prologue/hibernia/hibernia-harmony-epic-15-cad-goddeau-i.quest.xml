@@ -126,12 +126,12 @@
                 <npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">It never hurts to revisit the past; there is much to learn. Have you heard the tale of [Cad Goddeau]? The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, it never hurts to revisit the past; there is much to learn. Have you heard the tale of Cad Goddeau. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">It never hurts to revisit the past; there is much to learn. Have you heard the tale of [Cad Goddeau]? The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: It never hurts to revisit the past; there is much to learn. Have you heard the tale of Cad Goddeau. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Cad Goddeau">
                         <actions>
-                            <say-to-player target="event-player">Cad Goddeau was the Battle of the Trees, a clash between the sons of Don and the forces of Arawn's Annwn. Amaethon stole several of Arawn's creatures, and so the battle [began]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, it never hurts to revisit the past; there is much to learn. Have you heard the tale of Cad Goddeau.</say-to-player>
+                            <say-to-player target="event-player">Cad Goddeau was the Battle of the Trees, a clash between the sons of Don and the forces of Arawn's Annwn. Amaethon stole several of Arawn's creatures, and so the battle [began]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: It never hurts to revisit the past; there is much to learn. Have you heard the tale of Cad Goddeau.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -139,7 +139,7 @@
             <objectives>
                 <whisper-npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77"
                              phrase="Cad Goddeau"
-                             prompt="Torrance asks whether you have heard of [Cad Goddeau]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, it never hurts to revisit the past; there is much to learn. Have you heard the tale of Cad Goddeau. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Torrance asks whether you have heard of [Cad Goddeau]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: It never hurts to revisit the past; there is much to learn. Have you heard the tale of Cad Goddeau. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="hear-how-the-battle-began">
@@ -150,12 +150,12 @@
                 <npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Amaethon's theft lit the quarrel. Ask how the battle [began]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, amaethon's theft lit the quarrel. Ask how the battle began. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Amaethon's theft lit the quarrel. Ask how the battle [began]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: Amaethon's theft lit the quarrel. Ask how the battle began. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="began">
                         <actions>
-                            <say-to-player target="event-player">Gwydion, Amaethon's brother and a legendary enchanter, summoned the forests as his army. Yet Arawn fielded a warrior who could not fall unless someone spoke his [name] aloud. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, amaethon's theft lit the quarrel. Ask how the battle began. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Gwydion, Amaethon's brother and a legendary enchanter, summoned the forests as his army. Yet Arawn fielded a warrior who could not fall unless someone spoke his [name] aloud. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: Amaethon's theft lit the quarrel. Ask how the battle began. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -163,7 +163,7 @@
             <objectives>
                 <whisper-npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77"
                              phrase="began"
-                             prompt="Torrance will explain how the Battle of the Trees [began]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, amaethon's theft lit the quarrel. Ask how the battle began. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Torrance will explain how the Battle of the Trees [began]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: Amaethon's theft lit the quarrel. Ask how the battle began. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="name-the-alder-warrior">
@@ -174,12 +174,12 @@
                 <npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The armies stood unbroken until Gwydion understood the alder sprigs upon the warrior's shield. Ask about his [name]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, the armies stood unbroken until Gwydion understood the alder sprigs upon the warrior's shield. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The armies stood unbroken until Gwydion understood the alder sprigs upon the warrior's shield. Ask about his [name]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: The armies stood unbroken until Gwydion understood the alder sprigs upon the warrior's shield. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="name">
                         <actions>
-                            <say-to-player target="event-player">"Bran of the glittering branches," Gwydion sang, and the nameless warrior fell. This plant carries willow and oak twisted into one impossible growth. Take it to Chief Neasan, who lives inside the great tree just outside Ardagh. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, the armies stood unbroken until Gwydion understood the alder sprigs upon the warrior's shield.</say-to-player>
+                            <say-to-player target="event-player">"Bran of the glittering branches," Gwydion sang, and the nameless warrior fell. This plant carries willow and oak twisted into one impossible growth. Take it to Chief Neasan, who lives inside the great tree just outside Ardagh. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: The armies stood unbroken until Gwydion understood the alder sprigs upon the warrior's shield.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -187,7 +187,7 @@
             <objectives>
                 <whisper-npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77"
                              phrase="name"
-                             prompt="Torrance asks what betrayed the warrior's [name]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, the armies stood unbroken until Gwydion understood the alder sprigs upon the warrior's shield. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Torrance asks what betrayed the warrior's [name]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: The armies stood unbroken until Gwydion understood the alder sprigs upon the warrior's shield. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <give-item itemId="hibernia_harmony_epic_15_druid_plant"
@@ -203,12 +203,12 @@
                 <npc npcId="bb42d748-c373-462e-935d-cb736842af08">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Torrance sent you with something for me? Let me see the plant. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, what you carry now bears the weight of The Chieftain in the Great Tree. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Torrance sent you with something for me? Let me see the plant. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: What you carry now bears the weight of The Chieftain in the Great Tree. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_harmony_epic_15_druid_plant">
                         <actions>
-                            <say-to-player target="event-player">Willow and oak forced into one body - an old wrong has begun to stir. Ask me about [the Old Hermit's reawakening]. Keep the plant; the Old Hermit must see it himself. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, what you carry now bears the weight of The Chieftain in the Great Tree. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Willow and oak forced into one body - an old wrong has begun to stir. Ask me about [the Old Hermit's reawakening]. Keep the plant; the Old Hermit must see it himself. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: What you carry now bears the weight of The Chieftain in the Great Tree. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -232,7 +232,7 @@
                 <npc npcId="bb42d748-c373-462e-935d-cb736842af08">
                     <on-whisper phrase="the Old Hermit's reawakening">
                         <actions>
-                            <say-to-player target="event-player">The Old Hermit sleeps in the Valley of Bri Leith, where his Blademaster permits no unworthy visitor to pass. Before you go, seek my son Harper Brac near the great thatched hall in Innis Carthaig and ask him for the Tale of Handreas. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, ysberin believes an ancient survivor of Cad Goddeau still sleeps beneath Hibernia's boughs. Chief Neasan may know what could awaken him.</say-to-player>
+                            <say-to-player target="event-player">The Old Hermit sleeps in the Valley of Bri Leith, where his Blademaster permits no unworthy visitor to pass. Before you go, seek my son Harper Brac near the great thatched hall in Innis Carthaig and ask him for the Tale of Handreas. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: Ysberin believes an ancient survivor of Cad Goddeau still sleeps beneath Hibernia's boughs. Chief Neasan may know what could awaken him.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -240,7 +240,7 @@
             <objectives>
                 <whisper-npc npcId="bb42d748-c373-462e-935d-cb736842af08"
                              phrase="the Old Hermit's reawakening"
-                             prompt="Chief Neasan will speak of [the Old Hermit's reawakening]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, ysberin believes an ancient survivor of Cad Goddeau still sleeps beneath Hibernia's boughs. Chief Neasan may know what could awaken him. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Chief Neasan will speak of [the Old Hermit's reawakening]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: Ysberin believes an ancient survivor of Cad Goddeau still sleeps beneath Hibernia's boughs. Chief Neasan may know what could awaken him. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="hear-the-tale-of-handreas">
@@ -251,7 +251,7 @@
                 <npc npcId="96d93034-1717-4e8b-9997-e5316f4c4a67">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">My father sent you to hear the [Tale of Handreas], did he not? The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, harper Brac knows that his father sent you to hear the Tale of Handreas, the king who always returned. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">My father sent you to hear the [Tale of Handreas], did he not? The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: Harper Brac knows that his father sent you to hear the Tale of Handreas, the king who always returned. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Tale of Handreas">
@@ -264,7 +264,7 @@
             <objectives>
                 <whisper-npc npcId="96d93034-1717-4e8b-9997-e5316f4c4a67"
                              phrase="Tale of Handreas"
-                             prompt="Harper Brac offers the [Tale of Handreas]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, harper Brac knows that his father sent you to hear the Tale of Handreas, the king who always returned. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Harper Brac offers the [Tale of Handreas]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: Harper Brac knows that his father sent you to hear the Tale of Handreas, the king who always returned. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="learn-the-hermits-name">
@@ -275,12 +275,12 @@
                 <npc npcId="96d93034-1717-4e8b-9997-e5316f4c4a67">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Handreas promised that he would be [always there] in Hibernia's hour of need. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, handreas promised that he would be always there in Hibernia's hour of need. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Handreas promised that he would be [always there] in Hibernia's hour of need. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: Handreas promised that he would be always there in Hibernia's hour of need. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="always there">
                         <actions>
-                            <say-to-player target="event-player">The Old Hermit you seek is King Handreas. Travel to the Valley of Bri Leith, where the Old Hermit and his Blademaster now wait. Defeat the guardian, take his key, and remind Handreas that he must fulfill his vows. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, handreas promised that he would be always there in Hibernia's hour of need.</say-to-player>
+                            <say-to-player target="event-player">The Old Hermit you seek is King Handreas. Travel to the Valley of Bri Leith, where the Old Hermit and his Blademaster now wait. Defeat the guardian, take his key, and remind Handreas that he must fulfill his vows. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: Handreas promised that he would be always there in Hibernia's hour of need.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -288,7 +288,7 @@
             <objectives>
                 <whisper-npc npcId="96d93034-1717-4e8b-9997-e5316f4c4a67"
                              phrase="always there"
-                             prompt="Harper Brac says Handreas was [always there] when Hibernia called. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, handreas promised that he would be always there in Hibernia's hour of need. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Harper Brac says Handreas was [always there] when Hibernia called. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: Handreas promised that he would be always there in Hibernia's hour of need. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="challenge-the-blademaster">
@@ -299,7 +299,7 @@
                 <npc npcId="528dc314-1f20-4a88-bf77-d20332ad4362">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have come to the Valley of Bri Leith at last. My Blademaster has guarded me since the oldest wars, but he will not yield the key to an untested visitor. Face him as a neutral guardian, and return when you have proved your purpose. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, the Old Hermit waits in the Valley of Bri Leith. Speak with him first; his Blademaster will become a fair target only after the guardian's….</say-to-player>
+                            <say-to-player target="event-player">You have come to the Valley of Bri Leith at last. My Blademaster has guarded me since the oldest wars, but he will not yield the key to an untested visitor. Face him as a neutral guardian, and return when you have proved your purpose. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: The Old Hermit waits in the Valley of Bri Leith. Speak with him first; his Blademaster will become a fair target only after the guardian's….</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -329,12 +329,12 @@
                 <npc npcId="528dc314-1f20-4a88-bf77-d20332ad4362">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">My guardian has not admitted a visitor in many years. If you hold his key, give it to me. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, what you carry now bears the weight of The Hollow Oak Opens. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">My guardian has not admitted a visitor in many years. If you hold his key, give it to me. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: What you carry now bears the weight of The Hollow Oak Opens. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_harmony_epic_15_hermits_key">
                         <actions>
-                            <say-to-player target="event-player">You defeated my Blademaster. Why have you awakened me? Have the Fomori returned, or do you come to say I must [fulfill the vows]? The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, what you carry now bears the weight of The Hollow Oak Opens. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You defeated my Blademaster. Why have you awakened me? Have the Fomori returned, or do you come to say I must [fulfill the vows]? The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: What you carry now bears the weight of The Hollow Oak Opens. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -357,7 +357,7 @@
                 <npc npcId="528dc314-1f20-4a88-bf77-d20332ad4362">
                     <on-whisper phrase="fulfill the vows">
                         <actions>
-                            <say-to-player target="event-player">Then show me what began this reawakening. Give me Torrance's Druid Plant. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, the guardian has fallen, and the hermit's forgotten name is Handreas. Only the vows he carried from Cad Goddeau can call him fully back to…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Then show me what began this reawakening. Give me Torrance's Druid Plant. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: The guardian has fallen, and the hermit's forgotten name is Handreas. Only the vows he carried from Cad Goddeau can call him fully back to…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -365,7 +365,7 @@
             <objectives>
                 <whisper-npc npcId="528dc314-1f20-4a88-bf77-d20332ad4362"
                              phrase="fulfill the vows"
-                             prompt="The Old Hermit asks whether he must [fulfill the vows]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, the guardian has fallen, and the hermit's forgotten name is Handreas. Only the vows he carried from Cad Goddeau can call him fully back to…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="The Old Hermit asks whether he must [fulfill the vows]. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: The guardian has fallen, and the hermit's forgotten name is Handreas. Only the vows he carried from Cad Goddeau can call him fully back to…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="show-the-twisted-plant">
@@ -376,7 +376,7 @@
                 <npc npcId="528dc314-1f20-4a88-bf77-d20332ad4362">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Give me the Druid Plant. Let me see what has disturbed the old vows. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Here, what you carry now bears the weight of The Road Beyond the Guardian. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Give me the Druid Plant. Let me see what has disturbed the old vows. The wider story begins here: Cad Goddeau - the Battle of the Trees - began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. The immediate scene is this: What you carry now bears the weight of The Road Beyond the Guardian. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_harmony_epic_15_druid_plant">

@@ -149,7 +149,7 @@
                 <interact-npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" />
             </objectives>
             <on-complete>
-                <dialogue>Miri recounts Odin's sacrifice at Mimir's Well and asks for a creature's eye as the price of her wisdom. The wider story begins here: Inaksha's vision shows invaders taking the Rod of Mimir. Here, inaksha sends you to Miri in Jordheim. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Miri recounts Odin's sacrifice at Mimir's Well and asks for a creature's eye as the price of her wisdom. The wider story begins here: Inaksha's vision shows invaders taking the Rod of Mimir. The immediate scene is this: Inaksha sends you to Miri in Jordheim. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="02-cockatrice">
@@ -197,7 +197,7 @@
                               itemId="seer40odineye" />
             </objectives>
             <on-complete>
-                <dialogue>Miri returns Odin's Eye; its presence transfers each creature's hidden word to a scroll. The wider story begins here: Inaksha's vision shows invaders taking the Rod of Mimir. Here, let Miri verify Odin's Eye. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Miri returns Odin's Eye; its presence transfers each creature's hidden word to a scroll. The wider story begins here: Inaksha's vision shows invaders taking the Rod of Mimir. The immediate scene is this: Let Miri verify Odin's Eye. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="06-tunnelhost">

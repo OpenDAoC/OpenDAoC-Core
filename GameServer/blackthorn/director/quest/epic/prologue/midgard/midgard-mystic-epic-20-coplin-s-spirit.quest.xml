@@ -39,22 +39,22 @@
                 <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Hail! Are you [ready to continue] along the path to unification? The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. Here, hail! Are you ready to continue along the path to unification. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Hail! Are you [ready to continue] along the path to unification? The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. The immediate scene is this: Hail! Are you ready to continue along the path to unification. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="ready to continue">
                         <actions>
-                            <say-to-player target="event-player">Siv had three brothers. Coplin patrolled the new settlements and befriended the creatures around them. He sought pacts that would keep the land [safe] for human and creature alike. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. Here, hail! Are you ready to continue along the path to unification. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Siv had three brothers. Coplin patrolled the new settlements and befriended the creatures around them. He sought pacts that would keep the land [safe] for human and creature alike. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. The immediate scene is this: Hail! Are you ready to continue along the path to unification. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="safe">
                         <actions>
-                            <say-to-player target="event-player">Coplin succeeded, and many old aggressions ended in peace. His spirit remains among his companions in [Myrkwood]. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. Here, hail! Are you ready to continue along the path to unification. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Coplin succeeded, and many old aggressions ended in peace. His spirit remains among his companions in [Myrkwood]. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. The immediate scene is this: Hail! Are you ready to continue along the path to unification. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="Myrkwood">
                         <actions>
-                            <say-to-player target="event-player">Seek Coplin's Spirit along the lake near the weeping willows in northern Myrkwood. He knows where the second piece of the Grenlock Crest passed. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. Here, hail! Are you ready to continue along the path to unification. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Seek Coplin's Spirit along the lake near the weeping willows in northern Myrkwood. He knows where the second piece of the Grenlock Crest passed. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. The immediate scene is this: Hail! Are you ready to continue along the path to unification. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -62,13 +62,13 @@
             <objectives>
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="ready to continue"
-                             prompt="Anrid asks whether you are [ready to continue] the Grenlock journey. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. Here, hail! Are you ready to continue along the path to unification. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Anrid asks whether you are [ready to continue] the Grenlock journey. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. The immediate scene is this: Hail! Are you ready to continue along the path to unification. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="safe"
-                             prompt="Coplin made peace so the land would remain [safe]. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. Here, hail! Are you ready to continue along the path to unification. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Coplin made peace so the land would remain [safe]. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. The immediate scene is this: Hail! Are you ready to continue along the path to unification. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="Myrkwood"
-                             prompt="Anrid says Coplin's spirit remains in [Myrkwood]. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. Here, hail! Are you ready to continue along the path to unification. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Anrid says Coplin's spirit remains in [Myrkwood]. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. The immediate scene is this: Hail! Are you ready to continue along the path to unification. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="find-coplin">
@@ -79,12 +79,12 @@
                 <npc npcId="epic-midgard-coplin-alfevson">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Anrid sends another living soul into the old pact. You seek the [second crest piece], but it is no longer mine to surrender. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. Here, anrid sends another living soul into the old pact. You seek the second crest piece, but it is no longer mine to surrender. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Anrid sends another living soul into the old pact. You seek the [second crest piece], but it is no longer mine to surrender. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. The immediate scene is this: Anrid sends another living soul into the old pact. You seek the second crest piece, but it is no longer mine to surrender. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="second crest piece">
                         <actions>
-                            <say-to-player target="event-player">I entrusted it to Jordande, a host of the earth, so no ambitious hand could seize it from my grave. Find Jordande roaming southern Gotar, northwest of the Myrkwood border. Speak my name and honour the peace I made. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. Here, anrid sends another living soul into the old pact. You seek the second crest piece, but it is no longer mine to surrender.</say-to-player>
+                            <say-to-player target="event-player">I entrusted it to Jordande, a host of the earth, so no ambitious hand could seize it from my grave. Find Jordande roaming southern Gotar, northwest of the Myrkwood border. Speak my name and honour the peace I made. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. The immediate scene is this: Anrid sends another living soul into the old pact. You seek the second crest piece, but it is no longer mine to surrender.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -92,7 +92,7 @@
             <objectives>
                 <whisper-npc npcId="epic-midgard-coplin-alfevson"
                              phrase="second crest piece"
-                             prompt="Coplin says the [second crest piece] is held within an older pact. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. Here, anrid sends another living soul into the old pact. You seek the second crest piece, but it is no longer mine to surrender. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Coplin says the [second crest piece] is held within an older pact. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. The immediate scene is this: Anrid sends another living soul into the old pact. You seek the second crest piece, but it is no longer mine to surrender. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="meet-jordande">
@@ -103,12 +103,12 @@
                 <npc npcId="67468a7a-4770-4d76-a616-272993276678">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Few mortals approach me without steel drawn. Whose pact do you claim? The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. Here, jordande rarely sees mortals approach without drawn steel and demands to know which pact you claim. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Few mortals approach me without steel drawn. Whose pact do you claim? The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. The immediate scene is this: Jordande rarely sees mortals approach without drawn steel and demands to know which pact you claim. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Coplin">
                         <actions>
-                            <say-to-player target="event-player">Coplin kept faith when fear might have turned his people against the earth. His trust binds me still. Take the crest fragment - but leave quickly. Hungry wolves follow the scent of old spirit-work. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. Here, jordande rarely sees mortals approach without drawn steel and demands to know which pact you claim.</say-to-player>
+                            <say-to-player target="event-player">Coplin kept faith when fear might have turned his people against the earth. His trust binds me still. Take the crest fragment - but leave quickly. Hungry wolves follow the scent of old spirit-work. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. The immediate scene is this: Jordande rarely sees mortals approach without drawn steel and demands to know which pact you claim.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -116,7 +116,7 @@
             <objectives>
                 <whisper-npc npcId="67468a7a-4770-4d76-a616-272993276678"
                              phrase="Coplin"
-                             prompt="Tell Jordande that [Coplin] sent you to honour their pact. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. Here, jordande rarely sees mortals approach without drawn steel and demands to know which pact you claim. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Tell Jordande that [Coplin] sent you to honour their pact. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. The immediate scene is this: Jordande rarely sees mortals approach without drawn steel and demands to know which pact you claim. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <give-item itemId="midgard_mystic_epic_20_grenlock_crest_piece"

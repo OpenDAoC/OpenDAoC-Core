@@ -53,12 +53,12 @@
                 <npc npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Hail! Were you sent to me from the [Defenders of Albion]? The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. Here, lieutenant Jursen is waiting to learn whether the Defenders of Albion truly sent you to his post. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Hail! Were you sent to me from the [Defenders of Albion]? The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. The immediate scene is this: Lieutenant Jursen is waiting to learn whether the Defenders of Albion truly sent you to his post. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Defenders of Albion">
                         <actions>
-                            <say-to-player target="event-player">Prepare yourself! We are about to be attacked! The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. Here, lieutenant Jursen is waiting to learn whether the Defenders of Albion truly sent you to his post. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Prepare yourself! We are about to be attacked! The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. The immediate scene is this: Lieutenant Jursen is waiting to learn whether the Defenders of Albion truly sent you to his post. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                             <broadcast radius="1200">Lieutenant Jursen says, "Hold steady people, there, on the hill! Charge them!"</broadcast>
                         </actions>
                     </on-whisper>
@@ -67,7 +67,7 @@
             <objectives>
                 <whisper-npc npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924"
                              phrase="Defenders of Albion"
-                             prompt="Lieutenant Jursen asks if the [Defenders of Albion] sent you. The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. Here, lieutenant Jursen is waiting to learn whether the Defenders of Albion truly sent you to his post. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Lieutenant Jursen asks if the [Defenders of Albion] sent you. The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. The immediate scene is this: Lieutenant Jursen is waiting to learn whether the Defenders of Albion truly sent you to his post. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
                 <grant-money amount="200" />
@@ -95,7 +95,7 @@
                 <interact-npc npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924" />
             </objectives>
             <on-complete>
-                <say npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924">Well done! You have assisted Humberton this day! Take this recommendation to Captain Ryder. He will see you rewarded for your deeds! The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. Here, two dwarf raiders have fallen. Report back to Lieutenant Jursen at the guard tower. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924">Well done! You have assisted Humberton this day! Take this recommendation to Captain Ryder. He will see you rewarded for your deeds! The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. The immediate scene is this: Two dwarf raiders have fallen. Report back to Lieutenant Jursen at the guard tower. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
                 <give-item itemId="albion_defenders_epic_07_recommendation"
                            count="1" />
             </on-complete>
@@ -108,7 +108,7 @@
                 <npc npcId="6698c218-a664-4151-8975-8c9537d344ed">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Has Lieutenant Jursen resolved the problem with the Dwarven raiders yet? Have you a message from him? The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. Here, what you carry now bears the weight of A Credit to Camelot. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Has Lieutenant Jursen resolved the problem with the Dwarven raiders yet? Have you a message from him? The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. The immediate scene is this: What you carry now bears the weight of A Credit to Camelot. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -120,7 +120,7 @@
             </objectives>
             <on-complete>
                 <message>Captain Ryder mulls over the recommendation from Lieutenant Jursen.</message>
-                <say npcId="6698c218-a664-4151-8975-8c9537d344ed">Well done then! I am proud of you. You are a credit to Camelot and to the Defenders of Albion. Here, wear this with honor! The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. Here, what you carry now bears the weight of A Credit to Camelot. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="6698c218-a664-4151-8975-8c9537d344ed">Well done then! I am proud of you. You are a credit to Camelot and to the Defenders of Albion. The immediate scene is this: Wear this with honor! The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. The immediate scene is this: What you carry now bears the weight of A Credit to Camelot. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
                 <complete-quest>You deliver Lieutenant Jursen's recommendation and complete Dwarf Raid. Your next Defenders of Albion epic begins at level 11.</complete-quest>
             </on-complete>
         </step>

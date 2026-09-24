@@ -43,17 +43,17 @@
         <step id="ask-litenberg-for-the-willow">
             <title>The Lone Willow</title>
             <description>Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Tell Sentry Litenberg in East Svealand you will seek a branch.</goal>
+            <goal>Tell Sentry Litenberg in East Svealand that you will seek a branch.</goal>
             <npc-behaviors>
                 <npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. Do you [seek a branch] from this willow? The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. Here, ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. Do you [seek a branch] from this willow? The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. The immediate scene is this: Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="seek a branch">
                         <actions>
-                            <say-to-player target="event-player">Go to the western shore of the big lake in West Svealand. The lone willow can be found there, just south of Vindsaul Faste. You must take the branch to Eirik of Audliten. Only he can work that wood. The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. Here, ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches.</say-to-player>
+                            <say-to-player target="event-player">Go to the western shore of the big lake in West Svealand. The lone willow can be found there, just south of Vindsaul Faste. You must take the branch to Eirik of Audliten. Only he can work that wood. The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. The immediate scene is this: Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -61,7 +61,7 @@
             <objectives>
                 <whisper-npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09"
                              phrase="seek a branch"
-                             prompt="Sentry Litenberg asks whether you [seek a branch] from the Lone Weeping Willow. The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. Here, ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Sentry Litenberg asks whether you [seek a branch] from the Lone Weeping Willow. The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. The immediate scene is this: Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
         </step>
         <step id="cut-the-willow-branch">
@@ -85,7 +85,7 @@
                 <npc npcId="d3527e2c-6977-42be-ab1f-d0c0e18efe8f">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Give me the branch. I can work it into a staff. The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. Here, what you carry now bears the weight of Eirik's Craft. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Give me the branch. I can work it into a staff. The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. The immediate scene is this: What you carry now bears the weight of Eirik's Craft. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -97,7 +97,7 @@
             <on-complete>
                 <remove-item itemId="midgard_mystic_epic_11_lone_weeping_willow_branch"
                              count="1" />
-                <complete-quest>Eirik turns the dark wood in his hands. "This is a fine branch. Here, I have fashioned you a staff. At level 15, your trainer in Jordheim will send you to Anrid and the history of the Grenlock Clan." You complete Runes of Darkness.</complete-quest>
+                <complete-quest>Eirik turns the dark wood in his hands. "This is a fine branch. The immediate scene is this: I have fashioned you a staff. At level 15, your trainer in Jordheim will send you to Anrid and the history of the Grenlock Clan." You complete Runes of Darkness.</complete-quest>
             </on-complete>
         </step>
     </steps>

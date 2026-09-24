@@ -356,7 +356,7 @@
         <step id="03-jodis">
             <title>Jodis' Hilt</title>
             <description>Return the recovered hilt to Jodis. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the hilt to Jodis.</goal>
+            <goal>Give the hilt to Jodis in Skona Ravine.</goal>
             <objectives>
                 <deliver-item npcId="2f8ce216-15a7-4683-bb9c-78abdcd08c75"
                               itemId="myst40hilt"
@@ -383,7 +383,7 @@
         <step id="05-drawings">
             <title>The Frost Giant</title>
             <description>Frost giants roam Iset Kjempe Pass west-northwest of the Fenrir Fort. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Recover Edonia's drawings from a frost giant.</goal>
+            <goal>Recover Edonia's drawings from a frost giant in Iset Kjempe Pass.</goal>
             <objectives>
                 <kill mobId="frost giant"
                       match="name" />
@@ -396,7 +396,7 @@
         <step id="06-book">
             <title>The Spine-Ripper</title>
             <description>Bone-eater spine-rippers carry Edonia's book. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Recover Edonia's book.</goal>
+            <goal>Recover Edonia's book from a bone-eater spine-ripper.</goal>
             <objectives>
                 <kill mobId="bone-eater spine-ripper"
                       match="name" />
@@ -409,7 +409,7 @@
         <step id="07-edonia">
             <title>Edonia's Work</title>
             <description>Return both stolen works to Edonia. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the drawings and book to Edonia.</goal>
+            <goal>Give the drawings and book to Edonia in Yggdra Forest.</goal>
             <objectives>
                 <deliver-item npcId="bbc6f10e-e829-40b9-8858-90e0fc831721"
                               itemId="myst40drawings"

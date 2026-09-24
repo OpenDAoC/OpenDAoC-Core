@@ -34,17 +34,17 @@
                 <npc npcId="90d56969-7c20-4b74-838c-ab51db887c03">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Hail! A niece of mine, a pleasant child, is accused of [attacking travelers] on the road at night! The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. Here, hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Hail! A niece of mine, a pleasant child, is accused of [attacking travelers] on the road at night! The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="attacking travelers">
                         <actions>
-                            <say-to-player target="event-player">The guards took her away before I could speak with her. Perhaps you could [speak with Sentry Litenberg] at the guard tower near Dvalin and learn what must be done to free her. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. Here, hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The guards took her away before I could speak with her. Perhaps you could [speak with Sentry Litenberg] at the guard tower near Dvalin and learn what must be done to free her. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="speak with Sentry Litenberg">
                         <actions>
-                            <say-to-player target="event-player">They will not let you speak to her for long, so hurry. If Helen has not reached the tower, she will still be on the road under escort. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. Here, hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">They will not let you speak to her for long, so hurry. If Helen has not reached the tower, she will still be on the road under escort. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -52,10 +52,10 @@
             <objectives>
                 <whisper-npc npcId="90d56969-7c20-4b74-838c-ab51db887c03"
                              phrase="attacking travelers"
-                             prompt="Sarry says his niece is accused of [attacking travelers]. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. Here, hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Sarry says his niece is accused of [attacking travelers]. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
                 <whisper-npc npcId="90d56969-7c20-4b74-838c-ab51db887c03"
                              phrase="speak with Sentry Litenberg"
-                             prompt="Sarry asks you to [speak with Sentry Litenberg] near Dvalin. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. Here, hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Sarry asks you to [speak with Sentry Litenberg] near Dvalin. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="seek-litenbergs-permission">
@@ -66,12 +66,12 @@
                 <npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Sarry send you? Kobold Helen die in morning. You [wish her to live]? The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. Here, sarry send you? Kobold Helen die in morning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Sarry send you? Kobold Helen die in morning. You [wish her to live]? The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Sarry send you? Kobold Helen die in morning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="wish her to live">
                         <actions>
-                            <say-to-player target="event-player">Fine. You prove she not kill travelers at night, she go free. Have until morning, or she die here in tower. Speak with her. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. Here, sarry send you? Kobold Helen die in morning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Fine. You prove she not kill travelers at night, she go free. Have until morning, or she die here in tower. Speak with her. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Sarry send you? Kobold Helen die in morning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -79,7 +79,7 @@
             <objectives>
                 <whisper-npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09"
                              phrase="wish her to live"
-                             prompt="Sentry Litenberg asks whether you [wish her to live]. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. Here, sarry send you? Kobold Helen die in morning. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Sentry Litenberg asks whether you [wish her to live]. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Sarry send you? Kobold Helen die in morning. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="hear-helens-defense">
@@ -90,7 +90,7 @@
                 <npc npcId="epic-midgard-kobold-helen">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Did my Uncle Sarry send you? They say she is a twin to me. She wanders between the two roads south of here, a little way off at night. Find her and bring something of hers to the guards to free me. Please hurry! The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. Here, kobold Helen wonders whether Uncle Sarry sent you and insists that another woman wears her face.</say-to-player>
+                            <say-to-player target="event-player">Did my Uncle Sarry send you? They say she is a twin to me. She wanders between the two roads south of here, a little way off at night. Find her and bring something of hers to the guards to free me. Please hurry! The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Kobold Helen wonders whether Uncle Sarry sent you and insists that another woman wears her face.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -120,7 +120,7 @@
                 <npc npcId="epic-midgard-helen-escort-sentry">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You bring proof for Kobold Helen? Give it here. Morning comes quickly. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. Here, what you carry now bears the weight of Proof Before Dawn. Deliver the Tattered Dirge Flesh to the Escort Sentry beside Kobold Helen at the…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You bring proof for Kobold Helen? Give it here. Morning comes quickly. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: What you carry now bears the weight of Proof Before Dawn. Deliver the Tattered Dirge Flesh to the Escort Sentry beside Kobold Helen at the…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -132,7 +132,7 @@
             <on-complete>
                 <remove-item itemId="midgard_mystic_epic_11_tattered_dirge_flesh"
                              count="1" />
-                <dialogue>The Escort Sentry says, "Ah. You do well. You prove Kobold Helen innocent. This belong to old witch! I recognize it. You kill dirge that attack travelers. Now go speak with Kobold Helen. She want to thank you. Then we escort her home." The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. Here, what you carry now bears the weight of Proof Before Dawn. Deliver the Tattered Dirge Flesh to the Escort Sentry beside Kobold Helen at the….</dialogue>
+                <dialogue>The Escort Sentry says, "Ah. You do well. You prove Kobold Helen innocent. This belong to old witch! I recognize it. You kill dirge that attack travelers. Now go speak with Kobold Helen. She want to thank you. Then we escort her home." The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: What you carry now bears the weight of Proof Before Dawn. Deliver the Tattered Dirge Flesh to the Escort Sentry beside Kobold Helen at the….</dialogue>
             </on-complete>
         </step>
         <step id="receive-helens-thanks">
