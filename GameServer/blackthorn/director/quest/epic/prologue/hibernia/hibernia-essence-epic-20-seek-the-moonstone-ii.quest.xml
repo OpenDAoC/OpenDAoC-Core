@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="hibernia-essence-epic-20-seek-the-moonstone-ii"
        version="10"
-       name="Epic - Seek the Moonstone II"
+       name="Epic - Seek the Moonstone B"
        startNpcId="391f642e-4790-47e6-91be-6b7f5a01fda4"
        minLevel="20"
        maxLevel="50"
@@ -17,7 +17,7 @@
         <item id="hibernia_essence_epic_20_collar"
               name="Watcher Rylie's Collar"
               model="101"
-              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE B EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     </items>
     <eligibility>
         <realm value="Hibernia" />

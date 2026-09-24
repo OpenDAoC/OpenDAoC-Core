@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="hibernia-essence-epic-15-seek-the-moonstone-i"
        version="8"
-       name="Epic - Seek the Moonstone I"
+       name="Epic - Seek the Moonstone A"
        startNpcId="24738032-094b-409d-aa75-d4b965c31b99"
        minLevel="15"
        maxLevel="50"
@@ -24,11 +24,11 @@
         <item id="hibernia_essence_epic_15_fagans_signet"
               name="Fagan's Signet"
               model="103"
-              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE A EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         <item id="hibernia_essence_epic_15_nocks_head"
               name="Nock's Head"
               model="100"
-              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE A EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     </items>
     <eligibility>
         <realm value="Hibernia" />

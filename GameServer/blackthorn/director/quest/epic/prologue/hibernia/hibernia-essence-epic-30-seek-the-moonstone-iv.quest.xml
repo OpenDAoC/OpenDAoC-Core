@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="hibernia-essence-epic-30-seek-the-moonstone-iv"
        version="10"
-       name="Epic - Seek the Moonstone IV"
+       name="Epic - Seek the Moonstone D"
        startNpcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7"
        minLevel="30"
        maxLevel="50"
@@ -14,7 +14,7 @@
         <item id="hibernia_essence_epic_30_radiant_moonstone"
               name="Radiant Moonstone"
               model="110"
-              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE D EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         <item id="hibernia_essence_epic_30_fagans_helm_of_honor"
               name="Fagan's Helm of Honor"
               model="839"

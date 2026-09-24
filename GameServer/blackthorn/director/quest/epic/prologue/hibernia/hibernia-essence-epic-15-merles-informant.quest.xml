@@ -13,7 +13,7 @@
         <item id="hibernia_essence_epic_20_silver_crown"
               name="Creeper's Silver Crown"
               model="103"
-              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE B EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     </items>
     <eligibility>
         <realm value="Hibernia" />

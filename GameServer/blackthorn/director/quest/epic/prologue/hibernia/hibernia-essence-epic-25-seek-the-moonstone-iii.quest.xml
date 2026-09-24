@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="hibernia-essence-epic-25-seek-the-moonstone-iii"
        version="8"
-       name="Epic - Seek the Moonstone III"
+       name="Epic - Seek the Moonstone C"
        startNpcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6"
        minLevel="25"
        maxLevel="50"
@@ -18,7 +18,7 @@
         <item id="hibernia_essence_epic_25_enchanted_note"
               name="Enchanted Note"
               model="498"
-              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE C EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         <item id="hibernia_essence_epic_25_master_enchanters_necklace"
               name="Master Enchanter's Necklace"
               templateId="dbe_956405">
