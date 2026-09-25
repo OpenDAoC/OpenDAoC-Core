@@ -36,7 +36,7 @@
               color="32" />
     </equipment>
     <behaviors>
-        <aggressive aggroLevel="0"
+        <aggressive aggroLevel="100"
                      aggroRange="500" />
     </behaviors>
 </npc>
