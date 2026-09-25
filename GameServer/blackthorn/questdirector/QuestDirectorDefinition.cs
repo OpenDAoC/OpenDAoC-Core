@@ -81,6 +81,7 @@ public sealed record QuestDirectorItemStats(
     int? ObjectType, int? ItemType, int? Weight, int? Bonus,
     int? Bonus1, int? Bonus1Type, int? Bonus2, int? Bonus2Type,
     int? Bonus3, int? Bonus3Type, int? Bonus4, int? Bonus4Type,
+    int? Bonus5, int? Bonus5Type, int? Bonus6, int? Bonus6Type,
     int? SpellId, int? Charges, int? MaxCharges, int? CanUseEvery,
     int? ProcSpellId, int? BonusLevel, int? LevelRequirement,
     int? Realm, double? Utility,

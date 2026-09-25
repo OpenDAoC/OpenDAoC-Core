@@ -107,6 +107,26 @@ public static class QuestDirectorNpcBehaviorService
         }
     }
 
+    internal static int DespawnSummons(GamePlayer player, QuestDirectorRuntimeState quest, string controllerId)
+    {
+        if (player == null || quest == null || string.IsNullOrWhiteSpace(controllerId) || !Bindings.TryGetValue(player, out PlayerBindings bindings))
+            return 0;
+
+        using var ownership = DirectorExecutionGate.For(player).Enter();
+        int cleared = 0;
+        foreach (KeyValuePair<(QuestDirectorRuntimeState Quest, GameNPC Npc, int Behavior), ScopedRuntime> entry in bindings.NpcRuntimes)
+        {
+            if (!ReferenceEquals(entry.Key.Quest, quest)) continue;
+            GameNPC controller = entry.Key.Npc;
+            bool matches = string.Equals(controller.InternalID, controllerId, StringComparison.OrdinalIgnoreCase) ||
+                controller.Brain is NpcDirectorBrain director && string.Equals(director.DefinitionId, controllerId, StringComparison.OrdinalIgnoreCase);
+            if (!matches) continue;
+            entry.Value.Runtime.DespawnOwnedSummons();
+            cleared++;
+        }
+        return cleared;
+    }
+
     public static void Detach(GamePlayer player, QuestDirectorRuntimeState runtime)
     {
         if (player == null || runtime == null || !Bindings.TryGetValue(player, out PlayerBindings bindings)) return;

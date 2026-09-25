@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-harmony-epic-40-morvens-return"
-       version="4"
+       version="5"
        name="Epic - Morven's Return"
        startNpcId="epic-hibernia-harmony-harkin"
        minLevel="40"
@@ -10,7 +10,7 @@
        nextQuestId="hibernia-harmony-epic-43-last-heir-i">
     <summary>Summon Lucan, destroy Morven's three heirs, and hunt Morven himself.</summary>
     <story>Druid Harkin warns that Morven's bloodline is returning. A soul gem can summon Lucan, the witness who knows the three heirs.</story>
-    <notes>Sources: Allakhazam quest 342, supplied Morven's Return DOCX, EpicVWMorvenReturn.log, and Mentalist capture. The runtime follows all 14 captured stages. Production verified every existing actor and the six surviving exact-name reward templates; absent Harkin and Uileog are restored at their source-described locations. The Valewalker capture proves that Cathbad presents a filtered weapon choice and records 650,428,677 final XP plus the chosen Cathbad's Blade. The separately updated quest page also records later Bainshee and Vampiir additions, but those Catacombs classes are outside the Epic List roster and are excluded from this classic path.</notes>
+    <notes>Sources: Allakhazam quest 342, supplied Morven's Return DOCX, EpicVWMorvenReturn.log, and Mentalist capture. The runtime follows all 14 captured stages. Production verified every existing actor and the six surviving exact-name reward templates; absent Harkin and Uileog are restored at their source-described locations. The permanent Lucan remains at his verified world location; the Enchantress summons a passive quest-only Lucan apparition beside her for the archive's step 06 handoff. The Valewalker capture proves that Cathbad presents a filtered weapon choice and records 650,428,677 final XP plus the chosen Cathbad's Blade. The separately updated quest page also records later Bainshee and Vampiir additions, but those Catacombs classes are outside the Epic List roster and are excluded from this classic path.</notes>
     <offer-npcs>
         <npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
              class="43" />
@@ -253,6 +253,22 @@
             <title>Summon Lucan</title>
             <description>The Enchantress lives north-west of Tir na Nog, beyond the Cluricaun village. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give the Soul Gem to the Enchantress in Tir na Nog.</goal>
+            <npc-behaviors>
+                <npc npcId="f228e1de-a055-4ea4-9102-911ddb465f93">
+                    <on-receive-item itemId="harm40soul">
+                        <actions>
+                            <say-to-player target="event-player">The Soul Gem has reached the Enchantress, and its summons have crossed the distance between the living world and the place where Lucan lingers. The gem cannot restore what was lost, but it can call a witness to stand here long enough to answer. Listen carefully, for the spirit it draws will speak of Morven's bloodline and of three heirs whose names must be followed in sequence. Once the voice has given its warning, the apparition will remain only as long as the unfinished thread requires.</say-to-player>
+                            <spawn-npc-director definitionId="epic-hibernia-harmony-lucan-summoned"
+                                                regionId="241"
+                                                x="296638"
+                                                y="453457"
+                                                z="7141"
+                                                heading="2978"
+                                                radius="0" />
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="f228e1de-a055-4ea4-9102-911ddb465f93"
                               itemId="harm40soul"
@@ -267,10 +283,20 @@
             <title>Morven's Heirs</title>
             <description>Lucan appears beside the Enchantress. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
             <goal>Ask Lucan about Morven's heirs in the Enchantress.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-hibernia-harmony-lucan-summoned">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Your Soul Gem has drawn me from the stones where I keep my vigil, and I will spend this brief summons naming what Morven has set in motion. The first heir is Ronat, east of Dun Lamfhota in Cruachan Gorge. When Ronat falls, seek Uileog west of Bedwen Island; do not pursue the third name before the second has been silenced. Then travel to the cyclops tower south-west of Dun Bolg in Breifine, where Raemon waits. Hunt Ronat, Uileog, and Raemon in that order, carry each head to Lovernios in Tir na Nog, and only afterward face Morven himself. His return is not a rumor: every heir is a door through which his will may pass.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
-                <interact-npc npcId="dc9cba7d-b5c8-43d1-b2f8-f3fd67bf60f7" />
+                <interact-npc npcId="epic-hibernia-harmony-lucan-summoned" />
             </objectives>
             <on-complete>
+                <despawn-summons npcId="f228e1de-a055-4ea4-9102-911ddb465f93" />
                 <message>Lucan names Ronat, Uileog, and Raemon, who must be hunted in that order.</message>
             </on-complete>
         </step>

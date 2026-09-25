@@ -89,6 +89,7 @@ public sealed class NpcDirectorActionDefinition
     public string Target { get; init; }
     public string Value { get; init; }
     public string Text { get; init; }
+    public NpcDirectorSpawnDefinition Spawn { get; init; }
     public int Number { get; init; }
     public int SecondaryNumber { get; init; }
     public int DelayMs { get; init; }

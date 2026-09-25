@@ -27,7 +27,7 @@ public static class QuestDirectorXmlLoader
 {
     private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "interact-object", "whisper-npc", "kill", "collect-item", "use-item", "equip-item", "use-command", "deliver-item", "enter-area", "timer", "quest-completed" };
     private static readonly HashSet<string> Conditions = new(StringComparer.OrdinalIgnoreCase) { "level", "realm", "class", "class-any", "quest-completed", "quest-completed-any", "quest-active", "quest-step", "has-item", "state-is", "in-area", "near-npc" };
-    private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "grant-experience", "grant-money", "set-state", "clear-state", "start-timer", "start-quest", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path", "play-effect" };
+    private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "grant-experience", "grant-money", "set-state", "clear-state", "start-timer", "start-quest", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path", "despawn-summons", "play-effect" };
     private static readonly HashSet<string> RawMovement = new(StringComparer.OrdinalIgnoreCase) { "x", "y", "z", "heading", "destinationX", "destinationY", "destinationZ" };
 
     public static QuestDirectorDefinition LoadFile(string path) { using FileStream s = File.OpenRead(path); return Parse(XDocument.Load(s, LoadOptions.SetLineInfo), path); }
@@ -37,7 +37,13 @@ public static class QuestDirectorXmlLoader
     {
         XElement root = doc.Root ?? throw new QuestDirectorLoadException(path, doc, "Missing <quest> root.");
         if (root.Name.LocalName != "quest") throw Error(path, root, "Root element must be <quest>.");
-        foreach (XAttribute a in root.DescendantsAndSelf().Attributes()) if (RawMovement.Contains(a.Name.LocalName)) throw Error(path, a, $"Raw movement attribute '{a.Name.LocalName}' is forbidden; use a validated area/NPC anchor or <follow-db-path pathId=\"...\"/>.");
+        foreach (XAttribute a in root.DescendantsAndSelf().Attributes())
+        {
+            bool explicitSummonPlacement = a.Parent?.Name.LocalName.Equals("spawn-npc-director", StringComparison.OrdinalIgnoreCase) == true &&
+                a.Name.LocalName is "x" or "y" or "z" or "heading";
+            if (RawMovement.Contains(a.Name.LocalName) && !explicitSummonPlacement)
+                throw Error(path, a, $"Raw movement attribute '{a.Name.LocalName}' is forbidden; use a validated area/NPC anchor or <follow-db-path pathId=\"...\"/>.");
+        }
         OnlyChildren(root, path, "summary", "story", "notes", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
         AtMostOneEach(root, path, "summary", "story", "notes", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
         DirectorVisibility visibility = ParseVisibility(root, path);
@@ -148,6 +154,8 @@ public static class QuestDirectorXmlLoader
                     NullableInt(stats, "bonus2", -32768, 32767, path), NullableInt(stats, "bonus2Type", 0, 65535, path),
                     NullableInt(stats, "bonus3", -32768, 32767, path), NullableInt(stats, "bonus3Type", 0, 65535, path),
                     NullableInt(stats, "bonus4", -32768, 32767, path), NullableInt(stats, "bonus4Type", 0, 65535, path),
+                    NullableInt(stats, "bonus5", -32768, 32767, path), NullableInt(stats, "bonus5Type", 0, 65535, path),
+                    NullableInt(stats, "bonus6", -32768, 32767, path), NullableInt(stats, "bonus6Type", 0, 65535, path),
                     NullableInt(stats, "spellId", 0, int.MaxValue, path), NullableInt(stats, "charges", 0, 32767, path),
                     NullableInt(stats, "maxCharges", 0, 32767, path), NullableInt(stats, "canUseEvery", 0, int.MaxValue, path),
                     NullableInt(stats, "procSpellId", 0, int.MaxValue, path), NullableInt(stats, "bonusLevel", 0, 255, path),
@@ -374,6 +382,7 @@ public static class QuestDirectorXmlLoader
                     RequireValue(target, element, path, "<start-quest> requires questId.");
                     break;
                 case "follow-db-path": RequireValue(target, element, path, "<follow-db-path> requires npcId."); break;
+                case "despawn-summons": RequireValue(target, element, path, "<despawn-summons> requires npcId."); break;
                 case "play-effect":
                     RequireValue(value, element, path, "<play-effect> requires effectId.");
                     if (!ushort.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort effectId) || effectId == 0)

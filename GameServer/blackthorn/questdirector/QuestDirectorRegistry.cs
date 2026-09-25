@@ -148,6 +148,10 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
         if (stats.Bonus3Type.HasValue) item.Bonus3Type = stats.Bonus3Type.Value;
         if (stats.Bonus4.HasValue) item.Bonus4 = stats.Bonus4.Value;
         if (stats.Bonus4Type.HasValue) item.Bonus4Type = stats.Bonus4Type.Value;
+        if (stats.Bonus5.HasValue) item.Bonus5 = stats.Bonus5.Value;
+        if (stats.Bonus5Type.HasValue) item.Bonus5Type = stats.Bonus5Type.Value;
+        if (stats.Bonus6.HasValue) item.Bonus6 = stats.Bonus6.Value;
+        if (stats.Bonus6Type.HasValue) item.Bonus6Type = stats.Bonus6Type.Value;
         if (stats.SpellId.HasValue) item.SpellID = stats.SpellId.Value;
         if (stats.Charges.HasValue) item.Charges = stats.Charges.Value;
         if (stats.MaxCharges.HasValue) item.MaxCharges = stats.MaxCharges.Value;

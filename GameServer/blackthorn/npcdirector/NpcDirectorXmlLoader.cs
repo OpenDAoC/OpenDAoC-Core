@@ -370,7 +370,7 @@ public static class NpcDirectorXmlLoader
                 "switch-weapon" => new() { Type = NpcDirectorActionType.SwitchWeapon, Value = ParseWeaponSlot(element, sourcePath) },
                 "play-effect" => new() { Type = NpcDirectorActionType.PlayEffect, Value = RequiredInt(element, "effectId", sourcePath, 1, ushort.MaxValue).ToString(CultureInfo.InvariantCulture), Target = Optional(element, "target", "self"), Number = OptionalInt(element, "radius", 4096, sourcePath, 1, 65535) },
                 "spawn-npc-template" => new() { Type = NpcDirectorActionType.SpawnNpcTemplate, Value = RequiredInt(element, "templateId", sourcePath, 1, int.MaxValue).ToString(CultureInfo.InvariantCulture), Target = Optional(element, "target", "current-target"), Number = OptionalInt(element, "count", 1, sourcePath, 1, 50), SecondaryNumber = OptionalInt(element, "radius", 200, sourcePath, 0, 5000) },
-                "spawn-npc-director" => new() { Type = NpcDirectorActionType.SpawnNpcDirector, Value = Required(element, "definitionId", sourcePath), Target = Optional(element, "target", "current-target"), Number = OptionalInt(element, "count", 1, sourcePath, 1, 50), SecondaryNumber = OptionalInt(element, "radius", 200, sourcePath, 0, 5000) },
+                "spawn-npc-director" => new() { Type = NpcDirectorActionType.SpawnNpcDirector, Value = Required(element, "definitionId", sourcePath), Target = Optional(element, "target", "current-target"), Number = OptionalInt(element, "count", 1, sourcePath, 1, 50), SecondaryNumber = OptionalInt(element, "radius", 200, sourcePath, 0, 5000), Spawn = ParseActionSpawn(element, sourcePath) },
                 "despawn-summons" => new() { Type = NpcDirectorActionType.DespawnSummons },
                 "reset-encounter" => new() { Type = NpcDirectorActionType.ResetEncounter },
                 _ => throw Error(sourcePath, element, $"Unknown action <{element.Name.LocalName}>.")
@@ -436,6 +436,19 @@ public static class NpcDirectorXmlLoader
         };
     }
 
+    private static NpcDirectorSpawnDefinition ParseActionSpawn(XElement element, string sourcePath)
+    {
+        if (element.Attribute("regionId") == null && element.Attribute("x") == null &&
+            element.Attribute("y") == null && element.Attribute("z") == null && element.Attribute("heading") == null)
+            return null;
+
+        if (element.Attribute("regionId") == null || element.Attribute("x") == null ||
+            element.Attribute("y") == null || element.Attribute("z") == null)
+            throw Error(sourcePath, element, "<spawn-npc-director> explicit placement requires regionId, x, y, and z.");
+
+        return ParseSpawn(element, sourcePath);
+    }
+
     private static IReadOnlyList<string> ParseRandomLines(XElement element, string sourcePath)
     {
         List<string> lines = new();
@@ -461,7 +474,9 @@ public static class NpcDirectorXmlLoader
                 continue;
             foreach (XAttribute attribute in element.Attributes())
             {
-                if (ForbiddenCoordinateAttributes.Contains(attribute.Name.LocalName))
+                bool explicitSummonPlacement = element.Name.LocalName.Equals("spawn-npc-director", StringComparison.OrdinalIgnoreCase) &&
+                    attribute.Name.LocalName is "regionId" or "x" or "y" or "z" or "heading";
+                if (ForbiddenCoordinateAttributes.Contains(attribute.Name.LocalName) && !explicitSummonPlacement)
                     throw Error(sourcePath, attribute, $"Raw coordinate attribute '{attribute.Name.LocalName}' is forbidden. Use a database path or an entity-relative action.");
             }
 
