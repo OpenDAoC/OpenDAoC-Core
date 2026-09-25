@@ -6,6 +6,7 @@ using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
+using DOL.GS.Spells;
 
 namespace DOL.GS
 {
@@ -289,30 +290,54 @@ namespace DOL.GS
 			if (speedSpell == null || spellLine == null)
 				return;
 
-			// Apply buff to player and pets using the casting component
-			// This goes through the proper spell casting pipeline
-			player.castingComponent.RequestCastSpell(speedSpell, spellLine, null, player, false);
+			// Create a custom spell handler that applies to all group members and their pets
+			ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, speedSpell, spellLine);
+			if (spellHandler == null)
+				return;
 
-			// Apply buff to player's main pet (if any)
-			if (player.ControlledBrain != null)
+			// Build list of targets: player's group members + all their pets/subpets (following SpeedGemHandler pattern)
+			var targets = new List<GameLiving>();
+			const int RANGE = 2000; // Generous range to ensure pets are included
+
+			// Get all group members (or just the player if not in a group)
+			IEnumerable<GameLiving> groupMembers;
+			if (player.Group != null)
 			{
-				GameNPC petBody = player.ControlledBrain.Body;
-				if (petBody != null && petBody.IsAlive)
-				{
-					player.castingComponent.RequestCastSpell(speedSpell, spellLine, null, petBody, false);
+				groupMembers = player.Group.GetMembersInTheGroup();
+			}
+			else
+			{
+				groupMembers = new[] { (GameLiving)player };
+			}
 
-					// Apply buff to main pet's subpets (e.g., Bonedancer subpets)
-					if (petBody.ControlledNpcList != null)
+			foreach (GameLiving member in groupMembers)
+			{
+				// Add the group member themselves
+				targets.Add(member);
+
+				// Add group member's main pet (if they have one) - following AddPetsInRange pattern
+				IControlledBrain controlledBrain = member.ControlledBrain;
+				if (controlledBrain != null && player.IsWithinRadius(controlledBrain.Body, RANGE))
+				{
+					targets.Add(controlledBrain.Body);
+
+					// Add main pet's subpets (e.g., Bonedancer subpets)
+					IControlledBrain[] subControlledBrains = controlledBrain.Body.ControlledNpcList;
+					if (subControlledBrains != null)
 					{
-						foreach (IControlledBrain subPetBrain in petBody.ControlledNpcList)
+						foreach (IControlledBrain subControlledBrain in subControlledBrains)
 						{
-							if (subPetBrain?.Body is GameNPC subPet && subPet.IsAlive)
-							{
-								player.castingComponent.RequestCastSpell(speedSpell, spellLine, null, subPet, false);
-							}
+							if (subControlledBrain != null && player.IsWithinRadius(subControlledBrain.Body, RANGE))
+								targets.Add(subControlledBrain.Body);
 						}
 					}
 				}
+			}
+
+			// Apply the spell to all targets
+			foreach (GameLiving target in targets)
+			{
+				spellHandler.StartSpell(target);
 			}
 		}
 
