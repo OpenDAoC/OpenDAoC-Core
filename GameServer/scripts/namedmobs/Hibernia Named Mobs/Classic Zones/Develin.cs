@@ -17,7 +17,7 @@ namespace DOL.GS
 			}
 			INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(60159930);
 			LoadTemplate(npcTemplate);
-			KillsRequireToSpawn = Util.Random(20, 40);
+			KillsRequireToSpawn = Util.Random(10, 20);
 			//log.Warn("KillsRequireToSpawn = " + KillsRequireToSpawn);
 
 			DevelinBrain sbrain = new DevelinBrain();

@@ -75,7 +75,10 @@ namespace DOL.GS
                     return;
                 }
 
-                if (dto.selectedOptionalRewards == null || dto.selectedOptionalRewards.Count != 1)
+                bool hasRewardChoice = directorQuest.OptionalRewards.Count > 0;
+                List<string> selectedOptionalRewards = dto.selectedOptionalRewards ?? new List<string>();
+                if ((hasRewardChoice && selectedOptionalRewards.Count != 1) ||
+                    (!hasRewardChoice && selectedOptionalRewards.Count != 0))
                 {
                     await c.Response.WriteAsJsonAsync(new
                     {
@@ -91,11 +94,23 @@ namespace DOL.GS
                     var (player, directorQuest, selectedRewards, completionSource) = state;
                     try
                     {
-                        bool success = QuestDirectorNpcBehaviorService.ChooseReward(
-                            player,
-                            directorQuest.DirectorQuestId,
-                            selectedRewards[0],
-                            out string message);
+                        bool success;
+                        string message;
+                        if (selectedRewards.Count == 0)
+                        {
+                            success = QuestDirectorNpcBehaviorService.CompleteRewardWithoutChoice(
+                                player,
+                                directorQuest.DirectorQuestId,
+                                out message);
+                        }
+                        else
+                        {
+                            success = QuestDirectorNpcBehaviorService.ChooseReward(
+                                player,
+                                directorQuest.DirectorQuestId,
+                                selectedRewards[0],
+                                out message);
+                        }
                         completionSource.SetResult(new
                         {
                             success,
@@ -106,7 +121,7 @@ namespace DOL.GS
                     {
                         completionSource.SetException(ex);
                     }
-                }, (player, directorQuest, dto.selectedOptionalRewards, directorCompletion));
+                }, (player, directorQuest, selectedOptionalRewards, directorCompletion));
 
                 await c.Response.WriteAsJsonAsync(await directorCompletion.Task);
                 taskCompletionSource.SetResult();

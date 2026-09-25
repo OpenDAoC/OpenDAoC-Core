@@ -404,7 +404,7 @@ public static class QuestDirectorNpcBehaviorService
                 }
 
                 QuestDirectorPersistenceService.Save(player, runtime);
-                QuestDirectorJournalService.Refresh(player, runtime);
+                QuestDirectorJournalService.Refresh(player, runtime, result);
                 PruneNpcRuntimes(bindings, runtime, false);
                 QuestDirectorActionExecutor.Execute(player, runtime, result.Actions, false);
                 if (runtime.Status == QuestDirectorRuntimeStatus.Abandoned)
@@ -455,11 +455,12 @@ public static class QuestDirectorNpcBehaviorService
                 if (deferIntermediatePersistence && !result.ObjectiveCompleted)
                 {
                     bindings.DirtyRuntimes.Add(runtime);
+                    QuestDirectorJournalService.Refresh(player, runtime, result);
                     continue;
                 }
                 bindings.DirtyRuntimes.Remove(runtime);
                 QuestDirectorPersistenceService.Save(player, runtime);
-                QuestDirectorJournalService.Refresh(player, runtime);
+                QuestDirectorJournalService.Refresh(player, runtime, result);
                 if (result.StepCompleted) PruneNpcRuntimes(bindings, runtime, false);
                 if (result.ObjectiveCompleted)
                 {
@@ -531,6 +532,39 @@ public static class QuestDirectorNpcBehaviorService
         return true;
     }
 
+    public static bool CompleteRewardWithoutChoice(GamePlayer player, string questId, out string message)
+    {
+        if (player == null) { message = "The player is unavailable."; return false; }
+        PlayerBindings bindings = Bindings.GetValue(player, static owner => new PlayerBindings(owner));
+        using (bindings.Gate.Enter())
+        {
+            if (bindings.Suspended) { message = "Quest actions are suspended while disconnected."; return false; }
+            bindings.Events.Flush();
+            return CompleteRewardWithoutChoiceCore(player, questId, out message);
+        }
+    }
+
+    private static bool CompleteRewardWithoutChoiceCore(GamePlayer player, string questId, out string message)
+    {
+        message = null;
+        if (!TryGetRuntime(player, questId, out QuestDirectorRuntimeState runtime))
+        {
+            message = $"Quest '{questId}' is not active.";
+            return false;
+        }
+        if (!runtime.TryCompleteWithoutRewardChoice(player))
+        {
+            message = $"'{runtime.BoundDefinition.Name}' requires a reward choice.";
+            return false;
+        }
+
+        QuestDirectorPersistenceService.Save(player, runtime);
+        QuestDirectorJournalService.Refresh(player, runtime);
+        CompletePendingRewards(player, runtime);
+        message = $"You completed {runtime.BoundDefinition.Name}.";
+        return true;
+    }
+
     public static bool Abandon(GamePlayer player, string questId, out string message)
     {
         if (player == null) { message = "The player is unavailable."; return false; }
@@ -574,7 +608,9 @@ public static class QuestDirectorNpcBehaviorService
         if (runtime.Status != QuestDirectorRuntimeStatus.AwaitingRewardChoice) return;
         if (!QuestDirectorJournalService.OpenRewardWindow(player, runtime, rewardGiver))
             player.Out.SendMessage(
-                $"Choose one reward for {runtime.BoundDefinition.Name} in the quest window.",
+                runtime.GetRewardChoices().Count > 0
+                    ? $"Choose one reward for {runtime.BoundDefinition.Name} in the quest window."
+                    : $"Finish {runtime.BoundDefinition.Name} in the quest window.",
                 eChatType.CT_Important,
                 eChatLoc.CL_PopupWindow);
     }

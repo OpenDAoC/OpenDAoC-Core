@@ -751,6 +751,7 @@ function Map() {
     setShowAllQuests,
   } = useQuestLogic({
     quests,
+    isFetched,
     onlyShowMyQuests,
     playerInfo,
     playerMarker,

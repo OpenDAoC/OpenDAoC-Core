@@ -187,7 +187,14 @@ public sealed class EpicQuestRewardTests
                 TargetName: objective.Match == "name" ? objective.Target : ""));
         if (runtime.Status == QuestDirectorRuntimeStatus.AwaitingRewardChoice)
         {
-            Assert.NotEmpty(runtime.GetRewardChoices());
+            if (runtime.GetRewardChoices().Count > 0)
+                return;
+
+            Assert.True(runtime.TryCompleteWithoutRewardChoice(null), $"{definition.Id}: fixed rewards could not be acknowledged");
+            Assert.Equal(QuestDirectorRuntimeStatus.RewardsPending, runtime.Status);
+            var restoredFixedReward = new QuestDirectorRuntimeState(definition, runtime.CreateSnapshot());
+            Assert.True(restoredFixedReward.CompleteRewardDelivery());
+            Assert.False(restoredFixedReward.CompleteRewardDelivery());
             return;
         }
         Assert.True(runtime.Status == QuestDirectorRuntimeStatus.RewardsPending, $"{definition.Id}: {runtime.Status}");
