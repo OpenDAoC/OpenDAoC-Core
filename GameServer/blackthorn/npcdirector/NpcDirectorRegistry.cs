@@ -119,6 +119,12 @@ public static class NpcDirectorRegistry
             {
                 if (TryGetById(directorBrain.DefinitionId, out NpcDirectorDefinition scriptDefinition))
                 {
+                    if (!IsRuntimeDefinition(scriptDefinition))
+                    {
+                        RemoveInactiveNpc(npcs[i], scriptDefinition);
+                        continue;
+                    }
+
                     if (scriptDefinition.Spawn != null && string.Equals(npcs[i].InternalID, scriptDefinition.Id, StringComparison.OrdinalIgnoreCase))
                     {
                         if (!IsExpectedNpcType(npcs[i], scriptDefinition))
@@ -210,6 +216,11 @@ public static class NpcDirectorRegistry
             error = $"NPC Director definition '{definitionId}' was not found.";
             return false;
         }
+        if (!IsRuntimeDefinition(definition))
+        {
+            error = $"NPC Director definition '{definitionId}' is not live.";
+            return false;
+        }
         if (anchor?.CurrentRegion == null)
         {
             error = "The spawning player is not in an active region.";
@@ -257,6 +268,8 @@ public static class NpcDirectorRegistry
         npc = null;
         if (region == null || !TryGetById(definitionId, out NpcDirectorDefinition definition))
             return false;
+        if (!IsRuntimeDefinition(definition))
+            return false;
 
         if (!TryCreateNpcInstance(definition, out GameNPC created, out _))
             return false;
@@ -295,7 +308,7 @@ public static class NpcDirectorRegistry
         failed = 0;
         foreach (NpcDirectorDefinition definition in _byId.Values)
         {
-            if (definition.Spawn == null || present.Contains(definition.Id))
+            if (!IsRuntimeDefinition(definition) || definition.Spawn == null || present.Contains(definition.Id))
                 continue;
 
             try
@@ -347,10 +360,18 @@ public static class NpcDirectorRegistry
         for (int i = 0; i < npcs.Count; i++)
         {
             GameNPC npc = npcs[i];
+            if (npc.ObjectState == GameObject.eObjectState.Deleted)
+                continue;
             if (!TryGetById(npc.InternalID, out NpcDirectorDefinition definition) || definition.Spawn == null)
                 continue;
             if (present.Contains(definition.Id))
                 continue;
+
+            if (!IsRuntimeDefinition(definition))
+            {
+                RemoveInactiveNpc(npc, definition);
+                continue;
+            }
 
             if (!IsExpectedNpcType(npc, definition))
             {
@@ -439,6 +460,32 @@ public static class NpcDirectorRegistry
         else
             flags &= ~(uint)GameNPC.eFlags.PEACE;
         return flags;
+    }
+
+    private static bool IsRuntimeDefinition(NpcDirectorDefinition definition) =>
+        definition?.Visibility == DirectorVisibility.Live;
+
+    private static void RemoveInactiveNpc(GameNPC npc, NpcDirectorDefinition definition)
+    {
+        if (npc == null || npc.ObjectState == GameObject.eObjectState.Deleted)
+            return;
+
+        if (definition?.Spawn != null)
+        {
+            try
+            {
+                // Fixed-spawn director NPCs own their Mob row. Remove the row as
+                // well as the world object so the ordinary database loader cannot
+                // resurrect a draft/archived definition on the next restart.
+                npc.DeleteFromDatabase();
+            }
+            catch (Exception exception)
+            {
+                Log.Error($"Could not remove persisted inactive NPC Director definition '{definition.Id}' from the database.", exception);
+            }
+        }
+
+        npc.Delete();
     }
 
     private static void EnsurePersistentSpawnIsAvailable(NpcDirectorDefinition definition)
