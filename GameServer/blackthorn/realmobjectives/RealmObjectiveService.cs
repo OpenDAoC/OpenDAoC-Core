@@ -704,7 +704,10 @@ namespace DOL.GS
 
         #region Paying
 
-        /// <summary>Pays a character every objective reward that waited for them. Called as they enter the world.</summary>
+        /// <summary>
+        /// Pays a character every objective reward that waited for them. Called as they enter the
+        /// world and as they arrive in a new region, and costs a set lookup when nothing is owed.
+        /// </summary>
         public static void PayPending(GamePlayer player)
         {
             string characterId = player?.DBCharacter?.ObjectId;

@@ -1,3 +1,4 @@
+using System;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Spells
@@ -41,6 +42,11 @@ namespace DOL.GS.Spells
             }
 
             ScoutingPostService.Instance.DisplayScoutReport(player);
+
+            // A remote report is still a report: it starts the same cooldown a banner click does and
+            // holds the reader out of stealth the same way.
+            player.TempProperties.SetProperty(GameScoutingPost.SCOUT_REPORT_COOLDOWN, DateTime.Now);
+            GameScoutingPost.ApplyStealthPrevention(player);
         }
 
         public override bool HasConflictingEffectWith(ISpellHandler compare)

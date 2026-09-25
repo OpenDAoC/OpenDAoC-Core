@@ -1254,6 +1254,12 @@ namespace DOL.GS
                 RealmPointSharingPolicy.PayPending(this);
                 RealmObjectiveService.PayPending(this);
             }
+            else if (e == GamePlayerEvent.RegionChanged)
+            {
+                // An objective won while this player was between regions could not pay them there
+                // and then, so what it banked for them is collected as they arrive.
+                RealmObjectiveService.PayPending(this);
+            }
 
             if (e == GamePlayerEvent.GameEntered && CharacterModeRules.IsI50(this))
             {
