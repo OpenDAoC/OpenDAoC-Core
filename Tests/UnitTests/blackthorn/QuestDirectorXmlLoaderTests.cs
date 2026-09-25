@@ -885,16 +885,22 @@ public sealed class QuestDirectorXmlLoaderTests
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(questDirectory, "hibernia-essence-epic-20-seek-the-moonstone-ii.quest.xml"));
         QuestDirectorDefinition merlesInformant = QuestDirectorXmlLoader.LoadFile(Path.Combine(questDirectory, "hibernia-essence-epic-15-merles-informant.quest.xml"));
         QuestDirectorDefinition criostoinsPromise = QuestDirectorXmlLoader.LoadFile(Path.Combine(questDirectory, "hibernia-essence-epic-20-criostoins-promise.quest.xml"));
+        QuestDirectorDefinition nextQuest = QuestDirectorXmlLoader.LoadFile(Path.Combine(questDirectory, "hibernia-essence-epic-25-seek-the-moonstone-iii.quest.xml"));
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
         IReadOnlyList<QuestDirectorObjective> merleObjectives = merlesInformant.Steps.SelectMany(step => step.Objectives).ToList();
 
         Assert.Equal("391f642e-4790-47e6-91be-6b7f5a01fda4", definition.StartNpcId);
+        Assert.Equal("hibernia-essence-epic-25-seek-the-moonstone-iii", definition.NextQuestId);
+        Assert.Equal(25, nextQuest.MinLevel);
+        Assert.Equal("a37f66ce-ba62-451b-af3e-4f9988abe8e6", nextQuest.StartNpcId);
+        Assert.Contains(nextQuest.OfferNpcs, npc => npc.NpcId == "100f1106-be67-4c61-85d3-159af8ae73bb");
         Assert.Contains(merleObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "c25fa9bd-f4e3-4036-863e-1d5ccf357d56" && objective.Phrase == "Moonstone");
         Assert.Contains(merleObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "a8b69f55-7d6d-410f-8b2a-dc1ce2687f17" && objective.Phrase == "Creeper");
         Assert.Contains(merleObjectives, objective => objective.Type == "kill" && objective.Target == "d83c847f-69e0-4e2d-a414-0570a3e49f96");
+        Assert.DoesNotContain("Moonstone Lake", XDocument.Load(Path.Combine(questDirectory, "hibernia-essence-epic-15-merles-informant.quest.xml")).Root!.Value, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "391f642e-4790-47e6-91be-6b7f5a01fda4" && objective.ItemId == "hibernia_essence_epic_20_silver_crown");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "391f642e-4790-47e6-91be-6b7f5a01fda4" && objective.Phrase == "Fagan's Signet");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "7fdb6833-9101-4ae9-a43b-bab344636b85" && objective.Phrase == "black stone");
+        Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "7fdb6833-9101-4ae9-a43b-bab344636b85");
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "100030893");
         Assert.Contains(criostoinsPromise.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "1572ff47-2ab2-4038-ab07-282a8452554a" && objective.Phrase == "Criostoin's Promise");
         Assert.Contains(criostoinsPromise.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "1572ff47-2ab2-4038-ab07-282a8452554a" && objective.Phrase == "the wand");
@@ -903,21 +909,77 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(ainrebh.Objectives, objective => objective.Type == "deliver-item" && objective.Target == "7a12324f-6ea6-42ac-80e6-a403be684b90" && objective.ItemId == "hibernia_essence_epic_20_criostoins_promise");
         Assert.Equal(2048130, criostoinsPromise.Rewards.Experience);
         Assert.Equal(700, criostoinsPromise.Rewards.Money);
-        Assert.True(definition.Rewards.Experience >= 681235);
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_680605" && reward.ClassName == "48");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_848215" && reward.ClassName == "45");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_102823" && reward.ClassName == "41");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_149502" && reward.ClassName == "49");
+        Assert.Equal(681235, definition.Rewards.Experience);
+        Assert.Equal(5300, definition.Rewards.Money);
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_essence_epic_20_empyrean_mist_leggings_bard" && reward.ClassName == "48");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_essence_epic_20_empyrean_mist_hauberk_champion" && reward.ClassName == "45");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_essence_epic_20_empyrean_mist_robes_enchanter" && reward.ClassName == "41");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_essence_epic_20_empyrean_mist_cloak_nightshade" && reward.ClassName == "49");
+        QuestDirectorItemDefinition leggings = Assert.Single(definition.Items, item => item.Id == "hibernia_essence_epic_20_empyrean_mist_leggings_bard");
+        Assert.Equal("dbe_680605", leggings.TemplateId);
+        Assert.Equal(40, leggings.Stats!.DpsAf);
+        Assert.Equal(19, leggings.Stats.SpeedAbs);
+        QuestDirectorItemDefinition hauberk = Assert.Single(definition.Items, item => item.Id == "hibernia_essence_epic_20_empyrean_mist_hauberk_champion");
+        Assert.Equal("dbe_848215", hauberk.TemplateId);
+        Assert.Equal(28, hauberk.Stats!.Bonus4);
+        QuestDirectorItemDefinition robes = Assert.Single(definition.Items, item => item.Id == "hibernia_essence_epic_20_empyrean_mist_robes_enchanter");
+        Assert.Equal("dbe_102823", robes.TemplateId);
+        Assert.Equal(70, robes.Stats!.Bonus1Type);
+        QuestDirectorItemDefinition cloak = Assert.Single(definition.Items, item => item.Id == "hibernia_essence_epic_20_empyrean_mist_cloak_nightshade");
+        Assert.Equal("dbe_149502", cloak.TemplateId);
+        Assert.Equal(10, cloak.Stats!.BonusLevel);
         Assert.Contains(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "give-item" && action.Value == "hibernia_essence_epic_20_collar");
+        Assert.Contains(definition.Steps.Single(step => step.Id == "reach-watcher-rylie").OnComplete, action => action.Type == "start-quest" && action.Target == "hibernia-essence-epic-20-criostoins-promise");
+        Assert.DoesNotContain(definition.OnAccept, action => action.Type == "start-quest" && action.Target == "hibernia-essence-epic-20-criostoins-promise");
+        Assert.Contains(merlesInformant.OnAbandon, action => action.Type == "remove-item" && action.Value == "hibernia_essence_epic_20_silver_crown");
+        Assert.Contains(criostoinsPromise.OnAbandon, action => action.Type == "remove-item" && action.Value == "hibernia_essence_epic_20_criostoins_promise");
+        Assert.Contains(definition.OnAbandon, action => action.Type == "remove-item" && action.Value == "hibernia_essence_epic_20_collar");
         QuestDirectorStep gate = Assert.Single(definition.Steps, step => step.Id == "bring-the-crown-to-maeve");
-        Assert.Equal(3, gate.RequiredObjectives);
-        Assert.Contains(gate.Objectives, objective => objective.Type == "quest-completed" && objective.Target == "hibernia-essence-epic-15-merles-informant");
-        Assert.Contains(gate.Objectives, objective => objective.Type == "quest-completed" && objective.Target == "hibernia-essence-epic-20-criostoins-promise");
+        Assert.Equal(1, gate.RequiredObjectives);
+        Assert.Contains(gate.Objectives, objective => objective.Type == "interact-npc" && objective.Target == "391f642e-4790-47e6-91be-6b7f5a01fda4");
+        QuestDirectorStep finalStep = Assert.Single(definition.Steps, step => step.Id == "return-to-maeve");
+        Assert.Equal(3, finalStep.RequiredObjectives);
+        Assert.Contains(finalStep.Objectives, objective => objective.Type == "quest-completed" && objective.Target == "hibernia-essence-epic-15-merles-informant");
+        Assert.Contains(finalStep.Objectives, objective => objective.Type == "quest-completed" && objective.Target == "hibernia-essence-epic-20-criostoins-promise");
+        Assert.Contains(finalStep.Objectives, objective => objective.Type == "deliver-item" && objective.ItemId == "hibernia_essence_epic_20_silver_crown");
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
         Assert.DoesNotContain("Keeper Siofra", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Oath-Sigil", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Chief Gaeth", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Shrouded Isles", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("black stone", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Moonstone Lake", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("whisper", playerText, StringComparison.OrdinalIgnoreCase);
+
+        XElement[] auditedRoots =
+        [
+            XDocument.Load(Path.Combine(questDirectory, "hibernia-essence-epic-15-merles-informant.quest.xml")).Root!,
+            XDocument.Load(Path.Combine(questDirectory, "hibernia-essence-epic-20-criostoins-promise.quest.xml")).Root!,
+            XDocument.Load(Path.Combine(questDirectory, "hibernia-essence-epic-20-seek-the-moonstone-ii.quest.xml")).Root!
+        ];
+        foreach (XElement root in auditedRoots)
+        {
+            foreach (XElement element in root.Descendants()
+                         .Where(element => element.Name.LocalName is "title" or "description" or "goal" or "summary" or "story" or "message" or "complete-quest" or "notes"))
+            {
+                Assert.DoesNotContain("[", element.Value);
+                Assert.DoesNotContain("]", element.Value);
+                if (element.Name.LocalName != "notes")
+                {
+                    Assert.DoesNotContain("whisper", element.Value, StringComparison.OrdinalIgnoreCase);
+                    Assert.DoesNotContain("objective", element.Value, StringComparison.OrdinalIgnoreCase);
+                    Assert.DoesNotContain("UUID", element.Value, StringComparison.OrdinalIgnoreCase);
+                    Assert.DoesNotContain("template", element.Value, StringComparison.OrdinalIgnoreCase);
+                }
+            }
+
+            foreach (XElement item in root.Descendants("item"))
+                Assert.DoesNotContain("DO NOT DELETE", (string?)item.Attribute("description") ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+
+            foreach (XElement dialogue in root.Descendants()
+                         .Where(element => element.Name.LocalName is "say-to-player" or "say" or "dialogue"))
+                Assert.True(dialogue.Value.Length >= 400, $"Dialogue is only {dialogue.Value.Length} characters: {dialogue.Value}");
+        }
     }
 
     [Fact]
@@ -928,12 +990,19 @@ public sealed class QuestDirectorXmlLoaderTests
             directory = directory.Parent;
         Assert.NotNull(directory);
 
-        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-essence-epic-25-seek-the-moonstone-iii.quest.xml"));
+        string questPath = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-essence-epic-25-seek-the-moonstone-iii.quest.xml");
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(questPath);
+        XDocument xml = XDocument.Load(questPath);
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
 
+        Assert.Equal("Epic - Seek the Moonstone C", definition.Name);
+        Assert.Equal(25, definition.MinLevel);
+        Assert.Equal(50, definition.MaxLevel);
         Assert.Equal("a37f66ce-ba62-451b-af3e-4f9988abe8e6", definition.StartNpcId);
         Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "a37f66ce-ba62-451b-af3e-4f9988abe8e6");
         Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "100f1106-be67-4c61-85d3-159af8ae73bb");
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "quest-completed" && condition.Value == "hibernia-essence-epic-20-seek-the-moonstone-ii");
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "quest-completed" && condition.Value == "hibernia-essence-epic-20-criostoins-promise");
         QuestDirectorStep collar = Assert.Single(definition.Steps, step => step.Id == "give-the-collar-to-a-hound");
         Assert.Equal(1, collar.RequiredObjectives);
         Assert.Contains(collar.Objectives, objective => objective.Type == "deliver-item" && objective.Target == "a37f66ce-ba62-451b-af3e-4f9988abe8e6" && objective.ItemId == "hibernia_essence_epic_20_collar");
@@ -947,12 +1016,47 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(tremain.NpcBehaviors.SelectMany(behavior => behavior.Events), @event => @event.Type == NpcDirectorEventType.Death);
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "dad40bf7-c2d7-4ba7-ae41-6198620a7cab" && objective.Phrase == "enchanted scripts");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "dad40bf7-c2d7-4ba7-ae41-6198620a7cab" && objective.ItemId == "hibernia_essence_epic_25_enchanted_note");
-        Assert.True(definition.Rewards.Experience >= 2300000);
+        Assert.Equal(2300000, definition.Rewards.Experience);
+        Assert.Equal(10000, definition.Rewards.Money);
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_274928" && reward.ClassName == "48");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_273674" && reward.ClassName == "45");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_essence_epic_25_master_enchanters_necklace" && reward.ClassName == "41");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_428293" && reward.ClassName == "49");
+        Assert.Equal("dbe_956405", definition.Items.Single(item => item.Id == "hibernia_essence_epic_25_master_enchanters_necklace").TemplateId);
+        Assert.Empty(xml.Descendants("stats"));
+        Assert.Equal(1, xml.Descendants("give-item").Count(element => (string?)element.Attribute("itemId") == "hibernia_essence_epic_25_enchanted_note"));
+        Assert.Equal(2, xml.Descendants("remove-item").Count(element => (string?)element.Attribute("itemId") == "hibernia_essence_epic_25_enchanted_note"));
+        Assert.Equal(1, xml.Descendants("remove-item").Count(element => (string?)element.Attribute("itemId") == "hibernia_essence_epic_20_collar"));
+        Assert.Equal(1, objectives.Count(objective => objective.Type == "kill"));
+        Assert.DoesNotContain(objectives, objective => objective.Type == "kill" && objective.Target != "52113f8a-d875-4450-a0f8-83d44cc16228");
+        Assert.All(xml.Descendants().Where(element => element.Name.LocalName is "say-to-player" or "say"), element => Assert.True(element.Value.Length >= 400, "NPCSay lines must be substantial."));
+        Assert.All(xml.Descendants("whisper-npc"), element => Assert.True(((string?)element.Attribute("prompt"))?.Length >= 400, "Whisper prompts must be substantial."));
+        Assert.All(xml.Descendants().Where(element => element.Name.LocalName is "title" or "description" or "goal" or "summary" or "story" or "notes" or "message" or "dialogue" or "complete-quest"), element =>
+            Assert.DoesNotContain("[", element.Value, StringComparison.Ordinal));
+        Assert.All(xml.Descendants().Where(element => element.Name.LocalName is "title" or "description" or "goal" or "summary" or "story" or "notes" or "message" or "dialogue" or "complete-quest"), element =>
+            Assert.DoesNotContain("]", element.Value, StringComparison.Ordinal));
+        foreach (XElement whisper in xml.Descendants("whisper-npc"))
+        {
+            string phrase = (string?)whisper.Attribute("phrase") ?? string.Empty;
+            Assert.Contains($"[{phrase}]", (string?)whisper.Attribute("prompt") ?? string.Empty, StringComparison.Ordinal);
+            XElement? step = whisper.Ancestors("step").FirstOrDefault();
+            Assert.NotNull(step);
+            Assert.Contains(step!.Descendants("on-whisper"), response => string.Equals((string?)response.Attribute("phrase"), phrase, StringComparison.Ordinal));
+        }
+        Regex clickablePhrase = new(@"\[([^\]]+)\]", RegexOptions.CultureInvariant);
+        foreach (XElement dialogue in xml.Descendants("say-to-player").Concat(xml.Descendants("say")))
+        {
+            XElement? step = dialogue.Ancestors("step").FirstOrDefault();
+            Assert.NotNull(step);
+            string[] stepPhrases = step!.Descendants("whisper-npc").Select(element => (string?)element.Attribute("phrase") ?? string.Empty).ToArray();
+            foreach (Match match in clickablePhrase.Matches(dialogue.Value))
+                Assert.Contains(match.Groups[1].Value, stepPhrases);
+        }
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
+        Assert.Contains("Silvermine Mountains", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Innis Carthaig", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Lough Gur", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Ruined Tower", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Keeper Siofra", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Bran the Giant", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Shrouded Isles", playerText, StringComparison.OrdinalIgnoreCase);
@@ -966,21 +1070,76 @@ public sealed class QuestDirectorXmlLoaderTests
             directory = directory.Parent;
         Assert.NotNull(directory);
 
-        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-essence-epic-30-seek-the-moonstone-iv.quest.xml"));
+        string questPath = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-essence-epic-30-seek-the-moonstone-iv.quest.xml");
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(questPath);
+        XDocument xml = XDocument.Load(questPath);
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
+        Assert.Empty(QuestDirectorEpicStructureValidator.Validate(xml.Root!).Where(issue => issue.Severity == QuestDirectorStructureSeverity.Error));
 
-        Assert.Equal("0e464505-384d-43d0-9fc0-0ee78b2fe7c7", definition.StartNpcId);
+        Assert.Equal("24738032-094b-409d-aa75-d4b965c31b99", definition.StartNpcId);
+        Assert.Equal("hibernia-essence-epic-40-ilisas-trade", definition.NextQuestId);
+        foreach ((string classId, string trainerName, string trainerId, string stepId) in new[]
+        {
+            ("48", "Selia", "e3ddfd06-df60-49d7-89db-aed059867903", "meet-bard-trainer"),
+            ("45", "Lasairiona", "8691201a-2941-4afe-a4a5-b391ba6a3870", "meet-champion-trainer"),
+            ("41", "Anwar", "70a2771e-e66a-4b49-b6e9-bc96c0fc93bb", "meet-enchanter-trainer"),
+            ("49", "Blathnaid", "24738032-094b-409d-aa75-d4b965c31b99", "meet-nightshade-trainer")
+        })
+        {
+            QuestDirectorStep trainerStep = Assert.Single(definition.Steps, step => step.Id == stepId);
+            Assert.Contains(trainerStep.Conditions, condition => condition.Type == "class" && condition.Value == classId);
+            Assert.Contains(trainerName, trainerStep.Goal, StringComparison.Ordinal);
+            Assert.Contains(trainerStep.Objectives, objective => objective.Type == "interact-npc" && objective.Target == trainerId);
+        }
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "0e464505-384d-43d0-9fc0-0ee78b2fe7c7");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "0e464505-384d-43d0-9fc0-0ee78b2fe7c7" && objective.Phrase == "Fagan's Signet");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "0e464505-384d-43d0-9fc0-0ee78b2fe7c7" && objective.Phrase == "too powerful");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "437986ac-42e0-4f2d-8c66-1bf91b9569d9" && objective.Phrase == "found the unnamed one");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "437986ac-42e0-4f2d-8c66-1bf91b9569d9" && objective.ItemId == "hibernia_essence_epic_30_radiant_moonstone");
+        Assert.Equal(30, definition.MinLevel);
+        Assert.Equal(50, definition.MaxLevel);
+        Assert.Equal("Hibernia", definition.Eligibility.Single(condition => condition.Type == "realm").Value);
+        Assert.DoesNotContain(definition.Eligibility, condition => condition.Type == "has-item" && condition.Value == "dbe_225399");
         Assert.Contains(definition.Items, item => item.Name == "Radiant Moonstone");
+        Assert.Equal("BT_Swiftscale_Mien835", definition.Items.Single(item => item.Id == "hibernia_essence_epic_30_fagans_helm_of_honor").TemplateId);
+        Assert.Equal(100, definition.Items.Single(item => item.Id == "hibernia_essence_epic_30_fagans_helm_of_honor").Stats.Quality);
+        Assert.Equal(9, definition.Items.Single(item => item.Id == "hibernia_essence_epic_30_fagans_helm_of_honor").Stats.Bonus1);
+        Assert.Equal(13, definition.Items.Single(item => item.Id == "hibernia_essence_epic_30_fagans_helm_of_honor").Stats.Bonus3Type);
+        Assert.Equal(107, definition.Items.Single(item => item.Id == "hibernia_essence_epic_30_fagans_staff").Stats.DpsAf);
+        Assert.Equal(41, definition.Items.Single(item => item.Id == "hibernia_essence_epic_30_fagans_staff").Stats.SpeedAbs);
+        Assert.Equal(70, definition.Items.Single(item => item.Id == "hibernia_essence_epic_30_fagans_staff").Stats.Bonus4Type);
+        Assert.Equal("48", definition.Items.Single(item => item.Id == "hibernia_essence_epic_30_twilight_vest").Stats.AllowedClasses);
+        QuestDirectorStep receiveMoonstone = Assert.Single(definition.Steps, step => step.Id == "receive-the-moonstone");
+        Assert.Contains(receiveMoonstone.OnComplete, action => action.Type == "give-item" && action.Value == "hibernia_essence_epic_30_radiant_moonstone");
+        Assert.Contains(receiveMoonstone.OnComplete, action => action.Type == "die-npc" && action.Target == "0e464505-384d-43d0-9fc0-0ee78b2fe7c7");
         Assert.True(definition.Rewards.Experience >= 16478656);
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_essence_epic_30_twilight_vest" && reward.ClassName == "48");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_essence_epic_30_fagans_helm_of_honor" && reward.ClassName == "45");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_essence_epic_30_fagans_staff" && reward.ClassName == "41");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_essence_epic_30_fagans_gloves_of_poison" && reward.ClassName == "49");
+        Assert.Single(xml.Descendants("give-item"), element => (string?)element.Attribute("itemId") == "hibernia_essence_epic_30_radiant_moonstone");
+        Assert.Equal(2, xml.Descendants("remove-item").Count(element => (string?)element.Attribute("itemId") == "hibernia_essence_epic_30_radiant_moonstone"));
+        Assert.All(xml.Descendants().Where(element => element.Name.LocalName is "say-to-player" or "say" or "dialogue"), element =>
+            Assert.True(element.Value.Length >= 400, $"NPC dialogue was only {element.Value.Length} characters."));
+        Assert.All(xml.Descendants().Where(element => element.Name.LocalName is "title" or "description" or "goal" or "summary" or "story" or "notes" or "message" or "complete-quest"), element =>
+        {
+            Assert.DoesNotContain("[", element.Value, StringComparison.Ordinal);
+            Assert.DoesNotContain("]", element.Value, StringComparison.Ordinal);
+        });
+        foreach (XElement objective in xml.Descendants("whisper-npc"))
+        {
+            string phrase = (string?)objective.Attribute("phrase") ?? string.Empty;
+            string target = (string?)objective.Attribute("npcId") ?? string.Empty;
+            string prompt = (string?)objective.Attribute("prompt") ?? string.Empty;
+            Assert.True(prompt.Length >= 400, $"Whisper prompt was only {prompt.Length} characters.");
+            Assert.Contains($"[{phrase}]", prompt, StringComparison.Ordinal);
+            Assert.Contains(xml.Descendants("on-whisper").Where(element =>
+                    (string?)element.Attribute("phrase") == phrase &&
+                    element.Ancestors("npc").FirstOrDefault()?.Attribute("npcId")?.Value == target)
+                .SelectMany(element => element.Descendants("say-to-player")),
+                element => element.Value.Length >= 400);
+            Assert.Contains(xml.Descendants("say-to-player"), element => element.Value.Contains($"[{phrase}]", StringComparison.Ordinal));
+        }
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
         Assert.Contains("Valley of Bri Leith", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Mag Mell", playerText, StringComparison.OrdinalIgnoreCase);
@@ -1650,6 +1809,7 @@ public sealed class QuestDirectorXmlLoaderTests
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
         var actions = definition.Steps.SelectMany(step => step.NpcBehaviors).SelectMany(behavior => behavior.Events).SelectMany(@event => @event.Actions).ToList();
+        var completionActions = definition.Steps.SelectMany(step => step.OnComplete).ToList();
 
         Assert.Equal("cd649779-60b3-4e99-bb69-4fd66ded19be", definition.StartNpcId);
         Assert.Equal("hibernia-harmony-epic-30-cad-goddeau-iv", definition.NextQuestId);
@@ -1658,14 +1818,16 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "528dc314-1f20-4a88-bf77-d20332ad4362" && objective.ItemId == "hibernia_harmony_epic_25_bas_jewel");
         Assert.Contains(actions, action => action.Type == NpcDirectorActionType.SpawnNpcDirector && action.Value == "epic-hibernia-harmony-druid-spirit");
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "epic-hibernia-harmony-druid-spirit");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "f4e5729b-3d9c-489a-a25c-ad24ada3ace6" && objective.Phrase == "Riocard");
+        Assert.DoesNotContain(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "f4e5729b-3d9c-489a-a25c-ad24ada3ace6" && objective.Phrase == "Riocard");
+        Assert.Contains(completionActions, action => action.Type == "complete-quest");
+        Assert.DoesNotContain(completionActions, action => action.Type == "remove-item" && action.Value == "hibernia_harmony_epic_25_decorative_armband");
         Assert.True(definition.Rewards.Experience >= 18578295);
         Assert.True(definition.Rewards.Money > 0);
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_25_scarred_vest" && reward.Choice && string.IsNullOrEmpty(reward.ClassName));
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_25_earthen_scale_gloves" && reward.Choice && string.IsNullOrEmpty(reward.ClassName));
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_25_staff_mental_domination" && reward.Choice && string.IsNullOrEmpty(reward.ClassName));
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_25_staff_natural_tendencies" && reward.Choice && string.IsNullOrEmpty(reward.ClassName));
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_25_master_valewalkers_necklace" && reward.Choice && string.IsNullOrEmpty(reward.ClassName));
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_25_scarred_vest" && reward.Choice && reward.ClassName == "43");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_25_earthen_scale_gloves" && reward.Choice && reward.ClassName == "47");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_25_staff_mental_domination" && reward.Choice && reward.ClassName == "42");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_25_staff_natural_tendencies" && reward.Choice && reward.ClassName == "55");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_25_master_valewalkers_necklace" && reward.Choice && reward.ClassName == "56");
         string sourceText = File.ReadAllText(path);
         Assert.Contains("Chief Neasan", sourceText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Merle the Old", sourceText, StringComparison.OrdinalIgnoreCase);
@@ -1706,13 +1868,14 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("aggressive", riocardBehavior.Name.LocalName);
         Assert.Equal("0", riocardBehavior.Attribute("aggroLevel")?.Value);
         Assert.Equal("0", riocardBehavior.Attribute("aggroRange")?.Value);
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "f4e5729b-3d9c-489a-a25c-ad24ada3ace6" && objective.Phrase == "I walk the path of Cad Goddeau");
         Assert.True(definition.Rewards.Experience >= 157286400);
         Assert.True(definition.Rewards.Money > 0);
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_30_resonant_gauntlets" && reward.Choice && string.IsNullOrEmpty(reward.ClassName));
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_30_jagged_shield" && reward.Choice && string.IsNullOrEmpty(reward.ClassName));
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_30_mindlords_crested_cap" && reward.Choice && string.IsNullOrEmpty(reward.ClassName));
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_30_cap_autumnal_splendor" && reward.Choice && string.IsNullOrEmpty(reward.ClassName));
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_30_cap_spring_awakenings" && reward.Choice && string.IsNullOrEmpty(reward.ClassName));
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_30_resonant_gauntlets" && reward.Choice && reward.ClassName == "43");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_30_jagged_shield" && reward.Choice && reward.ClassName == "47");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_30_mindlords_crested_cap" && reward.Choice && reward.ClassName == "42");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_30_cap_autumnal_splendor" && reward.Choice && reward.ClassName == "55");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_30_cap_spring_awakenings" && reward.Choice && reward.ClassName == "56");
         string sourceText = File.ReadAllText(questPath);
         Assert.Contains("Another fool who walks the path of Cad Goddeau", sourceText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("At level 35", sourceText, StringComparison.OrdinalIgnoreCase);
@@ -1731,9 +1894,11 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.NotNull(directory);
 
         string path = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-harmony-epic-40-morvens-return.quest.xml");
+        string summonedLucanPath = Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-hibernia-harmony-lucan-summoned.npc.xml");
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
         string sourceText = File.ReadAllText(path);
+        NpcDirectorDefinition summonedLucan = NpcDirectorXmlLoader.LoadFile(summonedLucanPath);
 
         Assert.Equal("epic-hibernia-harmony-harkin", definition.StartNpcId);
         Assert.Equal("hibernia-harmony-epic-43-last-heir-i", definition.NextQuestId);
@@ -1744,6 +1909,22 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "6c10366b-334a-405e-8844-660002997cf1");
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "778a547e-7a36-459a-890c-6b6618adeb88");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "cd649779-60b3-4e99-bb69-4fd66ded19be" && objective.ItemId == "harm40morven");
+        QuestDirectorStep summonStep = Assert.Single(definition.Steps, step => step.Id == "05-enchantress");
+        NpcDirectorActionDefinition lucanSummon = Assert.Single(summonStep.NpcBehaviors.SelectMany(behavior => behavior.Events).SelectMany(@event => @event.Actions), action =>
+            action.Type == NpcDirectorActionType.SpawnNpcDirector && action.Value == "epic-hibernia-harmony-lucan-summoned");
+        Assert.Equal(0, lucanSummon.SecondaryNumber);
+        Assert.Equal((ushort)241, lucanSummon.Spawn!.RegionId);
+        Assert.Equal(296638, lucanSummon.Spawn.X);
+        Assert.Equal(453457, lucanSummon.Spawn.Y);
+        Assert.Equal(7141, lucanSummon.Spawn.Z);
+        QuestDirectorStep lucanStep = Assert.Single(definition.Steps, step => step.Id == "06-lucan");
+        Assert.Contains(lucanStep.Objectives, objective => objective.Type == "interact-npc" && objective.Target == "epic-hibernia-harmony-lucan-summoned");
+        Assert.Contains(lucanStep.OnComplete, action => action.Type == "despawn-summons" && action.Target == "f228e1de-a055-4ea4-9102-911ddb465f93");
+        Assert.Equal("Lucan", summonedLucan.Name);
+        Assert.Equal((ushort)307, summonedLucan.Model);
+        Assert.Equal((byte)7, summonedLucan.Level);
+        Assert.Null(summonedLucan.Spawn);
+        Assert.True(summonedLucan.Passive);
         Assert.Equal(650428677, definition.Rewards.Experience);
         Assert.Equal(10000, definition.Rewards.Money);
         Assert.Contains("Sholto in Innis Carthaig", sourceText, StringComparison.OrdinalIgnoreCase);

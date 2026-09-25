@@ -62,8 +62,11 @@ public sealed class EpicQuestStructureValidationTests
         Assert.Equal("391f642e-4790-47e6-91be-6b7f5a01fda4", (string?)moonstoneII.Attribute("startNpcId"));
         Assert.Equal("hibernia-essence-epic-15-seek-the-moonstone-i", (string?)moonstoneII.Element("eligibility")?.Elements("quest-completed").Single().Attribute("questId"));
         Assert.Equal(
-            new[] { "hibernia-essence-epic-15-merles-informant", "hibernia-essence-epic-20-criostoins-promise" },
+            new[] { "hibernia-essence-epic-15-merles-informant" },
             moonstoneII.Element("on-accept")?.Elements("start-quest").Select(element => (string?)element.Attribute("questId")));
+        Assert.Contains(
+            moonstoneII.Descendants("start-quest"),
+            element => (string?)element.Attribute("questId") == "hibernia-essence-epic-20-criostoins-promise");
         Assert.Contains(moonstoneII.Descendants("quest-completed"), element => (string?)element.Attribute("questId") == "hibernia-essence-epic-15-merles-informant");
         Assert.Contains(moonstoneII.Descendants("quest-completed"), element => (string?)element.Attribute("questId") == "hibernia-essence-epic-20-criostoins-promise");
         Assert.Empty(merlesInformant.Descendants("start-quest"));

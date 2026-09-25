@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Blackthorn.GS;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.Scripts;
@@ -191,6 +192,30 @@ public static class QuestDirectorActionExecutor
                 npc.PathID = action.Value;
                 npc.CurrentPathPoint = path;
                 npc.MoveOnPath(path.MaxSpeed);
+                break;
+            }
+            case "die-npc":
+            {
+                GameNPC npc = WorldMgr.GetNPCByInternalID(action.Target);
+                if (npc == null || npc.ObjectState != GameObject.eObjectState.Active)
+                {
+                    Log.Error($"Quest Director could not execute die-npc for missing or inactive NPC '{action.Target}'.");
+                    break;
+                }
+
+                // This action is intentionally restricted to a persisted NPC Director
+                // binding. It prevents a quest XML typo from silently killing an
+                // unrelated database NPC with the same name or a substituted spawn.
+                if (npc.Brain is not NpcDirectorBrain directorBrain ||
+                    !string.Equals(directorBrain.DefinitionId, action.Target, StringComparison.OrdinalIgnoreCase))
+                {
+                    Log.Error($"Quest Director die-npc target '{action.Target}' is not bound to its NPC Director definition.");
+                    break;
+                }
+
+                using var npcOwnership = DirectorExecutionGate.For(npc).Enter();
+                if (npc.IsAlive)
+                    npc.Die(null);
                 break;
             }
             case "despawn-summons":

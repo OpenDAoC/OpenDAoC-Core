@@ -115,6 +115,36 @@ public sealed class NpcDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void RoryUsesTheLiveMobIdAndExistingWorldPlacement()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-hibernia-essence-rory.npc.xml")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.LoadFile(Path.Combine(
+            directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-hibernia-essence-rory.npc.xml"));
+
+        Assert.Equal("0e464505-384d-43d0-9fc0-0ee78b2fe7c7", definition.Id);
+        Assert.Equal("Rory", definition.Name);
+        Assert.Equal((ushort)373, definition.Model);
+        Assert.Equal((byte)40, definition.Level);
+        Assert.Equal((byte)51, definition.Size);
+        Assert.Equal((byte)3, definition.Realm);
+        Assert.Equal((short)240, definition.Speed);
+        Assert.Equal(5 * 60 * 1000, definition.RespawnInterval);
+        Assert.NotNull(definition.Spawn);
+        Assert.Equal((ushort)241, definition.Spawn.RegionId);
+        Assert.Equal(435475, definition.Spawn.X);
+        Assert.Equal(497678, definition.Spawn.Y);
+        Assert.Equal(3995, definition.Spawn.Z);
+        Assert.Equal((ushort)4004, definition.Spawn.Heading);
+        Assert.False(definition.Passive);
+        Assert.Equal(100, definition.AggroLevel);
+        Assert.Equal(500, definition.AggroRange);
+    }
+
+    [Fact]
     public void PeaceFlagCanBeRemovedFromAnExistingPersistedDirectorNpc()
     {
         string directory = Path.Combine(Path.GetTempPath(), "npc-peace-flag-" + System.Guid.NewGuid().ToString("N"));
@@ -254,6 +284,28 @@ public sealed class NpcDirectorXmlLoaderTests
     {
         Assert.Equal(DirectorVisibility.Live, NpcDirectorXmlLoader.Parse("<npc id=\"visible\" name=\"Visible\" model=\"1\" level=\"1\" />").Visibility);
         Assert.Throws<NpcDirectorLoadException>(() => NpcDirectorXmlLoader.Parse("<npc visibility=\"hidden\" id=\"visible\" name=\"Visible\" model=\"1\" level=\"1\" />"));
+    }
+
+    [Theory]
+    [InlineData("draft")]
+    [InlineData("archived")]
+    public void InactiveFixedSpawnDefinitionsAreNotSpawned(string visibility)
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "npc-inactive-spawn-" + System.Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "inactive.npc.xml"), $"""
+                <npc visibility="{visibility}" id="inactive-fixed-spawn" name="Inactive" model="1" level="1">
+                  <spawn regionId="1" x="100" y="200" z="300" />
+                </npc>
+                """);
+
+            Assert.True(NpcDirectorRegistry.Initialize(directory));
+            Assert.True(NpcDirectorRegistry.SpawnScriptOwned(out string message));
+            Assert.Contains("Spawned 0 fixed NPC Director NPC(s).", message);
+        }
+        finally { Directory.Delete(directory, true); }
     }
 
     [Fact]

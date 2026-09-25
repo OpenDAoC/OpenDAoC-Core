@@ -17,6 +17,13 @@ public sealed class NpcDirectorDefinition
     public byte Level { get; init; }
     public byte Size { get; init; } = 50;
     public byte Realm { get; init; }
+    public int FactionId { get; init; }
+    public bool FactionSpecified { get; init; }
+    public ushort BodyType { get; init; }
+    public bool BodyTypeSpecified { get; init; }
+    public eDamageType MeleeDamageType { get; init; } = eDamageType.Slash;
+    public bool MeleeDamageTypeSpecified { get; init; }
+    public bool Social { get; init; }
     public uint Flags { get; init; }
     public short Speed { get; init; } = 200;
     public string GuildName { get; init; } = string.Empty;

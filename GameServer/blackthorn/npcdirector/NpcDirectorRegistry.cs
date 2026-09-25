@@ -236,6 +236,12 @@ public static class NpcDirectorRegistry
         created.Level = definition.Level;
         created.Size = definition.Size;
         created.Realm = (eRealm)definition.Realm;
+        if (definition.FactionSpecified)
+            created.Faction = FactionMgr.GetFactionByID(definition.FactionId);
+        if (definition.BodyTypeSpecified)
+            created.BodyType = definition.BodyType;
+        if (definition.MeleeDamageTypeSpecified)
+            created.MeleeDamageType = definition.MeleeDamageType;
         created.MaxSpeedBase = definition.Speed;
         created.X = anchor.X;
         created.Y = anchor.Y;
@@ -280,6 +286,12 @@ public static class NpcDirectorRegistry
         created.Level = definition.Level;
         created.Size = definition.Size;
         created.Realm = (eRealm)definition.Realm;
+        if (definition.FactionSpecified)
+            created.Faction = FactionMgr.GetFactionByID(definition.FactionId);
+        if (definition.BodyTypeSpecified)
+            created.BodyType = definition.BodyType;
+        if (definition.MeleeDamageTypeSpecified)
+            created.MeleeDamageType = definition.MeleeDamageType;
         created.MaxSpeedBase = definition.Speed;
         created.X = x;
         created.Y = y;
@@ -424,6 +436,12 @@ public static class NpcDirectorRegistry
         mob.Level = definition.Level;
         mob.Size = definition.Size;
         mob.Realm = definition.Realm;
+        if (definition.FactionSpecified)
+            mob.FactionID = definition.FactionId;
+        if (definition.BodyTypeSpecified)
+            mob.BodyType = definition.BodyType;
+        if (definition.MeleeDamageTypeSpecified)
+            mob.MeleeDamageType = (int)definition.MeleeDamageType;
         mob.Speed = definition.Speed;
         mob.RespawnInterval = ToDatabaseRespawnInterval(definition.RespawnInterval);
         mob.Flags = GetConfiguredFlags(definition);
@@ -575,6 +593,12 @@ public static class NpcDirectorRegistry
             npc.Level = definition.Level;
         npc.Size = definition.Size;
         npc.Realm = (eRealm)definition.Realm;
+        if (definition.FactionSpecified)
+            npc.Faction = FactionMgr.GetFactionByID(definition.FactionId);
+        if (definition.BodyTypeSpecified)
+            npc.BodyType = definition.BodyType;
+        if (definition.MeleeDamageTypeSpecified)
+            npc.MeleeDamageType = definition.MeleeDamageType;
         npc.MaxSpeedBase = definition.Speed;
         npc.RespawnInterval = definition.RespawnInterval;
         ApplyQuestNpcFlags(npc, definition);

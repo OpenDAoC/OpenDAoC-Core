@@ -35,6 +35,8 @@ public sealed class EpicQuestRewardTests
             ["BT_Guardians_Treads178"] = 387,
             ["Insightful_Dress_Robe"] = 378,
             ["dbe_102823"] = 98,
+            ["dbe_680605"] = 364,
+            ["dbe_848215"] = 428,
             ["BT_Quillans_Emberheart581"] = 403,
             ["Fathomless_Deepscale_Gauntlets"] = 431,
             ["dbe_206280"] = 826,

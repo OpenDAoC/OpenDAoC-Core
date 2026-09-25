@@ -76,6 +76,17 @@ public static class NpcDirectorXmlLoader
         byte level = (byte)RequiredInt(root, "level", sourcePath, 1, byte.MaxValue);
         byte size = (byte)OptionalInt(root, "size", 50, sourcePath, 1, byte.MaxValue);
         byte realm = (byte)OptionalInt(root, "realm", 0, sourcePath, 0, 3);
+        bool factionSpecified = root.Attribute("factionId") != null;
+        int factionId = OptionalInt(root, "factionId", 0, sourcePath, 0, int.MaxValue);
+        bool bodyTypeSpecified = root.Attribute("bodyType") != null;
+        string bodyTypeName = Optional(root, "bodyType", NpcTemplateMgr.eBodyType.None.ToString());
+        if (!Enum.TryParse(bodyTypeName, true, out NpcTemplateMgr.eBodyType bodyType) || !Enum.IsDefined(bodyType))
+            throw Error(sourcePath, root, $"Unknown body type '{bodyTypeName}'.");
+        bool meleeDamageTypeSpecified = root.Attribute("meleeDamageType") != null;
+        string meleeDamageTypeName = Optional(root, "meleeDamageType", eDamageType.Slash.ToString());
+        if (!Enum.TryParse(meleeDamageTypeName, true, out eDamageType meleeDamageType) || !Enum.IsDefined(meleeDamageType))
+            throw Error(sourcePath, root, $"Unknown melee damage type '{meleeDamageTypeName}'.");
+        bool social = OptionalBool(root, "social", false, sourcePath);
         uint flags = OptionalUInt(root, "flags", 0, sourcePath);
         short speed = (short)OptionalInt(root, "speed", 200, sourcePath, 0, short.MaxValue);
         string guildName = Optional(root, "guild", string.Empty);
@@ -160,6 +171,13 @@ public static class NpcDirectorXmlLoader
             Level = level,
             Size = size,
             Realm = realm,
+            FactionId = factionId,
+            FactionSpecified = factionSpecified,
+            BodyType = (ushort)bodyType,
+            BodyTypeSpecified = bodyTypeSpecified,
+            MeleeDamageType = meleeDamageType,
+            MeleeDamageTypeSpecified = meleeDamageTypeSpecified,
+            Social = social,
             Flags = flags,
             Speed = speed,
             GuildName = guildName,
