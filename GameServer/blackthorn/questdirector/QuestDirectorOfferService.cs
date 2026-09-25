@@ -87,7 +87,8 @@ public static class QuestDirectorOfferService
             RecommendedLevel = (byte)Math.Clamp(offer.MinLevel, 0, byte.MaxValue),
             RewardMoney = offer.Rewards.Money,
             RewardXP = offer.Rewards.Experience,
-            MaxCount = (ushort)Math.Clamp(offer.RepeatLimit, 0, ushort.MaxValue)
+            MaxCount = (ushort)Math.Clamp(offer.RepeatLimit, 0, ushort.MaxValue),
+            FinishType = (int)eQuestFinishType.Button
         };
         List<DBRewardQuestStep> steps = new();
         List<BTUIQuestMapPoint[]> stepPoints = new(offer.Steps.Count);

@@ -218,6 +218,8 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
     public override string Name { get => _runtime.BoundDefinition.Name; set { } }
     public override int Level { get => Math.Clamp(_runtime.BoundDefinition.MinLevel, 1, 50); set { } }
     public override int Step { get => Math.Max(1, IndexOfCurrentStep() + 1); set { } }
+    public override string Story => QuestDirectorJournalService.BuildDescription(_runtime);
+    public override string FinishText => QuestDirectorJournalService.BuildDescription(_runtime);
     public override string QuestLogDescription { get => QuestDirectorJournalService.BuildDescription(_runtime); set { } }
     public override bool IsDoingQuest() => QuestDirectorJournalService.IsVisible(_runtime.Status);
 
