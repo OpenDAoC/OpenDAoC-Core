@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-11-connla-s-well"
-       version="15"
+       version="16"
        name="Epic - Connla's Well"
        startNpcId="755b787d-73ce-4b38-86de-b2775642247e"
        minLevel="11"
@@ -213,6 +213,9 @@
         <class-any value="40, 44, 50, 46" />
         <quest-completed questId="hibernia-focus-epic-07-destructive-forces" />
     </eligibility>
+    <state>
+        <variable name="caora-defeated" initial="false" />
+    </state>
     <on-abandon>
         <remove-item itemId="hibernia_focus_epic_11_powder"
                      count="1" />
@@ -442,15 +445,16 @@
               optional="true">
             <title>The Lake's Boundary</title>
             <description>After nightfall, reach Connla's Well and face Caora when she emerges to guard the lake. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Reach Connla's Well after dark, then defeat Caora in Ardee.</goal>
+            <goal>Defeat Caora at Connla's Well after dark.</goal>
             <conditions>
                 <class value="40" />
             </conditions>
             <objectives>
-                <interact-npc npcId="1837c165-4a9a-4a9b-8346-83af323fba5d" />
+                <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
             </objectives>
             <on-complete>
-                <message>You have reached Connla's Well after dark. Caora has emerged to guard the lake; defeat her to complete this part of the path.</message>
+                <set-state target="caora-defeated" value="true" />
+                <message>You have defeated Caora at Connla's Well after dark and completed this part of the Path of Focus.</message>
             </on-complete>
         </step>
         <step id="defeat-caora-eldritch"
@@ -460,6 +464,7 @@
             <goal>Defeat Caora at Connla's Well after nightfall.</goal>
             <conditions>
                 <class value="40" />
+                <state-is name="caora-defeated" value="false" />
             </conditions>
             <objectives>
                 <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
@@ -472,15 +477,16 @@
               optional="true">
             <title>The Lake's Boundary</title>
             <description>After nightfall, reach Connla's Well and face Caora when she emerges to guard the lake. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Reach Connla's Well after dark, then defeat Caora in Ardee.</goal>
+            <goal>Defeat Caora at Connla's Well after dark.</goal>
             <conditions>
                 <class value="46" />
             </conditions>
             <objectives>
-                <interact-npc npcId="1837c165-4a9a-4a9b-8346-83af323fba5d" />
+                <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
             </objectives>
             <on-complete>
-                <message>You have reached Connla's Well after dark. Caora has emerged to guard the lake; defeat her to complete this part of the path.</message>
+                <set-state target="caora-defeated" value="true" />
+                <message>You have defeated Caora at Connla's Well after dark and completed this part of the Path of Focus.</message>
             </on-complete>
         </step>
         <step id="defeat-caora-warden"
@@ -490,6 +496,7 @@
             <goal>Defeat Caora at Connla's Well after nightfall.</goal>
             <conditions>
                 <class value="46" />
+                <state-is name="caora-defeated" value="false" />
             </conditions>
             <objectives>
                 <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
@@ -502,15 +509,16 @@
               optional="true">
             <title>The Lake's Boundary</title>
             <description>After nightfall, reach Connla's Well and face Caora when she emerges to guard the lake. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Reach Connla's Well after dark, then defeat Caora in Ardee.</goal>
+            <goal>Defeat Caora at Connla's Well after dark.</goal>
             <conditions>
                 <class value="50" />
             </conditions>
             <objectives>
-                <interact-npc npcId="1837c165-4a9a-4a9b-8346-83af323fba5d" />
+                <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
             </objectives>
             <on-complete>
-                <message>You have reached Connla's Well after dark. Caora has emerged to guard the lake; defeat her to complete this part of the path.</message>
+                <set-state target="caora-defeated" value="true" />
+                <message>You have defeated Caora at Connla's Well after dark and completed this part of the Path of Focus.</message>
             </on-complete>
         </step>
         <step id="defeat-caora-ranger"
@@ -520,6 +528,7 @@
             <goal>Defeat Caora at Connla's Well after nightfall.</goal>
             <conditions>
                 <class value="50" />
+                <state-is name="caora-defeated" value="false" />
             </conditions>
             <objectives>
                 <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />

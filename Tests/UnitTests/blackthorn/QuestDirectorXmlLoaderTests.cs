@@ -1261,8 +1261,20 @@ public sealed class QuestDirectorXmlLoaderTests
             Assert.Contains(definition.Steps.Single(step => step.Id == stepId).Objectives, objective => objective.Type == "whisper-npc" && objective.Target == trainerId);
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "d44e0ec5-0615-4dfd-adb1-d9e2b72a7076" && objective.Phrase == "Caora at the well");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "1c1a183e-a263-4864-90d7-f3044104e63f" && objective.Phrase == "Caora east of the river");
-        Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "1837c165-4a9a-4a9b-8346-83af323fba5d");
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "49864a6a-bee0-46d7-b8bd-ba8d67e90859");
+        Assert.Equal("false", definition.InitialState["caora-defeated"]);
+        foreach (string classId in new[] { "40", "46", "50" })
+        {
+            QuestDirectorStep caoraStep = Assert.Single(definition.Steps, step =>
+                step.Id == $"find-caora-at-connlas-well-{(classId == "40" ? "eldritch" : classId == "46" ? "warden" : "ranger")}");
+            QuestDirectorObjective caoraObjective = Assert.Single(caoraStep.Objectives);
+            Assert.Equal("kill", caoraObjective.Type);
+            Assert.Equal("49864a6a-bee0-46d7-b8bd-ba8d67e90859", caoraObjective.Target);
+            Assert.DoesNotContain("Ardee", caoraStep.Goal, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("Connla's Well", caoraStep.Goal, StringComparison.OrdinalIgnoreCase);
+        }
+        Assert.Contains(definition.Steps.Single(step => step.Id == "defeat-caora-warden").Conditions,
+            condition => condition.Type == "state-is" && condition.Name == "caora-defeated" && condition.Value == "false");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "755b787d-73ce-4b38-86de-b2775642247e" && objective.Phrase == "Connla's Well");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "famed Caora");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "interested in hearing");
@@ -1292,6 +1304,33 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.DoesNotContain("Morty", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Challenge Sigil", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Shrouded Isles", playerText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void HiberniaFocusConnlasWellCreditsCaoraKillFromTheWellStep()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-focus-epic-11-connla-s-well.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-focus-epic-11-connla-s-well.quest.xml"));
+        QuestDirectorRuntimeState runtime = new(definition, conditionEvaluator: condition =>
+            condition.Type.Equals("class", StringComparison.OrdinalIgnoreCase) && condition.Value == "46");
+
+        runtime.ApplyObjectiveSignal(new("whisper-npc", "755b787d-73ce-4b38-86de-b2775642247e", Phrase: "Connla's Well"));
+        runtime.ApplyObjectiveSignal(new("whisper-npc", "d44e0ec5-0615-4dfd-adb1-d9e2b72a7076", Phrase: "Caora at the well"));
+
+        Assert.Equal("find-caora-at-connlas-well-warden", runtime.CurrentStepId);
+        QuestDirectorObjective activeObjective = Assert.Single(runtime.CurrentStep.Objectives);
+        Assert.Equal("kill", activeObjective.Type);
+        Assert.Equal("49864a6a-bee0-46d7-b8bd-ba8d67e90859", activeObjective.Target);
+
+        QuestDirectorProgressResult result = runtime.ApplyObjectiveSignal(new("kill", "49864a6a-bee0-46d7-b8bd-ba8d67e90859"));
+
+        Assert.True(result.Matched);
+        Assert.True(result.StepCompleted);
+        Assert.Equal(QuestDirectorRuntimeStatus.AwaitingRewardChoice, runtime.Status);
     }
 
     [Fact]
