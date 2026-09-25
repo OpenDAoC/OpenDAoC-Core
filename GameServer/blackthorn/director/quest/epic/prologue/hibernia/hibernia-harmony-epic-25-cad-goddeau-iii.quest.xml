@@ -235,59 +235,7 @@
                 <give-item itemId="hibernia_harmony_epic_25_decorative_armband"
                            count="1" />
                 <message>You recover a Decorative Armband as the Druid Spirit dissolves.</message>
-            </on-complete>
-        </step>
-        <step id="name-riocard">
-            <title>The Chieftess at Innis Carthaig</title>
-            <description>You recover a Decorative Armband from the fallen Druid. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Chieftess Niamh in Innis Carthaig about Riocard.</goal>
-            <npc-behaviors>
-                <npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">What brings you to Innis Carthaig carrying one of those Druids' armbands? The Old Hermit sent you to ask about [Riocard], did he not? The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: You recover a Decorative Armband from the fallen Druid. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-interact>
-                    <on-whisper phrase="Riocard">
-                        <actions>
-                            <say-to-player target="event-player">You look for the druid Riocard? Aye, my guards have crossed his trail before. He is very powerful. What reason have you to seek such a vile man? Tell me whether [I walk the path of Cad Goddeau]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: You recover a Decorative Armband from the fallen Druid. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <whisper-npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6"
-                             phrase="Riocard"
-                             prompt="Chieftess Niamh asks whom you seek. Ask her about [Riocard]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: You recover a Decorative Armband from the fallen Druid. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
-            </objectives>
-        </step>
-        <step id="prove-the-path">
-            <title>The Fourth Figure</title>
-            <description>Riocard is no ordinary renegade. Chieftess Niamh demands proof of your oath before revealing where her scouts found his trail.</description>
-            <goal>Tell Chieftess Niamh in Innis Carthaig I walk the path of Cad Goddeau.</goal>
-            <npc-behaviors>
-                <npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">Riocard is no ordinary renegade. Before I reveal where my scouts last found his trail, tell me whether [I walk the path of Cad Goddeau] is truly your oath. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: Riocard is no ordinary renegade. Chieftess Niamh demands proof of your oath before revealing where her scouts found his trail.</say-to-player>
-                        </actions>
-                    </on-interact>
-                    <on-whisper phrase="I walk the path of Cad Goddeau">
-                        <actions>
-                            <say-to-player target="event-player">Then the armband and Bas' Jewel confirm the Hermit's vision. Take this gift and prepare yourself. At level 30, return to me here in the straw hut at Innis Carthaig and ask again about [Riocard]. His old refuge is lost to us, but my scouts have traced him to a refuge in the Valley of Bri Leith. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <whisper-npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6"
-                             phrase="I walk the path of Cad Goddeau"
-                             prompt="Chieftess Niamh asks why you seek Riocard. Tell her [I walk the path of Cad Goddeau]. The wider story begins here: Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. The immediate scene is this: Riocard is no ordinary renegade. Chieftess Niamh demands proof of your oath before revealing where her scouts found his trail. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
-            </objectives>
-            <on-complete>
-                <remove-item itemId="hibernia_harmony_epic_25_decorative_armband"
-                             count="1" />
-                <complete-quest>Chieftess Niamh recognizes Riocard as the fourth figure in the Old Hermit's vision. At level 30, return to her in the straw hut at Innis Carthaig and ask about Riocard.</complete-quest>
+                <complete-quest>The Druid Spirit's armband identifies Riocard among the four figures. Keep it as proof of what the Old Hermit's vision revealed. At level 30, return to Chieftess Niamh in the straw hut at Innis Carthaig and ask about Riocard.</complete-quest>
             </on-complete>
         </step>
     </steps>
@@ -297,18 +245,23 @@
              bountyPoints="0">
         <item itemId="hibernia_harmony_epic_25_scarred_vest"
               count="1"
+              class="43"
               choice="true" />
         <item itemId="hibernia_harmony_epic_25_earthen_scale_gloves"
               count="1"
+              class="47"
               choice="true" />
         <item itemId="hibernia_harmony_epic_25_staff_mental_domination"
               count="1"
+              class="42"
               choice="true" />
         <item itemId="hibernia_harmony_epic_25_staff_natural_tendencies"
               count="1"
+              class="55"
               choice="true" />
         <item itemId="hibernia_harmony_epic_25_master_valewalkers_necklace"
               count="1"
+              class="56"
               choice="true" />
     </rewards>
 </quest>
