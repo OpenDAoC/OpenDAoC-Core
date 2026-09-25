@@ -1,4 +1,5 @@
 using BlackthornLauncher;
+using Blackthorn.GS.QuestDirector;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.API;
@@ -59,6 +60,59 @@ namespace DOL.GS
                 });
                 return;
             }
+
+            QuestDirectorJournalQuest directorQuest = quest as QuestDirectorJournalQuest;
+            if (directorQuest != null)
+            {
+                if (!quest.GoalsCompleted())
+                {
+                    player.OnQuestsChanged();
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "Complete the quest first"
+                    });
+                    return;
+                }
+
+                if (dto.selectedOptionalRewards == null || dto.selectedOptionalRewards.Count != 1)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "Choose exactly one quest reward"
+                    });
+                    return;
+                }
+
+                TaskCompletionSource<object> directorCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                GameLoopService.Instance.Post(static state =>
+                {
+                    var (player, directorQuest, selectedRewards, completionSource) = state;
+                    try
+                    {
+                        bool success = QuestDirectorNpcBehaviorService.ChooseReward(
+                            player,
+                            directorQuest.DirectorQuestId,
+                            selectedRewards[0],
+                            out string message);
+                        completionSource.SetResult(new
+                        {
+                            success,
+                            error = success ? null : message
+                        });
+                    }
+                    catch (System.Exception ex)
+                    {
+                        completionSource.SetException(ex);
+                    }
+                }, (player, directorQuest, dto.selectedOptionalRewards, directorCompletion));
+
+                await c.Response.WriteAsJsonAsync(await directorCompletion.Task);
+                taskCompletionSource.SetResult();
+                return;
+            }
+
             if (quest.DBDataQuest.FinishType != (int)eQuestFinishType.Button)
             {
 

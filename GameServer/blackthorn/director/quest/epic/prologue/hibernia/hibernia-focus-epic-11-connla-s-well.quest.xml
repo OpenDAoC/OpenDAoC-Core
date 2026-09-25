@@ -458,7 +458,6 @@
             <title>Caora's Challenge</title>
             <description>After nightfall, defeat Caora at Connla's Well. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
             <goal>Defeat Caora at Connla's Well after nightfall.</goal>
-            <goal>Defeat Caora at Connla's Well after nightfall.</goal>
             <conditions>
                 <class value="40" />
             </conditions>
@@ -489,7 +488,6 @@
             <title>Caora's Challenge</title>
             <description>After nightfall, defeat Caora at Connla's Well. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
             <goal>Defeat Caora at Connla's Well after nightfall.</goal>
-            <goal>Defeat Caora at Connla's Well after nightfall.</goal>
             <conditions>
                 <class value="46" />
             </conditions>
@@ -519,7 +517,6 @@
               optional="true">
             <title>Caora's Challenge</title>
             <description>After nightfall, defeat Caora at Connla's Well. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Defeat Caora at Connla's Well after nightfall.</goal>
             <goal>Defeat Caora at Connla's Well after nightfall.</goal>
             <conditions>
                 <class value="50" />

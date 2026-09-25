@@ -27,7 +27,6 @@
     <step id="ask-about-sequence">
       <title>The Shattered Relic</title>
       <description>Rumours claim the mud golems possess one of Sequence's shards. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-      <goal>Speak with Erstal Furlan in Llyn Barfog and ask about Sequence.</goal>
             <goal>Speak with Erstal Furlan in Llyn Barfog and ask about Sequence.</goal>
             <npc-behaviors>
                 <npc npcId="868b7a51-f91f-4602-8798-6f886e464f05">
@@ -55,7 +54,6 @@
     <step id="recover-shard">
       <title>Dooben's Shard</title>
       <description>Locate Dooben along the lake to the south of Caer Witrin in Avalon Marsh and recover the Shard of Sequence.</description>
-      <goal>Defeat Dooben in Avalon Marsh and recover the Shard of Sequence.</goal>
             <goal>Defeat Dooben in Avalon Marsh and recover the Shard of Sequence.</goal>
             <objectives>
                 <kill mobId="00700e0c-a57a-47f9-a3ba-5ed3c5226dd9" />
@@ -102,7 +100,6 @@
     <step id="reforge-sequence">
       <title>Forged Excellence</title>
       <description>You recover Vagdush's Sequence Medallion. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-      <goal>Enter the forge at Cornwall Station.</goal>
             <goal>Enter the forge at Cornwall Station.</goal>
             <objectives>
                 <enter-area areaId="734ed8e4-a363-4da6-bb1a-87c09adfbede" />

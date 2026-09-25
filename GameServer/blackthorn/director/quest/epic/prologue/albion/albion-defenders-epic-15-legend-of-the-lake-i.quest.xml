@@ -92,6 +92,21 @@
                              prompt="Captain Alphin asks whether you are [ready to assist]. The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. The immediate scene is this: The Defenders of Albion urgently need your skills and await your answer before revealing the task. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <transitions>
+                <transition to="answer-your-trainer-friar">
+                    <conditions>
+                        <class value="10" />
+                    </conditions>
+                </transition>
+                <transition to="answer-your-trainer-scout">
+                    <conditions>
+                        <class value="3" />
+                    </conditions>
+                </transition>
+                <transition to="answer-your-trainer-theurgist">
+                    <conditions>
+                        <class value="5" />
+                    </conditions>
+                </transition>
                 <transition to="find-lady-nimue" />
             </transitions>
         </step>
@@ -111,6 +126,9 @@
             <on-complete>
                 <message>Your trainer sends you to find the Lady of the Lake after hearing your answer.</message>
             </on-complete>
+            <transitions>
+                <transition to="find-lady-nimue" />
+            </transitions>
         </step>
         <step id="answer-your-trainer-scout"
               optional="true">
@@ -128,6 +146,9 @@
             <on-complete>
                 <message>Your trainer sends you to find the Lady of the Lake after hearing your answer.</message>
             </on-complete>
+            <transitions>
+                <transition to="find-lady-nimue" />
+            </transitions>
         </step>
         <step id="answer-your-trainer-theurgist"
               optional="true">
@@ -145,6 +166,9 @@
             <on-complete>
                 <message>Your trainer sends you to find the Lady of the Lake after hearing your answer.</message>
             </on-complete>
+            <transitions>
+                <transition to="find-lady-nimue" />
+            </transitions>
         </step>
         <step id="find-lady-nimue">
             <title>Find the Lady of the Lake</title>
