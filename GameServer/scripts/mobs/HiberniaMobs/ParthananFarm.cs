@@ -165,8 +165,8 @@ namespace DOL.AI.Brain
         public string FarmId { get; init; }
         public string TrashPackageId { get; init; }
         public string BossPackageId { get; init; }
-        public int MinKillsToSacrifice { get; init; } = 60;
-        public int MaxKillsToSacrifice { get; init; } = 120;
+        public int MinKillsToSacrifice { get; init; } = 1000;
+        public int MaxKillsToSacrifice { get; init; } = 2000;
         public int MinionsRequiredForSacrifice { get; init; } = 5;
         public ushort GatherScanRadius { get; init; } = 3000;
         public ushort BossDuplicateCheckRadius { get; init; } = 8000;
@@ -181,24 +181,24 @@ namespace DOL.AI.Brain
                 FarmId = "ParthananFarmConnacht",
                 TrashPackageId = "ParthananConnacht",
                 BossPackageId = "ParthananBossConnacht",
-                MinKillsToSacrifice = 60,
-                MaxKillsToSacrifice = 120,
+                MinKillsToSacrifice = 1000,
+                MaxKillsToSacrifice = 2000,
             },
             new()
             {
                 FarmId = "ParthananFarmLoughDerg",
                 TrashPackageId = "ParthananLoughDerg",
                 BossPackageId = "ParthananBossLoughDerg",
-                MinKillsToSacrifice = 60,
-                MaxKillsToSacrifice = 120,
+                MinKillsToSacrifice = 1000,
+                MaxKillsToSacrifice = 2000,
             },
             new()
             {
                 FarmId = "ParthananFarmLoughGur",
                 TrashPackageId = "ParthananLoughGur",
                 BossPackageId = "ParthananBossLoughGur",
-                MinKillsToSacrifice = 60,
-                MaxKillsToSacrifice = 120,
+                MinKillsToSacrifice = 1000,
+                MaxKillsToSacrifice = 2000,
             }
         ];
 

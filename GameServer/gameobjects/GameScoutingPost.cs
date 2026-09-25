@@ -289,22 +289,27 @@ namespace DOL.GS
 			if (speedSpell == null || spellLine == null)
 				return;
 
-			// Apply buff to player
-			ScriptMgr.CreateSpellHandler(player, speedSpell, spellLine)?.StartSpell(player);
+			// Apply buff to player and pets using the casting component
+			// This goes through the proper spell casting pipeline
+			player.castingComponent.RequestCastSpell(speedSpell, spellLine, null, player, false);
 
 			// Apply buff to player's main pet (if any)
-			if (player.ControlledBrain?.Body is GameNPC petBody && petBody.IsAlive)
+			if (player.ControlledBrain != null)
 			{
-				ScriptMgr.CreateSpellHandler(player, speedSpell, spellLine)?.StartSpell(petBody);
-
-				// Apply buff to main pet's subpets (e.g., Bonedancer subpets)
-				if (petBody.ControlledNpcList != null)
+				GameNPC petBody = player.ControlledBrain.Body;
+				if (petBody != null && petBody.IsAlive)
 				{
-					foreach (IControlledBrain subPetBrain in petBody.ControlledNpcList)
+					player.castingComponent.RequestCastSpell(speedSpell, spellLine, null, petBody, false);
+
+					// Apply buff to main pet's subpets (e.g., Bonedancer subpets)
+					if (petBody.ControlledNpcList != null)
 					{
-						if (subPetBrain?.Body is GameNPC subPet && subPet.IsAlive)
+						foreach (IControlledBrain subPetBrain in petBody.ControlledNpcList)
 						{
-							ScriptMgr.CreateSpellHandler(player, speedSpell, spellLine)?.StartSpell(subPet);
+							if (subPetBrain?.Body is GameNPC subPet && subPet.IsAlive)
+							{
+								player.castingComponent.RequestCastSpell(speedSpell, spellLine, null, subPet, false);
+							}
 						}
 					}
 				}
