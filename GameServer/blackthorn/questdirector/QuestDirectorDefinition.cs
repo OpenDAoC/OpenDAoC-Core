@@ -51,7 +51,15 @@ public sealed record QuestDirectorTransition(string To, IReadOnlyList<QuestDirec
 
 public sealed record QuestDirectorCondition(string Type, string Name, string Value, int Count, int Radius, bool Negate);
 public sealed record QuestDirectorObjective(string Type, string Target, string ItemId, string AreaId, string Phrase, int Count, int DurationMs, string Prompt = "", string Match = "id");
-public sealed record QuestDirectorAction(string Type, string Target, string Value, string Text, int Amount, int DelayMs);
+public sealed record QuestDirectorAction(
+    string Type,
+    string Target,
+    string Value,
+    string Text,
+    int Amount,
+    int DelayMs,
+    NpcDirectorSpawnDefinition Spawn = null,
+    int SpawnRadius = 0);
 public sealed record QuestDirectorScheduledAction(string Id, long ExecuteAtUnixMilliseconds, QuestDirectorAction Action);
 public sealed record QuestDirectorRewards(long Experience, long Money, int RealmPoints, int BountyPoints, IReadOnlyList<QuestDirectorRewardItem> Items);
 public sealed record QuestDirectorRewardItem(string ItemId, int Count, bool Choice)

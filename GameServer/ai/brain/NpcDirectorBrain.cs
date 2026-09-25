@@ -34,6 +34,8 @@ public sealed class NpcDirectorBrain : StandardMobBrain
         }
     }
 
+    protected override bool HasSocialOrCallBaf => _definition.Social || base.HasSocialOrCallBaf;
+
     public void Reload(NpcDirectorDefinition definition)
     {
         lock (_lifecycle)

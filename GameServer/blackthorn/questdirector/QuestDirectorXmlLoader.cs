@@ -27,7 +27,7 @@ public static class QuestDirectorXmlLoader
 {
     private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "interact-object", "whisper-npc", "kill", "collect-item", "use-item", "equip-item", "use-command", "deliver-item", "enter-area", "timer", "quest-completed" };
     private static readonly HashSet<string> Conditions = new(StringComparer.OrdinalIgnoreCase) { "level", "realm", "class", "class-any", "quest-completed", "quest-completed-any", "quest-active", "quest-step", "has-item", "state-is", "in-area", "near-npc" };
-    private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "grant-experience", "grant-money", "set-state", "clear-state", "start-timer", "start-quest", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path", "die-npc", "despawn-summons", "play-effect" };
+    private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "grant-experience", "grant-money", "set-state", "clear-state", "start-timer", "start-quest", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path", "die-npc", "despawn-summons", "play-effect", "spawn-npc-director" };
     private static readonly HashSet<string> RawMovement = new(StringComparer.OrdinalIgnoreCase) { "x", "y", "z", "heading", "destinationX", "destinationY", "destinationZ" };
 
     public static QuestDirectorDefinition LoadFile(string path) { using FileStream s = File.OpenRead(path); return Parse(XDocument.Load(s, LoadOptions.SetLineInfo), path); }
@@ -384,6 +384,10 @@ public static class QuestDirectorXmlLoader
                 case "follow-db-path": RequireValue(target, element, path, "<follow-db-path> requires npcId."); break;
                 case "die-npc": RequireValue(target, element, path, "<die-npc> requires npcId."); break;
                 case "despawn-summons": RequireValue(target, element, path, "<despawn-summons> requires npcId."); break;
+                case "spawn-npc-director":
+                    target = Optional(element, "definitionId", target).Trim();
+                    RequireValue(target, element, path, "<spawn-npc-director> requires definitionId.");
+                    break;
                 case "play-effect":
                     RequireValue(value, element, path, "<play-effect> requires effectId.");
                     if (!ushort.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort effectId) || effectId == 0)
@@ -400,15 +404,42 @@ public static class QuestDirectorXmlLoader
             int delayMs = Duration(element, "delay", 0, path);
             if (delayMs > 0 && element.Name.LocalName is "set-state" or "clear-state" or "complete-quest" or "fail-quest" or "abandon-quest")
                 throw Error(path, element, $"<{element.Name.LocalName}> cannot use delay because it changes quest state atomically.");
+            NpcDirectorSpawnDefinition spawn = element.Name.LocalName.Equals("spawn-npc-director", StringComparison.OrdinalIgnoreCase)
+                ? ParseActionSpawn(element, path)
+                : null;
             result.Add(new(
                 element.Name.LocalName,
                 target,
                 value,
                 Text(element),
                 Int(element, "amount", Int(element, "count", 0, 0, int.MaxValue, path), 0, int.MaxValue, path),
-                delayMs));
+                delayMs,
+                spawn,
+                element.Name.LocalName.Equals("spawn-npc-director", StringComparison.OrdinalIgnoreCase)
+                    ? Int(element, "radius", 0, 0, 5000, path)
+                    : 0));
         }
         return result;
+    }
+
+    private static NpcDirectorSpawnDefinition ParseActionSpawn(XElement element, string path)
+    {
+        if (element.Attribute("regionId") == null && element.Attribute("x") == null &&
+            element.Attribute("y") == null && element.Attribute("z") == null && element.Attribute("heading") == null)
+            return null;
+
+        if (element.Attribute("regionId") == null || element.Attribute("x") == null ||
+            element.Attribute("y") == null || element.Attribute("z") == null)
+            throw Error(path, element, "<spawn-npc-director> explicit placement requires regionId, x, y, and z.");
+
+        return new NpcDirectorSpawnDefinition
+        {
+            RegionId = (ushort)Int(element, "regionId", 0, 1, ushort.MaxValue, path),
+            X = Int(element, "x", 0, 0, int.MaxValue, path),
+            Y = Int(element, "y", 0, 0, int.MaxValue, path),
+            Z = Int(element, "z", 0, int.MinValue, int.MaxValue, path),
+            Heading = (ushort)Int(element, "heading", 0, 0, 4095, path)
+        };
     }
     private static QuestDirectorRewards ParseRewards(XElement p,string path)
     {

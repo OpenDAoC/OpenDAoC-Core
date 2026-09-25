@@ -120,6 +120,7 @@ public sealed class QuestDirectorReferenceRequirements
                 case "follow-db-path": Add(result.Npcs, action.Target); Add(result.Paths, action.Value); break;
                 case "die-npc": Add(result.Npcs, action.Target); break;
                 case "despawn-summons": Add(result.Npcs, action.Target); break;
+                case "spawn-npc-director": Add(result.Npcs, action.Target); break;
                 case "start-quest": Add(result.Quests, action.Target); break;
             }
         }

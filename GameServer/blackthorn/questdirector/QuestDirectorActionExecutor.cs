@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Blackthorn.GS;
+using Blackthorn.GS.NpcDirector;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
@@ -221,6 +222,45 @@ public static class QuestDirectorActionExecutor
             case "despawn-summons":
                 QuestDirectorNpcBehaviorService.DespawnSummons(player, runtime, action.Target);
                 break;
+            case "spawn-npc-director":
+            {
+                int count = Math.Max(1, action.Amount);
+                for (int index = 0; index < count; index++)
+                {
+                    bool spawned;
+                    string spawnError;
+                    if (action.Spawn != null)
+                    {
+                        Region region = WorldMgr.GetRegion(action.Spawn.RegionId);
+                        spawned = region != null && NpcDirectorRegistry.TrySpawnAt(
+                            action.Target,
+                            region,
+                            action.Spawn.X,
+                            action.Spawn.Y,
+                            action.Spawn.Z,
+                            action.Spawn.Heading,
+                            out _);
+                        spawnError = region == null
+                            ? $"Region {action.Spawn.RegionId} was not available."
+                            : "The NPC Director instance could not be created at the requested coordinates.";
+                    }
+                    else if (action.SpawnRadius > 0 && player.CurrentRegion != null)
+                    {
+                        int x = player.X + Util.Random(-action.SpawnRadius, action.SpawnRadius);
+                        int y = player.Y + Util.Random(-action.SpawnRadius, action.SpawnRadius);
+                        spawned = NpcDirectorRegistry.TrySpawnAt(action.Target, player.CurrentRegion, x, y, player.Z, player.Heading, out _);
+                        spawnError = "The NPC Director instance could not be created near the player.";
+                    }
+                    else
+                    {
+                        spawned = NpcDirectorRegistry.TrySpawn(action.Target, player, out _, out spawnError);
+                    }
+
+                    if (!spawned)
+                        Log.Error($"Quest Director could not spawn NPC Director definition '{action.Target}': {spawnError}");
+                }
+                break;
+            }
             case "play-effect":
             {
                 if (!ushort.TryParse(action.Value, out ushort effectId))
