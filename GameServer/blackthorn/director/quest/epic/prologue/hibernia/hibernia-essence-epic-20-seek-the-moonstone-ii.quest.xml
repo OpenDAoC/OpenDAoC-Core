@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-essence-epic-20-seek-the-moonstone-ii"
-       version="10"
+       version="11"
        name="Epic - Seek the Moonstone B"
        startNpcId="391f642e-4790-47e6-91be-6b7f5a01fda4"
        minLevel="20"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="hibernia-essence-epic-25-seek-the-moonstone-iii">
-    <summary>Expose the watcher hidden among the Creepers, carry his silver crown to Maeve, and follow the Moonstone trail from Caille to Criostoin's lost wand.</summary>
-    <story>Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. Merle the Old believes one of those hounds has watched the Path of Essence from beneath Moonstone Lake. The spy's silver crown may persuade Maeve the Crone to reveal what Fagan's signet means—and why trackers now guard a black stone southeast of Caille.</story>
+    <summary>Hear Maeve's warning, reach Watcher Rylie in Valley of Bri Leith, and complete the two promises before returning the Creeper's silver crown to Maeve.</summary>
+    <story>Macnol named the Old, the Crone, and the watchers before he tried to bury his warning with you. Maeve the Crone has heard that a watcher is waiting in Valley of Bri Leith, while Merle's informant trail and Criostoin's forbidden promise move beneath the same shadow. Follow Maeve's direction to Rylie, then return with both promises settled and the silver crown recovered in Lough Derg.</story>
+    <notes>Archive source: Allakhazam quest 356, Seek the Moonstone B, including the walkthrough, comments, and linked reward pages. The archive confirms Maeve the Crone as the level-20 Hibernia start, Empar in Caille, Watcher Rylie southeast of Caille in Valley of Bri Leith, the Merle's Informant prerequisite, Criostoin's Promise continuation, four class rewards, and a reported 681235 XP. The archive confirms coin exists but does not preserve an exact amount; the existing 5300 copper server adaptation is retained and is not claimed as a historical value. Live MariaDB verification on 2026-09-25 confirmed all active NPC anchors in Region 241 Hibernia: Maeve, Merle the Old, Tracker, Creeper, Empar, Watcher Rylie, Saraid, and Ainrebh. It also confirmed Caille as Empar's named area and Valley of Bri Leith as Empar and Watcher Rylie's zone. The archive's black stone landmark and Moonstone Lake name have no matching area or world-object row, so neither is used as a physical-object objective. Criostoin's Promise starts after the verified Rylie interaction so its Saraid route cannot be entered before the archive's handoff. Reward pages and live templates were audited separately; quest-local copies preserve the archived known stats where the live templates differ.</notes>
     <offer-npcs>
         <npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4" />
     </offer-npcs>
@@ -17,7 +18,92 @@
         <item id="hibernia_essence_epic_20_collar"
               name="Watcher Rylie's Collar"
               model="101"
-              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE B EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+              description="A worn collar bearing the old enchantment that Watcher Rylie entrusts to Fagan's agent." />
+        <item id="hibernia_essence_epic_20_empyrean_mist_leggings_bard"
+              name="Empyrean Mist Leggings"
+              model="364"
+              templateId="dbe_680605">
+            <stats level="20"
+                   quality="100"
+                   dpsAf="40"
+                   speedAbs="19"
+                   objectType="37"
+                   itemType="27"
+                   weight="42"
+                   bonus="10"
+                   bonus1="6"
+                   bonus1Type="3"
+                   bonus2="6"
+                   bonus2Type="8"
+                   bonus3="6"
+                   bonus3Type="14"
+                   allowedClasses="48" />
+        </item>
+        <item id="hibernia_essence_epic_20_empyrean_mist_hauberk_champion"
+              name="Empyrean Mist Hauberk"
+              model="428"
+              templateId="dbe_848215">
+            <stats level="20"
+                   quality="100"
+                   dpsAf="44"
+                   speedAbs="27"
+                   objectType="38"
+                   itemType="25"
+                   weight="80"
+                   bonus="10"
+                   bonus1="1"
+                   bonus1Type="40"
+                   bonus2="9"
+                   bonus2Type="3"
+                   bonus3="9"
+                   bonus3Type="2"
+                   bonus4="28"
+                   bonus4Type="10"
+                   utility="24"
+                   allowedClasses="45" />
+        </item>
+        <item id="hibernia_essence_epic_20_empyrean_mist_robes_enchanter"
+              name="Empyrean Mist Robes"
+              model="98"
+              templateId="dbe_102823">
+            <stats level="20"
+                   quality="100"
+                   dpsAf="22"
+                   objectType="32"
+                   itemType="25"
+                   weight="15"
+                   bonus="10"
+                   bonus1="3"
+                   bonus1Type="70"
+                   bonus2="6"
+                   bonus2Type="5"
+                   bonus3="2"
+                   bonus3Type="196"
+                   utility="19"
+                   allowedClasses="41" />
+        </item>
+        <item id="hibernia_essence_epic_20_empyrean_mist_cloak_nightshade"
+              name="Empyrean Mist Cloak"
+              model="57"
+              templateId="dbe_149502">
+            <stats level="20"
+                   quality="100"
+                   objectType="41"
+                   itemType="26"
+                   weight="20"
+                   bonus="10"
+                   bonus1="1"
+                   bonus1Type="49"
+                   bonus2="7"
+                   bonus2Type="1"
+                   bonus3="7"
+                   bonus3Type="2"
+                   bonus4="7"
+                   bonus4Type="4"
+                   bonusLevel="10"
+                   utility="19"
+                   allowedClasses="49" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -26,7 +112,6 @@
     </eligibility>
     <on-accept>
         <start-quest questId="hibernia-essence-epic-15-merles-informant" />
-        <start-quest questId="hibernia-essence-epic-20-criostoins-promise" />
     </on-accept>
     <on-abandon>
         <remove-item itemId="hibernia_essence_epic_20_silver_crown"
@@ -35,16 +120,101 @@
                      count="1" />
     </on-abandon>
     <steps>
-        <step id="bring-the-crown-to-maeve"
-              requiredObjectives="3">
+        <step id="bring-the-crown-to-maeve">
             <title>The Crone North of Ardee</title>
-            <description>Complete Merle's Informant and Criostoin's Promise, then give Creeper's Silver Crown to Maeve. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Complete both side quests; give Creeper's Silver Crown to Maeve in Connacht.</goal>
+            <description>Maeve, the Crone, has received word that Fagan's signet has drawn you into a struggle older than the roads between Connacht and Caille. Speak with her in Connacht and learn why the next witness waits in Valley of Bri Leith.</description>
+            <goal>Speak with Maeve, the Crone in a hut north of Ardee.</goal>
             <npc-behaviors>
                 <npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You wear Fagan's favour and carry a dead watcher's crown. Finish both promises and give me the crown, then ask what is owed to [Fagan's Signet]. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Complete Merle's Informant and Criostoin's Promise, then give Creeper's Silver Crown to Maeve. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">
+                                You have come beneath Fagan's sign, and that mark has already carried you through a betrayal that reaches farther than any single road. I know the Moonstone trail has crossed the hands of Merle the Old and the watchers who move through Lough Derg. Before I reveal what waits beyond Connacht, you must understand that this is not a courier's errand: the watchers, the Crone, and the ancient promise are drawing the same circle around you. Speak with me again when you are ready to ask what Fagan's sign truly purchased, and I will name the witness waiting in Valley of Bri Leith and the promise that must be settled before you return.
+                            </say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4" />
+            </objectives>
+        </step>
+        <step id="hear-maeves-story">
+            <title>The Price of Fagan's Signet</title>
+            <description>Maeve has heard enough of Fagan's signet to recognize that the Moonstone trail is being watched. Ask her what the signet has purchased and she will name the next witness.</description>
+            <goal>Speak with Maeve, the Crone in Connacht about Fagan's Signet.</goal>
+            <npc-behaviors>
+                <npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4">
+                    <on-whisper phrase="Fagan's Signet">
+                        <actions>
+                            <say-to-player target="event-player">
+                                Long before Macnol betrayed his oath, the Moonstone passed between mortal hands and those who guard the Veil. Fagan's signet marks you as one trusted to follow that passage, but trust is not the same as safety. Go to Empar in Caille and tell him Maeve has sent you. He knows where Watcher Rylie is waiting in Valley of Bri Leith, and he will explain why the road is watched by hostile Trackers. When you reach Rylie, listen before you decide whether the collar he carries should become the next burden of your path. The next promise will ask more of you than courage alone.
+                            </say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4"
+                             phrase="Fagan's Signet"
+                             prompt="Maeve will explain the debt carried by [Fagan's Signet]. The wider story begins here: Macnol named the Old, the Crone, and the watchers before he tried to bury his warning with you. The immediate scene is this: Maeve weighs the debt attached to Fagan's signet and recognizes that the danger now moving through the frontier will not be settled by a courier's courage alone. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+        </step>
+        <step id="find-empar-in-caille">
+            <title>Empar in Caille</title>
+            <description>Maeve sent word ahead. Speak with Empar in Caille and learn where Watcher Rylie is waiting in Valley of Bri Leith.</description>
+            <goal>Speak with Empar in Caille.</goal>
+            <npc-behaviors>
+                <npc npcId="7fdb6833-9101-4ae9-a43b-bab344636b85">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">
+                                Maeve sent word ahead, and I can see from your bearing that you have not mistaken this journey for a peaceful visit. Watcher Rylie is waiting in Valley of Bri Leith, southeast of Caille, where the Empyrean watchers remain neutral to those who have not offended them but the trackers may turn on you without warning. Go to Rylie and hear what he knows about the Moonstone's passage. Do not waste time trying to make the danger into a story about landmarks; the living witness is the important part. If Rylie trusts you, he will give you the collar that opens the next chapter, and you will return to the promises already placed in your hands.
+                            </say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="7fdb6833-9101-4ae9-a43b-bab344636b85" />
+            </objectives>
+        </step>
+        <step id="reach-watcher-rylie">
+            <title>Run of the Trackers</title>
+            <description>You crossed the trackers' ground alive. Good. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Watcher Rylie near the Moonstone Lake in Valley of Bri Leith.</goal>
+            <npc-behaviors>
+                <npc npcId="100030893">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">
+                                You crossed the trackers' ground alive, and that is no small victory. The Moonstone was moved under an older promise, and the collar I place in your keeping carries the weight of the road ahead. Saraid in Caille knows how Criostoin's forbidden promise can be recovered, but the handoff must be made with care because old magic turns every careless choice into a new danger. Merle's Informant must also be settled, and its silver crown must return with you to Maeve. Complete the promises now joined to this chapter, then come back to Maeve so the next road can open without leaving either obligation behind.
+                            </say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="100030893" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="hibernia_essence_epic_20_collar"
+                           count="1" />
+                <start-quest questId="hibernia-essence-epic-20-criostoins-promise" />
+                <message>Watcher Rylie gives you a worn collar carrying an enchantment bound to the Creeper's crown.</message>
+            </on-complete>
+        </step>
+        <step id="return-to-maeve">
+            <title>The Next Moonstone Trail</title>
+            <description>Complete Merle's Informant and Criostoin's Promise after meeting Watcher Rylie. Then return the Creeper's Silver Crown to Maeve in Connacht; the collar remains with you for the next chapter.</description>
+            <goal>Complete both promises, then give the Creeper's Silver Crown to Maeve in Connacht.</goal>
+            <npc-behaviors>
+                <npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">
+                                You have returned with the two promises carried through to their proper hands, and the silver crown proves that Merle's trail was not a tale invented to frighten the unwary. Give the crown to me and I will judge what the watcher has entrusted to you. Keep Rylie's collar; it is not a trophy and it is not payment, but a sign that the watchers have opened a road toward the next Moonstone chapter. The danger will not wait for a perfect explanation, so remember what you have learned, carry the collar safely, and be ready to meet Duana or Edan when your strength is enough for the road ahead.
+                            </say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -59,109 +229,27 @@
             <on-complete>
                 <remove-item itemId="hibernia_essence_epic_20_silver_crown"
                              count="1" />
-                <dialogue>Maeve turns the little crown over once, then closes her hand around it. “The hounds have shown their teeth. Now ask what your ring purchased.” The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Complete Merle's Informant and Criostoin's Promise, then give Creeper's Silver Crown to Maeve. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
-            </on-complete>
-        </step>
-        <step id="hear-maeves-story">
-            <title>The Price of Fagan's Signet</title>
-            <description>Maeve turns the little crown in her hand and recognizes the work of hounds that have finally shown their teeth.</description>
-            <goal>Speak with Maeve, the Crone in Connacht about Fagan's Signet.</goal>
-            <npc-behaviors>
-                <npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4">
-                    <on-whisper phrase="Fagan's Signet">
-                        <actions>
-                            <say-to-player target="event-player">Long before Macnol betrayed his oath, the Moonstone passed between mortal hands and those who guard the Veil. Fagan's signet marks you as one trusted to follow that passage. Find Empar behind the northern hut in Caille. Tell him Maeve sends you to the black stone. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Maeve turns the little crown in her hand and recognizes the work of hounds that have finally shown their teeth.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <whisper-npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4"
-                             phrase="Fagan's Signet"
-                             prompt="Maeve will explain the debt carried by [Fagan's Signet]. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Maeve turns the little crown in her hand and recognizes the work of hounds that have finally shown their teeth. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
-            </objectives>
-        </step>
-        <step id="find-empar-in-caille">
-            <title>The Man Behind the Northern Hut</title>
-            <description>Maeve sent word ahead. You seek the watcher stationed beside the black stone southeast of Caille. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Empar in Valley of Bri Leith about the black stone.</goal>
-            <npc-behaviors>
-                <npc npcId="7fdb6833-9101-4ae9-a43b-bab344636b85">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">Maeve sent word ahead. You seek the watcher stationed beside the [black stone] southeast of Caille. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Maeve sent word ahead. You seek the watcher stationed beside the black stone southeast of Caille. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-interact>
-                    <on-whisper phrase="black stone">
-                        <actions>
-                            <say-to-player target="event-player">Watcher Rylie waits near the tall black stone at Moonstone Lake, southeast of Caille. Trackers run between the trees and the stone; they will not welcome Fagan's agent. Reach Rylie and hear him before they surround you. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Maeve sent word ahead. You seek the watcher stationed beside the black stone southeast of Caille.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <whisper-npc npcId="7fdb6833-9101-4ae9-a43b-bab344636b85"
-                             phrase="black stone"
-                             prompt="Empar knows who waits beside the [black stone]. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Maeve sent word ahead. You seek the watcher stationed beside the black stone southeast of Caille. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
-            </objectives>
-        </step>
-        <step id="reach-watcher-rylie">
-            <title>Run of the Trackers</title>
-            <description>You crossed the trackers' ground alive. Good. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Watcher Rylie in Valley of Bri Leith.</goal>
-            <npc-behaviors>
-                <npc npcId="100030893">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">You crossed the trackers' ground alive. Good. The Moonstone was moved under an older promise, and this collar will open the next trail. But first you must recover Criostoin's Promise. Saraid in Caille knows where that forbidden wand has been hidden. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: You crossed the trackers' ground alive. Good.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <interact-npc npcId="100030893" />
-            </objectives>
-            <on-complete>
-                <give-item itemId="hibernia_essence_epic_20_collar"
-                           count="1" />
-                <message>Watcher Rylie gives you a worn collar marked with the same silver pattern as the Creeper's crown.</message>
-            </on-complete>
-        </step>
-        <step id="return-to-maeve">
-            <title>The Next Moonstone Trail</title>
-            <description>Both promises are fulfilled. Return to Maeve with Watcher Rylie's Collar. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Maeve in Connacht.</goal>
-            <npc-behaviors>
-                <npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The Old's informant and Criostoin's forbidden promise are settled. Rylie trusted you with his collar, and I can now send you onward along the Moonstone trail. The wider story begins here: Macnol named the Old, the Crone, and the hounds before he tried to bury his warning with you. The immediate scene is this: Both promises are fulfilled. Return to Maeve with Watcher Rylie's Collar. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <interact-npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4" />
-            </objectives>
-            <on-complete>
-                <complete-quest>Maeve accepts the two promises and sends you onward with Watcher Rylie's Collar.</complete-quest>
+                <dialogue>
+                    Maeve closes her hand around the silver crown and feels the history trapped in its cold metal. Merle's informant has been exposed, Criostoin's forbidden promise has been placed in Ainrebh's care, and Watcher Rylie has trusted you with a collar that belongs to an older road. The chapter is complete, but its answer is not. The next path leads to Duana or Edan at Tir na mBeo, where they will judge what Rylie has given you and decide whether you are strong enough to continue the search.
+                </dialogue>
+                <complete-quest>Maeve accepts the silver crown. Keep Watcher Rylie's Collar and continue to Duana or Edan when you reach level 25.</complete-quest>
             </on-complete>
         </step>
     </steps>
-    <rewards experience="1181490"
+    <rewards experience="681235"
              money="5300"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="dbe_680605"
+        <item itemId="hibernia_essence_epic_20_empyrean_mist_leggings_bard"
               count="1"
               class="48" />
-        <item itemId="dbe_848215"
+        <item itemId="hibernia_essence_epic_20_empyrean_mist_hauberk_champion"
               count="1"
               class="45" />
-        <item itemId="dbe_102823"
+        <item itemId="hibernia_essence_epic_20_empyrean_mist_robes_enchanter"
               count="1"
               class="41" />
-        <item itemId="dbe_149502"
+        <item itemId="hibernia_essence_epic_20_empyrean_mist_cloak_nightshade"
               count="1"
               class="49" />
     </rewards>
