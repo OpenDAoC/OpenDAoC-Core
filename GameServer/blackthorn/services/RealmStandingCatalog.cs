@@ -22,7 +22,8 @@ namespace DOL.GS
         AccountVault = 8,
         /// <summary>Lets the player start and vote for the realm's RvR objective.</summary>
         RvrObjective = 13,
-        PveObjective = 25,          // not implemented
+        /// <summary>Lets the player start and vote for the realm's PvE objective.</summary>
+        PveObjective = 25,
         ExtractionCrafter = 29,     // not implemented
 
         // Rank 7
@@ -724,7 +725,8 @@ namespace DOL.GS
                 or EStandingBonus.AutoTrinket
                 or EStandingBonus.Bannerlord
                 or EStandingBonus.MarkEnemy
-                or EStandingBonus.RvrObjective;
+                or EStandingBonus.RvrObjective
+                or EStandingBonus.PveObjective;
         }
 
         /// <summary>
@@ -941,6 +943,7 @@ namespace DOL.GS
                 EStandingBonus.NeverWasteADrop => "When you die to the enemy in RvR and release, any potion buff with more than ten minutes left on it is still running when you arrive at your release point instead of being lost with the rest. Being resurrected instead, or dying to a monster or in a duel, does not count. Your potions also go further: a twenty minute potion runs for thirty, and drinking more of the same potion stacks its timer up to an hour instead of half an hour.",
                 EStandingBonus.MarkEnemy => $"Unlocks /mark, which reports the enemy player you have targeted to your realm when their group is larger than yours: everyone of your realm in the zone is told where it was sighted, and the whole realm sees which polygon the group was in on the map for {MarkEnemyPolicy.DurationMinutes} minutes.  Neither group may be in combat. When any of your realm next earns realm points killing one of that group, everyone who marked it collects {MarkEnemyPolicy.RealmPointReward} realm points. Should another realm make that kill first, the mark is lost.",
                 EStandingBonus.RvrObjective => DescribeRvrObjective(),
+                EStandingBonus.PveObjective => DescribePveObjective(),
                 _ => $"Unlocks {GetBonusName(bonus)}."
             };
         }
@@ -952,6 +955,20 @@ namespace DOL.GS
             return $"Lets you choose your realm's RvR objective from the Objectives tab of this window: a keep, the homeland, Darkness Falls or a relic, which stands for {rvr.Duration.TotalHours:0.#} hours or until it is won. "
                 + "When none is running you may start one at once. While one runs you may vote for what follows it, and only you can see your vote. "
                 + $"Everyone of your realm who takes part is rewarded if it is won, with up to {rvr.RealmPoints:N0} realm points, {rvr.BountyPoints:N0} bounty points, {rvr.Money / Money.GetMoney(0, 0, 1, 0, 0):N0} gold and {rvr.ExperienceBubbles:0.#} bubbles of experience depending on the objective, "
+                + $"{(RealmObjectivePolicy.SwornMultiplier - 1.0) * 100.0:0.#}% more while sworn. Whoever called for or voted for it earns {(RealmObjectivePolicy.SponsorMultiplier - 1.0) * 100.0:0.#}% more for taking part, "
+                + $"or {RealmObjectivePolicy.AbsentSponsorShare * 100.0:0.#}% of its value without. Each account is rewarded once per objective, on the first of its characters to take part.";
+        }
+
+        private static string DescribePveObjective()
+        {
+            RealmObjectiveCategorySettings pve = RealmObjectivePolicy.PvE;
+
+            return $"Lets you choose your realm's PvE objective from the Objectives tab of this window, which stands for {pve.Duration.TotalHours:0.#} hours. "
+                + "A clear, of a low level dungeon, your realm's epic zone, Doden's Gruva, Hall of the Corrupt or Marfach Caverns, rewards everyone who shares in killing every named it lists, when its time runs out. "
+                + "A low level dungeon holds everyone of your realm inside at its level once a fifteen minute grace period has passed. "
+                + "A kill, of the Summoners, the High Lords, Beliathan, the Princes, Legion or your realm's dragon, rewards everyone who shares in any of its kills the moment the last one falls. "
+                + "When none is running you may start one at once. While one runs you may vote for what follows it, and only you can see your vote. "
+                + $"Rewards run up to {pve.Money / Money.GetMoney(0, 0, 1, 0, 0):N0} gold, {pve.ExperienceBubbles:0.#} bubbles of experience and a reward item depending on the objective, "
                 + $"{(RealmObjectivePolicy.SwornMultiplier - 1.0) * 100.0:0.#}% more while sworn. Whoever called for or voted for it earns {(RealmObjectivePolicy.SponsorMultiplier - 1.0) * 100.0:0.#}% more for taking part, "
                 + $"or {RealmObjectivePolicy.AbsentSponsorShare * 100.0:0.#}% of its value without. Each account is rewarded once per objective, on the first of its characters to take part.";
         }
@@ -1030,7 +1047,8 @@ namespace DOL.GS
                 or EStandingBonus.FrontierMobility
                 or EStandingBonus.Bannerlord
                 or EStandingBonus.MarkEnemy
-                or EStandingBonus.RvrObjective;
+                or EStandingBonus.RvrObjective
+                or EStandingBonus.PveObjective;
         }
     }
 }

@@ -28,6 +28,20 @@ namespace DOL.GS
         /// </summary>
         string ParticipationMessage { get; }
 
+        /// <summary>Whether the realm is offered this objective at all.</summary>
+        bool IsAvailableTo(eRealm realm);
+
+        ERealmObjectiveSettlement Settlement { get; }
+
+        /// <summary>
+        /// The targets progress is counted against, one bit each in a progress mask by position, or
+        /// empty for an objective that tracks none. At most 63.
+        /// </summary>
+        IReadOnlyList<string> TargetNames { get; }
+
+        /// <summary>Whether this stake is enough to be paid as a participant rather than only as a sponsor.</summary>
+        bool IsQualified(DOL.Database.DBRealmObjectiveParticipant participant);
+
         /// <summary>
         /// False once the realm already has what the objective asks for. Only checked when an
         /// objective is started or promoted: a vote may name one that is not possible today.

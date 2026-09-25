@@ -461,13 +461,13 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AStubIsNotGivenAnInventedEffect()
     {
-        StandingBonusGrant grant = Choice(8, EStandingBonus.PveObjective);
+        StandingBonusGrant grant = Choice(8, EStandingBonus.ExtractionCrafter);
 
-        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.PveObjective));
+        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.ExtractionCrafter));
         Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
 
         // A stub is named and left at that, never given a magnitude it does not have.
-        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.PveObjective), RealmStandingCatalog.GetShortLabel(grant));
+        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.ExtractionCrafter), RealmStandingCatalog.GetShortLabel(grant));
     }
 
     [Fact]
@@ -608,7 +608,6 @@ public sealed class RealmStandingPolicyTests
     [Theory]
     [Trait("Category", "Unit")]
     // Declared so the ladder can show the whole shape while the behaviour is still to be written.
-    [InlineData(EStandingBonus.PveObjective, 8)]
     [InlineData(EStandingBonus.ExtractionCrafter, 8)]
     public void ADeclaredStubIsOfferedAtItsRankAndSaysItIsNotLiveYet(EStandingBonus bonus, int rank)
     {
@@ -2024,6 +2023,33 @@ public sealed class RealmStandingPolicyTests
         Assert.Contains("100 gold", text);
         Assert.Contains("vote", text);
         Assert.Contains("once per objective", text);
+        Assert.DoesNotContain("not active yet", text);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PveObjective_IsASwitchOfferedAtRankEightBesideTheRvrOne()
+    {
+        StandingBonusGrant grant = Choice(8, EStandingBonus.PveObjective);
+
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.PveObjective));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.PveObjective));
+
+        // Both are choices at the same rank, which is what keeps a player from holding both.
+        Assert.True(RealmStandingCatalog.TryGetChoice(8, EStandingBonus.RvrObjective, out _));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PveObjective_OfferNamesTheClearsTheKillsAndTheReward()
+    {
+        string text = RealmStandingCatalog.DescribeGrant(Choice(8, EStandingBonus.PveObjective));
+
+        Assert.Contains("250 gold", text);
+        Assert.Contains("reward item", text);
+        Assert.Contains("fifteen minute grace period", text);
+        Assert.Contains("Legion", text);
+        Assert.Contains("vote", text);
         Assert.DoesNotContain("not active yet", text);
     }
 

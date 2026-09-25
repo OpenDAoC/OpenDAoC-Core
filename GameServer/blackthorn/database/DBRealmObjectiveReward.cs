@@ -38,6 +38,10 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)]
         public double ExperienceBubbles { get; set; }
 
+        /// <summary>The item the reward rolled, or null when it rolled none.</summary>
+        [DataElement(AllowDbNull = true, Varchar = 100)]
+        public string ItemTemplateId { get; set; }
+
         [DataElement(AllowDbNull = false)]
         public DateTime CreatedAt { get; set; }
 

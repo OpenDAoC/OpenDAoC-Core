@@ -43,6 +43,13 @@ namespace DOL.Database
         [DataElement(AllowDbNull = true)]
         public DateTime EndedAt { get; set; }
 
+        /// <summary>
+        /// For an objective won by the realm killing a set of targets, one bit per target the realm
+        /// has killed since it started. 0 for everything else.
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public long ProgressMask { get; set; }
+
         /// <summary>The account that started it directly on an empty slot, or null when the vote promoted it.</summary>
         [DataElement(AllowDbNull = true, Varchar = 100)]
         public string StartedByAccount { get; set; }

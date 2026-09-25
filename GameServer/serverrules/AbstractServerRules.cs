@@ -1280,6 +1280,9 @@ namespace DOL.GS.ServerRules
             }
             measure?.End($"playerCountAndDamage_{playerCountAndDamage.Count}");
 
+            // Objective credit goes to the same players the kill already rewards.
+            PveObjectives.OnNpcKilled(killedNpc, playerCountAndDamage.Keys);
+
             if (auditEntries is {Count: > 0})
                 LogGroupXpAudit(killedNpc, totalDamage, auditEntries);
 

@@ -31,6 +31,11 @@ const CATEGORY_TABS = [
   { value: "pve", label: "PvE" },
 ];
 
+const CATEGORY_LABEL: Record<RealmObjectiveCategory, string> = {
+  rvr: "RvR",
+  pve: "PvE",
+};
+
 const ROW_GRID =
   "grid grid-cols-[minmax(0,1fr)_64px_104px_92px] items-center gap-[6px]";
 
@@ -58,11 +63,7 @@ export default function ObjectivesPanel() {
         onValueChange={(value) => setCategory(value as RealmObjectiveCategory)}
         tabs={CATEGORY_TABS}
       />
-      {category === "rvr" ? (
-        <CategoryObjectives category="rvr" />
-      ) : (
-        <Notice text="PvE objectives are coming soon." />
-      )}
+      <CategoryObjectives key={category} category={category} />
     </div>
   );
 }
@@ -141,6 +142,34 @@ function CategoryObjectives({
   const swornBonus = Math.round(((status.swornMultiplier ?? 1) - 1) * 100);
   const sponsorBonus = Math.round(((status.sponsorMultiplier ?? 1) - 1) * 100);
   const absentShare = Math.round((status.absentSponsorShare ?? 0) * 100);
+  const categoryLabel = CATEGORY_LABEL[category];
+  const targets = active?.targets ?? null;
+  const settlesAtExpiry = Boolean(active?.objective.settlesAtExpiry);
+  const downlevelLevel = active?.objective.downlevelLevel ?? 0;
+
+  const standingLabel = !active
+    ? ""
+    : settlesAtExpiry
+      ? active.qualified
+        ? "Cleared"
+        : active.participating
+          ? `Clearing ${targets?.filter((target) => target.done).length ?? 0}/${targets?.length ?? 0}`
+          : "Not yet taking part"
+      : active.participating
+        ? "Taking part"
+        : "Not yet taking part";
+
+  const standingTooltip = settlesAtExpiry
+    ? "Share in killing every target listed, across any of your characters, to be rewarded when the objective ends. Only the first of your characters to take part is rewarded."
+    : active?.participating
+      ? "One of your characters has played its part. It is rewarded if the objective is won in time."
+      : "Take part to be rewarded when it is won. Only the first of your characters to take part is rewarded.";
+
+  const rewardParts: string[] = [];
+  if (reward?.realmPoints)
+    rewardParts.push(`${reward.realmPoints.toLocaleString()} RP`);
+  if (reward?.bountyPoints)
+    rewardParts.push(`${reward.bountyPoints.toLocaleString()} BP`);
 
   return (
     <>
@@ -160,27 +189,51 @@ function CategoryObjectives({
                   · {fmtPercent(active.objective.valueFraction)} reward
                 </span>
               </div>
-              <div className={`mt-[2px] text-[13px] ${mutedText}`}>
-                {active.objective.description}
-              </div>
+              {targets ? (
+                <div className="mt-[4px] flex flex-wrap gap-[4px]">
+                  {targets.map((target) => (
+                    <span
+                      key={target.name}
+                      className={`bt-border px-[5px] py-[0px] text-[12px] ${
+                        target.done
+                          ? "bg-cyan-950/30 text-cyan-100"
+                          : "bg-black/20 text-neutral-400"
+                      }`}
+                    >
+                      {target.done ? "✓ " : ""}
+                      {target.name}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <div className={`mt-[2px] text-[13px] ${mutedText}`}>
+                  {active.objective.description}
+                </div>
+              )}
+              {downlevelLevel > 0 && (
+                <div className="mt-[4px] text-[13px] text-amber-200">
+                  {active.downlevelSecondsLeft
+                    ? `Everyone above level ${downlevelLevel} inside is held at level ${downlevelLevel} in ${Math.ceil(active.downlevelSecondsLeft / 60)} minutes.`
+                    : `Everyone above level ${downlevelLevel} inside is held at level ${downlevelLevel}.`}
+                </div>
+              )}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-[4px]">
               <BTChip surface="flat" tone="soft" className="px-[7px] py-[1px]">
                 {fmtTimeLeft(active.secondsLeft)}
               </BTChip>
-              <BTTooltip
-                tooltip={
-                  active.participating
-                    ? "One of your characters has played its part. It is rewarded if the objective is won in time."
-                    : "Take part to be rewarded when it is won. Only the first of your characters to take part is rewarded."
-                }
-              >
+              <BTTooltip tooltip={standingTooltip}>
                 <BTChip
                   surface="flat"
-                  tone={active.participating ? "highlight" : "soft"}
+                  tone={
+                    active.qualified ||
+                    (!settlesAtExpiry && active.participating)
+                      ? "highlight"
+                      : "soft"
+                  }
                   className="px-[7px] py-[1px]"
                 >
-                  {active.participating ? "Taking part" : "Not yet taking part"}
+                  {standingLabel}
                 </BTChip>
               </BTTooltip>
               {active.sponsoring && (
@@ -201,13 +254,13 @@ function CategoryObjectives({
         ) : (
           <div>
             <span className="ysabeauBold text-neutral-100">
-              Your realm has no RvR objective.
+              Your realm has no {categoryLabel} objective.
             </span>
             <span className={mutedText}>
               {" "}
               {canChoose
                 ? "Start one below and it runs at once."
-                : `Anyone holding the ${status.bonusName ?? "RvR Objective"} standing bonus may start one.`}
+                : `Anyone holding the ${status.bonusName ?? `${categoryLabel} Objective`} standing bonus may start one.`}
             </span>
           </div>
         )}
@@ -249,13 +302,14 @@ function CategoryObjectives({
           {reward && (
             <>
               <span>
-                Full reward: {reward.realmPoints.toLocaleString()} RP ·{" "}
-                {reward.bountyPoints.toLocaleString()} BP ·
+                Full reward:{" "}
+                {rewardParts.length > 0 ? `${rewardParts.join(" · ")} ·` : ""}
               </span>
               <DAoCGold price={reward.money} />
               <span>
-                · {reward.experienceBubbles} bubbles of XP. Sworn +{swornBonus}
-                %.
+                · {reward.experienceBubbles} bubbles of XP
+                {reward.itemChance > 0 ? " · a reward item" : ""}. Sworn +
+                {swornBonus}%.
               </span>
             </>
           )}
@@ -275,7 +329,7 @@ function CategoryObjectives({
       {confirmStart && (
         <ConfirmOverlay
           title="Start Objective"
-          body={`Call your realm to ${confirmStart.name}? It starts at once and stands for ${status.durationHours ?? 12} hours or until it is won, and it cannot be taken back.`}
+          body={`Call your realm to ${confirmStart.name}? It starts at once and stands for ${status.durationHours ?? 12} hours${confirmStart.settlesAtExpiry ? "" : " or until it is won"}, and it cannot be taken back.${confirmStart.downlevelLevel > 0 ? ` Fifteen minutes after it starts, everyone of your realm in the dungeon above level ${confirmStart.downlevelLevel} is held at level ${confirmStart.downlevelLevel}.` : ""}`}
           busy={isBusy}
           onCancel={() => setConfirmStart(null)}
           onConfirm={() => {
@@ -314,9 +368,11 @@ function ObjectiveRow({
     ? "Running"
     : voted
       ? "Your vote"
-      : option.possible
-        ? ""
-        : "Already held";
+      : !option.possible
+        ? "Already held"
+        : option.downlevelLevel > 0
+          ? `Holds lvl ${option.downlevelLevel}`
+          : "";
 
   return (
     <div className={`${ROW_GRID} mb-[4px] px-[2px]`}>

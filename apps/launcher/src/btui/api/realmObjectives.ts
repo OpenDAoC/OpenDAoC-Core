@@ -12,6 +12,16 @@ export interface RealmObjectiveOption {
   valueFraction: number;
   /** False once the realm already has what the objective asks for. */
   possible: boolean;
+  /** Pays when its time runs out rather than the moment it is won. */
+  settlesAtExpiry: boolean;
+  /** The level the dungeon holds players at, or 0 when it holds nobody. */
+  downlevelLevel: number;
+}
+
+export interface RealmObjectiveTarget {
+  name: string;
+  /** Killed: by your account for a clear, by your realm for a realm kill. */
+  done: boolean;
 }
 
 export interface RealmObjectiveActive {
@@ -21,8 +31,15 @@ export interface RealmObjectiveActive {
   secondsLeft: number;
   /** A character on this account has taken part. */
   participating: boolean;
+  /** This account has done enough to be paid as a participant. */
+  qualified: boolean;
   /** This account called for or voted for it. */
   sponsoring: boolean;
+  /** The objective's targets and which are done, or null for one without. */
+  targets?: RealmObjectiveTarget[] | null;
+  /** When the dungeon starts holding players at its level. */
+  downlevelAt?: string | null;
+  downlevelSecondsLeft?: number | null;
 }
 
 export interface RealmObjectiveReward {
@@ -31,6 +48,8 @@ export interface RealmObjectiveReward {
   /** Copper. */
   money: number;
   experienceBubbles: number;
+  /** The chance of a reward item at full value, 0 when none is paid. */
+  itemChance: number;
 }
 
 export interface RealmObjectiveStatus {

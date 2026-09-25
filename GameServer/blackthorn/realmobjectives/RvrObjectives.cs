@@ -204,10 +204,22 @@ namespace DOL.GS
             public string Description { get; }
             public double ValueFraction { get; }
             public string ParticipationMessage { get; }
+            public ERealmObjectiveSettlement Settlement => ERealmObjectiveSettlement.OnWin;
+            public IReadOnlyList<string> TargetNames => Array.Empty<string>();
 
             public bool IsPossible(eRealm realm)
             {
                 return _isPossible(realm);
+            }
+
+            public bool IsAvailableTo(eRealm realm)
+            {
+                return true;
+            }
+
+            public bool IsQualified(DOL.Database.DBRealmObjectiveParticipant participant)
+            {
+                return participant.ContributorCharacterId != null;
             }
         }
     }

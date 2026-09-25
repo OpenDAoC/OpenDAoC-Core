@@ -5,6 +5,7 @@ using Blackthorn.GS;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
+using DOL.GS.Scripts;
 
 namespace DOL.GS
 {
@@ -28,10 +29,17 @@ namespace DOL.GS
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        private const int TickIntervalMilliseconds = 60 * 1000;
+        /// <summary>Short enough that a dungeon's grace period ends on time and a held player is caught promptly.</summary>
+        private const int TickIntervalMilliseconds = 10 * 1000;
 
         private static readonly Lock _lock = new();
         private static readonly Dictionary<(eRealm realm, ERealmObjectiveCategory category), ActiveObjective> _active = new();
+
+        /// <summary>
+        /// Running objectives per category, indexed by category, so the kill hook can leave without
+        /// taking the lock while nothing of its category runs. Written under the lock.
+        /// </summary>
+        private static readonly int[] _activeCounts = new int[(int) ERealmObjectiveCategory.PvE + 1];
         private static readonly Dictionary<(eRealm realm, ERealmObjectiveCategory category), Dictionary<string, DBRealmObjectiveVote>> _votes = new();
         private static readonly HashSet<string> _charactersOwed = new(StringComparer.Ordinal);
         private static ECSGameTimer _timer;
@@ -58,13 +66,38 @@ namespace DOL.GS
             internal bool Ended { get; set; }
         }
 
-        private readonly record struct Payment(GamePlayer Player, RealmObjectiveReward Reward, string ObjectiveName);
+        private readonly record struct Payment(GamePlayer Player, RealmObjectiveReward Reward, string ObjectiveName, string ItemTemplateId);
+
+        /// <summary>Whether any realm runs an objective of the category. Lock free.</summary>
+        public static bool HasActive(ERealmObjectiveCategory category)
+        {
+            return Volatile.Read(ref _activeCounts[(int) category]) > 0;
+        }
+
+        /// <summary>Called under the lock.</summary>
+        private static void SetActive(ActiveObjective active)
+        {
+            (eRealm, ERealmObjectiveCategory) key = (active.Realm, active.Category);
+
+            if (!_active.ContainsKey(key))
+                Volatile.Write(ref _activeCounts[(int) active.Category], _activeCounts[(int) active.Category] + 1);
+
+            _active[key] = active;
+        }
+
+        /// <summary>Called under the lock.</summary>
+        private static void RemoveActive(ActiveObjective active)
+        {
+            if (_active.Remove((active.Realm, active.Category)))
+                Volatile.Write(ref _activeCounts[(int) active.Category], _activeCounts[(int) active.Category] - 1);
+        }
 
         public static IRealmObjectiveCatalog GetCatalog(ERealmObjectiveCategory category)
         {
             return category switch
             {
                 ERealmObjectiveCategory.RvR => RvrObjectiveCatalog.Instance,
+                ERealmObjectiveCategory.PvE => PveObjectiveCatalog.Instance,
                 _ => null
             };
         }
@@ -130,15 +163,13 @@ namespace DOL.GS
                         active.Participants[participant.AccountName] = participant;
                     }
 
-                    (eRealm, ERealmObjectiveCategory) key = (active.Realm, category);
-
-                    if (_active.TryGetValue(key, out ActiveObjective duplicate))
+                    if (_active.TryGetValue((active.Realm, category), out ActiveObjective duplicate))
                     {
                         // Never expected. The later one wins and the earlier is closed.
                         (orphaned ??= new List<ActiveObjective>()).Add(duplicate);
                     }
 
-                    _active[key] = active;
+                    SetActive(active);
                 }
 
                 foreach (DBRealmObjectiveVote vote in GameServer.Database.SelectAllObjects<DBRealmObjectiveVote>())
@@ -164,25 +195,46 @@ namespace DOL.GS
 
         private static int Tick(ECSGameTimer timer)
         {
-            List<ActiveObjective> expired = null;
+            List<(ActiveObjective active, ERealmObjectiveStatus status)> ending = null;
             DateTime now = DateTime.UtcNow;
 
             lock (_lock)
             {
                 foreach (ActiveObjective active in _active.Values)
                 {
-                    if (active.Row.EndsAt <= now)
-                        (expired ??= new List<ActiveObjective>()).Add(active);
+                    if (active.Row.EndsAt > now)
+                        continue;
+
+                    // An objective settled at expiry is won by whoever qualified along the way, so
+                    // running out of time is how it completes, provided anyone did.
+                    ERealmObjectiveStatus status = active.Definition.Settlement is ERealmObjectiveSettlement.AtExpiry && HasQualifier(active)
+                        ? ERealmObjectiveStatus.Completed
+                        : ERealmObjectiveStatus.Expired;
+
+                    (ending ??= new List<(ActiveObjective, ERealmObjectiveStatus)>()).Add((active, status));
                 }
             }
 
-            if (expired != null)
+            if (ending != null)
             {
-                for (int index = 0; index < expired.Count; index++)
-                    End(active: expired[index], status: ERealmObjectiveStatus.Expired);
+                for (int index = 0; index < ending.Count; index++)
+                    End(active: ending[index].active, status: ending[index].status);
             }
 
+            ObjectiveDownlevel.Sweep();
             return TickIntervalMilliseconds;
+        }
+
+        /// <summary>Called under the lock.</summary>
+        private static bool HasQualifier(ActiveObjective active)
+        {
+            foreach (DBRealmObjectiveParticipant participant in active.Participants.Values)
+            {
+                if (active.Definition.IsQualified(participant))
+                    return true;
+            }
+
+            return false;
         }
 
         #endregion
@@ -213,49 +265,150 @@ namespace DOL.GS
 
                 foreach (GamePlayer player in players)
                 {
-                    if (player == null || player.Realm != active.Realm)
-                        continue;
-
-                    string accountName = RealmStandingService.NormalizeAccountName(player.Client?.Account?.Name);
-                    string characterId = player.DBCharacter?.ObjectId;
-
-                    if (accountName.Length == 0 || string.IsNullOrEmpty(characterId))
-                        continue;
-
-                    if (active.Participants.TryGetValue(accountName, out DBRealmObjectiveParticipant participant))
+                    if (StakeContributor(active, player, now, out bool newlyContributing) != null
+                        && newlyContributing
+                        && active.Definition.ParticipationMessage != null)
                     {
-                        if (participant.ContributorCharacterId != null)
-                            continue;
-
-                        participant.ContributorCharacterId = characterId;
-                        participant.ContributedAt = now;
-                        participant.Dirty = true;
-                        GameServer.Database.SaveObject(participant);
-                    }
-                    else
-                    {
-                        participant = new DBRealmObjectiveParticipant
-                        {
-                            ObjectiveId = active.Row.Id,
-                            AccountName = accountName,
-                            ContributorCharacterId = characterId,
-                            ContributedAt = now
-                        };
-
-                        GameServer.Database.AddObject(participant);
-                        active.Participants[accountName] = participant;
-                    }
-
-                    if (active.Definition.ParticipationMessage != null)
                         (newlyCredited ??= new List<GamePlayer>()).Add(player);
+                    }
                 }
             }
 
-            if (newlyCredited == null)
+            SendToEach(newlyCredited, active.Definition.ParticipationMessage);
+        }
+
+        /// <summary>
+        /// Records that <paramref name="players"/>, all of the objective's realm, shared in killing
+        /// one of its targets. An objective settled at expiry marks the target against each account,
+        /// which qualifies once it has them all. Any other marks it against the realm, which wins
+        /// once it has them all, and credits every account that shared in any.
+        /// </summary>
+        public static void RecordTargetKill(ActiveObjective active, int targetIndex, string targetName, IEnumerable<GamePlayer> players)
+        {
+            long bit = 1L << targetIndex;
+            int targetCount = active.Definition.TargetNames.Count;
+            DateTime now = DateTime.UtcNow;
+            List<(GamePlayer player, string message)> messages = null;
+            List<GamePlayer> newlyCredited = null;
+            bool won = false;
+            int realmKilled = 0;
+
+            lock (_lock)
+            {
+                if (active.Ended)
+                    return;
+
+                bool perAccount = active.Definition.Settlement is ERealmObjectiveSettlement.AtExpiry;
+
+                foreach (GamePlayer player in players)
+                {
+                    DBRealmObjectiveParticipant participant = StakeContributor(active, player, now, out bool newlyContributing);
+
+                    if (participant == null)
+                        continue;
+
+                    if (!perAccount)
+                    {
+                        if (newlyContributing && active.Definition.ParticipationMessage != null)
+                            (newlyCredited ??= new List<GamePlayer>()).Add(player);
+
+                        continue;
+                    }
+
+                    if ((participant.ProgressMask & bit) != 0)
+                        continue;
+
+                    participant.ProgressMask |= bit;
+                    participant.Dirty = true;
+                    GameServer.Database.SaveObject(participant);
+
+                    int killed = RealmObjectivePolicy.CountMask(participant.ProgressMask);
+                    string message = killed >= targetCount
+                        ? $"You have shared in every kill {active.Definition.Name} asks for. You will be rewarded when the objective ends."
+                        : $"{active.Definition.Name}: you have shared in killing {killed} of {targetCount}.";
+
+                    (messages ??= new List<(GamePlayer, string)>()).Add((player, message));
+                }
+
+                if (!perAccount && (active.Row.ProgressMask & bit) == 0)
+                {
+                    active.Row.ProgressMask |= bit;
+                    active.Row.Dirty = true;
+                    GameServer.Database.SaveObject(active.Row);
+
+                    realmKilled = RealmObjectivePolicy.CountMask(active.Row.ProgressMask);
+                    won = realmKilled >= targetCount;
+                }
+            }
+
+            if (messages != null)
+            {
+                for (int index = 0; index < messages.Count; index++)
+                    messages[index].player.Out.SendMessage(messages[index].message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+
+            SendToEach(newlyCredited, active.Definition.ParticipationMessage);
+
+            if (realmKilled > 0 && !won)
+                AnnounceToRealm(active.Realm, $"{targetName} has fallen to {GlobalConstants.RealmToName(active.Realm)} for its objective, {active.Definition.Name}: {realmKilled} of {targetCount} slain.");
+
+            if (won)
+                Complete(active);
+        }
+
+        /// <summary>
+        /// The account's stake, created or updated so that it names the player's character as the
+        /// one that contributed, unless another of the account's characters already has. Null for a
+        /// player who cannot hold a stake. Called under the lock.
+        /// </summary>
+        private static DBRealmObjectiveParticipant StakeContributor(ActiveObjective active, GamePlayer player, DateTime now, out bool newlyContributing)
+        {
+            newlyContributing = false;
+
+            if (player == null || player.Realm != active.Realm)
+                return null;
+
+            string accountName = RealmStandingService.NormalizeAccountName(player.Client?.Account?.Name);
+            string characterId = player.DBCharacter?.ObjectId;
+
+            if (accountName.Length == 0 || string.IsNullOrEmpty(characterId))
+                return null;
+
+            if (active.Participants.TryGetValue(accountName, out DBRealmObjectiveParticipant participant))
+            {
+                if (participant.ContributorCharacterId != null)
+                    return participant;
+
+                participant.ContributorCharacterId = characterId;
+                participant.ContributedAt = now;
+                participant.Dirty = true;
+                GameServer.Database.SaveObject(participant);
+            }
+            else
+            {
+                participant = new DBRealmObjectiveParticipant
+                {
+                    ObjectiveId = active.Row.Id,
+                    AccountName = accountName,
+                    ContributorCharacterId = characterId,
+                    ContributedAt = now
+                };
+
+                GameServer.Database.AddObject(participant);
+                active.Participants[accountName] = participant;
+            }
+
+            newlyContributing = true;
+            return participant;
+        }
+
+        private static void SendToEach(List<GamePlayer> players, string message)
+        {
+            if (players == null || message == null)
                 return;
 
-            for (int index = 0; index < newlyCredited.Count; index++)
-                newlyCredited[index].Out.SendMessage(active.Definition.ParticipationMessage, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            for (int index = 0; index < players.Count; index++)
+                players[index].Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
         public static void Complete(ActiveObjective active)
@@ -294,7 +447,7 @@ namespace DOL.GS
                     return;
 
                 active.Ended = true;
-                _active.Remove((active.Realm, active.Category));
+                RemoveActive(active);
 
                 active.Row.Status = (byte) status;
                 active.Row.EndedAt = DateTime.UtcNow;
@@ -307,6 +460,8 @@ namespace DOL.GS
                 promoted = PromoteNext(realm: active.Realm, category: active.Category);
             }
 
+            ObjectiveDownlevel.OnObjectiveEnded(active);
+
             string realmName = GlobalConstants.RealmToName(active.Realm);
 
             AnnounceToRealm(active.Realm, status is ERealmObjectiveStatus.Completed
@@ -316,7 +471,10 @@ namespace DOL.GS
             if (payments != null)
             {
                 for (int index = 0; index < payments.Count; index++)
-                    Pay(payments[index].Player, payments[index].Reward, payments[index].ObjectiveName);
+                {
+                    Payment payment = payments[index];
+                    Pay(player: payment.Player, reward: payment.Reward, objectiveName: payment.ObjectiveName, itemTemplateId: payment.ItemTemplateId);
+                }
             }
 
             if (promoted != null)
@@ -349,7 +507,9 @@ namespace DOL.GS
 
             foreach (DBRealmObjectiveParticipant participant in active.Participants.Values)
             {
-                bool participated = participant.ContributorCharacterId != null;
+                // A clear asks for the whole roster, so an account that shared in only part of it
+                // is paid as a sponsor if it sponsored, and not at all otherwise.
+                bool participated = active.Definition.IsQualified(participant);
                 bool sponsored = participant.SponsorCharacterId != null;
                 bool sworn = participated && RealmStandingService.GetState(participant.AccountName)?.IsSwornTo(active.Realm) == true;
 
@@ -364,10 +524,11 @@ namespace DOL.GS
                     continue;
 
                 string characterId = participated ? participant.ContributorCharacterId : participant.SponsorCharacterId;
+                string itemTemplateId = RollItem(active.Settings, reward.ItemChance);
 
                 if (online.TryGetValue(characterId, out GamePlayer player) && IsInWorld(player))
                 {
-                    payments.Add(new Payment(player, reward, active.Definition.Name));
+                    payments.Add(new Payment(player, reward, active.Definition.Name, itemTemplateId));
                     continue;
                 }
 
@@ -380,6 +541,7 @@ namespace DOL.GS
                     BountyPoints = reward.BountyPoints,
                     Money = reward.Money,
                     ExperienceBubbles = reward.ExperienceBubbles,
+                    ItemTemplateId = itemTemplateId,
                     CreatedAt = now
                 });
 
@@ -387,6 +549,20 @@ namespace DOL.GS
             }
 
             return payments;
+        }
+
+        /// <summary>
+        /// The item a reward carries, rolled once when it is settled so a reward waiting for its
+        /// character pays the same item it would have paid at once. Null when it carries none.
+        /// </summary>
+        private static string RollItem(RealmObjectiveCategorySettings settings, double chance)
+        {
+            string[] templateIds = settings.RewardItemTemplateIds;
+
+            if (templateIds.Length == 0 || chance <= 0.0 || Util.RandomDouble() >= chance)
+                return null;
+
+            return templateIds[Util.Random(templateIds.Length - 1)];
         }
 
         /// <summary>
@@ -412,7 +588,9 @@ namespace DOL.GS
 
             RealmObjectiveOption? pick = RealmObjectivePolicy.PickPromotion(
                 tallies: RealmObjectivePolicy.Tally(cast),
-                isPossible: option => catalog.TryGetDefinition(option, out IRealmObjectiveDefinition candidate) && candidate.IsPossible(realm));
+                isPossible: option => catalog.TryGetDefinition(option, out IRealmObjectiveDefinition candidate)
+                    && candidate.IsAvailableTo(realm)
+                    && candidate.IsPossible(realm));
 
             if (pick is not RealmObjectiveOption chosen || !catalog.TryGetDefinition(chosen, out IRealmObjectiveDefinition definition))
             {
@@ -470,7 +648,7 @@ namespace DOL.GS
                 active.Participants[participant.AccountName] = participant;
             }
 
-            _active[(realm, settings.Category)] = active;
+            SetActive(active);
             ClearVotes(GetVotes(realm, settings.Category));
             return active;
         }
@@ -589,7 +767,9 @@ namespace DOL.GS
                 return false;
             }
 
-            if (!RealmObjectiveOption.TryParse(optionKey, out RealmObjectiveOption option) || !catalog.TryGetDefinition(option, out definition))
+            if (!RealmObjectiveOption.TryParse(optionKey, out RealmObjectiveOption option)
+                || !catalog.TryGetDefinition(option, out definition)
+                || !definition.IsAvailableTo(player.Realm))
             {
                 error = "That is not an objective your realm can choose.";
                 return false;
@@ -651,7 +831,8 @@ namespace DOL.GS
                 realmPoints = settings.RealmPoints,
                 bountyPoints = settings.BountyPoints,
                 money = settings.Money,
-                experienceBubbles = settings.ExperienceBubbles
+                experienceBubbles = settings.ExperienceBubbles,
+                itemChance = settings.RewardItemTemplateIds.Length > 0 ? 1.0 : 0.0
             };
             status.swornMultiplier = RealmObjectivePolicy.SwornMultiplier;
             status.sponsorMultiplier = RealmObjectivePolicy.SponsorMultiplier;
@@ -661,23 +842,36 @@ namespace DOL.GS
             status.options = new List<RealmObjectiveOptionDto>(definitions.Count);
 
             for (int index = 0; index < definitions.Count; index++)
-                status.options.Add(Describe(definitions[index], realm));
+            {
+                if (definitions[index].IsAvailableTo(realm))
+                    status.options.Add(Describe(definitions[index], realm));
+            }
 
             lock (_lock)
             {
                 if (_active.TryGetValue((realm, category), out ActiveObjective active))
                 {
                     active.Participants.TryGetValue(accountName, out DBRealmObjectiveParticipant participant);
+                    DateTime now = DateTime.UtcNow;
 
                     status.active = new RealmObjectiveActiveDto
                     {
                         objective = Describe(active.Definition, realm),
                         startedAt = active.Row.StartedAt,
                         endsAt = active.Row.EndsAt,
-                        secondsLeft = Math.Max(0L, (long) (active.Row.EndsAt - DateTime.UtcNow).TotalSeconds),
+                        secondsLeft = Math.Max(0L, (long) (active.Row.EndsAt - now).TotalSeconds),
                         participating = participant?.ContributorCharacterId != null,
-                        sponsoring = participant?.SponsorCharacterId != null
+                        qualified = participant != null && active.Definition.IsQualified(participant),
+                        sponsoring = participant?.SponsorCharacterId != null,
+                        targets = DescribeTargets(active, participant)
                     };
+
+                    if (active.Definition is PveObjective { DownlevelLevel: > 0 })
+                    {
+                        DateTime enforcedAt = ObjectiveDownlevel.GetEnforcedAt(active);
+                        status.active.downlevelAt = enforcedAt;
+                        status.active.downlevelSecondsLeft = Math.Max(0L, (long) (enforcedAt - now).TotalSeconds);
+                    }
                 }
 
                 if (accountName.Length > 0 && GetVotes(realm, category).TryGetValue(accountName, out DBRealmObjectiveVote vote))
@@ -696,8 +890,34 @@ namespace DOL.GS
                 name = definition.Name,
                 description = definition.Description,
                 valueFraction = definition.ValueFraction,
-                possible = definition.IsPossible(realm)
+                possible = definition.IsPossible(realm),
+                settlesAtExpiry = definition.Settlement is ERealmObjectiveSettlement.AtExpiry,
+                downlevelLevel = definition is PveObjective pve ? pve.DownlevelLevel : 0
             };
+        }
+
+        /// <summary>
+        /// Each target and whether it is done: by the account for an objective it must clear itself,
+        /// by the realm for one the realm wins together. Null for an objective with no targets.
+        /// Called under the lock.
+        /// </summary>
+        private static List<RealmObjectiveTargetDto> DescribeTargets(ActiveObjective active, DBRealmObjectiveParticipant participant)
+        {
+            IReadOnlyList<string> names = active.Definition.TargetNames;
+
+            if (names.Count == 0)
+                return null;
+
+            long mask = active.Definition.Settlement is ERealmObjectiveSettlement.AtExpiry
+                ? participant?.ProgressMask ?? 0
+                : active.Row.ProgressMask;
+
+            List<RealmObjectiveTargetDto> targets = new(names.Count);
+
+            for (int index = 0; index < names.Count; index++)
+                targets.Add(new RealmObjectiveTargetDto { name = names[index], done = (mask & (1L << index)) != 0 });
+
+            return targets;
         }
 
         #endregion
@@ -747,11 +967,12 @@ namespace DOL.GS
                 Pay(
                     player: player,
                     reward: new RealmObjectiveReward(row.RealmPoints, row.BountyPoints, row.Money, row.ExperienceBubbles),
-                    objectiveName: row.ObjectiveName);
+                    objectiveName: row.ObjectiveName,
+                    itemTemplateId: row.ItemTemplateId);
             }
         }
 
-        private static void Pay(GamePlayer player, RealmObjectiveReward reward, string objectiveName)
+        private static void Pay(GamePlayer player, RealmObjectiveReward reward, string objectiveName, string itemTemplateId)
         {
             player.Out.SendMessage($"You are rewarded for your part in your realm's objective, {objectiveName}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
@@ -775,6 +996,50 @@ namespace DOL.GS
 
             if (reward.Money > 0)
                 player.AddMoney(source: EMoneySource.RealmObjective, money: reward.Money, messageFormat: "You receive {0} for your realm's objective.");
+
+            if (itemTemplateId != null)
+                GiveItem(player, itemTemplateId);
+        }
+
+        /// <summary>
+        /// Gives the reward item wherever there is room: the backpack, then the character's vault,
+        /// then the account vault, and failing all three at the player's feet.
+        /// </summary>
+        private static void GiveItem(GamePlayer player, string itemTemplateId)
+        {
+            DbItemTemplate template = StartDbCache.GetItemTemplate(itemTemplateId);
+
+            if (template == null)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"Realm objective reward item {itemTemplateId} does not exist, so {player.Name} was not given it.");
+
+                return;
+            }
+
+            DbInventoryItem item = GameInventoryItem.Create(template);
+            string where;
+
+            if (TryAddToInventory(player, item, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                where = "your backpack";
+            else if (TryAddToInventory(player, item, eInventorySlot.FirstVault, eInventorySlot.LastVault))
+                where = "your vault";
+            else if (AccountVaultDelivery.TryDeliverOnline(player, item))
+                where = "your account vault";
+            else
+            {
+                player.CreateItemOnTheGround(item);
+                where = "the ground at your feet, as you have no room for it";
+            }
+
+            InventoryLogging.LogInventoryAction("(RealmObjective)", player, eInventoryActionType.Quest, template);
+            player.Out.SendMessage($"Your reward, {template.Name}, has been placed in {where}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+        }
+
+        private static bool TryAddToInventory(GamePlayer player, DbInventoryItem item, eInventorySlot first, eInventorySlot last)
+        {
+            eInventorySlot slot = player.Inventory.FindFirstEmptySlot(first, last);
+            return slot != eInventorySlot.Invalid && player.Inventory.AddItem(slot, item);
         }
 
         private static bool IsInWorld(GamePlayer player)
@@ -830,8 +1095,27 @@ namespace DOL.GS
         public DateTime startedAt { get; set; }
         public DateTime endsAt { get; set; }
         public long secondsLeft { get; set; }
+
+        /// <summary>A character of the account has contributed at all.</summary>
         public bool participating { get; set; }
+
+        /// <summary>The account has done enough to be paid as a participant.</summary>
+        public bool qualified { get; set; }
+
         public bool sponsoring { get; set; }
+
+        /// <summary>The objective's targets and which are done, or null for one without targets.</summary>
+        public List<RealmObjectiveTargetDto> targets { get; set; }
+
+        /// <summary>When the dungeon starts holding players at its level, for a downlevel objective.</summary>
+        public DateTime? downlevelAt { get; set; }
+        public long? downlevelSecondsLeft { get; set; }
+    }
+
+    public sealed class RealmObjectiveTargetDto
+    {
+        public string name { get; set; }
+        public bool done { get; set; }
     }
 
     public sealed class RealmObjectiveOptionDto
@@ -842,6 +1126,12 @@ namespace DOL.GS
         public string description { get; set; }
         public double valueFraction { get; set; }
         public bool possible { get; set; }
+
+        /// <summary>Pays out when the time runs out rather than the moment it is won.</summary>
+        public bool settlesAtExpiry { get; set; }
+
+        /// <summary>The level the dungeon holds players at, or 0 when it holds nobody.</summary>
+        public int downlevelLevel { get; set; }
     }
 
     public sealed class RealmObjectiveRewardDto
@@ -850,5 +1140,8 @@ namespace DOL.GS
         public long bountyPoints { get; set; }
         public long money { get; set; }
         public double experienceBubbles { get; set; }
+
+        /// <summary>The chance of a reward item at full value, 0 when the category pays none.</summary>
+        public double itemChance { get; set; }
     }
 }

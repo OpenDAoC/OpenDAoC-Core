@@ -63,6 +63,10 @@ namespace DOL.GS
 
             foreach (GamePlayer member in _group.GetPlayersInTheGroup())
             {
+                // A member a dungeon objective holds keeps the level it holds them at.
+                if (member is BTPlayer { HeldDownLevel: > 0 })
+                    continue;
+
                 ECSGameEffect effect = EffectListService.GetEffectOnTarget(member, eEffect.DownLevel);
                 effect?.End();
                 member.DownLevelTo = 0;
@@ -91,6 +95,14 @@ namespace DOL.GS
 
             foreach (GamePlayer member in members)
             {
+                // A member a dungeon objective holds keeps the level it holds them at, and falls
+                // back into the sync when it lets them go.
+                if (member is BTPlayer { HeldDownLevel: > 0 })
+                {
+                    _pendingMembers.Remove(member);
+                    continue;
+                }
+
                 byte memberTarget = GroupLevelSyncPolicy.GetMemberTarget(member.Level, target);
                 DownLevelECSEffect effect = EffectListService.GetEffectOnTarget(member, eEffect.DownLevel) as DownLevelECSEffect;
                 byte current = effect == null ? (byte) 0 : member.DownLevelTo;

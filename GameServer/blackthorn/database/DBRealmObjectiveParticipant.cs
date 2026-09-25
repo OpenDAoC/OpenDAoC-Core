@@ -29,6 +29,13 @@ namespace DOL.Database
         [DataElement(AllowDbNull = true)]
         public DateTime ContributedAt { get; set; }
 
+        /// <summary>
+        /// For an objective that asks each account to kill a whole roster, one bit per roster target
+        /// any of the account's characters shared in killing. 0 for everything else.
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public long ProgressMask { get; set; }
+
         /// <summary>The character that called for or voted for the objective, or null when the account did neither.</summary>
         [DataElement(AllowDbNull = true, Varchar = 100)]
         public string SponsorCharacterId { get; set; }

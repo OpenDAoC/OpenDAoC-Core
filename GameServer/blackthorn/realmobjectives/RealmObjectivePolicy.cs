@@ -23,7 +23,30 @@ namespace DOL.GS
         RetakeHomeRealm = 2,
         TakeDarknessFalls = 3,
         CaptureEnemyRelic = 4,
-        RestoreHomeRelic = 5
+        RestoreHomeRelic = 5,
+
+        /// <summary>Kill every named of a low level dungeon. Target is the dungeon's zone id.</summary>
+        ClearDungeon = 6,
+        /// <summary>Kill every boss of a realm's epic zone. Target is the zone id.</summary>
+        ClearEpicZone = 7,
+        /// <summary>Kill every named of Doden's Gruva, Hall of the Corrupt or Marfach Caverns. Target is the zone id.</summary>
+        ClearBossDungeon = 8,
+        KillSummoners = 9,
+        KillHighLords = 10,
+        KillBeliathan = 11,
+        KillPrinces = 12,
+        KillLegion = 13,
+        /// <summary>Kill the realm's own dragon. Target is the realm.</summary>
+        KillDragon = 14
+    }
+
+    /// <summary>When an objective settles its rewards.</summary>
+    public enum ERealmObjectiveSettlement
+    {
+        /// <summary>The moment it is won, which also ends it early.</summary>
+        OnWin,
+        /// <summary>Only when its time runs out, paying everyone who qualified along the way.</summary>
+        AtExpiry
     }
 
     /// <summary>Where an objective row stands. Never renumber: the value is persisted.</summary>
@@ -75,7 +98,8 @@ namespace DOL.GS
             long realmPoints,
             long bountyPoints,
             long money,
-            double experienceBubbles)
+            double experienceBubbles,
+            string[] rewardItemTemplateIds = null)
         {
             Category = category;
             Bonus = bonus;
@@ -84,6 +108,7 @@ namespace DOL.GS
             BountyPoints = bountyPoints;
             Money = money;
             ExperienceBubbles = experienceBubbles;
+            RewardItemTemplateIds = rewardItemTemplateIds ?? Array.Empty<string>();
         }
 
         public ERealmObjectiveCategory Category { get; }
@@ -98,12 +123,21 @@ namespace DOL.GS
         public long BountyPoints { get; }
         public long Money { get; }
         public double ExperienceBubbles { get; }
+
+        /// <summary>
+        /// The items one of which a full value reward always carries. A reward worth less carries
+        /// one by chance, at the same share. Empty for a category that pays no item.
+        /// </summary>
+        public string[] RewardItemTemplateIds { get; }
     }
 
-    /// <summary>What one character is owed for one objective, before experience is sized to their level.</summary>
-    public readonly record struct RealmObjectiveReward(long RealmPoints, long BountyPoints, long Money, double ExperienceBubbles)
+    /// <summary>
+    /// What one character is owed for one objective, before experience is sized to their level and
+    /// before the item is rolled. <see cref="ItemChance"/> runs from 0 to 1.
+    /// </summary>
+    public readonly record struct RealmObjectiveReward(long RealmPoints, long BountyPoints, long Money, double ExperienceBubbles, double ItemChance = 0.0)
     {
-        public bool IsEmpty => RealmPoints <= 0 && BountyPoints <= 0 && Money <= 0 && ExperienceBubbles <= 0.0;
+        public bool IsEmpty => RealmPoints <= 0 && BountyPoints <= 0 && Money <= 0 && ExperienceBubbles <= 0.0 && ItemChance <= 0.0;
     }
 
     /// <summary>One option's share of the vote, for choosing what runs next.</summary>
@@ -133,11 +167,26 @@ namespace DOL.GS
             money: Money.GetMoney(0, 0, 100, 0, 0),
             experienceBubbles: 1.5);
 
+        /// <summary>
+        /// The PvE reward item list is a placeholder until the real list is decided. Anything named
+        /// here must be an item template that exists.
+        /// </summary>
+        public static readonly RealmObjectiveCategorySettings PvE = new(
+            category: ERealmObjectiveCategory.PvE,
+            bonus: EStandingBonus.PveObjective,
+            duration: TimeSpan.FromHours(12),
+            realmPoints: 0,
+            bountyPoints: 0,
+            money: Money.GetMoney(0, 0, 250, 0, 0),
+            experienceBubbles: 1.5,
+            rewardItemTemplateIds: new[] { "respec_full", "respec_realm" });
+
         public static RealmObjectiveCategorySettings GetSettings(ERealmObjectiveCategory category)
         {
             return category switch
             {
                 ERealmObjectiveCategory.RvR => RvR,
+                ERealmObjectiveCategory.PvE => PvE,
                 _ => null
             };
         }
@@ -175,7 +224,35 @@ namespace DOL.GS
                 RealmPoints: Scale(settings.RealmPoints, multiplier),
                 BountyPoints: Scale(settings.BountyPoints, multiplier),
                 Money: Scale(settings.Money, multiplier),
-                ExperienceBubbles: settings.ExperienceBubbles * multiplier);
+                ExperienceBubbles: settings.ExperienceBubbles * multiplier,
+                ItemChance: settings.RewardItemTemplateIds.Length == 0 ? 0.0 : Math.Min(1.0, multiplier));
+        }
+
+        /// <summary>
+        /// A low level dungeon's share of the full reward, from 20% for the fewest nameds to clear
+        /// to 60% for the most, in a straight line between.
+        /// </summary>
+        public static double GetDungeonValue(int namedCount, int fewestNameds, int mostNameds)
+        {
+            const double lowest = 0.20;
+            const double highest = 0.60;
+
+            if (mostNameds <= fewestNameds)
+                return lowest;
+
+            double position = Math.Clamp((namedCount - fewestNameds) / (double) (mostNameds - fewestNameds), 0.0, 1.0);
+            return lowest + (highest - lowest) * position;
+        }
+
+        /// <summary>Whether every one of <paramref name="targetCount"/> targets is marked in the mask.</summary>
+        public static bool IsFullMask(long mask, int targetCount)
+        {
+            return targetCount > 0 && CountMask(mask) >= targetCount;
+        }
+
+        public static int CountMask(long mask)
+        {
+            return System.Numerics.BitOperations.PopCount((ulong) mask);
         }
 
         /// <summary>

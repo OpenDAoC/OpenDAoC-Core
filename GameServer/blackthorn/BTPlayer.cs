@@ -1251,6 +1251,8 @@ namespace DOL.GS
 
             if (e == GamePlayerEvent.GameEntered)
             {
+                // Not held here: saved effects are restored just after this, and a downlevel started
+                // first would meet the one restored. The objective sweep holds them moments later.
                 RealmPointSharingPolicy.PayPending(this);
                 RealmObjectiveService.PayPending(this);
             }
@@ -1259,6 +1261,11 @@ namespace DOL.GS
                 // An objective won while this player was between regions could not pay them there
                 // and then, so what it banked for them is collected as they arrive.
                 RealmObjectiveService.PayPending(this);
+                ObjectiveDownlevel.Refresh(this);
+            }
+            else if (e == GamePlayerEvent.LevelUp)
+            {
+                ObjectiveDownlevel.Refresh(this);
             }
 
             if (e == GamePlayerEvent.GameEntered && CharacterModeRules.IsI50(this))
@@ -1645,6 +1652,13 @@ namespace DOL.GS
                     break;
             }
         }
+
+        /// <summary>
+        /// The level a low level dungeon objective holds this player at, or 0 while nothing does.
+        /// While it is set the player cannot change their downlevel and group level sync passes
+        /// them by. Owned by <see cref="ObjectiveDownlevel"/>.
+        /// </summary>
+        public byte HeldDownLevel { get; set; }
 
         public void StartDownLevelEffect()
         {
