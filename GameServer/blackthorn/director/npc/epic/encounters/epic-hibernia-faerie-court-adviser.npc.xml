@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="epic-hibernia-faerie-court-adviser"
+     version="1"
+     name="Adviser"
+     model="387"
+     level="55"
+     size="50"
+     realm="0"
+     speed="190"
+     respawnInterval="5m"
+     factionId="81"
+     bodyType="Humanoid"
+     meleeDamageType="Crush"
+     social="true">
+    <spawn regionId="241"
+           x="466552"
+           y="503666"
+           z="5121"
+           heading="2485" />
+    <equipment>
+        <item slot="HandsArmor"
+              model="386"
+              color="43" />
+        <item slot="FeetArmor"
+              model="387"
+              color="43" />
+        <item slot="TorsoArmor"
+              model="403"
+              color="38" />
+        <item slot="LegsArmor"
+              model="384"
+              color="38" />
+        <item slot="ArmsArmor"
+              model="385"
+              color="38" />
+        <item slot="Cloak"
+              model="57"
+              color="38" />
+        <item slot="TwoHandWeapon"
+              model="468"
+              color="0" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="0"
+                     aggroRange="500" />
+    </behaviors>
+</npc>

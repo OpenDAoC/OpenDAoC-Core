@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="epic-hibernia-faerie-court-jester"
+     version="1"
+     name="Jester"
+     model="318"
+     level="55"
+     size="50"
+     realm="0"
+     speed="190"
+     respawnInterval="5m"
+     factionId="81"
+     bodyType="Humanoid"
+     meleeDamageType="Slash"
+     social="true">
+    <spawn regionId="241"
+           x="467722"
+           y="503203"
+           z="5201"
+           heading="1136" />
+    <equipment>
+        <item slot="HandsArmor"
+              model="341"
+              color="43" />
+        <item slot="FeetArmor"
+              model="342"
+              color="43" />
+        <item slot="TorsoArmor"
+              model="338"
+              color="32" />
+        <item slot="LegsArmor"
+              model="339"
+              color="32" />
+        <item slot="ArmsArmor"
+              model="340"
+              color="32" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="0"
+                     aggroRange="500" />
+    </behaviors>
+</npc>
