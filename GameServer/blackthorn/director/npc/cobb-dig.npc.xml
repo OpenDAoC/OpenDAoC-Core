@@ -1,17 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="cobb-dig" version="1" name="Gravedigger Cobb" model="40" level="5" size="50" realm="1" speed="200"   guild="Gravedigger of Camelot" thinkInterval="2000">
-  <spawn regionId="10" x="36337" y="30445" z="7991" heading="4095" />
-  <behaviors>
-    <passive />
-  </behaviors>
-  <on-interact>
-    <actions>
-      <say-to-player target="event-player">Every slain creature leaves remains worth a second look, if you ask me. Stand close to your last kill and /dig through them. The dead owe the living a small tithe, I always say.</say-to-player>
-    </actions>
-  </on-interact>
-  <cue id="cobb-dig-bark">
-    <repeat minimum="3m" maximum="6m">
-      <broadcast radius="768">Cobb mutters, "Never walk away from bones you haven't searched. Never."</broadcast>
-    </repeat>
-  </cue>
+<npc visibility="draft"
+     id="cobb-dig"
+     version="1"
+     name="Gravedigger Cobb"
+     model="40"
+     level="5"
+     size="50"
+     realm="1"
+     speed="200"
+     guild="Gravedigger of Camelot"
+     thinkInterval="2000">
+    <spawn regionId="10"
+           x="36337"
+           y="30445"
+           z="7991"
+           heading="4095" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Every slain creature leaves remains worth a second look, if you ask me. Stand close to your last kill and /dig through them. The dead owe the living a small tithe, I always say.</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="cobb-dig-bark">
+        <repeat minimum="3m"
+                maximum="6m">
+            <broadcast radius="768">Cobb mutters, "Never walk away from bones you haven't searched. Never."</broadcast>
+        </repeat>
+    </cue>
 </npc>

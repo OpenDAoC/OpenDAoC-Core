@@ -193,6 +193,9 @@ public static class QuestDirectorActionExecutor
                 npc.MoveOnPath(path.MaxSpeed);
                 break;
             }
+            case "despawn-summons":
+                QuestDirectorNpcBehaviorService.DespawnSummons(player, runtime, action.Target);
+                break;
             case "play-effect":
             {
                 if (!ushort.TryParse(action.Value, out ushort effectId))

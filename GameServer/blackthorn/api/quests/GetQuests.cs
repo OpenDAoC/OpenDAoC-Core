@@ -1157,8 +1157,7 @@ namespace DOL.GS
             }
 
             HashSet<int> activeGoalIds = GetActiveGoalIdsForRead(quest);
-            bool suppressEpicDirectorCompletion = quest is QuestDirectorJournalQuest &&
-                string.Equals(quest.Category, "Epic", StringComparison.OrdinalIgnoreCase);
+            bool isQuestDirector = quest is QuestDirectorJournalQuest;
             ID = quest.ID;
             Name = quest.Name;
             Description = quest.QuestLogDescription;
@@ -1177,10 +1176,13 @@ namespace DOL.GS
             RewardRP = quest.DBDataQuest.RewardRP;
             RewardCLXP = quest.DBDataQuest.RewardCLXP;
             FinalRewardCount = quest.FinalRewards.Count;
-            OptionalRewardCount = suppressEpicDirectorCompletion ? 0 : quest.OptionalRewards.Count;
-            NumOptionalRewardsChoice = suppressEpicDirectorCompletion ? 0 : quest.NumOptionalRewardsChoice;
-            FinishType = suppressEpicDirectorCompletion ? (int)eQuestFinishType.None : quest.FinishType;
-            IsComplete = !suppressEpicDirectorCompletion && quest.CheckGoalsCompleted();
+            // Quest Director owns the completion transaction, but BTMap must still be able to
+            // present the completed state and submit the player's reward choice. The API route
+            // delegates that submission back to the Director instead of calling legacy TryFinish.
+            OptionalRewardCount = quest.OptionalRewards.Count;
+            NumOptionalRewardsChoice = quest.NumOptionalRewardsChoice;
+            FinishType = isQuestDirector ? (int)eQuestFinishType.Button : quest.FinishType;
+            IsComplete = quest.CheckGoalsCompleted();
             Position = quest.Position;
             MinLevel = quest.Level;
             MaxLevel = quest.MaxLevel;
@@ -1194,9 +1196,7 @@ namespace DOL.GS
             Category = quest.Category;
 
             FinalRewards = GetCachedQuestRewardItems(quest, optional: false);
-            OptionalRewards = suppressEpicDirectorCompletion
-                ? Array.Empty<AppQuestRewardItemDto>()
-                : GetCachedQuestRewardItems(quest, optional: true);
+            OptionalRewards = GetCachedQuestRewardItems(quest, optional: true);
 
             foreach (var goal in quest.Goals)
             {

@@ -1,6 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc id="cornwall-luggage-squire" version="1" name="Cedric Bagworthy" model="8" level="20" realm="1" guild="Squire to Unclaimed Luggage" thinkInterval="500">
-  <spawn regionId="239" x="408357" y="652122" z="4944" heading="3076" />
-  <behaviors><passive /></behaviors>
-  <on-interact><actions><emote name="Point" /><say-random-to-player target="event-player"><line>That trunk has waited three winters. I suspect it is travelling without its owner.</line><line>I guard every bag equally, except the one that growls.</line></say-random-to-player></actions></on-interact>
+<npc visibility="draft"
+     id="cornwall-luggage-squire"
+     version="1"
+     name="Cedric Bagworthy"
+     model="8"
+     level="20"
+     realm="1"
+     guild="Squire to Unclaimed Luggage"
+     thinkInterval="500">
+    <spawn regionId="239"
+           x="408357"
+           y="652122"
+           z="4944"
+           heading="3076" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <emote name="Point" />
+            <say-random-to-player target="event-player">
+                <line>That trunk has waited three winters. I suspect it is travelling without its owner.</line>
+                <line>I guard every bag equally, except the one that growls.</line>
+            </say-random-to-player>
+        </actions>
+    </on-interact>
 </npc>

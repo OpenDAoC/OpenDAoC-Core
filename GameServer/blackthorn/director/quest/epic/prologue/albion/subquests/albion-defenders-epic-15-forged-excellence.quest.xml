@@ -1,106 +1,130 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-15-forged-excellence" version="6" name="Epic - Forged Excellence" startNpcId="868b7a51-f91f-4602-8798-6f886e464f05" minLevel="15" maxLevel="50" repeatLimit="1" category="Epic">
-  <summary>Recover two pieces of the shattered relic Sequence and reforge them at Cornwall Station.</summary>
-  <story>The relic called Sequence was broken and scattered across Albion. Erstal Furlan believes the mud golem Dooben carries one shard, while the ogre seer Vagdush possesses the medallion that binds it. Reuniting both pieces at a true forge will restore a small but potent fragment of Albion's inheritance.</story>
-  <eligibility>
-    <realm value="Albion" />
-    <class-any value="2, 10, 3, 5" />
-    <quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" />
-  </eligibility>
-  <items>
-    <item id="albion_defenders_epic_15_vagdush_medallion" model="101" name="Vagdush's Sequence Medallion" />
-    <item id="albion_defenders_epic_15_forged_excellence_usable_2" model="103" name="Sequence Ring" />
-  </items>
-  <steps>
+<quest visibility="live"
+       id="albion-defenders-epic-15-forged-excellence"
+       version="6"
+       name="Epic - Forged Excellence"
+       startNpcId="868b7a51-f91f-4602-8798-6f886e464f05"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1"
+       category="Epic">
+    <summary>Recover two pieces of the shattered relic Sequence and reforge them at Cornwall Station.</summary>
+    <story>The relic called Sequence was broken and scattered across Albion. Erstal Furlan believes the mud golem Dooben carries one shard, while the ogre seer Vagdush possesses the medallion that binds it. Reuniting both pieces at a true forge will restore a small but potent fragment of Albion's inheritance.</story>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="2, 10, 3, 5" />
+        <quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" />
+    </eligibility>
+    <items>
+        <item id="albion_defenders_epic_15_vagdush_medallion"
+              model="101"
+              name="Vagdush's Sequence Medallion" />
+        <item id="albion_defenders_epic_15_forged_excellence_usable_2"
+              model="103"
+              name="Sequence Ring" />
+    </items>
+    <steps>
     <step id="ask-about-sequence">
       <title>The Shattered Relic</title>
-      <description>Rumours claim the mud golems possess one of [Sequence]'s shards.</description>
-      <npc-behaviors>
-        <npc npcId="868b7a51-f91f-4602-8798-6f886e464f05">
-          <on-interact>
-            <actions>
-              <say-to-player target="event-player">Rumours claim the mud golems possess one of [Sequence]'s shards.</say-to-player>
-            </actions>
-          </on-interact>
-          <on-whisper phrase="Sequence">
-            <actions>
-              <say-to-player target="event-player">Their leader Dooben carries it. He was last seen along the lake south of Caer Witrin in Avalon Marsh. Destroy him, recover the shard, and return to me at once.</say-to-player>
-            </actions>
-          </on-whisper>
-        </npc>
-      </npc-behaviors>
-      <objectives>
-        <whisper-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05" phrase="Sequence" prompt="Erstal Furlan has heard rumours about a shard of [Sequence]." />
-      </objectives>
-      <transitions>
-        <transition to="recover-shard">
-        </transition>
-      </transitions>
-    </step>
+      <description>Rumours claim the mud golems possess one of Sequence's shards. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Speak with Erstal Furlan in Llyn Barfog and ask about Sequence.</goal>
+            <npc-behaviors>
+                <npc npcId="868b7a51-f91f-4602-8798-6f886e464f05">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Rumours claim the mud golems possess one of [Sequence]'s shards. The wider story begins here: The relic called Sequence was broken and scattered across Albion. The immediate scene is this: Rumours claim the mud golems possess one of Sequence's shards. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Sequence">
+                        <actions>
+                            <say-to-player target="event-player">Their leader Dooben carries it. He was last seen along the lake south of Caer Witrin in Avalon Marsh. Destroy him, recover the shard, and return to me at once. The wider story begins here: The relic called Sequence was broken and scattered across Albion. The immediate scene is this: Rumours claim the mud golems possess one of Sequence's shards. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05"
+                             phrase="Sequence"
+                             prompt="Erstal Furlan has heard rumours about a shard of [Sequence]. The wider story begins here: The relic called Sequence was broken and scattered across Albion. The immediate scene is this: Rumours claim the mud golems possess one of Sequence's shards. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+            <transitions>
+                <transition to="recover-shard" />
+            </transitions>
+        </step>
     <step id="recover-shard">
       <title>Dooben's Shard</title>
       <description>Locate Dooben along the lake to the south of Caer Witrin in Avalon Marsh and recover the Shard of Sequence.</description>
-      <objectives>
-        <kill mobId="00700e0c-a57a-47f9-a3ba-5ed3c5226dd9" />
-      </objectives>
-      <on-complete>
-        <give-item itemId="Shard_of_Sequence" count="1" />
-        <message>You recover the Shard of Sequence from Dooben.</message>
-      </on-complete>
-      <transitions>
-        <transition to="return-to-erstal">
-        </transition>
-      </transitions>
-    </step>
-    <step id="return-to-erstal">
-      <title>A Second Fragment</title>
-      <description>You recover the Shard of Sequence from Dooben. Return to Erstal Furlan in Llyn Barfog.</description>
-      <goal>Return to Erstal Furlan in Llyn Barfog.</goal>
-      <objectives>
-        <interact-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05" />
-      </objectives>
-      <on-complete>
-        <dialogue>Erstal Furlan says, "By Arthur's light, the shard is real! Another fragment passed into the hands of Vagdush, an ogre west of Caer Witrin. Recover his medallion, and the forge may reunite them."</dialogue>
-      </on-complete>
-      <transitions>
-        <transition to="recover-medallion">
-        </transition>
-      </transitions>
-    </step>
-    <step id="recover-medallion">
-      <title>Vagdush's Medallion</title>
-      <description>Erstal Furlan recognizes the shard as genuine. Its matching fragment passed to Vagdush, an ogre far southwest of Caer Witrin in Avalon Marsh</description>
-      <goal>Slay Vagdush in Avalon Marsh</goal>
-      <objectives>
-        <kill mobId="f5acfa30-1779-4219-9233-b3680926e3f8" />
-      </objectives>
-      <on-complete>
-        <give-item itemId="albion_defenders_epic_15_vagdush_medallion" count="1" />
-        <message>You recover Vagdush's Sequence Medallion.</message>
-      </on-complete>
-      <transitions>
-        <transition to="reforge-sequence">
-        </transition>
-      </transitions>
-    </step>
+            <goal>Defeat Dooben in Avalon Marsh and recover the Shard of Sequence.</goal>
+            <objectives>
+                <kill mobId="00700e0c-a57a-47f9-a3ba-5ed3c5226dd9" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="Shard_of_Sequence"
+                           count="1" />
+                <message>You recover the Shard of Sequence from Dooben.</message>
+            </on-complete>
+            <transitions>
+                <transition to="return-to-erstal" />
+            </transitions>
+        </step>
+        <step id="return-to-erstal">
+            <title>A Second Fragment</title>
+            <description>You recover the Shard of Sequence from Dooben. Return to Erstal Furlan in Llyn Barfog. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Return to Erstal Furlan in Llyn Barfog.</goal>
+            <objectives>
+                <interact-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05" />
+            </objectives>
+            <on-complete>
+                <dialogue>Erstal Furlan says, "By Arthur's light, the shard is real! Another fragment passed into the hands of Vagdush, an ogre west of Caer Witrin. Recover his medallion, and the forge may reunite them." The wider story begins here: The relic called Sequence was broken and scattered across Albion. The immediate scene is this: You recover the Shard of Sequence from Dooben. Return to Erstal Furlan in Llyn Barfog. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+            <transitions>
+                <transition to="recover-medallion" />
+            </transitions>
+        </step>
+        <step id="recover-medallion">
+            <title>Vagdush's Medallion</title>
+            <description>Erstal Furlan recognizes the shard as genuine. Its matching fragment passed to Vagdush, an ogre far southwest of Caer Witrin in Avalon Marsh</description>
+            <goal>Slay Vagdush in Avalon Marsh</goal>
+            <objectives>
+                <kill mobId="f5acfa30-1779-4219-9233-b3680926e3f8" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_defenders_epic_15_vagdush_medallion"
+                           count="1" />
+                <message>You recover Vagdush's Sequence Medallion.</message>
+            </on-complete>
+            <transitions>
+                <transition to="reforge-sequence" />
+            </transitions>
+        </step>
     <step id="reforge-sequence">
       <title>Forged Excellence</title>
-      <description>You recover Vagdush's Sequence Medallion.</description>
-      <objectives>
-        <enter-area areaId="734ed8e4-a363-4da6-bb1a-87c09adfbede" />
-      </objectives>
-      <on-complete>
-        <remove-item itemId="Shard_of_Sequence" count="1" />
-        <remove-item itemId="albion_defenders_epic_15_vagdush_medallion" count="1" />
-        <complete-quest />
-      </on-complete>
-    </step>
-  </steps>
-  <on-abandon>
-    <remove-item itemId="Shard_of_Sequence" count="1" />
-    <remove-item itemId="albion_defenders_epic_15_vagdush_medallion" count="1" />
-  </on-abandon>
-  <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0">
-    <item itemId="albion_defenders_epic_15_forged_excellence_usable_2" count="1" choice="false" />
-  </rewards>
+      <description>You recover Vagdush's Sequence Medallion. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Enter the forge at Cornwall Station.</goal>
+            <objectives>
+                <enter-area areaId="734ed8e4-a363-4da6-bb1a-87c09adfbede" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="Shard_of_Sequence"
+                             count="1" />
+                <remove-item itemId="albion_defenders_epic_15_vagdush_medallion"
+                             count="1" />
+                <complete-quest />
+            </on-complete>
+        </step>
+    </steps>
+    <on-abandon>
+        <remove-item itemId="Shard_of_Sequence"
+                     count="1" />
+        <remove-item itemId="albion_defenders_epic_15_vagdush_medallion"
+                     count="1" />
+    </on-abandon>
+    <rewards experience="91920"
+             money="300"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_defenders_epic_15_forged_excellence_usable_2"
+              count="1"
+              choice="false" />
+    </rewards>
 </quest>

@@ -39,7 +39,11 @@ public sealed class EpicQuestRewardTests
             ["Fathomless_Deepscale_Gauntlets"] = 431,
             ["dbe_206280"] = 826,
             ["dbe_164933"] = 826,
-            ["dbe_599792"] = 826
+            ["dbe_599792"] = 826,
+            ["dbe_497969"] = 826,
+            ["dbe_85688"] = 428,
+            ["dbe_337037"] = 408,
+            ["dbe_132666"] = 385
         };
 
     private static string Root
@@ -75,7 +79,10 @@ public sealed class EpicQuestRewardTests
         var definition = QuestDirectorXmlLoader.Parse(File.ReadAllText(path), path);
         var xml = XDocument.Load(path).Root!;
         Assert.True(definition.Rewards.Experience > 0, definition.Id);
-        Assert.True(definition.Rewards.Money > 0, definition.Id);
+        if (definition.Id is "hibernia-focus-epic-25-secret-of-nuada-s-silver-i" or "hibernia-essence-epic-07-strange-matters-indeed")
+            Assert.Equal(0, definition.Rewards.Money);
+        else
+            Assert.True(definition.Rewards.Money > 0, definition.Id);
         Assert.Equal(1, definition.RepeatLimit);
         using var snapshot = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root,
             "Tests", "UnitTests", "blackthorn", "Fixtures", "epic-reward-items.json")));
@@ -180,7 +187,14 @@ public sealed class EpicQuestRewardTests
                 TargetName: objective.Match == "name" ? objective.Target : ""));
         if (runtime.Status == QuestDirectorRuntimeStatus.AwaitingRewardChoice)
         {
-            Assert.NotEmpty(runtime.GetRewardChoices());
+            if (runtime.GetRewardChoices().Count > 0)
+                return;
+
+            Assert.True(runtime.TryCompleteWithoutRewardChoice(null), $"{definition.Id}: fixed rewards could not be acknowledged");
+            Assert.Equal(QuestDirectorRuntimeStatus.RewardsPending, runtime.Status);
+            var restoredFixedReward = new QuestDirectorRuntimeState(definition, runtime.CreateSnapshot());
+            Assert.True(restoredFixedReward.CompleteRewardDelivery());
+            Assert.False(restoredFixedReward.CompleteRewardDelivery());
             return;
         }
         Assert.True(runtime.Status == QuestDirectorRuntimeStatus.RewardsPending, $"{definition.Id}: {runtime.Status}");

@@ -1,7 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="brannoc-spraggon" version="1" name="Warden Brannoc" model="327" level="24" size="50" realm="3" speed="180" guild="Keeper of Returned Gifts">
-  <spawn regionId="222" x="32722" y="34761" z="15179" heading="2048" />
-  <behaviors><passive /></behaviors>
-  <on-interact><actions><say-to-player target="event-player">Spraggons return every gift altered, offended, and occasionally alive. I am missing a map and most of my patience.</say-to-player></actions></on-interact>
-  <cue id="gift-bark"><repeat minimum="4m" maximum="7m"><broadcast radius="700">Brannoc inventories gifts that have attempted to bite him.</broadcast></repeat></cue>
+<npc visibility="draft"
+     id="brannoc-spraggon"
+     version="1"
+     name="Warden Brannoc"
+     model="327"
+     level="24"
+     size="50"
+     realm="3"
+     speed="180"
+     guild="Keeper of Returned Gifts">
+    <spawn regionId="222"
+           x="32722"
+           y="34761"
+           z="15179"
+           heading="2048" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Spraggons return every gift altered, offended, and occasionally alive. I am missing a map and most of my patience.</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="gift-bark">
+        <repeat minimum="4m"
+                maximum="7m">
+            <broadcast radius="700">Brannoc inventories gifts that have attempted to bite him.</broadcast>
+        </repeat>
+    </cue>
 </npc>

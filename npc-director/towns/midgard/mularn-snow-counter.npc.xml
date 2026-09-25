@@ -1,16 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc id="mularn-snow-counter" version="1" name="Sigrid Sevenflakes" model="203" level="20" size="50" realm="2" speed="180" guild="Official Snow Counter" thinkInterval="500">
-  <!-- Production-grounded midgard town spawn; fixed and fully script-owned. -->
-  <spawn regionId="240" x="804091" y="724155" z="4680" heading="3431" />
-  <behaviors><passive /></behaviors>
-  <state><string name="routine" initial="idle" /></state>
-  <on-interact><conditions><state-is name="routine" value="idle" /></conditions><actions><say-to-player target="event-player">Whisper [count]. Do not breathe upward; it ruins the figures.</say-to-player></actions></on-interact>
-  <on-whisper phrase="count">
-    <conditions><event-player-within radius="500" /><state-is name="routine" value="idle" /></conditions>
-    <actions><set-state name="routine" value="waiting" /><start-timer id="punchline" duration="3s" /><emote name="Point" /></actions>
-  </on-whisper>
-  <cue id="finish-count">
-    <conditions><state-is name="routine" value="waiting" /><timer-elapsed id="punchline" /></conditions>
-    <actions><say>Seven hundred and twelve. Seven hundred and thirteen—no, that was dandruff. Start again.</say><set-state name="routine" value="idle" /></actions>
-  </cue>
+<npc visibility="draft"
+     id="mularn-snow-counter"
+     version="1"
+     name="Sigrid Sevenflakes"
+     model="203"
+     level="20"
+     size="50"
+     realm="2"
+     speed="180"
+     guild="Official Snow Counter"
+     thinkInterval="500">
+    <!-- Production-grounded midgard town spawn; fixed and fully script-owned. -->
+    <spawn regionId="240"
+           x="804091"
+           y="724155"
+           z="4680"
+           heading="3431" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <state>
+        <string name="routine"
+                initial="idle" />
+    </state>
+    <on-interact>
+        <conditions>
+            <state-is name="routine"
+                      value="idle" />
+        </conditions>
+        <actions>
+            <say-to-player target="event-player">Whisper [count]. Do not breathe upward; it ruins the figures.</say-to-player>
+        </actions>
+    </on-interact>
+    <on-whisper phrase="count">
+        <conditions>
+            <event-player-within radius="500" />
+            <state-is name="routine"
+                      value="idle" />
+        </conditions>
+        <actions>
+            <set-state name="routine"
+                       value="waiting" />
+            <start-timer id="punchline"
+                         duration="3s" />
+            <emote name="Point" />
+        </actions>
+    </on-whisper>
+    <cue id="finish-count">
+        <conditions>
+            <state-is name="routine"
+                      value="waiting" />
+            <timer-elapsed id="punchline" />
+        </conditions>
+        <actions>
+            <say>Seven hundred and twelve. Seven hundred and thirteen—no, that was dandruff. Start again.</say>
+            <set-state name="routine"
+                       value="idle" />
+        </actions>
+    </cue>
 </npc>

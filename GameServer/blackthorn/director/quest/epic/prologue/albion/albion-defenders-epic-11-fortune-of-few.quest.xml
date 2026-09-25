@@ -1,52 +1,123 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-11-fortune-of-few" version="8" name="Epic - Fortune of Few" startNpcId="deecddf1-2306-4194-a3e8-bab803d450fa" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-15-legend-of-the-lake-i">
-  <summary>Supply Master Graent with five bronze war mattocks, carry provisions to Sergeant Grum southeast of Prydwen Keep, and report back to Prydwen Keep.</summary>
-  <story>Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. Without practice weapons he must cancel their training. Purchase five bronze war mattocks from a weapon merchant, deliver them to him at Prydwen Keep, then help him replace a second missing shipment bound for Sergeant Grum.</story>
-  <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-completed questId="albion-defenders-epic-07-dwarf-raid" /></eligibility>
-  <items>
-    <item id="bronze_war_mattock" name="bronze war mattock" model="16" description="THIS ITEM IS PART OF THE FORTUNE OF FEW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_defenders_epic_11_food_shipment" name="Food Shipment" model="602" description="THIS ITEM IS PART OF THE FORTUNE OF FEW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_defenders_epic_11_ring_of_clarity" name="Ring of Clarity" model="103" templateId="BT_Grimshadow_Band25" />
-    <item id="albion_defenders_epic_11_belt_of_battle" name="Belt of Battle" model="597" templateId="BT_Corrupted_Vow176" />
-    <item id="albion_defenders_epic_11_bracer_of_deftness" name="Bracer of Deftness" model="598" templateId="BT_Spectral_Bracer709" />
-    <item id="albion_defenders_epic_11_minor_elemental_insight" name="Minor Elemental Insight" model="598" templateId="BT_Divine_Eulogy799" />
-  </items>
-  <on-accept><grant-money amount="1100" /><dialogue>Master Graent says, "I am planning training classes, but the shipment of weapons never arrived. Take this money and purchase five bronze war mattocks. Bring them to me here at Prydwen Keep, and these recruits will not lose their day."</dialogue></on-accept>
-  <on-abandon><remove-item itemId="albion_defenders_epic_11_food_shipment" count="1" /></on-abandon>
-  <steps>
-    <step id="purchase-five-war-mattocks">
-      <title>Weapons for the Recruits</title>
-      <description>Weapons for the Recruits depends on recovering something the enemy has scattered or stolen. Purchase five bronze war mattocks from a weapon merchant. Bedamor Routh and Rayn Olwyc in Cotswold carry the weapon; crafted bronze war mattocks also count.</description>
-      <goal>Collect 5 bronze war mattock.</goal>
-      <objectives><collect-item itemId="bronze_war_mattock" count="5" /></objectives>
-      <on-complete><message>You have five bronze war mattocks. Take all five to Master Graent inside Prydwen Keep.</message></on-complete>
-    </step>
-    <step id="deliver-five-war-mattocks">
-      <title>Master Graent's Training Class</title>
-      <description>What you carry now bears the weight of Master Graent's Training Class.</description>
-      <goal>Give bronze war mattock to Master Graent in Camelot Hills.</goal>
-      <objectives><deliver-item npcId="deecddf1-2306-4194-a3e8-bab803d450fa" itemId="bronze_war_mattock" count="5" /></objectives>
-      <on-complete><say npcId="deecddf1-2306-4194-a3e8-bab803d450fa">You have proven trustworthy, and now I need your help once more. Sergeant Grum's food shipment has not arrived. Take these provisions to him on the Camelot Hills side of the bridge southeast of Prydwen Keep.</say><give-item itemId="albion_defenders_epic_11_food_shipment" count="1" /></on-complete>
-    </step>
-    <step id="feed-sergeant-grums-patrol">
-      <title>The Missing Food Shipment</title>
-      <description>What you carry now bears the weight of The Missing Food Shipment. Deliver the Food Shipment to Sergeant Grum on the Camelot Hills side of the bridge southeast of Prydwen Keep.</description>
-      <goal>Give Food Shipment to Sergeant Grum in Camelot Hills.</goal>
-      <objectives><deliver-item npcId="ccc5bd7f-b596-4a15-92b3-c7b5f720911a" itemId="albion_defenders_epic_11_food_shipment" count="1" /></objectives>
-      <on-complete><say npcId="ccc5bd7f-b596-4a15-92b3-c7b5f720911a">At last - Master Graent's provisions. You have the thanks of every soldier on this patrol. Return to Master Graent at Prydwen Keep and tell him the shipment reached us safely.</say></on-complete>
-    </step>
-    <step id="return-to-master-graent">
-      <title>The Fortune of the Few</title>
-      <description>At last - Master Graent's provisions. You have the thanks of every soldier on this patrol.</description>
-      <goal>Speak with Master Graent in Camelot Hills.</goal>
-      <objectives><interact-npc npcId="deecddf1-2306-4194-a3e8-bab803d450fa" /></objectives>
-      <on-complete><say npcId="deecddf1-2306-4194-a3e8-bab803d450fa">You have saved my training class and supplied Sergeant Grum's patrol. Trustworthy hands are rarer than weapons, and Albion is fortunate to have yours.</say><complete-quest>You complete Fortune of Few. Your next Defenders of Albion epic chapter begins at level 15.</complete-quest></on-complete>
-    </step>
-  </steps>
-  <rewards experience="76000" money="400" realmPoints="0" bountyPoints="0">
-    <item itemId="albion_defenders_epic_11_ring_of_clarity" count="1" class="10" />
-    <item itemId="albion_defenders_epic_11_belt_of_battle" count="1" class="2" />
-    <item itemId="albion_defenders_epic_11_bracer_of_deftness" count="1" class="3" />
-    <item itemId="albion_defenders_epic_11_minor_elemental_insight" count="1" class="5" />
-  </rewards>
+<quest visibility="live"
+       id="albion-defenders-epic-11-fortune-of-few"
+       version="8"
+       name="Epic - Fortune of Few"
+       startNpcId="deecddf1-2306-4194-a3e8-bab803d450fa"
+       minLevel="11"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-defenders-epic-15-legend-of-the-lake-i">
+    <summary>Supply Master Graent with five bronze war mattocks, carry provisions to Sergeant Grum southeast of Prydwen Keep, and report back to Prydwen Keep.</summary>
+    <story>Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. Without practice weapons he must cancel their training. Purchase five bronze war mattocks from a weapon merchant, deliver them to him at Prydwen Keep, then help him replace a second missing shipment bound for Sergeant Grum.</story>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="2, 10, 3, 5" />
+        <quest-completed questId="albion-defenders-epic-07-dwarf-raid" />
+    </eligibility>
+    <items>
+        <item id="bronze_war_mattock"
+              name="bronze war mattock"
+              model="16"
+              description="THIS ITEM IS PART OF THE FORTUNE OF FEW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="albion_defenders_epic_11_food_shipment"
+              name="Food Shipment"
+              model="602"
+              description="THIS ITEM IS PART OF THE FORTUNE OF FEW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="albion_defenders_epic_11_ring_of_clarity"
+              name="Ring of Clarity"
+              model="103"
+              templateId="BT_Grimshadow_Band25" />
+        <item id="albion_defenders_epic_11_belt_of_battle"
+              name="Belt of Battle"
+              model="597"
+              templateId="BT_Corrupted_Vow176" />
+        <item id="albion_defenders_epic_11_bracer_of_deftness"
+              name="Bracer of Deftness"
+              model="598"
+              templateId="BT_Spectral_Bracer709" />
+        <item id="albion_defenders_epic_11_minor_elemental_insight"
+              name="Minor Elemental Insight"
+              model="598"
+              templateId="BT_Divine_Eulogy799" />
+    </items>
+    <on-accept>
+        <grant-money amount="1100" />
+        <dialogue>Master Graent says, "I am planning training classes, but the shipment of weapons never arrived. Take this money and purchase five bronze war mattocks. Bring them to me here at Prydwen Keep, and these recruits will not lose their day." The wider story begins here: Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. The immediate scene is this: Supply Master Graent with five bronze war mattocks, carry provisions to Sergeant Grum southeast of Prydwen Keep, and report back to Prydwen….</dialogue>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="albion_defenders_epic_11_food_shipment"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="purchase-five-war-mattocks">
+            <title>Weapons for the Recruits</title>
+            <description>Weapons for the Recruits depends on recovering something the enemy has scattered or stolen. Purchase five bronze war mattocks from a weapon merchant. Bedamor Routh and Rayn Olwyc in Cotswold carry the weapon; crafted bronze war mattocks also count.</description>
+            <goal>Collect 5 bronze war mattock in Cotswold.</goal>
+            <objectives>
+                <collect-item itemId="bronze_war_mattock"
+                              count="5" />
+            </objectives>
+            <on-complete>
+                <message>You have five bronze war mattocks. Take all five to Master Graent inside Prydwen Keep.</message>
+            </on-complete>
+        </step>
+        <step id="deliver-five-war-mattocks">
+            <title>Master Graent's Training Class</title>
+            <description>What you carry now bears the weight of Master Graent's Training Class. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give bronze war mattock to Master Graent in Camelot Hills.</goal>
+            <objectives>
+                <deliver-item npcId="deecddf1-2306-4194-a3e8-bab803d450fa"
+                              itemId="bronze_war_mattock"
+                              count="5" />
+            </objectives>
+            <on-complete>
+                <say npcId="deecddf1-2306-4194-a3e8-bab803d450fa">You have proven trustworthy, and now I need your help once more. Sergeant Grum's food shipment has not arrived. Take these provisions to him on the Camelot Hills side of the bridge southeast of Prydwen Keep. The wider story begins here: Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. The immediate scene is this: What you carry now bears the weight of Master Graent's Training Class.</say>
+                <give-item itemId="albion_defenders_epic_11_food_shipment"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="feed-sergeant-grums-patrol">
+            <title>The Missing Food Shipment</title>
+            <description>What you carry now bears the weight of The Missing Food Shipment. Deliver the Food Shipment to Sergeant Grum on the Camelot Hills side of the bridge southeast of Prydwen Keep.</description>
+            <goal>Give Food Shipment to Sergeant Grum in Camelot Hills.</goal>
+            <objectives>
+                <deliver-item npcId="ccc5bd7f-b596-4a15-92b3-c7b5f720911a"
+                              itemId="albion_defenders_epic_11_food_shipment"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <say npcId="ccc5bd7f-b596-4a15-92b3-c7b5f720911a">At last - Master Graent's provisions. You have the thanks of every soldier on this patrol. Return to Master Graent at Prydwen Keep and tell him the shipment reached us safely. The wider story begins here: Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. The immediate scene is this: What you carry now bears the weight of The Missing Food Shipment. Deliver the Food Shipment to Sergeant Grum on the Camelot Hills side of….</say>
+            </on-complete>
+        </step>
+        <step id="return-to-master-graent">
+            <title>The Fortune of the Few</title>
+            <description>At last - Master Graent's provisions. You have the thanks of every soldier on this patrol. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Master Graent in Camelot Hills.</goal>
+            <objectives>
+                <interact-npc npcId="deecddf1-2306-4194-a3e8-bab803d450fa" />
+            </objectives>
+            <on-complete>
+                <say npcId="deecddf1-2306-4194-a3e8-bab803d450fa">You have saved my training class and supplied Sergeant Grum's patrol. Trustworthy hands are rarer than weapons, and Albion is fortunate to have yours. The wider story begins here: Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. The immediate scene is this: At last - Master Graent's provisions. You have the thanks of every soldier on this patrol. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <complete-quest>You complete Fortune of Few. Your next Defenders of Albion epic chapter begins at level 15.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="76000"
+             money="400"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_defenders_epic_11_ring_of_clarity"
+              count="1"
+              class="10" />
+        <item itemId="albion_defenders_epic_11_belt_of_battle"
+              count="1"
+              class="2" />
+        <item itemId="albion_defenders_epic_11_bracer_of_deftness"
+              count="1"
+              class="3" />
+        <item itemId="albion_defenders_epic_11_minor_elemental_insight"
+              count="1"
+              class="5" />
+    </rewards>
 </quest>

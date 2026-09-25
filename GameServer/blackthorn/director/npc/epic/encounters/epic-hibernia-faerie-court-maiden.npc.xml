@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="epic-hibernia-faerie-court-maiden"
+     version="1"
+     name="Faerie Maiden"
+     model="389"
+     level="55"
+     size="50"
+     realm="0"
+     speed="190"
+     respawnInterval="5m"
+     factionId="81"
+     bodyType="Humanoid"
+     meleeDamageType="Thrust"
+     social="true">
+    <spawn regionId="241"
+           x="466840"
+           y="502374"
+           z="5166"
+           heading="3936" />
+    <equipment>
+        <item slot="FeetArmor"
+              model="342"
+              color="0" />
+        <item slot="TorsoArmor"
+              model="58"
+              color="34" />
+        <item slot="Cloak"
+              model="57"
+              color="27" />
+        <item slot="RightHandWeapon"
+              model="456"
+              color="0" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100"
+                     aggroRange="500" />
+    </behaviors>
+</npc>

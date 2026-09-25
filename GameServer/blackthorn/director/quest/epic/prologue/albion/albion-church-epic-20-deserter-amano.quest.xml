@@ -1,56 +1,136 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-20-deserter-amano" version="10" name="Epic - Deserter Amano" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-25-point-of-reason">
-  <summary>Assist Lord Adribard, defeat the deserter Amano outside Tepok's Mine, report his death, and carry the news to Magus Crystolos at the Lethantis Association.</summary>
-  <story>Amano abandoned the Church's teachings and joined the goblins raiding Albion's people. Lord Adribard needs aid against the deserter, who shelters at a ruined house beside Tepok's Mine. Amano can mesmerize attackers while a goblin warrior and shaman protect him, so approach the house prepared.</story>
-  <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /><npc npcId="f7732987-a055-4f00-a88e-7996baaba927" class="6" /></offer-npcs>
-  <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-15-abolishment-of-sacrifice" /></eligibility>
-  <items>
-    <item id="dbe_367664" name="Vest of the Valiant" model="181" />
-    <item id="dbe_651830" name="Vambraces of the Defender" model="1274" />
-
-    <item id="albion_church_epic_20_vambraces_of_the_defender" name="Vambraces of the Defender" model="183" templateId="Incorporeal_Sleeves" />
-  </items>
-  <on-accept><message>Your trainer asks you to assist Lord Adribard at Adribard's Retreat in Avalon Marsh.</message></on-accept>
-  <steps>
-    <step id="speak-with-lord-adribard">
-      <title>Lord Adribard's Charge</title>
-      <description>Amano abandoned the Church's teachings and joined the goblins raiding Albion's people. Lord Adribard needs aid against the deserter, who shelters at a ruined house beside Tepok's Mine.</description>
-      <goal>Speak with Lord Adribard in Avalon Marsh.</goal>
-      <objectives><interact-npc npcId="3680816c-e53e-42ba-a918-b8f85de98009" /></objectives>
-      <on-complete><say npcId="3680816c-e53e-42ba-a918-b8f85de98009">Amano deserted his teachings and now helps goblins attack Albion's people. Find him at the ruined house beside Tepok's Mine in the South Black Mountains. Kill the deserter, then return to me with word of his death.</say></on-complete>
-    </step>
-    <step id="defeat-amano">
-      <title>The Deserter at Tepok's Mine</title>
-      <description>Amano deserted his teachings and now helps goblins attack Albion's people. Find him at the ruined house beside Tepok's Mine in the South Black Mountains.</description>
-      <goal>Defeat Amano in Black Mountains South.</goal>
-      <objectives><kill mobId="a52afa24-c342-40f7-8c44-c97d45cdb3f6" /></objectives>
-      <on-complete><message>Amano is dead. Return to Lord Adribard at Adribard's Retreat in Avalon Marsh.</message></on-complete>
-    </step>
-    <step id="report-to-lord-adribard">
-      <title>Amano Is Dead</title>
-      <description>Amano is dead. Return to Lord Adribard at Adribard's Retreat in Avalon Marsh.</description>
-      <goal>Speak with Lord Adribard in Avalon Marsh.</goal>
-      <objectives><interact-npc npcId="3680816c-e53e-42ba-a918-b8f85de98009" /></objectives>
-      <on-complete><say npcId="3680816c-e53e-42ba-a918-b8f85de98009">Amano's treachery is ended. Go now to Magus Crystolos at the Lethantis Association in Campacorentin Forest and give him the news.</say></on-complete>
-    </step>
-    <step id="ask-crystolos-about-amano">
-      <title>News for Magus Crystolos</title>
-      <description>Amano's treachery is ended. Go now to Magus Crystolos at the Lethantis Association in Campacorentin Forest and give him the news.</description>
-      <goal>Say [Amano] to Magus Crystolos in Campacorentin Forest.</goal>
-      <npc-behaviors><npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538"><on-interact><actions><say-to-player target="event-player">Lord Adribard sent you? Have you heard anything of [Amano]?</say-to-player></actions></on-interact><on-whisper phrase="Amano"><actions><say-to-player target="event-player">Have you heard anything of him? Tell me plainly: [He is dead].</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538" phrase="Amano" prompt="Magus Crystolos asks what you know of [Amano]." /></objectives>
-    </step>
-    <step id="tell-crystolos-amano-is-dead">
-      <title>The Deserter's End</title>
-      <description>Magus Crystolos still waits to learn Amano's fate. The deserter's death must now be confirmed.</description>
-      <goal>Say [He is dead] to Magus Crystolos in Campacorentin Forest.</goal>
-      <npc-behaviors><npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538"><on-interact><actions><say-to-player target="event-player">What became of Amano? Tell me: [He is dead].</say-to-player></actions></on-interact><on-whisper phrase="He is dead"><actions><say-to-player target="event-player">Then Lord Adribard's charge is fulfilled. The Church and the Lethantis Association acknowledge your service.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538" phrase="He is dead" prompt="Magus Crystolos waits for your report: [He is dead]." /></objectives>
-      <on-complete><complete-quest>You report Amano's death to Magus Crystolos and complete Deserter Amano.</complete-quest></on-complete>
-    </step>
-  </steps>
-  <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0">
-    <item itemId="dbe_367664" count="1" class="1" />
-    <item itemId="albion_church_epic_20_vambraces_of_the_defender" count="1" class="6" />
-  </rewards>
+<quest visibility="live"
+       id="albion-church-epic-20-deserter-amano"
+       version="10"
+       name="Epic - Deserter Amano"
+       startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
+       minLevel="20"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-church-epic-25-point-of-reason">
+    <summary>Assist Lord Adribard, defeat the deserter Amano outside Tepok's Mine, report his death, and carry the news to Magus Crystolos at the Lethantis Association.</summary>
+    <story>Amano abandoned the Church's teachings and joined the goblins raiding Albion's people. Lord Adribard needs aid against the deserter, who shelters at a ruined house beside Tepok's Mine. Amano can mesmerize attackers while a goblin warrior and shaman protect him, so approach the house prepared.</story>
+    <offer-npcs>
+        <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+             class="1" />
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
+             class="6" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="6, 1" />
+        <quest-completed questId="albion-church-epic-15-abolishment-of-sacrifice" />
+    </eligibility>
+    <items>
+        <item id="dbe_367664"
+              name="Vest of the Valiant"
+              model="181" />
+        <item id="dbe_651830"
+              name="Vambraces of the Defender"
+              model="1274" />
+        <item id="albion_church_epic_20_vambraces_of_the_defender"
+              name="Vambraces of the Defender"
+              model="183"
+              templateId="Incorporeal_Sleeves" />
+    </items>
+    <on-accept>
+        <message>Your trainer asks you to assist Lord Adribard at Adribard's Retreat in Avalon Marsh.</message>
+    </on-accept>
+    <steps>
+        <step id="speak-with-lord-adribard">
+            <title>Lord Adribard's Charge</title>
+            <description>Amano abandoned the Church's teachings and joined the goblins raiding Albion's people. Lord Adribard needs aid against the deserter, who shelters at a ruined house beside Tepok's Mine.</description>
+            <goal>Speak with Lord Adribard in Avalon Marsh.</goal>
+            <objectives>
+                <interact-npc npcId="3680816c-e53e-42ba-a918-b8f85de98009" />
+            </objectives>
+            <on-complete>
+                <say npcId="3680816c-e53e-42ba-a918-b8f85de98009">Amano deserted his teachings and now helps goblins attack Albion's people. Find him at the ruined house beside Tepok's Mine in the South Black Mountains. Kill the deserter, then return to me with word of his death. The wider story begins here: Amano abandoned the Church's teachings and joined the goblins raiding Albion's people. The immediate scene is this: Amano abandoned the Church's teachings and joined the goblins raiding Albion's people. Lord Adribard needs aid against the deserter, who….</say>
+            </on-complete>
+        </step>
+        <step id="defeat-amano">
+            <title>The Deserter at Tepok's Mine</title>
+            <description>Amano deserted his teachings and now helps goblins attack Albion's people. Find him at the ruined house beside Tepok's Mine in the South Black Mountains.</description>
+            <goal>Defeat Amano in Black Mountains South.</goal>
+            <objectives>
+                <kill mobId="a52afa24-c342-40f7-8c44-c97d45cdb3f6" />
+            </objectives>
+            <on-complete>
+                <message>Amano is dead. Return to Lord Adribard at Adribard's Retreat in Avalon Marsh.</message>
+            </on-complete>
+        </step>
+        <step id="report-to-lord-adribard">
+            <title>Amano Is Dead</title>
+            <description>Amano is dead. Return to Lord Adribard at Adribard's Retreat in Avalon Marsh. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Lord Adribard in Avalon Marsh.</goal>
+            <objectives>
+                <interact-npc npcId="3680816c-e53e-42ba-a918-b8f85de98009" />
+            </objectives>
+            <on-complete>
+                <say npcId="3680816c-e53e-42ba-a918-b8f85de98009">Amano's treachery is ended. Go now to Magus Crystolos at the Lethantis Association in Campacorentin Forest and give him the news. The wider story begins here: Amano abandoned the Church's teachings and joined the goblins raiding Albion's people. The immediate scene is this: Amano is dead. Return to Lord Adribard at Adribard's Retreat in Avalon Marsh. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+            </on-complete>
+        </step>
+        <step id="ask-crystolos-about-amano">
+            <title>News for Magus Crystolos</title>
+            <description>Amano's treachery is ended. Go now to Magus Crystolos at the Lethantis Association in Campacorentin Forest and give him the news.</description>
+            <goal>Speak with Magus Crystolos in Campacorentin Forest about Amano.</goal>
+            <npc-behaviors>
+                <npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lord Adribard sent you? Have you heard anything of [Amano]? The wider story begins here: Amano abandoned the Church's teachings and joined the goblins raiding Albion's people. The immediate scene is this: Amano's treachery is ended. Go now to Magus Crystolos at the Lethantis Association in Campacorentin Forest and give him the news. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Amano">
+                        <actions>
+                            <say-to-player target="event-player">Have you heard anything of him? Tell me plainly: [He is dead]. The wider story begins here: Amano abandoned the Church's teachings and joined the goblins raiding Albion's people. The immediate scene is this: Amano's treachery is ended. Go now to Magus Crystolos at the Lethantis Association in Campacorentin Forest and give him the news. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538"
+                             phrase="Amano"
+                             prompt="Magus Crystolos asks what you know of [Amano]. The wider story begins here: Amano abandoned the Church's teachings and joined the goblins raiding Albion's people. The immediate scene is this: Amano's treachery is ended. Go now to Magus Crystolos at the Lethantis Association in Campacorentin Forest and give him the news. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+        </step>
+        <step id="tell-crystolos-amano-is-dead">
+            <title>The Deserter's End</title>
+            <description>Magus Crystolos still waits to learn Amano's fate. The deserter's death must now be confirmed. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Magus Crystolos in Campacorentin Forest that he is dead.</goal>
+            <npc-behaviors>
+                <npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">What became of Amano? Tell me: [He is dead]. The wider story begins here: Amano abandoned the Church's teachings and joined the goblins raiding Albion's people. The immediate scene is this: Magus Crystolos still waits to learn Amano's fate. The deserter's death must now be confirmed. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="He is dead">
+                        <actions>
+                            <say-to-player target="event-player">Then Lord Adribard's charge is fulfilled. The Church and the Lethantis Association acknowledge your service. The wider story begins here: Amano abandoned the Church's teachings and joined the goblins raiding Albion's people. The immediate scene is this: Magus Crystolos still waits to learn Amano's fate. The deserter's death must now be confirmed. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538"
+                             phrase="He is dead"
+                             prompt="Magus Crystolos waits for your report: [He is dead]. The wider story begins here: Amano abandoned the Church's teachings and joined the goblins raiding Albion's people. The immediate scene is this: Magus Crystolos still waits to learn Amano's fate. The deserter's death must now be confirmed. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+            <on-complete>
+                <complete-quest>You report Amano's death to Magus Crystolos and complete Deserter Amano.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="2583696"
+             money="6000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="dbe_367664"
+              count="1"
+              class="1" />
+        <item itemId="albion_church_epic_20_vambraces_of_the_defender"
+              count="1"
+              class="6" />
+    </rewards>
 </quest>

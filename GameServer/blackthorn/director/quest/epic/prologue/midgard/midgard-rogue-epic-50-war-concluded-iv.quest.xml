@@ -1,2 +1,123 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-rogue-epic-50-war-concluded-iv" version="2" name="Epic - War Concluded (Level 50)" startNpcId="epic-midgard-masrim" minLevel="50" maxLevel="50" repeatLimit="1"><summary>Slay Oona in Raumarik, give her head to Masrim, and carry Masrim's sealed pouch to Morlin Caan.</summary><story>The Hibernian plot ends with Oona and the undead host guarding her at the confluence of Raumarik's rivers.</story><notes>Sources: Allakhazam quest 653, supplied archive, and legacy DOL Rogue_50 implementation. Production verifies Oona at region 240, 607233,786850,4384 and all twelve Hunter/Shadowblade epic armor templates. The Allakhazam account confirms six pieces of 100 AF, 100 quality, 35 percent bonus armor.</notes><offer-npcs><npc npcId="epic-midgard-masrim"/></offer-npcs><items><item id="rog50head" name="Oona's Head" model="503"/><item id="rog50pouch" name="Masrim's Sealed Pouch" model="488"/></items><eligibility><realm value="Midgard"/><class-any value="25, 23"/><quest-completed questId="midgard-rogue-epic-48-war-concluded-iii"/></eligibility><on-abandon><remove-item itemId="rog50head" count="1"/><remove-item itemId="rog50pouch" count="1"/></on-abandon><steps><step id="01-oona"><title>Oona at the River Confluence</title><description>In Raumarik, follow the western river south beyond the bears and savage winter wolves to the peninsula where the rivers meet.</description><goal>Defeat Oona.</goal><objectives><kill mobId="100005239"/></objectives><on-complete><give-item itemId="rog50head" count="1"/><dialogue>You collect Oona's Head.</dialogue></on-complete></step><step id="02-masrim"><title>Oona's Head</title><description>Return to Masrim in Fort Atla.</description><goal>Give Oona's Head to Masrim.</goal><objectives><deliver-item npcId="epic-midgard-masrim" itemId="rog50head" count="1"/></objectives><on-complete><remove-item itemId="rog50head" count="1"/><give-item itemId="rog50pouch" count="1"/><dialogue>Masrim seals her proof in a pouch and sends you to Morlin Caan in Jordheim.</dialogue></on-complete></step><step id="03-morlin"><title>War Concluded</title><description>Carry Masrim's sealed pouch to Morlin Caan in Jordheim.</description><goal>Give the sealed pouch to Morlin Caan.</goal><objectives><deliver-item npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" itemId="rog50pouch" count="1"/></objectives><on-complete><remove-item itemId="rog50pouch" count="1"/><complete-quest>Morlin accepts Masrim's proof and grants the complete epic armor of your discipline. The war is concluded.</complete-quest></on-complete></step></steps><rewards experience="0" money="0" realmPoints="0" bountyPoints="0"><item itemId="HunterEpicArms" count="1" class="25"/><item itemId="HunterEpicBoots" count="1" class="25"/><item itemId="HunterEpicGloves" count="1" class="25"/><item itemId="HunterEpicHelm" count="1" class="25"/><item itemId="HunterEpicLegs" count="1" class="25"/><item itemId="HunterEpicVest" count="1" class="25"/><item itemId="ShadowbladeEpicArms" count="1" class="23"/><item itemId="ShadowbladeEpicBoots" count="1" class="23"/><item itemId="ShadowbladeEpicGloves" count="1" class="23"/><item itemId="ShadowbladeEpicHelm" count="1" class="23"/><item itemId="ShadowbladeEpicLegs" count="1" class="23"/><item itemId="ShadowbladeEpicVest" count="1" class="23"/></rewards></quest>
+<quest visibility="live"
+       id="midgard-rogue-epic-50-war-concluded-iv"
+       version="2"
+       name="Epic - War Concluded (Level 50)"
+       startNpcId="epic-midgard-masrim"
+       minLevel="50"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Slay Oona in Raumarik, give her head to Masrim, and carry Masrim's sealed pouch to Morlin Caan.</summary>
+    <story>The Hibernian plot ends with Oona and the undead host guarding her at the confluence of Raumarik's rivers.</story>
+    <notes>Sources: Allakhazam quest 653, supplied archive, and legacy DOL Rogue_50 implementation. Production verifies Oona at region 240, 607233,786850,4384 and all twelve Hunter/Shadowblade epic armor templates. The Allakhazam account confirms six pieces of 100 AF, 100 quality, 35 percent bonus armor.</notes>
+    <offer-npcs>
+        <npc npcId="epic-midgard-masrim" />
+    </offer-npcs>
+    <items>
+        <item id="rog50head"
+              name="Oona's Head"
+              model="503" />
+        <item id="rog50pouch"
+              name="Masrim's Sealed Pouch"
+              model="488" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="25, 23" />
+        <quest-completed questId="midgard-rogue-epic-48-war-concluded-iii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="rog50head"
+                     count="1" />
+        <remove-item itemId="rog50pouch"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-oona">
+            <title>Oona at the River Confluence</title>
+            <description>In Raumarik, follow the western river south beyond the bears and savage winter wolves to the peninsula where the rivers meet.</description>
+            <goal>Defeat Oona in Raumarik.</goal>
+            <objectives>
+                <kill mobId="100005239" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="rog50head"
+                           count="1" />
+                <dialogue>You collect Oona's Head. The wider story begins here: The Hibernian plot ends with Oona and the undead host guarding her at the confluence of Raumarik's rivers. The immediate scene is this: In Raumarik, follow the western river south beyond the bears and savage winter wolves to the peninsula where the rivers meet. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="02-masrim">
+            <title>Oona's Head</title>
+            <description>Return to Masrim in Fort Atla. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Oona's Head to Masrim in Fort Atla.</goal>
+            <objectives>
+                <deliver-item npcId="epic-midgard-masrim"
+                              itemId="rog50head"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="rog50head"
+                             count="1" />
+                <give-item itemId="rog50pouch"
+                           count="1" />
+                <dialogue>Masrim seals her proof in a pouch and sends you to Morlin Caan in Jordheim. The wider story begins here: The Hibernian plot ends with Oona and the undead host guarding her at the confluence of Raumarik's rivers. The immediate scene is this: Return to Masrim in Fort Atla. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="03-morlin">
+            <title>War Concluded</title>
+            <description>Carry Masrim's sealed pouch to Morlin Caan in Jordheim. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the sealed pouch to Morlin Caan in Jordheim.</goal>
+            <objectives>
+                <deliver-item npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
+                              itemId="rog50pouch"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="rog50pouch"
+                             count="1" />
+                <complete-quest>Morlin accepts Masrim's proof and grants the complete epic armor of your discipline. The war is concluded.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="0"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="HunterEpicArms"
+              count="1"
+              class="25" />
+        <item itemId="HunterEpicBoots"
+              count="1"
+              class="25" />
+        <item itemId="HunterEpicGloves"
+              count="1"
+              class="25" />
+        <item itemId="HunterEpicHelm"
+              count="1"
+              class="25" />
+        <item itemId="HunterEpicLegs"
+              count="1"
+              class="25" />
+        <item itemId="HunterEpicVest"
+              count="1"
+              class="25" />
+        <item itemId="ShadowbladeEpicArms"
+              count="1"
+              class="23" />
+        <item itemId="ShadowbladeEpicBoots"
+              count="1"
+              class="23" />
+        <item itemId="ShadowbladeEpicGloves"
+              count="1"
+              class="23" />
+        <item itemId="ShadowbladeEpicHelm"
+              count="1"
+              class="23" />
+        <item itemId="ShadowbladeEpicLegs"
+              count="1"
+              class="23" />
+        <item itemId="ShadowbladeEpicVest"
+              count="1"
+              class="23" />
+    </rewards>
+</quest>

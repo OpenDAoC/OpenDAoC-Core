@@ -1,51 +1,118 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-academy-epic-30-legione-perso" version="9" name="Epic - Legione Perso" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-40-arc-of-ages">
-  <summary>Carry Master Vismer's spell components to the crumbled monastery in Llyn Barfog, confront Lunaris Primus Pilus within its walls, and survive Morgana's intervention.</summary>
-  <story>The Academy has chosen the final subject for its Roman summoning spell. Lunaris Primus Pilus died leading a force against Barfog and rested for a century before the rising dead disturbed his tomb. Master Vismer sends you to the crumbled monastery in Llyn Barfog to put the commander to rest and expose the power raising Albion's dead.</story>
-  <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /><quest-completed questId="albion-academy-epic-25-animare-il-morti" /></eligibility>
-  <items>
-    <item id="quest_lunaris_spell_components" name="Lunaris Spell Components" model="490" description="THIS ITEM IS PART OF THE LEGIONE PERSO EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_academy_epic_30_glowing_adamantium_staff_fire_tempest" name="Glowing Adamantium Staff of the Fire Tempest" model="468" templateId="Tribunus_Staff_of_the_Damned" />
-    <item id="albion_academy_epic_30_staff_of_compliance" name="Staff of Compliance" model="19" templateId="Tribunus_Staff_of_the_Damned" />
-    <item id="albion_academy_epic_30_shield_of_swirling_notes" name="Shield of Swirling Notes" model="60" templateId="Decaying_Legions_Shield" />
-  </items>
-  <on-accept>
-    <give-item itemId="quest_lunaris_spell_components" count="1" />
-    <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">The hour is upon us. Lunaris Primus Pilus is our final target. Take these components to the crumbled monastery in Llyn Barfog. Put him to rest within its walls, or he will rise again. Do not hesitate to join forces with others.</say>
-  </on-accept>
-  <on-abandon><remove-item itemId="quest_lunaris_spell_components" count="1" /></on-abandon>
-  <steps>
-    <step id="find-lunaris">
-      <title>The Crumbled Monastery</title>
-      <description>Travel to Llyn Barfog. Pass the guard tower, continue north to the crumbled monastery, and find Lunaris Primus Pilus within its walls.</description>
-      <goal>Speak with Lunaris Primus Pilus in Llyn Barfog.</goal>
-      <objectives><interact-npc npcId="epic-albion-lunaris-primus-pilus" /></objectives>
-      <on-complete><message>Lunaris Primus Pilus stirs behind the monastery wall. The Lunaris Spell Components pulse with the five words used before.</message></on-complete>
-    </step>
-    <step id="speak-the-spell">
-      <title>The Final Subject</title>
-      <description>Lunaris Primus Pilus stirs behind the monastery wall. The Lunaris Spell Components pulse with the five words used before.</description>
-      <goal>Say [abeo decido animus exspecto terra] to Lunaris Primus Pilus in Llyn Barfog.</goal>
-      <npc-behaviors>
-        <npc npcId="epic-albion-lunaris-primus-pilus">
-          <on-interact><actions><say-to-player target="event-player">The Roman commander fixes his dead gaze upon you. Master Vismer said the spell is unchanged: [abeo decido animus exspecto terra].</say-to-player></actions></on-interact>
-          <on-whisper phrase="abeo decido animus exspecto terra"><actions><broadcast radius="1800">Dark fire gathers above the ruined rafters. Morgana has come for Lunaris Primus Pilus.</broadcast><spawn-npc-director definitionId="epic-albion-legione-perso-morgana" target="self" count="1" radius="120" /><broadcast radius="1800">Morgana says, "FOOL! You have meddled in my affairs for too long! Even now, as I take your only source of information, those idiots within your order learn of their failure. They watch even now! Let them now realize that trust should not have been put into one so weak. Prepare yourself, thy end is at hand."</broadcast></actions></on-whisper>
-        </npc>
-      </npc-behaviors>
-      <objectives><whisper-npc npcId="epic-albion-lunaris-primus-pilus" phrase="abeo decido animus exspecto terra" prompt="Master Vismer said the spell was unchanged: [abeo decido animus exspecto terra]." /></objectives>
-      <on-complete><remove-item itemId="quest_lunaris_spell_components" count="1" /><message>Morgana turns her power upon Lunaris Primus Pilus. Do not attack her. Flee the monastery and return to Master Vismer in Camelot.</message></on-complete>
-    </step>
-    <step id="return-to-master-vismer">
-      <title>Run to Master Vismer</title>
-      <description>Morgana turns her power upon Lunaris Primus Pilus. Do not attack her.</description>
-      <goal>Speak with Master Vismer in Camelot.</goal>
-      <objectives><interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" /></objectives>
-      <on-complete><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Morgana revealed herself at last. Though she took Lunaris from us, you have exposed the power raising Albion's dead. The Academy will not forget your courage.</say><complete-quest>You report Morgana's intervention and complete Legione Perso.</complete-quest></on-complete>
-    </step>
-  </steps>
-  <rewards experience="76562168" money="20000" realmPoints="0" bountyPoints="0">
-    <item itemId="albion_academy_epic_30_glowing_adamantium_staff_fire_tempest" count="1" class="7" />
-    <item itemId="albion_academy_epic_30_staff_of_compliance" count="1" class="8" />
-    <item itemId="albion_academy_epic_30_shield_of_swirling_notes" count="1" class="4" />
-  </rewards>
+<quest visibility="live"
+       id="albion-academy-epic-30-legione-perso"
+       version="9"
+       name="Epic - Legione Perso"
+       startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-academy-epic-40-arc-of-ages">
+    <summary>Carry Master Vismer's spell components to the crumbled monastery in Llyn Barfog, confront Lunaris Primus Pilus within its walls, and survive Morgana's intervention.</summary>
+    <story>The Academy has chosen the final subject for its Roman summoning spell. Lunaris Primus Pilus died leading a force against Barfog and rested for a century before the rising dead disturbed his tomb. Master Vismer sends you to the crumbled monastery in Llyn Barfog to put the commander to rest and expose the power raising Albion's dead.</story>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="4, 8, 7" />
+        <quest-completed questId="albion-academy-epic-25-animare-il-morti" />
+    </eligibility>
+    <items>
+        <item id="quest_lunaris_spell_components"
+              name="Lunaris Spell Components"
+              model="490"
+              description="THIS ITEM IS PART OF THE LEGIONE PERSO EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="albion_academy_epic_30_glowing_adamantium_staff_fire_tempest"
+              name="Glowing Adamantium Staff of the Fire Tempest"
+              model="468"
+              templateId="Tribunus_Staff_of_the_Damned" />
+        <item id="albion_academy_epic_30_staff_of_compliance"
+              name="Staff of Compliance"
+              model="19"
+              templateId="Tribunus_Staff_of_the_Damned" />
+        <item id="albion_academy_epic_30_shield_of_swirling_notes"
+              name="Shield of Swirling Notes"
+              model="60"
+              templateId="Decaying_Legions_Shield" />
+    </items>
+    <on-accept>
+        <give-item itemId="quest_lunaris_spell_components"
+                   count="1" />
+        <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">The hour is upon us. Lunaris Primus Pilus is our final target. Take these components to the crumbled monastery in Llyn Barfog. Put him to rest within its walls, or he will rise again. Do not hesitate to join forces with others. The wider story begins here: The Academy has chosen the final subject for its Roman summoning spell. The immediate scene is this: Carry Master Vismer's spell components to the crumbled monastery in Llyn Barfog, confront Lunaris Primus Pilus within its walls, and….</say>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="quest_lunaris_spell_components"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="find-lunaris">
+            <title>The Crumbled Monastery</title>
+            <description>Travel to Llyn Barfog. Pass the guard tower, continue north to the crumbled monastery, and find Lunaris Primus Pilus within its walls.</description>
+            <goal>Speak with Lunaris Primus Pilus in Llyn Barfog.</goal>
+            <objectives>
+                <interact-npc npcId="epic-albion-lunaris-primus-pilus" />
+            </objectives>
+            <on-complete>
+                <message>Lunaris Primus Pilus stirs behind the monastery wall. The Lunaris Spell Components pulse with the five words used before.</message>
+            </on-complete>
+        </step>
+        <step id="speak-the-spell">
+            <title>The Final Subject</title>
+            <description>Lunaris Primus Pilus stirs behind the monastery wall. The Lunaris Spell Components pulse with the five words used before.</description>
+            <goal>Speak with Lunaris Primus Pilus in Llyn Barfog about the abeo decido animus exspecto terra.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-albion-lunaris-primus-pilus">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Roman commander fixes his dead gaze upon you. Master Vismer said the spell is unchanged: [abeo decido animus exspecto terra]. The wider story begins here: The Academy has chosen the final subject for its Roman summoning spell. The immediate scene is this: Lunaris Primus Pilus stirs behind the monastery wall. The Lunaris Spell Components pulse with the five words used before. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="abeo decido animus exspecto terra">
+                        <actions>
+                            <broadcast radius="1800">Dark fire gathers above the ruined rafters. Morgana has come for Lunaris Primus Pilus.</broadcast>
+                            <spawn-npc-director definitionId="epic-albion-legione-perso-morgana"
+                                                target="self"
+                                                count="1"
+                                                radius="120" />
+                            <broadcast radius="1800">Morgana says, "FOOL! You have meddled in my affairs for too long! Even now, as I take your only source of information, those idiots within your order learn of their failure. They watch even now! Let them now realize that trust should not have been put into one so weak. Prepare yourself, thy end is at hand."</broadcast>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-albion-lunaris-primus-pilus"
+                             phrase="abeo decido animus exspecto terra"
+                             prompt="Master Vismer said the spell was unchanged: [abeo decido animus exspecto terra]. The wider story begins here: The Academy has chosen the final subject for its Roman summoning spell. The immediate scene is this: Lunaris Primus Pilus stirs behind the monastery wall. The Lunaris Spell Components pulse with the five words used before. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="quest_lunaris_spell_components"
+                             count="1" />
+                <message>Morgana turns her power upon Lunaris Primus Pilus. Do not attack her. Flee the monastery and return to Master Vismer in Camelot.</message>
+            </on-complete>
+        </step>
+        <step id="return-to-master-vismer">
+            <title>Run to Master Vismer</title>
+            <description>Morgana turns her power upon Lunaris Primus Pilus. Do not attack her. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Master Vismer in Camelot.</goal>
+            <objectives>
+                <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
+            </objectives>
+            <on-complete>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Morgana revealed herself at last. Though she took Lunaris from us, you have exposed the power raising Albion's dead. The Academy will not forget your courage. The wider story begins here: The Academy has chosen the final subject for its Roman summoning spell. The immediate scene is this: Morgana turns her power upon Lunaris Primus Pilus. Do not attack her. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <complete-quest>You report Morgana's intervention and complete Legione Perso.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="76562168"
+             money="20000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_academy_epic_30_glowing_adamantium_staff_fire_tempest"
+              count="1"
+              class="7" />
+        <item itemId="albion_academy_epic_30_staff_of_compliance"
+              count="1"
+              class="8" />
+        <item itemId="albion_academy_epic_30_shield_of_swirling_notes"
+              count="1"
+              class="4" />
+    </rewards>
 </quest>

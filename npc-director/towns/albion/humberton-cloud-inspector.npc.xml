@@ -1,16 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc id="humberton-cloud-inspector" version="1" name="Oswin Drizzleworth" model="28" level="20" size="50" realm="1" speed="180" guild="Cloud Inspector" thinkInterval="500">
-  <!-- Production-grounded albion town spawn; fixed and fully script-owned. -->
-  <spawn regionId="239" x="508440" y="477188" z="2372" heading="23" />
-  <behaviors><passive /></behaviors>
-  <state><string name="routine" initial="idle" /></state>
-  <on-interact><conditions><state-is name="routine" value="idle" /></conditions><actions><say-to-player target="event-player">Whisper [forecast] and I shall inspect the sky with official thoroughness.</say-to-player></actions></on-interact>
-  <on-whisper phrase="forecast">
-    <conditions><event-player-within radius="500" /><state-is name="routine" value="idle" /></conditions>
-    <actions><set-state name="routine" value="waiting" /><start-timer id="punchline" duration="3s" /><emote name="Point" /></actions>
-  </on-whisper>
-  <cue id="finish-forecast">
-    <conditions><state-is name="routine" value="waiting" /><timer-elapsed id="punchline" /></conditions>
-    <actions><say>Inspection complete: the cloud is suspiciously cloud-shaped.</say><set-state name="routine" value="idle" /></actions>
-  </cue>
+<npc visibility="draft"
+     id="humberton-cloud-inspector"
+     version="1"
+     name="Oswin Drizzleworth"
+     model="28"
+     level="20"
+     size="50"
+     realm="1"
+     speed="180"
+     guild="Cloud Inspector"
+     thinkInterval="500">
+    <!-- Production-grounded albion town spawn; fixed and fully script-owned. -->
+    <spawn regionId="239"
+           x="508440"
+           y="477188"
+           z="2372"
+           heading="23" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <state>
+        <string name="routine"
+                initial="idle" />
+    </state>
+    <on-interact>
+        <conditions>
+            <state-is name="routine"
+                      value="idle" />
+        </conditions>
+        <actions>
+            <say-to-player target="event-player">Whisper [forecast] and I shall inspect the sky with official thoroughness.</say-to-player>
+        </actions>
+    </on-interact>
+    <on-whisper phrase="forecast">
+        <conditions>
+            <event-player-within radius="500" />
+            <state-is name="routine"
+                      value="idle" />
+        </conditions>
+        <actions>
+            <set-state name="routine"
+                       value="waiting" />
+            <start-timer id="punchline"
+                         duration="3s" />
+            <emote name="Point" />
+        </actions>
+    </on-whisper>
+    <cue id="finish-forecast">
+        <conditions>
+            <state-is name="routine"
+                      value="waiting" />
+            <timer-elapsed id="punchline" />
+        </conditions>
+        <actions>
+            <say>Inspection complete: the cloud is suspiciously cloud-shaped.</say>
+            <set-state name="routine"
+                       value="idle" />
+        </actions>
+    </cue>
 </npc>

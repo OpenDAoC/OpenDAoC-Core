@@ -81,9 +81,10 @@ public sealed record QuestDirectorItemStats(
     int? ObjectType, int? ItemType, int? Weight, int? Bonus,
     int? Bonus1, int? Bonus1Type, int? Bonus2, int? Bonus2Type,
     int? Bonus3, int? Bonus3Type, int? Bonus4, int? Bonus4Type,
+    int? Bonus5, int? Bonus5Type, int? Bonus6, int? Bonus6Type,
     int? SpellId, int? Charges, int? MaxCharges, int? CanUseEvery,
     int? ProcSpellId, int? BonusLevel, int? LevelRequirement,
-    int? Realm,
+    int? Realm, double? Utility,
     string AllowedClasses);
 
 public enum QuestDirectorRuntimeStatus
@@ -506,6 +507,20 @@ public sealed class QuestDirectorRuntimeState
         }
     }
 
+    public bool TryCompleteWithoutRewardChoice(GamePlayer player)
+    {
+        using (Gate.Enter())
+        {
+            if (Status != QuestDirectorRuntimeStatus.AwaitingRewardChoice ||
+                GetRewardChoices(player).Count > 0)
+                return false;
+
+            SelectedRewardItemId = string.Empty;
+            Status = QuestDirectorRuntimeStatus.RewardsPending;
+            return true;
+        }
+    }
+
     private static bool MatchesPlayerClass(GamePlayer player, QuestDirectorRewardItem reward) =>
         string.IsNullOrWhiteSpace(reward.ClassName) || QuestDirectorConditionEvaluator.MatchesClass(player, reward.ClassName);
 
@@ -629,7 +644,7 @@ public sealed class QuestDirectorRuntimeState
 
     private void BeginCompletion()
     {
-        Status = HasRewardChoicesForCurrentPlayer()
+        Status = QuestDirectorNavigationService.IsEpicQuest(BoundDefinition) || HasRewardChoicesForCurrentPlayer()
             ? QuestDirectorRuntimeStatus.AwaitingRewardChoice
             : QuestDirectorRuntimeStatus.RewardsPending;
     }

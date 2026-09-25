@@ -1,29 +1,392 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-rogue-epic-40-the-war-continues" version="3" name="Epic - The War Continues" startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="midgard-rogue-epic-43-war-concluded-i">
- <summary>Trace a new undead patrol from Vindsaul Faste to Eibhilin and expose Hibernia's part in the invasion.</summary><story>Pellinistra's death did not still Arthur's dead. Morlin and Masrim need proof of the hidden hand now directing them.</story><notes>Sources: Allakhazam quest 194, all six linked reward records, supplied DOCX, EpicSBWarContinues.log, and screenshots. Production verifies Morlin Caan, Gunnolf, Captain Rayburn, sidhe draoi, isalf scryer, and Eibhilin. Masrim is restored at the exact location/model recorded by the legacy implementation and supplied screenshot. Logged awards are 66,060,288 XP at the skull, 151,766,691 XP at each later handoff, 303,533,382 final XP, and one gold plus silver. Every reward explicitly preserves its documented weapon type, damage, speed, bonuses, proc, quality, and use requirement.</notes>
- <offer-npcs><npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"/></offer-npcs>
- <items>
-  <item id="rog40skull" name="Bone White Skull" model="503"/><item id="rog40crystal" name="Scrying Crystal" model="110"/><item id="rog40talisman" name="Eibhilin's Talisman" model="101"/><item id="rog40book" name="Eibhilin's Book" model="499"/>
-  <item id="rog40mma" name="Mischief Maker's Axe" templateId="Keen_Asterite_Axe"><stats level="43" quality="100" dpsAf="141" speedAbs="42" hand="2" damageType="2" objectType="13" itemType="11" weight="40" bonus="30" bonus1="4" bonus1Type="54" bonus2="15" bonus2Type="4" bonus3="40" bonus3Type="10" procSpellId="32116" bonusLevel="24" levelRequirement="42" allowedClasses="23" /></item>
-  <item id="rog40mmga" name="Mischief Maker's Great Axe" templateId="asterite_great_axe2"><stats level="43" quality="100" dpsAf="141" speedAbs="46" hand="1" damageType="2" objectType="13" itemType="12" weight="50" bonus="30" bonus1="4" bonus1Type="54" bonus2="15" bonus2Type="4" bonus3="40" bonus3Type="10" procSpellId="32116" levelRequirement="40" allowedClasses="23" /></item>
-  <item id="rog40ws" name="Winter's Spear" templateId="asterite_great_spear2"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="2" objectType="14" itemType="12" weight="30" bonus="30" bonus1="4" bonus1Type="56" bonus2="7" bonus2Type="2" bonus3="15" bonus3Type="10" procSpellId="32116" bonusLevel="24" levelRequirement="42" allowedClasses="25" /></item>
-  <item id="rog40wb" name="Winter's Blade" templateId="Keen_Asterite_Sword"><stats level="43" quality="100" dpsAf="141" speedAbs="31" hand="0" damageType="2" objectType="11" itemType="10" weight="16" bonus="30" bonus1="4" bonus1Type="52" bonus2="15" bonus2Type="1" bonus3="15" bonus3Type="4" procSpellId="32116" levelRequirement="42" allowedClasses="23,25" /></item>
-  <item id="rog40soi" name="Sword of Ice" templateId="asterite_great_sword2"><stats level="43" quality="100" dpsAf="141" speedAbs="45" hand="1" damageType="2" objectType="11" itemType="12" bonus="20" bonus1="4" bonus1Type="52" bonus2="15" bonus2Type="1" bonus3="15" bonus3Type="4" procSpellId="32119" levelRequirement="42" allowedClasses="23,25" /></item>
-  <item id="rog40bon" name="Bow of the North" templateId="ebonwood_composite_bow2"><stats level="43" quality="100" dpsAf="141" speedAbs="39" hand="1" damageType="3" objectType="15" itemType="13" bonus="20" bonus1="4" bonus1Type="68" bonus2="12" bonus2Type="2" bonus3="12" bonus3Type="4" bonus4="16" bonus4Type="10" levelRequirement="40" allowedClasses="25" /></item>
- </items>
- <eligibility><realm value="Midgard"/><class-any value="25, 23"/><quest-completed questId="midgard-rogue-epic-30-a-war-of-old-iv"/></eligibility><on-abandon><remove-item itemId="rog40skull" count="1"/><remove-item itemId="rog40crystal" count="1"/><remove-item itemId="rog40talisman" count="1"/><remove-item itemId="rog40book" count="1"/></on-abandon>
- <steps>
-  <step id="01-gunnolf"><title>Vindsaul's Report</title><description>Morlin sends you to Gunnolf, the Shadowblade trainer in Vindsaul Faste.</description><goal>Speak with Gunnolf.</goal><objectives><interact-npc npcId="bfa1ec0f-e469-4547-8cf0-2252ffadee2c"/></objectives><on-complete><dialogue>Gunnolf saw two black-cloaked figures exchange a round white object. Undead began roaming beside Yggdra's water at night soon afterward.</dialogue></on-complete></step>
-  <step id="02-rayburn"><title>The Midnight Patrol</title><description>Captain Rayburn leads the roaming undead patrol near Yggdra's river.</description><goal>Defeat Captain Rayburn.</goal><objectives><kill mobId="306167de-7a1d-44cf-8a34-5bb31a02d670"/></objectives><on-complete><give-item itemId="rog40skull" count="1"/></on-complete></step>
-  <step id="03-gunnolf"><title>The Bone White Skull</title><description>Show the recovered skull to Gunnolf.</description><goal>Give the skull to Gunnolf.</goal><objectives><deliver-item npcId="bfa1ec0f-e469-4547-8cf0-2252ffadee2c" itemId="rog40skull" count="1"/></objectives><on-complete><remove-item itemId="rog40skull" count="1"/><give-item itemId="rog40skull" count="1"/><dialogue>Gunnolf recognizes the object and orders you to carry it immediately to Masrim in Fort Atla.</dialogue></on-complete></step>
-  <step id="04-masrim"><title>An Albion Skull</title><description>Masrim waits inside Fort Atla.</description><goal>Give the skull to Masrim.</goal><objectives><deliver-item npcId="epic-midgard-masrim" itemId="rog40skull" count="1"/></objectives><on-complete><remove-item itemId="rog40skull" count="1"/><dialogue>Masrim's ancestors sense a woman shielding herself from their sight. A replacement scrying crystal can pierce that veil.</dialogue></on-complete></step>
-  <step id="05-crystal"><title>A Scrying Crystal</title><description>The sidhe draoi beside Skona Ravine's water carry scrying crystals.</description><goal>Defeat a sidhe draoi.</goal><objectives><kill mobId="sidhe draoi" match="name"/></objectives><on-complete><give-item itemId="rog40crystal" count="1"/></on-complete></step>
-  <step id="06-masrim"><title>The Veil Pierced</title><description>Return the crystal to Masrim in Fort Atla.</description><goal>Give Masrim the scrying crystal.</goal><objectives><deliver-item npcId="epic-midgard-masrim" itemId="rog40crystal" count="1"/></objectives><on-complete><remove-item itemId="rog40crystal" count="1"/><dialogue>The clearer vision places the hidden woman west of Mjollner Faste in Uppland. Masrim commands you to learn her name.</dialogue></on-complete></step>
-  <step id="07-eibhilin"><title>Eibhilin</title><description>Eibhilin hides in Uppland near the lake west of Mjollner Faste.</description><goal>Defeat Eibhilin.</goal><objectives><kill mobId="13ab2a73-fa25-4b44-8c0c-ea0d86a5d33b"/></objectives><on-complete><give-item itemId="rog40talisman" count="1"/><give-item itemId="rog40book" count="1"/></on-complete></step>
-  <step id="08-name"><title>A Celtic Name</title><description>Tell Masrim the enemy's name.</description><goal>Tell Masrim [Eibhilin].</goal><npc-behaviors><npc npcId="epic-midgard-masrim"><on-whisper phrase="Eibhilin"><actions><say-to-player target="event-player">Masrim recognizes the name as Celtic rather than Albion.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="epic-midgard-masrim" phrase="Eibhilin"/></objectives><on-complete><dialogue>Masrim recognizes the name as Celtic rather than Albion.</dialogue></on-complete></step>
-  <step id="09-talisman"><title>The Tree Talisman</title><description>Give Eibhilin's talisman to Masrim.</description><goal>Give the talisman to Masrim.</goal><objectives><deliver-item npcId="epic-midgard-masrim" itemId="rog40talisman" count="1"/></objectives><on-complete><remove-item itemId="rog40talisman" count="1"/></on-complete></step>
-  <step id="10-book"><title>The Druidic Book</title><description>Give Eibhilin's book to Masrim.</description><goal>Give the book to Masrim.</goal><objectives><deliver-item npcId="epic-midgard-masrim" itemId="rog40book" count="1"/></objectives><on-complete><remove-item itemId="rog40book" count="1"/><dialogue>The writing resembles druid texts. Masrim concludes Hibernia has joined the plot and sends you to warn Morlin.</dialogue></on-complete></step>
-  <step id="11-morlin"><title>Hibernia Involved</title><description>Warn Morlin Caan in Jordheim.</description><goal>Tell Morlin [Hibernians are involved].</goal><npc-behaviors><npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"><on-whisper phrase="Hibernians are involved"><actions><say-to-player target="event-player">Warn Morlin Caan in Jordheim.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" phrase="Hibernians are involved"/></objectives><on-complete><complete-quest>Morlin accepts the warning and lets you choose one of his weapons. You complete The War Continues.</complete-quest></on-complete></step>
- </steps>
- <rewards experience="824893743" money="10000" realmPoints="0" bountyPoints="0"><item itemId="rog40mma" count="1" choice="true" class="23"/><item itemId="rog40mmga" count="1" choice="true" class="23"/><item itemId="rog40wb" count="1" choice="true" class="23"/><item itemId="rog40soi" count="1" choice="true" class="23"/><item itemId="rog40ws" count="1" choice="true" class="25"/><item itemId="rog40wb" count="1" choice="true" class="25"/><item itemId="rog40soi" count="1" choice="true" class="25"/><item itemId="rog40bon" count="1" choice="true" class="25"/></rewards>
+<quest visibility="live"
+       id="midgard-rogue-epic-40-the-war-continues"
+       version="3"
+       name="Epic - The War Continues"
+       startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
+       minLevel="40"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-rogue-epic-43-war-concluded-i">
+    <summary>Trace a new undead patrol from Vindsaul Faste to Eibhilin and expose Hibernia's part in the invasion.</summary>
+    <story>Pellinistra's death did not still Arthur's dead. Morlin and Masrim need proof of the hidden hand now directing them.</story>
+    <notes>Sources: Allakhazam quest 194, all six linked reward records, supplied DOCX, EpicSBWarContinues.log, and screenshots. Production verifies Morlin Caan, Gunnolf, Captain Rayburn, sidhe draoi, isalf scryer, and Eibhilin. Masrim is restored at the exact location/model recorded by the legacy implementation and supplied screenshot. Logged awards are 66,060,288 XP at the skull, 151,766,691 XP at each later handoff, 303,533,382 final XP, and one gold plus silver. Every reward explicitly preserves its documented weapon type, damage, speed, bonuses, proc, quality, and use requirement.</notes>
+    <offer-npcs>
+        <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" />
+    </offer-npcs>
+    <items>
+        <item id="rog40skull"
+              name="Bone White Skull"
+              model="503" />
+        <item id="rog40crystal"
+              name="Scrying Crystal"
+              model="110" />
+        <item id="rog40talisman"
+              name="Eibhilin's Talisman"
+              model="101" />
+        <item id="rog40book"
+              name="Eibhilin's Book"
+              model="499" />
+        <item id="rog40mma"
+              name="Mischief Maker's Axe"
+              templateId="Keen_Asterite_Axe">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="42"
+                   hand="2"
+                   damageType="2"
+                   objectType="13"
+                   itemType="11"
+                   weight="40"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="54"
+                   bonus2="15"
+                   bonus2Type="4"
+                   bonus3="40"
+                   bonus3Type="10"
+                   procSpellId="32116"
+                   bonusLevel="24"
+                   levelRequirement="42"
+                   allowedClasses="23" />
+        </item>
+        <item id="rog40mmga"
+              name="Mischief Maker's Great Axe"
+              templateId="asterite_great_axe2">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="46"
+                   hand="1"
+                   damageType="2"
+                   objectType="13"
+                   itemType="12"
+                   weight="50"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="54"
+                   bonus2="15"
+                   bonus2Type="4"
+                   bonus3="40"
+                   bonus3Type="10"
+                   procSpellId="32116"
+                   levelRequirement="40"
+                   allowedClasses="23" />
+        </item>
+        <item id="rog40ws"
+              name="Winter's Spear"
+              templateId="asterite_great_spear2">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="40"
+                   hand="1"
+                   damageType="2"
+                   objectType="14"
+                   itemType="12"
+                   weight="30"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="56"
+                   bonus2="7"
+                   bonus2Type="2"
+                   bonus3="15"
+                   bonus3Type="10"
+                   procSpellId="32116"
+                   bonusLevel="24"
+                   levelRequirement="42"
+                   allowedClasses="25" />
+        </item>
+        <item id="rog40wb"
+              name="Winter's Blade"
+              templateId="Keen_Asterite_Sword">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="31"
+                   hand="0"
+                   damageType="2"
+                   objectType="11"
+                   itemType="10"
+                   weight="16"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="52"
+                   bonus2="15"
+                   bonus2Type="1"
+                   bonus3="15"
+                   bonus3Type="4"
+                   procSpellId="32116"
+                   levelRequirement="42"
+                   allowedClasses="23,25" />
+        </item>
+        <item id="rog40soi"
+              name="Sword of Ice"
+              templateId="asterite_great_sword2">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="45"
+                   hand="1"
+                   damageType="2"
+                   objectType="11"
+                   itemType="12"
+                   bonus="20"
+                   bonus1="4"
+                   bonus1Type="52"
+                   bonus2="15"
+                   bonus2Type="1"
+                   bonus3="15"
+                   bonus3Type="4"
+                   procSpellId="32119"
+                   levelRequirement="42"
+                   allowedClasses="23,25" />
+        </item>
+        <item id="rog40bon"
+              name="Bow of the North"
+              templateId="ebonwood_composite_bow2">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="39"
+                   hand="1"
+                   damageType="3"
+                   objectType="15"
+                   itemType="13"
+                   bonus="20"
+                   bonus1="4"
+                   bonus1Type="68"
+                   bonus2="12"
+                   bonus2Type="2"
+                   bonus3="12"
+                   bonus3Type="4"
+                   bonus4="16"
+                   bonus4Type="10"
+                   levelRequirement="40"
+                   allowedClasses="25" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="25, 23" />
+        <quest-completed questId="midgard-rogue-epic-30-a-war-of-old-iv" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="rog40skull"
+                     count="1" />
+        <remove-item itemId="rog40crystal"
+                     count="1" />
+        <remove-item itemId="rog40talisman"
+                     count="1" />
+        <remove-item itemId="rog40book"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-gunnolf">
+            <title>Vindsaul's Report</title>
+            <description>Morlin sends you to Gunnolf, the Shadowblade trainer in Vindsaul Faste. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Gunnolf in Vindsaul Faste.</goal>
+            <objectives>
+                <interact-npc npcId="bfa1ec0f-e469-4547-8cf0-2252ffadee2c" />
+            </objectives>
+            <on-complete>
+                <dialogue>Gunnolf saw two black-cloaked figures exchange a round white object. Undead began roaming beside Yggdra's water at night soon afterward. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Morlin sends you to Gunnolf, the Shadowblade trainer in Vindsaul Faste. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="02-rayburn">
+            <title>The Midnight Patrol</title>
+            <description>Captain Rayburn leads the roaming undead patrol near Yggdra's river. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Captain Rayburn in Vindsaul Faste.</goal>
+            <objectives>
+                <kill mobId="306167de-7a1d-44cf-8a34-5bb31a02d670" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="rog40skull"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="03-gunnolf">
+            <title>The Bone White Skull</title>
+            <description>Show the recovered skull to Gunnolf. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the skull to Gunnolf in Vindsaul Faste.</goal>
+            <objectives>
+                <deliver-item npcId="bfa1ec0f-e469-4547-8cf0-2252ffadee2c"
+                              itemId="rog40skull"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="rog40skull"
+                             count="1" />
+                <give-item itemId="rog40skull"
+                           count="1" />
+                <dialogue>Gunnolf recognizes the object and orders you to carry it immediately to Masrim in Fort Atla. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Show the recovered skull to Gunnolf. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="04-masrim">
+            <title>An Albion Skull</title>
+            <description>Masrim waits inside Fort Atla. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the skull to Masrim in Vindsaul Faste.</goal>
+            <objectives>
+                <deliver-item npcId="epic-midgard-masrim"
+                              itemId="rog40skull"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="rog40skull"
+                             count="1" />
+                <dialogue>Masrim's ancestors sense a woman shielding herself from their sight. A replacement scrying crystal can pierce that veil. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Masrim waits inside Fort Atla. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="05-crystal">
+            <title>A Scrying Crystal</title>
+            <description>The sidhe draoi beside Skona Ravine's water carry scrying crystals. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat a sidhe draoi in Vindsaul Faste.</goal>
+            <objectives>
+                <kill mobId="sidhe draoi"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="rog40crystal"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="06-masrim">
+            <title>The Veil Pierced</title>
+            <description>Return the crystal to Masrim in Fort Atla. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Masrim the scrying crystal in Vindsaul Faste.</goal>
+            <objectives>
+                <deliver-item npcId="epic-midgard-masrim"
+                              itemId="rog40crystal"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="rog40crystal"
+                             count="1" />
+                <dialogue>The clearer vision places the hidden woman west of Mjollner Faste in Uppland. Masrim commands you to learn her name. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Return the crystal to Masrim in Fort Atla. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="07-eibhilin">
+            <title>Eibhilin</title>
+            <description>Eibhilin hides in Uppland near the lake west of Mjollner Faste. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Eibhilin in Vindsaul Faste.</goal>
+            <objectives>
+                <kill mobId="13ab2a73-fa25-4b44-8c0c-ea0d86a5d33b" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="rog40talisman"
+                           count="1" />
+                <give-item itemId="rog40book"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="08-name">
+            <title>A Celtic Name</title>
+            <description>Tell Masrim the enemy's name. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Masrim Eibhilin in Vindsaul Faste.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-whisper phrase="Eibhilin">
+                        <actions>
+                            <say-to-player target="event-player">Masrim recognizes the name as Celtic rather than Albion. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Tell Masrim the enemy's name. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-masrim"
+                             phrase="Eibhilin" />
+            </objectives>
+            <on-complete>
+                <dialogue>Masrim recognizes the name as Celtic rather than Albion. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Tell Masrim the enemy's name. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="09-talisman">
+            <title>The Tree Talisman</title>
+            <description>Give Eibhilin's talisman to Masrim. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the talisman to Masrim in Vindsaul Faste.</goal>
+            <objectives>
+                <deliver-item npcId="epic-midgard-masrim"
+                              itemId="rog40talisman"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="rog40talisman"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="10-book">
+            <title>The Druidic Book</title>
+            <description>Give Eibhilin's book to Masrim. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the book to Masrim in Vindsaul Faste.</goal>
+            <objectives>
+                <deliver-item npcId="epic-midgard-masrim"
+                              itemId="rog40book"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="rog40book"
+                             count="1" />
+                <dialogue>The writing resembles druid texts. Masrim concludes Hibernia has joined the plot and sends you to warn Morlin. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Give Eibhilin's book to Masrim. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="11-morlin">
+            <title>Hibernia Involved</title>
+            <description>Warn Morlin Caan in Jordheim. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Morlin Hibernians are involved in Vindsaul Faste.</goal>
+            <npc-behaviors>
+                <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1">
+                    <on-whisper phrase="Hibernians are involved">
+                        <actions>
+                            <say-to-player target="event-player">Warn Morlin Caan in Jordheim. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Warn Morlin Caan in Jordheim. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
+                             phrase="Hibernians are involved" />
+            </objectives>
+            <on-complete>
+                <complete-quest>Morlin accepts the warning and lets you choose one of his weapons. You complete The War Continues.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="824893743"
+             money="10000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="rog40mma"
+              count="1"
+              choice="true"
+              class="23" />
+        <item itemId="rog40mmga"
+              count="1"
+              choice="true"
+              class="23" />
+        <item itemId="rog40wb"
+              count="1"
+              choice="true"
+              class="23" />
+        <item itemId="rog40soi"
+              count="1"
+              choice="true"
+              class="23" />
+        <item itemId="rog40ws"
+              count="1"
+              choice="true"
+              class="25" />
+        <item itemId="rog40wb"
+              count="1"
+              choice="true"
+              class="25" />
+        <item itemId="rog40soi"
+              count="1"
+              choice="true"
+              class="25" />
+        <item itemId="rog40bon"
+              count="1"
+              choice="true"
+              class="25" />
+    </rewards>
 </quest>

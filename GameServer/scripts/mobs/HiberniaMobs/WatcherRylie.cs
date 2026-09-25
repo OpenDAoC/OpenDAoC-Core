@@ -4,7 +4,7 @@ using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
-	public class WatcherRylie : HideableNpc
+	public class WatcherRylie : NightSpawn
 	{
 		public WatcherRylie() : base() { }
 
@@ -18,7 +18,7 @@ namespace DOL.GS
 			SetOwnBrain(sbrain);
 			LoadedFromScript = false;//load from database
 			SaveIntoDatabase();
-			SetHidden(CurrentRegion.IsNightTime);
+			CheckVisibility();
 			return base.AddToWorld();
 		}
 	}
@@ -34,8 +34,10 @@ namespace DOL.AI.Brain
 		}
 		public override void Think()
 		{
-			bool hidden = Body.CurrentRegion.IsNightTime && !Body.InCombat;
+			if (!Body.InCombat)
+				((NightSpawn)Body)?.CheckVisibility();
 
+			bool hidden = !Body.CurrentRegion.IsNightTime && !Body.InCombat;
 			if (((HideableNpc)Body).SetHidden(hidden) && !hidden)
 				Message.MessageToArea(Body, "Watcher Rylie steps back onto her post as the light returns.", eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow, WorldMgr.VISIBILITY_DISTANCE);
 

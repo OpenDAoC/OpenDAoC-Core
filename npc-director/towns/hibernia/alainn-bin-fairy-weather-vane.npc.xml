@@ -1,11 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc id="alainn-bin-fairy-weather-vane" version="1" name="Ailbhe Thistletwist" model="368" level="20" size="50" realm="3" speed="180" guild="Fairy Weather Vane" thinkInterval="500">
-  <!-- Production-grounded hibernia town spawn; fixed and fully script-owned. -->
-  <spawn regionId="241" x="404610" y="765704" z="4944" heading="1720" />
-  <behaviors><passive /></behaviors>
-  <on-interact><actions><say-to-player target="event-player">Whisper [wind]. I can tell which way it blows by asking it politely.</say-to-player></actions></on-interact>
-  <on-whisper phrase="wind">
-    <conditions><event-player-within radius="500" /></conditions>
-    <actions><emote name="Dance" /><say-to-player target="event-player">The wind says 'that way' and refuses to elaborate.</say-to-player></actions>
-  </on-whisper>
+<npc visibility="draft"
+     id="alainn-bin-fairy-weather-vane"
+     version="1"
+     name="Ailbhe Thistletwist"
+     model="368"
+     level="20"
+     size="50"
+     realm="3"
+     speed="180"
+     guild="Fairy Weather Vane"
+     thinkInterval="500">
+    <!-- Production-grounded hibernia town spawn; fixed and fully script-owned. -->
+    <spawn regionId="241"
+           x="404610"
+           y="765704"
+           z="4944"
+           heading="1720" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Whisper [wind]. I can tell which way it blows by asking it politely.</say-to-player>
+        </actions>
+    </on-interact>
+    <on-whisper phrase="wind">
+        <conditions>
+            <event-player-within radius="500" />
+        </conditions>
+        <actions>
+            <emote name="Dance" />
+            <say-to-player target="event-player">The wind says 'that way' and refuses to elaborate.</say-to-player>
+        </actions>
+    </on-whisper>
 </npc>

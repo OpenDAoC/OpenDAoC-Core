@@ -45,14 +45,14 @@
         <step id="01-cailean">
             <title>Morven's Creation</title>
             <description>Find Cailean in the Cursed Forest, northwest of Granny Fort near the lake. Defeat him, then take Develin's Horn from your earlier hunt to Donnchadh at Innis Parthanan Farm.</description>
-            <goal>Defeat Cailean.</goal>
+            <goal>Defeat Cailean in Innis Parthanan Farm.</goal>
             <objectives>
                 <kill mobId="e61473fc-2cfc-404f-9260-8a2f7b53c7bc" />
             </objectives>
         </step>
         <step id="02-horn">
             <title>The Horn Returned</title>
-            <description>Give Develin's Horn to Donnchadh at Innis Parthanan Farm.</description>
+            <description>Give Develin's Horn to Donnchadh at Innis Parthanan Farm. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Develin's Horn to Donnchadh at Innis Parthanan Farm.</goal>
             <npc-behaviors>
                 <npc npcId="5a9cb235-34c3-43f7-a131-06336a6fc984">
@@ -77,7 +77,7 @@
         <step id="03-niamh">
             <title>The Last Heir</title>
             <description>Cailean's defeat should not disappear as another rumor of Morven's curse. Bring your account to Chieftess Niamh in Innis Carthaig. She will recognize your service with a letter of authority for Talriese, who has the armor prepared for your calling.</description>
-            <goal>Speak with Chieftess Niamh and receive her letter for Talriese.</goal>
+            <goal>Speak with Chieftess Niamh and receive her letter for Talriese in Innis Parthanan Farm.</goal>
             <npc-behaviors>
                 <npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6">
                     <on-interact>

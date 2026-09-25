@@ -44,8 +44,8 @@
     <steps>
         <step id="01-brigit">
             <title>The Third Stone</title>
-            <description>Brigit explains how to force Caithor into mortal time.</description>
-            <goal>Speak with Brigit.</goal>
+            <description>Brigit explains how to force Caithor into mortal time. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Brigit at Caithor's camp.</goal>
             <npc-behaviors>
                 <npc npcId="epic-hibernia-brigit">
                     <on-interact>
@@ -61,7 +61,7 @@
         </step>
         <step id="02-dorocha">
             <title>Free the Mystical Steed</title>
-            <description>Find the far dorocha guarding the Mystical Steed in the Cursed Forest.</description>
+            <description>Find the far dorocha guarding the Mystical Steed in the Cursed Forest. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat the five far dorocha guarding the Mystical Steed at Caithor's camp.</goal>
             <objectives>
                 <kill mobId="far dorocha"
@@ -74,7 +74,7 @@
         </step>
         <step id="03-caithor">
             <title>Caithor in Mortal Form</title>
-            <description>Use the gathered stones to confront Giant Caithor beside the freed steed.</description>
+            <description>Use the gathered stones to confront Giant Caithor beside the freed steed. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat Giant Caithor at the Mystical Steed's camp.</goal>
             <npc-behaviors>
                 <npc npcId="c9c05498-0644-43b3-bd1f-38899e63df20">
@@ -98,7 +98,7 @@
         </step>
         <step id="03-true-caithor">
             <title>Caithor's True Form</title>
-            <description>The first giant was only a mortal shell. Caithor's true form rises with four far dorocha.</description>
+            <description>The first giant was only a mortal shell. Caithor's true form rises with four far dorocha. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat the true Giant Caithor at the Mystical Steed's camp.</goal>
             <objectives>
                 <kill mobId="epic-hibernia-essence-true-caithor" />
@@ -113,8 +113,8 @@
         </step>
         <step id="04-brigit">
             <title>The Twin Condemned</title>
-            <description>Take the three stones and Moonstone's Twin to Brigit.</description>
-            <goal>Give the Moonstone's Twin to Brigit.</goal>
+            <description>Take the three stones and Moonstone's Twin to Brigit. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Moonstone's Twin to Brigit at Caithor's camp.</goal>
             <objectives>
                 <deliver-item npcId="epic-hibernia-brigit"
                               itemId="e50twin"
@@ -136,8 +136,8 @@
         </step>
         <step id="05-lauralaye">
             <title>Armor of the Moonstone Victor</title>
-            <description>Lauralaye waits in the Tir na Nog palace with six pieces of class epic armor.</description>
-            <goal>Give Brigit's letter to Lauralaye.</goal>
+            <description>Lauralaye waits in the Tir na Nog palace with six pieces of class epic armor. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Brigit's letter to Lauralaye in Tir na Nog.</goal>
             <objectives>
                 <deliver-item npcId="f9a3d993-7f72-44b7-ad94-0659dbb8f69e"
                               itemId="e50letter"

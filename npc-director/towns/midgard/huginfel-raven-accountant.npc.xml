@@ -1,11 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc id="huginfel-raven-accountant" version="1" name="Eydis Quillbane" model="218" level="20" size="50" realm="2" speed="180" guild="Raven Accountant" thinkInterval="500">
-  <!-- Production-grounded midgard town spawn; fixed and fully script-owned. -->
-  <spawn regionId="240" x="711535" y="783908" z="4672" heading="3188" />
-  <behaviors><passive /></behaviors>
-  <on-interact><actions><say-to-player target="event-player">Odin has two ravens and neither submits receipts. Whisper [audit] if you see the problem.</say-to-player></actions></on-interact>
-  <on-whisper phrase="audit">
-    <conditions><event-player-within radius="500" /></conditions>
-    <actions><emote name="Ponder" /><say-to-player target="event-player">Exactly. 'Wisdom expenses' is not a category, no matter what the All-Father says.</say-to-player></actions>
-  </on-whisper>
+<npc visibility="draft"
+     id="huginfel-raven-accountant"
+     version="1"
+     name="Eydis Quillbane"
+     model="218"
+     level="20"
+     size="50"
+     realm="2"
+     speed="180"
+     guild="Raven Accountant"
+     thinkInterval="500">
+    <!-- Production-grounded midgard town spawn; fixed and fully script-owned. -->
+    <spawn regionId="240"
+           x="711535"
+           y="783908"
+           z="4672"
+           heading="3188" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Odin has two ravens and neither submits receipts. Whisper [audit] if you see the problem.</say-to-player>
+        </actions>
+    </on-interact>
+    <on-whisper phrase="audit">
+        <conditions>
+            <event-player-within radius="500" />
+        </conditions>
+        <actions>
+            <emote name="Ponder" />
+            <say-to-player target="event-player">Exactly. 'Wisdom expenses' is not a category, no matter what the All-Father says.</say-to-player>
+        </actions>
+    </on-whisper>
 </npc>

@@ -1,35 +1,176 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-seer-epic-07-traveler-s-way" version="10" name="Epic - Traveler's Way" startNpcId="947e56ad-4e01-46ad-b074-776e93b71b7a" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-11-darksong-s-dirge">
-  <summary>Carry your guild's goodwill beyond Jordheim, aid Val against the army ants near Dvalin, and carry Lalida's greeting to Ruk in Fort Atla.</summary>
-  <story>Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. Val guards the road through East Svealand and needs help with army ant workers. Once the road is safer, your journey will continue to Lalida and Ruk in Fort Atla.</story>
-  <offer-npcs><npc npcId="947e56ad-4e01-46ad-b074-776e93b71b7a" class="26" /><npc npcId="3f3fa60a-4522-47e6-810a-495ab86f25c3" class="28" /></offer-npcs>
-  <items>
-    <item id="midgard_seer_epic_07_army_ant_worker_legs" name="Army Ant Worker Legs" model="488" description="THIS ITEM IS PART OF THE TRAVELER'S WAY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="midgard_seer_epic_07_ring_of_health_26" name="Ring of Health (Healer)" model="119" templateId="BT_Crustal_Talon354" />
-    <item id="midgard_seer_epic_07_ring_of_health_28" name="Ring of Health (Shaman)" model="119" templateId="BT_Crustal_Talon354" />
-
-    <item id="midgard_seer_epic_07_traveler_s_way_reward_26" name="Seer Initiate's Jewel (Healer)" model="119" templateId="BT_Crustal_Talon354" />
-    <item id="midgard_seer_epic_07_traveler_s_way_reward_28" name="Seer Initiate's Jewel (Shaman)" model="119" templateId="BT_Crustal_Talon354" />
-  </items>
-  <eligibility><realm value="Midgard" /><class-any value="26, 28" /></eligibility>
-  <on-accept><dialogue>Your trainer says, “Well then, if you wish to journey these lands, I shall send you to Val. He can be found in the guard tower on the road to East Svealand. Do explore!”</dialogue></on-accept>
-  <on-abandon><remove-item itemId="midgard_seer_epic_07_army_ant_worker_legs" count="3" /></on-abandon>
-  <steps>
-    <step id="offer-val-some-time"><title>Val's Request</title><description>Your trainer's goodwill carries you to Val, whose lonely watch over the East Svealand road has become increasingly difficult.</description>
-      <goal>Say [some time] to Val in East Svealand.</goal>
-      <npc-behaviors><npc npcId="18cc9e78-8a0c-428d-bb11-51b8dfa3f852"><on-interact><actions><say-to-player target="event-player">Aye there. You've come a ways, haven't you now? Spare me [some time], could you?</say-to-player></actions></on-interact><on-whisper phrase="some time"><actions><say-to-player target="event-player">Val says, “Just bring me a few of those ant parts; these little ant workers have been everywhere lately. You could rid us of a few, couldn&apos;t you now.”</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="18cc9e78-8a0c-428d-bb11-51b8dfa3f852" phrase="some time" prompt="Val asks whether you can spare him [some time]." /></objectives><on-complete><dialogue>Val says, “Just bring me a few of those ant parts; these little ant workers have been everywhere lately. You could rid us of a few, couldn't you now.”</dialogue></on-complete></step>
-    <step id="collect-ant-legs"><title>Army Ant Workers</title><description>Army ant workers swarm the road around Val's tower, threatening travelers and exhausting the guard's ability to contain them.</description>
-      <goal>Defeat three army ant workers.</goal>
-      <objectives><kill mobId="army ant worker" match="name" count="3" /></objectives><on-complete><give-item itemId="midgard_seer_epic_07_army_ant_worker_legs" count="3" /><message>You recover three sets of Army Ant Worker Legs for Val.</message></on-complete></step>
-    <step id="return-ant-legs"><title>Return to Val</title><description>The ant legs prove that the road is safer, and Val must receive them before your journey can continue toward Fort Atla.</description>
-      <goal>Give Army Ant Worker Legs to Val in East Svealand.</goal>
-      <objectives><deliver-item npcId="18cc9e78-8a0c-428d-bb11-51b8dfa3f852" itemId="midgard_seer_epic_07_army_ant_worker_legs" /></objectives><on-complete><remove-item itemId="midgard_seer_epic_07_army_ant_worker_legs" count="3" /><grant-money amount="300" /><dialogue>Val rewards you with coin and sends you to Lalida, the Skald trainer in Fort Atla in Gotar.</dialogue></on-complete></step>
-    <step id="speak-with-lalida"><title>A Traveler in Fort Atla</title><description>With Val's road secured, his unfinished obligation leads onward to Lalida, the Skald trainer within Fort Atla.</description>
-      <goal>Say [Fort Atla] to Lalida in Gotar.</goal>
-      <npc-behaviors><npc npcId="90d1d151-9b48-41d7-8d27-126b90f41012"><on-interact><actions><say-to-player target="event-player">You look a traveler from far off. What brings you to [Fort Atla]?</say-to-player></actions></on-interact><on-whisper phrase="Fort Atla"><actions><say-to-player target="event-player">Lalida says, “Oh. Val must have sent you. I had requested his aid, but it is no longer necessary...but since you&apos;ve come this way, speak with Ruk. She owes me one, tell her Lalida says hello.”</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="90d1d151-9b48-41d7-8d27-126b90f41012" phrase="Fort Atla" prompt="Lalida asks what brings you to [Fort Atla]." /></objectives><on-complete><dialogue>Lalida says, “Oh. Val must have sent you. I had requested his aid, but it is no longer necessary...but since you've come this way, speak with Ruk. She owes me one, tell her Lalida says hello.”</dialogue></on-complete></step>
-    <step id="give-ruk-lalidas-greeting"><title>Lalida Says Hello</title><description>Lalida no longer needs Val's aid, but an old debt with the merchant Ruk offers one final turn in your journey.</description>
-      <goal>Say [Lalida says hello] to Ruk in Gotar.</goal>
-      <npc-behaviors><npc npcId="ce79e96a-598c-421b-89cb-57286f8cb566"><on-interact><actions><say-to-player target="event-player">Hello traveler. Can I help you?</say-to-player></actions></on-interact><on-whisper phrase="Lalida says hello"><actions><say-to-player target="event-player">Lalida no longer needs Val&apos;s aid, but an old debt with the merchant Ruk offers one final turn in your journey.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="ce79e96a-598c-421b-89cb-57286f8cb566" phrase="Lalida says hello" prompt="Tell Ruk that [Lalida says hello]." /></objectives><on-complete><complete-quest>Ruk says, “Well! I am glad. Here, now don't be telling all your friends I've give you this now.” You complete Traveler's Way.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="4600" money="300" realmPoints="0" bountyPoints="0"><item itemId="midgard_seer_epic_07_traveler_s_way_reward_26" count="1" class="26" /><item itemId="midgard_seer_epic_07_traveler_s_way_reward_28" count="1" class="28" /></rewards>
+<quest visibility="live"
+       id="midgard-seer-epic-07-traveler-s-way"
+       version="10"
+       name="Epic - Traveler's Way"
+       startNpcId="947e56ad-4e01-46ad-b074-776e93b71b7a"
+       minLevel="7"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-seer-epic-11-darksong-s-dirge">
+    <summary>Carry your guild's goodwill beyond Jordheim, aid Val against the army ants near Dvalin, and carry Lalida's greeting to Ruk in Fort Atla.</summary>
+    <story>Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. Val guards the road through East Svealand and needs help with army ant workers. Once the road is safer, your journey will continue to Lalida and Ruk in Fort Atla.</story>
+    <offer-npcs>
+        <npc npcId="947e56ad-4e01-46ad-b074-776e93b71b7a"
+             class="26" />
+        <npc npcId="3f3fa60a-4522-47e6-810a-495ab86f25c3"
+             class="28" />
+    </offer-npcs>
+    <items>
+        <item id="midgard_seer_epic_07_army_ant_worker_legs"
+              name="Army Ant Worker Legs"
+              model="488"
+              description="THIS ITEM IS PART OF THE TRAVELER'S WAY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="midgard_seer_epic_07_ring_of_health_26"
+              name="Ring of Health (Healer)"
+              model="119"
+              templateId="BT_Crustal_Talon354" />
+        <item id="midgard_seer_epic_07_ring_of_health_28"
+              name="Ring of Health (Shaman)"
+              model="119"
+              templateId="BT_Crustal_Talon354" />
+        <item id="midgard_seer_epic_07_traveler_s_way_reward_26"
+              name="Seer Initiate's Jewel (Healer)"
+              model="119"
+              templateId="BT_Crustal_Talon354" />
+        <item id="midgard_seer_epic_07_traveler_s_way_reward_28"
+              name="Seer Initiate's Jewel (Shaman)"
+              model="119"
+              templateId="BT_Crustal_Talon354" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="26, 28" />
+    </eligibility>
+    <on-accept>
+        <dialogue>Your trainer says, “Well then, if you wish to journey these lands, I shall send you to Val. He can be found in the guard tower on the road to East Svealand. Do explore!” The wider story begins here: Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. The immediate scene is this: Carry your guild's goodwill beyond Jordheim, aid Val against the army ants near Dvalin, and carry Lalida's greeting to Ruk in Fort Atla.</dialogue>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="midgard_seer_epic_07_army_ant_worker_legs"
+                     count="3" />
+    </on-abandon>
+    <steps>
+        <step id="offer-val-some-time">
+            <title>Val's Request</title>
+            <description>Your trainer's goodwill carries you to Val, whose lonely watch over the East Svealand road has become increasingly difficult.</description>
+            <goal>Tell Val in East Svealand that you need some time.</goal>
+            <npc-behaviors>
+                <npc npcId="18cc9e78-8a0c-428d-bb11-51b8dfa3f852">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Aye there. You've come a ways, haven't you now? Spare me [some time], could you? The wider story begins here: Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. The immediate scene is this: Your trainer's goodwill carries you to Val, whose lonely watch over the East Svealand road has become increasingly difficult. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="some time">
+                        <actions>
+                            <say-to-player target="event-player">Val says, “Just bring me a few of those ant parts; these little ant workers have been everywhere lately. You could rid us of a few, couldn't you now.” The wider story begins here: Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. The immediate scene is this: Your trainer's goodwill carries you to Val, whose lonely watch over the East Svealand road has become increasingly difficult. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="18cc9e78-8a0c-428d-bb11-51b8dfa3f852"
+                             phrase="some time"
+                             prompt="Val asks whether you can spare him [some time]. The wider story begins here: Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. The immediate scene is this: Your trainer's goodwill carries you to Val, whose lonely watch over the East Svealand road has become increasingly difficult. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Val says, “Just bring me a few of those ant parts; these little ant workers have been everywhere lately. You could rid us of a few, couldn't you now.” The wider story begins here: Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. The immediate scene is this: Your trainer's goodwill carries you to Val, whose lonely watch over the East Svealand road has become increasingly difficult. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="collect-ant-legs">
+            <title>Army Ant Workers</title>
+            <description>Army ant workers swarm the road around Val's tower, threatening travelers and exhausting the guard's ability to contain them.</description>
+            <goal>Defeat three army ant workers in East Svealand.</goal>
+            <objectives>
+                <kill mobId="army ant worker"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_seer_epic_07_army_ant_worker_legs"
+                           count="3" />
+                <message>You recover three sets of Army Ant Worker Legs for Val.</message>
+            </on-complete>
+        </step>
+        <step id="return-ant-legs">
+            <title>Return to Val</title>
+            <description>The ant legs prove that the road is safer, and Val must receive them before your journey can continue toward Fort Atla.</description>
+            <goal>Give Army Ant Worker Legs to Val in East Svealand.</goal>
+            <objectives>
+                <deliver-item npcId="18cc9e78-8a0c-428d-bb11-51b8dfa3f852"
+                              itemId="midgard_seer_epic_07_army_ant_worker_legs" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_seer_epic_07_army_ant_worker_legs"
+                             count="3" />
+                <grant-money amount="300" />
+                <dialogue>Val rewards you with coin and sends you to Lalida, the Skald trainer in Fort Atla in Gotar. The wider story begins here: Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. The immediate scene is this: The ant legs prove that the road is safer, and Val must receive them before your journey can continue toward Fort Atla. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="speak-with-lalida">
+            <title>A Traveler in Fort Atla</title>
+            <description>With Val's road secured, his unfinished obligation leads onward to Lalida, the Skald trainer within Fort Atla.</description>
+            <goal>Speak with Lalida in Gotar about Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="90d1d151-9b48-41d7-8d27-126b90f41012">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You look a traveler from far off. What brings you to [Fort Atla]? The wider story begins here: Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. The immediate scene is this: With Val's road secured, his unfinished obligation leads onward to Lalida, the Skald trainer within Fort Atla. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Fort Atla">
+                        <actions>
+                            <say-to-player target="event-player">Lalida says, “Oh. Val must have sent you. I had requested his aid, but it is no longer necessary...but since you've come this way, speak with Ruk. She owes me one, tell her Lalida says hello.” The wider story begins here: Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. The immediate scene is this: With Val's road secured, his unfinished obligation leads onward to Lalida, the Skald trainer within Fort Atla.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="90d1d151-9b48-41d7-8d27-126b90f41012"
+                             phrase="Fort Atla"
+                             prompt="Lalida asks what brings you to [Fort Atla]. The wider story begins here: Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. The immediate scene is this: With Val's road secured, his unfinished obligation leads onward to Lalida, the Skald trainer within Fort Atla. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Lalida says, “Oh. Val must have sent you. I had requested his aid, but it is no longer necessary...but since you've come this way, speak with Ruk. She owes me one, tell her Lalida says hello.” The wider story begins here: Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. The immediate scene is this: With Val's road secured, his unfinished obligation leads onward to Lalida, the Skald trainer within Fort Atla.</dialogue>
+            </on-complete>
+        </step>
+        <step id="give-ruk-lalidas-greeting">
+            <title>Lalida Says Hello</title>
+            <description>Lalida no longer needs Val's aid, but an old debt with the merchant Ruk offers one final turn in your journey.</description>
+            <goal>Tell Ruk in Gotar that lalida says hello.</goal>
+            <npc-behaviors>
+                <npc npcId="ce79e96a-598c-421b-89cb-57286f8cb566">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hello traveler. Can I help you? The wider story begins here: Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. The immediate scene is this: Lalida no longer needs Val's aid, but an old debt with the merchant Ruk offers one final turn in your journey. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Lalida says hello">
+                        <actions>
+                            <say-to-player target="event-player">Lalida no longer needs Val's aid, but an old debt with the merchant Ruk offers one final turn in your journey. The wider story begins here: Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. The immediate scene is this: Lalida no longer needs Val's aid, but an old debt with the merchant Ruk offers one final turn in your journey. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="ce79e96a-598c-421b-89cb-57286f8cb566"
+                             phrase="Lalida says hello"
+                             prompt="Tell Ruk that [Lalida says hello]. The wider story begins here: Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. The immediate scene is this: Lalida no longer needs Val's aid, but an old debt with the merchant Ruk offers one final turn in your journey. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+            <on-complete>
+                <complete-quest>Ruk says, “Well! I am glad. The immediate scene is this: Now don't be telling all your friends I've give you this now.” You complete Traveler's Way.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="4600"
+             money="300"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="midgard_seer_epic_07_traveler_s_way_reward_26"
+              count="1"
+              class="26" />
+        <item itemId="midgard_seer_epic_07_traveler_s_way_reward_28"
+              count="1"
+              class="28" />
+    </rewards>
 </quest>

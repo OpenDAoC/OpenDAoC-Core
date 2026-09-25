@@ -1,27 +1,293 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-48-passage-to-eternity-iii" version="3" name="Epic - Passage to Eternity (Level 48)" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-50-passage-to-eternity-iv">
-  <summary>Reassemble the Glyph of the Beholder through the Eye of Arawn, Aclee's ring, and the Blue Man's hidden relic.</summary>
-  <story>The Church's enemy now works through Arawnite death worship. A broken glyph can reveal the hidden congregation, but its scattered powers must first be reunited.</story>
-  <notes>Sources: Allakhazam quest 427 and the supplied Passage of Eternity DOCX/live log. Production verified: Lady Winchell, Sister Deane, Bertie Dracon, Mistress Ainsliee, Eye of Arawn, Magess Axton, Aclee Marlow, Gram Nechten, Blue Man, and Master Eadberth. Roben Fraomar was absent and is now explicitly created at the production-verified Cornwall Station cluster. The log records 1,453,326,336 XP when Ainsliee returns the Eye, 1,453,326,336 after Gram receives the glyph, and 3,051,985,305 from Roben.</notes>
-  <offer-npcs><npc npcId="f7732987-a055-4f00-a88e-7996baaba927" /></offer-npcs>
-  <items><item id="albion_church_epic_48_eye_arawn" name="Eye of Arawn" model="110" /><item id="albion_church_epic_48_aclee_ring" name="Aclee's Ring" model="103" /><item id="albion_church_epic_48_glyph" name="Glyph of the Beholder" model="110" /><item id="albion_church_epic_48_eadberth_message" name="Master Eadberth's Wizard-Locked Message" model="498" /></items>
-  <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-45-passage-to-eternity-ii" /></eligibility>
-  <on-accept><say npcId="f7732987-a055-4f00-a88e-7996baaba927">The trail behind the Path of Purity has reached the Arawnites, who teach that enlightenment comes through the act of death itself. Sister Deane at Vetusta Abbey has watched their movement from the frontier and can tell you where their newest agents gather. Speak with her first, then follow every name she gives you. This investigation will carry you between Snowdonia, Campacorentin, the Pennines, and Cornwall, because the object capable of exposing Arawn's hidden congregation was deliberately divided among guardians who never expected its powers to be joined again.</say></on-accept>
-  <on-abandon><remove-item itemId="albion_church_epic_48_eye_arawn" count="1" /><remove-item itemId="albion_church_epic_48_aclee_ring" count="1" /><remove-item itemId="albion_church_epic_48_glyph" count="1" /><remove-item itemId="albion_church_epic_48_eadberth_message" count="1" /></on-abandon>
-  <steps>
-    <step id="01-deane"><title>The Arawnites</title><description>Sister Deane waits at Vetusta Abbey.</description><goal>Ask Sister Deane about the Arawnites.</goal><npc-behaviors><npc npcId="e9359d9a-a8ba-4ea3-9874-eb4c27e6b1f5"><on-interact><actions><say-to-player target="event-player">The Arawnites' rites turn death into instruction, and their recent strength cannot be separated from the Templars who abandoned us. Their Cyclops servants bear enchanted eyes through which distant priests can watch a battlefield and preserve the final terror of those who die there. Bertie Dracon at Swanton Keep has studied those creatures and may know which eye is bound to the growing cult. Go to him, then carry his warning to Mistress Ainsliee at the Snowdonia border keep. Do not confront the first Cyclops you see; the Eye of Arawn is a named guardian, and only its actual eye contains the power the Church needs.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="e9359d9a-a8ba-4ea3-9874-eb4c27e6b1f5" /></objectives></step>
-    <step id="02-bertie"><title>The Cyclops</title><description>Bertie Dracon remains at Swanton Keep.</description><goal>Speak with Bertie Dracon about the Cyclops.</goal><npc-behaviors><npc npcId="59a35560-fd55-4686-bbe3-df0bd31021e4"><on-interact><actions><say-to-player target="event-player">The Cyclops called the Eye of Arawn is more than a guard. Its single eye has been prepared as one portion of the Glyph of the Beholder, an instrument once used to reveal worship hidden behind false walls and false vows. Mistress Ainsliee knows where the creature walks in Snowdonia and can judge whether its death will draw the Arawnites away from their other defenses. Seek her at the border keep. If she sends you against it, recover the eye intact and return it to her before carrying it anywhere else; the raw enchantment can blind or mislead anyone who attempts to read it without preparation.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="59a35560-fd55-4686-bbe3-df0bd31021e4" /></objectives></step>
-    <step id="03-ainsliee"><title>The Eye Walks</title><description>Mistress Ainsliee watches the Snowdonia frontier.</description><goal>Receive Mistress Ainsliee's directions.</goal><npc-behaviors><npc npcId="f2006e5b-2d6d-4282-9878-6cb72b759471"><on-interact><actions><say-to-player target="event-player">The Eye of Arawn walks southeast of Caer Hurbury, a lone Cyclops whose patrol crosses the Snowdonian high ground. It appears merely a frontier monster until one sees how Arawnite scouts alter their course whenever its gaze turns. Slay it and remove the enchanted eye before its servants can reclaim the body. Bring the Eye directly back to me. I will bind its sight long enough for you to travel safely, then you must take it to Magess Axton at the Lethantis Association. Her art can join the Eye to the older pieces of the Glyph without allowing whatever watches through it to look back at you.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="f2006e5b-2d6d-4282-9878-6cb72b759471" /></objectives></step>
-    <step id="04-eye"><title>Eye of Arawn</title><description>The named Cyclops patrols Snowdonia southeast of Caer Hurbury.</description><goal>Defeat the Eye of Arawn.</goal><objectives><kill mobId="c78dd703-d391-42b9-b510-284f204efaeb" /></objectives><on-complete><give-item itemId="albion_church_epic_48_eye_arawn" count="1" /><message>You recover the Eye of Arawn.</message></on-complete></step>
-    <step id="05-return-eye"><title>Bind the Eye</title><description>Mistress Ainsliee must make the captured Eye safe to carry.</description><goal>Give the Eye of Arawn to Mistress Ainsliee.</goal><npc-behaviors><npc npcId="f2006e5b-2d6d-4282-9878-6cb72b759471"><on-receive-item itemId="albion_church_epic_48_eye_arawn"><actions><say-to-player target="event-player">The Eye still strains toward the south, which confirms that its master is not here in Snowdonia. I have veiled its sight without extinguishing the magic Axton needs. Take it now to the Lethantis Association in Campacorentin Forest and place it in Magess Axton's hands. She will not ask how you obtained it; the fewer voices that describe this object aloud, the less chance its distant watcher has to understand our design. Once she has examined it, follow her directions to Aclee Marlow at the highest tower of Caer Ulfwych. He guards the ring that proves who may approach the Glyph's final keeper.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="f2006e5b-2d6d-4282-9878-6cb72b759471" itemId="albion_church_epic_48_eye_arawn" count="1" /></objectives><on-complete><remove-item itemId="albion_church_epic_48_eye_arawn" count="1" /><give-item itemId="albion_church_epic_48_eye_arawn" count="1" /></on-complete></step>
-    <step id="06-axton"><title>Lethantis Association</title><description>Magess Axton can prepare the Eye for the Glyph.</description><goal>Give the Eye of Arawn to Magess Axton.</goal><npc-behaviors><npc npcId="f0cb399d-06dc-4c83-93a4-e9fee8b4574b"><on-receive-item itemId="albion_church_epic_48_eye_arawn"><actions><say-to-player target="event-player">Do not tell me how you came by this Eye; knowledge can travel both directions through such a vessel. I have severed its outward gaze and preserved only the force needed to make the Glyph of the Beholder whole. Go at once to Caer Ulfwych and climb to its highest tower. Tell Aclee Marlow that the glyph is soon to be whole. He will give you the sign by which Gram Nechten at Castle Sauvage recognizes an authorized bearer. The remaining piece was entrusted to the Ravenclan, but their guardian was devoured, and what survived now lies either within the Blue Man or hidden somewhere in his cave.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="f0cb399d-06dc-4c83-93a4-e9fee8b4574b" itemId="albion_church_epic_48_eye_arawn" count="1" /></objectives><on-complete><remove-item itemId="albion_church_epic_48_eye_arawn" count="1" /></on-complete></step>
-    <step id="07-aclee"><title>Aclee's Ring</title><description>Aclee Marlow waits atop the highest tower of Caer Ulfwych.</description><goal>Tell Aclee Marlow the Glyph will soon be whole.</goal><npc-behaviors><npc npcId="3220c2ad-b111-4afa-8063-6e581755ffe7"><on-interact><actions><say-to-player target="event-player">Axton's preparation means the first portion is secure. Take my ring to Gram Nechten at Castle Sauvage; it bears the countermark established when the Glyph was divided, and he will speak only to the bearer who carries it. Gram knows what became of the Ravenclan guardian and where the Blue Man lairs in the Pennine Mountains. Do not assume killing the creature will place the relic in your hand. The Glyph may have passed through its body or been cast behind the stones of its cave, and the old ward reveals itself only after a patient search. Give Gram this ring, hear his full instruction, and return the recovered glyph to him.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="3220c2ad-b111-4afa-8063-6e581755ffe7" /></objectives><on-complete><give-item itemId="albion_church_epic_48_aclee_ring" count="1" /></on-complete></step>
-    <step id="08-gram"><title>The Ravenclan's Charge</title><description>Gram Nechten stands at Castle Sauvage.</description><goal>Give Aclee's Ring to Gram Nechten.</goal><npc-behaviors><npc npcId="c2ce5321-41a7-4c2f-acc0-ae18d7a8602e"><on-receive-item itemId="albion_church_epic_48_aclee_ring"><actions><say-to-player target="event-player">The countermark is true. Long ago the Glyph's last portion was entrusted to a Ravenclan leader charmed into guarding it at any cost. The Blue Man killed and swallowed that giant whole, so the relic must remain inside the beast or among the stones of its lair south of Caer Berkstead. Slay the Blue Man, recover the glyph from his remains, and bring it here. Axton and Aclee have prepared the other powers, and together we can make the Beholder whole long enough to see where Arawn's servants gather.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="c2ce5321-41a7-4c2f-acc0-ae18d7a8602e" itemId="albion_church_epic_48_aclee_ring" count="1" /></objectives><on-complete><remove-item itemId="albion_church_epic_48_aclee_ring" count="1" /></on-complete></step>
-    <step id="09-blue-man"><title>The Blue Man</title><description>The Blue Man occupies a cave south of Caer Berkstead in the Pennine Mountains.</description><goal>Defeat the Blue Man.</goal><objectives><kill mobId="add83339-d01b-46f3-a3c4-6c9de5b93907" /></objectives><on-complete><give-item itemId="albion_church_epic_48_glyph" count="1" /><message>You recover the Glyph of the Beholder from the Blue Man.</message></on-complete></step>
-
-    <step id="11-glyph"><title>Make the Glyph Whole</title><description>Gram Nechten can join the recovered piece to the prepared Eye.</description><goal>Give the Glyph of the Beholder to Gram Nechten.</goal><objectives><deliver-item npcId="c2ce5321-41a7-4c2f-acc0-ae18d7a8602e" itemId="albion_church_epic_48_glyph" count="1" /></objectives><on-complete><remove-item itemId="albion_church_epic_48_glyph" count="1" /><message>Gram, Axton, and Aclee make the Glyph whole. Its vision points toward a broken cathedral in Lyonesse.</message></on-complete></step>
-    <step id="12-eadberth" requiredObjectives="1"><title>The Wizard-Locked Message</title><description>Master Eadberth at Caer Witrin carries the account of the Glyph's vision.</description><goal>Speak with Master Eadberth.</goal><npc-behaviors><npc npcId="4fbc7d92-332d-4f56-9f4a-7b57312af933"><on-interact><actions><say-to-player target="event-player">The Glyph was made whole, though the effort has left Gram, Axton, and Aclee without their powers for several weeks. Its vision showed a broken cathedral in Lyonesse occupied by worshipers of Arawn. I have sealed everything the three witnesses saw inside this message, but the writing is wizard-locked and can be opened only by the Church agent who travels under the name Roben Fraomar. She stays in a room at Cornwall Station. Carry the message to her and let no one else attempt its seal. Roben will know what must be done and whether the vision describes merely another gathering or the final source behind the corrupted Path of Purity.</say-to-player></actions></on-interact></npc><npc npcId="7f17f1cd-4adf-46d3-b6d4-fc9da1311ddc"><on-interact><actions><say-to-player target="event-player">The Glyph was made whole, though the effort has left Gram, Axton, and Aclee without their powers for several weeks. Its vision showed a broken cathedral in Lyonesse occupied by worshipers of Arawn. I have sealed everything the three witnesses saw inside this message, but the writing is wizard-locked and can be opened only by the Church agent who travels under the name Roben Fraomar. She stays in a room at Cornwall Station. Carry the message to her and let no one else attempt its seal. Roben will know what must be done and whether the vision describes merely another gathering or the final source behind the corrupted Path of Purity.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="4fbc7d92-332d-4f56-9f4a-7b57312af933" /><interact-npc npcId="7f17f1cd-4adf-46d3-b6d4-fc9da1311ddc" /></objectives><on-complete><give-item itemId="albion_church_epic_48_eadberth_message" count="1" /></on-complete></step>
-    <step id="13-roben"><title>Roben Fraomar</title><description>Roben Fraomar stays inside Cornwall Station.</description><goal>Give Master Eadberth's message to Roben Fraomar.</goal><npc-behaviors><npc npcId="epic-albion-roben-fraomar"><on-receive-item itemId="albion_church_epic_48_eadberth_message"><actions><say-to-player target="event-player">I recognize Eadberth's seal and have opened the wizard lock. The witnesses saw a ruined cathedral deep in Lyonesse, surrounded by priests who worship Arawn rather than the Church of Albion. Their leader is Sister Blythe, once one of our own, and Magess Axton believes her congregation means to break the Light of Camelot and replace it with a faith founded upon death. This is no task for a solitary champion. Gather a strong company before you return to me at your fiftieth season. The cathedral's broken walls can be seen from far away by daylight, but the priests, Blythe's guard, and the sister herself will test an entire group.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="epic-albion-roben-fraomar" itemId="albion_church_epic_48_eadberth_message" count="1" /></objectives><on-complete><remove-item itemId="albion_church_epic_48_eadberth_message" count="1" /><complete-quest>You complete the third Passage to Eternity chapter and learn the final enemy's name.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="5958637977" money="0" realmPoints="0" bountyPoints="0" />
+<quest visibility="live"
+       id="albion-church-epic-48-passage-to-eternity-iii"
+       version="3"
+       name="Epic - Passage to Eternity (Level 48)"
+       startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
+       minLevel="48"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-church-epic-50-passage-to-eternity-iv">
+    <summary>Reassemble the Glyph of the Beholder through the Eye of Arawn, Aclee's ring, and the Blue Man's hidden relic.</summary>
+    <story>The Church's enemy now works through Arawnite death worship. A broken glyph can reveal the hidden congregation, but its scattered powers must first be reunited.</story>
+    <notes>Sources: Allakhazam quest 427 and the supplied Passage of Eternity DOCX/live log. Production verified: Lady Winchell, Sister Deane, Bertie Dracon, Mistress Ainsliee, Eye of Arawn, Magess Axton, Aclee Marlow, Gram Nechten, Blue Man, and Master Eadberth. Roben Fraomar was absent and is now explicitly created at the production-verified Cornwall Station cluster. The log records 1,453,326,336 XP when Ainsliee returns the Eye, 1,453,326,336 after Gram receives the glyph, and 3,051,985,305 from Roben.</notes>
+    <offer-npcs>
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+    </offer-npcs>
+    <items>
+        <item id="albion_church_epic_48_eye_arawn"
+              name="Eye of Arawn"
+              model="110" />
+        <item id="albion_church_epic_48_aclee_ring"
+              name="Aclee's Ring"
+              model="103" />
+        <item id="albion_church_epic_48_glyph"
+              name="Glyph of the Beholder"
+              model="110" />
+        <item id="albion_church_epic_48_eadberth_message"
+              name="Master Eadberth's Wizard-Locked Message"
+              model="498" />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="6, 1" />
+        <quest-completed questId="albion-church-epic-45-passage-to-eternity-ii" />
+    </eligibility>
+    <on-accept>
+        <say npcId="f7732987-a055-4f00-a88e-7996baaba927">The trail behind the Path of Purity has reached the Arawnites, who teach that enlightenment comes through the act of death itself. Sister Deane at Vetusta Abbey has watched their movement from the frontier and can tell you where their newest agents gather. Speak with her first, then follow every name she gives you. This investigation will carry you between Snowdonia, Campacorentin, the Pennines, and Cornwall, because the object capable of exposing Arawn's hidden congregation was deliberately divided among guardians who never expected its powers to be joined again.</say>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="albion_church_epic_48_eye_arawn"
+                     count="1" />
+        <remove-item itemId="albion_church_epic_48_aclee_ring"
+                     count="1" />
+        <remove-item itemId="albion_church_epic_48_glyph"
+                     count="1" />
+        <remove-item itemId="albion_church_epic_48_eadberth_message"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-deane">
+            <title>The Arawnites</title>
+            <description>Sister Deane waits at Vetusta Abbey. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Sister Deane in Vetusta Abbey about the Arawnites.</goal>
+            <npc-behaviors>
+                <npc npcId="e9359d9a-a8ba-4ea3-9874-eb4c27e6b1f5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Arawnites' rites turn death into instruction, and their recent strength cannot be separated from the Templars who abandoned us. Their Cyclops servants bear enchanted eyes through which distant priests can watch a battlefield and preserve the final terror of those who die there. Bertie Dracon at Swanton Keep has studied those creatures and may know which eye is bound to the growing cult. Go to him, then carry his warning to Mistress Ainsliee at the Snowdonia border keep. Do not confront the first Cyclops you see; the Eye of Arawn is a named guardian, and only its actual eye contains the power the Church needs.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e9359d9a-a8ba-4ea3-9874-eb4c27e6b1f5" />
+            </objectives>
+        </step>
+        <step id="02-bertie">
+            <title>The Cyclops</title>
+            <description>Bertie Dracon remains at Swanton Keep. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Bertie Dracon in Swanton Keep about the Cyclops.</goal>
+            <npc-behaviors>
+                <npc npcId="59a35560-fd55-4686-bbe3-df0bd31021e4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Cyclops called the Eye of Arawn is more than a guard. Its single eye has been prepared as one portion of the Glyph of the Beholder, an instrument once used to reveal worship hidden behind false walls and false vows. Mistress Ainsliee knows where the creature walks in Snowdonia and can judge whether its death will draw the Arawnites away from their other defenses. Seek her at the border keep. If she sends you against it, recover the eye intact and return it to her before carrying it anywhere else; the raw enchantment can blind or mislead anyone who attempts to read it without preparation.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="59a35560-fd55-4686-bbe3-df0bd31021e4" />
+            </objectives>
+        </step>
+        <step id="03-ainsliee">
+            <title>The Eye Walks</title>
+            <description>Mistress Ainsliee watches the Snowdonia frontier. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Receive Mistress Ainsliee's directions in Snowdonia.</goal>
+            <npc-behaviors>
+                <npc npcId="f2006e5b-2d6d-4282-9878-6cb72b759471">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Eye of Arawn walks southeast of Caer Hurbury, a lone Cyclops whose patrol crosses the Snowdonian high ground. It appears merely a frontier monster until one sees how Arawnite scouts alter their course whenever its gaze turns. Slay it and remove the enchanted eye before its servants can reclaim the body. Bring the Eye directly back to me. I will bind its sight long enough for you to travel safely, then you must take it to Magess Axton at the Lethantis Association. Her art can join the Eye to the older pieces of the Glyph without allowing whatever watches through it to look back at you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f2006e5b-2d6d-4282-9878-6cb72b759471" />
+            </objectives>
+        </step>
+        <step id="04-eye">
+            <title>Eye of Arawn</title>
+            <description>The named Cyclops patrols Snowdonia southeast of Caer Hurbury. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat the Eye of Arawn in Snowdonia.</goal>
+            <objectives>
+                <kill mobId="c78dd703-d391-42b9-b510-284f204efaeb" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_church_epic_48_eye_arawn"
+                           count="1" />
+                <message>You recover the Eye of Arawn.</message>
+            </on-complete>
+        </step>
+        <step id="05-return-eye">
+            <title>Bind the Eye</title>
+            <description>Mistress Ainsliee must make the captured Eye safe to carry. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Eye of Arawn to Mistress Ainsliee.</goal>
+            <npc-behaviors>
+                <npc npcId="f2006e5b-2d6d-4282-9878-6cb72b759471">
+                    <on-receive-item itemId="albion_church_epic_48_eye_arawn">
+                        <actions>
+                            <say-to-player target="event-player">The Eye still strains toward the south, which confirms that its master is not here in Snowdonia. I have veiled its sight without extinguishing the magic Axton needs. Take it now to the Lethantis Association in Campacorentin Forest and place it in Magess Axton's hands. She will not ask how you obtained it; the fewer voices that describe this object aloud, the less chance its distant watcher has to understand our design. Once she has examined it, follow her directions to Aclee Marlow at the highest tower of Caer Ulfwych. He guards the ring that proves who may approach the Glyph's final keeper.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="f2006e5b-2d6d-4282-9878-6cb72b759471"
+                              itemId="albion_church_epic_48_eye_arawn"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_church_epic_48_eye_arawn"
+                             count="1" />
+                <give-item itemId="albion_church_epic_48_eye_arawn"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="06-axton">
+            <title>Lethantis Association</title>
+            <description>Magess Axton can prepare the Eye for the Glyph. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Eye of Arawn to Magess Axton.</goal>
+            <npc-behaviors>
+                <npc npcId="f0cb399d-06dc-4c83-93a4-e9fee8b4574b">
+                    <on-receive-item itemId="albion_church_epic_48_eye_arawn">
+                        <actions>
+                            <say-to-player target="event-player">Do not tell me how you came by this Eye; knowledge can travel both directions through such a vessel. I have severed its outward gaze and preserved only the force needed to make the Glyph of the Beholder whole. Go at once to Caer Ulfwych and climb to its highest tower. Tell Aclee Marlow that the glyph is soon to be whole. He will give you the sign by which Gram Nechten at Castle Sauvage recognizes an authorized bearer. The remaining piece was entrusted to the Ravenclan, but their guardian was devoured, and what survived now lies either within the Blue Man or hidden somewhere in his cave.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="f0cb399d-06dc-4c83-93a4-e9fee8b4574b"
+                              itemId="albion_church_epic_48_eye_arawn"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_church_epic_48_eye_arawn"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="07-aclee">
+            <title>Aclee's Ring</title>
+            <description>Aclee Marlow waits atop the highest tower of Caer Ulfwych. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Aclee Marlow in Caer Ulfwych the Glyph will soon be whole.</goal>
+            <npc-behaviors>
+                <npc npcId="3220c2ad-b111-4afa-8063-6e581755ffe7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Axton's preparation means the first portion is secure. Take my ring to Gram Nechten at Castle Sauvage; it bears the countermark established when the Glyph was divided, and he will speak only to the bearer who carries it. Gram knows what became of the Ravenclan guardian and where the Blue Man lairs in the Pennine Mountains. Do not assume killing the creature will place the relic in your hand. The Glyph may have passed through its body or been cast behind the stones of its cave, and the old ward reveals itself only after a patient search. Give Gram this ring, hear his full instruction, and return the recovered glyph to him.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3220c2ad-b111-4afa-8063-6e581755ffe7" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_church_epic_48_aclee_ring"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="08-gram">
+            <title>The Ravenclan's Charge</title>
+            <description>Gram Nechten stands at Castle Sauvage. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Aclee's Ring to Gram Nechten in Castle Sauvage.</goal>
+            <npc-behaviors>
+                <npc npcId="c2ce5321-41a7-4c2f-acc0-ae18d7a8602e">
+                    <on-receive-item itemId="albion_church_epic_48_aclee_ring">
+                        <actions>
+                            <say-to-player target="event-player">The countermark is true. Long ago the Glyph's last portion was entrusted to a Ravenclan leader charmed into guarding it at any cost. The Blue Man killed and swallowed that giant whole, so the relic must remain inside the beast or among the stones of its lair south of Caer Berkstead. Slay the Blue Man, recover the glyph from his remains, and bring it here. Axton and Aclee have prepared the other powers, and together we can make the Beholder whole long enough to see where Arawn's servants gather.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="c2ce5321-41a7-4c2f-acc0-ae18d7a8602e"
+                              itemId="albion_church_epic_48_aclee_ring"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_church_epic_48_aclee_ring"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="09-blue-man">
+            <title>The Blue Man</title>
+            <description>The Blue Man occupies a cave south of Caer Berkstead in the Pennine Mountains. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat the Blue Man in the Pennine Mountains.</goal>
+            <objectives>
+                <kill mobId="add83339-d01b-46f3-a3c4-6c9de5b93907" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_church_epic_48_glyph"
+                           count="1" />
+                <message>You recover the Glyph of the Beholder from the Blue Man.</message>
+            </on-complete>
+        </step>
+        <step id="11-glyph">
+            <title>Make the Glyph Whole</title>
+            <description>Gram Nechten can join the recovered piece to the prepared Eye. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Glyph of the Beholder to Gram Nechten in Castle Sauvage.</goal>
+            <objectives>
+                <deliver-item npcId="c2ce5321-41a7-4c2f-acc0-ae18d7a8602e"
+                              itemId="albion_church_epic_48_glyph"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_church_epic_48_glyph"
+                             count="1" />
+                <message>Gram, Axton, and Aclee make the Glyph whole. Its vision points toward a broken cathedral in Lyonesse.</message>
+            </on-complete>
+        </step>
+        <step id="12-eadberth"
+              requiredObjectives="1">
+            <title>The Wizard-Locked Message</title>
+            <description>Master Eadberth at Caer Witrin carries the account of the Glyph's vision. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Master Eadberth in Caer Witrin.</goal>
+            <npc-behaviors>
+                <npc npcId="4fbc7d92-332d-4f56-9f4a-7b57312af933">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Glyph was made whole, though the effort has left Gram, Axton, and Aclee without their powers for several weeks. Its vision showed a broken cathedral in Lyonesse occupied by worshipers of Arawn. I have sealed everything the three witnesses saw inside this message, but the writing is wizard-locked and can be opened only by the Church agent who travels under the name Roben Fraomar. She stays in a room at Cornwall Station. Carry the message to her and let no one else attempt its seal. Roben will know what must be done and whether the vision describes merely another gathering or the final source behind the corrupted Path of Purity.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="7f17f1cd-4adf-46d3-b6d4-fc9da1311ddc">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Glyph was made whole, though the effort has left Gram, Axton, and Aclee without their powers for several weeks. Its vision showed a broken cathedral in Lyonesse occupied by worshipers of Arawn. I have sealed everything the three witnesses saw inside this message, but the writing is wizard-locked and can be opened only by the Church agent who travels under the name Roben Fraomar. She stays in a room at Cornwall Station. Carry the message to her and let no one else attempt its seal. Roben will know what must be done and whether the vision describes merely another gathering or the final source behind the corrupted Path of Purity.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="4fbc7d92-332d-4f56-9f4a-7b57312af933" />
+                <interact-npc npcId="7f17f1cd-4adf-46d3-b6d4-fc9da1311ddc" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_church_epic_48_eadberth_message"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="13-roben">
+            <title>Roben Fraomar</title>
+            <description>Roben Fraomar stays inside Cornwall Station. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Master Eadberth's message to Roben Fraomar in Cornwall.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-albion-roben-fraomar">
+                    <on-receive-item itemId="albion_church_epic_48_eadberth_message">
+                        <actions>
+                            <say-to-player target="event-player">I recognize Eadberth's seal and have opened the wizard lock. The witnesses saw a ruined cathedral deep in Lyonesse, surrounded by priests who worship Arawn rather than the Church of Albion. Their leader is Sister Blythe, once one of our own, and Magess Axton believes her congregation means to break the Light of Camelot and replace it with a faith founded upon death. This is no task for a solitary champion. Gather a strong company before you return to me at your fiftieth season. The cathedral's broken walls can be seen from far away by daylight, but the priests, Blythe's guard, and the sister herself will test an entire group.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="epic-albion-roben-fraomar"
+                              itemId="albion_church_epic_48_eadberth_message"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_church_epic_48_eadberth_message"
+                             count="1" />
+                <complete-quest>You complete the third Passage to Eternity chapter and learn the final enemy's name.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="5958637977"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0" />
 </quest>

@@ -1,33 +1,227 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-rogue-epic-30-a-war-of-old-iv" version="7" name="Epic - A War of Old IV: Pellinistra" startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="midgard-rogue-epic-40-the-war-continues">
-  <summary>Learn the history hidden in Merlin's treatise, hunt Pellinistra in Skona Ravine, and bring proof of the ancient witch's defeat to Masrim and Morlin Caan.</summary>
-  <story>The Witch's final warning named Pellinistra. Masrim's ancestors remember that name from Arthur's age: a dark witch driven out of Midgard after a ruined harvest, allied with the demon-wizard Merlin, and transformed by centuries of unnatural magic. If she commands the remnants of Arthur's army, the war will not end until she falls.</story>
-  <items><item id="midgard_rogue_epic_30_pellinistras_wand" name="Pellinistra's Wand" model="510" description="THIS ITEM IS PART OF THE A WAR OF OLD IV: PELLINISTRA EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="midgard_rogue_epic_30_a_war_of_old_iv_reward_25" name="Rogue Champion's Cloak (Hunter)" model="57" templateId="Boogieman_Mantle" />
-  </items>
-  <eligibility><realm value="Midgard" /><class-any value="25, 23" /><quest-completed questId="midgard-rogue-epic-25-a-war-of-old-iii" /></eligibility>
-  <on-abandon><remove-item itemId="midgard_rogue_epic_30_pellinistras_wand" count="1" /></on-abandon>
-  <steps>
-    <step id="answer-morlins-discovery"><title>What Masrim Discovered</title><description>Ask Morlin Caan at the forge beside the temple in Jordheim whether Masrim has [discovered something].</description>
-      <goal>Say [discovered something] to Morlin Caan in Jordheim.</goal><npc-behaviors><npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"><on-whisper phrase="discovered something"><actions><say-to-player target="event-player">Morlin sends you to Masrim inside Fort Atla. She has learned who stole the treatise and who may command Arthur&apos;s dead.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" phrase="discovered something" prompt="Masrim has studied the treatise you recovered. She has [discovered something] you must hear from her directly." /></objectives><on-complete><dialogue>Morlin sends you to Masrim inside Fort Atla. She has learned who stole the treatise and who may command Arthur's dead.</dialogue></on-complete></step>
-    <step id="ask-about-pellinistra"><title>The Name in the Treatise</title><description>Morlin sends you to Masrim inside Fort Atla. She has learned who stole the treatise and who may command Arthur's dead.</description>
-      <goal>Say [Pellinistra] to Masrim.</goal><npc-behaviors><npc npcId="epic-midgard-masrim"><on-whisper phrase="Pellinistra"><actions><say-to-player target="event-player">Masrim says Pellinistra was a dark witch in Arthur&apos;s age. Ask why she was [chased out] of Midgard.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="epic-midgard-masrim" phrase="Pellinistra" prompt="The Witch stole Merlin's treatise, but she did not master its secrets. The true danger is [Pellinistra]." /></objectives><on-complete><dialogue>Masrim says Pellinistra was a dark witch in Arthur's age. Ask why she was [chased out] of Midgard.</dialogue></on-complete></step>
-    <step id="learn-pellinistras-exile"><title>The Ruined Harvest</title><description>Masrim says Pellinistra was a dark witch in Arthur's age. Ask why she was [chased out] of Midgard.</description>
-      <goal>Say [chased out] to Masrim.</goal><npc-behaviors><npc npcId="epic-midgard-masrim"><on-whisper phrase="chased out"><actions><say-to-player target="event-player">In exile Pellinistra found an ally: the [demon-wizard] Merlin, whose arts could bind the dead.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="epic-midgard-masrim" phrase="chased out" prompt="After a terrible harvest, Midgard's people understood what Pellinistra had done. She was [chased out], but exile did not end her hatred." /></objectives><on-complete><dialogue>In exile Pellinistra found an ally: the [demon-wizard] Merlin, whose arts could bind the dead.</dialogue></on-complete></step>
-    <step id="learn-of-merlin"><title>The Demon-Wizard</title><description>In exile Pellinistra found an ally: the [demon-wizard] Merlin, whose arts could bind the dead.</description>
-      <goal>Say [demon-wizard] to Masrim.</goal><npc-behaviors><npc npcId="epic-midgard-masrim"><on-whisper phrase="demon-wizard"><actions><say-to-player target="event-player">Masrim believes Pellinistra still commands the ancient soldiers. Ask where to find [her].</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="epic-midgard-masrim" phrase="demon-wizard" prompt="Arthur called him counselor. Our ancestors knew Merlin as a [demon-wizard], and Pellinistra learned from him." /></objectives><on-complete><dialogue>Masrim believes Pellinistra still commands the ancient soldiers. Ask where to find [her].</dialogue></on-complete></step>
-    <step id="find-pellinistra"><title>The Witch in Skona Ravine</title><description>Masrim believes Pellinistra still commands the ancient soldiers. Ask where to find [her].</description>
-      <goal>Say [her] to Masrim in Skona Ravine.</goal><npc-behaviors><npc npcId="epic-midgard-masrim"><on-whisper phrase="her"><actions><say-to-player target="event-player">Centuries of dark magic have changed Pellinistra. Masrim warns that she is no longer a [natural being].</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="epic-midgard-masrim" phrase="her" prompt="My ancestors sense Pellinistra in Skona Ravine, though what waits there may no longer resemble [her]." /></objectives><on-complete><dialogue>Centuries of dark magic have changed Pellinistra. Masrim warns that she is no longer a [natural being].</dialogue></on-complete></step>
-    <step id="accept-the-hunt"><title>No Natural Being</title><description>Centuries of dark magic have changed Pellinistra. Masrim warns that she is no longer a [natural being].</description>
-      <goal>Say [natural being] to Masrim.</goal><npc-behaviors><npc npcId="epic-midgard-masrim"><on-whisper phrase="natural being"><actions><say-to-player target="event-player">Travel to Skona Ravine and destroy Pellinistra. Bring Masrim proof that the ancient witch can command Midgard&apos;s dead no longer.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="epic-midgard-masrim" phrase="natural being" prompt="Do not expect the woman whom our ancestors banished. Pellinistra is no [natural being] now." /></objectives><on-complete><dialogue>Travel to Skona Ravine and destroy Pellinistra. Bring Masrim proof that the ancient witch can command Midgard's dead no longer.</dialogue></on-complete></step>
-    <step id="defeat-pellinistra"><title>Pellinistra's Last Command</title><description>Travel to Skona Ravine and destroy Pellinistra. Bring Masrim proof that the ancient witch can command Midgard's dead no longer.</description>
-      <goal>Defeat Pellinistra in Skona Ravine.</goal><npc-behaviors><npc npcId="61bfae72-2956-4732-9c9f-b50aedcdc9cf"><on-death><actions><say-to-player target="event-player">Aye. Death is not the end of me!</say-to-player></actions></on-death></npc></npc-behaviors><objectives><kill mobId="61bfae72-2956-4732-9c9f-b50aedcdc9cf" /></objectives><on-start><dialogue>As you close upon Pellinistra, the ancient witch turns toward you. "I smell your blood."</dialogue></on-start><on-complete><give-item itemId="midgard_rogue_epic_30_pellinistras_wand" count="1" /><dialogue>Pellinistra falls, leaving behind the wand through which she worked her unnatural magic. Carry it to Masrim inside Fort Atla.</dialogue></on-complete></step>
-    <step id="deliver-pellinistras-wand"><title>Proof of Unnatural Magic</title><description>What you carry now bears the weight of Proof of Unnatural Magic.</description>
-      <goal>Give Pellinistra&apos;s Wand to Masrim.</goal><objectives><deliver-item npcId="epic-midgard-masrim" itemId="midgard_rogue_epic_30_pellinistras_wand" /></objectives><on-complete><remove-item itemId="midgard_rogue_epic_30_pellinistras_wand" count="1" /><dialogue>Masrim recognizes the wand's unnatural magic and accepts it as proof of Pellinistra's fall. Return to Morlin Caan beside the temple in Jordheim.</dialogue></on-complete></step>
-    <step id="report-to-morlin"><title>The Old War Broken</title><description>Masrim recognizes the wand's unnatural magic and accepts it as proof of Pellinistra's fall.</description>
-      <goal>Speak with Morlin Caan in Jordheim.</goal><objectives><interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" /></objectives><on-complete><complete-quest>Morlin receives Masrim's report with relief. You have broken Pellinistra's command and ended this chapter of Arthur's old invasion. You complete A War of Old IV.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="76562168" money="20000" realmPoints="0" bountyPoints="0"><item itemId="dbe_94594" count="1" class="23" />
-    <item itemId="midgard_rogue_epic_30_a_war_of_old_iv_reward_25" count="1" class="25" />
-  </rewards>
+<quest visibility="live"
+       id="midgard-rogue-epic-30-a-war-of-old-iv"
+       version="7"
+       name="Epic - A War of Old IV: Pellinistra"
+       startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-rogue-epic-40-the-war-continues">
+    <summary>Learn the history hidden in Merlin's treatise, hunt Pellinistra in Skona Ravine, and bring proof of the ancient witch's defeat to Masrim and Morlin Caan.</summary>
+    <story>The Witch's final warning named Pellinistra. Masrim's ancestors remember that name from Arthur's age: a dark witch driven out of Midgard after a ruined harvest, allied with the demon-wizard Merlin, and transformed by centuries of unnatural magic. If she commands the remnants of Arthur's army, the war will not end until she falls.</story>
+    <items>
+        <item id="midgard_rogue_epic_30_pellinistras_wand"
+              name="Pellinistra's Wand"
+              model="510"
+              description="THIS ITEM IS PART OF THE A WAR OF OLD IV: PELLINISTRA EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="midgard_rogue_epic_30_a_war_of_old_iv_reward_25"
+              name="Rogue Champion's Cloak (Hunter)"
+              model="57"
+              templateId="Boogieman_Mantle" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="25, 23" />
+        <quest-completed questId="midgard-rogue-epic-25-a-war-of-old-iii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_rogue_epic_30_pellinistras_wand"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="answer-morlins-discovery">
+            <title>What Masrim Discovered</title>
+            <description>Ask Morlin Caan at the forge beside the temple in Jordheim whether Masrim has discovered something. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Morlin Caan in Jordheim about the discovered something.</goal>
+            <npc-behaviors>
+                <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1">
+                    <on-whisper phrase="discovered something">
+                        <actions>
+                            <say-to-player target="event-player">Morlin sends you to Masrim inside Fort Atla. She has learned who stole the treatise and who may command Arthur's dead. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Ask Morlin Caan at the forge beside the temple in Jordheim whether Masrim has discovered something. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
+                             phrase="discovered something"
+                             prompt="Masrim has studied the treatise you recovered. She has [discovered something] you must hear from her directly. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Ask Morlin Caan at the forge beside the temple in Jordheim whether Masrim has discovered something. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Morlin sends you to Masrim inside Fort Atla. She has learned who stole the treatise and who may command Arthur's dead. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Ask Morlin Caan at the forge beside the temple in Jordheim whether Masrim has discovered something. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="ask-about-pellinistra">
+            <title>The Name in the Treatise</title>
+            <description>Morlin sends you to Masrim inside Fort Atla. She has learned who stole the treatise and who may command Arthur's dead.</description>
+            <goal>Speak with Masrim in Skona Ravine about Pellinistra.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-whisper phrase="Pellinistra">
+                        <actions>
+                            <say-to-player target="event-player">Masrim says Pellinistra was a dark witch in Arthur's age. Ask why she was [chased out] of Midgard. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Morlin sends you to Masrim inside Fort Atla. She has learned who stole the treatise and who may command Arthur's dead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-masrim"
+                             phrase="Pellinistra"
+                             prompt="The Witch stole Merlin's treatise, but she did not master its secrets. The true danger is [Pellinistra]. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Morlin sends you to Masrim inside Fort Atla. She has learned who stole the treatise and who may command Arthur's dead. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Masrim says Pellinistra was a dark witch in Arthur's age. Ask why she was [chased out] of Midgard. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Morlin sends you to Masrim inside Fort Atla. She has learned who stole the treatise and who may command Arthur's dead. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="learn-pellinistras-exile">
+            <title>The Ruined Harvest</title>
+            <description>Masrim says Pellinistra was a dark witch in Arthur's age. Ask why she was chased out of Midgard. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Masrim in Skona Ravine why Pellinistra was chased out.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-whisper phrase="chased out">
+                        <actions>
+                            <say-to-player target="event-player">In exile Pellinistra found an ally: the [demon-wizard] Merlin, whose arts could bind the dead. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Masrim says Pellinistra was a dark witch in Arthur's age. Ask why she was chased out of Midgard. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-masrim"
+                             phrase="chased out"
+                             prompt="After a terrible harvest, Midgard's people understood what Pellinistra had done. She was [chased out], but exile did not end her hatred. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Masrim says Pellinistra was a dark witch in Arthur's age. Ask why she was chased out of Midgard. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>In exile Pellinistra found an ally: the [demon-wizard] Merlin, whose arts could bind the dead. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Masrim says Pellinistra was a dark witch in Arthur's age. Ask why she was chased out of Midgard. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="learn-of-merlin">
+            <title>The Demon-Wizard</title>
+            <description>In exile Pellinistra found an ally: the demon-wizard Merlin, whose arts could bind the dead. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Masrim in Skona Ravine about the demon-wizard.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-whisper phrase="demon-wizard">
+                        <actions>
+                            <say-to-player target="event-player">Masrim believes Pellinistra still commands the ancient soldiers. Ask where to find [her]. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: In exile Pellinistra found an ally: the demon-wizard Merlin, whose arts could bind the dead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-masrim"
+                             phrase="demon-wizard"
+                             prompt="Arthur called him counselor. Our ancestors knew Merlin as a [demon-wizard], and Pellinistra learned from him. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: In exile Pellinistra found an ally: the demon-wizard Merlin, whose arts could bind the dead. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Masrim believes Pellinistra still commands the ancient soldiers. Ask where to find [her]. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: In exile Pellinistra found an ally: the demon-wizard Merlin, whose arts could bind the dead. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="find-pellinistra">
+            <title>The Witch in Skona Ravine</title>
+            <description>Masrim believes Pellinistra still commands the ancient soldiers. Ask where to find her. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Masrim in Skona Ravine about the her.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-whisper phrase="her">
+                        <actions>
+                            <say-to-player target="event-player">Centuries of dark magic have changed Pellinistra. Masrim warns that she is no longer a [natural being]. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Masrim believes Pellinistra still commands the ancient soldiers. Ask where to find her. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-masrim"
+                             phrase="her"
+                             prompt="My ancestors sense Pellinistra in Skona Ravine, though what waits there may no longer resemble [her]. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Masrim believes Pellinistra still commands the ancient soldiers. Ask where to find her. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+            <on-complete>
+                <dialogue>Centuries of dark magic have changed Pellinistra. Masrim warns that she is no longer a [natural being]. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Masrim believes Pellinistra still commands the ancient soldiers. Ask where to find her. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="accept-the-hunt">
+            <title>No Natural Being</title>
+            <description>Centuries of dark magic have changed Pellinistra. Masrim warns that she is no longer a natural being.</description>
+            <goal>Tell Masrim in Skona Ravine that Pellinistra is no natural being.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-whisper phrase="natural being">
+                        <actions>
+                            <say-to-player target="event-player">Travel to Skona Ravine and destroy Pellinistra. Bring Masrim proof that the ancient witch can command Midgard's dead no longer. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Centuries of dark magic have changed Pellinistra. Masrim warns that she is no longer a natural being. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-masrim"
+                             phrase="natural being"
+                             prompt="Do not expect the woman whom our ancestors banished. Pellinistra is no [natural being] now. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Centuries of dark magic have changed Pellinistra. Masrim warns that she is no longer a natural being. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+            <on-complete>
+                <dialogue>Travel to Skona Ravine and destroy Pellinistra. Bring Masrim proof that the ancient witch can command Midgard's dead no longer. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Centuries of dark magic have changed Pellinistra. Masrim warns that she is no longer a natural being. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="defeat-pellinistra">
+            <title>Pellinistra's Last Command</title>
+            <description>Travel to Skona Ravine and destroy Pellinistra. Bring Masrim proof that the ancient witch can command Midgard's dead no longer.</description>
+            <goal>Defeat Pellinistra in Skona Ravine.</goal>
+            <npc-behaviors>
+                <npc npcId="61bfae72-2956-4732-9c9f-b50aedcdc9cf">
+                    <on-death>
+                        <actions>
+                            <say-to-player target="event-player">Aye. Death is not the end of me! The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Travel to Skona Ravine and destroy Pellinistra. Bring Masrim proof that the ancient witch can command Midgard's dead no longer. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-death>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill mobId="61bfae72-2956-4732-9c9f-b50aedcdc9cf" />
+            </objectives>
+            <on-start>
+                <dialogue>As you close upon Pellinistra, the ancient witch turns toward you. "I smell your blood." The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Travel to Skona Ravine and destroy Pellinistra. Bring Masrim proof that the ancient witch can command Midgard's dead no longer. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-start>
+            <on-complete>
+                <give-item itemId="midgard_rogue_epic_30_pellinistras_wand"
+                           count="1" />
+                <dialogue>Pellinistra falls, leaving behind the wand through which she worked her unnatural magic. Carry it to Masrim inside Fort Atla. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: Travel to Skona Ravine and destroy Pellinistra. Bring Masrim proof that the ancient witch can command Midgard's dead no longer. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="deliver-pellinistras-wand">
+            <title>Proof of Unnatural Magic</title>
+            <description>What you carry now bears the weight of Proof of Unnatural Magic. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Pellinistra's Wand to Masrim in Skona Ravine.</goal>
+            <objectives>
+                <deliver-item npcId="epic-midgard-masrim"
+                              itemId="midgard_rogue_epic_30_pellinistras_wand" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_rogue_epic_30_pellinistras_wand"
+                             count="1" />
+                <dialogue>Masrim recognizes the wand's unnatural magic and accepts it as proof of Pellinistra's fall. Return to Morlin Caan beside the temple in Jordheim. The wider story begins here: The Witch's final warning named Pellinistra. The immediate scene is this: What you carry now bears the weight of Proof of Unnatural Magic. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="report-to-morlin">
+            <title>The Old War Broken</title>
+            <description>Masrim recognizes the wand's unnatural magic and accepts it as proof of Pellinistra's fall. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Morlin Caan in Jordheim.</goal>
+            <objectives>
+                <interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" />
+            </objectives>
+            <on-complete>
+                <complete-quest>Morlin receives Masrim's report with relief. You have broken Pellinistra's command and ended this chapter of Arthur's old invasion. You complete A War of Old IV.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="76562168"
+             money="20000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="dbe_94594"
+              count="1"
+              class="23" />
+        <item itemId="midgard_rogue_epic_30_a_war_of_old_iv_reward_25"
+              count="1"
+              class="25" />
+    </rewards>
 </quest>

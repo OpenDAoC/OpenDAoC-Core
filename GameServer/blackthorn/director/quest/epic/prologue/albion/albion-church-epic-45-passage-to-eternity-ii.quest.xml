@@ -1,17 +1,163 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-45-passage-to-eternity-ii" version="3" name="Epic - Passage to Eternity (Level 45)" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="45" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-48-passage-to-eternity-iii">
-  <summary>Silence a Snowdonian cyhraeth, then kill the elusive Sockburn Worm before two hostile peoples press farther south.</summary>
-  <story>The Church suspects the cyhraeth's endless cries helped turn its members toward the Path of Purity. The investigation leads from those tormented spirits to a frontier crisis in the Pennines.</story>
-  <notes>Sources: Allakhazam quest 279 and the supplied Passage of Eternity DOCX/live log. Production verified: Lady Winchell, Snowdonian cyhraeth populations, Mistress Ainsliee, and the Sockburn Worm. The supplied log records 3,294,206,361 completion XP; Allakhazam separately reports 1,881,701,916 from another character/version. The direct supplied log is used. Both cloak definitions explicitly preserve their linked Allakhazam magic level, class, bonuses, quality, and level requirement; the supplied capture independently confirms Cloak of Defiant Soul.</notes>
-  <offer-npcs><npc npcId="f7732987-a055-4f00-a88e-7996baaba927" /></offer-npcs>
-  <items><item id="albion_church_epic_45_sockburn_wormtooth" name="Sockburn Wormtooth" model="105" /><item id="albion_church_epic_45_cloak_defiant_soul" name="Cloak of Defiant Soul" model="57" templateId="Glimmering_Mantle"><stats level="47" quality="100" objectType="41" itemType="26" weight="20" bonus="35" bonus1="16" bonus1Type="6" bonus2="6" bonus2Type="18" bonus3="44" bonus3Type="10" bonus4="7" bonus4Type="9" bonusLevel="29" levelRequirement="45" allowedClasses="6" /></item><item id="albion_church_epic_45_cape_iron_will" name="Cape of the Iron Will" model="57" templateId="Glimmering_Mantle"><stats level="47" quality="100" objectType="41" itemType="26" weight="20" bonus="35" bonus1="16" bonus1Type="1" bonus2="18" bonus2Type="4" bonus3="16" bonus3Type="6" bonus4="6" bonus4Type="15" bonusLevel="28" levelRequirement="45" allowedClasses="1" /></item></items>
-  <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-43-passage-to-eternity-i" /></eligibility>
-  <on-abandon><remove-item itemId="albion_church_epic_45_sockburn_wormtooth" count="1" /></on-abandon>
-  <steps>
-    <step id="01-cyhraeth"><title>The Tormented Cry</title><description>Cyhraeth roam Snowdonia and the northern Pennines; the source requires one to be slain.</description><goal>Defeat one cyhraeth.</goal><npc-behaviors><npc npcId="f7732987-a055-4f00-a88e-7996baaba927"><on-interact><actions><say-to-player target="event-player">Our inquiry into the fallen Templars has uncovered a cruel possibility. The cyhraeth of Snowdonia hover between life and death, and their unending cries can strip reason and faith from anyone exposed too long. Whether they knowingly served the power behind the Path of Purity or were merely used by it, their torment cannot be permitted to spread. Go into Snowdonia or the northern Pennines and silence one of these spirits. Others have received the same charge; together your victories will break their influence. When it is done, seek Mistress Ainsliee at the Snowdonia border keep without delay, for the frontier faces a second danger.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><kill mobId="cyhraeth" match="name" /></objectives><on-complete><message>The cyhraeth's last cry fades. Mistress Ainsliee awaits at the border keep.</message></on-complete></step>
-    <step id="02-ainsliee"><title>A Worm Beneath the Pennines</title><description>Mistress Ainsliee stands at the Snowdonia border keep.</description><goal>Speak with Mistress Ainsliee.</goal><npc-behaviors><npc npcId="f2006e5b-2d6d-4282-9878-6cb72b759471"><on-interact><actions><say-to-player target="event-player">Your service against the cyhraeth is known here, which is why I can entrust you with a matter of greater urgency. Ravenclan giants and Ellyllon press southward while both depend upon the worms of the Pennines: the giants hunt them for food and the Ellyllon work their skins into enchanted armor. One creature, the Sockburn Worm, anchors those broods. It hides underground and rises only at certain hours southwest of Caer Sursbrooke Guardtower. Find and slay it. If the lesser worms scatter, both enemy hosts must turn north to replace what they have lost. Bring its tooth to Lady Winchell so the Church can give Constantine proof.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="f2006e5b-2d6d-4282-9878-6cb72b759471" /></objectives></step>
-    <step id="03-worm"><title>The Sockburn Worm</title><description>The verified Sockburn Worm emerges in the Pennine Mountains southwest of Caer Sursbrooke Guardtower.</description><goal>Defeat the Sockburn Worm and recover its tooth.</goal><objectives><kill mobId="beb8e56e-ae5b-4497-b39b-65f1498fccb8" /></objectives><on-complete><give-item itemId="albion_church_epic_45_sockburn_wormtooth" count="1" /><message>You wrench the Sockburn Wormtooth from the fallen creature.</message></on-complete></step>
-    <step id="04-winchell"><title>Proof for Constantine</title><description>Lady Winchell requires the tooth as evidence of the frontier victory.</description><goal>Give the Sockburn Wormtooth to Lady Winchell.</goal><npc-behaviors><npc npcId="f7732987-a055-4f00-a88e-7996baaba927"><on-receive-item itemId="albion_church_epic_45_sockburn_wormtooth"><actions><say-to-player target="event-player">This tooth is proof enough for Constantine, and word from the border says the worm broods have already begun withdrawing from their old ground. The Ravenclan and Ellyllon must now look north instead of closing upon our settlements. Between that victory and the ruin of the cyhraeth, you have bought Albion precious time. Accept the cloak of your calling and rest while our inquiry continues. The force behind the Path of Purity has not abandoned its design; at your forty-eighth season we will need you to follow the Arawnites, recover the Eye they guard, and help restore a glyph made to expose hidden evil.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="f7732987-a055-4f00-a88e-7996baaba927" itemId="albion_church_epic_45_sockburn_wormtooth" count="1" /></objectives><on-complete><remove-item itemId="albion_church_epic_45_sockburn_wormtooth" count="1" /><complete-quest>You complete the second Passage to Eternity chapter.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="3294206361" money="0" realmPoints="0" bountyPoints="0"><item itemId="albion_church_epic_45_cloak_defiant_soul" count="1" class="6" /><item itemId="albion_church_epic_45_cape_iron_will" count="1" class="1" /></rewards>
+<quest visibility="live"
+       id="albion-church-epic-45-passage-to-eternity-ii"
+       version="3"
+       name="Epic - Passage to Eternity (Level 45)"
+       startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
+       minLevel="45"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-church-epic-48-passage-to-eternity-iii">
+    <summary>Silence a Snowdonian cyhraeth, then kill the elusive Sockburn Worm before two hostile peoples press farther south.</summary>
+    <story>The Church suspects the cyhraeth's endless cries helped turn its members toward the Path of Purity. The investigation leads from those tormented spirits to a frontier crisis in the Pennines.</story>
+    <notes>Sources: Allakhazam quest 279 and the supplied Passage of Eternity DOCX/live log. Production verified: Lady Winchell, Snowdonian cyhraeth populations, Mistress Ainsliee, and the Sockburn Worm. The supplied log records 3,294,206,361 completion XP; Allakhazam separately reports 1,881,701,916 from another character/version. The direct supplied log is used. Both cloak definitions explicitly preserve their linked Allakhazam magic level, class, bonuses, quality, and level requirement; the supplied capture independently confirms Cloak of Defiant Soul.</notes>
+    <offer-npcs>
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+    </offer-npcs>
+    <items>
+        <item id="albion_church_epic_45_sockburn_wormtooth"
+              name="Sockburn Wormtooth"
+              model="105" />
+        <item id="albion_church_epic_45_cloak_defiant_soul"
+              name="Cloak of Defiant Soul"
+              model="57"
+              templateId="Glimmering_Mantle">
+            <stats level="47"
+                   quality="100"
+                   objectType="41"
+                   itemType="26"
+                   weight="20"
+                   bonus="35"
+                   bonus1="16"
+                   bonus1Type="6"
+                   bonus2="6"
+                   bonus2Type="18"
+                   bonus3="44"
+                   bonus3Type="10"
+                   bonus4="7"
+                   bonus4Type="9"
+                   bonusLevel="29"
+                   levelRequirement="45"
+                   allowedClasses="6" />
+        </item>
+        <item id="albion_church_epic_45_cape_iron_will"
+              name="Cape of the Iron Will"
+              model="57"
+              templateId="Glimmering_Mantle">
+            <stats level="47"
+                   quality="100"
+                   objectType="41"
+                   itemType="26"
+                   weight="20"
+                   bonus="35"
+                   bonus1="16"
+                   bonus1Type="1"
+                   bonus2="18"
+                   bonus2Type="4"
+                   bonus3="16"
+                   bonus3Type="6"
+                   bonus4="6"
+                   bonus4Type="15"
+                   bonusLevel="28"
+                   levelRequirement="45"
+                   allowedClasses="1" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="6, 1" />
+        <quest-completed questId="albion-church-epic-43-passage-to-eternity-i" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="albion_church_epic_45_sockburn_wormtooth"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-cyhraeth">
+            <title>The Tormented Cry</title>
+            <description>Cyhraeth roam Snowdonia and the northern Pennines; the source requires one to be slain. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat one cyhraeth in Snowdonia.</goal>
+            <npc-behaviors>
+                <npc npcId="f7732987-a055-4f00-a88e-7996baaba927">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Our inquiry into the fallen Templars has uncovered a cruel possibility. The cyhraeth of Snowdonia hover between life and death, and their unending cries can strip reason and faith from anyone exposed too long. Whether they knowingly served the power behind the Path of Purity or were merely used by it, their torment cannot be permitted to spread. Go into Snowdonia or the northern Pennines and silence one of these spirits. Others have received the same charge; together your victories will break their influence. When it is done, seek Mistress Ainsliee at the Snowdonia border keep without delay, for the frontier faces a second danger.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill mobId="cyhraeth"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <message>The cyhraeth's last cry fades. Mistress Ainsliee awaits at the border keep.</message>
+            </on-complete>
+        </step>
+        <step id="02-ainsliee">
+            <title>A Worm Beneath the Pennines</title>
+            <description>Mistress Ainsliee stands at the Snowdonia border keep. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Mistress Ainsliee in Snowdonia.</goal>
+            <npc-behaviors>
+                <npc npcId="f2006e5b-2d6d-4282-9878-6cb72b759471">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Your service against the cyhraeth is known here, which is why I can entrust you with a matter of greater urgency. Ravenclan giants and Ellyllon press southward while both depend upon the worms of the Pennines: the giants hunt them for food and the Ellyllon work their skins into enchanted armor. One creature, the Sockburn Worm, anchors those broods. It hides underground and rises only at certain hours southwest of Caer Sursbrooke Guardtower. Find and slay it. If the lesser worms scatter, both enemy hosts must turn north to replace what they have lost. Bring its tooth to Lady Winchell so the Church can give Constantine proof.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f2006e5b-2d6d-4282-9878-6cb72b759471" />
+            </objectives>
+        </step>
+        <step id="03-worm">
+            <title>The Sockburn Worm</title>
+            <description>The verified Sockburn Worm emerges in the Pennine Mountains southwest of Caer Sursbrooke Guardtower.</description>
+            <goal>Defeat the Sockburn Worm and recover its tooth in the Pennine Mountains.</goal>
+            <objectives>
+                <kill mobId="beb8e56e-ae5b-4497-b39b-65f1498fccb8" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_church_epic_45_sockburn_wormtooth"
+                           count="1" />
+                <message>You wrench the Sockburn Wormtooth from the fallen creature.</message>
+            </on-complete>
+        </step>
+        <step id="04-winchell">
+            <title>Proof for Constantine</title>
+            <description>Lady Winchell requires the tooth as evidence of the frontier victory. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Sockburn Wormtooth to Lady Winchell in the Pennines.</goal>
+            <npc-behaviors>
+                <npc npcId="f7732987-a055-4f00-a88e-7996baaba927">
+                    <on-receive-item itemId="albion_church_epic_45_sockburn_wormtooth">
+                        <actions>
+                            <say-to-player target="event-player">This tooth is proof enough for Constantine, and word from the border says the worm broods have already begun withdrawing from their old ground. The Ravenclan and Ellyllon must now look north instead of closing upon our settlements. Between that victory and the ruin of the cyhraeth, you have bought Albion precious time. Accept the cloak of your calling and rest while our inquiry continues. The force behind the Path of Purity has not abandoned its design; at your forty-eighth season we will need you to follow the Arawnites, recover the Eye they guard, and help restore a glyph made to expose hidden evil.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="f7732987-a055-4f00-a88e-7996baaba927"
+                              itemId="albion_church_epic_45_sockburn_wormtooth"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_church_epic_45_sockburn_wormtooth"
+                             count="1" />
+                <complete-quest>You complete the second Passage to Eternity chapter.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="3294206361"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_church_epic_45_cloak_defiant_soul"
+              count="1"
+              class="6" />
+        <item itemId="albion_church_epic_45_cape_iron_will"
+              count="1"
+              class="1" />
+    </rewards>
 </quest>

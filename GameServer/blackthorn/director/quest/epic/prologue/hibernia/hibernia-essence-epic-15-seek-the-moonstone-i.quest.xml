@@ -1,15 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-essence-epic-15-seek-the-moonstone-i"
-       version="8"
-       name="Epic - Seek the Moonstone I"
+       version="9"
+       name="Epic - Seek the Moonstone A"
        startNpcId="24738032-094b-409d-aa75-d4b965c31b99"
        minLevel="15"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="hibernia-essence-epic-20-seek-the-moonstone-ii">
-    <summary>Enter Fagan's service, bargain with Macnol at the Ruined Tower of Tir na mBeo, take Nock's head as the price of an answer, and survive Macnol's betrayal.</summary>
-    <story>Fagan believes the Moonstone can preserve the enchantment that binds the ancient champion Caithor, but the first trail leads into Siabra intrigue. The dergan Macnol knows who is hunting the one person able to find the stone. He will speak only to someone wearing Fagan's signet—and only after an old blood-debt is paid. Tread carefully among the dergans, for Macnol's bargain is shaped to leave no witness alive.</story>
+    <summary>Enter Fagan's service, learn what Macnol demands for his knowledge, and survive the betrayal that opens the next chapter of the Moonstone's story.</summary>
+    <story>The warning carried from Mad Sprite has reached Fagan, but the road ahead is darker than a simple search. Macnol knows why the Moonstone matters, Nock is the price of his silence, and the truth will not remain safely spoken once the bargain is paid. Serve Fagan faithfully, return with the answer he needs, and earn the signet that marks the next step in the Path of Essence.</story>
+    <notes>
+        Archive audit for cquest 116, Seek the Moonstone, last updated 25 October 2006: Hibernia regular quest for Champion, Enchanter, Bard, and Nightshade; level band 15 to 50; start area Tir na Nog; named route through Fagan in Mag Mell, Macnol and Nock in Lough Derg, with the archive describing Macnol at the Ruined Tower of Tir na mBeo and Nock on the southern island. The archive warns players not to kill Dergans before the betrayal and records Fagan's Signet Ring as the reward. The optional Curmudgeon faction route is intentionally not part of this required chain.
+        
+        Live MariaDB verification on 25 September 2026: Selia is the Bard trainer in Tir na Nog, mob ID e3ddfd06-df60-49d7-89db-aed059867903, level 40, realm 3, region 201, coordinates 32128 37106 8067; Lasairiona is the Champion trainer, mob ID 8691201a-2941-4afe-a4a5-b391ba6a3870, level 40, realm 3, region 201, coordinates 31868 27921 7767; Anwar is the Enchanter trainer, mob ID 70a2771e-e66a-4b49-b6e9-bc96c0fc93bb, level 44, realm 3, region 201, coordinates 24681 28109 7230; Blathnaid is the Nightshade trainer and default start NPC, mob ID 24738032-094b-409d-aa75-d4b965c31b99, level 40, realm 3, region 201, coordinates 27649 37498 7493. Fagan is mob ID 437986ac-42e0-4f2d-8c66-1bf91b9569d9, level 40, realm 3, region 241, coordinates 347342 490512 5345, in the verified Mag Mell area. Macnol is mob ID 18f4d5e4-e799-460d-99b4-a8219187177f, level 16, realm 0, region 241, coordinates 378773 497210 5425. Nock is mob ID e27167fa-0950-40a5-8336-2814aa38c8bb, level 13, realm 0, region 241, coordinates 360286 537484 5042. Both Macnol and Nock are in verified Lough Derg zone 200. Maeve, the Crone, is the verified next-chapter NPC, mob ID 391f642e-4790-47e6-91be-6b7f5a01fda4, level 30, realm 3, region 241.
+        
+        The four current class routes use server class IDs 48 Bard, 45 Champion, 41 Enchanter, and 49 Nightshade. The default start NPC covers Nightshade; the three explicit offer NPCs cover Bard, Champion, and Enchanter. The prerequisite is the completed Roane Skin chapter, and the next quest is the level-20 Maeve chapter.
+        
+        Reward audit: the archive item page records Fagan's Signet Ring with magic level 16, Dexterity plus 7, Quickness plus 7, Intelligence plus 7, default bonus 5 percent, quality 100 percent, weight 0.20 pounds, and use levels 15 through 25. Live template dbe_225399 is Fagan's Signet Ring, level 16, model 103, quality 100, raw weight 1, bonus 10, bonus fields 6 type 2, 3 type 1, 5 type 4, and 9 type 156, realm 3, utility 15.33, with no class restriction. The archive stat labels and live bonus-type encoding do not map unambiguously, so no unverified item override was added; the production template is awarded directly. The local period capture records 1,651,506 experience and eight silver plus an unspecified copper amount; this quest uses the documented 3,000 copper balance and excludes the separate area-adventure bonus. Archive and live reward values are retained here so future changes cannot silently overwrite the discrepancy.
+    </notes>
     <offer-npcs>
         <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903"
              class="48" />
@@ -17,18 +26,16 @@
              class="45" />
         <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb"
              class="41" />
-        <npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
-             class="49" />
     </offer-npcs>
     <items>
         <item id="hibernia_essence_epic_15_fagans_signet"
               name="Fagan's Signet"
               model="103"
-              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+              description="A signet entrusted to you by Fagan, carrying his authority among those who know the Moonstone's history." />
         <item id="hibernia_essence_epic_15_nocks_head"
               name="Nock's Head"
               model="100"
-              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+              description="The grim token Macnol demanded before he would reveal what he knows." />
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -36,7 +43,7 @@
         <quest-completed questId="hibernia-essence-epic-11-roane-skin" />
     </eligibility>
     <on-accept>
-        <dialogue>Your trainer says, “The Mad Sprite's warning has drawn Fagan into a hunt for the Moonstone. Find Fagan inside the largest building in Mag Mell and ask him why he must seek the Moonstone.”</dialogue>
+        <dialogue>Your warning has reached the people who can act, and now your trainer asks you to take the next step. Go to Fagan in Mag Mell and tell him that you are ready to seek the Moonstone. He will not hand you a simple errand, because the danger is tied to an older struggle and the name of a man who has learned to hide truth behind bargains. Listen to Fagan before you leave, accept the authority he lends you, and return when Macnol's answer has been paid for in full. What you learn will decide whether the Path of Essence remains open to you.</dialogue>
     </on-accept>
     <on-abandon>
         <remove-item itemId="hibernia_essence_epic_15_fagans_signet"
@@ -46,19 +53,19 @@
     </on-abandon>
     <steps>
         <step id="enter-fagans-service">
-            <title>The Stone That Holds an Ancient Prison</title>
-            <description>Your warning has revealed a greater danger than Fagan expected. The Moonstone must be found before Caithor's servants reach it.</description>
-            <goal>Say [seek the Moonstone] to Fagan in Lough Derg.</goal>
+            <title>Enter Fagan's Service</title>
+            <description>Travel to Fagan in Mag Mell and accept his charge before you seek the Moonstone.</description>
+            <goal>Ask Fagan in Mag Mell why you must seek the Moonstone.</goal>
             <npc-behaviors>
                 <npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The warning you carried has become more dangerous than either of us knew. I must [seek the Moonstone] before Caithor's servants find it.</say-to-player>
+                            <say-to-player target="event-player">Your warning from Mad Sprite has reached the Path, but it has not brought comfort. It has given me a name I cannot ignore: Caithor, the ancient champion whose binding may fail if the Moonstone falls into the wrong hands. I need someone who can cross the roads without carrying the weight of my office into every conversation. Ask me about [seek the Moonstone], and I will tell you why Macnol in Lough Derg matters, what the signet will mean there, and what answer you must bring back before this first chapter can open the road ahead.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="seek the Moonstone">
                         <actions>
-                            <say-to-player target="event-player">The Moonstone can strengthen—or shatter—the enchantment that binds Caithor. Macnol may know who hunts it. Wear my signet so the dergans at the Ruined Tower of Tir na mBeo recognize my alliance, then ask Macnol about the Moonstone.</say-to-player>
+                            <say-to-player target="event-player">Then listen carefully, because this is not a request for a relic or a story to repeat in a crowded hall. The Moonstone is bound to a struggle older than the names most people remember, and Macnol has survived by guarding one part of that truth. Go to him in Lough Derg with the signet I place in your keeping. It will tell him that you speak for me, but it will not make him generous. Ask what he knows, endure the price he names, and bring the answer back after you have completed what he demands.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -66,7 +73,7 @@
             <objectives>
                 <whisper-npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"
                              phrase="seek the Moonstone"
-                             prompt="Fagan must [seek the Moonstone] before Caithor's servants find it." />
+                             prompt="[seek the Moonstone]" />
             </objectives>
             <on-complete>
                 <give-item itemId="hibernia_essence_epic_15_fagans_signet"
@@ -75,24 +82,24 @@
             </on-complete>
         </step>
         <step id="bargain-with-macnol">
-            <title>The Ruined Tower of Tir na mBeo</title>
-            <description>Fagan gives you his signet. Keep it with you while dealing with Macnol and the dergans.</description>
-            <goal>Say [the Moonstone] to Macnol in Lough Derg.</goal>
+            <title>Bargain with Macnol</title>
+            <description>Carry Fagan's authority to Macnol in Lough Derg and learn what he demands for the truth.</description>
+            <goal>Ask Macnol about the Moonstone, then name Nock's head as his demanded price.</goal>
             <npc-behaviors>
                 <npc npcId="18f4d5e4-e799-460d-99b4-a8219187177f">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">That ring reeks of Fagan's meddling. You have come asking after [the Moonstone], have you not?</say-to-player>
+                            <say-to-player target="event-player">Fagan sends a brave messenger and expects a clean answer in return. That is not how this road works. I have watched promises turn to ash, watched friends choose comfort over truth, and watched the Moonstone's name become a weapon in mouths that never understood its cost. If you want my part of the story, speak plainly about [the Moonstone]. Do not dress your request in titles or threats. Show me that you understand every answer has a debt attached, and then I will tell you the only payment that can open my silence.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="the Moonstone">
                         <actions>
-                            <say-to-player target="event-player">Knowledge has a price. Nock has mocked my house for the last time. He dwells upon the dergan island in southern Lough Derg. Bring me [Nock's head], and perhaps I shall tell you what Fagan fears.</say-to-player>
+                            <say-to-player target="event-player">You have spoken the name without flinching, so I will give you the price that Fagan was too careful to name. Nock carries the piece of my past that I cannot reclaim, and his death will prove whether you came for truth or merely for another tale to carry home. Bring me [Nock's head] from southern Lough Derg. When that grim payment is in my hands, I will tell you what the Moonstone is protecting, why Caithor's fate is tied to it, and why your road has already crossed a threshold you cannot uncross.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="Nock's head">
                         <actions>
-                            <say-to-player target="event-player">Nock is a sheevra archer on the island in the middle of southern Lough Derg. Draw him away from his companions, kill him, and bring me his head.</say-to-player>
+                            <say-to-player target="event-player">There is no honor in the demand, and I will not pretend otherwise. Nock is not a faceless beast placed in your path so that a stranger may feel powerful. He is a living knot in a history that has strangled everyone who tried to loosen it. If you accept the bargain, defeat him in southern Lough Derg and return with the token I named. Only then will I risk speaking the truth that Fagan needs, and only then will you learn whether my bargain was meant to buy silence or summon a witness.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -100,13 +107,16 @@
             <objectives>
                 <whisper-npc npcId="18f4d5e4-e799-460d-99b4-a8219187177f"
                              phrase="the Moonstone"
-                             prompt="Fagan believes Macnol knows who else seeks [the Moonstone]." />
+                             prompt="[the Moonstone]" />
+                <whisper-npc npcId="18f4d5e4-e799-460d-99b4-a8219187177f"
+                             phrase="Nock's head"
+                             prompt="[Nock's head]" />
             </objectives>
         </step>
         <step id="take-nocks-head">
-            <title>Macnol's Blood-Price</title>
-            <description>Avoid fighting the surrounding sheevra unless necessary.</description>
-            <goal>Defeat Nock in Lough Derg.</goal>
+            <title>Take Nock's Head</title>
+            <description>Face Nock in southern Lough Derg, defeat him, and claim the token required to complete Macnol's bargain.</description>
+            <goal>Defeat Nock in southern Lough Derg and claim the head Macnol demanded.</goal>
             <objectives>
                 <kill mobId="e27167fa-0950-40a5-8336-2814aa38c8bb" />
             </objectives>
@@ -117,18 +127,22 @@
             </on-complete>
         </step>
         <step id="pay-macnols-price">
-            <title>The Answer Behind the Bargain</title>
-            <description>What you carry now bears the weight of The Answer Behind the Bargain.</description>
-            <goal>Give Nock's Head to Macnol in Lough Derg.</goal>
+            <title>Pay Macnol's Price</title>
+            <description>Bring Nock's Head back to Macnol in Lough Derg and let the bargain reveal its final cost.</description>
+            <goal>Give Nock's Head to Macnol in Lough Derg, then survive his betrayal.</goal>
             <npc-behaviors>
                 <npc npcId="18f4d5e4-e799-460d-99b4-a8219187177f">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Well? I see you're back. You must really want that information. Do you have Nock's head?</say-to-player>
+                            <say-to-player target="event-player">You have returned with the price I named, and I can see that you expect an answer to make the road simpler. It will not. Nock's death has loosened a knot that was holding several older fears in place, and the Moonstone is at the center of all of them. Give me what you carried here, then listen for the truth beneath my words. Fagan sent you to purchase knowledge, but the bargain has marked you as a witness. Once the debt is acknowledged, there will be no safe road back to the life you led before you crossed mine.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_essence_epic_15_nocks_head">
                         <actions>
+                            <spawn-npc-director definitionId="epic-hibernia-essence-macnol-betrayer"
+                                                target="event-player"
+                                                count="1"
+                                                radius="90" />
                             <start-attack target="event-player" />
                         </actions>
                     </on-receive-item>
@@ -142,42 +156,43 @@
             <on-complete>
                 <remove-item itemId="hibernia_essence_epic_15_nocks_head"
                              count="1" />
-                <say npcId="18f4d5e4-e799-460d-99b4-a8219187177f">Ahh. Good. I shall have to hang this somewhere. Fagan is infatuated with the Moonstone because he knows that if Caithor is freed, he will be the first Caithor hunts down. Tell Fagan Tracker Tremain is hunting the Unnamed One. Only the damned hounds know where Tremain is, and only The Old and The Crone know who the hounds are.</say>
-                <say npcId="18f4d5e4-e799-460d-99b4-a8219187177f">Oh—but I do hope you make it out of here alive.</say>
+                <say npcId="18f4d5e4-e799-460d-99b4-a8219187177f">Ahh, Nock's head, delivered by the hand of Fagan's chosen messenger. You believed the bargain ended when you crossed the distance between us, but you never understood what the bargain was buying. Nock knew where the old trail narrowed, and now his silence belongs to me while your presence gives the hidden powers a new shape to pull against. Take this revelation back to Fagan if you survive the road: the Moonstone is not waiting to be found like a lost trinket. It is waiting for the people bound to its fate, and you have just announced yourself among them.</say>
                 <message>Macnol raises Nock's head and calls the dergans to avenge him. The bargain was a trap.</message>
             </on-complete>
         </step>
         <step id="survive-macnols-betrayal">
-            <title>No Witness Leaves the Tower</title>
-            <description>Macnol raises Nock's head and calls the dergans to avenge him. The bargain was a trap.</description>
-            <goal>Defeat Macnol in Lough Derg.</goal>
+            <title>Survive Macnol's Betrayal</title>
+            <description>Defeat the Macnol who turned the bargain into an ambush and carry the truth back to Fagan in Mag Mell.</description>
+            <goal>Defeat Macnol in Lough Derg after he turns on you.</goal>
             <objectives>
-                <kill mobId="18f4d5e4-e799-460d-99b4-a8219187177f" />
+                <kill mobId="epic-hibernia-essence-macnol-betrayer" />
             </objectives>
             <on-complete>
                 <message>Macnol falls. His answer survives the trap meant to bury it with you.</message>
             </on-complete>
         </step>
         <step id="report-the-tracker">
-            <title>The Old, the Crone, and the Hounds</title>
-            <description>Macnol falls. His answer survives the trap meant to bury it with you.</description>
-            <goal>Speak with Fagan in Lough Derg.</goal>
+            <title>Report to Fagan</title>
+            <description>Return to Fagan in Mag Mell with his signet and the truth Macnol forced into the open.</description>
+            <goal>Give Fagan's Signet to Fagan in Mag Mell and carry his warning onward.</goal>
             <npc-behaviors>
                 <npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">So you spoke with Macnol, eh? Here, let me see that signet ring. What did the traitor reveal?</say-to-player>
+                            <say-to-player target="event-player">You have returned with the signet and with a truth that weighs more heavily than the metal ever could. I entrusted it to you so that Macnol would recognize a voice tied to the Path, but I always meant for it to come back once its purpose was fulfilled. What happened in Lough Derg confirms that the Moonstone's danger is moving again, and the next answer will not be found by waiting here. Give back what I lent you, remember that every bargain leaves a witness, and prepare yourself for the guide who will take up this story after me.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" />
+                <deliver-item npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"
+                              itemId="hibernia_essence_epic_15_fagans_signet"
+                              count="1" />
             </objectives>
             <on-complete>
                 <remove-item itemId="hibernia_essence_epic_15_fagans_signet"
                              count="1" />
-                <say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">Speak with The Old or The Crone. They know more than most. Take this enchanted signet back and wear it; it will show your alliance with me. When you are ready for the next Moonstone chapter, seek Maeve the Crone and let her judge what the signet has purchased.</say>
+                <say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">The signet is returned, but the authority it carried has already changed you. You entered this chapter seeking an answer and came back carrying proof that the old powers are stirring beneath familiar names. Macnol's treachery was not an accident, and Nock's death was not the end of the bargain; both are warnings that the Moonstone's path will demand judgment as well as courage. I will keep the signet until the next handoff, while you carry my warning to Maeve, the Crone. She knows which part of this burden must be faced next, and she will decide whether you are ready to continue.</say>
                 <complete-quest>Fagan accepts Macnol's warning and entrusts you with his enchanted signet. Maeve the Crone now holds the next Moonstone chapter.</complete-quest>
             </on-complete>
         </step>

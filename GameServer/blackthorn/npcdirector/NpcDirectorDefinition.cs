@@ -11,11 +11,13 @@ public sealed class NpcDirectorDefinition
     public DirectorVisibility Visibility { get; init; } = DirectorVisibility.Live;
     public string Id { get; init; }
     public int Version { get; init; }
+    public string ClassType { get; init; } = typeof(GameNPC).FullName;
     public string Name { get; init; }
     public ushort Model { get; init; }
     public byte Level { get; init; }
     public byte Size { get; init; } = 50;
     public byte Realm { get; init; }
+    public uint Flags { get; init; }
     public short Speed { get; init; } = 200;
     public string GuildName { get; init; } = string.Empty;
     public int RespawnInterval { get; init; } = -1;
@@ -25,6 +27,7 @@ public sealed class NpcDirectorDefinition
     public int AggroLevel { get; init; } = 100;
     public int AggroRange { get; init; } = 500;
     public string EquipmentTemplateID { get; init; }
+    public bool EquipmentSpecified { get; init; }
     public IReadOnlyDictionary<string, string> InitialState { get; init; } = new Dictionary<string, string>();
     public IReadOnlyList<NpcDirectorEquipmentDefinition> Equipment { get; init; } = Array.Empty<NpcDirectorEquipmentDefinition>();
     public IReadOnlyList<NpcDirectorEventDefinition> Events { get; init; } = Array.Empty<NpcDirectorEventDefinition>();
@@ -86,6 +89,7 @@ public sealed class NpcDirectorActionDefinition
     public string Target { get; init; }
     public string Value { get; init; }
     public string Text { get; init; }
+    public NpcDirectorSpawnDefinition Spawn { get; init; }
     public int Number { get; init; }
     public int SecondaryNumber { get; init; }
     public int DelayMs { get; init; }

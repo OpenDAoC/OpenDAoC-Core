@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc id="jordheim-door-skald"
+<npc visibility="draft"
+     id="jordheim-door-skald"
      version="2"
      name="Hrolf Hinge-Singer"
      model="227"
@@ -9,99 +10,133 @@
      speed="180"
      guild="Skald of the Last Door"
      thinkInterval="400">
-  <!-- Production-grounded fixed spawn in Jordheim; fully script-owned. -->
-  <spawn regionId="101" x="33344" y="32137" z="8469" heading="496" />
-
-  <behaviors><passive /></behaviors>
-
-  <state>
-    <string name="performance" initial="idle" />
-  </state>
-
-  <on-spawn>
-    <actions>
-      <emote name="Ponder" />
-      <say>The final verse is missing. The door refuses to open without a proper ending.</say>
-    </actions>
-  </on-spawn>
-
-  <on-interact>
-    <conditions><state-is name="performance" value="idle" /></conditions>
-    <actions>
-      <emote name="PlayerListen" />
-      <say-to-player target="event-player">At last—a hero with acoustically promising shoulders. Shall we finish the Saga of the Last Door with [thunder] or with a [whisper]?</say-to-player>
-    </actions>
-  </on-interact>
-
-  <on-whisper phrase="thunder">
-    <conditions><state-is name="performance" value="idle" /><event-player-within radius="500" /></conditions>
-    <actions>
-      <set-state name="performance" value="thunder-one" />
-      <emote name="Raise" />
-      <broadcast radius="1200">Hrolf draws breath until nearby tankards tremble.</broadcast>
-      <say>WHEN THOR STRUCK THE SKY AND THE MOUNTAINS GREW AFRAID—</say>
-      <start-timer id="verse" duration="2s" />
-    </actions>
-  </on-whisper>
-
-  <cue id="thunder-second-verse">
-    <conditions><state-is name="performance" value="thunder-one" /><timer-elapsed id="verse" /></conditions>
-    <actions>
-      <set-state name="performance" value="thunder-two" />
-      <emote name="BangOnShield" />
-      <say>—ONE HINGE STOOD FIRM, OILED BY DESTINY AND ALSO BY GUNNAR—</say>
-      <start-timer id="door" duration="2s" />
-    </actions>
-  </cue>
-
-  <cue id="thunder-finale">
-    <conditions><state-is name="performance" value="thunder-two" /><timer-elapsed id="door" /></conditions>
-    <actions>
-      <set-state name="performance" value="idle" />
-      <emote name="Victory" />
-      <broadcast radius="1200">Hrolf points magnificently at a perfectly ordinary doorway.</broadcast>
-      <say>OPEN, LAST DOOR! ...It opens inward. I knew that. The saga is metaphorical.</say>
-    </actions>
-  </cue>
-
-  <on-whisper phrase="whisper">
-    <conditions><state-is name="performance" value="idle" /><event-player-within radius="500" /></conditions>
-    <actions>
-      <set-state name="performance" value="whisper-one" />
-      <emote name="Beckon" />
-      <say-to-player target="event-player">Come closer. This is the forbidden indoor version.</say-to-player>
-      <start-timer id="quiet" duration="2s" />
-    </actions>
-  </on-whisper>
-
-  <cue id="whisper-second-verse">
-    <conditions><state-is name="performance" value="whisper-one" /><timer-elapsed id="quiet" /></conditions>
-    <actions>
-      <set-state name="performance" value="whisper-two" />
-      <emote name="Talk" />
-      <say>The hero approached the terrible door... and noticed a small sign marked 'pull'.</say>
-      <start-timer id="revelation" duration="3s" />
-    </actions>
-  </cue>
-
-  <cue id="whisper-finale">
-    <conditions><state-is name="performance" value="whisper-two" /><timer-elapsed id="revelation" /></conditions>
-    <actions>
-      <set-state name="performance" value="idle" />
-      <emote name="Shrug" />
-      <say>Thus was Ragnar saved from pushing for a third winter. Few skalds perform this verse. Fewer carpenters admit it happened.</say>
-    </actions>
-  </cue>
-
-  <on-reload>
-    <actions>
-      <set-state name="performance" value="idle" />
-      <cancel-timer id="verse" />
-      <cancel-timer id="door" />
-      <cancel-timer id="quiet" />
-      <cancel-timer id="revelation" />
-      <emote name="Salute" />
-      <say>The saga has been revised. The door insists this version is canonical.</say>
-    </actions>
-  </on-reload>
+    <!-- Production-grounded fixed spawn in Jordheim; fully script-owned. -->
+    <spawn regionId="101"
+           x="33344"
+           y="32137"
+           z="8469"
+           heading="496" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <state>
+        <string name="performance"
+                initial="idle" />
+    </state>
+    <on-spawn>
+        <actions>
+            <emote name="Ponder" />
+            <say>The final verse is missing. The door refuses to open without a proper ending.</say>
+        </actions>
+    </on-spawn>
+    <on-interact>
+        <conditions>
+            <state-is name="performance"
+                      value="idle" />
+        </conditions>
+        <actions>
+            <emote name="PlayerListen" />
+            <say-to-player target="event-player">At last—a hero with acoustically promising shoulders. Shall we finish the Saga of the Last Door with [thunder] or with a [whisper]?</say-to-player>
+        </actions>
+    </on-interact>
+    <on-whisper phrase="thunder">
+        <conditions>
+            <state-is name="performance"
+                      value="idle" />
+            <event-player-within radius="500" />
+        </conditions>
+        <actions>
+            <set-state name="performance"
+                       value="thunder-one" />
+            <emote name="Raise" />
+            <broadcast radius="1200">Hrolf draws breath until nearby tankards tremble.</broadcast>
+            <say>WHEN THOR STRUCK THE SKY AND THE MOUNTAINS GREW AFRAID—</say>
+            <start-timer id="verse"
+                         duration="2s" />
+        </actions>
+    </on-whisper>
+    <cue id="thunder-second-verse">
+        <conditions>
+            <state-is name="performance"
+                      value="thunder-one" />
+            <timer-elapsed id="verse" />
+        </conditions>
+        <actions>
+            <set-state name="performance"
+                       value="thunder-two" />
+            <emote name="BangOnShield" />
+            <say>—ONE HINGE STOOD FIRM, OILED BY DESTINY AND ALSO BY GUNNAR—</say>
+            <start-timer id="door"
+                         duration="2s" />
+        </actions>
+    </cue>
+    <cue id="thunder-finale">
+        <conditions>
+            <state-is name="performance"
+                      value="thunder-two" />
+            <timer-elapsed id="door" />
+        </conditions>
+        <actions>
+            <set-state name="performance"
+                       value="idle" />
+            <emote name="Victory" />
+            <broadcast radius="1200">Hrolf points magnificently at a perfectly ordinary doorway.</broadcast>
+            <say>OPEN, LAST DOOR! ...It opens inward. I knew that. The saga is metaphorical.</say>
+        </actions>
+    </cue>
+    <on-whisper phrase="whisper">
+        <conditions>
+            <state-is name="performance"
+                      value="idle" />
+            <event-player-within radius="500" />
+        </conditions>
+        <actions>
+            <set-state name="performance"
+                       value="whisper-one" />
+            <emote name="Beckon" />
+            <say-to-player target="event-player">Come closer. This is the forbidden indoor version.</say-to-player>
+            <start-timer id="quiet"
+                         duration="2s" />
+        </actions>
+    </on-whisper>
+    <cue id="whisper-second-verse">
+        <conditions>
+            <state-is name="performance"
+                      value="whisper-one" />
+            <timer-elapsed id="quiet" />
+        </conditions>
+        <actions>
+            <set-state name="performance"
+                       value="whisper-two" />
+            <emote name="Talk" />
+            <say>The hero approached the terrible door... and noticed a small sign marked 'pull'.</say>
+            <start-timer id="revelation"
+                         duration="3s" />
+        </actions>
+    </cue>
+    <cue id="whisper-finale">
+        <conditions>
+            <state-is name="performance"
+                      value="whisper-two" />
+            <timer-elapsed id="revelation" />
+        </conditions>
+        <actions>
+            <set-state name="performance"
+                       value="idle" />
+            <emote name="Shrug" />
+            <say>Thus was Ragnar saved from pushing for a third winter. Few skalds perform this verse. Fewer carpenters admit it happened.</say>
+        </actions>
+    </cue>
+    <on-reload>
+        <actions>
+            <set-state name="performance"
+                       value="idle" />
+            <cancel-timer id="verse" />
+            <cancel-timer id="door" />
+            <cancel-timer id="quiet" />
+            <cancel-timer id="revelation" />
+            <emote name="Salute" />
+            <say>The saga has been revised. The door insists this version is canonical.</say>
+        </actions>
+    </on-reload>
 </npc>

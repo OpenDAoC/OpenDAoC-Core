@@ -118,6 +118,7 @@ public sealed class QuestDirectorReferenceRequirements
                 case "give-item":
                 case "remove-item": Add(result.Items, action.Value); break;
                 case "follow-db-path": Add(result.Npcs, action.Target); Add(result.Paths, action.Value); break;
+                case "despawn-summons": Add(result.Npcs, action.Target); break;
                 case "start-quest": Add(result.Quests, action.Target); break;
             }
         }

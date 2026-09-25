@@ -21,6 +21,7 @@ import {
 
 interface UseQuestLogicProps {
   quests: Quest[] | undefined;
+  isFetched?: boolean;
   onlyShowMyQuests: boolean;
   playerInfo: any;
   playerMarker: MapMarker | undefined;
@@ -140,6 +141,7 @@ export class QuestMarkerRequestTracker {
 
 export const useQuestLogic = ({
   quests,
+  isFetched = false,
   onlyShowMyQuests,
   playerInfo,
   playerMarker,
@@ -596,6 +598,31 @@ export const useQuestLogic = ({
   // Only follow a quest's markers to their zone once per selection, otherwise a
   // heatmap toggle finishing its fetch would yank the map back.
   const navigatedQuestIdRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!isFetched || selectedQuestId <= 0 || !selectedQuestSnapshot) {
+      return;
+    }
+
+    if (quests?.some((quest) => quest.id === selectedQuestId)) {
+      return;
+    }
+
+    // A completed epic is removed from the refreshed journal. Do not keep
+    // showing the old selected snapshot and its finish button after that
+    // authoritative removal.
+    setSelectedQuestId(-1);
+    setSelectedQuestSnapshot(undefined);
+    setSelectedMarker(undefined);
+    setOverrideMapZone(undefined);
+  }, [
+    isFetched,
+    quests,
+    selectedQuestId,
+    selectedQuestSnapshot,
+    setOverrideMapZone,
+  ]);
+
   useEffect(() => {
     if (selectedQuestId <= 0) {
       return;

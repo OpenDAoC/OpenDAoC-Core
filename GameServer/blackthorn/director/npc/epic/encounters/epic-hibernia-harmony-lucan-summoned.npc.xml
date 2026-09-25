@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="epic-hibernia-harmony-lucan-summoned"
+     version="1"
+     name="Lucan"
+     model="307"
+     level="7"
+     size="49"
+     realm="0"
+     speed="200"
+     flags="1">
+    <equiptemplate id="8719cf9c-96a8-4362-9d4e-70f669a8d235" />
+    <behaviors><passive /></behaviors>
+</npc>

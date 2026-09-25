@@ -1,137 +1,242 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-15-legend-of-the-lake-i" version="7" name="Epic - Legend of the Lake I" startNpcId="f0c93477-a419-43da-8df3-ff391db29f72" minLevel="15" maxLevel="50" repeatLimit="1" category="Epic" nextQuestId="albion-defenders-epic-20-legend-of-the-lake-ii">
-  <summary>Seek Lady Nimue and complete any two of four investigations into Merlin, Albion's barbarian enemies, Nimue's lost dagger, and the shattered relic Sequence.</summary>
-  <story>The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. Arthur's sword was cast into an unknown lake after his death. Your trainer believes the mysterious Lady of the Lake can begin the search - but earning her guidance means proving yourself through two intertwined tales from Albion's past.</story>
-  <offer-npcs>
-    <npc npcId="72e7471e-7230-4822-a39d-b03310062461" class="2" />
-    <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd" class="10" />
-    <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706" class="3" />
-    <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f" class="5" />
-  </offer-npcs>
-  <eligibility>
-    <realm value="Albion" />
-    <class-any value="2, 10, 3, 5" />
-    <quest-completed questId="albion-defenders-epic-11-fortune-of-few" />
-  </eligibility>
-  <steps>
-    <step id="answer-your-trainer" requiredObjectives="1">
-      <title>The Defenders' Desperate Measure</title>
-      <description>The Defenders of Albion urgently need your skills and await your answer before revealing the task.</description>
-      <goal>Tell your trainer you are [ready to assist] in Camelot.</goal>
-      <npc-behaviors>
-        <npc npcId="72e7471e-7230-4822-a39d-b03310062461">
-          <on-interact>
-            <actions>
-              <say-to-player target="event-player">The Defenders of Albion have need of your skills! Are you [ready to assist] us with this task?</say-to-player>
-            </actions>
-          </on-interact>
-          <on-whisper phrase="ready to assist">
-            <actions>
-              <say-to-player target="event-player">This is good to hear! Our fight to defend this realm's borders has led to desperate measures. Each battle benefits the barbarians of the north, whose thirst for war seems never-ending. We need a weapon that could lead us to victory, yet the greatest of them is forever lost: Excalibur, the sword wielded by Arthur and Uther before him. After Arthur's death it was cast into an unknown lake. Legend says a Lady of the Lake delivered it into Merlin's hands. None know her name, but she still appears after sundown. Find the lady and you may find the lake.</say-to-player>
-            </actions>
-          </on-whisper>
-        </npc>
-        <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd">
-          <on-interact>
-            <actions>
-              <say-to-player target="event-player">The Defenders of Albion have need of your skills! Are you [ready to assist] us with this task?</say-to-player>
-            </actions>
-          </on-interact>
-          <on-whisper phrase="ready to assist">
-            <actions>
-              <say-to-player target="event-player">This is good to hear! Our fight to defend this realm's borders has led to desperate measures. Each battle benefits the barbarians of the north, whose thirst for war seems never-ending. We need a weapon that could lead us to victory, yet the greatest of them is forever lost: Excalibur, the sword wielded by Arthur and Uther before him. After Arthur's death it was cast into an unknown lake. Legend says a Lady of the Lake delivered it into Merlin's hands. None know her name, but she still appears after sundown. Find the lady and you may find the lake.</say-to-player>
-            </actions>
-          </on-whisper>
-        </npc>
-        <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706">
-          <on-interact>
-            <actions>
-              <say-to-player target="event-player">The Defenders of Albion have need of your skills! Are you [ready to assist] us with this task?</say-to-player>
-            </actions>
-          </on-interact>
-          <on-whisper phrase="ready to assist">
-            <actions>
-              <say-to-player target="event-player">This is good to hear! Our fight to defend this realm's borders has led to desperate measures. Each battle benefits the barbarians of the north, whose thirst for war seems never-ending. We need a weapon that could lead us to victory, yet the greatest of them is forever lost: Excalibur, the sword wielded by Arthur and Uther before him. After Arthur's death it was cast into an unknown lake. Legend says a Lady of the Lake delivered it into Merlin's hands. None know her name, but she still appears after sundown. Find the lady and you may find the lake.</say-to-player>
-            </actions>
-          </on-whisper>
-        </npc>
-        <npc npcId="f0c93477-a419-43da-8df3-ff391db29f72">
-          <on-interact>
-            <actions>
-              <say-to-player target="event-player">The Defenders of Albion have need of your skills! Are you [ready to assist] us with this task?</say-to-player>
-            </actions>
-          </on-interact>
-          <on-whisper phrase="ready to assist">
-            <actions>
-              <say-to-player target="event-player">This is good to hear! Our fight to defend this realm's borders has led to desperate measures. Each battle benefits the barbarians of the north, whose thirst for war seems never-ending. We need a weapon that could lead us to victory, yet the greatest of them is forever lost: Excalibur, the sword wielded by Arthur and Uther before him. After Arthur's death it was cast into an unknown lake. Legend says a Lady of the Lake delivered it into Merlin's hands. None know her name, but she still appears after sundown. Find the lady and you may find the lake.</say-to-player>
-            </actions>
-          </on-whisper>
-        </npc>
-      </npc-behaviors>
-      <objectives>
-        <whisper-npc npcId="72e7471e-7230-4822-a39d-b03310062461" phrase="ready to assist" prompt="Captain Alphin asks whether you are [ready to assist]." />
-        <whisper-npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd" phrase="ready to assist" prompt="Brother Ethelbald asks whether you are [ready to assist]." />
-        <whisper-npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706" phrase="ready to assist" prompt="Lieutenant Kaherdin asks whether you are [ready to assist]." />
-        <whisper-npc npcId="f0c93477-a419-43da-8df3-ff391db29f72" phrase="ready to assist" prompt="Mistress Welss asks whether you are [ready to assist]." />
-      </objectives>
-      <transitions>
-        <transition to="find-lady-nimue">
-        </transition>
-      </transitions>
-    </step>
-    <step id="find-lady-nimue">
-      <title>Find the Lady of the Lake</title>
-      <description>You seek Excalibur, but one tale cannot reveal a legend. Choose your road through the four trials before you: Wizard Lost, Barbaric Tales, Lisreen's Plight, or Forged Excellence.</description>
-      <goal>Speak with Lady Nimue in Campacorentin Forest southwest of Caer Ulfwych</goal>
-      <npc-behaviors>
-        <npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29">
-          <on-interact>
-            <actions>
-              <say-to-player target="event-player">You seek Excalibur, but one tale cannot reveal a legend. Choose your road through the four trials before you: Wizard Lost, Barbaric Tales, Lisreen's Plight, or Forged Excellence. Complete any two, then return to me. You may undertake the others afterward if their keepers still judge you worthy.</say-to-player>
-            </actions>
-          </on-interact>
-        </npc>
-      </npc-behaviors>
-      <objectives>
-        <interact-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" />
-      </objectives>
-      <transitions>
-        <transition to="complete-two-tales">
-        </transition>
-      </transitions>
-    </step>
-    <step id="complete-two-tales" requiredObjectives="2">
-      <title>Two Tales for the Lady</title>
-      <description>Two Tales for the Lady cannot unfold until an earlier promise has been fulfilled. Lady Nimue begins Wizard Lost. Sir Verin at Swanton Keep begins Barbaric Tales. Archibald Oakheart in Campacorentin Forest begins Lisreen's Plight. Erstal Furlan in Llyn Barfog begins Forged Excellence.</description>
-      <goal>Complete Wizard Lost, Barbaric Tales, Lisreen's Plight, or Forged Excellence.</goal>
-      <objectives>
-        <quest-completed questId="albion-defenders-epic-15-wizard-lost" />
-        <quest-completed questId="albion-defenders-epic-15-barbaric-tales" />
-        <quest-completed questId="albion-defenders-epic-15-lisreens-plight" />
-        <quest-completed questId="albion-defenders-epic-15-forged-excellence" />
-      </objectives>
-      <transitions>
-        <transition to="return-to-lady-nimue">
-        </transition>
-      </transitions>
-    </step>
-    <step id="return-to-lady-nimue">
-      <title>Wisdom and Legends</title>
-      <description>The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur.</description>
-      <goal>Speak with Lady Nimue in Campacorentin Forest.</goal>
-      <objectives>
-        <interact-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" />
-      </objectives>
-      <on-complete>
-        <dialogue>Lady Nimue says, "You have proven yourself a valued member of the Defenders of Albion. Yet there is much you still must learn before you can be of greater use. Return to me when you have risen to level 20, and we shall continue this journey together."</dialogue>
-        <complete-quest />
-      </on-complete>
-    </step>
-  </steps>
-  <rewards experience="2780400" money="1800" realmPoints="0" bountyPoints="0">
-    <item itemId="dbe_805372" count="1" choice="true" class="10" />
-    <item itemId="dbe_862008" count="1" choice="true" class="2" />
-    <item itemId="dbe_959215" count="1" choice="true" class="5" />
-    <item itemId="dbe_944094" count="1" choice="true" class="3" />
-  </rewards>
+<quest visibility="live"
+       id="albion-defenders-epic-15-legend-of-the-lake-i"
+       version="8"
+       name="Epic - Legend of the Lake I"
+       startNpcId="f0c93477-a419-43da-8df3-ff391db29f72"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1"
+       category="Epic"
+       nextQuestId="albion-defenders-epic-20-legend-of-the-lake-ii">
+    <summary>Seek Lady Nimue and complete any two of four investigations into Merlin, Albion's barbarian enemies, Nimue's lost dagger, and the shattered relic Sequence.</summary>
+    <story>The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. Arthur's sword was cast into an unknown lake after his death. Your trainer believes the mysterious Lady of the Lake can begin the search - but earning her guidance means proving yourself through two intertwined tales from Albion's past.</story>
+    <offer-npcs>
+        <npc npcId="72e7471e-7230-4822-a39d-b03310062461"
+             class="2" />
+        <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd"
+             class="10" />
+        <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706"
+             class="3" />
+        <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f"
+             class="5" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="2, 10, 3, 5" />
+        <quest-completed questId="albion-defenders-epic-11-fortune-of-few" />
+    </eligibility>
+    <steps>
+        <step id="answer-your-trainer"
+              optional="true"
+              requiredObjectives="1">
+            <title>The Defenders' Desperate Measure</title>
+            <description>The Defenders of Albion urgently need your skills and await your answer before revealing the task. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Captain Alphin, your Armsman trainer, you are ready to assist.</goal>
+            <conditions>
+                <class value="2" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="72e7471e-7230-4822-a39d-b03310062461">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Defenders of Albion have need of your skills! Are you [ready to assist] us with this task? The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. The immediate scene is this: The Defenders of Albion urgently need your skills and await your answer before revealing the task. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="ready to assist">
+                        <actions>
+                            <say-to-player target="event-player">This is good to hear! Our fight to defend this realm's borders has led to desperate measures. Each battle benefits the barbarians of the north, whose thirst for war seems never-ending. We need a weapon that could lead us to victory, yet the greatest of them is forever lost: Excalibur, the sword wielded by Arthur and Uther before him. After Arthur's death it was cast into an unknown lake. Legend says a Lady of the Lake delivered it into Merlin's hands. None know her name, but she still appears after sundown. Find the lady and you may find the lake.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Defenders of Albion have need of your skills! Are you [ready to assist] us with this task? The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. The immediate scene is this: The Defenders of Albion urgently need your skills and await your answer before revealing the task. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="ready to assist">
+                        <actions>
+                            <say-to-player target="event-player">This is good to hear! Our fight to defend this realm's borders has led to desperate measures. Each battle benefits the barbarians of the north, whose thirst for war seems never-ending. We need a weapon that could lead us to victory, yet the greatest of them is forever lost: Excalibur, the sword wielded by Arthur and Uther before him. After Arthur's death it was cast into an unknown lake. Legend says a Lady of the Lake delivered it into Merlin's hands. None know her name, but she still appears after sundown. Find the lady and you may find the lake.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Defenders of Albion have need of your skills! Are you [ready to assist] us with this task? The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. The immediate scene is this: The Defenders of Albion urgently need your skills and await your answer before revealing the task. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="ready to assist">
+                        <actions>
+                            <say-to-player target="event-player">This is good to hear! Our fight to defend this realm's borders has led to desperate measures. Each battle benefits the barbarians of the north, whose thirst for war seems never-ending. We need a weapon that could lead us to victory, yet the greatest of them is forever lost: Excalibur, the sword wielded by Arthur and Uther before him. After Arthur's death it was cast into an unknown lake. Legend says a Lady of the Lake delivered it into Merlin's hands. None know her name, but she still appears after sundown. Find the lady and you may find the lake.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="f0c93477-a419-43da-8df3-ff391db29f72">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Defenders of Albion have need of your skills! Are you [ready to assist] us with this task? The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. The immediate scene is this: The Defenders of Albion urgently need your skills and await your answer before revealing the task. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="ready to assist">
+                        <actions>
+                            <say-to-player target="event-player">This is good to hear! Our fight to defend this realm's borders has led to desperate measures. Each battle benefits the barbarians of the north, whose thirst for war seems never-ending. We need a weapon that could lead us to victory, yet the greatest of them is forever lost: Excalibur, the sword wielded by Arthur and Uther before him. After Arthur's death it was cast into an unknown lake. Legend says a Lady of the Lake delivered it into Merlin's hands. None know her name, but she still appears after sundown. Find the lady and you may find the lake.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="72e7471e-7230-4822-a39d-b03310062461"
+                             phrase="ready to assist"
+                             prompt="Captain Alphin asks whether you are [ready to assist]. The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. The immediate scene is this: The Defenders of Albion urgently need your skills and await your answer before revealing the task. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <transitions>
+                <transition to="answer-your-trainer-friar">
+                    <conditions>
+                        <class value="10" />
+                    </conditions>
+                </transition>
+                <transition to="answer-your-trainer-scout">
+                    <conditions>
+                        <class value="3" />
+                    </conditions>
+                </transition>
+                <transition to="answer-your-trainer-theurgist">
+                    <conditions>
+                        <class value="5" />
+                    </conditions>
+                </transition>
+                <transition to="find-lady-nimue" />
+            </transitions>
+        </step>
+        <step id="answer-your-trainer-friar"
+              optional="true">
+            <title>The Defenders' Desperate Measure</title>
+            <description>The Defenders of Albion urgently need your skills and await your answer before revealing the task. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Brother Ethelbald, your Friar trainer, you are ready to assist.</goal>
+            <conditions>
+                <class value="10" />
+            </conditions>
+            <objectives>
+                <whisper-npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd"
+                             phrase="ready to assist"
+                             prompt="Brother Ethelbald asks whether you are [ready to assist]. The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. The immediate scene is this: The Defenders of Albion urgently need your skills and await your answer before revealing the task. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <message>Your trainer sends you to find the Lady of the Lake after hearing your answer.</message>
+            </on-complete>
+            <transitions>
+                <transition to="find-lady-nimue" />
+            </transitions>
+        </step>
+        <step id="answer-your-trainer-scout"
+              optional="true">
+            <title>The Defenders' Desperate Measure</title>
+            <description>The Defenders of Albion urgently need your skills and await your answer before revealing the task. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Lieutenant Kaherdin, your Scout trainer, you are ready to assist.</goal>
+            <conditions>
+                <class value="3" />
+            </conditions>
+            <objectives>
+                <whisper-npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706"
+                             phrase="ready to assist"
+                             prompt="Lieutenant Kaherdin asks whether you are [ready to assist]. The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. The immediate scene is this: The Defenders of Albion urgently need your skills and await your answer before revealing the task. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <message>Your trainer sends you to find the Lady of the Lake after hearing your answer.</message>
+            </on-complete>
+            <transitions>
+                <transition to="find-lady-nimue" />
+            </transitions>
+        </step>
+        <step id="answer-your-trainer-theurgist"
+              optional="true">
+            <title>The Defenders' Desperate Measure</title>
+            <description>The Defenders of Albion urgently need your skills and await your answer before revealing the task. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Mistress Welss, your Theurgist trainer, you are ready to assist.</goal>
+            <conditions>
+                <class value="5" />
+            </conditions>
+            <objectives>
+                <whisper-npc npcId="f0c93477-a419-43da-8df3-ff391db29f72"
+                             phrase="ready to assist"
+                             prompt="Mistress Welss asks whether you are [ready to assist]. The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. The immediate scene is this: The Defenders of Albion urgently need your skills and await your answer before revealing the task. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <message>Your trainer sends you to find the Lady of the Lake after hearing your answer.</message>
+            </on-complete>
+            <transitions>
+                <transition to="find-lady-nimue" />
+            </transitions>
+        </step>
+        <step id="find-lady-nimue">
+            <title>Find the Lady of the Lake</title>
+            <description>You seek Excalibur, but one tale cannot reveal a legend. Choose your road through the four trials before you: Wizard Lost, Barbaric Tales, Lisreen's Plight, or Forged Excellence.</description>
+            <goal>Speak with Lady Nimue in Campacorentin Forest southwest of Caer Ulfwych</goal>
+            <npc-behaviors>
+                <npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You seek Excalibur, but one tale cannot reveal a legend. Choose your road through the four trials before you: Wizard Lost, Barbaric Tales, Lisreen's Plight, or Forged Excellence. Complete any two, then return to me. You may undertake the others afterward if their keepers still judge you worthy. The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" />
+            </objectives>
+            <transitions>
+                <transition to="complete-two-tales" />
+            </transitions>
+        </step>
+        <step id="complete-two-tales"
+              requiredObjectives="2">
+            <title>Two Tales for the Lady</title>
+            <description>Two Tales for the Lady cannot unfold until an earlier promise has been fulfilled. Lady Nimue begins Wizard Lost. Sir Verin at Swanton Keep begins Barbaric Tales. Archibald Oakheart in Campacorentin Forest begins Lisreen's Plight. Erstal Furlan in Llyn Barfog begins Forged Excellence.</description>
+            <goal>Complete Wizard Lost, Barbaric Tales, Lisreen's Plight, or Forged Excellence.</goal>
+            <objectives>
+                <quest-completed questId="albion-defenders-epic-15-wizard-lost" />
+                <quest-completed questId="albion-defenders-epic-15-barbaric-tales" />
+                <quest-completed questId="albion-defenders-epic-15-lisreens-plight" />
+                <quest-completed questId="albion-defenders-epic-15-forged-excellence" />
+            </objectives>
+            <transitions>
+                <transition to="return-to-lady-nimue" />
+            </transitions>
+        </step>
+        <step id="return-to-lady-nimue">
+            <title>Wisdom and Legends</title>
+            <description>The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur.</description>
+            <goal>Speak with Lady Nimue in Campacorentin Forest.</goal>
+            <objectives>
+                <interact-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" />
+            </objectives>
+            <on-complete>
+                <dialogue>Lady Nimue says, "You have proven yourself a valued member of the Defenders of Albion. Yet there is much you still must learn before you can be of greater use. Return to me when you have risen to level 20, and we shall continue this journey together." The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. The immediate scene is this: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur.</dialogue>
+                <complete-quest />
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="2780400"
+             money="1800"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="dbe_805372"
+              count="1"
+              choice="true"
+              class="10" />
+        <item itemId="dbe_862008"
+              count="1"
+              choice="true"
+              class="2" />
+        <item itemId="dbe_959215"
+              count="1"
+              choice="true"
+              class="5" />
+        <item itemId="dbe_944094"
+              count="1"
+              choice="true"
+              class="3" />
+    </rewards>
 </quest>

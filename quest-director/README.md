@@ -153,6 +153,9 @@ NPC/mob identifiers are exact `Mob.ObjectId`; item identifiers are exact `ItemTe
 | `start-timer` | `target` (timer name), `value` (`hh:mm:ss`) |
 | `complete-quest`, `fail-quest`, `abandon-quest` | optional text |
 | `follow-db-path` | `npcId`, `pathId`; fixed world movement must use this block |
+| `despawn-summons` | `npcId`; remove summons owned by a quest-scoped NPC behavior |
+
+`spawn-npc-director` may also specify `regionId`, `x`, `y`, `z`, and optional `heading` for an exact summon location. Without those attributes, `radius` is applied around the acting NPC as usual.
 
 World-facing actions accept `delay="hh:mm:ss"`. Pending delayed actions are checkpointed with their UTC due time, restored after reconnect/restart, and removed from persistence before their world mutation so they are not replayed after another restart. Atomic state and terminal actions (`set-state`, `clear-state`, `complete-quest`, `fail-quest`, and `abandon-quest`) intentionally reject delays. Reload validation resolves NPCs, hostile/friendly realm expectations, items, areas/zones, reward items, quest dependencies, and database paths in one cold batch. Validation success atomically swaps the immutable registry. A failure preserves the prior registry and all live behavior. Per-player runtime state stores quest ID, definition version, stable current step ID, status, state variables, objective progress, and pending delayed actions. Compatible definitions rebind by quest/step ID and preserve progress; incompatible live instances retain their previous definition until completion/abandon or a future compatible reload.
 

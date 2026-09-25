@@ -1,5 +1,6 @@
 using Blackthorn.GS;
 using Blackthorn.GS.NpcDirector;
+using DOL.Database;
 using DOL.GS;
 using DOL.GS.Commands;
 using System.IO;
@@ -10,13 +11,13 @@ namespace Blackthorn.UnitTests;
 public sealed class NpcDirectorXmlLoaderTests
 {
     [Fact]
-    public void BindingSavedMobPreservesGmEditsAndDoesNotBindTemporaryCopies()
+    public void BindingSavedMobAppliesXmlFieldsAndDoesNotBindTemporaryCopies()
     {
         string directory = Path.Combine(Path.GetTempPath(), "npc-persistence-" + System.Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {
-            File.WriteAllText(Path.Combine(directory, "persistent.npc.xml"), "<npc id=\"persisted\" name=\"XML name\" model=\"1\" level=\"1\"><spawn regionId=\"1\" x=\"10\" y=\"20\" z=\"30\" /></npc>");
+            File.WriteAllText(Path.Combine(directory, "persistent.npc.xml"), "<npc id=\"persisted\" name=\"XML name\" model=\"2\" level=\"3\" size=\"60\" realm=\"1\" speed=\"180\" flags=\"1\"><spawn regionId=\"1\" x=\"10\" y=\"20\" z=\"30\" /></npc>");
             Assert.True(NpcDirectorRegistry.Initialize(directory));
             var saved = new DOL.GS.GameNPC { InternalID = "persisted", Name = "GM name", X = 700, Y = 800, Z = 900, Heading = 42 };
             var temporary = new DOL.GS.GameNPC { LoadedFromScript = true };
@@ -25,17 +26,92 @@ public sealed class NpcDirectorXmlLoaderTests
             NpcDirectorRegistry.BindPersistedNpcs(npcs, present);
             Assert.IsType<DOL.AI.Brain.NpcDirectorBrain>(saved.Brain);
             Assert.False(saved.LoadedFromScript);
-            Assert.Equal("GM name", saved.Name);
-            Assert.Equal(700, saved.X);
-            Assert.Equal(800, saved.Y);
-            Assert.Equal(900, saved.Z);
-            Assert.Equal(42, saved.Heading);
+            Assert.Equal("XML name", saved.Name);
+            Assert.Equal((ushort)2, saved.Model);
+            Assert.Equal((byte)60, saved.Size);
+            Assert.Equal((eRealm)1, saved.Realm);
+            Assert.Equal((short)180, saved.MaxSpeedBase);
+            Assert.Equal(10, saved.X);
+            Assert.Equal(20, saved.Y);
+            Assert.Equal(30, saved.Z);
+            Assert.Equal(0, saved.Heading);
+            Assert.True(saved.Flags.HasFlag(GameNPC.eFlags.GHOST));
             Assert.Single(present);
             Assert.IsNotType<DOL.AI.Brain.NpcDirectorBrain>(temporary.Brain);
             NpcDirectorRegistry.BindPersistedNpcs(npcs, present);
             Assert.Single(present);
         }
         finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public void PersistedMobFieldsAreReplacedUsingTheDefinitionIdAsTheKey()
+    {
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse("""
+            <npc id="persisted-director" name="XML Keeper" model="10" level="20" size="55" realm="2" speed="150" respawnInterval="5m">
+              <spawn regionId="1" x="100" y="200" z="300" heading="400" />
+              <behaviors><aggressive aggroLevel="25" aggroRange="350" /></behaviors>
+            </npc>
+            """);
+        DbMob mob = new()
+        {
+            ObjectId = "persisted-director",
+            Name = "GM Keeper",
+            Model = 999,
+            Level = 1,
+            Region = 9,
+            X = 1,
+            Y = 2,
+            Z = 3,
+            Heading = 4
+        };
+
+        NpcDirectorRegistry.ApplyDefinitionToPersistedMob(mob, definition);
+
+        Assert.Equal("XML Keeper", mob.Name);
+        Assert.Equal((ushort)10, mob.Model);
+        Assert.Equal((byte)20, mob.Level);
+        Assert.Equal((byte)55, mob.Size);
+        Assert.Equal((byte)2, mob.Realm);
+        Assert.Equal(150, mob.Speed);
+        Assert.Equal(300, mob.RespawnInterval);
+        Assert.Equal(1, mob.Region);
+        Assert.Equal(100, mob.X);
+        Assert.Equal(200, mob.Y);
+        Assert.Equal(300, mob.Z);
+        Assert.Equal((ushort)400, mob.Heading);
+        Assert.Equal(25, mob.AggroLevel);
+        Assert.Equal(350, mob.AggroRange);
+        Assert.Equal(string.Empty, mob.Brain);
+        Assert.Equal(typeof(GameNPC).FullName, mob.ClassType);
+    }
+
+    [Fact]
+    public void ParsesNpcClassTypeAndPersistsIt()
+    {
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse("""
+            <npc id="night-director" name="Night Keeper" model="10" level="20" classType="DOL.GS.NightSpawn" />
+            """);
+        DbMob mob = new() { ObjectId = "night-director" };
+
+        NpcDirectorRegistry.ApplyDefinitionToPersistedMob(mob, definition);
+
+        Assert.Equal("DOL.GS.NightSpawn", definition.ClassType);
+        Assert.Equal("DOL.GS.NightSpawn", mob.ClassType);
+    }
+
+    [Fact]
+    public void ResaUsesExistingNightSpawnClass()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-hibernia-essence-resa.npc.xml")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.LoadFile(Path.Combine(
+            directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-hibernia-essence-resa.npc.xml"));
+
+        Assert.Equal("DOL.GS.NightSpawn", definition.ClassType);
     }
 
     [Fact]
@@ -67,7 +143,7 @@ public sealed class NpcDirectorXmlLoaderTests
     public void FixedSpawnDefaultsUseDefinitionIdAsMobPrimaryKey()
     {
         var definition = NpcDirectorXmlLoader.Parse("""
-            <npc id="persistent-director" name="Keeper" model="10" level="20" realm="1" respawnInterval="5m">
+            <npc id="persistent-director" name="Keeper" model="10" level="20" realm="1" flags="1" respawnInterval="5m">
               <spawn regionId="1" x="100" y="200" z="300" heading="400" />
               <behaviors><passive /></behaviors>
             </npc>
@@ -81,7 +157,7 @@ public sealed class NpcDirectorXmlLoaderTests
         Assert.Equal(1, mob.Region);
         Assert.Equal("Keeper", mob.Name);
         Assert.Equal(300, mob.RespawnInterval);
-        Assert.Equal((uint)GameNPC.eFlags.PEACE, mob.Flags);
+        Assert.Equal((uint)(GameNPC.eFlags.GHOST | GameNPC.eFlags.PEACE), mob.Flags);
         Assert.True(string.IsNullOrEmpty(mob.Brain));
     }
 
@@ -194,6 +270,7 @@ public sealed class NpcDirectorXmlLoaderTests
         Assert.Equal("The Challenger", definition.Name);
         Assert.Equal((ushort)40, definition.Model);
         Assert.Equal((byte)50, definition.Level);
+        Assert.Equal(typeof(GameNPC).FullName, definition.ClassType);
         Assert.True(definition.Passive);
     }
 
@@ -291,7 +368,7 @@ public sealed class NpcDirectorXmlLoaderTests
     }
 
     [Fact]
-    public void DestructiveForcesBasIsFriendlyAndFixedNearWindailleCamp()
+    public void DestructiveForcesBasIsAttackableAndFixedNearWindailleCamp()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-hibernia-focus-bas.npc.xml")))
@@ -301,7 +378,7 @@ public sealed class NpcDirectorXmlLoaderTests
         NpcDirectorDefinition definition = NpcDirectorXmlLoader.LoadFile(Path.Combine(
             directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-hibernia-focus-bas.npc.xml"));
 
-        Assert.Equal((byte)3, definition.Realm);
+        Assert.Equal((byte)0, definition.Realm);
         Assert.NotNull(definition.Spawn);
         Assert.Equal((ushort)241, definition.Spawn.RegionId);
         Assert.Equal(319212, definition.Spawn.X);

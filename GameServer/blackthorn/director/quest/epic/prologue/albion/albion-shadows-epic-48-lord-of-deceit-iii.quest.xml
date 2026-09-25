@@ -1,18 +1,117 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-48-lord-of-deceit-iii" version="2" name="Epic - Lord of Deceit (Level 48)" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-50-lord-of-deceit-iv">
- <summary>Use Sir Tilian's intelligence to seize an Ellyll seer's journal and prepare Rhodri's assault on Lord Elidyn.</summary>
- <story>The Ravenclan book names the Ellyllon as the uprising's sponsors. Their village seer holds the defenses of the main fortress.</story>
- <notes>Sources: Allakhazam quest 465 and supplied Lord of Deceit DOCX/live log. Production verified Captain Rhodri, Sir Tilian (the prior shell falsely called him absent), and three level-59 Ellyll seers in the Pennine village. The live log records 4,290,772,992 XP from Rhodri. This chapter has no item reward.</notes>
- <offer-npcs><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></offer-npcs>
- <items><item id="s48journal" name="Ellyllon Journal" model="498"/></items>
- <eligibility><realm value="Albion"/><class-any value="13, 9, 11, 12, 19"/><quest-completed questId="albion-shadows-epic-45-lord-of-deceit-ii"/></eligibility>
- <on-abandon><remove-item itemId="s48journal" count="1"/></on-abandon>
- <steps>
-  <step id="01-rhodri"><title>The Ellyllon Defense</title><description>Captain Rhodri has deciphered the Ravenclan history.</description><goal>Speak with Captain Rhodri.</goal><npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">The isolationist papers showed only our own scouts, but Belgrik's Book of Lore was decisive: the Ellyllon financed the goblins and directed the insurrection. Sir Bors is preparing an assault upon their Pennine fortress, yet attacking without knowledge of its defenses has already cost us enough agents. Travel to Castle Sauvage and speak with Sir Tilian. He has watched the Ellyllon village below the fortress and knows which keeper of lore can be reached before the main battle. Follow his direction, recover the intelligence intact, and let Tilian annotate it before you return. What you learn will decide whether our next force enters as an army or a procession of corpses.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></objectives></step>
-  <step id="02-tilian"><title>The Village Seer</title><description>Sir Tilian waits at Castle Sauvage.</description><goal>Speak with Sir Tilian.</goal><npc-behaviors><npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e"><on-interact><actions><say-to-player target="event-player">The Ellyllon maintain a seer in the village beneath their main fortress. The settlement is guarded more lightly than the keep because its folk believe distance and secrecy protect it, and the seer's journal records patrols, reinforcements, and the defenses Lord Elidyn can summon. Enter the village in the Pennine Mountains, slay an Ellyll seer, and bring the journal to me before Rhodri sees it. I will add the observations gathered by my scouts so the two accounts can be read together. Do not attempt the fortress yet. Elidyn calls every nearby Ellyll when threatened and turns faerie magic upon the battlefield; the journal is meant to keep the final assault from becoming a blind sacrifice.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e"/></objectives></step>
-  <step id="03-seer"><title>The Ellyllon Journal</title><description>Find an Ellyll seer within the Pennine village below the fortress.</description><goal>Slay an Ellyll seer.</goal><objectives><kill mobId="ellyll seer" match="name"/></objectives><on-complete><give-item itemId="s48journal" count="1"/><message>You recover the Ellyllon Journal.</message></on-complete></step>
-  <step id="04-tilian"><title>Tilian's Notes</title><description>Sir Tilian must review and annotate the seer's journal.</description><goal>Give the journal to Sir Tilian.</goal><objectives><deliver-item npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e" itemId="s48journal" count="1"/></objectives><on-complete><remove-item itemId="s48journal" count="1"/><give-item itemId="s48journal" count="1"/><message>Sir Tilian adds his scouts' observations and returns the journal for Captain Rhodri.</message></on-complete></step>
-  <step id="05-rhodri"><title>The Assault Prepared</title><description>Carry the annotated journal to Snowdonia Fortress.</description><goal>Give the journal to Captain Rhodri.</goal><objectives><deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" itemId="s48journal" count="1"/></objectives><on-complete><remove-item itemId="s48journal" count="1"/><complete-quest>Rhodri begins preparing the assault. Return at level 50.</complete-quest></on-complete></step>
- </steps>
- <rewards experience="4290772992" money="0" realmPoints="0" bountyPoints="0"/>
+<quest visibility="live"
+       id="albion-shadows-epic-48-lord-of-deceit-iii"
+       version="2"
+       name="Epic - Lord of Deceit (Level 48)"
+       startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+       minLevel="48"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-shadows-epic-50-lord-of-deceit-iv">
+    <summary>Use Sir Tilian's intelligence to seize an Ellyll seer's journal and prepare Rhodri's assault on Lord Elidyn.</summary>
+    <story>The Ravenclan book names the Ellyllon as the uprising's sponsors. Their village seer holds the defenses of the main fortress.</story>
+    <notes>Sources: Allakhazam quest 465 and supplied Lord of Deceit DOCX/live log. Production verified Captain Rhodri, Sir Tilian (the prior shell falsely called him absent), and three level-59 Ellyll seers in the Pennine village. The live log records 4,290,772,992 XP from Rhodri. This chapter has no item reward.</notes>
+    <offer-npcs>
+        <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+    </offer-npcs>
+    <items>
+        <item id="s48journal"
+              name="Ellyllon Journal"
+              model="498" />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="13, 9, 11, 12, 19" />
+        <quest-completed questId="albion-shadows-epic-45-lord-of-deceit-ii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="s48journal"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-rhodri">
+            <title>The Ellyllon Defense</title>
+            <description>Captain Rhodri has deciphered the Ravenclan history. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Captain Rhodri in the Ravenclan.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The isolationist papers showed only our own scouts, but Belgrik's Book of Lore was decisive: the Ellyllon financed the goblins and directed the insurrection. Sir Bors is preparing an assault upon their Pennine fortress, yet attacking without knowledge of its defenses has already cost us enough agents. Travel to Castle Sauvage and speak with Sir Tilian. He has watched the Ellyllon village below the fortress and knows which keeper of lore can be reached before the main battle. Follow his direction, recover the intelligence intact, and let Tilian annotate it before you return. What you learn will decide whether our next force enters as an army or a procession of corpses.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+            </objectives>
+        </step>
+        <step id="02-tilian">
+            <title>The Village Seer</title>
+            <description>Sir Tilian waits at Castle Sauvage. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Sir Tilian in Castle Sauvage.</goal>
+            <npc-behaviors>
+                <npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Ellyllon maintain a seer in the village beneath their main fortress. The settlement is guarded more lightly than the keep because its folk believe distance and secrecy protect it, and the seer's journal records patrols, reinforcements, and the defenses Lord Elidyn can summon. Enter the village in the Pennine Mountains, slay an Ellyll seer, and bring the journal to me before Rhodri sees it. I will add the observations gathered by my scouts so the two accounts can be read together. Do not attempt the fortress yet. Elidyn calls every nearby Ellyll when threatened and turns faerie magic upon the battlefield; the journal is meant to keep the final assault from becoming a blind sacrifice.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e" />
+            </objectives>
+        </step>
+        <step id="03-seer">
+            <title>The Ellyllon Journal</title>
+            <description>Find an Ellyll seer within the Pennine village below the fortress. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Slay an Ellyll seer in the Ravenclan.</goal>
+            <objectives>
+                <kill mobId="ellyll seer"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="s48journal"
+                           count="1" />
+                <message>You recover the Ellyllon Journal.</message>
+            </on-complete>
+        </step>
+        <step id="04-tilian">
+            <title>Tilian's Notes</title>
+            <description>Sir Tilian must review and annotate the seer's journal. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the journal to Sir Tilian in the Ravenclan.</goal>
+            <objectives>
+                <deliver-item npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e"
+                              itemId="s48journal"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="s48journal"
+                             count="1" />
+                <give-item itemId="s48journal"
+                           count="1" />
+                <message>Sir Tilian adds his scouts' observations and returns the journal for Captain Rhodri.</message>
+            </on-complete>
+        </step>
+        <step id="05-rhodri">
+            <title>The Assault Prepared</title>
+            <description>Carry the annotated journal to Snowdonia Fortress. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the journal to Captain Rhodri in Snowdonia Fortress.</goal>
+            <objectives>
+                <deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                              itemId="s48journal"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="s48journal"
+                             count="1" />
+                <complete-quest>Rhodri begins preparing the assault. Return at level 50.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="4290772992"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0" />
 </quest>

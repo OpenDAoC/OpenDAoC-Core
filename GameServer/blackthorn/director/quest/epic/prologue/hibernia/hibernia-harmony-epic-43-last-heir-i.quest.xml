@@ -155,8 +155,8 @@
     <steps>
         <step id="01-niamh">
             <title>Rumors from the Bog of Cullen</title>
-            <description>Chieftess Niamh in Innis Carthaig has heard of the wraiths troubling Hibernia.</description>
-            <goal>Speak with Chieftess Niamh.</goal>
+            <description>Chieftess Niamh in Innis Carthaig has heard of the wraiths troubling Hibernia. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Chieftess Niamh in Innis Carthaig.</goal>
             <objectives>
                 <interact-npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" />
             </objectives>
@@ -166,8 +166,8 @@
         </step>
         <step id="02-kimba">
             <title>Shrieking Wraiths</title>
-            <description>Kimba lives in her tree home in Culraid, within Lough Gur.</description>
-            <goal>Ask Kimba about the shrieking wraiths.</goal>
+            <description>Kimba lives in her tree home in Culraid, within Lough Gur. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Kimba in Tir na Nog about the shrieking wraiths.</goal>
             <objectives>
                 <interact-npc npcId="82f38771-e16d-48f5-8957-d2f11182e0bd" />
             </objectives>
@@ -177,8 +177,8 @@
         </step>
         <step id="03-donnchadh">
             <title>The Stranger</title>
-            <description>Donnchadh waits at the Innis Parthanan Farm, north-east of Innis Carthaig.</description>
-            <goal>Ask Donnchadh about the shrieking wraiths.</goal>
+            <description>Donnchadh waits at the Innis Parthanan Farm, north-east of Innis Carthaig. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Donnchadh at Innis Parthanan Farm about the shrieking wraiths.</goal>
             <objectives>
                 <interact-npc npcId="5a9cb235-34c3-43f7-a131-06336a6fc984" />
             </objectives>
@@ -188,7 +188,7 @@
         </step>
         <step id="04-sword">
             <title>The Spirit Sword</title>
-            <description>Dullahans emerge at night south-west of Innis Carthaig. Defeat one and retrieve its Spirit Sword.</description>
+            <description>Dullahans emerge at night south-west of Innis Carthaig. Defeat one and retrieve its Spirit Sword. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Kill a Dullahan south-west of Innis Carthaig and retrieve a Spirit Sword.</goal>
             <objectives>
                 <kill mobId="dullahan"
@@ -214,8 +214,8 @@
         </step>
         <step id="06-return">
             <title>The Paired Relics</title>
-            <description>Return both relics to Donnchadh.</description>
-            <goal>Give Donnchadh the sword and scabbard.</goal>
+            <description>Return both relics to Donnchadh. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Donnchadh the sword and scabbard in Tir na Nog.</goal>
             <objectives>
                 <deliver-item npcId="5a9cb235-34c3-43f7-a131-06336a6fc984"
                               itemId="harm43sword"

@@ -9,8 +9,8 @@
        repeatLimit="1"
        category="Epic"
        nextQuestId="hibernia-focus-epic-47-unnatural-powers-iii">
-    <summary>Follow the crystal trade from Torrance to Madawg, then carry the Elven Court's warning to Ainrebh.</summary>
-    <story>A murdered merchant, a Siabra magus, and Ilisa's enchantments reveal a wider traffic in vile magic.</story>
+    <summary>Trace the crystal trade from Torrance to Madawg, then carry the Elven Court's warning to Ainrebh.</summary>
+    <story>A murdered merchant, a grieving village, and a Siabra magus draw you into a wider traffic in vile magic. When Madawg's staff confirms the danger, Brigit and Ilisa place the next piece of the investigation in your hands and send you back to Ainrebh.</story>
     <notes>Source: supplied FOCUSRanger43to50.log/.docx, filling the unlinked level-45 entry in Allakhazam's Epic List. Runtime follows captured steps 5-13. Every NPC is production verified; Brigit is the restored Director palace actor.</notes>
     <offer-npcs>
         <npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77" />
@@ -34,8 +34,17 @@
     <steps>
         <step id="01-torrance">
             <title>Torrance's Course</title>
-            <description>Torrance is a Druid Trainer in Ardee.</description>
-            <goal>Speak with Torrance.</goal>
+            <description>Torrance, a Druid Trainer in Ardee, has followed troubling rumors about crystals moving through Hibernia. Hear what he has learned and accept the next lead in the Druid Court's investigation.</description>
+            <goal>Speak with Torrance in Ardee.</goal>
+            <npc-behaviors>
+                <npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lovernios was right to send you here. The crystal recovered from Saemus has not quieted the court's fears; it has given them a shape. A merchant who dealt in strange stones was murdered, and the trail now points toward people who understood more about those stones than they ever admitted. Asthore in Innis Carthaig knew the merchant's business and may remember who came seeking his wares. Go to her before the trail fades, and ask what she knows about the crystal trade. What you learn there will lead you toward a name that grief has kept alive in Alainn Binn.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77" />
             </objectives>
@@ -48,13 +57,29 @@
         </step>
         <step id="02-asthore">
             <title>The Crystal Merchant</title>
-            <description>Asthore in Innis Carthaig knew the murdered crystal merchant.</description>
-            <goal>Ask Asthore about the crystals.</goal>
+            <description>Asthore in Innis Carthaig knew the murdered crystal merchant. Ask her about the crystal and learn which name the dead merchant left behind.</description>
+            <goal>Ask Asthore in Innis Carthaig about the crystal.</goal>
+            <npc-behaviors>
+                <npc npcId="85722b9b-1897-4513-881d-8e6cb9f46a0f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have come asking about the merchant who dealt in crystals, and I can see from your face that this is not ordinary curiosity. He believed the stones were part of a pattern, but he never understood whether he was serving a power or merely feeding it. The last conversation we shared ended with a warning about a crystal that had passed into hands no trader should trust. Ask me about the [crystal] if you want the name he feared, because I will not hand it to someone who treats this as a market dispute. The dead deserve more than a price placed on their last mistake.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="crystal">
+                        <actions>
+                            <say-to-player target="event-player">The crystal was never just merchandise. The merchant spoke of Ysberin, a local whose fate became tangled with the people carrying the stone. Go to Alainn Binn and speak with Lirla, who knew Ysberin before the killing and has lived with the silence that followed. Ask her about [Ysberin], and listen for what she does not say as carefully as what she does. If the crystal has found a new bearer, the answer will not lie with another trader; it will lie with the one who turned a death into a warning.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
-                <interact-npc npcId="85722b9b-1897-4513-881d-8e6cb9f46a0f" />
+                <whisper-npc npcId="85722b9b-1897-4513-881d-8e6cb9f46a0f"
+                             phrase="crystal"
+                             prompt="Asthore knows the murdered merchant's final warning concerned a dangerous [crystal]. Ask her about the stone and she will tell you what the merchant discovered, why it mattered, and which name now carries the weight of his death. Her answer sends you to the next person in the investigation: someone handled the crystal, someone suffered because of it, and someone in Alainn Binn remembers the cost. Carry that name forward with care, because the trail is not a trader's rumor but a chain of responsibility that reaches from the dead merchant to the magic now moving through Hibernia." />
             </objectives>
             <on-complete>
-                <message>Asthore directs you to ask the people of Alainn Bin about Ysberin.</message>
+                <message>Asthore directs you to ask the people of Alainn Binn about Ysberin.</message>
             </on-complete>
             <transitions>
                 <transition to="03-lirla" />
@@ -62,10 +87,26 @@
         </step>
         <step id="03-lirla">
             <title>Ysberin</title>
-            <description>Lirla is one of the locals in Alainn Bin who knows Ysberin's fate.</description>
-            <goal>Ask Lirla about Ysberin.</goal>
+            <description>Lirla is one of the locals in Alainn Binn who knows Ysberin's fate. Hear her account and learn who turned the crystal's trail into bloodshed.</description>
+            <goal>Speak with Lirla in Alainn Binn about Ysberin.</goal>
+            <npc-behaviors>
+                <npc npcId="7446b62d-33d1-48fd-a269-f2b0ebfb3d63">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have the look of someone carrying a name that does not belong in a peaceful conversation. Ysberin was not merely another villager lost to an old feud; Ysberin was caught between the people of Alainn Binn and a power that had learned to use fear as a weapon. We remember the silence after the death, the way every answer became dangerous, and the way the crystal's shadow seemed to remain after the killer had gone. Ask me about [Ysberin] if you are prepared to hear the name of the one who caused it. The truth will not make the dead less dead, but it may keep the living from following them.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Ysberin">
+                        <actions>
+                            <say-to-player target="event-player">Madawg killed Ysberin. He is a Siabra magus, and the crystal has made his presence in the Bog of Cullen something far worse than a local quarrel. Do not pursue him as though he were only a murderer seeking a hiding place. He understands the power moving through the stones, and every moment he keeps the staff gives that power another chance to spread. Defeat Madawg, recover the Crystal Staff he carries, and return it to Lovernios in Tir na Nog. The Druid Court must study it before the trail disappears into another victim.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
-                <interact-npc npcId="7446b62d-33d1-48fd-a269-f2b0ebfb3d63" />
+                <whisper-npc npcId="7446b62d-33d1-48fd-a269-f2b0ebfb3d63"
+                             phrase="Ysberin"
+                             prompt="Lirla carries the grief of Alainn Binn and knows why Ysberin's death still troubles the village. Ask her about [Ysberin], and she will identify the Siabra magus responsible, explain why the crystal matters, and give you the next meaningful action: defeat Madawg and recover the Crystal Staff for Lovernios. Do not reduce her account to a simple name on a bounty notice; the death changed the village, and the staff is evidence of the power that made the killing part of a wider design. Listen, remember, and act on what she entrusts to you." />
             </objectives>
             <on-complete>
                 <message>Lirla reveals that Madawg killed Ysberin.</message>
@@ -76,8 +117,8 @@
         </step>
         <step id="04-madawg">
             <title>The Siabra Magus</title>
-            <description>Madawg killed Ysberin and roams north along the lake near 47,500 by 12,300. After defeating Madawg, return the item to Lovernios.</description>
-            <goal>Defeat Madawg and then return the item to Lovernios</goal>
+            <description>Madawg, the Siabra magus who killed Ysberin, carries the Crystal Staff through the Bog of Cullen. Defeat him and recover the staff for Lovernios.</description>
+            <goal>Defeat Madawg in the Bog of Cullen.</goal>
             <objectives>
                 <kill mobId="7a32d990-9e58-49c1-a062-00002fe8497c" />
             </objectives>
@@ -91,13 +132,22 @@
         </step>
         <step id="05-lovernios">
             <title>The Staff Returned</title>
-            <description>Lovernios must examine the Crystal Staff.</description>
-            <goal>Give the staff to Lovernios.</goal>
+            <description>Return the Crystal Staff to Lovernios in the Tir na Nog palace garden so the Druid Court can study the power bound into it.</description>
+            <goal>Deliver the Crystal Staff to Lovernios in Tir na Nog.</goal>
             <objectives>
                 <deliver-item npcId="7b71879b-6117-468a-b772-d98ab5d00b96"
                               itemId="focus45staff"
                               count="1" />
             </objectives>
+            <npc-behaviors>
+                <npc npcId="7b71879b-6117-468a-b772-d98ab5d00b96">
+                    <on-receive-item itemId="focus45staff">
+                        <actions>
+                            <say-to-player target="event-player">This staff carries the same wrongness that clung to Saemus' crystal, but its shape has been altered by the hands that used it. Madawg did not create the corruption; he learned how to direct it, and that distinction matters. The Druid Court can study the residue here, yet the answer will not come from the staff alone. Brigit waits in the palace with a message from the Elven Court, and the court's patience has finally reached its limit. Hear what she demands, because the next part of this investigation will place a letter in your hands and send you toward Ilisa.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <on-complete>
                 <remove-item itemId="focus45staff"
                              count="1" />
@@ -108,10 +158,26 @@
         </step>
         <step id="06-brigit">
             <title>The Court's Letter</title>
-            <description>Brigit waits in the Tir na Nog palace.</description>
-            <goal>Speak with Brigit.</goal>
+            <description>Brigit waits in the Tir na Nog palace with the Elven Court's response to the spreading enchantments. Hear her account of Ilisa and learn what must be carried to Mag Mell.</description>
+            <goal>Speak with Brigit in Tir na Nog about Ilisa.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-hibernia-brigit">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Elven Court has watched this matter move from rumor to injury, and Ilisa's name now stands at the center of its concern. We do not accuse her of every act committed with enchanted crystal, but neither can we pretend that her knowledge is harmless while people die around its use. Ask me about [Ilisa] and I will give you the Court's letter, not as a punishment delivered by an indifferent messenger, but as a demand that she answer for what she has taught and what she has failed to restrain. Take it to Mag Mell and make certain she understands that the Court is listening.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Ilisa">
+                        <actions>
+                            <say-to-player target="event-player">Then carry this letter to Ilisa in Mag Mell. Tell her that the Elven Court remembers every enchantment that has crossed a border under the cover of trade, every pupil who mistook power for wisdom, and every life made smaller by knowledge used without mercy. Do not discard the letter or treat it as a mere formality. Ilisa may know where the corruption began, but she will only speak plainly when she understands that the Court has chosen a witness who will carry her answer back. Deliver the reprimand and listen for the gift she sends in return.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
-                <interact-npc npcId="epic-hibernia-brigit" />
+                <whisper-npc npcId="epic-hibernia-brigit"
+                             phrase="Ilisa"
+                             prompt="Brigit is prepared to speak for the Elven Court, but only when you ask about [Ilisa]. She will explain why Ilisa's enchantments have become a matter of public danger, place the Court's letter in your hands, and tell you what must happen in Mag Mell. This is a turning point: the Court has moved beyond private concern, Ilisa must answer for knowledge that escaped its intended bounds, and you are being trusted with a message whose meaning will depend on the care with which you deliver it. Hear Brigit's warning before you carry its weight to the woman named in it." />
             </objectives>
             <on-complete>
                 <message>Brigit entrusts you with the Elven Court's reprimand for Ilisa.</message>
@@ -123,14 +189,23 @@
             </transitions>
         </step>
         <step id="07-ilisa">
-            <title>Ilisa's Gift</title>
-            <description>Deliver the Elven Court's letter to Ilisa in Mag Mell.</description>
-            <goal>Give the letter to Ilisa.</goal>
+            <title>The Elven Court's Letter</title>
+            <description>Deliver the Elven Court's letter to Ilisa in Mag Mell. Ask what she knows of the enchantments and receive the gift she entrusts to Ainrebh.</description>
+            <goal>Give the letter to Ilisa in Mag Mell.</goal>
             <objectives>
                 <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
                               itemId="focus45letter"
                               count="1" />
             </objectives>
+            <npc-behaviors>
+                <npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f">
+                    <on-receive-item itemId="focus45letter">
+                        <actions>
+                            <say-to-player target="event-player">Brigit's letter carries the voice of a court that is frightened enough to be angry and angry enough to forget what fear can make people do. I will not deny that I taught enchantments whose consequences reached farther than I intended, but intention is a poor shield for those who suffered. The crystal trade gave hungry hands a way to borrow power, and someone has been using that hunger to move a deeper corruption through Hibernia. Take this gift to Ainrebh in Caille and tell her that Ilisa sent it. She knows how to read what the Court cannot yet name, and the answer must pass through her hands before the next trail can be followed.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <on-complete>
                 <remove-item itemId="focus45letter"
                              count="1" />
@@ -142,18 +217,57 @@
             </transitions>
         </step>
         <step id="08-ainrebh">
-            <title>Ilisa Sent Me</title>
-            <description>Ainrebh waits in Caille.</description>
-            <goal>Give Ilisa's gift to Ainrebh.</goal>
+            <title>Ilisa's Gift</title>
+            <description>Ainrebh waits in Caille for the gift sent by Ilisa. Deliver it and remain for her first reading of the message carried within it.</description>
+            <goal>Give Ilisa's gift to Ainrebh in Caille.</goal>
             <objectives>
                 <deliver-item npcId="7a12324f-6ea6-42ac-80e6-a403be684b90"
                               itemId="focus45gift"
                               count="1" />
             </objectives>
+            <npc-behaviors>
+                <npc npcId="7a12324f-6ea6-42ac-80e6-a403be684b90">
+                    <on-receive-item itemId="focus45gift">
+                        <actions>
+                            <say-to-player target="event-player">Ilisa's gift confirms that the crystal was never an isolated danger. Its power passed from hand to hand because too many people believed knowledge became innocent when it was called an enchantment, and now the Druid Court must decide how much of that belief has already taken root. I will study what Ilisa has entrusted to you, but the gift is only the beginning of the message. Stay with me and tell me how it reached your hands; the name you carry from Mag Mell will decide whether I can trust the warning and open the next part of this investigation.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <on-complete>
                 <remove-item itemId="focus45gift"
                              count="1" />
-                <complete-quest />
+                <message>Ainrebh accepts Ilisa's gift and waits for the message that explains its meaning.</message>
+            </on-complete>
+            <transitions>
+                <transition to="09-ainrebh-message" />
+            </transitions>
+        </step>
+        <step id="09-ainrebh-message">
+            <title>Ilisa Sent Me</title>
+            <description>Ainrebh has accepted Ilisa's gift, but she needs to hear how it came to you. Tell her that Ilisa sent you and learn what the Druid Court will pursue next.</description>
+            <goal>Tell Ainrebh that Ilisa sent you in Caille.</goal>
+            <npc-behaviors>
+                <npc npcId="7a12324f-6ea6-42ac-80e6-a403be684b90">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The gift has the weight of a confession, but objects cannot speak for the people who place them in another's hands. I need the thread that connects Ilisa to this moment, and I need to know whether you came as a courier or as a witness to what she finally understood. Tell me [Ilisa sent you], and I will open the message hidden behind the exchange. Do not offer a shorter answer merely to move the matter along; the Druid Court has followed too many half-truths into danger, and the name you speak will determine whether this warning becomes a path or another dead end.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Ilisa sent you">
+                        <actions>
+                            <say-to-player target="event-player">Then Ilisa has chosen to answer through you, and that choice carries more meaning than the gift alone. She knows the Court is watching, yet she still placed this warning in your care because the enchantments have crossed a boundary she can no longer dismiss as someone else's crime. I will study what she sent and prepare the next inquiry. Your part in this chapter is complete, but the trail now points toward a deathlike hag in the Bog of Cullen, whose knowledge may reveal what the corruption has done to living creatures. Return when you are ready to continue.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="7a12324f-6ea6-42ac-80e6-a403be684b90"
+                             phrase="Ilisa sent you"
+                             prompt="Ainrebh has accepted Ilisa's gift, but the exchange is not complete until you explain how it reached you. Tell her [Ilisa sent you], and she will understand where the warning began, why Ilisa's decision matters to the Druid Court, and what the investigation must pursue next. The gift is not a conclusion by itself; it is a message passed from one troubled mind to another, and Ainrebh needs the truth of that passage before she can trust what the Court has placed in your hands." />
+            </objectives>
+            <on-complete>
+                <complete-quest>Ainrebh understands that Ilisa sent you and prepares the next chapter of the investigation.</complete-quest>
             </on-complete>
         </step>
     </steps>

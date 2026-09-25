@@ -1,2 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-rogue-epic-45-war-concluded-ii" version="2" name="Epic - War Concluded (Ajniollia)" startNpcId="epic-midgard-fionnuala" minLevel="47" maxLevel="50" repeatLimit="1" nextQuestId="midgard-rogue-epic-48-war-concluded-iii"><summary>Kill Ajniollia in Vanern Swamp and recover her scroll.</summary><story>Fionnuala's information identifies Ajniollia as the next keeper of the Hibernian plot.</story><notes>Allakhazam's index labels this continuation level 47 in its level-45 row; its archived walkthrough reports 608+ million XP for the level-47 stage. Ajniollia's source location is Vanern Swamp 45,800 by 62,830.</notes><offer-npcs><npc npcId="epic-midgard-fionnuala"/></offer-npcs><items><item id="rog45scroll" name="Ajniollia's Scroll" model="498"/></items><eligibility><realm value="Midgard"/><class-any value="25, 23"/><quest-completed questId="midgard-rogue-epic-43-war-concluded-i"/></eligibility><on-abandon><remove-item itemId="rog45scroll" count="1"/></on-abandon><steps><step id="01-ajniollia"><title>Ajniollia</title><description>Ajniollia waits in Vanern Swamp near 45,800 by 62,830.</description><goal>Defeat Ajniollia.</goal><objectives><kill mobId="epic-midgard-ajniollia"/></objectives><on-complete><give-item itemId="rog45scroll" count="1"/><complete-quest>You recover Ajniollia's scroll. You complete this stage of War Concluded.</complete-quest></on-complete></step></steps><rewards experience="608000000" money="0" realmPoints="0" bountyPoints="0"/></quest>
+<quest visibility="live"
+       id="midgard-rogue-epic-45-war-concluded-ii"
+       version="2"
+       name="Epic - War Concluded (Ajniollia)"
+       startNpcId="epic-midgard-fionnuala"
+       minLevel="47"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-rogue-epic-48-war-concluded-iii">
+    <summary>Kill Ajniollia in Vanern Swamp and recover her scroll.</summary>
+    <story>Fionnuala's information identifies Ajniollia as the next keeper of the Hibernian plot.</story>
+    <notes>Allakhazam's index labels this continuation level 47 in its level-45 row; its archived walkthrough reports 608+ million XP for the level-47 stage. Ajniollia's source location is Vanern Swamp 45,800 by 62,830.</notes>
+    <offer-npcs>
+        <npc npcId="epic-midgard-fionnuala" />
+    </offer-npcs>
+    <items>
+        <item id="rog45scroll"
+              name="Ajniollia's Scroll"
+              model="498" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="25, 23" />
+        <quest-completed questId="midgard-rogue-epic-43-war-concluded-i" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="rog45scroll"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-ajniollia">
+            <title>Ajniollia</title>
+            <description>Ajniollia waits in Vanern Swamp near 45,800 by 62,830. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Ajniollia in Vanern Swamp.</goal>
+            <objectives>
+                <kill mobId="epic-midgard-ajniollia" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="rog45scroll"
+                           count="1" />
+                <complete-quest>You recover Ajniollia's scroll. You complete this stage of War Concluded.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="608000000"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>

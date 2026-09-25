@@ -1,19 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-15-wizard-lost" version="5" name="Epic - Wizard Lost" startNpcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" minLevel="15" maxLevel="50" repeatLimit="1">
-  <summary>Follow the surviving trail of Merlin to Magess Islia and confront the Green Witch who appears at night in Campacorentin Forest.</summary>
-  <story>Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. Magess Islia has traced one of Morgana's secrets to a Green Witch who walks Campacorentin Forest after nightfall. What the witch knows - or guards - may preserve the Wisdom of Legends.</story>
-  <items><item id="albion_defenders_epic_15_green_witch_box" name="Green Witch's Locked Box" model="602" description="THIS ITEM IS PART OF THE WIZARD LOST EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
-  <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" /></eligibility>
-  <on-abandon><remove-item itemId="albion_defenders_epic_15_green_witch_box" count="1" /></on-abandon>
-  <steps>
-    <step id="ask-about-merlin"><title>The Wizard Lost</title><description>Lady Nimue's first lead concerns Merlin, the wizard who received Excalibur from her hand.</description>
-      <goal>Say [Merlin] to Lady Nimue in Campacorentin Forest.</goal><npc-behaviors><npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"><on-interact><actions><say-to-player target="event-player">The first road follows the wizard who received Excalibur from my hand. Ask me of [Merlin].</say-to-player></actions></on-interact><on-whisper phrase="Merlin"><actions><say-to-player target="event-player">Merlin understood the burden of Arthur's sword, but Morgana's shadow obscures his fate. Seek Magess Islia at Merlin's Tower in Camelot. She has followed the witch's trail farther than any living scholar.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" phrase="Merlin" prompt="Lady Nimue says the first road follows [Merlin]." /></objectives></step>
-    <step id="consult-magess-islia"><title>Morgana's Trail</title><description>Morgana hid more than spells in Campacorentin Forest. A [Green Witch] appears there only at night.</description>
-      <goal>Say [Green Witch] to Magess Islia in Camelot.</goal><npc-behaviors><npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8"><on-interact><actions><say-to-player target="event-player">Morgana hid more than spells in Campacorentin Forest. A [Green Witch] appears there only at night.</say-to-player></actions></on-interact><on-whisper phrase="Green Witch"><actions><say-to-player target="event-player">Find her after nightfall and demand what she knows of Morgana. If she attacks, defend yourself and recover the locked box she carries. Bring it to me unopened.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8" phrase="Green Witch" prompt="Magess Islia has traced Morgana's secret to the [Green Witch]." /></objectives></step>
-    <step id="confront-green-witch"><title>The Witching Hour</title><description>Locate the Green Witch at night in Campacorentin Forest.</description>
-      <goal>Defeat Green Witch in Campacorentin Forest.</goal><objectives><kill mobId="f53c6408-1b8c-43d2-8e9d-432bce61baa7" /></objectives><on-complete><give-item itemId="albion_defenders_epic_15_green_witch_box" count="1" /><message>You recover the Green Witch's Locked Box.</message></on-complete></step>
-    <step id="return-the-box"><title>The Wisdom Preserved</title><description>What you carry now bears the weight of The Wisdom Preserved.</description>
-      <goal>Give Green Witch&apos;s Locked Box to Magess Islia in Camelot.</goal><objectives><deliver-item npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8" itemId="albion_defenders_epic_15_green_witch_box" /></objectives><on-complete><remove-item itemId="albion_defenders_epic_15_green_witch_box" count="1" /><complete-quest>Magess Islia secures the box. "Its wards are Morgana's work. Breaking them will take time, but what lies inside may yet return Merlin's wisdom to Albion." You complete Wizard Lost.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0" />
+<quest visibility="live"
+       id="albion-defenders-epic-15-wizard-lost"
+       version="5"
+       name="Epic - Wizard Lost"
+       startNpcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Follow the surviving trail of Merlin to Magess Islia and confront the Green Witch who appears at night in Campacorentin Forest.</summary>
+    <story>Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. Magess Islia has traced one of Morgana's secrets to a Green Witch who walks Campacorentin Forest after nightfall. What the witch knows - or guards - may preserve the Wisdom of Legends.</story>
+    <items>
+        <item id="albion_defenders_epic_15_green_witch_box"
+              name="Green Witch's Locked Box"
+              model="602"
+              description="THIS ITEM IS PART OF THE WIZARD LOST EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="2, 10, 3, 5" />
+        <quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="albion_defenders_epic_15_green_witch_box"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-about-merlin">
+            <title>The Wizard Lost</title>
+            <description>Lady Nimue's first lead concerns Merlin, the wizard who received Excalibur from her hand. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Lady Nimue in Campacorentin Forest about Merlin.</goal>
+            <npc-behaviors>
+                <npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The first road follows the wizard who received Excalibur from my hand. Ask me of [Merlin]. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. The immediate scene is this: Lady Nimue's first lead concerns Merlin, the wizard who received Excalibur from her hand. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Merlin">
+                        <actions>
+                            <say-to-player target="event-player">Merlin understood the burden of Arthur's sword, but Morgana's shadow obscures his fate. Seek Magess Islia at Merlin's Tower in Camelot. She has followed the witch's trail farther than any living scholar. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. The immediate scene is this: Lady Nimue's first lead concerns Merlin, the wizard who received Excalibur from her hand.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"
+                             phrase="Merlin"
+                             prompt="Lady Nimue says the first road follows [Merlin]. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. The immediate scene is this: Lady Nimue's first lead concerns Merlin, the wizard who received Excalibur from her hand. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+        </step>
+        <step id="consult-magess-islia">
+            <title>Morgana's Trail</title>
+            <description>Morgana hid more than spells in Campacorentin Forest. A Green Witch appears there only at night. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Magess Islia in Camelot about Green Witch.</goal>
+            <npc-behaviors>
+                <npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Morgana hid more than spells in Campacorentin Forest. A [Green Witch] appears there only at night. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. The immediate scene is this: Morgana hid more than spells in Campacorentin Forest. A Green Witch appears there only at night. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Green Witch">
+                        <actions>
+                            <say-to-player target="event-player">Find her after nightfall and demand what she knows of Morgana. If she attacks, defend yourself and recover the locked box she carries. Bring it to me unopened. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. The immediate scene is this: Morgana hid more than spells in Campacorentin Forest. A Green Witch appears there only at night. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8"
+                             phrase="Green Witch"
+                             prompt="Magess Islia has traced Morgana's secret to the [Green Witch]. The wider story begins here: Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. The immediate scene is this: Morgana hid more than spells in Campacorentin Forest. A Green Witch appears there only at night. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+        </step>
+        <step id="confront-green-witch">
+            <title>The Witching Hour</title>
+            <description>Locate the Green Witch at night in Campacorentin Forest. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Green Witch in Campacorentin Forest.</goal>
+            <objectives>
+                <kill mobId="f53c6408-1b8c-43d2-8e9d-432bce61baa7" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_defenders_epic_15_green_witch_box"
+                           count="1" />
+                <message>You recover the Green Witch's Locked Box.</message>
+            </on-complete>
+        </step>
+        <step id="return-the-box">
+            <title>The Wisdom Preserved</title>
+            <description>What you carry now bears the weight of The Wisdom Preserved. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Green Witch's Locked Box to Magess Islia in Camelot.</goal>
+            <objectives>
+                <deliver-item npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8"
+                              itemId="albion_defenders_epic_15_green_witch_box" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_defenders_epic_15_green_witch_box"
+                             count="1" />
+                <complete-quest>Magess Islia secures the box. "Its wards are Morgana's work. Breaking them will take time, but what lies inside may yet return Merlin's wisdom to Albion." You complete Wizard Lost.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="91920"
+             money="300"
+             realmPoints="0"
+             bountyPoints="0" />
 </quest>

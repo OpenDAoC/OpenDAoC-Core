@@ -1,155 +1,302 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-seer-epic-40-mimirs-protection" version="2" name="Epic - Mimir's Protection" startNpcId="04023759-fe1c-4662-9366-c515c8520467" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-43-the-desire-of-a-god-i">
-  <summary>Gather Odin's Eye and the three words of Mimir's spell to protect the Rod.</summary>
-  <story>Inaksha's vision shows invaders taking the Rod of Mimir. Miri knows the protection spell, but its words live inside three ancient creature lines.</story>
-  <notes>Sources: Allakhazam quest 700 and supplied shaman-40-50quest.log. The captured path uses an alpine cockatrice, Snofrid, arachite tunnelhost, sidhe gaoite, and small black orm. Logged level-50 turn-ins award 120,449,755 XP each and the completed spell 240,899,510 XP.</notes>
-  <offer-npcs>
-    <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
-  </offer-npcs>
-  <items>
-    <item id="seer40cockeye" name="Cockatrice Eye" model="503" />
-    <item id="seer40odineye" name="Odin's Eye" model="101" />
-    <item id="seer40word1" name="First Word of Mimir" model="498" />
-    <item id="seer40word2" name="Second Word of Mimir" model="498" />
-    <item id="seer40word3" name="Third Word of Mimir" model="498" />
-    <item id="seer40spell" name="Mimir's Protection Spell" model="498" />
-    <item id="seer40large" name="Mimir's Large Hammer of Wisdom" model="576" templateId="asterite_great_hammer2"><stats level="43" quality="100" dpsAf="141" speedAbs="45" hand="1" damageType="1" objectType="12" itemType="12" weight="50" bonus="30" bonus1="15" bonus1Type="1" bonus2="15" bonus2Type="2" bonus3="15" bonus3Type="4" bonus4="40" bonus4Type="10" procSpellId="32118" bonusLevel="24" levelRequirement="40" allowedClasses="26,28" /></item>
-    <item id="seer40staff" name="Mimir's Staff of Wisdom" model="327" templateId="2_WAS_Staff"><stats level="43" quality="100" dpsAf="140" speedAbs="46" hand="1" damageType="1" objectType="8" itemType="12" weight="45" bonus="30" bonus1="15" bonus1Type="3" bonus2="15" bonus2Type="2" bonus3="15" bonus3Type="4" bonus4="40" bonus4Type="10" procSpellId="32117" levelRequirement="42" allowedClasses="26,28" /></item>
-    <item id="seer40guard" name="Gridelin Guard" model="59" templateId="Balanced_Asterite_Round_Shield"><stats level="43" quality="100" hand="2" objectType="42" itemType="11" weight="31" bonus="30" bonus1="10" bonus1Type="3" bonus2="10" bonus2Type="4" bonus3="8" bonus3Type="11" bonus4="8" bonus4Type="12" bonusLevel="28" levelRequirement="40" allowedClasses="26,28" /></item>
-    <item id="seer40hammer" name="Mimir's Hammer of Wisdom" model="321" templateId="asterite_hammer2"><stats level="43" quality="100" dpsAf="141" speedAbs="30" damageType="1" objectType="12" itemType="10" weight="24" bonus="30" bonus1="15" bonus1Type="3" bonus2="15" bonus2Type="2" bonus3="15" bonus3Type="4" bonus4="40" bonus4Type="10" procSpellId="32116" levelRequirement="42" allowedClasses="26,28" /></item>
-  </items>
-  <eligibility>
-    <realm value="Midgard" />
-    <class-any value="26, 28" />
-    <quest-completed questId="midgard-seer-epic-30-gashir" />
-  </eligibility>
-  <steps>
-    <step id="01-miri">
-      <title>Mimir's Well</title>
-      <description>Inaksha sends you to Miri in Jordheim.</description>
-      <goal>Speak with Miri.</goal>
-      <objectives>
-        <interact-npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" />
-      </objectives>
-      <on-complete>
-        <dialogue>Miri recounts Odin's sacrifice at Mimir's Well and asks for a creature's eye as the price of her wisdom.</dialogue>
-      </on-complete>
-    </step>
-    <step id="02-cockatrice">
-      <title>The Price of Wisdom</title>
-      <description>Bring Miri the eye of an alpine cockatrice from Uppland or Jamtland.</description>
-      <goal>Defeat an alpine cockatrice.</goal>
-      <objectives>
-        <kill mobId="alpine cockatrice" match="name" />
-      </objectives>
-      <on-complete>
-        <give-item itemId="seer40cockeye" count="1" />
-      </on-complete>
-    </step>
-    <step id="03-eye">
-      <title>A Creature's Eye</title>
-      <description>Return the cockatrice eye to Miri.</description>
-      <goal>Give the eye to Miri.</goal>
-      <objectives>
-        <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" itemId="seer40cockeye" />
-      </objectives>
-      <on-complete>
-        <remove-item itemId="seer40cockeye" />
-      </on-complete>
-    </step>
-    <step id="04-snofrid">
-      <title>Odin's Eye</title>
-      <description>Snofrid wanders beside Yggdra Forest's water.</description>
-      <goal>Defeat Snofrid.</goal>
-      <objectives>
-        <kill mobId="1565a6f3-b6d8-492c-9122-2b65f3fbead7" />
-      </objectives>
-      <on-complete>
-        <give-item itemId="seer40odineye" />
-      </on-complete>
-    </step>
-    <step id="05-miri">
-      <title>The True Gem</title>
-      <description>Let Miri verify Odin's Eye.</description>
-      <goal>Give Odin's Eye to Miri.</goal>
-      <objectives>
-        <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" itemId="seer40odineye" />
-      </objectives>
-      <on-complete>
-        <dialogue>Miri returns Odin's Eye; its presence transfers each creature's hidden word to a scroll.</dialogue>
-      </on-complete>
-    </step>
-    <step id="06-tunnelhost">
-      <title>The First Word</title>
-      <description>Seek an arachite tunnelhost in Spindelhalla.</description>
-      <goal>Defeat an arachite tunnelhost.</goal>
-      <objectives>
-        <kill mobId="arachite tunnelhost" match="name" />
-      </objectives>
-      <on-complete>
-        <give-item itemId="seer40word1" />
-      </on-complete>
-    </step>
-    <step id="07-gaoite">
-      <title>The Second Word</title>
-      <description>Seek a sidhe gaoite near Skona Ravine's water.</description>
-      <goal>Defeat a sidhe gaoite.</goal>
-      <objectives>
-        <kill mobId="sidhe gaoite" match="name" />
-      </objectives>
-      <on-complete>
-        <give-item itemId="seer40word2" />
-      </on-complete>
-    </step>
-    <step id="08-orm">
-      <title>The Third Word</title>
-      <description>Seek a small black orm in northwestern Vanern Swamp.</description>
-      <goal>Defeat a small black orm.</goal>
-      <objectives>
-        <kill mobId="small black orm" match="name" />
-      </objectives>
-      <on-complete>
-        <give-item itemId="seer40word3" />
-      </on-complete>
-    </step>
-    <step id="09-words">
-      <title>Mimir's Three Words</title>
-      <description>Return Odin's Eye and all three words to Miri.</description>
-      <goal>Give the three words to Miri.</goal>
-      <objectives>
-        <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" itemId="seer40word1" />
-        <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" itemId="seer40word2" />
-        <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" itemId="seer40word3" />
-      </objectives>
-      <on-complete>
-        <remove-item itemId="seer40odineye" />
-        <remove-item itemId="seer40word1" />
-        <remove-item itemId="seer40word2" />
-        <remove-item itemId="seer40word3" />
-        <give-item itemId="seer40spell" />
-      </on-complete>
-    </step>
-    <step id="10-inaksha">
-      <title>The Rod Protected</title>
-      <description>Carry Mimir's spell to Inaksha in Haggerfel.</description>
-      <goal>Give the spell to Inaksha.</goal>
-      <objectives>
-        <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467" itemId="seer40spell" />
-      </objectives>
-      <on-complete>
-        <remove-item itemId="seer40spell" />
-        <complete-quest>Inaksha invokes Mimir's protection and lets you choose the weapon suited to your calling.</complete-quest>
-      </on-complete>
-    </step>
-  </steps>
-  <rewards experience="788945892" money="0" realmPoints="0" bountyPoints="0">
-    <item itemId="seer40large" choice="true" class="26" />
-    <item itemId="seer40staff" choice="true" class="26" />
-    <item itemId="seer40guard" choice="true" class="26" />
-    <item itemId="seer40hammer" choice="true" class="26" />
-    <item itemId="seer40large" choice="true" class="28" />
-    <item itemId="seer40staff" choice="true" class="28" />
-    <item itemId="seer40guard" choice="true" class="28" />
-    <item itemId="seer40hammer" choice="true" class="28" />
-  </rewards>
+<quest visibility="live"
+       id="midgard-seer-epic-40-mimirs-protection"
+       version="2"
+       name="Epic - Mimir's Protection"
+       startNpcId="04023759-fe1c-4662-9366-c515c8520467"
+       minLevel="40"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-seer-epic-43-the-desire-of-a-god-i">
+    <summary>Gather Odin's Eye and the three words of Mimir's spell to protect the Rod.</summary>
+    <story>Inaksha's vision shows invaders taking the Rod of Mimir. Miri knows the protection spell, but its words live inside three ancient creature lines.</story>
+    <notes>Sources: Allakhazam quest 700 and supplied shaman-40-50quest.log. The captured path uses an alpine cockatrice, Snofrid, arachite tunnelhost, sidhe gaoite, and small black orm. Logged level-50 turn-ins award 120,449,755 XP each and the completed spell 240,899,510 XP.</notes>
+    <offer-npcs>
+        <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+    </offer-npcs>
+    <items>
+        <item id="seer40cockeye"
+              name="Cockatrice Eye"
+              model="503" />
+        <item id="seer40odineye"
+              name="Odin's Eye"
+              model="101" />
+        <item id="seer40word1"
+              name="First Word of Mimir"
+              model="498" />
+        <item id="seer40word2"
+              name="Second Word of Mimir"
+              model="498" />
+        <item id="seer40word3"
+              name="Third Word of Mimir"
+              model="498" />
+        <item id="seer40spell"
+              name="Mimir's Protection Spell"
+              model="498" />
+        <item id="seer40large"
+              name="Mimir's Large Hammer of Wisdom"
+              model="576"
+              templateId="asterite_great_hammer2">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="45"
+                   hand="1"
+                   damageType="1"
+                   objectType="12"
+                   itemType="12"
+                   weight="50"
+                   bonus="30"
+                   bonus1="15"
+                   bonus1Type="1"
+                   bonus2="15"
+                   bonus2Type="2"
+                   bonus3="15"
+                   bonus3Type="4"
+                   bonus4="40"
+                   bonus4Type="10"
+                   procSpellId="32118"
+                   bonusLevel="24"
+                   levelRequirement="40"
+                   allowedClasses="26,28" />
+        </item>
+        <item id="seer40staff"
+              name="Mimir's Staff of Wisdom"
+              model="327"
+              templateId="2_WAS_Staff">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="140"
+                   speedAbs="46"
+                   hand="1"
+                   damageType="1"
+                   objectType="8"
+                   itemType="12"
+                   weight="45"
+                   bonus="30"
+                   bonus1="15"
+                   bonus1Type="3"
+                   bonus2="15"
+                   bonus2Type="2"
+                   bonus3="15"
+                   bonus3Type="4"
+                   bonus4="40"
+                   bonus4Type="10"
+                   procSpellId="32117"
+                   levelRequirement="42"
+                   allowedClasses="26,28" />
+        </item>
+        <item id="seer40guard"
+              name="Gridelin Guard"
+              model="59"
+              templateId="Balanced_Asterite_Round_Shield">
+            <stats level="43"
+                   quality="100"
+                   hand="2"
+                   objectType="42"
+                   itemType="11"
+                   weight="31"
+                   bonus="30"
+                   bonus1="10"
+                   bonus1Type="3"
+                   bonus2="10"
+                   bonus2Type="4"
+                   bonus3="8"
+                   bonus3Type="11"
+                   bonus4="8"
+                   bonus4Type="12"
+                   bonusLevel="28"
+                   levelRequirement="40"
+                   allowedClasses="26,28" />
+        </item>
+        <item id="seer40hammer"
+              name="Mimir's Hammer of Wisdom"
+              model="321"
+              templateId="asterite_hammer2">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="30"
+                   damageType="1"
+                   objectType="12"
+                   itemType="10"
+                   weight="24"
+                   bonus="30"
+                   bonus1="15"
+                   bonus1Type="3"
+                   bonus2="15"
+                   bonus2Type="2"
+                   bonus3="15"
+                   bonus3Type="4"
+                   bonus4="40"
+                   bonus4Type="10"
+                   procSpellId="32116"
+                   levelRequirement="42"
+                   allowedClasses="26,28" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="26, 28" />
+        <quest-completed questId="midgard-seer-epic-30-gashir" />
+    </eligibility>
+    <steps>
+        <step id="01-miri">
+            <title>Mimir's Well</title>
+            <description>Inaksha sends you to Miri in Jordheim. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Miri in Jordheim.</goal>
+            <objectives>
+                <interact-npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" />
+            </objectives>
+            <on-complete>
+                <dialogue>Miri recounts Odin's sacrifice at Mimir's Well and asks for a creature's eye as the price of her wisdom. The wider story begins here: Inaksha's vision shows invaders taking the Rod of Mimir. The immediate scene is this: Inaksha sends you to Miri in Jordheim. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="02-cockatrice">
+            <title>The Price of Wisdom</title>
+            <description>Bring Miri the eye of an alpine cockatrice from Uppland or Jamtland. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat an alpine cockatrice in three ancient creature lines.</goal>
+            <objectives>
+                <kill mobId="alpine cockatrice"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer40cockeye"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="03-eye">
+            <title>A Creature's Eye</title>
+            <description>Return the cockatrice eye to Miri. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the eye to Miri in three ancient creature lines.</goal>
+            <objectives>
+                <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"
+                              itemId="seer40cockeye" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="seer40cockeye" />
+            </on-complete>
+        </step>
+        <step id="04-snofrid">
+            <title>Odin's Eye</title>
+            <description>Snofrid wanders beside Yggdra Forest's water. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Snofrid in Yggdra Forest.</goal>
+            <objectives>
+                <kill mobId="1565a6f3-b6d8-492c-9122-2b65f3fbead7" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer40odineye" />
+            </on-complete>
+        </step>
+        <step id="05-miri">
+            <title>The True Gem</title>
+            <description>Let Miri verify Odin's Eye. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Odin's Eye to Miri in three ancient creature lines.</goal>
+            <objectives>
+                <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"
+                              itemId="seer40odineye" />
+            </objectives>
+            <on-complete>
+                <dialogue>Miri returns Odin's Eye; its presence transfers each creature's hidden word to a scroll. The wider story begins here: Inaksha's vision shows invaders taking the Rod of Mimir. The immediate scene is this: Let Miri verify Odin's Eye. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="06-tunnelhost">
+            <title>The First Word</title>
+            <description>Seek an arachite tunnelhost in Spindelhalla. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat an arachite tunnelhost in Spindelhalla.</goal>
+            <objectives>
+                <kill mobId="arachite tunnelhost"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer40word1" />
+            </on-complete>
+        </step>
+        <step id="07-gaoite">
+            <title>The Second Word</title>
+            <description>Seek a sidhe gaoite near Skona Ravine's water. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat a sidhe gaoite in Skona Ravine.</goal>
+            <objectives>
+                <kill mobId="sidhe gaoite"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer40word2" />
+            </on-complete>
+        </step>
+        <step id="08-orm">
+            <title>The Third Word</title>
+            <description>Seek a small black orm in northwestern Vanern Swamp. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat a small black orm in Vanern Swamp.</goal>
+            <objectives>
+                <kill mobId="small black orm"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer40word3" />
+            </on-complete>
+        </step>
+        <step id="09-words">
+            <title>Mimir's Three Words</title>
+            <description>Return Odin's Eye and all three words to Miri. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the three words to Miri in three ancient creature lines.</goal>
+            <objectives>
+                <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"
+                              itemId="seer40word1" />
+                <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"
+                              itemId="seer40word2" />
+                <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"
+                              itemId="seer40word3" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="seer40odineye" />
+                <remove-item itemId="seer40word1" />
+                <remove-item itemId="seer40word2" />
+                <remove-item itemId="seer40word3" />
+                <give-item itemId="seer40spell" />
+            </on-complete>
+        </step>
+        <step id="10-inaksha">
+            <title>The Rod Protected</title>
+            <description>Carry Mimir's spell to Inaksha in Haggerfel. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the spell to Inaksha in Haggerfel.</goal>
+            <objectives>
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="seer40spell" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="seer40spell" />
+                <complete-quest>Inaksha invokes Mimir's protection and lets you choose the weapon suited to your calling.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="788945892"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="seer40large"
+              choice="true"
+              class="26" />
+        <item itemId="seer40staff"
+              choice="true"
+              class="26" />
+        <item itemId="seer40guard"
+              choice="true"
+              class="26" />
+        <item itemId="seer40hammer"
+              choice="true"
+              class="26" />
+        <item itemId="seer40large"
+              choice="true"
+              class="28" />
+        <item itemId="seer40staff"
+              choice="true"
+              class="28" />
+        <item itemId="seer40guard"
+              choice="true"
+              class="28" />
+        <item itemId="seer40hammer"
+              choice="true"
+              class="28" />
+    </rewards>
 </quest>

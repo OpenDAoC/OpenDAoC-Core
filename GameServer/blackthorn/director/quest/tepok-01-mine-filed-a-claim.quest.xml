@@ -1,15 +1,100 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="tepok-01-mine-filed-a-claim" version="2" name="Epic - The Mine That Filed a Claim" startNpcId="maelin-tepok" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="tepok-02-two-emissaries">
-  <summary>Contest a goblin deed claiming every boot that enters Tepok's Mine.</summary>
-  <story>Surveyor Maelin received a perfectly stamped deed declaring the mine owner of its visitors, their tools, and specifically their left boots.</story>
-  <items><item id="tepok_boot_deed" name="Tepok Boot Deed" model="499" /><item id="tepok_void_deed" name="Voided Tepok Deed" model="499" /></items>
-  <eligibility><realm value="Albion" /><quest-completed questId="mithra-04-sunlight-owed" /></eligibility>
-  <on-abandon><remove-item itemId="tepok_boot_deed" count="1" /><remove-item itemId="tepok_void_deed" count="1" /></on-abandon>
-  <steps>
-    <step id="file-the-objection"><title>Albion Objects</title><description>Tell Maelin [a road owns no traveler].</description><npc-behaviors><npc npcId="maelin-tepok"><on-interact><actions><say-to-player target="event-player">The deed says the mine owns all who cross its floor. State the obvious for the record: [a road owns no traveler].</say-to-player></actions></on-interact><on-whisper phrase="a road owns no traveler"><actions><emote name="Present" /><say-to-player target="event-player">Filed. Savant holds the original deed deeper east. Retrieve it before your boots acquire voting rights.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="maelin-tepok" phrase="a road owns no traveler" /></objectives></step>
-    <step id="recover-the-deed"><title>Savant's Fine Print</title><description>Find and defeat Savant, then take the mine's original claim.</description><objectives><kill target="Savant" match="name" /></objectives><on-complete><give-item itemId="tepok_boot_deed" count="1" /><message>The deed's smallest line reads: OWNER ABSENT AT TIME OF SIGNING.</message></on-complete></step>
-    <step id="stamp-it-void"><title>Owner Absent</title><description>Use the Tepok Boot Deed to stamp its fatal clause.</description><objectives><use-item itemId="tepok_boot_deed" /></objectives><on-complete><remove-item itemId="tepok_boot_deed" count="1" /><give-item itemId="tepok_void_deed" count="1" /><play-effect effectId="7011" /><dialogue>The clause flares red. Beneath Savant's signature appear two witnesses: Emissary Sebian and Sarel Sebian.</dialogue></on-complete></step>
-    <step id="return-the-filing"><title>A Mine Without Boots</title><description>Return the voided deed to Maelin.</description><objectives><deliver-item npcId="maelin-tepok" itemId="tepok_void_deed" /></objectives><on-complete><say npcId="maelin-tepok">Excellent. The mine has lost its claim. Now we ask why two emissaries witnessed one signature with one stolen seal.</say><complete-quest>Tepok's claim on its visitors is void.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="2000000" money="20000" realmPoints="0" bountyPoints="0" />
+<quest visibility="draft"
+       id="tepok-01-mine-filed-a-claim"
+       version="2"
+       name="Epic - The Mine That Filed a Claim"
+       startNpcId="maelin-tepok"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="tepok-02-two-emissaries">
+    <summary>Contest a goblin deed claiming every boot that enters Tepok's Mine.</summary>
+    <story>Surveyor Maelin received a perfectly stamped deed declaring the mine owner of its visitors, their tools, and specifically their left boots.</story>
+    <items>
+        <item id="tepok_boot_deed"
+              name="Tepok Boot Deed"
+              model="499" />
+        <item id="tepok_void_deed"
+              name="Voided Tepok Deed"
+              model="499" />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="mithra-04-sunlight-owed" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="tepok_boot_deed"
+                     count="1" />
+        <remove-item itemId="tepok_void_deed"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="file-the-objection">
+            <title>Albion Objects</title>
+            <description>Tell Maelin [a road owns no traveler].</description>
+            <npc-behaviors>
+                <npc npcId="maelin-tepok">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The deed says the mine owns all who cross its floor. State the obvious for the record: [a road owns no traveler].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="a road owns no traveler">
+                        <actions>
+                            <emote name="Present" />
+                            <say-to-player target="event-player">Filed. Savant holds the original deed deeper east. Retrieve it before your boots acquire voting rights.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="maelin-tepok"
+                             phrase="a road owns no traveler" />
+            </objectives>
+        </step>
+        <step id="recover-the-deed">
+            <title>Savant's Fine Print</title>
+            <description>Find and defeat Savant, then take the mine's original claim.</description>
+            <objectives>
+                <kill target="Savant"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tepok_boot_deed"
+                           count="1" />
+                <message>The deed's smallest line reads: OWNER ABSENT AT TIME OF SIGNING.</message>
+            </on-complete>
+        </step>
+        <step id="stamp-it-void">
+            <title>Owner Absent</title>
+            <description>Use the Tepok Boot Deed to stamp its fatal clause.</description>
+            <objectives>
+                <use-item itemId="tepok_boot_deed" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="tepok_boot_deed"
+                             count="1" />
+                <give-item itemId="tepok_void_deed"
+                           count="1" />
+                <play-effect effectId="7011" />
+                <dialogue>The clause flares red. Beneath Savant's signature appear two witnesses: Emissary Sebian and Sarel Sebian.</dialogue>
+            </on-complete>
+        </step>
+        <step id="return-the-filing">
+            <title>A Mine Without Boots</title>
+            <description>Return the voided deed to Maelin.</description>
+            <objectives>
+                <deliver-item npcId="maelin-tepok"
+                              itemId="tepok_void_deed" />
+            </objectives>
+            <on-complete>
+                <say npcId="maelin-tepok">Excellent. The mine has lost its claim. Now we ask why two emissaries witnessed one signature with one stolen seal.</say>
+                <complete-quest>Tepok's claim on its visitors is void.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="2000000"
+             money="20000"
+             realmPoints="0"
+             bountyPoints="0" />
 </quest>

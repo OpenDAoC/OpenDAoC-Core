@@ -8,8 +8,8 @@
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="hibernia-focus-epic-50-unnatural-powers-iv">
-    <summary>Win Hag Madailein's aid by hunting a cronicorn and returning its horn.</summary>
-    <story>Ainrebh's answer lies with a deathlike hag in the Bog of Cullen.</story>
+    <summary>Seek Hag Madailein's aid, defeat a cronicorn, and return its horn.</summary>
+    <story>Ainrebh's investigation leads you to a deathlike hag in the Bog of Cullen. Hag Madailein claims that only a cronicorn's horn can reveal what the corrupted magic has touched.</story>
     <notes>Source: supplied FOCUSRanger43to50.log/.docx, filling the unlinked level-47 Epic List entry. The capture records 4,706,009,088 XP and Ranger's Jewel. All anchors and the reward are production verified.</notes>
     <offer-npcs>
         <npc npcId="7a12324f-6ea6-42ac-80e6-a403be684b90" />
@@ -34,10 +34,26 @@
     <steps>
         <step id="01-hag">
             <title>The Deathlike Hag</title>
-            <description>Hag Madailein roams the Bog near 42,200 by 17,100.</description>
-            <goal>Ask Hag Madailein for aid.</goal>
+            <description>Hag Madailein roams the Bog of Cullen with the look of someone who has survived too many deaths. Seek her aid and learn what proof her divination requires.</description>
+            <goal>Speak with Hag Madailein in the Bog of Cullen.</goal>
+            <npc-behaviors>
+                <npc npcId="4aa7c3b1-1ce2-4094-bcc9-449c5c883ca6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have come from Ainrebh carrying questions that have already outlived the people who first asked them. I know the taste of that kind of knowledge. The Bog of Cullen keeps its dead close, and the magic moving through it has learned to hide inside living things until memory itself becomes unreliable. If you want my aid, ask me for [need aid] and accept that the answer will not be gentle. I will name the creature whose horn can draw the truth from this corruption, but only someone willing to face the beast and return with proof can carry the next part of the investigation.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="need aid">
+                        <actions>
+                            <say-to-player target="event-player">Then hear me clearly: a cronicorn carries the sign you need. It is no ordinary quarry, and the danger around it is made worse by the creatures that gather wherever its power disturbs the bog. Defeat a cronicorn and take its horn, but do not mistake the trophy for the answer. Bring the horn back to me so I can test whether its living memory still reaches beyond the corruption. If it does, the horn will tell us where the trail turns next; if it does not, we will have lost another piece of Hibernia to a power that refuses to leave witnesses whole.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
-                <interact-npc npcId="4aa7c3b1-1ce2-4094-bcc9-449c5c883ca6" />
+                <whisper-npc npcId="4aa7c3b1-1ce2-4094-bcc9-449c5c883ca6"
+                             phrase="need aid"
+                             prompt="Hag Madailein will not offer her knowledge until you ask for [need aid]. She will explain why the corruption has made the cronicorn important, what danger surrounds the hunt, and what must be returned to her afterward. Her warning connects Ainrebh's investigation to an older fear in the Bog of Cullen: the horn is valuable because it carries memory, and only a successful hunt can prove whether that memory still resists the unnatural power moving through the land. Listen carefully, because the hag's answer is the only guidance before the hunt begins." />
             </objectives>
             <on-complete>
                 <message>Hag Madailein demands a cronicorn horn for her divination.</message>
@@ -45,8 +61,8 @@
         </step>
         <step id="02-cronicorn">
             <title>The Rare Cronicorn</title>
-            <description>Cronicorns roam the Bog of Cullen.</description>
-            <goal>Defeat a cronicorn.</goal>
+            <description>Cronicorns roam the Bog of Cullen, and Hag Madailein needs one horn for her divination. Defeat a cronicorn and claim its horn.</description>
+            <goal>Defeat a cronicorn in the Bog of Cullen.</goal>
             <objectives>
                 <kill mobId="100030788" />
             </objectives>
@@ -57,13 +73,22 @@
         </step>
         <step id="03-hag">
             <title>What the Horn Reveals</title>
-            <description>Return the horn to Hag Madailein.</description>
-            <goal>Give the horn to the hag.</goal>
+            <description>Return the Cronicorn Horn to Hag Madailein so she can test what memory remains inside it.</description>
+            <goal>Give the horn to the hag in the Bog of Cullen.</goal>
             <objectives>
                 <deliver-item npcId="4aa7c3b1-1ce2-4094-bcc9-449c5c883ca6"
                               itemId="focus47horn"
                               count="1" />
             </objectives>
+            <npc-behaviors>
+                <npc npcId="4aa7c3b1-1ce2-4094-bcc9-449c5c883ca6">
+                    <on-receive-item itemId="focus47horn">
+                        <actions>
+                            <say-to-player target="event-player">The horn still carries the cronicorn's resistance, but beneath that strength there is a memory older than the wound that made you seek it. I can read enough to know that the corruption is not wandering without purpose. It is being carried, tested, and taught to creatures that should never have borne it. Take the knowledge back to Ainrebh when you are ready; tell her that the horn has answered and that the path toward Green Maw is not a rumor born in a frightened court. You have earned the next summons, and the final guardian will not yield its proof without a full company at your side.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <on-complete>
                 <remove-item itemId="focus47horn"
                              count="1" />

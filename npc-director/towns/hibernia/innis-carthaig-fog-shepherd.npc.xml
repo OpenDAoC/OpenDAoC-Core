@@ -1,15 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc id="innis-carthaig-fog-shepherd" version="1" name="Declan Mistwhistle" model="384" level="20" size="50" realm="3" speed="180" guild="Shepherd of Fog" thinkInterval="500">
-  <!-- Production-grounded hibernia town spawn; fixed and fully script-owned. -->
-  <spawn regionId="241" x="334820" y="719979" z="4409" heading="3057" />
-  <behaviors><passive /></behaviors>
-  <on-interact>
-    <actions>
-      <emote name="Beckon" />
-      <say-random-to-player target="event-player">
-        <line>Fog is shy. Turn your back and it follows.</line>
-        <line>I lost three clouds this morning. If found, do not feed them.</line>
-      </say-random-to-player>
-    </actions>
-  </on-interact>
+<npc visibility="draft"
+     id="innis-carthaig-fog-shepherd"
+     version="1"
+     name="Declan Mistwhistle"
+     model="384"
+     level="20"
+     size="50"
+     realm="3"
+     speed="180"
+     guild="Shepherd of Fog"
+     thinkInterval="500">
+    <!-- Production-grounded hibernia town spawn; fixed and fully script-owned. -->
+    <spawn regionId="241"
+           x="334820"
+           y="719979"
+           z="4409"
+           heading="3057" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <emote name="Beckon" />
+            <say-random-to-player target="event-player">
+                <line>Fog is shy. Turn your back and it follows.</line>
+                <line>I lost three clouds this morning. If found, do not feed them.</line>
+            </say-random-to-player>
+        </actions>
+    </on-interact>
 </npc>

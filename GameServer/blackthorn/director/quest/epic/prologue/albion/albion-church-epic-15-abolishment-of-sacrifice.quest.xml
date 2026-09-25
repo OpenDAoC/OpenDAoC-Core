@@ -1,63 +1,157 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-15-abolishment-of-sacrifice" version="8" name="Epic - Abolishment of Sacrifice" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-20-deserter-amano">
-  <summary>Answer Humberton's appeal, ask a guard at the twin towers where Harish hides, destroy Sacrificer Harish and his shade, then carry Humberton's Tithe back to the Church.</summary>
-  <story>A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The council in Castle Humberton has asked the Church for aid. Harish hides among filidhs on the high ground north of the twin towers; killing his mortal body will only reveal the shade sustaining his hold over them.</story>
-  <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /><npc npcId="f7732987-a055-4f00-a88e-7996baaba927" class="6" /></offer-npcs>
-  <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-11-list-of-denial" /></eligibility>
-  <items>
-    <item id="quest_humberton_tithe" name="Humberton Tithe" model="485" description="THIS ITEM IS PART OF THE ABOLISHMENT OF SACRIFICE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="dbe_135916" name="Redoubled Leggings" model="182" />
-    <item id="dbe_716348" name="Faithbound Shield" model="61" />
-  </items>
-  <on-accept><message>Your trainer sends you north from Camelot to Belef on the second floor of Castle Humberton in the South Black Mountains.</message></on-accept>
-  <on-abandon><remove-item itemId="quest_humberton_tithe" count="1" /></on-abandon>
-  <steps>
-    <step id="speak-with-belef">
-      <title>Humberton's Council</title>
-      <description>Speak with Belef on the second floor of Castle Humberton in the South Black Mountains, near 20,360 / 40,475.</description>
-      <goal>Speak with Belef in Black Mountains South.</goal>
-      <objectives><interact-npc npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5" /></objectives>
-      <on-complete><say npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5">Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge. Ask the guard there about Harish, and follow his directions.</say></on-complete>
-    </step>
-    <step id="ask-the-tower-guard">
-      <title>The Guard at the Twin Towers</title>
-      <description>Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge.</description>
-      <goal>Say [Harish] to tower guard in Black Mountains South.</goal>
-      <npc-behaviors><npc npcId="epic-albion-humberton-tower-guard"><on-interact><actions><say-to-player target="event-player">The council warned me you would come. You are looking for [Harish].</say-to-player></actions></on-interact><on-whisper phrase="Harish"><actions><say-to-player target="event-player">Head north up the great hill. You will find one band of filidhs first; Harish waits farther left and behind their camp, beneath a huge tree. When his body falls, be ready for what follows.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="epic-albion-humberton-tower-guard" phrase="Harish" prompt="The tower guard says the council sent you to ask about [Harish]." /></objectives>
-    </step>
-    <step id="defeat-sacrificer-harish">
-      <title>Sacrificer Harish</title>
-      <description>Climb the hill north of the twin towers and kill Sacrificer Harish beneath the huge tree, near 42,350 / 385 in the South Black Mountains.</description>
-      <goal>Defeat Sacrificer Harish in Black Mountains North.</goal>
-      <npc-behaviors><npc npcId="8936a73c-c65f-4252-bd10-60d24ca0ce6d"><on-death><actions><broadcast radius="1400">Sacrificer Harish cries, "Now see my true power as I continue to battle after death!"</broadcast><play-effect effectId="208" target="self" radius="1400" /><spawn-npc-director definitionId="epic-albion-shade-of-harish" target="event-player" count="1" radius="0" /></actions></on-death></npc></npc-behaviors>
-      <objectives><kill mobId="8936a73c-c65f-4252-bd10-60d24ca0ce6d" /></objectives>
-      <on-complete><message>Harish's mortal form is dead, but the Shade of Harish rises in its place. Destroy the shade to break the curse.</message></on-complete>
-    </step>
-    <step id="defeat-the-shade">
-      <title>The Shade of Harish</title>
-      <description>Harish's mortal form is dead, but the Shade of Harish rises in its place. Destroy the shade to break the curse.</description>
-      <goal>Defeat Shade of Harish.</goal>
-      <objectives><kill mobId="epic-albion-shade-of-harish" /></objectives>
-      <on-complete><message>The Shade of Harish dissipates, and its summoned filidhs vanish with it. Return to Belef in Castle Humberton.</message></on-complete>
-    </step>
-    <step id="return-to-belef">
-      <title>Humberton Freed</title>
-      <description>The Shade of Harish dissipates, and its summoned filidhs vanish with it. Return to Belef in Castle Humberton.</description>
-      <goal>Speak with Belef in Black Mountains South.</goal>
-      <objectives><interact-npc npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5" /></objectives>
-      <on-complete><say npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5">You have broken Harish's hold over our people. Take this Humberton Tithe to the Church in Camelot as our thanks for its aid.</say><give-item itemId="quest_humberton_tithe" count="1" /></on-complete>
-    </step>
-    <step id="return-the-tithe">
-      <title>Humberton's Thanks</title>
-      <description>What you carry now bears the weight of Humberton's Thanks.</description>
-      <goal>Give Humberton Tithe to Lady Winchell in Camelot.</goal>
-      <objectives><deliver-item npcId="f7732987-a055-4f00-a88e-7996baaba927" itemId="quest_humberton_tithe" /></objectives>
-      <on-complete><remove-item itemId="quest_humberton_tithe" count="1" /><say npcId="f7732987-a055-4f00-a88e-7996baaba927">Humberton is free, and its tithe has returned with you. The Church will remember the faith and courage that ended Harish's sacrifice.</say><complete-quest>You deliver the Humberton Tithe and complete Abolishment of Sacrifice.</complete-quest></on-complete>
-    </step>
-  </steps>
-  <rewards experience="367680" money="3000" realmPoints="0" bountyPoints="0">
-    <item itemId="dbe_135916" count="1" class="1" />
-    <item itemId="dbe_716348" count="1" class="6" />
-  </rewards>
+<quest visibility="live"
+       id="albion-church-epic-15-abolishment-of-sacrifice"
+       version="8"
+       name="Epic - Abolishment of Sacrifice"
+       startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-church-epic-20-deserter-amano">
+    <summary>Answer Humberton's appeal, ask a guard at the twin towers where Harish hides, destroy Sacrificer Harish and his shade, then carry Humberton's Tithe back to the Church.</summary>
+    <story>A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The council in Castle Humberton has asked the Church for aid. Harish hides among filidhs on the high ground north of the twin towers; killing his mortal body will only reveal the shade sustaining his hold over them.</story>
+    <offer-npcs>
+        <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+             class="1" />
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
+             class="6" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="6, 1" />
+        <quest-completed questId="albion-church-epic-11-list-of-denial" />
+    </eligibility>
+    <items>
+        <item id="quest_humberton_tithe"
+              name="Humberton Tithe"
+              model="485"
+              description="THIS ITEM IS PART OF THE ABOLISHMENT OF SACRIFICE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="dbe_135916"
+              name="Redoubled Leggings"
+              model="182" />
+        <item id="dbe_716348"
+              name="Faithbound Shield"
+              model="61" />
+    </items>
+    <on-accept>
+        <message>Your trainer sends you north from Camelot to Belef on the second floor of Castle Humberton in the South Black Mountains.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="quest_humberton_tithe"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="speak-with-belef">
+            <title>Humberton's Council</title>
+            <description>Speak with Belef on the second floor of Castle Humberton in the South Black Mountains, near 20,360 / 40,475.</description>
+            <goal>Speak with Belef in Black Mountains South.</goal>
+            <objectives>
+                <interact-npc npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5" />
+            </objectives>
+            <on-complete>
+                <say npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5">Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge. Ask the guard there about Harish, and follow his directions. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The immediate scene is this: Speak with Belef on the second floor of Castle Humberton in the South Black Mountains, near 20,360 / 40,475.</say>
+            </on-complete>
+        </step>
+        <step id="ask-the-tower-guard">
+            <title>The Guard at the Twin Towers</title>
+            <description>Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge.</description>
+            <goal>Speak with tower guard in Black Mountains South about Harish.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-albion-humberton-tower-guard">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The council warned me you would come. You are looking for [Harish]. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The immediate scene is this: Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Harish">
+                        <actions>
+                            <say-to-player target="event-player">Head north up the great hill. You will find one band of filidhs first; Harish waits farther left and behind their camp, beneath a huge tree. When his body falls, be ready for what follows. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The immediate scene is this: Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-albion-humberton-tower-guard"
+                             phrase="Harish"
+                             prompt="The tower guard says the council sent you to ask about [Harish]. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The immediate scene is this: Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+        </step>
+        <step id="defeat-sacrificer-harish">
+            <title>Sacrificer Harish</title>
+            <description>Climb the hill north of the twin towers and kill Sacrificer Harish beneath the huge tree, near 42,350 / 385 in the South Black Mountains.</description>
+            <goal>Defeat Sacrificer Harish in Black Mountains North.</goal>
+            <npc-behaviors>
+                <npc npcId="8936a73c-c65f-4252-bd10-60d24ca0ce6d">
+                    <on-death>
+                        <actions>
+                            <broadcast radius="1400">Sacrificer Harish cries, "Now see my true power as I continue to battle after death!"</broadcast>
+                            <play-effect effectId="208"
+                                         target="self"
+                                         radius="1400" />
+                            <spawn-npc-director definitionId="epic-albion-shade-of-harish"
+                                                target="event-player"
+                                                count="1"
+                                                radius="0" />
+                        </actions>
+                    </on-death>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill mobId="8936a73c-c65f-4252-bd10-60d24ca0ce6d" />
+            </objectives>
+            <on-complete>
+                <message>Harish's mortal form is dead, but the Shade of Harish rises in its place. Destroy the shade to break the curse.</message>
+            </on-complete>
+        </step>
+        <step id="defeat-the-shade">
+            <title>The Shade of Harish</title>
+            <description>Harish's mortal form is dead, but the Shade of Harish rises in its place. Destroy the shade to break the curse.</description>
+            <goal>Defeat Shade of Harish in Castle Humberton.</goal>
+            <objectives>
+                <kill mobId="epic-albion-shade-of-harish" />
+            </objectives>
+            <on-complete>
+                <message>The Shade of Harish dissipates, and its summoned filidhs vanish with it. Return to Belef in Castle Humberton.</message>
+            </on-complete>
+        </step>
+        <step id="return-to-belef">
+            <title>Humberton Freed</title>
+            <description>The Shade of Harish dissipates, and its summoned filidhs vanish with it. Return to Belef in Castle Humberton.</description>
+            <goal>Speak with Belef in Black Mountains South.</goal>
+            <objectives>
+                <interact-npc npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5" />
+            </objectives>
+            <on-complete>
+                <say npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5">You have broken Harish's hold over our people. Take this Humberton Tithe to the Church in Camelot as our thanks for its aid. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The immediate scene is this: The Shade of Harish dissipates, and its summoned filidhs vanish with it. Return to Belef in Castle Humberton. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <give-item itemId="quest_humberton_tithe"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="return-the-tithe">
+            <title>Humberton's Thanks</title>
+            <description>What you carry now bears the weight of Humberton's Thanks. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Humberton Tithe to Lady Winchell in Camelot.</goal>
+            <objectives>
+                <deliver-item npcId="f7732987-a055-4f00-a88e-7996baaba927"
+                              itemId="quest_humberton_tithe" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="quest_humberton_tithe"
+                             count="1" />
+                <say npcId="f7732987-a055-4f00-a88e-7996baaba927">Humberton is free, and its tithe has returned with you. The Church will remember the faith and courage that ended Harish's sacrifice. The wider story begins here: A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The immediate scene is this: What you carry now bears the weight of Humberton's Thanks. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <complete-quest>You deliver the Humberton Tithe and complete Abolishment of Sacrifice.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="367680"
+             money="3000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="dbe_135916"
+              count="1"
+              class="1" />
+        <item itemId="dbe_716348"
+              count="1"
+              class="6" />
+    </rewards>
 </quest>

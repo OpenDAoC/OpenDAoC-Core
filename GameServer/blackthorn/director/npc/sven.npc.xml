@@ -1,17 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="sven" version="1" name="Sven" model="671" level="10" size="50" realm="2" speed="200" guild="Outcast of Nisse's Lair" thinkInterval="2000">
-  <spawn regionId="129" x="34697" y="33553" z="16445" heading="2048" />
-  <behaviors>
-    <passive />
-  </behaviors>
-  <on-interact>
-    <actions>
-      <say-to-player target="event-player">Mind your boots in this lair. My kin steal provisions, grudges, and occasionally the left boot. I know this because several of those things were mine.</say-to-player>
-    </actions>
-  </on-interact>
-  <cue id="winter-store-warning">
-    <repeat minimum="3m" maximum="6m">
-      <broadcast radius="768">Sven mutters, "A sensible tomte labels his cheese and mistrusts his neighbours."</broadcast>
-    </repeat>
-  </cue>
+<npc visibility="draft"
+     id="sven"
+     version="1"
+     name="Sven"
+     model="671"
+     level="10"
+     size="50"
+     realm="2"
+     speed="200"
+     guild="Outcast of Nisse's Lair"
+     thinkInterval="2000">
+    <spawn regionId="129"
+           x="34697"
+           y="33553"
+           z="16445"
+           heading="2048" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Mind your boots in this lair. My kin steal provisions, grudges, and occasionally the left boot. I know this because several of those things were mine.</say-to-player>
+        </actions>
+    </on-interact>
+    <cue id="winter-store-warning">
+        <repeat minimum="3m"
+                maximum="6m">
+            <broadcast radius="768">Sven mutters, "A sensible tomte labels his cheese and mistrusts his neighbours."</broadcast>
+        </repeat>
+    </cue>
 </npc>

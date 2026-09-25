@@ -1,25 +1,157 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-rogue-epic-07-traveler-s-way" version="6" name="Epic - Traveler's Way" startNpcId="ea745aa6-7576-454f-89ba-cefb1e34ecab" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="midgard-rogue-epic-11-masrim-s-spell">
-  <summary>Carry your guild's goodwill beyond Jordheim, clear the road to Audliten, and receive the town's thanks.</summary>
-  <story>Your trainer says that skill means little unless it serves Midgard. Sveawolf prowlers have made the road through East Svealand dangerous, and Adriane at the second guard tower west of Mularn needs help. Aid her guards openly; the settlements beyond Jordheim should know your house by its deeds.</story>
-  <offer-npcs><npc npcId="ea745aa6-7576-454f-89ba-cefb1e34ecab" class="25" /><npc npcId="99582027-5af0-4f1b-bef5-17b92f0aaf72" class="23" /><npc npcId="72f08ba3-7887-4bf7-81cd-a3f51c6e60b1" class="23" /></offer-npcs>
-  <items><item id="midgard_rogue_epic_07_sveawolf_prowler_skin" name="Sveawolf Prowler Skin" model="100" description="THIS ITEM IS PART OF THE TRAVELER'S WAY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
-  <eligibility><realm value="Midgard" /><class-any value="25, 23" /></eligibility>
-  <on-accept><dialogue>Your trainer says, "It is time to journey beyond our halls. Tell the people there of our goodwill and aid those you can. Begin with Adriane at the second guard tower west of Mularn."</dialogue></on-accept>
-  <on-abandon><remove-item itemId="midgard_rogue_epic_07_sveawolf_prowler_skin" count="3" /></on-abandon>
-  <steps>
-    <step id="answer-adrianes-call"><title>A Town in Need</title><description>G'day to you. Would a traveler from Jordheim be willing to [aid a town in need]?</description>
-      <goal>Say [aid a town in need] to Adriane in Vale of Mularn.</goal><npc-behaviors><npc npcId="ea1b1586-4dad-44fa-a1b7-1976cb496b52"><on-interact><actions><say-to-player target="event-player">G'day to you. Would a traveler from Jordheim be willing to [aid a town in need]?</say-to-player></actions></on-interact><on-whisper phrase="aid a town in need"><actions><say-to-player target="event-player">Adriane says sveawolf prowlers roam near Audliten and the road past the next guard tower is unsafe. Hunt three and bring their skins to Sveck at the tower across from town.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="ea1b1586-4dad-44fa-a1b7-1976cb496b52" phrase="aid a town in need" prompt="Adriane studies the road and asks whether someone of your talents will [aid a town in need]." /></objectives><on-complete><grant-money amount="200" /><dialogue>Adriane says sveawolf prowlers roam near Audliten and the road past the next guard tower is unsafe. Hunt three and bring their skins to Sveck at the tower across from town.</dialogue></on-complete></step>
-    <step id="collect-prowler-skins"><title>The Road to Audliten</title><description>Adriane says sveawolf prowlers roam near Audliten and the road past the next guard tower is unsafe.</description>
-      <goal>Defeat three sveawolf prowlers.</goal><objectives><kill mobId="sveawolf prowler" match="name" count="3" /></objectives><on-complete><give-item itemId="midgard_rogue_epic_07_sveawolf_prowler_skin" count="3" /><message>You collect three Sveawolf Prowler Skins for Sveck.</message></on-complete></step>
-    <step id="give-sveck-first-skin"><title>The First Skin</title><description>What you carry now bears the weight of The First Skin. Find Sveck in the guard tower across from Audliten and hand him one Sveawolf Prowler Skin.</description>
-      <goal>Give Sveawolf Prowler Skin to Sveck in East Svealand.</goal><npc-behaviors><npc npcId="485efea4-99db-45fe-bdd1-a18c25811335"><on-interact><actions><say-to-player target="event-player">Aye there, got those skins, haven't you? Give them to me.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><deliver-item npcId="485efea4-99db-45fe-bdd1-a18c25811335" itemId="midgard_rogue_epic_07_sveawolf_prowler_skin" /></objectives><on-complete><remove-item itemId="midgard_rogue_epic_07_sveawolf_prowler_skin" count="1" /><dialogue>Sveck says, "You've got two more, haven't you?"</dialogue></on-complete></step>
-    <step id="give-sveck-second-skin"><title>The Second Skin</title><description>What you carry now bears the weight of The Second Skin.</description>
-      <goal>Give Sveawolf Prowler Skin to Sveck in East Svealand.</goal><objectives><deliver-item npcId="485efea4-99db-45fe-bdd1-a18c25811335" itemId="midgard_rogue_epic_07_sveawolf_prowler_skin" /></objectives><on-complete><remove-item itemId="midgard_rogue_epic_07_sveawolf_prowler_skin" count="1" /><dialogue>Sveck says, "One more skin ought to do it."</dialogue></on-complete></step>
-    <step id="give-sveck-third-skin"><title>The Third Skin</title><description>What you carry now bears the weight of The Third Skin.</description>
-      <goal>Give Sveawolf Prowler Skin to Sveck in East Svealand.</goal><objectives><deliver-item npcId="485efea4-99db-45fe-bdd1-a18c25811335" itemId="midgard_rogue_epic_07_sveawolf_prowler_skin" /></objectives><on-complete><remove-item itemId="midgard_rogue_epic_07_sveawolf_prowler_skin" count="1" /><grant-experience amount="3708" /><dialogue>Sveck says, "Well done. I shall look kindly on your house forever! Go now to Pireda in Audliten, across the bridge. She has fashioned a gift on behalf of the town."</dialogue></on-complete></step>
-    <step id="receive-audlitens-thanks"><title>Audliten's Gratitude</title><description>Sveck praises your victory and promises that your house will always be remembered kindly in Audliten.</description>
-      <goal>Speak with Pireda in East Svealand.</goal><objectives><interact-npc npcId="59f7f473-64c5-44cd-a676-fe088d07f814" /></objectives><on-complete><complete-quest>Pireda says, "The whole town is in your debt. I fashioned this for you on behalf of all Audliten, and on behalf of all Audliten, I thank you. Return to a class trainer at level 11 for your next trial." You complete Traveler's Way.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="1150" money="300" realmPoints="0" bountyPoints="0"><item itemId="dbe_88835" count="1" class="25" /><item itemId="dbe_428866" count="1" class="23" /></rewards>
+<quest visibility="live"
+       id="midgard-rogue-epic-07-traveler-s-way"
+       version="6"
+       name="Epic - Traveler's Way"
+       startNpcId="ea745aa6-7576-454f-89ba-cefb1e34ecab"
+       minLevel="7"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-rogue-epic-11-masrim-s-spell">
+    <summary>Carry your guild's goodwill beyond Jordheim, clear the road to Audliten, and receive the town's thanks.</summary>
+    <story>Your trainer says that skill means little unless it serves Midgard. Sveawolf prowlers have made the road through East Svealand dangerous, and Adriane at the second guard tower west of Mularn needs help. Aid her guards openly; the settlements beyond Jordheim should know your house by its deeds.</story>
+    <offer-npcs>
+        <npc npcId="ea745aa6-7576-454f-89ba-cefb1e34ecab"
+             class="25" />
+        <npc npcId="99582027-5af0-4f1b-bef5-17b92f0aaf72"
+             class="23" />
+        <npc npcId="72f08ba3-7887-4bf7-81cd-a3f51c6e60b1"
+             class="23" />
+    </offer-npcs>
+    <items>
+        <item id="midgard_rogue_epic_07_sveawolf_prowler_skin"
+              name="Sveawolf Prowler Skin"
+              model="100"
+              description="THIS ITEM IS PART OF THE TRAVELER'S WAY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="25, 23" />
+    </eligibility>
+    <on-accept>
+        <dialogue>Your trainer says, "It is time to journey beyond our halls. Tell the people there of our goodwill and aid those you can. Begin with Adriane at the second guard tower west of Mularn." The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: Carry your guild's goodwill beyond Jordheim, clear the road to Audliten, and receive the town's thanks. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="midgard_rogue_epic_07_sveawolf_prowler_skin"
+                     count="3" />
+    </on-abandon>
+    <steps>
+        <step id="answer-adrianes-call">
+            <title>A Town in Need</title>
+            <description>G'day to you. Would a traveler from Jordheim be willing to aid a town in need? This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Adriane in Vale of Mularn that you will aid a town in need.</goal>
+            <npc-behaviors>
+                <npc npcId="ea1b1586-4dad-44fa-a1b7-1976cb496b52">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">G'day to you. Would a traveler from Jordheim be willing to [aid a town in need]? The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: G'day to you. Would a traveler from Jordheim be willing to aid a town in need. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="aid a town in need">
+                        <actions>
+                            <say-to-player target="event-player">Adriane says sveawolf prowlers roam near Audliten and the road past the next guard tower is unsafe. Hunt three and bring their skins to Sveck at the tower across from town. The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: G'day to you. Would a traveler from Jordheim be willing to aid a town in need. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="ea1b1586-4dad-44fa-a1b7-1976cb496b52"
+                             phrase="aid a town in need"
+                             prompt="Adriane studies the road and asks whether someone of your talents will [aid a town in need]. The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: G'day to you. Would a traveler from Jordheim be willing to aid a town in need. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+            <on-complete>
+                <grant-money amount="200" />
+                <dialogue>Adriane says sveawolf prowlers roam near Audliten and the road past the next guard tower is unsafe. Hunt three and bring their skins to Sveck at the tower across from town. The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: G'day to you. Would a traveler from Jordheim be willing to aid a town in need. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="collect-prowler-skins">
+            <title>The Road to Audliten</title>
+            <description>Adriane says sveawolf prowlers roam near Audliten and the road past the next guard tower is unsafe. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat three sveawolf prowlers in East Svealand.</goal>
+            <objectives>
+                <kill mobId="sveawolf prowler"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_rogue_epic_07_sveawolf_prowler_skin"
+                           count="3" />
+                <message>You collect three Sveawolf Prowler Skins for Sveck.</message>
+            </on-complete>
+        </step>
+        <step id="give-sveck-first-skin">
+            <title>The First Skin</title>
+            <description>What you carry now bears the weight of The First Skin. Find Sveck in the guard tower across from Audliten and hand him one Sveawolf Prowler Skin.</description>
+            <goal>Give Sveawolf Prowler Skin to Sveck in East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="485efea4-99db-45fe-bdd1-a18c25811335">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Aye there, got those skins, haven't you? Give them to me. The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: What you carry now bears the weight of The First Skin. Find Sveck in the guard tower across from Audliten and hand him one Sveawolf Prowler…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="485efea4-99db-45fe-bdd1-a18c25811335"
+                              itemId="midgard_rogue_epic_07_sveawolf_prowler_skin" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_rogue_epic_07_sveawolf_prowler_skin"
+                             count="1" />
+                <dialogue>Sveck says, "You've got two more, haven't you?" The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: What you carry now bears the weight of The First Skin. Find Sveck in the guard tower across from Audliten and hand him one Sveawolf Prowler…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="give-sveck-second-skin">
+            <title>The Second Skin</title>
+            <description>What you carry now bears the weight of The Second Skin. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Sveawolf Prowler Skin to Sveck in East Svealand.</goal>
+            <objectives>
+                <deliver-item npcId="485efea4-99db-45fe-bdd1-a18c25811335"
+                              itemId="midgard_rogue_epic_07_sveawolf_prowler_skin" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_rogue_epic_07_sveawolf_prowler_skin"
+                             count="1" />
+                <dialogue>Sveck says, "One more skin ought to do it." The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: What you carry now bears the weight of The Second Skin. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="give-sveck-third-skin">
+            <title>The Third Skin</title>
+            <description>What you carry now bears the weight of The Third Skin. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Sveawolf Prowler Skin to Sveck in East Svealand.</goal>
+            <objectives>
+                <deliver-item npcId="485efea4-99db-45fe-bdd1-a18c25811335"
+                              itemId="midgard_rogue_epic_07_sveawolf_prowler_skin" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_rogue_epic_07_sveawolf_prowler_skin"
+                             count="1" />
+                <grant-experience amount="3708" />
+                <dialogue>Sveck says, "Well done. I shall look kindly on your house forever! Go now to Pireda in Audliten, across the bridge. She has fashioned a gift on behalf of the town." The wider story begins here: Your trainer says that skill means little unless it serves Midgard. The immediate scene is this: What you carry now bears the weight of The Third Skin. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="receive-audlitens-thanks">
+            <title>Audliten's Gratitude</title>
+            <description>Sveck praises your victory and promises that your house will always be remembered kindly in Audliten.</description>
+            <goal>Speak with Pireda in East Svealand.</goal>
+            <objectives>
+                <interact-npc npcId="59f7f473-64c5-44cd-a676-fe088d07f814" />
+            </objectives>
+            <on-complete>
+                <complete-quest>Pireda says, "The whole town is in your debt. I fashioned this for you on behalf of all Audliten, and on behalf of all Audliten, I thank you. Return to a class trainer at level 11 for your next trial." You complete Traveler's Way.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="1150"
+             money="300"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="dbe_88835"
+              count="1"
+              class="25" />
+        <item itemId="dbe_428866"
+              count="1"
+              class="23" />
+    </rewards>
 </quest>
