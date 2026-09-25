@@ -2141,6 +2141,39 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void HiberniaHarmonyLastHeirLevel47AnimistAnnouncementUsesFuinshata()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-harmony-epic-47-last-heir-iii.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        string path = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-harmony-epic-47-last-heir-iii.quest.xml");
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
+        GameClient client = new(null)
+        {
+            Out = new DummyPacketLib(),
+            Account = new DbAccount { Name = "quest-director-animist-offer-test", Language = "EN", Characters = [] }
+        };
+        GamePlayer player = new(client, new DbCoreCharacter
+        {
+            Level = 47,
+            Realm = (int)eRealm.Hibernia,
+            Class = (int)eCharacterClass.Animist,
+            Race = (int)eRace.Celt
+        });
+        Assert.True(player.SetCharacterClass((int)eCharacterClass.Animist));
+
+        Assert.Equal(
+            "3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd",
+            QuestDirectorNpcBehaviorService.ResolveNextQuestGiverId(player, definition));
+        Assert.DoesNotContain(
+            QuestDirectorNpcBehaviorService.ResolveNextQuestGiverId(player, definition),
+            definition.StartNpcId,
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void MysticTravelersWayPreservesTheAudlitenAidCircuit()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

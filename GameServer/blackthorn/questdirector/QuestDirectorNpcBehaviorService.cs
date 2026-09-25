@@ -792,7 +792,7 @@ public static class QuestDirectorNpcBehaviorService
             completed,
             candidate => QuestDirectorConditionEvaluator.MatchesAll(player, candidate.Eligibility, candidate.InitialState));
         if (next == null) return;
-        string words = BuildNextQuestAnnouncement(next);
+        string words = BuildNextQuestAnnouncement(player, next);
         foreach (GameNPC npc in player.GetNPCsInRadius(1500))
         {
             bool matches = string.Equals(npc.InternalID, completed.StartNpcId, StringComparison.OrdinalIgnoreCase) ||
@@ -830,7 +830,7 @@ public static class QuestDirectorNpcBehaviorService
         }
 
         if (latestNext == null) return false;
-        npc.SayTo(player, BuildNextQuestAnnouncement(latestNext));
+        npc.SayTo(player, BuildNextQuestAnnouncement(player, latestNext));
         return true;
     }
 
@@ -884,8 +884,19 @@ public static class QuestDirectorNpcBehaviorService
 
     internal static string BuildNextQuestAnnouncement(QuestDirectorDefinition next)
     {
-        (string giverName, string location) = ResolveQuestGiver(next.StartNpcId);
+        return BuildNextQuestAnnouncement(null, next);
+    }
+
+    internal static string BuildNextQuestAnnouncement(GamePlayer player, QuestDirectorDefinition next)
+    {
+        (string giverName, string location) = ResolveQuestGiver(ResolveNextQuestGiverId(player, next));
         return FormatNextQuestAnnouncement(next, giverName, location);
+    }
+
+    internal static string ResolveNextQuestGiverId(GamePlayer player, QuestDirectorDefinition next)
+    {
+        IReadOnlyList<string> giverIds = QuestDirectorOfferService.ResolveGiverIds(player, next);
+        return giverIds.Count > 0 ? giverIds[0] : next.StartNpcId;
     }
 
     internal static string FormatNextQuestAnnouncement(QuestDirectorDefinition next, string giverName, string location)
