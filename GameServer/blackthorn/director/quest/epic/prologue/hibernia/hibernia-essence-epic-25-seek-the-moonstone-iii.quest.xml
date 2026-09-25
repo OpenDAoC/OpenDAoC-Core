@@ -8,9 +8,9 @@
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="hibernia-essence-epic-30-seek-the-moonstone-iv">
-    <summary>Give Watcher Rylie's Collar to Duana or Edan, defeat Tracker Tremain in Lough Gur, and deliver the Enchanted Note to Kern in Innis Carthaig.</summary>
+    <summary>Give Watcher Rylie's Collar to Duana or Edan, defeat Tracker Tremain in the Silvermine Mountains, and deliver the Enchanted Note to Kern in Innis Carthaig.</summary>
     <story>Watcher Rylie's collar carries an old enchantment that Duana and Edan can read through scent. The hounds have followed one of Blaieseach's agents beyond Lough Derg, but their trail ends where mortal courage must begin. Tracker Tremain guards a warning that may reveal where the Unnamed One is hiding, and only Kern can translate the message before its secret is lost.</story>
-    <notes>Sources: archived Allakhazam Seek the Moonstone C walkthrough and comments, plus the local source matrix. Live MariaDB verification on 2026-09-25 confirms Duana a37f66ce-ba62-451b-af3e-4f9988abe8e6 level 14, Edan 100f1106-be67-4c61-85d3-159af8ae73bb level 13, Tracker Tremain 52113f8a-d875-4450-a0f8-83d44cc16228 level 24, and Kern dad40bf7-c2d7-4ba7-ae41-6198620a7cab level 35, all in Hibernia region 241; Duana and Edan are in live zone Lough Derg, while Tracker Tremain and Kern are in live zone Lough Gur. The live Tir na mBeo area and Innis Carthaig area are verified world records, with Innis Carthaig surrounding Kern. The archived walkthrough reports the historical tracker route as Silvermine Mountains and the next Rory meeting as Bog of Cullen; the live world placement and the following chapter use Lough Gur and Valley of Bri Leith, so player text follows the current route. The walkthrough confirms 2,300,000 XP and coin, but publishes no numeric coin amount; the existing 10,000 coin value is retained rather than presented as an archive-exact amount. The archived Enchanter reward comments conflict, so the live Master Enchanter's Necklace template dbe_956405 is used without an unverified override.</notes>
+        <notes>Sources: archived Allakhazam Seek the Moonstone C walkthrough and comments, plus the local source matrix. Live MariaDB verification on 2026-09-25 confirms Duana a37f66ce-ba62-451b-af3e-4f9988abe8e6 level 14, Edan 100f1106-be67-4c61-85d3-159af8ae73bb level 13, Tracker Tremain 52113f8a-d875-4450-a0f8-83d44cc16228 level 24, and Kern dad40bf7-c2d7-4ba7-ae41-6198620a7cab level 35, all in Hibernia region 241; Duana and Edan are in live zone Lough Derg, Kern is in live zone Lough Gur, and the Tracker placement is being moved to Silvermine Mountains for the next world restart. The live Tir na mBeo area and Innis Carthaig area are verified world records, with Innis Carthaig surrounding Kern. The archived walkthrough reports the tracker route as Silvermine Mountains and the next Rory meeting as Bog of Cullen; the post-restart player route now follows Silvermine Mountains, while the following chapter uses Valley of Bri Leith. The walkthrough confirms 2,300,000 XP and coin, but publishes no numeric coin amount; the existing 10,000 coin value is retained rather than presented as an archive-exact amount. The archived Enchanter reward comments conflict, so the live Master Enchanter's Necklace template dbe_956405 is used without an unverified override.</notes>
     <offer-npcs>
         <npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6" />
         <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb" />
@@ -79,14 +79,14 @@
                 <npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6">
                     <on-whisper phrase="the Moonstone">
                         <actions>
-                            <say-to-player target="event-player">We followed the scent of a tracker who moves beneath Blaieseach's shadow. His name was hidden from us, yet the Moonstone's trace clung to him like cold mist. He crossed from the lands around Lough Derg toward Lough Gur, where the hounds could still hear his steps but could no longer reach him. Something in that country protects him from our teeth and claws. We have carried the scent as far as we can. You must ask what the Moonstone has awakened, and decide whether you will pursue a hunter who already knows you are coming.</say-to-player>
+                            <say-to-player target="event-player">We followed the scent of a tracker who moves beneath Blaieseach's shadow. His name was hidden from us, yet the Moonstone's trace clung to him like cold mist. He crossed from the lands around Lough Derg toward the Silvermine Mountains, where the hounds could still hear his steps but could no longer reach him. Something in that country protects him from our teeth and claws. We have carried the scent as far as we can. You must ask what the Moonstone has awakened, and decide whether you will pursue a hunter who already knows you are coming.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
                 <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb">
                     <on-whisper phrase="the Moonstone">
                         <actions>
-                            <say-to-player target="event-player">The tracker left no name for us, only a scent threaded with Moonstone magic and the bitter presence of Blaieseach. We followed him away from Lough Derg until his trail descended into Lough Gur, where another power closed around him. The hounds can remember every turn he made, but memory alone cannot break the protection that now shields him. Ask what the Moonstone means, listen for the fear beneath our warning, and then carry the pursuit onward with the knowledge that the tracker has chosen ground where only you can finish the chase.</say-to-player>
+                            <say-to-player target="event-player">The tracker left no name for us, only a scent threaded with Moonstone magic and the bitter presence of Blaieseach. We followed him away from Lough Derg until his trail reached the Silvermine Mountains, where another power closed around him. The hounds can remember every turn he made, but memory alone cannot break the protection that now shields him. Ask what the Moonstone means, listen for the fear beneath our warning, and then carry the pursuit onward with the knowledge that the tracker has chosen ground where only you can finish the chase.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -109,24 +109,24 @@
                 <npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">We followed his scent to the edge of our strength, but we [can do nothing] against the power wrapped around him. Tracker Tremain has crossed into Lough Gur and placed himself beyond the reach of the hounds. We know the Moonstone is part of his purpose, and we know Blaieseach expects his servant to survive long enough to find it. Our noses can lead you to the country where the trail ends, but our nature forbids us from breaking the protection around him. Speak the words you have heard, carry Fagan's signet as proof of your charge, and prepare to finish the pursuit with your own hands.</say-to-player>
+                            <say-to-player target="event-player">We followed his scent to the edge of our strength, but we [can do nothing] against the power wrapped around him. Tracker Tremain has crossed into the Silvermine Mountains and placed himself beyond the reach of the hounds. We know the Moonstone is part of his purpose, and we know Blaieseach expects his servant to survive long enough to find it. Our noses can lead you to the country where the trail ends, but our nature forbids us from breaking the protection around him. Speak the words you have heard, carry Fagan's signet as proof of your charge, and prepare to finish the pursuit with your own hands.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="can do nothing">
                         <actions>
-                            <say-to-player target="event-player">What can we do? We are hounds, bound by the law that protects the living from our oldest hunger. Tremain is a powerful tracker, but you can reach him where we cannot. Go to Lough Gur and hunt for Tracker Tremain among the creatures who have accepted Blaieseach's influence. Keep Fagan's signet upon you so the meaning of your mission is not mistaken. Prevent Tremain from carrying the Moonstone farther. His protection will not yield to warning or negotiation; if you mean to save the stone and everyone whose fate is tied to it, you must defeat him and take back whatever secret he carries.</say-to-player>
+                            <say-to-player target="event-player">What can we do? We are hounds, bound by the law that protects the living from our oldest hunger. Tremain is a powerful tracker, but you can reach him where we cannot. Go to the Silvermine Mountains and hunt for Tracker Tremain among the creatures who have accepted Blaieseach's influence. Keep Fagan's signet upon you so the meaning of your mission is not mistaken. Prevent Tremain from carrying the Moonstone farther. His protection will not yield to warning or negotiation; if you mean to save the stone and everyone whose fate is tied to it, you must defeat him and take back whatever secret he carries.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
                 <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">We followed Tremain's scent until the trail entered Lough Gur, but we [can do nothing] against the power that shields him. The Moonstone's trace is still on him, and Blaieseach's purpose grows more dangerous each time the tracker moves. We remember the path and can tell you where to continue, yet the final confrontation belongs to you. Carry Fagan's signet, trust the warning brought from Watcher Rylie, and understand that the hounds are asking you to face a danger we can only scent. If you are willing, speak the words and let the chase continue.</say-to-player>
+                            <say-to-player target="event-player">We followed Tremain's scent until the trail entered the Silvermine Mountains, but we [can do nothing] against the power that shields him. The Moonstone's trace is still on him, and Blaieseach's purpose grows more dangerous each time the tracker moves. We remember the path and can tell you where to continue, yet the final confrontation belongs to you. Carry Fagan's signet, trust the warning brought from Watcher Rylie, and understand that the hounds are asking you to face a danger we can only scent. If you are willing, speak the words and let the chase continue.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="can do nothing">
                         <actions>
-                            <say-to-player target="event-player">We cannot cross the boundary around Tremain, but you can. The trail ends in Lough Gur, where Tracker Tremain has taken shelter among those who serve the darkness. Bring Fagan's signet with you; it is the token that tells the old powers you are acting under the same charge that brought the collar to us. Do not let Tremain carry the Moonstone onward. He will not surrender the warning willingly, and the protection around him will not be broken by a plea. Find him, defeat him, and recover the secret he guards before Blaieseach can turn it against Hibernia.</say-to-player>
+                            <say-to-player target="event-player">We cannot cross the boundary around Tremain, but you can. The trail ends in the Silvermine Mountains, where Tracker Tremain has taken shelter among those who serve the darkness. Bring Fagan's signet with you; it is the token that tells the old powers you are acting under the same charge that brought the collar to us. Do not let Tremain carry the Moonstone onward. He will not surrender the warning willingly, and the protection around him will not be broken by a plea. Find him, defeat him, and recover the secret he guards before Blaieseach can turn it against Hibernia.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -142,13 +142,13 @@
         </step>
         <step id="defeat-tracker-tremain">
             <title>Tracker Tremain</title>
-            <description>The hounds' trail ends in Lough Gur. Defeat Tracker Tremain and recover the Enchanted Note he carries before the warning reaches Blaieseach.</description>
-            <goal>Defeat Tracker Tremain in Lough Gur.</goal>
+            <description>The hounds' trail ends in the Silvermine Mountains. Defeat Tracker Tremain and recover the Enchanted Note he carries before the warning reaches Blaieseach.</description>
+            <goal>Defeat Tracker Tremain in the Silvermine Mountains.</goal>
             <npc-behaviors>
                 <npc npcId="52113f8a-d875-4450-a0f8-83d44cc16228">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">So Fagan has sent another hand into Lough Gur. He must believe that a signet can turn an untested traveler into the equal of Blaieseach and Caithor. You carry the hounds' scent, but scent is not strength, and the Moonstone has ruined wiser hunters than you. I know why you came, and I know what you hope to take from me. The note I guard contains a warning meant for powers older than any mortal kingdom. If you stand against me, understand that I will not yield it through fear, pity, or a promise. You have followed the trail this far; now prove that your courage can survive the truth at its end.</say-to-player>
+                            <say-to-player target="event-player">So Fagan has sent another hand into the Silvermine Mountains. He must believe that a signet can turn an untested traveler into the equal of Blaieseach and Caithor. You carry the hounds' scent, but scent is not strength, and the Moonstone has ruined wiser hunters than you. I know why you came, and I know what you hope to take from me. The note I guard contains a warning meant for powers older than any mortal kingdom. If you stand against me, understand that I will not yield it through fear, pity, or a promise. You have followed the trail this far; now prove that your courage can survive the truth at its end.</say-to-player>
                             <start-attack target="event-player" />
                         </actions>
                     </on-interact>
