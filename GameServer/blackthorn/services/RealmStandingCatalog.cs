@@ -20,7 +20,8 @@ namespace DOL.GS
         // Rank 8
         /// <summary>Opens the second page of the account vault.</summary>
         AccountVault = 8,
-        RvrObjective = 13,          // not implemented
+        /// <summary>Lets the player start and vote for the realm's RvR objective.</summary>
+        RvrObjective = 13,
         PveObjective = 25,          // not implemented
         ExtractionCrafter = 29,     // not implemented
 
@@ -61,7 +62,7 @@ namespace DOL.GS
         AutoTrinket = 18,
         /// <summary>Step unlock: each step opens another set of world bosses to /bosscheck.</summary>
         BossCheck = 19,
-        /// <summary>Holds back a scout or supply capture announcement, and quickens a sworn group's scout post capture.</summary>
+        /// <summary>Holds back a scout or supply capture announcement, quickens a sworn group's scout post capture, and grants a remote scout report per capture.</summary>
         Bannerlord = 3,
 
         // Rank 3
@@ -722,7 +723,8 @@ namespace DOL.GS
                 or EStandingBonus.SummonNpc
                 or EStandingBonus.AutoTrinket
                 or EStandingBonus.Bannerlord
-                or EStandingBonus.MarkEnemy;
+                or EStandingBonus.MarkEnemy
+                or EStandingBonus.RvrObjective;
         }
 
         /// <summary>
@@ -935,11 +937,23 @@ namespace DOL.GS
                 EStandingBonus.DoubleDailies => "Lets you complete each of your daily quests twice in a day rather than once. Both the solo daily and the group daily can be taken again from the same giver once you have turned the first one in, and the second run pays exactly what the first did. The allowance goes back to one of each at the daily rotation.",
                 EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach.",
                 EStandingBonus.RealmPointSharing => $"Unlocks /rpshare, which names one of your own characters of this realm to share with. Every character on the account playing this realm then keeps {RealmPointSharingPolicy.KeptShare * 100.0:0.#}% of the realm points an enemy player kill pays them, sets {RealmPointSharingPolicy.TargetShare * 100.0:0.#}% aside for the character you named, and loses the last {RealmPointSharingPolicy.CostShare * 100.0:0.#}% as the price of sharing. Only realm points from enemy player kills are shared: keeps, siege, quests and everything else pay you in full, as do the kills of the character you are sharing with. What is set aside is collected the next time you play that character.",
-                EStandingBonus.Bannerlord => $"Holds back word of a scout post or supply camp you take: the announcement to the region and the map both wait {BannerlordPolicy.AnnouncementDelayMilliseconds / 1000} seconds, so the enemy hears about it late. Anyone standing at it sees your banner go up at once. While you are sworn, a scout post falls {(int) (BannerlordPolicy.SwornCaptureSpeedBonus * 100.0)}% quicker for everyone taking it with you, so long as you are standing there yourself.",
+                EStandingBonus.Bannerlord => $"Holds back word of a scout post or supply camp you take: the announcement to the region and the map both wait {BannerlordPolicy.AnnouncementDelayMilliseconds / 1000} seconds, so the enemy hears about it late. Anyone standing at it sees your banner go up at once. While you are sworn, a scout post falls {(int) (BannerlordPolicy.SwornCaptureSpeedBonus * 100.0)}% quicker for everyone taking it with you, so long as you are standing there yourself. It also adds a Realm Standing spell that calls on the last scout post you helped take for one scouting report from anywhere in its zone, so long as it is still held from that capture. The spell takes three seconds to cast, or none while you are sworn.",
                 EStandingBonus.NeverWasteADrop => "When you die to the enemy in RvR and release, any potion buff with more than ten minutes left on it is still running when you arrive at your release point instead of being lost with the rest. Being resurrected instead, or dying to a monster or in a duel, does not count. Your potions also go further: a twenty minute potion runs for thirty, and drinking more of the same potion stacks its timer up to an hour instead of half an hour.",
                 EStandingBonus.MarkEnemy => $"Unlocks /mark, which reports the enemy player you have targeted to your realm when their group is larger than yours: everyone of your realm in the zone is told where it was sighted, and the whole realm sees which polygon the group was in on the map for {MarkEnemyPolicy.DurationMinutes} minutes.  Neither group may be in combat. When any of your realm next earns realm points killing one of that group, everyone who marked it collects {MarkEnemyPolicy.RealmPointReward} realm points. Should another realm make that kill first, the mark is lost.",
+                EStandingBonus.RvrObjective => DescribeRvrObjective(),
                 _ => $"Unlocks {GetBonusName(bonus)}."
             };
+        }
+
+        private static string DescribeRvrObjective()
+        {
+            RealmObjectiveCategorySettings rvr = RealmObjectivePolicy.RvR;
+
+            return $"Lets you choose your realm's RvR objective from the Objectives tab of this window: a keep, the homeland, Darkness Falls or a relic, which stands for {rvr.Duration.TotalHours:0.#} hours or until it is won. "
+                + "When none is running you may start one at once. While one runs you may vote for what follows it, and only you can see your vote. "
+                + $"Everyone of your realm who takes part is rewarded if it is won, with up to {rvr.RealmPoints:N0} realm points, {rvr.BountyPoints:N0} bounty points, {rvr.Money / Money.GetMoney(0, 0, 1, 0, 0):N0} gold and {rvr.ExperienceBubbles:0.#} bubbles of experience depending on the objective, "
+                + $"{(RealmObjectivePolicy.SwornMultiplier - 1.0) * 100.0:0.#}% more while sworn. Whoever called for or voted for it earns {(RealmObjectivePolicy.SponsorMultiplier - 1.0) * 100.0:0.#}% more for taking part, "
+                + $"or {RealmObjectivePolicy.AbsentSponsorShare * 100.0:0.#}% of its value without. Each account is rewarded once per objective, on the first of its characters to take part.";
         }
 
         /// <summary>
@@ -1015,7 +1029,8 @@ namespace DOL.GS
                 or EStandingBonus.UnlockStatRespec
                 or EStandingBonus.FrontierMobility
                 or EStandingBonus.Bannerlord
-                or EStandingBonus.MarkEnemy;
+                or EStandingBonus.MarkEnemy
+                or EStandingBonus.RvrObjective;
         }
     }
 }

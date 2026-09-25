@@ -87,6 +87,7 @@ namespace DOL.GS
         Mail = 11,
         Exploration = 12,
         SkullReward = 13,
+        RealmObjective = 14,
 
 
     }

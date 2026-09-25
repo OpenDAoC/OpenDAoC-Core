@@ -294,6 +294,8 @@ namespace DOL.GS
                     ? EStandingSource.RelicCapture
                     : EStandingSource.RelicRestored;
 
+                List<GamePlayer> relicCapturers = new();
+
                 foreach (GamePlayer player in relic.CurrentCarrier.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE * 5))
                 {
                     if (player.Realm != relic.CurrentCarrier.Realm)
@@ -301,7 +303,10 @@ namespace DOL.GS
 
                     player.CapturedRelics++;
                     RealmStandingService.AwardSource(player, relicSource);
+                    relicCapturers.Add(player);
                 }
+
+                RvrObjectives.OnRelicMounted(relic: relic, carrierRealm: relic.CurrentCarrier.Realm, players: relicCapturers);
 
                 relic.LastCaptureDate = DateTime.Now;
 

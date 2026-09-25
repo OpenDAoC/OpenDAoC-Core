@@ -466,5 +466,6 @@ namespace DOL.GS
         SummonStandingMerchant,
         SummonStandingVaultKeeper,
         SummonStandingAccountVaultKeeper,
+        BannerlordScoutReport,
     }
 }

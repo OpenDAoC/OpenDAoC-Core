@@ -42,6 +42,7 @@ import {
   BTTooltip,
   BTWindowShell,
 } from "../design-system";
+import ObjectivesPanel from "./ObjectivesPanel";
 
 const SIZE = {
   Width: 840,
@@ -81,6 +82,9 @@ const REALM_BAR_CLASS: Record<number, string> = {
 const mutedText = "text-neutral-400";
 
 const HOW_TO_TAB = "howto";
+const OBJECTIVES_TAB = "objectives";
+
+type StandingPanel = typeof HOW_TO_TAB | typeof OBJECTIVES_TAB;
 
 // Deliberately names only the activities: point values and the daily cap are
 // server tuning the player is never shown.
@@ -157,7 +161,7 @@ function StandingWindow() {
   const { authStatus } = usePlayerInfo();
   const queryClient = useQueryClient();
   const [selectedRealm, setSelectedRealm] = useState<number | null>(null);
-  const [showHowTo, setShowHowTo] = useState(false);
+  const [panel, setPanel] = useState<StandingPanel | null>(null);
   const [confirming, setConfirming] = useState<
     | { kind: "swear" }
     | { kind: "forsake" }
@@ -390,14 +394,14 @@ function StandingWindow() {
             <BTTabsN
               bare
               className="standing-realm-tabs"
-              value={showHowTo ? HOW_TO_TAB : String(activeRealm)}
+              value={panel ?? String(activeRealm)}
               onValueChange={(value) => {
                 setPendingPick(null);
-                if (value === HOW_TO_TAB) {
-                  setShowHowTo(true);
+                if (value === HOW_TO_TAB || value === OBJECTIVES_TAB) {
+                  setPanel(value);
                   return;
                 }
-                setShowHowTo(false);
+                setPanel(null);
                 setSelectedRealm(Number(value));
               }}
               tabs={[
@@ -408,6 +412,7 @@ function StandingWindow() {
                       ? `${entry.label} (Sworn)`
                       : entry.label,
                 })),
+                { value: OBJECTIVES_TAB, label: "Objectives" },
                 { value: HOW_TO_TAB, label: "How To" },
               ]}
             />
@@ -422,45 +427,49 @@ function StandingWindow() {
                 className="ml-[6px] mr-auto h-[24px] w-[24px] shrink-0 object-contain"
               />
             )}
-            <div className="flex items-center gap-[8px] text-sm">
-              <BTTooltip tooltip="Times you did something that earns standing today">
-                <BTChip
-                  surface="flat"
-                  tone="soft"
-                  className="px-[7px] py-[1px]"
+            {panel !== OBJECTIVES_TAB && (
+              <div className="flex items-center gap-[8px] text-sm">
+                <BTTooltip tooltip="Times you did something that earns standing today">
+                  <BTChip
+                    surface="flat"
+                    tone="soft"
+                    className="px-[7px] py-[1px]"
+                  >
+                    Today's Actions: {realmData.todayActions}
+                  </BTChip>
+                </BTTooltip>
+                <BTTooltip tooltip="You will not gain any standing until you earn for the same realm over three days. Once you have finished that streak, what you banked is applied, and everything you earn after that is applied at the end of each day you earn it.">
+                  <BTChip
+                    surface="flat"
+                    tone="soft"
+                    className="px-[7px] py-[1px]"
+                  >
+                    Streak {standing?.earnDayStreak ?? 0}/
+                    {standing?.qualifyDays ?? 0}
+                  </BTChip>
+                </BTTooltip>
+                <BTTooltip
+                  tooltip={
+                    standing?.overflowDescription ??
+                    "You have no overflow realm standing points."
+                  }
                 >
-                  Today's Actions: {realmData.todayActions}
-                </BTChip>
-              </BTTooltip>
-              <BTTooltip tooltip="You will not gain any standing until you earn for the same realm over three days. Once you have finished that streak, what you banked is applied, and everything you earn after that is applied at the end of each day you earn it.">
-                <BTChip
-                  surface="flat"
-                  tone="soft"
-                  className="px-[7px] py-[1px]"
-                >
-                  Streak {standing?.earnDayStreak ?? 0}/
-                  {standing?.qualifyDays ?? 0}
-                </BTChip>
-              </BTTooltip>
-              <BTTooltip
-                tooltip={
-                  standing?.overflowDescription ??
-                  "You have no overflow realm standing points."
-                }
-              >
-                <BTChip
-                  surface="flat"
-                  tone="soft"
-                  className="px-[7px] py-[1px]"
-                >
-                  Overflow: {standing?.overflowLabel ?? "None"}
-                </BTChip>
-              </BTTooltip>
-            </div>
+                  <BTChip
+                    surface="flat"
+                    tone="soft"
+                    className="px-[7px] py-[1px]"
+                  >
+                    Overflow: {standing?.overflowLabel ?? "None"}
+                  </BTChip>
+                </BTTooltip>
+              </div>
+            )}
           </div>
 
-          {showHowTo ? (
+          {panel === HOW_TO_TAB ? (
             <HowToPanel qualifyDays={standing?.qualifyDays ?? 3} />
+          ) : panel === OBJECTIVES_TAB ? (
+            <ObjectivesPanel />
           ) : (
             <>
               <BTContentWell

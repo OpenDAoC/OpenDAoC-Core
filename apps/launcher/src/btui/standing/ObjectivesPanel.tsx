@@ -1,0 +1,383 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import { FaSyncAlt } from "react-icons/fa";
+
+import DAoCGold from "../components/DAoCGold";
+import ConfirmOverlay from "../components/ConfirmOverlay";
+import {
+  getRealmObjectives,
+  startRealmObjective,
+  voteRealmObjective,
+  type RealmObjectiveActionResponse,
+  type RealmObjectiveCategory,
+  type RealmObjectiveOption,
+  type RealmObjectiveStatus,
+  type RealmObjectivesResponse,
+} from "../api/realmObjectives";
+import {
+  BTChip,
+  BTContentWell,
+  BTIconTextButton,
+  BTTabsN,
+  BTTextButton,
+  BTTooltip,
+} from "../design-system";
+
+const mutedText = "text-neutral-400";
+
+const CATEGORY_TABS = [
+  { value: "rvr", label: "RvR" },
+  { value: "pve", label: "PvE" },
+];
+
+const ROW_GRID =
+  "grid grid-cols-[minmax(0,1fr)_64px_104px_92px] items-center gap-[6px]";
+
+const fmtPercent = (fraction: number) => `${Math.round(fraction * 100)}%`;
+
+const fmtTimeLeft = (seconds: number) => {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return hours > 0 ? `${hours}h ${minutes}m left` : `${minutes}m left`;
+};
+
+/**
+ * The realm's objectives, one sub-tab per category. Everything shown is for the
+ * realm of the character being played, which the server reads off the login.
+ */
+export default function ObjectivesPanel() {
+  const [category, setCategory] = useState<RealmObjectiveCategory>("rvr");
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-[6px] pb-[4px] text-left">
+      <BTTabsN
+        bare
+        className="standing-realm-tabs shrink-0"
+        value={category}
+        onValueChange={(value) => setCategory(value as RealmObjectiveCategory)}
+        tabs={CATEGORY_TABS}
+      />
+      {category === "rvr" ? (
+        <CategoryObjectives category="rvr" />
+      ) : (
+        <Notice text="PvE objectives are coming soon." />
+      )}
+    </div>
+  );
+}
+
+function Notice({ text }: { text: string }) {
+  return (
+    <div className="flex min-h-0 flex-1 items-center justify-center text-sm text-neutral-400">
+      {text}
+    </div>
+  );
+}
+
+function CategoryObjectives({
+  category,
+}: {
+  category: RealmObjectiveCategory;
+}) {
+  const queryClient = useQueryClient();
+  const queryKey = ["realm-objectives", category];
+  const [isBusy, setIsBusy] = useState(false);
+  const [confirmStart, setConfirmStart] = useState<RealmObjectiveOption | null>(
+    null,
+  );
+
+  const { data, isLoading, isFetching, refetch } = useQuery({
+    queryKey,
+    queryFn: () => getRealmObjectives(category),
+    refetchInterval: 30000,
+  });
+
+  const runAction = async (
+    action: () => Promise<RealmObjectiveActionResponse>,
+  ) => {
+    if (isBusy) return;
+    setIsBusy(true);
+    try {
+      const result = await action();
+      if (result?.objectives) {
+        queryClient.setQueryData<RealmObjectivesResponse>(queryKey, {
+          success: true,
+          needsCharacter: false,
+          objectives: result.objectives,
+        });
+      }
+      if (result?.success) {
+        if (result.message) toast.success(result.message);
+      } else {
+        toast.error(result?.message || result?.error || "Action failed");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Action failed");
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  if (isLoading) return <Notice text="Reading your realm's orders..." />;
+  if (!data?.success) {
+    return <Notice text={data?.error ?? "Objectives could not be read."} />;
+  }
+  if (data.needsCharacter || !data.objectives) {
+    return (
+      <Notice text="Log into a character to see your realm's objectives." />
+    );
+  }
+
+  const status: RealmObjectiveStatus = data.objectives;
+  if (!status.available) {
+    return <Notice text="These objectives are coming soon." />;
+  }
+
+  const active = status.active ?? null;
+  const canChoose = Boolean(status.canChoose);
+  const options = status.options ?? [];
+  const reward = status.fullReward;
+  const swornBonus = Math.round(((status.swornMultiplier ?? 1) - 1) * 100);
+  const sponsorBonus = Math.round(((status.sponsorMultiplier ?? 1) - 1) * 100);
+  const absentShare = Math.round((status.absentSponsorShare ?? 0) * 100);
+
+  return (
+    <>
+      <BTContentWell
+        surface="embedded"
+        className="shrink-0 px-[9px] py-[6px] text-sm"
+      >
+        {active ? (
+          <div className="flex items-start justify-between gap-[10px]">
+            <div className="min-w-0">
+              <div>
+                <span className="ysabeauBold text-neutral-100">
+                  {active.objective.name}
+                </span>
+                <span className={mutedText}>
+                  {" "}
+                  · {fmtPercent(active.objective.valueFraction)} reward
+                </span>
+              </div>
+              <div className={`mt-[2px] text-[13px] ${mutedText}`}>
+                {active.objective.description}
+              </div>
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-[4px]">
+              <BTChip surface="flat" tone="soft" className="px-[7px] py-[1px]">
+                {fmtTimeLeft(active.secondsLeft)}
+              </BTChip>
+              <BTTooltip
+                tooltip={
+                  active.participating
+                    ? "One of your characters has played its part. It is rewarded if the objective is won in time."
+                    : "Take part to be rewarded when it is won. Only the first of your characters to take part is rewarded."
+                }
+              >
+                <BTChip
+                  surface="flat"
+                  tone={active.participating ? "highlight" : "soft"}
+                  className="px-[7px] py-[1px]"
+                >
+                  {active.participating ? "Taking part" : "Not yet taking part"}
+                </BTChip>
+              </BTTooltip>
+              {active.sponsoring && (
+                <BTTooltip
+                  tooltip={`You called for or voted for this objective: ${sponsorBonus}% more if you take part, or ${absentShare}% of its value if you do not.`}
+                >
+                  <BTChip
+                    surface="flat"
+                    tone="soft"
+                    className="px-[7px] py-[1px]"
+                  >
+                    Your call
+                  </BTChip>
+                </BTTooltip>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div>
+            <span className="ysabeauBold text-neutral-100">
+              Your realm has no RvR objective.
+            </span>
+            <span className={mutedText}>
+              {" "}
+              {canChoose
+                ? "Start one below and it runs at once."
+                : `Anyone holding the ${status.bonusName ?? "RvR Objective"} standing bonus may start one.`}
+            </span>
+          </div>
+        )}
+      </BTContentWell>
+
+      <div className={`${ROW_GRID} shrink-0 px-[2px] text-[13px]`}>
+        <div className={mutedText}>
+          {active && canChoose
+            ? "Vote for what follows. Only you see your vote."
+            : "Objective"}
+        </div>
+        <div className={mutedText}>Reward</div>
+        <div className={mutedText}>Status</div>
+        <div />
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pr-[2px]">
+        {options.map((option) => (
+          <ObjectiveRow
+            key={option.key}
+            option={option}
+            running={active?.objective.key === option.key}
+            voted={status.myVote === option.key}
+            canChoose={canChoose}
+            hasActive={Boolean(active)}
+            busy={isBusy}
+            onStart={() => setConfirmStart(option)}
+            onVote={() =>
+              void runAction(() =>
+                voteRealmObjective({ category, objective: option.key }),
+              )
+            }
+          />
+        ))}
+      </div>
+
+      <div className="mt-[2px] flex shrink-0 items-center justify-between gap-[8px] px-[2px] pb-[2px]">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-[6px] text-[13px] text-neutral-400">
+          {reward && (
+            <>
+              <span>
+                Full reward: {reward.realmPoints.toLocaleString()} RP ·{" "}
+                {reward.bountyPoints.toLocaleString()} BP ·
+              </span>
+              <DAoCGold price={reward.money} />
+              <span>
+                · {reward.experienceBubbles} bubbles of XP. Sworn +{swornBonus}
+                %.
+              </span>
+            </>
+          )}
+        </div>
+        <div className="mr-[30px] shrink-0">
+          <BTIconTextButton
+            height={28}
+            className="w-[108px]"
+            icon={<FaSyncAlt className={isFetching ? "animate-spin" : ""} />}
+            onClick={() => void refetch()}
+          >
+            Refresh
+          </BTIconTextButton>
+        </div>
+      </div>
+
+      {confirmStart && (
+        <ConfirmOverlay
+          title="Start Objective"
+          body={`Call your realm to ${confirmStart.name}? It starts at once and stands for ${status.durationHours ?? 12} hours or until it is won, and it cannot be taken back.`}
+          busy={isBusy}
+          onCancel={() => setConfirmStart(null)}
+          onConfirm={() => {
+            const option = confirmStart;
+            setConfirmStart(null);
+            void runAction(() =>
+              startRealmObjective({ category, objective: option.key }),
+            );
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function ObjectiveRow({
+  option,
+  running,
+  voted,
+  canChoose,
+  hasActive,
+  busy,
+  onStart,
+  onVote,
+}: {
+  option: RealmObjectiveOption;
+  running: boolean;
+  voted: boolean;
+  canChoose: boolean;
+  hasActive: boolean;
+  busy: boolean;
+  onStart: () => void;
+  onVote: () => void;
+}) {
+  const statusLabel = running
+    ? "Running"
+    : voted
+      ? "Your vote"
+      : option.possible
+        ? ""
+        : "Already held";
+
+  return (
+    <div className={`${ROW_GRID} mb-[4px] px-[2px]`}>
+      <BTTooltip
+        tooltip={
+          <>
+            <div className="ysabeauBold text-neutral-100">{option.name}</div>
+            <div className="mt-[2px]">{option.description}</div>
+          </>
+        }
+      >
+        <div
+          className={`bt-border truncate px-[7px] py-[4px] text-sm ${
+            running
+              ? "bg-cyan-950/30 text-cyan-100"
+              : voted
+                ? "bg-[#261706]/90 text-[#f0d58c]"
+                : "bg-black/20 text-neutral-100"
+          }`}
+        >
+          {option.name}
+        </div>
+      </BTTooltip>
+      <div className="text-[13px] text-neutral-300">
+        {fmtPercent(option.valueFraction)}
+      </div>
+      <div className={`truncate text-[13px] ${mutedText}`}>{statusLabel}</div>
+      <div>
+        {canChoose &&
+          (hasActive ? (
+            <BTTextButton
+              fullWidth
+              height={24}
+              className="!text-[13px]"
+              disabled={busy || voted}
+              tooltip={
+                voted
+                  ? "Your vote is on this objective."
+                  : "Vote for this to follow the running objective. You may change your vote until the objective changes."
+              }
+              onClick={onVote}
+            >
+              Vote
+            </BTTextButton>
+          ) : (
+            <BTTextButton
+              fullWidth
+              height={24}
+              className="!text-[13px]"
+              disabled={busy || !option.possible}
+              tooltip={
+                option.possible
+                  ? "Start this objective now."
+                  : "Your realm already has what this objective asks for."
+              }
+              onClick={onStart}
+            >
+              Start
+            </BTTextButton>
+          ))}
+      </div>
+    </div>
+  );
+}

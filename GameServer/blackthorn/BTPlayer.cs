@@ -1250,7 +1250,10 @@ namespace DOL.GS
             base.Notify(e, sender, args);
 
             if (e == GamePlayerEvent.GameEntered)
+            {
                 RealmPointSharingPolicy.PayPending(this);
+                RealmObjectiveService.PayPending(this);
+            }
 
             if (e == GamePlayerEvent.GameEntered && CharacterModeRules.IsI50(this))
             {
@@ -3001,7 +3004,10 @@ namespace DOL.GS
         public List<DBMacro> Macros = new List<DBMacro>();
         public List<Spell> SpellMacros = new List<Spell>();
         public MacroSpecialization MacroSpecialization = new("Sequence", "Sequence", 1);
-        public StandingSummonSpecialization StandingSummonSpecialization = new();
+        public RealmStandingSpecialization RealmStandingSpecialization = new();
+
+        /// <summary>The scout post capture this Bannerlord may still read a report from afar for, if any.</summary>
+        public BannerlordPolicy.ScoutClaim BannerlordScoutClaim;
 
         public bool IsRecording { get; private set; }
         private readonly List<string> _recordedSteps = new();
@@ -3369,8 +3375,8 @@ namespace DOL.GS
             var basebase = base.GetSpecList();
             if (MacroSpecialization != null)
                 basebase.Add(MacroSpecialization);
-            if (StandingSummonSpecialization != null)
-                basebase.Add(StandingSummonSpecialization);
+            if (RealmStandingSpecialization != null)
+                basebase.Add(RealmStandingSpecialization);
             return basebase;
         }
         public virtual void OnChangeRegion(ushort newRegionId)

@@ -461,13 +461,13 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AStubIsNotGivenAnInventedEffect()
     {
-        StandingBonusGrant grant = Choice(8, EStandingBonus.RvrObjective);
+        StandingBonusGrant grant = Choice(8, EStandingBonus.PveObjective);
 
-        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.RvrObjective));
+        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.PveObjective));
         Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
 
         // A stub is named and left at that, never given a magnitude it does not have.
-        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.RvrObjective), RealmStandingCatalog.GetShortLabel(grant));
+        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.PveObjective), RealmStandingCatalog.GetShortLabel(grant));
     }
 
     [Fact]
@@ -608,7 +608,6 @@ public sealed class RealmStandingPolicyTests
     [Theory]
     [Trait("Category", "Unit")]
     // Declared so the ladder can show the whole shape while the behaviour is still to be written.
-    [InlineData(EStandingBonus.RvrObjective, 8)]
     [InlineData(EStandingBonus.PveObjective, 8)]
     [InlineData(EStandingBonus.ExtractionCrafter, 8)]
     public void ADeclaredStubIsOfferedAtItsRankAndSaysItIsNotLiveYet(EStandingBonus bonus, int rank)
@@ -1999,6 +1998,36 @@ public sealed class RealmStandingPolicyTests
     }
 
     #endregion Bannerlord
+
+    #region RvR objective
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RvrObjective_IsASwitchOfferedAtRankEight()
+    {
+        StandingBonusGrant grant = Choice(8, EStandingBonus.RvrObjective);
+
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.RvrObjective));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.RvrObjective));
+        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.RvrObjective), RealmStandingCatalog.GetShortLabel(grant));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RvrObjective_OfferNamesTheDurationTheRewardAndTheVote()
+    {
+        string text = RealmStandingCatalog.DescribeGrant(Choice(8, EStandingBonus.RvrObjective));
+
+        Assert.Contains("12 hours", text);
+        Assert.Contains("2,500 realm points", text);
+        Assert.Contains("1,000 bounty points", text);
+        Assert.Contains("100 gold", text);
+        Assert.Contains("vote", text);
+        Assert.Contains("once per objective", text);
+        Assert.DoesNotContain("not active yet", text);
+    }
+
+    #endregion RvR objective
 
     #region Mark enemy
 

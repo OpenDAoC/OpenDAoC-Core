@@ -340,6 +340,8 @@ namespace DOL.GS.Keeps
                 if (paysRealmStanding)
                     RealmStandingService.AwardSource(player, EStandingSource.KeepCapture);
             }
+
+            RvrObjectives.OnKeepCaptured(keep: keep, capturingRealm: killer.Realm, players: alliedPlayersInRange);
         }
 
         /// <summary>

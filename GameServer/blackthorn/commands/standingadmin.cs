@@ -23,7 +23,8 @@ namespace DOL.GS.Commands
         "/standingadmin mode <account> <neutral|flexible> - set the account's standing, ignoring where it is standing and what it owes",
         "/standingadmin modecooldown <account> - clear the settling period on standing changes and oaths",
         "/standingadmin reset <account> - wipe all realm standing for an account",
-        "/standingadmin conflicts - list open device conflicts")]
+        "/standingadmin conflicts - list open device conflicts",
+        "/standingadmin endobjective <realm> [expire|complete] [rvr|pve] - end the realm's running objective now; complete pays everyone with a stake as if it were won, expire (the default) pays nobody")]
     public class StandingAdminCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
@@ -77,6 +78,9 @@ namespace DOL.GS.Commands
                     break;
                 case "conflicts":
                     Conflicts(client);
+                    break;
+                case "endobjective":
+                    EndObjective(client, args);
                     break;
                 default:
                     DisplaySyntax(client);
@@ -259,6 +263,47 @@ namespace DOL.GS.Commands
 
             foreach (DBRealmStandingDeviceConflict conflict in conflicts)
                 Send(client, $"{conflict.HwidHash}: detected {conflict.FirstDetectedAt:u}, expires {conflict.WarningExpiresAt:u}. {conflict.ConflictSummary}");
+        }
+
+        /// <summary>
+        /// Ends a realm's objective without waiting out its time or winning it, so a tester can
+        /// check the payout and the vote promotion on demand.
+        /// </summary>
+        private void EndObjective(GameClient client, string[] args)
+        {
+            if (args.Length < 3 || !TryParseRealm(args[2], out eRealm realm))
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            bool complete = false;
+
+            if (args.Length > 3)
+            {
+                switch (args[3].ToLowerInvariant())
+                {
+                    case "complete":
+                    case "win":
+                        complete = true;
+                        break;
+                    case "expire":
+                        break;
+                    default:
+                        DisplaySyntax(client);
+                        return;
+                }
+            }
+
+            ERealmObjectiveCategory category = ERealmObjectiveCategory.RvR;
+
+            if (args.Length > 4 && (!Enum.TryParse(args[4], ignoreCase: true, out category) || category is ERealmObjectiveCategory.None || !Enum.IsDefined(category)))
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            SendResult(client, RealmObjectiveService.AdminEnd(realm: realm, category: category, complete: complete));
         }
 
         private static bool TryParseRealm(string text, out eRealm realm)
