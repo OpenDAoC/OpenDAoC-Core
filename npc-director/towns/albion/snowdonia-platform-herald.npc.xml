@@ -1,7 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc id="snowdonia-platform-herald" version="1" name="Giles Timetable" model="8" level="20" realm="1" guild="Herald of Imminent Horses" thinkInterval="500">
-  <spawn regionId="239" x="523035" y="408818" z="4353" heading="1024" />
-  <behaviors><passive /></behaviors>
-  <on-interact><actions><say-to-player target="event-player">The next horse is precisely as punctual as the horse chooses to be. Whisper [when] for the official estimate.</say-to-player></actions></on-interact>
-  <on-whisper phrase="when"><conditions><event-player-within radius="500" /></conditions><actions><emote name="Shrug" /><say-to-player target="event-player">Soon, in the ancient and legally flexible sense of the word.</say-to-player></actions></on-whisper>
+<npc visibility="draft"
+     id="snowdonia-platform-herald"
+     version="1"
+     name="Giles Timetable"
+     model="8"
+     level="20"
+     realm="1"
+     guild="Herald of Imminent Horses"
+     thinkInterval="500">
+    <spawn regionId="239"
+           x="523035"
+           y="408818"
+           z="4353"
+           heading="1024" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">The next horse is precisely as punctual as the horse chooses to be. Whisper [when] for the official estimate.</say-to-player>
+        </actions>
+    </on-interact>
+    <on-whisper phrase="when">
+        <conditions>
+            <event-player-within radius="500" />
+        </conditions>
+        <actions>
+            <emote name="Shrug" />
+            <say-to-player target="event-player">Soon, in the ancient and legally flexible sense of the word.</say-to-player>
+        </actions>
+    </on-whisper>
 </npc>

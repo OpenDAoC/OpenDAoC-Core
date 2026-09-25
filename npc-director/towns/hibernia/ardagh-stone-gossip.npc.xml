@@ -1,15 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc id="ardagh-stone-gossip" version="1" name="Brigid Pebbleear" model="349" level="20" size="50" realm="3" speed="180" guild="Listener to Stones" thinkInterval="500">
-  <!-- Production-grounded hibernia town spawn; fixed and fully script-owned. -->
-  <spawn regionId="241" x="351502" y="553380" z="5103" heading="3652" />
-  <behaviors><passive /></behaviors>
-  <on-interact>
-    <actions>
-      <emote name="PlayerListen" />
-      <say-random-to-player target="event-player">
-        <line>The stones say the hill moved here to avoid a tedious valley.</line>
-        <line>This pebble knows everything and has the decency to mumble.</line>
-      </say-random-to-player>
-    </actions>
-  </on-interact>
+<npc visibility="draft"
+     id="ardagh-stone-gossip"
+     version="1"
+     name="Brigid Pebbleear"
+     model="349"
+     level="20"
+     size="50"
+     realm="3"
+     speed="180"
+     guild="Listener to Stones"
+     thinkInterval="500">
+    <!-- Production-grounded hibernia town spawn; fixed and fully script-owned. -->
+    <spawn regionId="241"
+           x="351502"
+           y="553380"
+           z="5103"
+           heading="3652" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <emote name="PlayerListen" />
+            <say-random-to-player target="event-player">
+                <line>The stones say the hill moved here to avoid a tedious valley.</line>
+                <line>This pebble knows everything and has the decency to mumble.</line>
+            </say-random-to-player>
+        </actions>
+    </on-interact>
 </npc>

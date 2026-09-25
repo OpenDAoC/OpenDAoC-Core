@@ -1,15 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc id="mag-mell-mushroom-critic" version="1" name="Fionn Sporewhisper" model="315" level="20" size="50" realm="3" speed="180" guild="Mushroom Critic" thinkInterval="500">
-  <!-- Production-grounded hibernia town spawn; fixed and fully script-owned. -->
-  <spawn regionId="241" x="346463" y="490663" z="5330" heading="3937" />
-  <behaviors><passive /></behaviors>
-  <on-interact>
-    <actions>
-      <emote name="Ponder" />
-      <say-random-to-player target="event-player">
-        <line>That mushroom has excellent posture but no emotional range.</line>
-        <line>I gave the chanterelle four stars. It insists the fifth was stolen by badgers.</line>
-      </say-random-to-player>
-    </actions>
-  </on-interact>
+<npc visibility="draft"
+     id="mag-mell-mushroom-critic"
+     version="1"
+     name="Fionn Sporewhisper"
+     model="315"
+     level="20"
+     size="50"
+     realm="3"
+     speed="180"
+     guild="Mushroom Critic"
+     thinkInterval="500">
+    <!-- Production-grounded hibernia town spawn; fixed and fully script-owned. -->
+    <spawn regionId="241"
+           x="346463"
+           y="490663"
+           z="5330"
+           heading="3937" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <emote name="Ponder" />
+            <say-random-to-player target="event-player">
+                <line>That mushroom has excellent posture but no emotional range.</line>
+                <line>I gave the chanterelle four stars. It insists the fifth was stolen by badgers.</line>
+            </say-random-to-player>
+        </actions>
+    </on-interact>
 </npc>
