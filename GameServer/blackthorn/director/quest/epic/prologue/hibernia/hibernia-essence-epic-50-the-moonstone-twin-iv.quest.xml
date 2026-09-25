@@ -1,37 +1,663 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-essence-epic-50-the-moonstone-twin-iv"
-       version="4"
+       version="6"
        name="Epic - The Moonstone Twin (Level 50)"
-       startNpcId="epic-hibernia-brigit"
+       startNpcId="8691201a-2941-4afe-a4a5-b391ba6a3870"
        minLevel="50"
        maxLevel="50"
        repeatLimit="1">
-    <summary>Free the Mystical Steed, defeat Giant Caithor with the three stones, and deliver the Moonstone's twin for destruction.</summary>
-    <story>Two strengthening stones are secured. The last is bound to the steed guarded by far dorocha beside Caithor's mortal prison.</story>
-    <notes>Sources: Allakhazam quest 299 and supplied Moonstone Twin DOCX/live Champion capture. Production verified the far dorocha camp, Mystical Steed, level-64 Giant Caithor, Brigit actor, Lauralaye, and all 24 exact BardEpic*, ChampionEpic*, EnchanterEpic*, and NightshadeEpic* armor templates. The live capture records two six-gold awards, 1,937,768,448 XP, 968 champion experience, a letter to Lauralaye, and six armor pieces. Director rewards implement the coin, XP, and exact armor; champion experience has no quest action and is retained here.</notes>
+    <summary>From your class trainer, defeat the Caithor guardians, return the Moonstone's Twin, and claim your full epic armor.</summary>
+    <story>Caithor's mortal shell is guarded in the Cursed Forest by far dorocha and a Mystical Steed whose stony horn carries the last binding power. Ceri preserves the first two stones from the previous chapter; break the guard, defeat both forms of Caithor, and return the remaining gathered power to Brigit before delivering her letter to Lauralaye.</story>
+    <notes>Sources: Allakhazam quest 299 and its linked reward pages, plus the existing live capture record. Archive identity is Hibernia, Tir na Nog, level 50 only, regular, one-time, Champion/Enchanter/Bard/Nightshade, with XP and coin rewards and no next quest. The archive walkthrough says four far dorochas; the live MariaDB has five exact DOL.GS.CaithorDorocha rows around the Mystical Steed at 470314-470759 / 531273-531732 in Cursed Forest region 241, so all five are required here. Live static Giant Caithor is level 62 at 470547/531497/4984; the quest-spawned true form is the verified level-64 NPC Director actor epic-hibernia-essence-true-caithor. Ceri receives and preserves Rioldna's Stone and the Faerie Queen's Stone in the preceding chapter, so this quest no longer requires those consumed items or asks the player to deliver them again. Live MariaDB verifies the class-specific Tir na Nog trainers: Lasairiona (Champion, 8691201a-2941-4afe-a4a5-b391ba6a3870), Anwar (Enchanter, 70a2771e-e66a-4b49-b6e9-bc96c0fc93bb), Selia (Bard, e3ddfd06-df60-49d7-89db-aed059867903), and Blathnaid (Nightshade, 24738032-094b-409d-aa75-d4b965c31b99), plus Lauralaye (f9a3d993-7f72-44b7-ad94-0659dbb8f69e) in Tir na Nog region 201. The 24 archive reward pages confirm the class sets, level 50, default bonus 35, armor factors/absorption, four documented bonuses, weights, utilities, and bonus levels; each dedicated reward below clones its live base template and overrides those archive-known values, realm, live class restriction, and level requirement. Archive pages do not publish numeric models, so verified live template models are retained. The Moonspun Vest, Moonsung Hauberk, Moonglow Breastplate, and Moonlit Leather pages also report a 75-value Shield ability with three charges, but the live rows have no spell ID and the exact archive spell cannot be proven; no unsupported spell is invented. The Moonspun Vest page reports impossible 300% quality while the live contract caps quality at 100%, so quality remains 100%. The archive list repeats Moonlit Gloves once; the live-compatible reward is the six-piece unique Moonlit set. The inline horn, twin, and letter are quest-created items, not MariaDB rows.</notes>
     <offer-npcs>
-        <npc npcId="epic-hibernia-brigit" />
+        <npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870"
+             class="48" />
+        <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb"
+             class="41" />
+        <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903"
+             class="45" />
+        <npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
+             class="49" />
     </offer-npcs>
     <items>
         <item id="e50horn"
-              name="Faerie Steed's Stony Horn"
-              model="101" />
+              name="Unicorn's Stony Horn"
+              model="101"
+              description="A stony horn shed by the Mystical Steed when Giant Caithor falls." />
         <item id="e50twin"
               name="Moonstone's Twin"
-              model="101" />
+              model="101"
+              description="The darker twin of the Moonstone, freed from Caithor's true form." />
         <item id="e50letter"
               name="Letter to Lauralaye"
-              model="498" />
+              model="498"
+              description="A letter from Brigit asking Lauralaye to complete the final armor handoff." />
+        <item id="e50_moonspun_sleeves"
+              name="Moonspun Sleeves"
+              model="380"
+              templateId="EnchanterEpicArms">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="50"
+                   speedAbs="0"
+                   objectType="32"
+                   itemType="28"
+                   weight="10"
+                   bonus="35"
+                   bonus1="4"
+                   bonus1Type="70"
+                   bonus2="10"
+                   bonus2Type="2"
+                   bonus3="10"
+                   bonus3Type="5"
+                   bonus4="27"
+                   bonus4Type="10"
+                   bonusLevel="25"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="40.10"
+                   allowedClasses="41" />
+        </item>
+        <item id="e50_moonspun_boots"
+              name="Moonspun Boots"
+              model="382"
+              templateId="EnchanterEpicBoots">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="48"
+                   speedAbs="0"
+                   objectType="32"
+                   itemType="23"
+                   weight="6"
+                   bonus="35"
+                   bonus1="12"
+                   bonus1Type="3"
+                   bonus2="12"
+                   bonus2Type="2"
+                   bonus3="12"
+                   bonus3Type="11"
+                   bonus4="39"
+                   bonus4Type="10"
+                   bonusLevel="34"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="49.80"
+                   allowedClasses="41" />
+        </item>
+        <item id="e50_moonspun_gloves"
+              name="Moonspun Gloves"
+              model="381"
+              templateId="EnchanterEpicGloves">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="50"
+                   speedAbs="0"
+                   objectType="32"
+                   itemType="22"
+                   weight="6"
+                   bonus="35"
+                   bonus1="4"
+                   bonus1Type="67"
+                   bonus2="13"
+                   bonus2Type="2"
+                   bonus3="6"
+                   bonus3Type="5"
+                   bonus4="30"
+                   bonus4Type="10"
+                   bonusLevel="25"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="40.20"
+                   allowedClasses="41" />
+        </item>
+        <item id="e50_moonspun_cap"
+              name="Moonspun Cap"
+              model="1298"
+              templateId="EnchanterEpicHelm">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="50"
+                   speedAbs="0"
+                   objectType="32"
+                   itemType="21"
+                   weight="6"
+                   bonus="35"
+                   bonus1="4"
+                   bonus1Type="70"
+                   bonus2="18"
+                   bonus2Type="5"
+                   bonus3="21"
+                   bonus3Type="10"
+                   bonus4="8"
+                   bonus4Type="14"
+                   bonusLevel="30"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="53.30"
+                   allowedClasses="41" />
+        </item>
+        <item id="e50_moonspun_pants"
+              name="Moonspun Pants"
+              model="379"
+              templateId="EnchanterEpicLegs">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="48"
+                   speedAbs="0"
+                   objectType="32"
+                   itemType="27"
+                   weight="15"
+                   bonus="35"
+                   bonus1="16"
+                   bonus1Type="3"
+                   bonus2="15"
+                   bonus2Type="2"
+                   bonus3="10"
+                   bonus3Type="12"
+                   bonus4="10"
+                   bonus4Type="15"
+                   bonusLevel="37"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="60.70"
+                   allowedClasses="41" />
+        </item>
+        <item id="e50_moonspun_vest"
+              name="Moonspun Vest"
+              model="781"
+              templateId="EnchanterEpicVest">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="48"
+                   speedAbs="0"
+                   objectType="32"
+                   itemType="25"
+                   weight="15"
+                   bonus="35"
+                   bonus1="15"
+                   bonus1Type="2"
+                   bonus2="15"
+                   bonus2Type="5"
+                   bonus3="30"
+                   bonus3Type="10"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="27.50"
+                   allowedClasses="41" />
+        </item>
+        <item id="e50_moonsung_sleeves"
+              name="Moonsung Sleeves"
+              model="736"
+              templateId="BardEpicArms">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="19"
+                   objectType="37"
+                   itemType="28"
+                   weight="30"
+                   bonus="35"
+                   bonus1="15"
+                   bonus1Type="1"
+                   bonus2="10"
+                   bonus2Type="3"
+                   bonus3="12"
+                   bonus3Type="8"
+                   bonus4="12"
+                   bonus4Type="14"
+                   bonusLevel="34"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="48.70"
+                   allowedClasses="48" />
+        </item>
+        <item id="e50_moonsung_gloves"
+              name="Moonsung Gloves"
+              model="737"
+              templateId="BardEpicGloves">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="19"
+                   objectType="37"
+                   itemType="22"
+                   weight="20"
+                   bonus="35"
+                   bonus1="3"
+                   bonus1Type="78"
+                   bonus2="3"
+                   bonus2Type="80"
+                   bonus3="12"
+                   bonus3Type="2"
+                   bonus4="33"
+                   bonus4Type="10"
+                   bonusLevel="23"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="46.30"
+                   allowedClasses="48" />
+        </item>
+        <item id="e50_moonsung_hauberk"
+              name="Moonsung Hauberk"
+              model="734"
+              templateId="BardEpicVest">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="19"
+                   objectType="37"
+                   itemType="25"
+                   weight="80"
+                   bonus="35"
+                   bonus1="3"
+                   bonus1Type="77"
+                   bonus2="3"
+                   bonus2Type="78"
+                   bonus3="13"
+                   bonus3Type="3"
+                   bonus4="15"
+                   bonus4Type="8"
+                   bonusLevel="24"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="48.70"
+                   allowedClasses="48" />
+        </item>
+        <item id="e50_moonsung_helm"
+              name="Moonsung Helm"
+              model="1292"
+              templateId="BardEpicHelm">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="19"
+                   objectType="37"
+                   itemType="21"
+                   weight="20"
+                   bonus="35"
+                   bonus1="3"
+                   bonus1Type="77"
+                   bonus2="18"
+                   bonus2Type="8"
+                   bonus3="21"
+                   bonus3Type="10"
+                   bonus4="4"
+                   bonus4Type="196"
+                   bonusLevel="23"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="32.30"
+                   allowedClasses="48" />
+        </item>
+        <item id="e50_moonsung_legs"
+              name="Moonsung Legs"
+              model="735"
+              templateId="BardEpicLegs">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="19"
+                   objectType="37"
+                   itemType="27"
+                   weight="80"
+                   bonus="35"
+                   bonus1="16"
+                   bonus1Type="3"
+                   bonus2="15"
+                   bonus2Type="2"
+                   bonus3="10"
+                   bonus3Type="16"
+                   bonus4="10"
+                   bonus4Type="11"
+                   bonusLevel="37"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="60.70"
+                   allowedClasses="48" />
+        </item>
+        <item id="e50_moonsung_boots"
+              name="Moonsung Boots"
+              model="738"
+              templateId="BardEpicBoots">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="19"
+                   objectType="37"
+                   itemType="23"
+                   weight="20"
+                   bonus="35"
+                   bonus1="15"
+                   bonus1Type="4"
+                   bonus2="10"
+                   bonus2Type="16"
+                   bonus3="33"
+                   bonus3Type="10"
+                   bonus4="4"
+                   bonus4Type="196"
+                   bonusLevel="31"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="38.30"
+                   allowedClasses="48" />
+        </item>
+        <item id="e50_moonglow_breastplate"
+              name="Moonglow Breastplate"
+              model="810"
+              templateId="ChampionEpicVest">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="27"
+                   objectType="38"
+                   itemType="25"
+                   weight="80"
+                   bonus="35"
+                   bonus1="4"
+                   bonus1Type="84"
+                   bonus2="13"
+                   bonus2Type="1"
+                   bonus3="13"
+                   bonus3Type="4"
+                   bonus4="10"
+                   bonus4Type="14"
+                   bonusLevel="34"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="57.30"
+                   allowedClasses="45" />
+        </item>
+        <item id="e50_moonglow_sleeves"
+              name="Moonglow Sleeves"
+              model="812"
+              templateId="ChampionEpicArms">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="27"
+                   objectType="38"
+                   itemType="28"
+                   weight="40"
+                   bonus="35"
+                   bonus1="3"
+                   bonus1Type="75"
+                   bonus2="10"
+                   bonus2Type="1"
+                   bonus3="10"
+                   bonus3Type="4"
+                   bonus4="33"
+                   bonus4Type="10"
+                   bonusLevel="21"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="36.60"
+                   allowedClasses="45" />
+        </item>
+        <item id="e50_moonglow_legs"
+              name="Moonglow Legs"
+              model="811"
+              templateId="ChampionEpicLegs">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="27"
+                   objectType="38"
+                   itemType="27"
+                   weight="50"
+                   bonus="35"
+                   bonus1="15"
+                   bonus1Type="3"
+                   bonus2="15"
+                   bonus2Type="2"
+                   bonus3="10"
+                   bonus3Type="13"
+                   bonus4="18"
+                   bonus4Type="10"
+                   bonusLevel="30"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="44.50"
+                   allowedClasses="45" />
+        </item>
+        <item id="e50_moonglow_gloves"
+              name="Moonglow Gloves"
+              model="813"
+              templateId="ChampionEpicGloves">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="27"
+                   objectType="38"
+                   itemType="22"
+                   weight="25"
+                   bonus="35"
+                   bonus1="3"
+                   bonus1Type="40"
+                   bonus2="15"
+                   bonus2Type="1"
+                   bonus3="15"
+                   bonus3Type="4"
+                   bonus4="10"
+                   bonus4Type="13"
+                   bonusLevel="33"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="55.00"
+                   allowedClasses="45" />
+        </item>
+        <item id="e50_moonglow_coif"
+              name="Moonglow Coif"
+              model="1292"
+              templateId="ChampionEpicHelm">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="27"
+                   objectType="38"
+                   itemType="21"
+                   weight="25"
+                   bonus="35"
+                   bonus1="3"
+                   bonus1Type="84"
+                   bonus2="12"
+                   bonus2Type="3"
+                   bonus3="12"
+                   bonus3Type="4"
+                   bonus4="6"
+                   bonus4Type="196"
+                   bonusLevel="25"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="43.00"
+                   allowedClasses="45" />
+        </item>
+        <item id="e50_moonglow_boots"
+              name="Moonglow Boots"
+              model="814"
+              templateId="ChampionEpicBoots">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="27"
+                   objectType="38"
+                   itemType="23"
+                   weight="30"
+                   bonus="35"
+                   bonus1="15"
+                   bonus1Type="2"
+                   bonus2="10"
+                   bonus2Type="16"
+                   bonus3="33"
+                   bonus3Type="10"
+                   bonus4="10"
+                   bonus4Type="15"
+                   bonusLevel="36"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="58.30"
+                   allowedClasses="45" />
+        </item>
+        <item id="e50_moonlit_leather"
+              name="Moonlit Leather"
+              model="746"
+              templateId="NightshadeEpicVest">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="10"
+                   objectType="33"
+                   itemType="25"
+                   weight="15"
+                   bonus="35"
+                   bonus1="10"
+                   bonus1Type="1"
+                   bonus2="10"
+                   bonus2Type="2"
+                   bonus3="10"
+                   bonus3Type="4"
+                   bonus4="30"
+                   bonus4Type="10"
+                   bonusLevel="17"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="27.50"
+                   allowedClasses="49" />
+        </item>
+        <item id="e50_moonlit_sleeves"
+              name="Moonlit Sleeves"
+              model="748"
+              templateId="NightshadeEpicArms">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="10"
+                   objectType="33"
+                   itemType="28"
+                   weight="20"
+                   bonus="35"
+                   bonus1="4"
+                   bonus1Type="81"
+                   bonus2="16"
+                   bonus2Type="3"
+                   bonus3="15"
+                   bonus3Type="2"
+                   bonus4="6"
+                   bonus4Type="12"
+                   bonusLevel="30"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="52.00"
+                   allowedClasses="49" />
+        </item>
+        <item id="e50_moonlit_leggings"
+              name="Moonlit Leggings"
+              model="747"
+              templateId="NightshadeEpicLegs">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="10"
+                   objectType="33"
+                   itemType="27"
+                   weight="25"
+                   bonus="35"
+                   bonus1="16"
+                   bonus1Type="3"
+                   bonus2="15"
+                   bonus2Type="2"
+                   bonus3="10"
+                   bonus3Type="13"
+                   bonus4="10"
+                   bonus4Type="17"
+                   bonusLevel="37"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="60.70"
+                   allowedClasses="49" />
+        </item>
+        <item id="e50_moonlit_helm"
+              name="Moonlit Helm"
+              model="1292"
+              templateId="NightshadeEpicHelm">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="10"
+                   objectType="33"
+                   itemType="21"
+                   weight="12"
+                   bonus="35"
+                   bonus1="6"
+                   bonus1Type="1"
+                   bonus2="16"
+                   bonus2Type="3"
+                   bonus3="6"
+                   bonus3Type="2"
+                   bonus4="30"
+                   bonus4Type="10"
+                   bonusLevel="18"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="26.20"
+                   allowedClasses="49" />
+        </item>
+        <item id="e50_moonlit_gloves"
+              name="Moonlit Gloves"
+              model="749"
+              templateId="NightshadeEpicGloves">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="10"
+                   objectType="33"
+                   itemType="22"
+                   weight="0"
+                   bonus="35"
+                   bonus1="2"
+                   bonus1Type="23"
+                   bonus2="12"
+                   bonus2Type="2"
+                   bonus3="13"
+                   bonus3Type="4"
+                   bonus4="5"
+                   bonus4Type="31"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="51.70"
+                   allowedClasses="49" />
+        </item>
+        <item id="e50_moonlit_boots"
+              name="Moonlit Boots"
+              model="750"
+              templateId="NightshadeEpicBoots">
+            <stats level="50"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="10"
+                   objectType="33"
+                   itemType="23"
+                   weight="15"
+                   bonus="35"
+                   bonus1="12"
+                   bonus1Type="1"
+                   bonus2="15"
+                   bonus2Type="2"
+                   bonus3="10"
+                   bonus3Type="19"
+                   bonus4="24"
+                   bonus4Type="10"
+                   bonusLevel="36"
+                   levelRequirement="50"
+                   realm="3"
+                   utility="44.00"
+                   allowedClasses="49" />
+        </item>
     </items>
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
         <quest-completed questId="hibernia-essence-epic-47-the-moonstone-twin-iii" />
-        <has-item itemId="e47rioldna"
-                  count="1" />
-        <has-item itemId="e47queen"
-                  count="1" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="e50horn"
@@ -42,40 +668,25 @@
                      count="1" />
     </on-abandon>
     <steps>
-        <step id="01-brigit">
-            <title>The Third Stone</title>
-            <description>Brigit explains how to force Caithor into mortal time. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Brigit at Caithor's camp.</goal>
-            <npc-behaviors>
-                <npc npcId="epic-hibernia-brigit">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">Rioldna's Stone and the Faerie Queen's Stone answer one another, but a third remains before Caithor can be held in mortal time. In the Cursed Forest, far dorocha guard a Mystical Steed near the ground where Giant Caithor manifests. Free the steed by breaking those guards. Its stony horn carries the last binding power, though the creature may surrender it only as Caithor is forced into battle. Gather a sizable company. Caithor appears with four far dorocha, speaks through death as though it were a doorway, and believes no champion can possess every stone and gem required to end him. Prove him wrong. Take both the horn and the Moonstone's twin from his fallen form, then bring all of them here so the Elven Court can destroy what Fagan sought to keep.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <interact-npc npcId="epic-hibernia-brigit" />
-            </objectives>
-        </step>
-        <step id="02-dorocha">
+        <step id="01-dorocha">
             <title>Free the Mystical Steed</title>
-            <description>Find the far dorocha guarding the Mystical Steed in the Cursed Forest. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat the five far dorocha guarding the Mystical Steed at Caithor's camp.</goal>
+            <description>Reach the Caithor camp in the Cursed Forest and defeat the five far dorocha guarding the Mystical Steed. Their defeat will draw Giant Caithor from his mortal hiding place.</description>
+            <goal>Defeat the five far dorocha guarding the Mystical Steed in the Cursed Forest.</goal>
             <objectives>
-                <kill mobId="far dorocha"
-                      match="name"
-                      count="5" />
+                <kill mobId="39e115bc-cc5d-41b1-9645-e649a927146d" />
+                <kill mobId="43193f25-d829-4018-be96-dccaf5525a8f" />
+                <kill mobId="a2765df5-4092-45cc-aba1-9d8cf6fc6e5b" />
+                <kill mobId="a7bf7604-bc56-4ebc-bb4c-ff0a6be65b8f" />
+                <kill mobId="e49ae24a-1968-4210-a5b6-fd5021f1b531" />
             </objectives>
             <on-complete>
-                <message>The Mystical Steed declares its horn yours if Caithor is defeated.</message>
+                <message>The five guardians are down. Giant Caithor can now be drawn from his mortal shell, and the steed's horn will be yours when he falls.</message>
             </on-complete>
         </step>
-        <step id="03-caithor">
+        <step id="02-caithor">
             <title>Caithor in Mortal Form</title>
-            <description>Use the gathered stones to confront Giant Caithor beside the freed steed. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat Giant Caithor at the Mystical Steed's camp.</goal>
+            <description>With the camp's guardians defeated, confront the level-62 Giant Caithor beside the Mystical Steed. His mortal shell is only the first barrier; its fall will call forth the true guardian.</description>
+            <goal>Defeat Giant Caithor at the Mystical Steed's camp in the Cursed Forest.</goal>
             <npc-behaviors>
                 <npc npcId="c9c05498-0644-43b3-bd1f-38899e63df20">
                     <on-death>
@@ -93,12 +704,12 @@
                 <kill mobId="c9c05498-0644-43b3-bd1f-38899e63df20" />
             </objectives>
             <on-complete>
-                <message>Caithor rises again. Defeat his true form to claim the Moonstone's Twin.</message>
+                <message>Caithor's true form has risen. Defeat it to free the Moonstone's Twin and the horn promised by the steed.</message>
             </on-complete>
         </step>
         <step id="03-true-caithor">
             <title>Caithor's True Form</title>
-            <description>The first giant was only a mortal shell. Caithor's true form rises with four far dorocha. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <description>The first giant was only a mortal shell. The level-64 true Caithor now stands with four summoned far dorocha, and his defeat will release the Moonstone's Twin and the steed's stony horn.</description>
             <goal>Defeat the true Giant Caithor at the Mystical Steed's camp.</goal>
             <objectives>
                 <kill mobId="epic-hibernia-essence-true-caithor" />
@@ -108,36 +719,35 @@
                            count="1" />
                 <give-item itemId="e50twin"
                            count="1" />
-                <message>You recover the Faerie Steed's Stony Horn and the Moonstone's Twin.</message>
+                <message>You recover the Unicorn's Stony Horn and the Moonstone's Twin. Ceri preserves the two earlier stones; return these remaining pieces to Brigit in Tir na Nog.</message>
             </on-complete>
         </step>
         <step id="04-brigit">
-            <title>The Twin Condemned</title>
-            <description>Take the three stones and Moonstone's Twin to Brigit. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the Moonstone's Twin to Brigit at Caithor's camp.</goal>
+            <title>Return the Twin</title>
+            <description>Carry the Unicorn's Stony Horn and the Moonstone's Twin back to Brigit in Tir na Nog. Ceri has received the two earlier stones, and Brigit will send the remaining gathered power toward destruction before entrusting you with the final letter.</description>
+            <goal>Deliver the stony horn and Moonstone's Twin to Brigit in Tir na Nog.</goal>
             <objectives>
+                <deliver-item npcId="epic-hibernia-brigit"
+                              itemId="e50horn"
+                              count="1" />
                 <deliver-item npcId="epic-hibernia-brigit"
                               itemId="e50twin"
                               count="1" />
             </objectives>
             <on-complete>
-                <remove-item itemId="e47rioldna"
-                             count="1" />
-                <remove-item itemId="e47queen"
-                             count="1" />
                 <remove-item itemId="e50horn"
                              count="1" />
                 <remove-item itemId="e50twin"
                              count="1" />
                 <give-item itemId="e50letter"
                            count="1" />
-                <message>Brigit sends the stones for destruction and gives you a letter for Lauralaye. Make six spaces in your pack.</message>
+                <message>Brigit sends the gathered power toward destruction and entrusts you with a letter for Lauralaye. Keep six inventory spaces open for the armor that follows.</message>
             </on-complete>
         </step>
         <step id="05-lauralaye">
             <title>Armor of the Moonstone Victor</title>
-            <description>Lauralaye waits in the Tir na Nog palace with six pieces of class epic armor. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Brigit's letter to Lauralaye in Tir na Nog.</goal>
+            <description>Lauralaye waits in Tir na Nog to read Brigit's letter and complete the final reward of the Path of Essence. When she accepts it, the six armor pieces suited to your class will be placed in your hands.</description>
+            <goal>Deliver Brigit's letter to Lauralaye in Tir na Nog.</goal>
             <objectives>
                 <deliver-item npcId="f9a3d993-7f72-44b7-ad94-0659dbb8f69e"
                               itemId="e50letter"
@@ -146,7 +756,7 @@
             <on-complete>
                 <remove-item itemId="e50letter"
                              count="1" />
-                <complete-quest>You receive the complete epic armor of the Path of Essence.</complete-quest>
+                <complete-quest>Lauralaye accepts Brigit's letter and completes your Path of Essence armor. The Moonstone's Twin can trouble Hibernia no longer.</complete-quest>
             </on-complete>
         </step>
     </steps>
@@ -154,76 +764,76 @@
              money="120000"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="BardEpicArms"
+        <item itemId="e50_moonsung_sleeves"
               count="1"
               class="48" />
-        <item itemId="BardEpicBoots"
+        <item itemId="e50_moonsung_gloves"
               count="1"
               class="48" />
-        <item itemId="BardEpicGloves"
+        <item itemId="e50_moonsung_hauberk"
               count="1"
               class="48" />
-        <item itemId="BardEpicHelm"
+        <item itemId="e50_moonsung_helm"
               count="1"
               class="48" />
-        <item itemId="BardEpicLegs"
+        <item itemId="e50_moonsung_legs"
               count="1"
               class="48" />
-        <item itemId="BardEpicVest"
+        <item itemId="e50_moonsung_boots"
               count="1"
               class="48" />
-        <item itemId="ChampionEpicArms"
+        <item itemId="e50_moonglow_breastplate"
               count="1"
               class="45" />
-        <item itemId="ChampionEpicBoots"
+        <item itemId="e50_moonglow_sleeves"
               count="1"
               class="45" />
-        <item itemId="ChampionEpicGloves"
+        <item itemId="e50_moonglow_legs"
               count="1"
               class="45" />
-        <item itemId="ChampionEpicHelm"
+        <item itemId="e50_moonglow_gloves"
               count="1"
               class="45" />
-        <item itemId="ChampionEpicLegs"
+        <item itemId="e50_moonglow_coif"
               count="1"
               class="45" />
-        <item itemId="ChampionEpicVest"
+        <item itemId="e50_moonglow_boots"
               count="1"
               class="45" />
-        <item itemId="EnchanterEpicArms"
+        <item itemId="e50_moonspun_sleeves"
               count="1"
               class="41" />
-        <item itemId="EnchanterEpicBoots"
+        <item itemId="e50_moonspun_boots"
               count="1"
               class="41" />
-        <item itemId="EnchanterEpicGloves"
+        <item itemId="e50_moonspun_gloves"
               count="1"
               class="41" />
-        <item itemId="EnchanterEpicHelm"
+        <item itemId="e50_moonspun_cap"
               count="1"
               class="41" />
-        <item itemId="EnchanterEpicLegs"
+        <item itemId="e50_moonspun_pants"
               count="1"
               class="41" />
-        <item itemId="EnchanterEpicVest"
+        <item itemId="e50_moonspun_vest"
               count="1"
               class="41" />
-        <item itemId="NightshadeEpicArms"
+        <item itemId="e50_moonlit_leather"
               count="1"
               class="49" />
-        <item itemId="NightshadeEpicBoots"
+        <item itemId="e50_moonlit_sleeves"
               count="1"
               class="49" />
-        <item itemId="NightshadeEpicGloves"
+        <item itemId="e50_moonlit_leggings"
               count="1"
               class="49" />
-        <item itemId="NightshadeEpicHelm"
+        <item itemId="e50_moonlit_helm"
               count="1"
               class="49" />
-        <item itemId="NightshadeEpicLegs"
+        <item itemId="e50_moonlit_gloves"
               count="1"
               class="49" />
-        <item itemId="NightshadeEpicVest"
+        <item itemId="e50_moonlit_boots"
               count="1"
               class="49" />
     </rewards>
