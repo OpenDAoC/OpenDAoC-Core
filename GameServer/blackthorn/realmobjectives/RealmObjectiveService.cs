@@ -570,6 +570,11 @@ namespace DOL.GS
         /// <summary>
         /// The category's item pool with every item the database lacks taken out, worked out on first
         /// use, once the item cache is loaded. Called under the lock.
+        ///
+        /// It is worked out once for the life of the server: an item template added or corrected
+        /// afterwards, even through StartDbCache.AddOrUpdateItemTemplates, only joins the pool after
+        /// a restart. Were every item missing at that first use, the pool would stay empty and a
+        /// reward that wins its item roll would carry none until then.
         /// </summary>
         private static RealmObjectiveItemPool GetResolvedPool(RealmObjectiveCategorySettings settings)
         {

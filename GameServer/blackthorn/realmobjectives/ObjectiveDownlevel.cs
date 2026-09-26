@@ -37,6 +37,13 @@ namespace DOL.GS
         {
             Interlocked.Exchange(ref _gracePeriodTicks, Math.Max(0L, gracePeriod.Ticks));
             Interlocked.Exchange(ref _gracePeriodChangedAtTicks, DateTime.UtcNow.Ticks);
+
+            // A longer grace period can put a downlevel that has already taken hold back into its
+            // grace, and it must be announced again when it takes hold the second time.
+            lock (_lock)
+            {
+                _announcedObjectiveIds.Clear();
+            }
         }
 
         /// <summary>

@@ -25,6 +25,8 @@ namespace DOL.GS
         public const int RespecStonePrice = 75;
         /// <summary>A tinderbox.</summary>
         public const int TinderboxPrice = 3;
+        /// <summary>A realm guard cloak.</summary>
+        public const int GuardCloakPrice = 20;
 
         // Keyed by template id. The tomes name their zone only in free text, and the two Marfach
         // and Hall of the Corrupt ids are the classic and the newer zone copies. Anything sold
@@ -44,6 +46,9 @@ namespace DOL.GS
             ["respec_full"] = RespecStonePrice,
             ["respec_realm"] = RespecStonePrice,
             ["dbe_173953"] = TinderboxPrice,
+            ["dbe_598475"] = GuardCloakPrice, // Albion Guard Cloak
+            ["dbe_911534"] = GuardCloakPrice, // Midgard Guard Cloak
+            ["dbe_996055"] = GuardCloakPrice, // Hibernia Guard Cloak
         };
 
         private static readonly string[] MoneyKeys = [KeepReforgeService.VeilDustTemplateId];
