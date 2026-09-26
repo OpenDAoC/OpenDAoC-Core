@@ -23,6 +23,9 @@ namespace DOL.GS
     /// game loop tick, so a buff that had twelve minutes left at death and is released on four
     /// minutes later has eight minutes left when it comes back.
     ///
+    /// Only a sworn player carries buffs through a death. An unsworn holder still gets the longer
+    /// and further stacking potions below, but loses them on dying like anyone else.
+    ///
     /// The bonus also makes potions themselves go further: a potion that would run for twenty
     /// minutes runs for thirty instead, and drinking more of the same potion stacks its timer up to
     /// an hour rather than the usual half hour.
@@ -55,7 +58,7 @@ namespace DOL.GS
             public long ExpireTick { get; }
         }
 
-        /// <summary>Whether the player holds the bonus.</summary>
+        /// <summary>Whether the player holds the bonus at all, sworn or not.</summary>
         public static bool IsHeldBy(GamePlayer player)
         {
             return player != null && RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.NeverWasteADrop, value: out _);
@@ -81,13 +84,13 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// The potion buffs worth keeping, or null when there are none or the player does not hold
-        /// the bonus. Call this before the death wipe; nothing is allocated for a player without
-        /// the bonus, which is nearly everyone who dies.
+        /// The potion buffs worth keeping, or null when there are none or the player is not a sworn
+        /// holder of the bonus. Call this before the death wipe; nothing is allocated for a player
+        /// who does not qualify, which is nearly everyone who dies.
         /// </summary>
         public static List<SavedPotionBuff> Snapshot(GamePlayer player)
         {
-            if (!IsHeldBy(player))
+            if (!IsHeldBy(player) || !RealmStandingBonusMgr.IsSwornToCurrentRealm(player))
                 return null;
 
             List<SavedPotionBuff> saved = null;

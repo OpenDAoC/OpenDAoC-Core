@@ -412,8 +412,8 @@ export default function KeepReforgeAppearance({
               {repertoire.length === 0 && (
                 <BTEmptyState className="h-full">
                   {state.extractionCrafter
-                    ? `${state.keep.name} holds nothing of yours yet. Deposit a skin or glow pattern below.`
-                    : "Extraction Crafters can leave skin and glow patterns with a keep lord to build a repertoire."}
+                    ? `${state.keep.name} holds nothing of yours yet. Deposit an extracted skin or a glow pattern below.`
+                    : "Extraction Crafters can leave extracted skins and glow patterns with a keep lord to build a repertoire."}
                 </BTEmptyState>
               )}
             </BTContentWell>
@@ -445,7 +445,7 @@ export default function KeepReforgeAppearance({
                   ))}
                   {depositable.length === 0 && (
                     <div className="text-center text-sm text-neutral-400">
-                      No skin or glow patterns in your pack.
+                      No extracted skins or glow patterns in your pack.
                     </div>
                   )}
                 </BTContentWell>

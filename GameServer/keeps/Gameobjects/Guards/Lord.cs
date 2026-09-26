@@ -401,7 +401,7 @@ namespace DOL.GS.Keeps
                     message += "You can open the [Keep Reforge] board to place an item, deposit materials, or start a public order.";
 
                     if (KeepReforgeAppearanceService.HasBonus(player))
-                        message += " Hand me a skin or glow pattern and this keep's forge will keep it for your repertoire.";
+                        message += " Hand me an extracted skin or a glow pattern and this keep's forge will keep it for your repertoire.";
 
                     hasOptions = true;
                 }

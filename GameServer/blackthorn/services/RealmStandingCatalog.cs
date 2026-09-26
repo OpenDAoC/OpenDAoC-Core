@@ -423,11 +423,11 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Tiered(EStandingBonus.HorseRouteSpeed, 1, 5) },
                 new[]
                 {
-                    StandingBonusGrant.Scaling(EStandingBonus.CraftingSpeed, 1.15, 0.05, maxValue: 1.50),
-                    StandingBonusGrant.Scaling(EStandingBonus.GroupExperienceGain, 1.10, 0.02, maxValue: 1.24),
                     // 15% at the rank it is taken, and 5% a rank on top of that while sworn, so a
                     // sworn holder reaches half again as fast at the top of the ladder.
-                    StandingBonusGrant.Scaling(EStandingBonus.SiegeMaster, 1.15, 0.05, maxValue: 1.50)
+                    StandingBonusGrant.Scaling(EStandingBonus.SiegeMaster, 1.15, 0.05, maxValue: 1.50),
+                    StandingBonusGrant.Scaling(EStandingBonus.CraftingSpeed, 1.15, 0.05, maxValue: 1.50),
+                    StandingBonusGrant.Scaling(EStandingBonus.GroupExperienceGain, 1.10, 0.02, maxValue: 1.24)
                 }),
 
             new StandingRankDefinition(2, "II", 130,
@@ -435,30 +435,31 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Tiered(EStandingBonus.UnlockSpecSwap, 2, 5) },
                 new[]
                 {
-                    // 500 further at the rank it is taken, 1000 further from rank 5.
-                    StandingBonusGrant.Tiered(EStandingBonus.CraftBuyDistance, 2, 5),
-                    StandingBonusGrant.Amount(EStandingBonus.TinderboxDuration, 7, perRankStep: 3, maxAmount: 25),
-                    StandingBonusGrant.Switch(EStandingBonus.DoubleDailies)
+                    StandingBonusGrant.Switch(EStandingBonus.DoubleDailies),
+                    // Any range in a capital city, and 1000 further everywhere else once sworn.
+                    StandingBonusGrant.Tiered(EStandingBonus.CraftBuyDistance, 2),
+                    StandingBonusGrant.Amount(EStandingBonus.TinderboxDuration, 7, perRankStep: 3, maxAmount: 25)
                 }),
 
             new StandingRankDefinition(3, "III", 230,
                 new[] { StandingBonusGrant.Switch(EStandingBonus.UnlockStatRespec) },
                 new[]
                 {
+                    StandingBonusGrant.Flat(EStandingBonus.RvRFirstKill, 1.05),
                     // An absolute cap, not a delta: the player may carry this many of each resource.
                     StandingBonusGrant.Amount(EStandingBonus.ResourceCarryCap, 10),
-                    StandingBonusGrant.Amount(EStandingBonus.FirstKillBonus, 2),
-                    StandingBonusGrant.Flat(EStandingBonus.RvRFirstKill, 1.05)
+                    StandingBonusGrant.Amount(EStandingBonus.FirstKillBonus, 2)
                 }),
 
             new StandingRankDefinition(4, "IV", 340,
                 new[] { StandingBonusGrant.Switch(EStandingBonus.NeverWasteADrop) },
                 new[]
                 {
+                    StandingBonusGrant.Switch(EStandingBonus.Bannerlord),
                     StandingBonusGrant.Switch(EStandingBonus.AutoTrinket),
                     // The dragons at the rank it is taken, Darkness Falls at 6, Summoner's Hall at 8.
-                    StandingBonusGrant.Tiered(EStandingBonus.BossCheck, 4, 6, 8),
-                    StandingBonusGrant.Switch(EStandingBonus.Bannerlord)
+                    StandingBonusGrant.Tiered(EStandingBonus.BossCheck, 4, 6, 8)
+                    
                 }),
 
             new StandingRankDefinition(5, "V", 460,
@@ -466,30 +467,32 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Scaling(EStandingBonus.HomeTurf, 1.10, 0.05, maxValue: 1.25) },
                 new[]
                 {
+                    StandingBonusGrant.Switch(EStandingBonus.MarkEnemy),
                     StandingBonusGrant.Switch(EStandingBonus.SummonNpc),
                     // A share of the chance the drop already had, so it lifts a rare drop and a
                     // common one by the same proportion.
-                    StandingBonusGrant.Flat(EStandingBonus.DropChance, 1.25),
-                    StandingBonusGrant.Switch(EStandingBonus.MarkEnemy)
+                    StandingBonusGrant.Flat(EStandingBonus.DropChance, 1.25)
+                    
                 }),
 
             new StandingRankDefinition(6, "VI", 590,
                 new[] { StandingBonusGrant.Switch(EStandingBonus.StandingChannel) },
                 new[]
                 {
+                    StandingBonusGrant.Switch(EStandingBonus.FrontierMobility),
                     // Percentage points on top of the base masterpiece chance.
                     StandingBonusGrant.Amount(EStandingBonus.MasterpieceChance, 3),
-                    StandingBonusGrant.Flat(EStandingBonus.ReforgeDuration, 0.50),
-                    StandingBonusGrant.Switch(EStandingBonus.FrontierMobility)
+                    StandingBonusGrant.Flat(EStandingBonus.ReforgeDuration, 0.50)
+                    
                 }),
 
             new StandingRankDefinition(7, "VII", 740,
                 new[] { StandingBonusGrant.Switch(EStandingBonus.StandingMerchant) },
                 new[]
                 {
+                    StandingBonusGrant.Switch(EStandingBonus.RealmPointSharing),
                     StandingBonusGrant.Switch(EStandingBonus.SkinGlowExtraction),
-                    StandingBonusGrant.Switch(EStandingBonus.RestedIncrease),
-                    StandingBonusGrant.Switch(EStandingBonus.RealmPointSharing)
+                    StandingBonusGrant.Switch(EStandingBonus.RestedIncrease)
                 }),
 
             new StandingRankDefinition(8, "VIII", 900,
@@ -497,8 +500,8 @@ namespace DOL.GS
                 new[]
                 {
                     StandingBonusGrant.Switch(EStandingBonus.RvrObjective),
-                    StandingBonusGrant.Switch(EStandingBonus.PveObjective),
-                    StandingBonusGrant.Switch(EStandingBonus.ExtractionCrafter)
+                    StandingBonusGrant.Switch(EStandingBonus.ExtractionCrafter),
+                    StandingBonusGrant.Switch(EStandingBonus.PveObjective)
                 })
         };
 
@@ -834,18 +837,12 @@ namespace DOL.GS
 
         /// <summary>
         /// How much further than the base radius a merchant may stand and still sell to the
-        /// crafting window at a step of <see cref="EStandingBonus.CraftBuyDistance"/>. The steps are
-        /// a jump rather than a climb, so the distance lives here rather than in a grant value, and
-        /// 0 leaves the search at the radius everyone else gets.
+        /// crafting window for a holder of <see cref="EStandingBonus.CraftBuyDistance"/>. The distance
+        /// jumps on the oath rather than on a rank, so it lives here rather than in a grant value.
         /// </summary>
-        public static int GetCraftBuyDistanceBonus(int tier)
+        public static int GetCraftBuyDistanceBonus(bool isSworn)
         {
-            return tier switch
-            {
-                >= 2 => 1000,
-                1 => 500,
-                _ => 0
-            };
+            return isSworn ? 1000 : 0;
         }
 
         /// <summary>
@@ -883,9 +880,8 @@ namespace DOL.GS
 
             if (bonus is EStandingBonus.CraftBuyDistance)
             {
-                return tier >= 2
-                    ? "Lets the crafting window buy materials from a merchant 1000 further away than it otherwise reaches."
-                    : "Lets the crafting window buy materials from a merchant 500 further away than it otherwise reaches, and 1000 further from rank 5.";
+                return "Lets the crafting window buy materials from any merchant in a capital city. "
+                    + "Once you are sworn it also reaches merchants 1000 further away everywhere else.";
             }
 
             return null;
@@ -942,11 +938,11 @@ namespace DOL.GS
                 EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach.",
                 EStandingBonus.RealmPointSharing => $"Unlocks /rpshare, which names one of your own characters of this realm to share with. Every character on the account playing this realm then keeps {RealmPointSharingPolicy.KeptShare * 100.0:0.#}% of the realm points an enemy player kill pays them, sets {RealmPointSharingPolicy.TargetShare * 100.0:0.#}% aside for the character you named, and loses the last {RealmPointSharingPolicy.CostShare * 100.0:0.#}% as the price of sharing. Only realm points from enemy player kills are shared: keeps, siege, quests and everything else pay you in full, as do the kills of the character you are sharing with. What is set aside is collected the next time you play that character.",
                 EStandingBonus.Bannerlord => $"Holds back word of a scout post or supply camp you take: the announcement to the region and the map both wait {BannerlordPolicy.AnnouncementDelayMilliseconds / 1000} seconds, so the enemy hears about it late. Anyone standing at it sees your banner go up at once. While you are sworn, a scout post falls {(int) (BannerlordPolicy.SwornCaptureSpeedBonus * 100.0)}% quicker for everyone taking it with you, so long as you are standing there yourself. It also adds a Realm Standing spell that calls on the last scout post you helped take for one scouting report from anywhere in its zone, so long as it is still held from that capture. The spell takes three seconds to cast, or none while you are sworn.",
-                EStandingBonus.NeverWasteADrop => "When you die to the enemy in RvR and release, any potion buff with more than ten minutes left on it is still running when you arrive at your release point instead of being lost with the rest. Being resurrected instead, or dying to a monster or in a duel, does not count. Your potions also go further: a twenty minute potion runs for thirty, and drinking more of the same potion stacks its timer up to an hour instead of half an hour.",
+                EStandingBonus.NeverWasteADrop => "Your potions go further: a twenty minute potion runs for thirty, and drinking more of the same potion stacks its timer up to an hour instead of half an hour. While you are sworn, they also survive dying: when you die to the enemy in RvR and release, any potion buff with more than ten minutes left on it is still running when you arrive at your release point instead of being lost with the rest. Being resurrected instead, or dying to a monster or in a duel, does not count.",
                 EStandingBonus.MarkEnemy => $"Unlocks /mark, which reports the enemy player you have targeted to your realm when their group is larger than yours: everyone of your realm in the zone is told where it was sighted, and the whole realm sees which polygon the group was in on the map for {MarkEnemyPolicy.DurationMinutes} minutes.  Neither group may be in combat. When any of your realm next earns realm points killing one of that group, everyone who marked it collects {MarkEnemyPolicy.RealmPointReward} realm points. Should another realm make that kill first, the mark is lost.",
                 EStandingBonus.RvrObjective => DescribeRvrObjective(),
                 EStandingBonus.PveObjective => DescribePveObjective(),
-                EStandingBonus.ExtractionCrafter => $"Lets you hand any skin or glow pattern to a keep lord of your realm, where it stays for good in your repertoire at that keep for every character of this account in this realm. While an item reforges there, you may work a look from that repertoire into it for {KeepReforgeAppearanceService.ApplicationResourceCost} of each frontier resource and {KeepReforgeAppearanceService.ApplicationResourceCost} {KeepReforgeService.VeilDustName}, once for a skin and once for a glow: into your own item whenever you like, and into another player's only when they have asked for it and named you. A glow pattern opens its whole family of glows. Should you give up your oath your repertoire is kept, but closed to you until you hold this bonus in this realm again.",
+                EStandingBonus.ExtractionCrafter => $"Lets you hand any extracted skin, or any glow pattern, to a keep lord of your realm, where it stays for good in your repertoire at that keep for every character of this account in this realm. While an item reforges there, you may work a look from that repertoire into it for {KeepReforgeAppearanceService.ApplicationResourceCost} of each frontier resource and {KeepReforgeAppearanceService.ApplicationResourceCost} {KeepReforgeService.VeilDustName}, once for a skin and once for a glow: into your own item whenever you like, and into another player's only when they have asked for it and named you. A glow pattern opens its whole family of glows. Should you give up your oath your repertoire is kept, but closed to you until you hold this bonus in this realm again.",
                 _ =>$"Unlocks {GetBonusName(bonus)}."
             };
         }

@@ -92,7 +92,7 @@ const HELP_STEPS = [
   "Extra frontier resources delivered after the initiation each cut 15m from the remaining cook time.",
   "When the timer runs out, Claim the finished item from the Items in Forge tab.",
   "Want a new look? On the Appearance tab, ask for an appearance, a glow or both, and name the Extraction Crafter you trust to apply them.",
-  "Extraction Crafters hand skin and glow patterns to a keep lord to build a repertoire there, and can apply any look in it to an item reforging at that keep.",
+  "Extraction Crafters hand extracted skins and glow patterns to a keep lord to build a repertoire there, and can apply any look in it to an item reforging at that keep.",
 ];
 
 function isKeepReforgeProperty(name: number) {

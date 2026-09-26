@@ -879,7 +879,7 @@ function RankRow({
       })}
 
       <div
-        className={`bt-border flex flex-col justify-center bg-black/20 px-[7px] py-[5px] ${
+        className={`bt-border flex flex-col justify-center bg-black/20 px-[7px] py-[5px] text-left ${
           locked || !row.earned ? "opacity-60" : ""
         }`}
       >

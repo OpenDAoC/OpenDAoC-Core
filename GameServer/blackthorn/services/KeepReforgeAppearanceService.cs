@@ -67,6 +67,15 @@ namespace DOL.GS
         /// <summary>Of each keep forge resource, Veil Dust included, that one application costs.</summary>
         public const int ApplicationResourceCost = 5;
 
+        /// <summary>
+        /// Serialises the writes this service makes to an order. Without it two applies arriving
+        /// together would both pass the "not yet applied" check and both be charged, and a request
+        /// could save over a look applied a moment earlier. The reforge's own writes, completion
+        /// among them, do not take it, so each write here also re-reads the order just before
+        /// saving to keep the window against those as small as it can be.
+        /// </summary>
+        private static readonly object OrderWriteLock = new();
+
         public static bool HasBonus(GamePlayer player)
         {
             return RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.ExtractionCrafter, value: out _);
@@ -92,7 +101,7 @@ namespace DOL.GS
 
             if (player == null || kind is EExtractionKind.None)
             {
-                message = "The keep lord only takes skin and glow patterns for the forge.";
+                message = "The keep lord only takes extracted skins and glow patterns for the forge.";
                 return false;
             }
 
@@ -423,6 +432,12 @@ namespace DOL.GS
 
         public static bool SetRequest(BTPlayer player, string orderId, bool wantsSkin, bool wantsGlow, string applierName, out string error)
         {
+            lock (OrderWriteLock)
+                return SetRequestLocked(player, orderId, wantsSkin, wantsGlow, applierName, out error);
+        }
+
+        private static bool SetRequestLocked(BTPlayer player, string orderId, bool wantsSkin, bool wantsGlow, string applierName, out string error)
+        {
             error = null;
             DbKeepReforgeOrder order = KeepReforgeService.GetOrder(orderId);
 
@@ -555,6 +570,12 @@ namespace DOL.GS
 
         public static bool TryApply(BTPlayer player, string orderId, int depositId, int effectId, out string error)
         {
+            lock (OrderWriteLock)
+                return TryApplyLocked(player, orderId, depositId, effectId, out error);
+        }
+
+        private static bool TryApplyLocked(BTPlayer player, string orderId, int depositId, int effectId, out string error)
+        {
             error = null;
             DbKeepReforgeOrder order = KeepReforgeService.GetOrder(orderId);
             DBKeepAppearanceDeposit deposit = depositId > 0 ? GameServer.Database.FindObjectByKey<DBKeepAppearanceDeposit>(depositId) : null;
@@ -605,6 +626,14 @@ namespace DOL.GS
                 appliedName = glow.name;
             }
 
+            // Validating the look reads the stored item and the glow table, so the order is read
+            // again here: whatever the reforge itself saved in the meantime, completion included,
+            // is what gets written back, and a reforge that has moved on is not charged for.
+            order = KeepReforgeService.GetOrder(orderId);
+
+            if (!IsPermittedToApply(player, order, kind, out error))
+                return false;
+
             if (!KeepReforgeService.TrySpendFrontierResourceSet(player, ApplicationResourceCost))
             {
                 error = DescribeCost();
@@ -615,6 +644,11 @@ namespace DOL.GS
             {
                 order.AppliedSkinModel = deposit.Model;
                 order.AppliedSkinExtension = deposit.Extension;
+                // The owner's class is deliberately not checked against this restriction. The
+                // character that placed the item need not be the one who will wear it: it may be
+                // meant for another character on the owner's account, so a skin that shuts the
+                // placing character out is not necessarily a mistake. Leave is given by the owner
+                // naming the applier, and that is the whole of the safeguard.
                 order.AppliedSkinAllowedClasses = BuildSkinPattern(deposit).GetResultingAllowedClasses(item);
                 order.AppliedSkinName = appliedName;
                 order.AppliedSkinBy = player.Name;

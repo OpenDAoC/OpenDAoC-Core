@@ -715,6 +715,7 @@ public sealed class RealmStandingPolicyTests
         Assert.Contains("ten minutes", text);
         Assert.Contains("thirty", text);
         Assert.Contains("an hour", text);
+        Assert.Contains("sworn", text);
         Assert.Contains("release", text);
         Assert.Contains("resurrected", text);
     }
