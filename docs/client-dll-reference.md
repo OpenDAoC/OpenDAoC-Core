@@ -6,13 +6,15 @@ Documented build SHA-256:
 Coverage remains incomplete; this map records both findings and outstanding work.
 The installed binary changed during final verification; see the runtime chapter
 for the replacement hash and the boundary of these findings.
+The [UI loading chapter](client-ui-loading.md) subsequently revalidated UI paths
+against replacement hash `3dd78dbb8be06b0bcbcd55f96bce4c28d3d852b618de2d5310d4c43587d79833`.
 
 | System | Chapter | Coverage |
 |---|---|---|
 | Zones and dungeons | [Loading architecture](client-loading-architecture.md) | Selection, terrain, fixtures, interior construction, scene roots |
 | NIF and figure assets | [Loading](client-loading-architecture.md), [players/objects](client-players-and-objects.md) | Templates, models, animation relationships, allocation/replacement/release |
 | Players, NPCs, objects | [Players and objects](client-players-and-objects.md) | Identity, lifecycle, packet layouts, logical/visual distinction, equipment, movement, targeting, effects, cleanup |
-| INI and UI | [Loading architecture](client-loading-architecture.md) | Configuration sources and interface resource/loading paths |
+| INI and UI | [UI loading](client-ui-loading.md), [loading architecture](client-loading-architecture.md) | Pregame/game roots, skin selection, includes/fallback, full top-level parser map, fonts/textures, templates, live controls, adapters, profiles and reapplication |
 | Process entry and bridge | [Runtime/networking](client-runtime-and-networking.md) | Patched entry, bridge lookup, application wrapper and message pump |
 | Transport | [Runtime/networking](client-runtime-and-networking.md) | TCP rings/partial sends, complete frames, UDP batching, sequence accounting, close state |
 | Packet routing | [Runtime/networking](client-runtime-and-networking.md) | Common dispatcher, state gate and extracted opcode tables |
@@ -30,6 +32,7 @@ from proven client handler mappings.
 - [Loading research](research/client-loading-1127/README.md): binary and sampled assets.
 - [Object research](research/client-objects-1127/README.md): lifecycle, source schemas and tables.
 - [Runtime research](research/client-runtime-1127/README.md): startup, transport, framing and dispatch.
+- [UI research](research/client-ui-1127/README.md): current-build UI paths and complete loose XML inventory.
 
 Use the exact binary hash when following addresses; older zone-creation guides
 may describe another snapshot. Preserve the distinction between instructions,

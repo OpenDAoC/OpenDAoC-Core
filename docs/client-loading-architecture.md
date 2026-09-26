@@ -575,6 +575,10 @@ merge behavior, duplicate handling and all save triggers remain unresolved.
 
 ## 9. How the UI works
 
+For the expanded current-build trace, see [How the native client UI loads](client-ui-loading.md):
+skin selection, separate path roots, recursive fallback, all top-level parsers,
+font/texture loading, template-to-control construction, bindings and layout reapplication.
+
 ### Native XML interface
 
 The main game UI is described by XML templates and image/font resources.
