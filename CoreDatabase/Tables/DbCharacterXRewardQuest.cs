@@ -36,6 +36,8 @@ namespace DOL.Database
         private short m_count;
         private string m_customPropertiesString;
         private DateTime m_lastCompletedUtc;
+        private DateTime m_dailyWindowStartUtc;
+        private short m_dailyWindowCount;
 
         public DbCharacterXRewardQuest()
         {
@@ -142,6 +144,30 @@ namespace DOL.Database
         {
             get { return m_lastCompletedUtc; }
             set { m_lastCompletedUtc = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// UTC start of the daily rotation window <see cref="DailyWindowCount"/> counts completions
+        /// in. DateTime.MinValue on a quest outside the daily rotation, and on one that has not been
+        /// completed since the column was added.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public DateTime DailyWindowStartUtc
+        {
+            get { return m_dailyWindowStartUtc; }
+            set { m_dailyWindowStartUtc = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// How many times this player completed this quest inside the window named by
+        /// <see cref="DailyWindowStartUtc"/>. Counted apart from <see cref="Count"/>, the lifetime
+        /// total, because the daily allowance is spent per window.
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public short DailyWindowCount
+        {
+            get { return m_dailyWindowCount; }
+            set { m_dailyWindowCount = value; Dirty = true; }
         }
     }
 }

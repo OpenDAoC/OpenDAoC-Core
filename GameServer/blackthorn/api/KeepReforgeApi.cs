@@ -18,6 +18,11 @@ namespace DOL.GS
         public string orderId { get; set; }
         public int? requiredCraftSkill { get; set; }
         public List<KeepReforgeStatLine> stats { get; set; } = new();
+        public bool wantsSkin { get; set; }
+        public bool wantsGlow { get; set; }
+        public string applierName { get; set; }
+        public int depositId { get; set; }
+        public int effectId { get; set; }
     }
 
     public sealed class KeepReforgeOrderDto
@@ -61,6 +66,18 @@ namespace DOL.GS
         public bool canCancel { get; set; }
         public bool canEditStats { get; set; }
         public List<KeepReforgeStatLine> stats { get; set; } = new();
+        public bool wantsSkin { get; set; }
+        public bool wantsGlow { get; set; }
+        public string appearanceApplierName { get; set; }
+        public int appliedSkinModel { get; set; }
+        public string appliedSkinName { get; set; }
+        public string appliedSkinBy { get; set; }
+        public int appliedGlowEffect { get; set; }
+        public string appliedGlowName { get; set; }
+        public string appliedGlowBy { get; set; }
+        public bool canEditAppearanceRequest { get; set; }
+        public bool mayApplySkin { get; set; }
+        public bool mayApplyGlow { get; set; }
 
         public KeepReforgeOrderDto(DbKeepReforgeOrder order, BTPlayer player, AbstractGameKeep currentKeep)
         {
@@ -120,6 +137,18 @@ namespace DOL.GS
             stats = string.IsNullOrWhiteSpace(order.RequestedStatsJson)
                 ? new List<KeepReforgeStatLine>()
                 : JsonConvert.DeserializeObject<List<KeepReforgeStatLine>>(order.RequestedStatsJson) ?? new List<KeepReforgeStatLine>();
+            wantsSkin = order.WantsSkin;
+            wantsGlow = order.WantsGlow;
+            appearanceApplierName = order.AppearanceApplierName;
+            appliedSkinModel = order.AppliedSkinModel;
+            appliedSkinName = order.AppliedSkinName;
+            appliedSkinBy = order.AppliedSkinBy;
+            appliedGlowEffect = order.AppliedGlowEffect;
+            appliedGlowName = order.AppliedGlowName;
+            appliedGlowBy = order.AppliedGlowBy;
+            canEditAppearanceRequest = isMine && KeepReforgeAppearanceService.IsRequestEditableStatus((KeepReforgeOrderStatus)order.Status);
+            mayApplySkin = KeepReforgeAppearanceService.IsPermittedToApply(player, order, EExtractionKind.Skin, out _);
+            mayApplyGlow = KeepReforgeAppearanceService.IsPermittedToApply(player, order, EExtractionKind.Glow, out _);
         }
     }
 
@@ -212,6 +241,10 @@ namespace DOL.GS
                 resourceTask,
                 items = items.Select(item => new AppInventoryItem(item)).ToList(),
                 orders = orders.Select(order => new KeepReforgeOrderDto(order, player, keep)).ToList(),
+                extractionCrafter = KeepReforgeAppearanceService.HasBonus(player),
+                appearanceResourceCost = KeepReforgeAppearanceService.ApplicationResourceCost,
+                repertoire = KeepReforgeAppearanceService.GetRepertoire(player, keep),
+                depositablePatterns = KeepReforgeAppearanceService.GetDepositablePatterns(player),
             });
         }
     }
@@ -371,6 +404,84 @@ namespace DOL.GS
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(c.Request.Headers["BT"]);
             bool success = KeepReforgeService.Cancel(player, dto.orderId, out string error);
             await c.Response.WriteAsJsonAsync(new { success, error });
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/keep-reforge/appearance-request", "Set the skin and glow an owner wants on a keep reforge")]
+    public class KeepReforgeAppearanceRequestRoute : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            if (!KeepReforgeService.IsEnabled)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Keep reforging is not enabled." });
+                return;
+            }
+
+            KeepReforgeRequestDto dto = await KeepReforgePreviewRoute.ReadDto(c);
+            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(c.Request.Headers["BT"]);
+            bool success = KeepReforgeAppearanceService.SetRequest(player, dto.orderId, dto.wantsSkin, dto.wantsGlow, dto.applierName, out string error);
+            await c.Response.WriteAsJsonAsync(new { success, error });
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/keep-reforge/appearance-options", "List the skins and glows a player may apply to a keep reforge")]
+    public class KeepReforgeAppearanceOptionsRoute : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            if (!KeepReforgeService.IsEnabled)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Keep reforging is not enabled." });
+                return;
+            }
+
+            KeepReforgeRequestDto dto = await KeepReforgePreviewRoute.ReadDto(c);
+            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(c.Request.Headers["BT"]);
+            await c.Response.WriteAsJsonAsync(KeepReforgeAppearanceService.GetOptions(player, dto.orderId));
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/keep-reforge/apply-appearance", "Apply a skin or glow from the keep repertoire to a keep reforge")]
+    public class KeepReforgeApplyAppearanceRoute : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            if (!KeepReforgeService.IsEnabled)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Keep reforging is not enabled." });
+                return;
+            }
+
+            KeepReforgeRequestDto dto = await KeepReforgePreviewRoute.ReadDto(c);
+            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(c.Request.Headers["BT"]);
+            bool success = KeepReforgeAppearanceService.TryApply(player, dto.orderId, dto.depositId, dto.effectId, out string error);
+            await c.Response.WriteAsJsonAsync(new { success, error });
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/keep-reforge/deposit-pattern", "Deposit a skin or glow pattern into the keep repertoire")]
+    public class KeepReforgeDepositPatternRoute : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            if (!KeepReforgeService.IsEnabled)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Keep reforging is not enabled." });
+                return;
+            }
+
+            KeepReforgeRequestDto dto = await KeepReforgePreviewRoute.ReadDto(c);
+            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(c.Request.Headers["BT"]);
+            DbInventoryItem item = KeepReforgeAppearanceService.FindBackpackPattern(player, dto.itemId);
+            if (item == null)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "The pattern must be in your backpack." });
+                return;
+            }
+
+            bool success = KeepReforgeAppearanceService.TryDeposit(player, KeepReforgeService.GetNearbyFriendlyKeep(player), item, out string message);
+            await c.Response.WriteAsJsonAsync(new { success, error = success ? null : message, message });
         }
     }
 }

@@ -407,13 +407,13 @@ namespace DOL.GS
                 }
 
                 // This roll is what decides whether a mob drops from its set at all, and sets are
-                // almost entirely equippable gear, so raising it here is what the gear drop realm
-                // standing bonus means. It is taken against the level band rather than the final
-                // number so the boost is not swallowed by the con and group multipliers below.
-                // Monsters of level 5 and below are left alone: their drops are already generous
-                // and worth nothing.
+                // almost entirely equippable gear, so raising it here is the gear half of the drop
+                // chance realm standing bonus. It is taken against the level band rather than the
+                // final number so the boost is not swallowed by the con and group multipliers
+                // below. Monsters of level 5 and below are left alone: their drops are already
+                // generous and worth nothing.
                 if (mob.Level > 5)
-                    lootChance *= RealmStandingBonusMgr.GetHighestForKill(mob, EStandingBonus.GearDropIncrease);
+                    lootChance *= RealmStandingBonusMgr.GetHighestForKill(mob, EStandingBonus.DropChance);
 
                 if (mob.IsNamed)
                 {
@@ -690,7 +690,7 @@ namespace DOL.GS
 
         /// <summary>
         /// Gives a remains trophy in this mob's set an extra roll when somebody the kill rewards
-        /// holds <see cref="EStandingBonus.OtherDropChance"/>. The trophy's real chance is the set
+        /// holds <see cref="EStandingBonus.DropChance"/>. The trophy's real chance is the set
         /// gate times its share of the drop slots, and the roll is worth the fraction of that the
         /// bonus adds, so the lift stays proportional however large the set is. One pass over the
         /// set counts the eligible items and picks uniformly among the trophies in it, so nothing
@@ -698,7 +698,7 @@ namespace DOL.GS
         /// </summary>
         private static void TryAddStandingBonusRemains(LootList loot, LootListSet set, GameNPC mob, GamePlayer player, GameObject killer, int setGateChance)
         {
-            double multiplier = OtherDropChancePolicy.GetHighestMultiplier(mob);
+            double multiplier = DropChancePolicy.GetHighestMultiplier(mob);
 
             if (multiplier <= RealmStandingBonusMgr.NoBonus || set?.Items == null)
                 return;
@@ -714,7 +714,7 @@ namespace DOL.GS
 
                 eligibleCount++;
 
-                if (!OtherDropChancePolicy.IsRemainsTrophy(item.Item.Id_nb))
+                if (!DropChancePolicy.IsRemainsTrophy(item.Item.Id_nb))
                     continue;
 
                 // Reservoir sample so a set holding several trophies picks one of them evenly
@@ -728,7 +728,7 @@ namespace DOL.GS
             if (chosenTrophy == null)
                 return;
 
-            double rollChance = OtherDropChancePolicy.GetSetBonusRollChance(setGateChance, loot.DropCount, eligibleCount, multiplier);
+            double rollChance = DropChancePolicy.GetSetBonusRollChance(setGateChance, loot.DropCount, eligibleCount, multiplier);
 
             if (Util.RandomDouble() < rollChance)
                 loot.AddBonus(chosenTrophy);

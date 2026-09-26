@@ -162,9 +162,21 @@ namespace DOL.GS
 		{
 			log.Info($"[SCOUTING POST] {post.PostName} (ID: {post.PostID}) captured by {capturer?.Name ?? "Unknown"}: {oldRealm} -> {newRealm}");
 
-			BroadcastToRegion(post, $"{post.PostName} has been captured by {GlobalConstants.RealmToName(newRealm)}!", eChatType.CT_Important);
+			// A Bannerlord's capture reaches the rest of the region ten seconds late, so the post
+			// is theirs before an enemy realm reads about it. Anyone standing there sees the banner
+			// change at once either way.
+			int generation = post.CaptureGeneration;
 
-			BTUIMapMarkerService.SendScoutCampMapMarkerUpdate(post);
+			BannerlordPolicy.Announce(capturer, post, () =>
+			{
+				// Another capture in the meantime carries its own announcement, even one that
+				// brought the post back to the same realm.
+				if (post.CaptureGeneration != generation)
+					return;
+
+				BroadcastToRegion(post, $"{post.PostName} has been captured by {GlobalConstants.RealmToName(newRealm)}!", eChatType.CT_Important);
+				BTUIMapMarkerService.SendScoutCampMapMarkerUpdate(post);
+			});
 
 			if (capturer is BTPlayer btPlayer)
 				FrontierParticipationService.PlayerCapturesScoutingPost(btPlayer);

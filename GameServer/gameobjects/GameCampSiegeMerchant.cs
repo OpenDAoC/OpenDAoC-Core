@@ -245,19 +245,19 @@ namespace DOL.GS
         {
             SayTo(player, "I keep the siege plans for this camp. Tell me which one you need.\n\n" +
                 "=== Battering Rams ===\n" +
-                $"[Mini Ram Blueprint] - {Money.GetString(GetPrice(player, eObjectType.SiegeRam, 0))}\n" +
-                $"[Light Ram Blueprint] - {Money.GetString(GetPrice(player, eObjectType.SiegeRam, 1))}\n" +
-                $"[Medium Ram Blueprint] - {Money.GetString(GetPrice(player, eObjectType.SiegeRam, 2))}\n" +
-                $"[Heavy Ram Blueprint] - {Money.GetString(GetPrice(player, eObjectType.SiegeRam, 3))}\n\n" +
+                $"[Mini Ram Blueprint] - {Money.GetString(GetBasePrice(eObjectType.SiegeRam, 0))}\n" +
+                $"[Light Ram Blueprint] - {Money.GetString(GetBasePrice(eObjectType.SiegeRam, 1))}\n" +
+                $"[Medium Ram Blueprint] - {Money.GetString(GetBasePrice(eObjectType.SiegeRam, 2))}\n" +
+                $"[Heavy Ram Blueprint] - {Money.GetString(GetBasePrice(eObjectType.SiegeRam, 3))}\n\n" +
                 "=== Ranged Siege ===\n" +
-                $"[Ballista Blueprint] - {Money.GetString(GetPrice(player, eObjectType.SiegeBalista, 0))}\n" +
-                $"[Catapult Blueprint] - {Money.GetString(GetPrice(player, eObjectType.SiegeCatapult, 0))}\n" +
-                $"[Trebuchet Blueprint] - {Money.GetString(GetPrice(player, eObjectType.SiegeTrebuchet, 0))}");
+                $"[Ballista Blueprint] - {Money.GetString(GetBasePrice(eObjectType.SiegeBalista, 0))}\n" +
+                $"[Catapult Blueprint] - {Money.GetString(GetBasePrice(eObjectType.SiegeCatapult, 0))}\n" +
+                $"[Trebuchet Blueprint] - {Money.GetString(GetBasePrice(eObjectType.SiegeTrebuchet, 0))}");
         }
 
         private void PurchaseBlueprint(GamePlayer player, eObjectType siegeType, byte level)
         {
-            long price = GetPrice(player, siegeType, level);
+            long price = GetBasePrice(siegeType, level);
 
             if (price <= 0)
             {
@@ -293,15 +293,6 @@ namespace DOL.GS
 
             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprint);
             SayTo(player, "Use the blueprint where you want the engine built.");
-        }
-
-        /// <summary>
-        /// What the blueprint costs this player. The menu and the sale both price through here,
-        /// so a discounted player is quoted what they will actually be charged.
-        /// </summary>
-        private static long GetPrice(GamePlayer player, eObjectType siegeType, byte level)
-        {
-            return SiegeDiscountPolicy.ApplyDiscount(player, GetBasePrice(siegeType, level));
         }
 
         private static long GetBasePrice(eObjectType siegeType, byte level)

@@ -61,6 +61,67 @@ export interface KeepReforgeOrder {
   canCancel: boolean;
   canEditStats: boolean;
   stats: KeepReforgeStatLine[];
+  wantsSkin?: boolean;
+  wantsGlow?: boolean;
+  appearanceApplierName?: string;
+  appliedSkinModel?: number;
+  appliedSkinName?: string;
+  appliedSkinBy?: string;
+  appliedGlowEffect?: number;
+  appliedGlowName?: string;
+  appliedGlowBy?: string;
+  canEditAppearanceRequest?: boolean;
+  mayApplySkin?: boolean;
+  mayApplyGlow?: boolean;
+}
+
+// Matches EExtractionKind on the server.
+export enum KeepAppearanceKind {
+  Skin = 1,
+  Glow = 2,
+}
+
+export interface KeepAppearanceDeposit {
+  depositId: number;
+  kind: KeepAppearanceKind;
+  name: string;
+  model: number;
+}
+
+export interface KeepAppearancePattern {
+  objectId: string;
+  kind: KeepAppearanceKind;
+  name: string;
+  model: number;
+}
+
+export interface KeepAppearanceGlowChoice {
+  id: number;
+  name: string;
+  effect: number;
+  canApply: boolean;
+  failureReason?: string;
+}
+
+export interface KeepAppearanceOptions {
+  success: boolean;
+  error?: string;
+  canApplySkin: boolean;
+  skinFailureReason?: string;
+  canApplyGlow: boolean;
+  glowFailureReason?: string;
+  skins: {
+    depositId: number;
+    name: string;
+    model: number;
+    canApply: boolean;
+    failureReason?: string;
+  }[];
+  glows: {
+    depositId: number;
+    name: string;
+    glows: KeepAppearanceGlowChoice[];
+  }[];
 }
 
 export interface KeepReforgeIntel {
@@ -112,6 +173,10 @@ export interface KeepReforgeState {
   };
   items: InventoryItem[];
   orders: KeepReforgeOrder[];
+  extractionCrafter?: boolean;
+  appearanceResourceCost?: number;
+  repertoire?: KeepAppearanceDeposit[];
+  depositablePatterns?: KeepAppearancePattern[];
 }
 
 export interface KeepReforgeValidation {
@@ -185,4 +250,40 @@ export const claimKeepReforge = async (
 
 export const cancelKeepReforge = async (orderId: string) => {
   return await httpPost("keep-reforge/cancel", { orderId });
+};
+
+export const setKeepReforgeAppearanceRequest = async (
+  orderId: string,
+  wantsSkin: boolean,
+  wantsGlow: boolean,
+  applierName: string,
+) => {
+  return await httpPost("keep-reforge/appearance-request", {
+    orderId,
+    wantsSkin,
+    wantsGlow,
+    applierName,
+  });
+};
+
+export const getKeepReforgeAppearanceOptions = async (
+  orderId: string,
+): Promise<KeepAppearanceOptions> => {
+  return await httpPost("keep-reforge/appearance-options", { orderId });
+};
+
+export const applyKeepReforgeAppearance = async (
+  orderId: string,
+  depositId: number,
+  effectId = 0,
+) => {
+  return await httpPost("keep-reforge/apply-appearance", {
+    orderId,
+    depositId,
+    effectId,
+  });
+};
+
+export const depositKeepReforgePattern = async (itemId: string) => {
+  return await httpPost("keep-reforge/deposit-pattern", { itemId });
 };

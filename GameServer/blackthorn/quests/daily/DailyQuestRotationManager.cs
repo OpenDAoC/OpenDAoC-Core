@@ -331,10 +331,87 @@ namespace Blackthorn.GS
             if (player.IsDoingDailyRotationQuest(template.Category))
                 return false;
 
-            // One completion per category per window. Turning in any quest from this category during
-            // the current window consumes it, including a quest carried over from an earlier window.
-            // Other categories are unaffected, and the category reopens at the next rotation.
-            return player.GetLastDailyRotationCompletionUtc(template.Category) < snapshot.RotationStartUtc;
+            // One completion per category per window, or two for a player holding Double Dailies.
+            // Turning in any quest from this category during the current window spends one of them,
+            // including a quest carried over from an earlier window. Other categories are unaffected,
+            // and the allowance is restored at the next rotation.
+            return player.GetDailyRotationCompletionCount(template.Category, snapshot.RotationStartUtc)
+                < DoubleDailiesPolicy.GetCompletionsPerWindow(player);
+        }
+
+        /// <summary>
+        /// Completions of this category the player has left this window. 0 when the category is
+        /// spent, which is also what a player of no realm or a category outside the rotation gets.
+        /// </summary>
+        internal static int GetRemainingCompletions(GamePlayer player, string category)
+        {
+            if (player == null || !IsRotationCategory(category))
+                return 0;
+
+            int spent = player.GetDailyRotationCompletionCount(category, GetCurrentWindowStartUtc());
+            int allowed = DoubleDailiesPolicy.GetCompletionsPerWindow(player);
+            return allowed > spent ? allowed - spent : 0;
+        }
+
+        /// <summary>
+        /// UTC start of the window a completion happening now belongs to. This is the published
+        /// snapshot's window rather than the clock's, so that recording a completion and gating the
+        /// next offer cannot disagree in the minute between a boundary and the roll that follows it.
+        /// Before the first roll of a server's life there is no snapshot, so the clock answers.
+        /// </summary>
+        public static DateTime GetCurrentWindowStartUtc()
+        {
+            DateTime snapshotStartUtc = Volatile.Read(ref _snapshot).RotationStartUtc;
+
+            if (snapshotStartUtc > DateTime.MinValue)
+                return snapshotStartUtc;
+
+            return GetCurrentRotationWindow().RotationStartUtc;
+        }
+
+        /// <summary>
+        /// Notes a completion of a daily rotation quest on the row that persists it, so the category
+        /// allowance survives a relog.
+        /// </summary>
+        public static void RecordCompletion(DbCharacterXRewardQuest charQuest)
+        {
+            RecordCompletion(charQuest, GetCurrentWindowStartUtc());
+        }
+
+        /// <summary>
+        /// Notes a completion against a given window. A completion in a window the row does not
+        /// already count for starts the count again rather than adding to a stale one. Pure, so the
+        /// bookkeeping can be unit tested without a clock.
+        /// </summary>
+        public static void RecordCompletion(DbCharacterXRewardQuest charQuest, DateTime windowStartUtc)
+        {
+            if (charQuest == null)
+                return;
+
+            if (charQuest.DailyWindowStartUtc == windowStartUtc)
+                charQuest.DailyWindowCount++;
+            else
+            {
+                charQuest.DailyWindowStartUtc = windowStartUtc;
+                charQuest.DailyWindowCount = 1;
+            }
+        }
+
+        /// <summary>
+        /// How much of a category's allowance one quest row has spent in the window starting at
+        /// <paramref name="windowStartUtc"/>. A row carrying an older window has been superseded, and
+        /// one with no window count at all falls back to its completion instant, so a quest finished
+        /// before the counter existed still spends its allowance.
+        /// </summary>
+        public static int GetWindowCompletions(DbCharacterXRewardQuest charQuest, DateTime windowStartUtc)
+        {
+            if (charQuest == null)
+                return 0;
+
+            if (charQuest.DailyWindowCount > 0)
+                return charQuest.DailyWindowStartUtc >= windowStartUtc ? charQuest.DailyWindowCount : 0;
+
+            return charQuest.LastCompletedUtc >= windowStartUtc ? 1 : 0;
         }
 
         #endregion Offer gate

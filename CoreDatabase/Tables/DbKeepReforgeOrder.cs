@@ -57,6 +57,18 @@ namespace DOL.Database
         private DateTime m_capturedAt;
         private int m_capturedByRealm;
         private string m_failureReason;
+        private bool m_wantsSkin;
+        private bool m_wantsGlow;
+        private string m_appearanceApplierAccountName;
+        private string m_appearanceApplierName;
+        private int m_appliedSkinModel;
+        private byte m_appliedSkinExtension;
+        private string m_appliedSkinAllowedClasses;
+        private string m_appliedSkinName;
+        private string m_appliedSkinBy;
+        private int m_appliedGlowEffect;
+        private string m_appliedGlowName;
+        private string m_appliedGlowBy;
 
         [PrimaryKey]
         [DataElement(AllowDbNull = false, Index = true)]
@@ -193,5 +205,50 @@ namespace DOL.Database
 
         [DataElement(AllowDbNull = true)]
         public string FailureReason { get => m_failureReason; set { Dirty = true; m_failureReason = value; } }
+
+        /// <summary>The owner has asked for a new appearance to be put on the item while it reforges.</summary>
+        [DataElement(AllowDbNull = false)]
+        public bool WantsSkin { get => m_wantsSkin; set { Dirty = true; m_wantsSkin = value; } }
+
+        /// <summary>The owner has asked for a new glow to be put on the item while it reforges.</summary>
+        [DataElement(AllowDbNull = false)]
+        public bool WantsGlow { get => m_wantsGlow; set { Dirty = true; m_wantsGlow = value; } }
+
+        /// <summary>
+        /// The account the owner trusts to choose and apply what was asked for. The owner names a
+        /// character, but any character of that account may act on it.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string AppearanceApplierAccountName { get => m_appearanceApplierAccountName; set { Dirty = true; m_appearanceApplierAccountName = value; } }
+
+        [DataElement(AllowDbNull = true)]
+        public string AppearanceApplierName { get => m_appearanceApplierName; set { Dirty = true; m_appearanceApplierName = value; } }
+
+        /// <summary>The model the item takes on when claimed, 0 while no appearance has been applied.</summary>
+        [DataElement(AllowDbNull = false)]
+        public int AppliedSkinModel { get => m_appliedSkinModel; set { Dirty = true; m_appliedSkinModel = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public byte AppliedSkinExtension { get => m_appliedSkinExtension; set { Dirty = true; m_appliedSkinExtension = value; } }
+
+        /// <summary>The class restriction the appearance puts on the item, or null to leave the item's own.</summary>
+        [DataElement(AllowDbNull = true)]
+        public string AppliedSkinAllowedClasses { get => m_appliedSkinAllowedClasses; set { Dirty = true; m_appliedSkinAllowedClasses = value; } }
+
+        [DataElement(AllowDbNull = true)]
+        public string AppliedSkinName { get => m_appliedSkinName; set { Dirty = true; m_appliedSkinName = value; } }
+
+        [DataElement(AllowDbNull = true)]
+        public string AppliedSkinBy { get => m_appliedSkinBy; set { Dirty = true; m_appliedSkinBy = value; } }
+
+        /// <summary>The glow the item takes on when claimed, 0 while no glow has been applied.</summary>
+        [DataElement(AllowDbNull = false)]
+        public int AppliedGlowEffect { get => m_appliedGlowEffect; set { Dirty = true; m_appliedGlowEffect = value; } }
+
+        [DataElement(AllowDbNull = true)]
+        public string AppliedGlowName { get => m_appliedGlowName; set { Dirty = true; m_appliedGlowName = value; } }
+
+        [DataElement(AllowDbNull = true)]
+        public string AppliedGlowBy { get => m_appliedGlowBy; set { Dirty = true; m_appliedGlowBy = value; } }
     }
 }

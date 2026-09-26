@@ -25,8 +25,7 @@ export interface ExtractionItem {
 export interface ExtractionState {
   success: boolean;
   error?: string;
-  hasSkinExtraction: boolean;
-  hasGlowExtraction: boolean;
+  hasExtraction: boolean;
   atKeep: boolean;
   keepFailureReason?: string;
   primingResourceCost: number;

@@ -2101,7 +2101,7 @@ namespace DOL.GS
             NotifyOwnerExcept(order, message, null, chatType);
         }
 
-        private static void NotifyOwnerExcept(DbKeepReforgeOrder order, string message, string exceptPlayerId, eChatType chatType = eChatType.CT_Important)
+        internal static void NotifyOwnerExcept(DbKeepReforgeOrder order, string message, string exceptPlayerId, eChatType chatType = eChatType.CT_Important)
         {
             BTPlayer owner = GetOnlineOwner(order);
             if (owner == null || string.Equals(owner.ObjectId, exceptPlayerId, StringComparison.Ordinal))
@@ -3169,7 +3169,7 @@ namespace DOL.GS
             return 0;
         }
 
-        private static bool CanUseOrderAtCurrentKeep(BTPlayer player, DbKeepReforgeOrder order, bool requireExposed, out string error)
+        internal static bool CanUseOrderAtCurrentKeep(BTPlayer player, DbKeepReforgeOrder order, bool requireExposed, out string error)
         {
             error = null;
             if (order == null)
@@ -3194,7 +3194,7 @@ namespace DOL.GS
             return true;
         }
 
-        private static DbKeepReforgeOrder GetOrder(string orderId)
+        internal static DbKeepReforgeOrder GetOrder(string orderId)
         {
             if (string.IsNullOrWhiteSpace(orderId))
                 return null;
@@ -3202,7 +3202,7 @@ namespace DOL.GS
             return GameServer.Database.FindObjectByKey<DbKeepReforgeOrder>(orderId);
         }
 
-        private static DbInventoryItem GetStoredItem(DbKeepReforgeOrder order)
+        internal static DbInventoryItem GetStoredItem(DbKeepReforgeOrder order)
         {
             if (order == null)
                 return null;
@@ -3316,6 +3316,7 @@ namespace DOL.GS
 
             ApplyStats(reforgedItem, stats);
             ApplyReforgeProcUpgrade(reforgedItem, reforgeProcUpgradeAlreadyApplied);
+            KeepReforgeAppearanceService.ApplyToReforgedItem(order, sourceItem, reforgedItem);
             reforgedItem.Creator = BuildCrafterSignature(order);
             return reforgedItem;
         }

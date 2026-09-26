@@ -562,7 +562,7 @@ namespace DOL.GS
         /// </summary>
         /// <param name="action"></param>
         /// <returns></returns>
-        public int GetActionDelay(SiegeTimer.eAction action)
+        public virtual int GetActionDelay(SiegeTimer.eAction action)
 		{
 			if (action == SiegeTimer.eAction.Fire && GroundTarget.IsValid)
                 return (int)( ActionDelay[(int)action] + this.GetDistanceTo( GroundTarget ) );

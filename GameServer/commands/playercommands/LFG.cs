@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
@@ -106,9 +106,6 @@ namespace DOL.GS.Commands
 
             if (group == null)
             {
-                if (!LfgChatKeywords.MatchesLfg(message))
-                    return;
-
                 GroupWindowDto result = LiveGroupFinderService.Instance.FlagCurrentCharacter(accountName, btPlayer, message);
 
                 if (!result.success || result.currentPlayer?.isFlaggedLfg != true)

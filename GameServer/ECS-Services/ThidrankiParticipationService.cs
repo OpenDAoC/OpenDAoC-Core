@@ -307,6 +307,15 @@ namespace DOL.GS
 
         public static void PlayerKillsNamedMob(BTPlayer killer, int points)
         {
+            AwardExtraContribution(killer, points);
+        }
+
+        /// <summary>
+        /// Adds contribution earned outside the participation table, such as a named kill's own
+        /// points or the Siege Master realm standing bonus paying for a repair.
+        /// </summary>
+        public static void AwardExtraContribution(BTPlayer killer, int points)
+        {
             if (killer == null || killer.CurrentZone?.ID != 299 || points <= 0)
                 return;
 

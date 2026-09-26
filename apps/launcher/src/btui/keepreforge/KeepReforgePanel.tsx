@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import Tooltip from "rc-tooltip";
-import { FaSyncAlt } from "react-icons/fa";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import {
@@ -18,7 +17,6 @@ import {
   BTContentWell,
   BTEmptyState,
   BTItemSlot,
-  BTIconTextButton,
   BTListRow,
   BTListRowButton,
   BTPanel,
@@ -52,6 +50,7 @@ import {
   cappedCarryTotals,
 } from "../components/FrontierResources";
 import { MOCK_STATE } from "./mockState";
+import KeepReforgeAppearance from "./KeepReforgeAppearance";
 
 const PANEL_CLASSES =
   "flex h-full flex-col overflow-hidden border border-neutral-700/65 bg-neutral-950/30 px-[8px] py-[8px]";
@@ -64,7 +63,7 @@ const DEFAULT_ITEM_LEVEL = 50;
 // fields underneath them.
 const STAT_GRID = "grid-cols-[32px_minmax(0,1fr)_56px_56px_36px_36px]";
 
-type ReforgeTab = "inventory" | "forge" | "help";
+type ReforgeTab = "inventory" | "forge" | "appearance" | "help";
 
 // Every resource an order tracks, summed, so a resource added to the shared
 // list is counted here without another hand-written sum.
@@ -92,6 +91,8 @@ const HELP_STEPS = [
   "Any crafter with the required tradeskill can then Start the reforge.",
   "Extra frontier resources delivered after the initiation each cut 15m from the remaining cook time.",
   "When the timer runs out, Claim the finished item from the Items in Forge tab.",
+  "Want a new look? On the Appearance tab, ask for an appearance, a glow or both, and name the Extraction Crafter you trust to apply them.",
+  "Extraction Crafters hand extracted skins and glow patterns to a keep lord to build a repertoire there, and can apply any look in it to an item reforging at that keep.",
 ];
 
 function isKeepReforgeProperty(name: number) {
@@ -321,7 +322,7 @@ function CookTimeBadge({
     >
       <BTContentWell
         surface="embedded"
-        className="flex h-[30px] shrink-0 items-center gap-[5px] whitespace-nowrap border border-neutral-700/70 bg-black/30 px-[9px]"
+        className="-ml-[7px] flex h-[30px] shrink-0 items-center gap-[5px] whitespace-nowrap border border-neutral-700/70 bg-black/30 px-[9px]"
       >
         <span className="text-[12px] text-neutral-400">
           {remainingLabel ? "Left" : "Cook"}
@@ -493,15 +494,7 @@ export default function KeepReforgePanel() {
     utilityBudget > 0
       ? Math.min(100, Math.max(0, (usedUtility / utilityBudget) * 100))
       : 0;
-  const intel = state?.keep?.reforgeIntel;
   const crafterBountyReward = state?.crafterBountyReward ?? 250;
-  const intelLabel = intel
-    ? `${intel.activeOrderCount} forge ${intel.activeOrderCount === 1 ? "order" : "orders"}`
-    : "";
-  const nextCompletionLabel =
-    intel?.nextCompletionSeconds && intel.nextCompletionSeconds > 0
-      ? `next ${secondsToLabel(intel.nextCompletionSeconds)}`
-      : "";
   const carriedResources = state?.carriedResources;
   const carryCap =
     state?.frontierResourceCarryCap ?? DEFAULT_FRONTIER_RESOURCE_CARRY_CAP;
@@ -670,23 +663,12 @@ export default function KeepReforgePanel() {
       return startKeepReforge(order.orderId);
     }, "The crafter has started the reforge.");
 
-  // Keep status, cook time, the carried frontier resources and Refresh ride
-  // alongside the sub-tabs so every tab can see them without spending panel
-  // height on them. One reload feeds both lists, so it belongs to the whole
-  // panel rather than to the inventory column.
+  // Cook time, the carried frontier resources and Refresh ride alongside the
+  // sub-tabs so every tab can see them without spending panel height on them.
+  // One reload feeds both lists, so it belongs to the whole panel rather than
+  // to the inventory column.
   const headerCluster = (
     <div className="ml-auto flex min-w-0 shrink items-center gap-[8px]">
-      <div className="min-w-0 max-w-[150px] text-right">
-        <div className="ysabeauBold truncate text-[14px] leading-[16px] text-btgold">
-          {state?.keep?.name || "No Friendly Keep"}
-        </div>
-        {intel && (
-          <div className="truncate text-[12px] leading-[13px] text-neutral-400">
-            {intelLabel}
-            {nextCompletionLabel ? `, ${nextCompletionLabel}` : ""}
-          </div>
-        )}
-      </div>
       <CookTimeBadge state={state} selectedOrder={selectedOrder} />
       <BTContentWell
         surface="embedded"
@@ -703,17 +685,16 @@ export default function KeepReforgePanel() {
           />
         ))}
       </BTContentWell>
-      <BTIconTextButton
+      <BTTextButton
         disabled={busy}
         height={30}
         tooltip="Reload your inventory and the keep's forge orders."
         tooltipPlacement="bottom"
-        className="w-[110px] shrink-0"
-        icon={<FaSyncAlt className={busy ? "animate-spin" : ""} />}
+        className="shrink-0"
         onClick={() => load()}
       >
         Refresh
-      </BTIconTextButton>
+      </BTTextButton>
     </div>
   );
 
@@ -1238,6 +1219,7 @@ export default function KeepReforgePanel() {
           tabs={[
             { value: "inventory", label: "Your Items" },
             { value: "forge", label: "Items in Forge" },
+            { value: "appearance", label: "Appearance" },
             { value: "help", label: "Help" },
           ]}
         />
@@ -1246,6 +1228,14 @@ export default function KeepReforgePanel() {
       <div className="min-h-0 flex-1">
         {tab === "inventory" && inventoryTab}
         {tab === "forge" && forgeTab}
+        {tab === "appearance" && (
+          <KeepReforgeAppearance
+            state={state}
+            selectedOrder={selectedOrder}
+            busy={busy}
+            runAction={runAction}
+          />
+        )}
         {tab === "help" && helpTab}
       </div>
       <div className="mt-[4px] h-[15px] shrink-0 truncate text-[13px] leading-[15px] text-neutral-200">
