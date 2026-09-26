@@ -9,8 +9,8 @@
        repeatLimit="1"
        nextQuestId="albion-academy-epic-20-la-morti-parla">
     <summary>Carry Master Vismer's signet through a chain of scholars, summon the Spirit of the Unspoken at Cornwall's Lost Tower, answer its riddle, and recover the necromancers' list.</summary>
-    <story>Master Vismer seeks the names of those who studied forbidden necromancy. His authority can open guarded mouths, but the knowledge itself belongs to a spirit bound to the Lost Tower in Cornwall. Follow the surviving scholars' trail, learn the old incantation, and return with both Vismer's ring and the spirit's Scroll of Summoning.</story>
-    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=94 and linked reward records 952, 2543, and 4099. The archive confirms Albion, Wizard, Sorcerer, and Minstrel, levels 15 through 50, Wisdom as the prerequisite, Master Vismer as the start and completion NPC, the Eril, Veral, Brother Darren, Olorustos, and Spirit of the Unspoken route, and the three class rewards. The archive lists experience but no coin reward; the existing level-15 epic XP value is retained, with coin set to zero. Live MariaDB verification on 2026-09-26 confirms Master Vismer (level 48, realm Albion, region 10, Camelot City, 34252/30827/8194), Scribe Veral (level 8, realm Albion, region 10, Camelot City, 35308/21876/8447), Scribe Eril (level 28, realm Albion, region 239, Avalon Marsh, 472606/628050/3085, Adibard's Retreat), Brother Darren (level 40, realm Albion, region 239, Black Mtns. South, 505487/496881/2460, Vetusta Abbey), and Olorustos (level 1, realm Albion, region 239, Campacorentin Forest, 496777/587597/2292, Lethantis Association). The Spirit of the Unspoken is a live Quest Director encounter, not a mob row: its authored encounter is named Spirit of the Unspoken, level 18, neutral, region 239, at 391920/685577/5521, and the database has no named Lost Tower area at that encounter. The archive's patch 1.75 note moves the summoning circle to Salisbury Plains, but the live encounter and the following Academy quests use the classic Cornwall Lost Tower placement, so this route keeps the verified live encounter and records the historical conflict. The archive reward templates are absent from live MariaDB; the previous Cub Tail's Embrace placeholder was unrelated. The reward items below therefore use explicit archive-verified names, class restrictions, level requirements, bonuses, quality, weight, realm, and utility values; their exact archive models are not published, so the live item-category models are retained.</notes>
+    <story>Master Vismer seeks the names of those who studied forbidden necromancy. His authority can open guarded mouths, but the knowledge itself belongs to a spirit bound to the Lost Tower in Cornwall that appears after nightfall. Follow the surviving scholars' trail, learn the old incantation, and return with both Vismer's ring and the spirit's Scroll of Summoning.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=94 and linked reward records 952, 2543, and 4099. The archive confirms Albion, Wizard, Sorcerer, and Minstrel, levels 15 through 50, Wisdom as the prerequisite, Master Vismer as the start and completion NPC, the Eril, Veral, Brother Darren, Olorustos, and Spirit of the Unspoken route, and the three class rewards. The archive lists experience but no coin reward; the existing level-15 epic XP value is retained, with coin set to zero. Live MariaDB verification on 2026-09-26 confirms Master Vismer (level 48, realm Albion, region 10, Camelot City, 34252/30827/8194), Scribe Veral (level 8, realm Albion, region 10, Camelot City, 35308/21876/8447), Scribe Eril (level 28, realm Albion, region 239, Avalon Marsh, 472606/628050/3085, Adibard's Retreat), Brother Darren (level 40, realm Albion, region 239, Black Mtns. South, 505487/496881/2460, Vetusta Abbey), and Olorustos (level 1, realm Albion, region 239, Campacorentin Forest, 496777/587597/2292, Lethantis Association). The Spirit of the Unspoken is a live Quest Director encounter, not a mob row: its authored encounter is named Spirit of the Unspoken, level 18, neutral, class DOL.GS.NightSpawn, region 239, at 391920/685577/5521, and the database has no named Lost Tower area at that encounter. NightSpawn keeps the Spirit hidden during the day and visible after nightfall. The archive's patch 1.75 note moves the summoning circle to Salisbury Plains, but the live encounter and the following Academy quests use the classic Cornwall Lost Tower placement, so this route keeps the verified live encounter and records the historical conflict. The archive reward templates are absent from live MariaDB; the previous Cub Tail's Embrace placeholder was unrelated. The reward items below therefore use explicit archive-verified names, class restrictions, level requirements, bonuses, quality, weight, realm, and utility values; their exact archive models are not published, so the live item-category models are retained.</notes>
     <eligibility>
         <realm value="Albion" />
         <class-any value="4, 8, 7" />
@@ -192,7 +192,7 @@
                 <npc npcId="5a9b08ca-7514-40b5-898e-edd112e5e2c1">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The account carried by the Lethantis Association points to the Lost Tower in Cornwall, where the Spirit of the Unspoken has been bound to the old investigation. Go there and wait until the encounter can be made safely; then address the spirit with proximare spiritus nonorare and ask for its list. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: Vismer's seal has opened the next door, and the spirit's answer will determine whether the names can be carried back to the Academy. Treat the journey as part of the duty, not as a search for an object or a landmark that the account never names.</say-to-player>
+                            <say-to-player target="event-player">The account carried by the Lethantis Association points to the Lost Tower in Cornwall, where the Spirit of the Unspoken appears after nightfall and has been bound to the old investigation. Go there and wait for darkness; then address the spirit with proximare spiritus nonorare and ask for its list. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: Vismer's seal has opened the next door, and the spirit's answer will determine whether the names can be carried back to the Academy. Treat the journey as part of the duty, not as a search for an object or a landmark that the account never names.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -203,13 +203,13 @@
         </step>
         <step id="speak-the-incantation">
             <title>Ritus a Potential</title>
-            <description>The Spirit of the Unspoken waits at the Lost Tower in Cornwall. Speak proximare spiritus nonorare to begin the encounter.</description>
-            <goal>Speak with Spirit of the Unspoken at the Lost Tower in Cornwall.</goal>
+            <description>The Spirit of the Unspoken appears at the Lost Tower in Cornwall after nightfall. Speak proximare spiritus nonorare to begin the encounter.</description>
+            <goal>Speak with Spirit of the Unspoken at the Lost Tower in Cornwall after nightfall.</goal>
             <npc-behaviors>
                 <npc npcId="epic-albion-spirit-unspoken">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The Spirit of the Unspoken waits at the Lost Tower in Cornwall, silent until the summons reaches it. Speak [proximare spiritus nonorare] when you are ready to begin, for those words are the only authority Olorustos could recover from the old account. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: the spirit has been found, but its knowledge will not be offered to a careless caller. Listen closely and carry the answer forward, because the next request will ask you to accept a cost before the names can be released.</say-to-player>
+                            <say-to-player target="event-player">The Spirit of the Unspoken appears at the Lost Tower in Cornwall only after nightfall, silent until the summons reaches it. Speak [proximare spiritus nonorare] when darkness has settled and you are ready to begin, for those words are the only authority Olorustos could recover from the old account. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: the spirit has been found, but its knowledge will not be offered to a careless caller. Listen closely and carry the answer forward, because the next request will ask you to accept a cost before the names can be released.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="proximare spiritus nonorare">
@@ -222,13 +222,13 @@
             <objectives>
                 <whisper-npc npcId="epic-albion-spirit-unspoken"
                              phrase="proximare spiritus nonorare"
-                             prompt="Olorustos's incantation is [proximare spiritus nonorare]. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: the Spirit of the Unspoken waits at the Lost Tower in Cornwall, and the summons must be spoken before the spirit will hear your request. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Speak the exact phrase [proximare spiritus nonorare] when you stand before the spirit." />
+                             prompt="Olorustos's incantation is [proximare spiritus nonorare]. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: the Spirit of the Unspoken appears at the Lost Tower in Cornwall after nightfall, and the summons must be spoken before the spirit will hear your request. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Wait for darkness, then speak the exact phrase [proximare spiritus nonorare] when you stand before the spirit." />
             </objectives>
         </step>
         <step id="ask-for-list">
             <title>The Unspoken List</title>
-            <description>The Spirit of the Unspoken has answered your summons at the Lost Tower in Cornwall, but its list carries a price that has yet to be named.</description>
-            <goal>Speak with Spirit of the Unspoken at the Lost Tower in Cornwall.</goal>
+            <description>The Spirit of the Unspoken has answered your summons at the Lost Tower in Cornwall after nightfall, but its list carries a price that has yet to be named.</description>
+            <goal>Speak with Spirit of the Unspoken at the Lost Tower in Cornwall after nightfall.</goal>
             <npc-behaviors>
                 <npc npcId="epic-albion-spirit-unspoken">
                     <on-interact>
@@ -246,13 +246,13 @@
             <objectives>
                 <whisper-npc npcId="epic-albion-spirit-unspoken"
                              phrase="list"
-                             prompt="The spirit promised the names only if you ask for the [list]. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: the Spirit of the Unspoken has answered your summons at the Lost Tower in Cornwall, but its list carries a price that has yet to be named. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="The spirit promised the names only if you ask for the [list]. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: after nightfall, the Spirit of the Unspoken has answered your summons at the Lost Tower in Cornwall, but its list carries a price that has yet to be named. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
         </step>
         <step id="answer-spirit">
             <title>Life Becomes Death</title>
             <description>What becomes of life when its shadow and its time are spent? life becomes death. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Spirit of the Unspoken at the Lost Tower in Cornwall.</goal>
+            <goal>Speak with Spirit of the Unspoken at the Lost Tower in Cornwall after nightfall.</goal>
             <npc-behaviors>
                 <npc npcId="epic-albion-spirit-unspoken">
                     <on-interact>
