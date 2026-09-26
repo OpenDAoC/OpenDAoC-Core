@@ -20,6 +20,8 @@ namespace DOL.GS.Commands
         "/standingadmin rollover all - close every earning day that has elapsed",
         "/standingadmin swear <account> <realm> - swear an oath on the account's behalf",
         "/standingadmin forsake <account> - break the account's oath",
+        "/standingadmin mode <account> <neutral|flexible> - set the account's standing, ignoring where it is standing and what it owes",
+        "/standingadmin modecooldown <account> - clear the settling period on standing changes and oaths",
         "/standingadmin reset <account> - wipe all realm standing for an account",
         "/standingadmin conflicts - list open device conflicts")]
     public class StandingAdminCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -63,6 +65,12 @@ namespace DOL.GS.Commands
                     break;
                 case "forsake":
                     Forsake(client, args);
+                    break;
+                case "mode":
+                    Mode(client, args);
+                    break;
+                case "modecooldown":
+                    ModeCooldown(client, args);
                     break;
                 case "reset":
                     Reset(client, args);
@@ -143,6 +151,54 @@ namespace DOL.GS.Commands
             SendResult(client, RealmStandingService.TryForsake(args[2]));
         }
 
+        /// <summary>
+        /// Forces a standing regardless of the rules a player would have to meet. The settling
+        /// period is still written, so /standingadmin modecooldown is what a tester reaches for
+        /// between back to back changes.
+        /// </summary>
+        private void Mode(GameClient client, string[] args)
+        {
+            if (args.Length < 4 || !TryParseMode(args[3], out EStandingMode mode))
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            SendResult(client, RealmStandingService.TrySetMode(args[2], mode, bypassChecks: true));
+        }
+
+        private void ModeCooldown(GameClient client, string[] args)
+        {
+            if (args.Length < 3)
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            SendResult(client, RealmStandingService.AdminClearModeCooldown(args[2]));
+        }
+
+        private static bool TryParseMode(string text, out EStandingMode mode)
+        {
+            mode = EStandingMode.Neutral;
+
+            if (string.IsNullOrWhiteSpace(text))
+                return false;
+
+            switch (text.Trim().ToLowerInvariant())
+            {
+                case "neutral":
+                    mode = EStandingMode.Neutral;
+                    return true;
+                case "flexible":
+                case "flex":
+                    mode = EStandingMode.Flexible;
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         private void Reset(GameClient client, string[] args)
         {
             if (args.Length < 3)
@@ -164,10 +220,15 @@ namespace DOL.GS.Commands
 
             RealmStandingStatusDto status = RealmStandingStatusBuilder.Build(args[2], player: null, includePointTotals: true);
 
-            Send(client, $"{status.accountName}: sworn to {status.swornRealmName ?? "nothing"}, streak {status.earnDayStreak}/{status.qualifyDays}, today {status.todayPoints}/{status.dailyCap}, banked {status.pendingPoints}, overflow {status.overflowPoints} (realm {status.overflowRealm}).");
+            Send(client, $"{status.accountName}: {status.modeName} standing, sworn to {status.swornRealmName ?? "nothing"}, streak {status.earnDayStreak}/{status.qualifyDays}, today {status.todayPoints}/{status.dailyCap}, banked {status.pendingPoints}, overflow {status.overflowPoints} (realm {status.overflowRealm}).");
+
+            Send(client, $"Realm timer {status.rvrTimerMinutes} minute(s). Chooses own bonuses: {status.canChooseBonuses}.");
 
             if (status.canSwearAgainAt.HasValue)
                 Send(client, $"May swear again on {status.canSwearAgainAt.Value:u}.");
+
+            if (status.canChangeModeAt.HasValue)
+                Send(client, $"Standing settles on {status.canChangeModeAt.Value:u}.");
 
             for (int index = 0; index < status.realms.Count; index++)
             {

@@ -3,5 +3,5 @@
   <spawn regionId="239" x="469500" y="375600" z="5400" heading="3635" />
   <behaviors><passive /></behaviors>
   <on-aggro><actions><broadcast radius="1200">Lunaris Primus Pilus says, “Who dares disturb my eternal watch? You will join the fallen beneath my command!”</broadcast></actions></on-aggro>
-  <on-death><actions><broadcast radius="1200">The Roman commander's borrowed life is extinguished within the monastery walls.</broadcast></actions></on-death>
+  <on-death><actions><broadcast radius="1200">Morgana says, "Flee while you still have breath! My children await on your voyage home!"</broadcast></actions></on-death>
 </npc>

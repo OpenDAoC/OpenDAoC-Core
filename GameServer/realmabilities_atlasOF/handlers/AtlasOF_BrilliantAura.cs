@@ -19,7 +19,7 @@ public class AtlasOF_BrilliantAura : TimedRealmAbility, ISpellCastingAbilityHand
     public override int CostForUpgrade(int level) { return 14; }
     public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40; }
 
-    int m_range = 1500;
+    int m_range = 2000;
 
     public override void Execute(GameLiving living)
     {

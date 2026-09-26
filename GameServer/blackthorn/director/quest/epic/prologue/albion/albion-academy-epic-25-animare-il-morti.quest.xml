@@ -1,48 +1,120 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-academy-epic-25-animare-il-morti" version="9" name="Epic - Animare Il Morti" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-30-legione-perso">
-  <summary>Take Master Vismer's Summoning Spell Components to Cornwall, slay Centurion Favius, return to the summoning circle, and speak the five words that call forth a Roman Burning Knight.</summary>
-  <story>Master Vismer's work on the Roman undead continues. He gives you Summoning Spell Components and sends you against Centurion Favius at the Roman camp in Cornwall. Once Favius has fallen, you must return to the summoning circle used during Scura Tragedia and speak the five words taught by Master Ferowl: abeo decido animus exspecto terra.</story>
-  <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /><quest-completed questId="albion-academy-epic-20-la-morti-parla" /></eligibility>
-  <items>
-    <item id="quest_summoning_spell_components" name="Summoning Spell Components" model="490" description="THIS ITEM IS PART OF THE ANIMARE IL MORTI EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_academy_epic_25_thought_threaded_cloak" name="Thought Threaded Cloak" model="57" templateId="Glimmering_Mantle" />
-    <item id="albion_academy_epic_25_fire_threaded_cloak" name="Fire Threaded Cloak" model="57" templateId="Glimmering_Mantle" />
-    <item id="albion_academy_epic_25_chain_shirt_of_comfort" name="Chain Shirt of Comfort" model="41" templateId="BT_Druidic_Tunic182" />
-  </items>
-  <on-accept><give-item itemId="quest_summoning_spell_components" count="1" /><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Take these Summoning Spell Components to the old Roman camp in Cornwall. Slay Centurion Favius, then return to the summoning circle where the Spirit of the Unspoken appeared.</say></on-accept>
-  <on-abandon><remove-item itemId="quest_summoning_spell_components" count="1" /></on-abandon>
-  <steps>
-    <step id="slay-centurion-favius">
-      <title>Centurion Favius</title>
-      <description>Travel to the old Roman camp in Cornwall and slay Centurion Favius. Any creature named Centurion Favius will satisfy the objective.</description>
-      <goal>Defeat Centurion Favius in Cornwall.</goal>
-      <objectives><kill target="Centurion Favius" match="name" /></objectives>
-      <on-complete><message>Centurion Favius falls. Carry the Summoning Spell Components back to the summoning circle in Cornwall.</message></on-complete>
-    </step>
-    <step id="speak-the-five-words">
-      <title>The Five Words</title>
-      <description>Centurion Favius falls. Carry the Summoning Spell Components back to the summoning circle in Cornwall.</description>
-      <goal>Say [abeo decido animus exspecto terra] to Spirit of the Unspoken in Cornwall.</goal>
-      <npc-behaviors>
-        <npc npcId="epic-albion-spirit-unspoken">
-          <on-interact><actions><say-to-player target="event-player">The components grow warm beside the old circle. Master Ferowl's five words were [abeo decido animus exspecto terra].</say-to-player></actions></on-interact>
-          <on-whisper phrase="abeo decido animus exspecto terra"><actions><broadcast radius="1200">The five words strike the circle like sparks. A Roman Burning Knight rises through the flame.</broadcast><play-effect effectId="208" target="self" radius="1200" /><spawn-npc-director definitionId="epic-albion-roman-burning-knight" target="event-player" count="1" radius="180" /></actions></on-whisper>
-        </npc>
-      </npc-behaviors>
-      <objectives><whisper-npc npcId="epic-albion-spirit-unspoken" phrase="abeo decido animus exspecto terra" prompt="The components answer Master Ferowl's five words: [abeo decido animus exspecto terra]." /></objectives>
-      <on-complete><remove-item itemId="quest_summoning_spell_components" count="1" /><message>The Summoning Spell Components are consumed. A Roman Burning Knight appears; return to Master Vismer.</message></on-complete>
-    </step>
-    <step id="return-to-master-vismer">
-      <title>Animare Il Morti</title>
-      <description>The Summoning Spell Components are consumed. A Roman Burning Knight appears; return to Master Vismer.</description>
-      <goal>Speak with Master Vismer in Camelot.</goal>
-      <objectives><interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" /></objectives>
-      <on-complete><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Favius is defeated and the five words awakened the circle. You have completed Animare Il Morti.</say><complete-quest>You report the appearance of the Roman Burning Knight and complete Animare Il Morti.</complete-quest></on-complete>
-    </step>
-  </steps>
-  <rewards experience="10597216" money="10000" realmPoints="0" bountyPoints="0">
-    <item itemId="albion_academy_epic_25_thought_threaded_cloak" count="1" class="8" />
-    <item itemId="albion_academy_epic_25_fire_threaded_cloak" count="1" class="7" />
-    <item itemId="albion_academy_epic_25_chain_shirt_of_comfort" count="1" class="4" />
-  </rewards>
+<quest visibility="live"
+       id="albion-academy-epic-25-animare-il-morti"
+       version="10"
+       name="Epic - Animare Il Morti"
+       startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"
+       minLevel="25"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-academy-epic-30-legione-perso">
+    <summary>Take Master Vismer's Summoning Spell Components to Cornwall, slay Centurion Favius, return to the Lost Tower, and speak the five words that call forth a Roman Burning Knight.</summary>
+    <story>Master Vismer's work on the Roman undead continues. He gives you Summoning Spell Components and sends you against Centurion Favius at the Roman camp in Cornwall. Once Favius has fallen, return to Cornwall's Lost Tower, where the Spirit of the Unspoken appeared during Scura Tragedia, and speak the five words taught by Master Ferowl: abeo decido animus exspecto terra.</story>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="4, 8, 7" />
+        <quest-completed questId="albion-academy-epic-20-la-morti-parla" />
+    </eligibility>
+    <items>
+        <item id="quest_summoning_spell_components"
+              name="Summoning Spell Components"
+              model="490"
+              description="THIS ITEM IS PART OF THE ANIMARE IL MORTI EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="albion_academy_epic_25_thought_threaded_cloak"
+              name="Thought Threaded Cloak"
+              model="57"
+              templateId="Glimmering_Mantle" />
+        <item id="albion_academy_epic_25_fire_threaded_cloak"
+              name="Fire Threaded Cloak"
+              model="57"
+              templateId="Glimmering_Mantle" />
+        <item id="albion_academy_epic_25_chain_shirt_of_comfort"
+              name="Chain Shirt of Comfort"
+              model="41"
+              templateId="BT_Druidic_Tunic182" />
+    </items>
+    <on-accept>
+        <give-item itemId="quest_summoning_spell_components"
+                   count="1" />
+        <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Take these Summoning Spell Components to the old Roman camp in Cornwall. Slay Centurion Favius, then return to Cornwall's Lost Tower, where the Spirit of the Unspoken appeared. The wider story begins here: Master Vismer's work on the Roman undead continues. The immediate scene is this: Take Master Vismer's Summoning Spell Components to Cornwall, slay Centurion Favius, return to the Lost Tower, and speak the five words that…. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="quest_summoning_spell_components"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="slay-centurion-favius">
+            <title>Centurion Favius</title>
+            <description>Travel to the old Roman camp in Cornwall and slay Centurion Favius. Any creature named Centurion Favius will satisfy the objective.</description>
+            <goal>Defeat Centurion Favius in Cornwall.</goal>
+            <objectives>
+                <kill mobId="epic-albion-centurion-favius" />
+            </objectives>
+            <on-complete>
+                <message>Centurion Favius falls. Carry the Summoning Spell Components back to Cornwall's Lost Tower.</message>
+            </on-complete>
+        </step>
+        <step id="speak-the-five-words">
+            <title>The Five Words</title>
+            <description>Centurion Favius falls. Carry the Summoning Spell Components back to Cornwall's Lost Tower, around loc 40,000 / 54,000.</description>
+            <goal>Speak with Spirit of the Unspoken at Cornwall's Lost Tower in Cornwall's Lost Tower.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-albion-spirit-unspoken">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The components grow warm inside Cornwall's Lost Tower. Master Ferowl's five words were [abeo decido animus exspecto terra]. The wider story begins here: Master Vismer's work on the Roman undead continues. The immediate scene is this: Centurion Favius falls. Carry the Summoning Spell Components back to Cornwall's Lost Tower, around loc 40,000 / 54,000. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="abeo decido animus exspecto terra">
+                        <actions>
+                            <broadcast radius="1200">The five words strike the circle like sparks. A Roman Burning Knight rises through the flame.</broadcast>
+                            <play-effect effectId="208"
+                                         target="self"
+                                         radius="1200" />
+                            <spawn-npc-director definitionId="epic-albion-roman-burning-knight"
+                                                target="event-player"
+                                                count="1"
+                                                radius="180" />
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-albion-spirit-unspoken"
+                             phrase="abeo decido animus exspecto terra"
+                             prompt="The components answer Master Ferowl's five words: [abeo decido animus exspecto terra]. The wider story begins here: Master Vismer's work on the Roman undead continues. The immediate scene is this: Centurion Favius falls. Carry the Summoning Spell Components back to Cornwall's Lost Tower, around loc 40,000 / 54,000. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="quest_summoning_spell_components"
+                             count="1" />
+                <message>The Summoning Spell Components are consumed. A Roman Burning Knight appears; return to Master Vismer.</message>
+            </on-complete>
+        </step>
+        <step id="return-to-master-vismer">
+            <title>Animare Il Morti</title>
+            <description>The Summoning Spell Components are consumed. A Roman Burning Knight appears; return to Master Vismer.</description>
+            <goal>Speak with Master Vismer in Camelot.</goal>
+            <objectives>
+                <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
+            </objectives>
+            <on-complete>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Favius is defeated and the five words awakened the circle. You have completed Animare Il Morti. The wider story begins here: Master Vismer's work on the Roman undead continues. The immediate scene is this: The Summoning Spell Components are consumed. A Roman Burning Knight appears; return to Master Vismer. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
+                <complete-quest>You report the appearance of the Roman Burning Knight and complete Animare Il Morti.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="10597216"
+             money="10000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_academy_epic_25_thought_threaded_cloak"
+              count="1"
+              class="8" />
+        <item itemId="albion_academy_epic_25_fire_threaded_cloak"
+              count="1"
+              class="7" />
+        <item itemId="albion_academy_epic_25_chain_shirt_of_comfort"
+              count="1"
+              class="4" />
+    </rewards>
 </quest>

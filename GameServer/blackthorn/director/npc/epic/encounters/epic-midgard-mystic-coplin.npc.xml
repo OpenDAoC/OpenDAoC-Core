@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc respawnInterval="5m" visibility="live" id="epic-midgard-mystic-coplin" version="1" name="Coplin Alfevson" model="189" level="45" size="50" realm="1" speed="0" guild="Grenlock Clan">
-  <spawn regionId="240" x="770500" y="882500" z="4667" heading="2048" />
-</npc>

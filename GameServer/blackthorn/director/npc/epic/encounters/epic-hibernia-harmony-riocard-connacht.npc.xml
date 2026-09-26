@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-hibernia-harmony-riocard-connacht" version="1" name="Riocard" model="308" level="30" size="50" realm="0" speed="200" respawnInterval="5m" guild="Dark Druid of Cad Goddeau">
-  <spawn regionId="241" x="314250" y="425180" z="5248" heading="3072" />
-  <behaviors><passive /></behaviors>
+<npc visibility="live"
+     id="9cf7df67-0d7f-467a-8699-0d4efc2975b4"
+     version="3"
+     name="Riocard"
+     model="308"
+     level="30"
+     size="50"
+     realm="0"
+     speed="200"
+     respawnInterval="5m">
+    <spawn regionId="241"
+           x="403239"
+           y="500324"
+           z="8695"
+           heading="3582" />
+    <equiptemplate id="3c5ec734-5cf2-482f-a724-67e609b6a624" />
+    <behaviors>
+        <aggressive aggroLevel="0"
+                    aggroRange="0" />
+    </behaviors>
 </npc>

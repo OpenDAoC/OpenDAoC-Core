@@ -48,6 +48,42 @@ public static class QuestDirectorNavigationService
     public static bool TryResolveNextTarget(GamePlayer player, out QuestDirectorNavigationTarget target, out string message) =>
         TryResolveNextTarget(player, QuestDirectorRegistry.Definitions, out target, out message);
 
+    /// <summary>Resolves one explicitly selected active epic when several are in progress.</summary>
+    public static bool TryResolveActiveTarget(GamePlayer player, string questId, out QuestDirectorNavigationTarget target, out string message)
+    {
+        target = null;
+        message = null;
+        if (player == null || string.IsNullOrWhiteSpace(questId))
+        {
+            message = "Specify an active epic quest ID. Use /epic list to see the IDs.";
+            return false;
+        }
+
+        IReadOnlyList<QuestDirectorRuntimeState> runtimes = QuestDirectorNpcBehaviorService.GetRuntimes(player);
+        for (int i = 0; i < runtimes.Count; i++)
+        {
+            QuestDirectorRuntimeState runtime = runtimes[i];
+            QuestDirectorDefinition definition = runtime?.BoundDefinition;
+            if (definition == null || !IsEpicQuest(definition) || !definition.Id.Equals(questId, StringComparison.OrdinalIgnoreCase)) continue;
+
+            QuestDirectorNavigationTarget candidate = null;
+            bool resolved = runtime.Status == QuestDirectorRuntimeStatus.Active
+                ? TryResolveObjectiveTarget(runtime, out candidate)
+                : runtime.Status is QuestDirectorRuntimeStatus.AwaitingRewardChoice or QuestDirectorRuntimeStatus.RewardsPending &&
+                  TryResolveGiverTarget(player, definition, out candidate);
+            if (!resolved)
+            {
+                message = $"{definition.Name} has no travel target for its current step.";
+                return false;
+            }
+            if (!VerifyTargetRegion(candidate, out message)) return false;
+            target = candidate;
+            return true;
+        }
+        message = $"'{questId}' is not one of your active epic quests. Use /epic list to see the IDs.";
+        return false;
+    }
+
     /// <summary>
     /// Resolves the player's next epic travel target from a supplied definition set. An active epic
     /// routes to its current step's first reachable objective; otherwise the next epic the player
@@ -273,11 +309,23 @@ public static class QuestDirectorNavigationService
 
             case "enter-area":
                 DbArea area = FindArea(objective.AreaId);
-                if (area == null) return false;
-                regionId = area.Region;
-                x = area.X; y = area.Y; z = area.Z; heading = 0;
+                if (area != null)
+                {
+                    regionId = area.Region;
+                    x = area.X; y = area.Y; z = area.Z; heading = 0;
+                }
+                else if (objective.AreaId.StartsWith("description:", StringComparison.OrdinalIgnoreCase)
+                    && Blackthorn.GS.ArcOfAgesQuestAreas.TryGetQuestAreaAnchor(objective.AreaId[12..], out npc))
+                {
+                    regionId = npc.CurrentRegionID;
+                    x = npc.X; y = npc.Y; z = npc.Z; heading = npc.Heading;
+                }
+                else if (!QuestDirectorOfferService.TryResolveNpcAnchor(objective.AreaId, out _, out npc,
+                    out regionId, out x, out y, out z, out heading)) return false;
                 destination = DescribeDestination(null, regionId, x, y, z);
-                action = string.IsNullOrWhiteSpace(area.Description) ? "Travel to the marked area" : $"Travel to {area.Description}";
+                action = area == null || string.IsNullOrWhiteSpace(area.Description)
+                    ? "Travel to the marked area"
+                    : $"Travel to {area.Description}";
                 return true;
 
             default:

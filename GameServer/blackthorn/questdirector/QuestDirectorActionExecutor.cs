@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Blackthorn.GS;
+using Blackthorn.GS.NpcDirector;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.Scripts;
@@ -137,6 +139,20 @@ public static class QuestDirectorActionExecutor
             case "grant-money":
                 player.AddMoney(EMoneySource.QuestReward, action.Amount, "You receive {0}.");
                 break;
+            case "start-quest":
+                if (runtime == null || string.IsNullOrWhiteSpace(action.Target))
+                {
+                    Log.Error("Quest Director start-quest requires an active parent runtime and a quest ID.");
+                    break;
+                }
+                if (!QuestDirectorRegistry.CanStart(action.Target, player, out string startError))
+                {
+                    Log.Warn($"Quest Director could not auto-start child quest '{action.Target}': {startError}");
+                    break;
+                }
+                try { QuestDirectorRegistry.CreateRuntime(action.Target, player); }
+                catch (Exception ex) { Log.Error($"Quest Director could not auto-start child quest '{action.Target}'.", ex); }
+                break;
             // State and terminal actions are applied atomically by QuestDirectorRuntimeState.
             case "set-state": case "clear-state": case "complete-quest": case "fail-quest": case "abandon-quest":
                 break;
@@ -177,6 +193,72 @@ public static class QuestDirectorActionExecutor
                 npc.PathID = action.Value;
                 npc.CurrentPathPoint = path;
                 npc.MoveOnPath(path.MaxSpeed);
+                break;
+            }
+            case "die-npc":
+            {
+                GameNPC npc = WorldMgr.GetNPCByInternalID(action.Target);
+                if (npc == null || npc.ObjectState != GameObject.eObjectState.Active)
+                {
+                    Log.Error($"Quest Director could not execute die-npc for missing or inactive NPC '{action.Target}'.");
+                    break;
+                }
+
+                // This action is intentionally restricted to a persisted NPC Director
+                // binding. It prevents a quest XML typo from silently killing an
+                // unrelated database NPC with the same name or a substituted spawn.
+                if (npc.Brain is not NpcDirectorBrain directorBrain ||
+                    !string.Equals(directorBrain.DefinitionId, action.Target, StringComparison.OrdinalIgnoreCase))
+                {
+                    Log.Error($"Quest Director die-npc target '{action.Target}' is not bound to its NPC Director definition.");
+                    break;
+                }
+
+                using var npcOwnership = DirectorExecutionGate.For(npc).Enter();
+                if (npc.IsAlive)
+                    npc.Die(null);
+                break;
+            }
+            case "despawn-summons":
+                QuestDirectorNpcBehaviorService.DespawnSummons(player, runtime, action.Target);
+                break;
+            case "spawn-npc-director":
+            {
+                int count = Math.Max(1, action.Amount);
+                for (int index = 0; index < count; index++)
+                {
+                    bool spawned;
+                    string spawnError;
+                    if (action.Spawn != null)
+                    {
+                        Region region = WorldMgr.GetRegion(action.Spawn.RegionId);
+                        spawned = region != null && NpcDirectorRegistry.TrySpawnAt(
+                            action.Target,
+                            region,
+                            action.Spawn.X,
+                            action.Spawn.Y,
+                            action.Spawn.Z,
+                            action.Spawn.Heading,
+                            out _);
+                        spawnError = region == null
+                            ? $"Region {action.Spawn.RegionId} was not available."
+                            : "The NPC Director instance could not be created at the requested coordinates.";
+                    }
+                    else if (action.SpawnRadius > 0 && player.CurrentRegion != null)
+                    {
+                        int x = player.X + Util.Random(-action.SpawnRadius, action.SpawnRadius);
+                        int y = player.Y + Util.Random(-action.SpawnRadius, action.SpawnRadius);
+                        spawned = NpcDirectorRegistry.TrySpawnAt(action.Target, player.CurrentRegion, x, y, player.Z, player.Heading, out _);
+                        spawnError = "The NPC Director instance could not be created near the player.";
+                    }
+                    else
+                    {
+                        spawned = NpcDirectorRegistry.TrySpawn(action.Target, player, out _, out spawnError);
+                    }
+
+                    if (!spawned)
+                        Log.Error($"Quest Director could not spawn NPC Director definition '{action.Target}': {spawnError}");
+                }
                 break;
             }
             case "play-effect":

@@ -1,49 +1,741 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-40-hidden-insurrection" version="2" name="Epic - Hidden Insurrection" startNpcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-43-lord-of-deceit-i">
- <summary>Trace the organized goblin uprising from Albion's border keeps to Savant and the hidden passage beneath the Black Mountains.</summary>
- <story>Sir Bors suspects someone has imposed discipline upon the goblins. Rhodri sends a trusted agent to secure the border and uncover their supplier.</story>
- <notes>Sources: Allakhazam quest 497, the nineteen linked reward records applicable to the Epic List roster, and the supplied Hidden Insurrection DOCX/live log. The Epic List's classic roster is Mercenary, Cabalist, and Infiltrator, with the Shrouded Isles Necromancer and Reaver explicitly following this listing. The later Heretic additions visible on the separately updated quest page are outside that index-defined roster and are excluded. Production verified all runtime anchors: the Camelot trainers, Captain Rhodri, Lieutenant Kuebler, Twr ap Alsig, and Savant. Logged quest XP is 124,213,803 at each of the two Twr handoffs and at Rhodri. All linked rewards explicitly preserve their documented class, weapon type, damage, speed, bonuses, spell, quality, and use requirement. Kiss of Death is retained because the walkthrough explicitly identifies it as a Reaver thrusting weapon. It has no linked detail record, the live Allakhazam item search returns no match, and production has no matching template; consequently its unrecoverable magic attributes are not presented as source-authored.</notes>
- <offer-npcs><npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" class="9"/><npc npcId="99992240" class="11"/><npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da" class="13"/><npc npcId="28981c35-381d-4600-a37f-d3ec378b7855" class="12"/><npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186" class="19"/></offer-npcs>
- <items>
-  <item id="s40note" name="Note for Lieutenant Kuebler" model="498"/><item id="s40chest" name="Chest for Twr ap Alsig" model="488"/><item id="s40dispatch" name="Dwarven Dispatch" model="498"/><item id="s40document" name="Document for Sir Bors" model="498"/>
-  <item id="s40dt" name="Death's Touch" templateId="asterite_rapier"><stats level="43" quality="100" dpsAf="141" speedAbs="32" hand="0" damageType="3" objectType="4" itemType="10" bonus="20" bonus1="4" bonus1Type="28" bonus2="5" bonus2Type="50" procSpellId="32117" bonusLevel="27" levelRequirement="40" allowedClasses="9" /></item>
-  <item id="s40dd" name="Death Dancer" templateId="asterite_longsword"><stats level="43" quality="100" dpsAf="141" speedAbs="36" hand="0" damageType="2" objectType="3" itemType="10" weight="23" bonus="30" bonus1="4" bonus1Type="44" bonus2="4" bonus2Type="28" bonus3="7" bonus3Type="1" procSpellId="32117" bonusLevel="25" levelRequirement="40" allowedClasses="9" /></item>
-  <item id="s40sm" name="Spark of Midnight" templateId="asterite_longsword"><stats level="43" quality="100" dpsAf="141" speedAbs="27" hand="2" damageType="2" objectType="3" itemType="11" weight="18" bonus="30" bonus1="3" bonus1Type="44" bonus2="3" bonus2Type="28" bonus3="3" bonus3Type="40" bonus4="15" bonus4Type="4" procSpellId="32118" bonusLevel="25" levelRequirement="40" allowedClasses="9" /></item>
-  <item id="s40ci" name="Crackling Impaler" templateId="asterite_stiletto"><stats level="43" quality="100" dpsAf="141" speedAbs="27" hand="2" damageType="3" objectType="4" itemType="11" weight="14" bonus="30" bonus1="2" bonus1Type="28" bonus2="3" bonus2Type="50" bonus3="3" bonus3Type="40" bonus4="15" bonus4Type="4" procSpellId="32118" levelRequirement="40" allowedClasses="9,11" /></item>
-  <item id="s40gl" name="Glitter" templateId="asterite_mace"><stats level="43" quality="100" dpsAf="141" speedAbs="34" hand="0" damageType="1" objectType="2" itemType="10" weight="32" bonus="20" bonus1="4" bonus1Type="25" bonus2="4" bonus2Type="28" procSpellId="32118" levelRequirement="40" allowedClasses="11" /></item>
-  <item id="s40sp" name="Spark" templateId="asterite_rapier"><stats level="43" quality="100" dpsAf="140" speedAbs="36" hand="0" damageType="3" objectType="4" itemType="10" weight="20" bonus="30" bonus1="4" bonus1Type="28" bonus2="4" bonus2Type="50" bonus3="7" bonus3Type="2" procSpellId="32118" levelRequirement="40" allowedClasses="11" /></item>
-  <item id="s40dz" name="Dazzle" templateId="asterite_longsword"><stats level="43" quality="100" dpsAf="141" speedAbs="35" hand="0" damageType="2" objectType="3" itemType="10" weight="23" bonus="30" bonus1="4" bonus1Type="44" bonus2="4" bonus2Type="28" bonus3="7" bonus3Type="1" procSpellId="32118" bonusLevel="25" levelRequirement="40" allowedClasses="11" /></item>
-  <item id="s40arc" name="Arcing Bludgeoner" templateId="asterite_mace"><stats level="43" quality="100" dpsAf="141" speedAbs="27" hand="2" damageType="1" objectType="2" itemType="11" weight="18" bonus="30" bonus1="2" bonus1Type="25" bonus2="2" bonus2Type="28" bonus3="2" bonus3Type="40" bonus4="9" bonus4Type="4" procSpellId="32118" levelRequirement="40" allowedClasses="11" /></item>
-  <item id="s40cb" name="Staff of Cursed Bondage" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="20" bonus="30" bonus1="100" bonus1Type="10" bonus2="33" bonus2Type="140" bonus3="33" bonus3Type="139" bonus4="43" bonus4Type="141" spellId="32118" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" levelRequirement="40" allowedClasses="12" /></item>
-  <item id="s40cv" name="Staff of Clouded Vision" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="20" bonus="30" bonus1="100" bonus1Type="10" bonus2="43" bonus2Type="140" bonus3="33" bonus3Type="139" bonus4="33" bonus4Type="141" spellId="32119" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" bonusLevel="25" levelRequirement="40" allowedClasses="12" /></item>
-  <item id="s40ca" name="Staff of Ceaseless Agony" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="20" bonus="30" bonus1="100" bonus1Type="10" bonus2="33" bonus2Type="140" bonus3="43" bonus3Type="139" bonus4="33" bonus4Type="141" spellId="32117" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" bonusLevel="25" levelRequirement="40" allowedClasses="12" /></item>
-  <item id="s40el" name="Staff of Eternal Lifeforce" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="30" bonus="30" bonus1="100" bonus1Type="10" bonus2="33" bonus2Type="130" bonus3="43" bonus3Type="129" bonus4="33" bonus4Type="123" spellId="32117" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" bonusLevel="25" levelRequirement="40" allowedClasses="13" /></item>
-  <item id="s40ec" name="Staff of Earth Channeling" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="30" bonus="20" bonus1="33" bonus1Type="10" bonus2="43" bonus2Type="130" bonus3="33" bonus3Type="129" bonus4="33" bonus4Type="123" spellId="32118" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" levelRequirement="40" allowedClasses="13" /></item>
-  <item id="s40sc" name="Staff of Spirit Consumption" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="30" bonus="20" bonus1="33" bonus1Type="10" bonus2="33" bonus2Type="130" bonus3="33" bonus3Type="129" bonus4="43" bonus4Type="123" spellId="32119" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" levelRequirement="40" allowedClasses="13" /></item>
-  <item id="s40lec" name="Lustrous Staff of Eternal Channeling" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="20" bonus="30" bonus1="100" bonus1Type="10" bonus2="43" bonus2Type="130" bonus3="33" bonus3Type="129" bonus4="33" bonus4Type="123" spellId="32118" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" bonusLevel="25" levelRequirement="40" allowedClasses="13" /></item>
-  <item id="s40bew" name="Blood Encrusted Whip" templateId="asterite_barbed_chain"><stats level="43" quality="100" dpsAf="141" speedAbs="37" hand="0" damageType="2" objectType="24" itemType="10" weight="23" bonus="30" bonus1="4" bonus1Type="40" bonus2="5" bonus2Type="33" procSpellId="32117" levelRequirement="40" allowedClasses="19" /></item>
-  <item id="s40kd" name="Kiss of Death" templateId="asterite_rapier"><stats damageType="3" objectType="4" allowedClasses="19" /></item>
-  <item id="s40slw" name="Sap of Lost Will" templateId="asterite_mace"><stats level="43" quality="100" dpsAf="141" speedAbs="34" hand="0" damageType="1" objectType="2" itemType="10" weight="32" bonus="30" bonus1="5" bonus1Type="25" bonus2="4" bonus2Type="40" procSpellId="32118" levelRequirement="40" allowedClasses="19" /></item>
-  <item id="s40bl" name="Bloodletter" templateId="asterite_longsword"><stats level="43" quality="100" dpsAf="141" speedAbs="35" hand="0" damageType="2" objectType="3" itemType="10" weight="23" bonus="30" bonus1="5" bonus1Type="44" bonus2="4" bonus2Type="40" procSpellId="32117" levelRequirement="40" allowedClasses="19" /></item>
-  <item id="s40ffg" name="Flail of Fallen Graces" templateId="asterite_flail"><stats level="43" quality="100" dpsAf="141" speedAbs="34" hand="0" damageType="1" objectType="24" itemType="10" weight="32" bonus="30" bonus1="4" bonus1Type="40" bonus2="5" bonus2Type="33" procSpellId="32117" bonusLevel="27" levelRequirement="40" allowedClasses="19" /></item>
- </items>
- <eligibility><realm value="Albion"/><class-any value="13, 9, 11, 12, 19"/><quest-completed questId="albion-shadows-epic-30-regal-nobility-ii"/></eligibility>
- <on-accept><say npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed">Sir Bors has done well since you thwarted the Arawnite plot in Barfog, yet organized goblin bands now move with a discipline none of our watchers can explain. The Guild of Shadows has no reliable name for the power behind them, and that uncertainty is more dangerous than an open enemy. Captain Rhodri at Snowdonia Fortress holds Bors's reports and will direct the investigation. Travel swiftly, but distrust any explanation that arrives too easily: dwarves, Arawnites, and border rivalries may all be masks placed over the real supplier. Rhodri needs an agent who can carry messages between men who dislike one another and still return with evidence rather than rumor.</say></on-accept>
- <on-abandon><remove-item itemId="s40note" count="1"/><remove-item itemId="s40chest" count="1"/><remove-item itemId="s40dispatch" count="1"/><remove-item itemId="s40document" count="1"/></on-abandon>
- <steps>
-  <step id="01-rhodri"><title>Seal the Border</title><description>Captain Rhodri awaits at Snowdonia Fortress.</description><goal>Speak with Captain Rhodri.</goal><objectives><interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></objectives><on-complete><give-item itemId="s40note" count="1"/><message>Rhodri gives you an urgent note for Lieutenant Kuebler at Castle Sauvage.</message></on-complete></step>
-  <step id="02-kuebler"><title>Kuebler's Refusal</title><description>Carry Rhodri's note to Castle Sauvage.</description><goal>Give the note to Lieutenant Kuebler.</goal><objectives><deliver-item npcId="6fe0cc46-82e9-45f8-9182-359730296e97" itemId="s40note" count="1"/></objectives><on-complete><remove-item itemId="s40note" count="1"/><message>Kuebler dismisses Bors's fears and orders you back to Rhodri.</message></on-complete></step>
-  <step id="03-rhodri"><title>An Alliance in Barfog</title><description>Return to Snowdonia Fortress with Kuebler's answer.</description><goal>Speak with Captain Rhodri.</goal><objectives><interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></objectives><on-complete><give-item itemId="s40chest" count="1"/><message>Rhodri gives you Sir Bors's chest of riches for Twr ap Alsig.</message></on-complete></step>
-  <step id="04-chest"><title>Sir Bors's Gift</title><description>Take the chest to Twr ap Alsig in Llyn Barfog.</description><goal>Give the chest to Twr ap Alsig.</goal><objectives><deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" itemId="s40chest" count="1"/></objectives><on-complete><remove-item itemId="s40chest" count="1"/><grant-experience amount="124213803"/><message>Twr accepts the gift and directs you to Savant in the goblin mine beneath the Black Mountains.</message></on-complete></step>
-  <step id="05-savant"><title>The Hidden Passage</title><description>Enter the goblin-controlled mine and find Savant among its roaming leaders.</description><goal>Slay Savant.</goal><objectives><kill mobId="16b9cbae-7a18-45b8-a653-c33c6ca39adb"/></objectives><on-complete><give-item itemId="s40dispatch" count="1"/><message>You recover the Dwarven Dispatch warning of an attack on Barfog.</message></on-complete></step>
-  <step id="06-dispatch"><title>Warning Barfog</title><description>Carry Savant's dispatch to Twr ap Alsig.</description><goal>Give the Dwarven Dispatch to Twr ap Alsig.</goal><objectives><deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" itemId="s40dispatch" count="1"/></objectives><on-complete><remove-item itemId="s40dispatch" count="1"/><give-item itemId="s40document" count="1"/><grant-experience amount="124213803"/><message>Twr gives you his formal request for Sir Bors.</message></on-complete></step>
-  <step id="07-rhodri"><title>The Insurrection Exposed</title><description>Return Twr's document to Captain Rhodri.</description><goal>Give the document to Captain Rhodri.</goal><objectives><deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" itemId="s40document" count="1"/></objectives><on-complete><remove-item itemId="s40document" count="1"/><grant-experience amount="124213803"/><complete-quest>You complete Hidden Insurrection and may choose the weapon suited to your calling.</complete-quest></on-complete></step>
- </steps>
- <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
-  <item itemId="s40dt" count="1" choice="true" class="9"/><item itemId="s40dd" count="1" choice="true" class="9"/><item itemId="s40sm" count="1" choice="true" class="9"/><item itemId="s40ci" count="1" choice="true" class="9"/>
-  <item itemId="s40ci" count="1" choice="true" class="11"/><item itemId="s40gl" count="1" choice="true" class="11"/><item itemId="s40sp" count="1" choice="true" class="11"/><item itemId="s40dz" count="1" choice="true" class="11"/><item itemId="s40arc" count="1" choice="true" class="11"/>
-  <item itemId="s40cb" count="1" choice="true" class="12"/><item itemId="s40cv" count="1" choice="true" class="12"/><item itemId="s40ca" count="1" choice="true" class="12"/>
-  <item itemId="s40el" count="1" choice="true" class="13"/><item itemId="s40ec" count="1" choice="true" class="13"/><item itemId="s40sc" count="1" choice="true" class="13"/><item itemId="s40lec" count="1" choice="true" class="13"/>
-  <item itemId="s40bew" count="1" choice="true" class="19"/><item itemId="s40kd" count="1" choice="true" class="19"/><item itemId="s40slw" count="1" choice="true" class="19"/><item itemId="s40bl" count="1" choice="true" class="19"/><item itemId="s40ffg" count="1" choice="true" class="19"/>
- </rewards>
+<quest visibility="live"
+       id="albion-shadows-epic-40-hidden-insurrection"
+       version="2"
+       name="Epic - Hidden Insurrection"
+       startNpcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"
+       minLevel="40"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-shadows-epic-43-lord-of-deceit-i">
+    <summary>Trace the organized goblin uprising from Albion's border keeps to Savant and the hidden passage beneath the Black Mountains.</summary>
+    <story>Sir Bors suspects someone has imposed discipline upon the goblins. Rhodri sends a trusted agent to secure the border and uncover their supplier.</story>
+    <notes>Sources: Allakhazam quest 497, the nineteen linked reward records applicable to the Epic List roster, and the supplied Hidden Insurrection DOCX/live log. The Epic List's classic roster is Mercenary, Cabalist, and Infiltrator, with the Shrouded Isles Necromancer and Reaver explicitly following this listing. The later Heretic additions visible on the separately updated quest page are outside that index-defined roster and are excluded. Production verified all runtime anchors: the Camelot trainers, Captain Rhodri, Lieutenant Kuebler, Twr ap Alsig, and Savant. Logged quest XP is 124,213,803 at each of the two Twr handoffs and at Rhodri. All linked rewards explicitly preserve their documented class, weapon type, damage, speed, bonuses, spell, quality, and use requirement. Kiss of Death is retained because the walkthrough explicitly identifies it as a Reaver thrusting weapon. It has no linked detail record, the live Allakhazam item search returns no match, and production has no matching template; consequently its unrecoverable magic attributes are not presented as source-authored.</notes>
+    <offer-npcs>
+        <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"
+             class="9" />
+        <npc npcId="99992240"
+             class="11" />
+        <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
+             class="13" />
+        <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855"
+             class="12" />
+        <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186"
+             class="19" />
+    </offer-npcs>
+    <items>
+        <item id="s40note"
+              name="Note for Lieutenant Kuebler"
+              model="498" />
+        <item id="s40chest"
+              name="Chest for Twr ap Alsig"
+              model="488" />
+        <item id="s40dispatch"
+              name="Dwarven Dispatch"
+              model="498" />
+        <item id="s40document"
+              name="Document for Sir Bors"
+              model="498" />
+        <item id="s40dt"
+              name="Death's Touch"
+              templateId="asterite_rapier">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="32"
+                   hand="0"
+                   damageType="3"
+                   objectType="4"
+                   itemType="10"
+                   bonus="20"
+                   bonus1="4"
+                   bonus1Type="28"
+                   bonus2="5"
+                   bonus2Type="50"
+                   procSpellId="32117"
+                   bonusLevel="27"
+                   levelRequirement="40"
+                   allowedClasses="9" />
+        </item>
+        <item id="s40dd"
+              name="Death Dancer"
+              templateId="asterite_longsword">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="36"
+                   hand="0"
+                   damageType="2"
+                   objectType="3"
+                   itemType="10"
+                   weight="23"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="44"
+                   bonus2="4"
+                   bonus2Type="28"
+                   bonus3="7"
+                   bonus3Type="1"
+                   procSpellId="32117"
+                   bonusLevel="25"
+                   levelRequirement="40"
+                   allowedClasses="9" />
+        </item>
+        <item id="s40sm"
+              name="Spark of Midnight"
+              templateId="asterite_longsword">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="27"
+                   hand="2"
+                   damageType="2"
+                   objectType="3"
+                   itemType="11"
+                   weight="18"
+                   bonus="30"
+                   bonus1="3"
+                   bonus1Type="44"
+                   bonus2="3"
+                   bonus2Type="28"
+                   bonus3="3"
+                   bonus3Type="40"
+                   bonus4="15"
+                   bonus4Type="4"
+                   procSpellId="32118"
+                   bonusLevel="25"
+                   levelRequirement="40"
+                   allowedClasses="9" />
+        </item>
+        <item id="s40ci"
+              name="Crackling Impaler"
+              templateId="asterite_stiletto">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="27"
+                   hand="2"
+                   damageType="3"
+                   objectType="4"
+                   itemType="11"
+                   weight="14"
+                   bonus="30"
+                   bonus1="2"
+                   bonus1Type="28"
+                   bonus2="3"
+                   bonus2Type="50"
+                   bonus3="3"
+                   bonus3Type="40"
+                   bonus4="15"
+                   bonus4Type="4"
+                   procSpellId="32118"
+                   levelRequirement="40"
+                   allowedClasses="9,11" />
+        </item>
+        <item id="s40gl"
+              name="Glitter"
+              templateId="asterite_mace">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="34"
+                   hand="0"
+                   damageType="1"
+                   objectType="2"
+                   itemType="10"
+                   weight="32"
+                   bonus="20"
+                   bonus1="4"
+                   bonus1Type="25"
+                   bonus2="4"
+                   bonus2Type="28"
+                   procSpellId="32118"
+                   levelRequirement="40"
+                   allowedClasses="11" />
+        </item>
+        <item id="s40sp"
+              name="Spark"
+              templateId="asterite_rapier">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="140"
+                   speedAbs="36"
+                   hand="0"
+                   damageType="3"
+                   objectType="4"
+                   itemType="10"
+                   weight="20"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="28"
+                   bonus2="4"
+                   bonus2Type="50"
+                   bonus3="7"
+                   bonus3Type="2"
+                   procSpellId="32118"
+                   levelRequirement="40"
+                   allowedClasses="11" />
+        </item>
+        <item id="s40dz"
+              name="Dazzle"
+              templateId="asterite_longsword">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="35"
+                   hand="0"
+                   damageType="2"
+                   objectType="3"
+                   itemType="10"
+                   weight="23"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="44"
+                   bonus2="4"
+                   bonus2Type="28"
+                   bonus3="7"
+                   bonus3Type="1"
+                   procSpellId="32118"
+                   bonusLevel="25"
+                   levelRequirement="40"
+                   allowedClasses="11" />
+        </item>
+        <item id="s40arc"
+              name="Arcing Bludgeoner"
+              templateId="asterite_mace">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="27"
+                   hand="2"
+                   damageType="1"
+                   objectType="2"
+                   itemType="11"
+                   weight="18"
+                   bonus="30"
+                   bonus1="2"
+                   bonus1Type="25"
+                   bonus2="2"
+                   bonus2Type="28"
+                   bonus3="2"
+                   bonus3Type="40"
+                   bonus4="9"
+                   bonus4Type="4"
+                   procSpellId="32118"
+                   levelRequirement="40"
+                   allowedClasses="11" />
+        </item>
+        <item id="s40cb"
+              name="Staff of Cursed Bondage"
+              model="961"
+              templateId="Tribunus_Staff_of_the_Damned">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="40"
+                   hand="1"
+                   damageType="1"
+                   objectType="8"
+                   itemType="12"
+                   weight="20"
+                   bonus="35"
+                   bonus1="100"
+                   bonus1Type="10"
+                   bonus2="33"
+                   bonus2Type="140"
+                   bonus3="33"
+                   bonus3Type="139"
+                   bonus4="43"
+                   bonus4Type="141"
+                   spellId="32118"
+                   charges="10"
+                   maxCharges="10"
+                   canUseEvery="90"
+                   procSpellId="0"
+                   levelRequirement="40"
+                   allowedClasses="12" />
+        </item>
+        <item id="s40cv"
+              name="Staff of Clouded Vision"
+              model="961"
+              templateId="Tribunus_Staff_of_the_Damned">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="40"
+                   hand="1"
+                   damageType="1"
+                   objectType="8"
+                   itemType="12"
+                   weight="20"
+                   bonus="35"
+                   bonus1="100"
+                   bonus1Type="10"
+                   bonus2="43"
+                   bonus2Type="140"
+                   bonus3="33"
+                   bonus3Type="139"
+                   bonus4="33"
+                   bonus4Type="141"
+                   spellId="32119"
+                   charges="10"
+                   maxCharges="10"
+                   canUseEvery="90"
+                   procSpellId="0"
+                   bonusLevel="25"
+                   levelRequirement="40"
+                   allowedClasses="12" />
+        </item>
+        <item id="s40ca"
+              name="Staff of Ceaseless Agony"
+              model="961"
+              templateId="Tribunus_Staff_of_the_Damned">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="40"
+                   hand="1"
+                   damageType="1"
+                   objectType="8"
+                   itemType="12"
+                   weight="20"
+                   bonus="35"
+                   bonus1="100"
+                   bonus1Type="10"
+                   bonus2="33"
+                   bonus2Type="140"
+                   bonus3="43"
+                   bonus3Type="139"
+                   bonus4="33"
+                   bonus4Type="141"
+                   spellId="32117"
+                   charges="10"
+                   maxCharges="10"
+                   canUseEvery="90"
+                   procSpellId="0"
+                   bonusLevel="25"
+                   levelRequirement="40"
+                   allowedClasses="12" />
+        </item>
+        <item id="s40el"
+              name="Staff of Eternal Lifeforce"
+              templateId="Tribunus_Staff_of_the_Damned">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="40"
+                   hand="1"
+                   damageType="1"
+                   objectType="8"
+                   itemType="12"
+                   weight="30"
+                   bonus="30"
+                   bonus1="100"
+                   bonus1Type="10"
+                   bonus2="33"
+                   bonus2Type="130"
+                   bonus3="43"
+                   bonus3Type="129"
+                   bonus4="33"
+                   bonus4Type="123"
+                   spellId="32117"
+                   charges="10"
+                   maxCharges="10"
+                   canUseEvery="90"
+                   procSpellId="0"
+                   bonusLevel="25"
+                   levelRequirement="40"
+                   allowedClasses="13" />
+        </item>
+        <item id="s40ec"
+              name="Staff of Earth Channeling"
+              templateId="Tribunus_Staff_of_the_Damned">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="40"
+                   hand="1"
+                   damageType="1"
+                   objectType="8"
+                   itemType="12"
+                   weight="30"
+                   bonus="20"
+                   bonus1="33"
+                   bonus1Type="10"
+                   bonus2="43"
+                   bonus2Type="130"
+                   bonus3="33"
+                   bonus3Type="129"
+                   bonus4="33"
+                   bonus4Type="123"
+                   spellId="32118"
+                   charges="10"
+                   maxCharges="10"
+                   canUseEvery="90"
+                   procSpellId="0"
+                   levelRequirement="40"
+                   allowedClasses="13" />
+        </item>
+        <item id="s40sc"
+              name="Staff of Spirit Consumption"
+              templateId="Tribunus_Staff_of_the_Damned">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="40"
+                   hand="1"
+                   damageType="1"
+                   objectType="8"
+                   itemType="12"
+                   weight="30"
+                   bonus="20"
+                   bonus1="33"
+                   bonus1Type="10"
+                   bonus2="33"
+                   bonus2Type="130"
+                   bonus3="33"
+                   bonus3Type="129"
+                   bonus4="43"
+                   bonus4Type="123"
+                   spellId="32119"
+                   charges="10"
+                   maxCharges="10"
+                   canUseEvery="90"
+                   procSpellId="0"
+                   levelRequirement="40"
+                   allowedClasses="13" />
+        </item>
+        <item id="s40lec"
+              name="Lustrous Staff of Eternal Channeling"
+              templateId="Tribunus_Staff_of_the_Damned">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="40"
+                   hand="1"
+                   damageType="1"
+                   objectType="8"
+                   itemType="12"
+                   weight="20"
+                   bonus="30"
+                   bonus1="100"
+                   bonus1Type="10"
+                   bonus2="43"
+                   bonus2Type="130"
+                   bonus3="33"
+                   bonus3Type="129"
+                   bonus4="33"
+                   bonus4Type="123"
+                   spellId="32118"
+                   charges="10"
+                   maxCharges="10"
+                   canUseEvery="90"
+                   procSpellId="0"
+                   bonusLevel="25"
+                   levelRequirement="40"
+                   allowedClasses="13" />
+        </item>
+        <item id="s40bew"
+              name="Blood Encrusted Whip"
+              templateId="asterite_barbed_chain">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="37"
+                   hand="0"
+                   damageType="2"
+                   objectType="24"
+                   itemType="10"
+                   weight="23"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="40"
+                   bonus2="5"
+                   bonus2Type="33"
+                   procSpellId="32117"
+                   levelRequirement="40"
+                   allowedClasses="19" />
+        </item>
+        <item id="s40kd"
+              name="Kiss of Death"
+              templateId="asterite_rapier">
+            <stats damageType="3"
+                   objectType="4"
+                   allowedClasses="19" />
+        </item>
+        <item id="s40slw"
+              name="Sap of Lost Will"
+              templateId="asterite_mace">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="34"
+                   hand="0"
+                   damageType="1"
+                   objectType="2"
+                   itemType="10"
+                   weight="32"
+                   bonus="30"
+                   bonus1="5"
+                   bonus1Type="25"
+                   bonus2="4"
+                   bonus2Type="40"
+                   procSpellId="32118"
+                   levelRequirement="40"
+                   allowedClasses="19" />
+        </item>
+        <item id="s40bl"
+              name="Bloodletter"
+              templateId="asterite_longsword">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="35"
+                   hand="0"
+                   damageType="2"
+                   objectType="3"
+                   itemType="10"
+                   weight="23"
+                   bonus="30"
+                   bonus1="5"
+                   bonus1Type="44"
+                   bonus2="4"
+                   bonus2Type="40"
+                   procSpellId="32117"
+                   levelRequirement="40"
+                   allowedClasses="19" />
+        </item>
+        <item id="s40ffg"
+              name="Flail of Fallen Graces"
+              templateId="asterite_flail">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="34"
+                   hand="0"
+                   damageType="1"
+                   objectType="24"
+                   itemType="10"
+                   weight="32"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="40"
+                   bonus2="5"
+                   bonus2Type="33"
+                   procSpellId="32117"
+                   bonusLevel="27"
+                   levelRequirement="40"
+                   allowedClasses="19" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="13, 9, 11, 12, 19" />
+        <quest-completed questId="albion-shadows-epic-30-regal-nobility-ii" />
+    </eligibility>
+    <on-accept>
+        <say npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed">Sir Bors has done well since you thwarted the Arawnite plot in Barfog, yet organized goblin bands now move with a discipline none of our watchers can explain. The Guild of Shadows has no reliable name for the power behind them, and that uncertainty is more dangerous than an open enemy. Captain Rhodri at Snowdonia Fortress holds Bors's reports and will direct the investigation. Travel swiftly, but distrust any explanation that arrives too easily: dwarves, Arawnites, and border rivalries may all be masks placed over the real supplier. Rhodri needs an agent who can carry messages between men who dislike one another and still return with evidence rather than rumor.</say>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="s40note"
+                     count="1" />
+        <remove-item itemId="s40chest"
+                     count="1" />
+        <remove-item itemId="s40dispatch"
+                     count="1" />
+        <remove-item itemId="s40document"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-rhodri">
+            <title>Seal the Border</title>
+            <description>Captain Rhodri awaits at Snowdonia Fortress. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Captain Rhodri in Snowdonia Fortress.</goal>
+            <objectives>
+                <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="s40note"
+                           count="1" />
+                <message>Rhodri gives you an urgent note for Lieutenant Kuebler at Castle Sauvage.</message>
+            </on-complete>
+        </step>
+        <step id="02-kuebler">
+            <title>Kuebler's Refusal</title>
+            <description>Carry Rhodri's note to Castle Sauvage. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the note to Lieutenant Kuebler in Castle Sauvage.</goal>
+            <objectives>
+                <deliver-item npcId="6fe0cc46-82e9-45f8-9182-359730296e97"
+                              itemId="s40note"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="s40note"
+                             count="1" />
+                <message>Kuebler dismisses Bors's fears and orders you back to Rhodri.</message>
+            </on-complete>
+        </step>
+        <step id="03-rhodri">
+            <title>An Alliance in Barfog</title>
+            <description>Return to Snowdonia Fortress with Kuebler's answer. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Captain Rhodri in Snowdonia Fortress.</goal>
+            <objectives>
+                <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="s40chest"
+                           count="1" />
+                <message>Rhodri gives you Sir Bors's chest of riches for Twr ap Alsig.</message>
+            </on-complete>
+        </step>
+        <step id="04-chest">
+            <title>Sir Bors's Gift</title>
+            <description>Take the chest to Twr ap Alsig in Llyn Barfog. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the chest to Twr ap Alsig in Llyn Barfog.</goal>
+            <objectives>
+                <deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
+                              itemId="s40chest"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="s40chest"
+                             count="1" />
+                <message>Twr accepts the gift and directs you to Savant in the goblin mine beneath the Black Mountains.</message>
+            </on-complete>
+        </step>
+        <step id="05-savant">
+            <title>The Hidden Passage</title>
+            <description>Enter the goblin-controlled mine and find Savant among its roaming leaders. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Slay Savant in its roaming leaders.</goal>
+            <objectives>
+                <kill mobId="16b9cbae-7a18-45b8-a653-c33c6ca39adb" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="s40dispatch"
+                           count="1" />
+                <message>You recover the Dwarven Dispatch warning of an attack on Barfog.</message>
+            </on-complete>
+        </step>
+        <step id="06-dispatch">
+            <title>Warning Barfog</title>
+            <description>Carry Savant's dispatch to Twr ap Alsig. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Dwarven Dispatch to Twr ap Alsig in Llyn Barfog.</goal>
+            <objectives>
+                <deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
+                              itemId="s40dispatch"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="s40dispatch"
+                             count="1" />
+                <give-item itemId="s40document"
+                           count="1" />
+                <message>Twr gives you his formal request for Sir Bors.</message>
+            </on-complete>
+        </step>
+        <step id="07-rhodri">
+            <title>The Insurrection Exposed</title>
+            <description>Return Twr's document to Captain Rhodri. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the document to Captain Rhodri in Snowdonia Fortress.</goal>
+            <objectives>
+                <deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                              itemId="s40document"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="s40document"
+                             count="1" />
+                <complete-quest>You complete Hidden Insurrection and may choose the weapon suited to your calling.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="372641409"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="s40dt"
+              count="1"
+              choice="true"
+              class="9" />
+        <item itemId="s40dd"
+              count="1"
+              choice="true"
+              class="9" />
+        <item itemId="s40sm"
+              count="1"
+              choice="true"
+              class="9" />
+        <item itemId="s40ci"
+              count="1"
+              choice="true"
+              class="9" />
+        <item itemId="s40ci"
+              count="1"
+              choice="true"
+              class="11" />
+        <item itemId="s40gl"
+              count="1"
+              choice="true"
+              class="11" />
+        <item itemId="s40sp"
+              count="1"
+              choice="true"
+              class="11" />
+        <item itemId="s40dz"
+              count="1"
+              choice="true"
+              class="11" />
+        <item itemId="s40arc"
+              count="1"
+              choice="true"
+              class="11" />
+        <item itemId="s40cb"
+              count="1"
+              choice="true"
+              class="12" />
+        <item itemId="s40cv"
+              count="1"
+              choice="true"
+              class="12" />
+        <item itemId="s40ca"
+              count="1"
+              choice="true"
+              class="12" />
+        <item itemId="s40el"
+              count="1"
+              choice="true"
+              class="13" />
+        <item itemId="s40ec"
+              count="1"
+              choice="true"
+              class="13" />
+        <item itemId="s40sc"
+              count="1"
+              choice="true"
+              class="13" />
+        <item itemId="s40lec"
+              count="1"
+              choice="true"
+              class="13" />
+        <item itemId="s40bew"
+              count="1"
+              choice="true"
+              class="19" />
+        <item itemId="s40kd"
+              count="1"
+              choice="true"
+              class="19" />
+        <item itemId="s40slw"
+              count="1"
+              choice="true"
+              class="19" />
+        <item itemId="s40bl"
+              count="1"
+              choice="true"
+              class="19" />
+        <item itemId="s40ffg"
+              count="1"
+              choice="true"
+              class="19" />
+    </rewards>
 </quest>

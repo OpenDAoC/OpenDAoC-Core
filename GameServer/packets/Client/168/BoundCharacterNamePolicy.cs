@@ -15,10 +15,10 @@ namespace DOL.GS.PacketHandler.Client.v168
                 ["Monty"] = "warande"
             };
 
-        public static bool IsAllowed(string characterName, string accountName)
+        public static bool IsExempt(string characterName, string accountName)
         {
-            return !Bindings.TryGetValue(characterName ?? string.Empty, out string boundAccount)
-                || string.Equals(boundAccount, accountName, StringComparison.OrdinalIgnoreCase);
+            return Bindings.TryGetValue(characterName ?? string.Empty, out string boundAccount)
+                && string.Equals(boundAccount, accountName, StringComparison.OrdinalIgnoreCase);
         }
     }
 }

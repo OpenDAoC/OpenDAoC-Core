@@ -1,10 +1,179 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-mystic-epic-43-saving-the-clan-i" version="2" name="Epic - Saving the Clan (Level 43)" startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-45-saving-the-clan-ii">
- <summary>Recover Ljagnid's book and Runil's scrolls for Danica.</summary><story>The Grenlock Clan is cursed. Anrid sends you to Danica, whose investigation begins with Freyana's defender and Runil's followers.</story><notes>Sources: Allakhazam quest 338, Saving the Clan DOCX, and EpicSMSavingTheClan.log. Captured steps 1-9 end with 2,312,972,322 XP, three gold plus silver, and Hand of Hel Necklace. All combat anchors are production verified; Danica is restored in her source-described Mularn building.</notes><offer-npcs><npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"/></offer-npcs><items><item id="myst43book" name="Ljagnid's Book" model="498"/><item id="myst43scrolls" name="Runil's Scrolls" model="498"/><item id="myst43neck" name="Hand of Hel Necklace" templateId="dbe_629856"/></items><eligibility><realm value="Midgard"/><class-any value="29, 27, 30"/><quest-completed questId="midgard-mystic-epic-40-the-three-sisters"/></eligibility><on-abandon><remove-item itemId="myst43book" count="1"/><remove-item itemId="myst43scrolls" count="1"/></on-abandon><steps>
- <step id="01-danica"><title>The Grenlock Curse</title><description>Danica waits in Mularn.</description><goal>Tell Danica that Anrid sent you.</goal><objectives><interact-npc npcId="epic-midgard-mystic-danica"/></objectives><on-complete><message>Danica sends you to threaten Freyana and defeat Ljagnid.</message></on-complete></step>
- <step id="02-ljagnid"><title>Freyana's Defender</title><description>Freyana appears in Vanern Swamp at night; Ljagnid rises to defend her.</description><goal>Defeat Ljagnid and recover his book.</goal><objectives><kill mobId="fbd0a73a-0d77-4166-87b9-92ac085069d0"/></objectives><on-complete><give-item itemId="myst43book" count="1"/></on-complete></step>
- <step id="03-book"><title>Ljagnid's Account</title><description>Return the book to Danica.</description><goal>Give Ljagnid's Book to Danica.</goal><objectives><deliver-item npcId="epic-midgard-mystic-danica" itemId="myst43book" count="1"/></objectives><on-complete><remove-item itemId="myst43book" count="1"/></on-complete></step>
- <step id="04-runil"><title>Runil of Raumarik</title><description>Runil and his followers wait north across the river in Raumarik.</description><goal>Defeat Runil.</goal><objectives><kill mobId="62e33eed-f94f-4618-a038-42f597c25890"/></objectives><on-complete><give-item itemId="myst43scrolls" count="1"/></on-complete></step>
- <step id="05-scrolls"><title>The Visitors</title><description>Danica must study Runil's scrolls.</description><goal>Give Runil's Scrolls to Danica.</goal><objectives><deliver-item npcId="epic-midgard-mystic-danica" itemId="myst43scrolls" count="1"/></objectives><on-complete><remove-item itemId="myst43scrolls" count="1"/><grant-experience amount="2000000000"/><grant-experience amount="312972322"/><complete-quest>Danica reads the scrolls and sends you to Cnute at level 45.</complete-quest></on-complete></step>
- </steps><rewards experience="0" money="30000" realmPoints="0" bountyPoints="0"><item itemId="myst43neck" count="1"/></rewards>
+<quest visibility="live"
+       id="midgard-mystic-epic-43-saving-the-clan-i"
+       version="3"
+       name="Epic - Saving the Clan (Level 43)"
+       startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+       minLevel="43"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-mystic-epic-45-saving-the-clan-ii">
+    <summary>Recover Ljagnid's book and Runil's scrolls for Danica.</summary>
+    <story>The Grenlock Clan is cursed. Anrid sends you to Danica, whose investigation begins with Freyana's defender and Runil's followers.</story>
+    <notes>Sources: Allakhazam quest 338, Saving the Clan DOCX, and EpicSMSavingTheClan.log. Captured steps 1-9 end with 2,312,972,322 XP, three gold plus silver, and the class-specific Hand of Hel/Odin's Eye neck rewards. All combat anchors are production verified; Danica is restored in her source-described Mularn building.</notes>
+    <offer-npcs>
+        <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" />
+    </offer-npcs>
+    <items>
+        <item id="myst43book"
+              name="Ljagnid's Book"
+              model="498" />
+        <item id="myst43scrolls"
+              name="Runil's Scrolls"
+              model="498" />
+        <item id="myst43runeneck"
+              name="Odin's Eye Necklace"
+              model="101"
+              templateId="dbe_629856">
+            <stats level="45"
+                   quality="100"
+                   objectType="41"
+                   itemType="29"
+                   weight="3"
+                   bonus="35"
+                   bonus1="3"
+                   bonus1Type="54"
+                   bonus2="16"
+                   bonus2Type="2"
+                   bonus3="16"
+                   bonus3Type="6"
+                   bonus4="44"
+                   bonus4Type="10"
+                   levelRequirement="43"
+                   allowedClasses="29" />
+        </item>
+        <item id="myst43spiritneck"
+              name="Hand of Hel Necklace"
+              model="101"
+              templateId="dbe_629856">
+            <stats level="45"
+                   quality="100"
+                   objectType="41"
+                   itemType="29"
+                   weight="3"
+                   bonus="35"
+                   bonus1="2"
+                   bonus1Type="163"
+                   bonus2="16"
+                   bonus2Type="2"
+                   bonus3="16"
+                   bonus3Type="6"
+                   bonus4="44"
+                   bonus4Type="10"
+                   levelRequirement="43"
+                   allowedClasses="27" />
+        </item>
+        <item id="myst43boneneck"
+              name="Odin's Eye Choker"
+              model="101"
+              templateId="dbe_629856">
+            <stats level="45"
+                   quality="100"
+                   objectType="41"
+                   itemType="29"
+                   weight="3"
+                   bonus="35"
+                   bonus1="16"
+                   bonus1Type="2"
+                   bonus2="16"
+                   bonus2Type="6"
+                   bonus3="44"
+                   bonus3Type="10"
+                   bonus4="3"
+                   bonus4Type="197"
+                   levelRequirement="43"
+                   allowedClasses="30" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="29, 27, 30" />
+        <quest-completed questId="midgard-mystic-epic-40-the-three-sisters" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="myst43book"
+                     count="1" />
+        <remove-item itemId="myst43scrolls"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-danica">
+            <title>The Grenlock Curse</title>
+            <description>Danica waits in Mularn. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Danica in Mularn that Anrid sent you.</goal>
+            <objectives>
+                <interact-npc npcId="epic-midgard-mystic-danica" />
+            </objectives>
+            <on-complete>
+                <message>Danica sends you to threaten Freyana and defeat Ljagnid.</message>
+            </on-complete>
+        </step>
+        <step id="02-ljagnid">
+            <title>Freyana's Defender</title>
+            <description>Freyana appears in Vanern Swamp at night; Ljagnid rises to defend her. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Ljagnid and recover his book in Vanern Swamp.</goal>
+            <objectives>
+                <kill mobId="fbd0a73a-0d77-4166-87b9-92ac085069d0" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="myst43book"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="03-book">
+            <title>Ljagnid's Account</title>
+            <description>Return the book to Danica. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Ljagnid's Book to Danica in Mularn.</goal>
+            <objectives>
+                <deliver-item npcId="epic-midgard-mystic-danica"
+                              itemId="myst43book"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="myst43book"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="04-runil">
+            <title>Runil of Raumarik</title>
+            <description>Runil and his followers wait north across the river in Raumarik. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Runil in Raumarik.</goal>
+            <objectives>
+                <kill mobId="62e33eed-f94f-4618-a038-42f597c25890" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="myst43scrolls"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="05-scrolls">
+            <title>The Visitors</title>
+            <description>Danica must study Runil's scrolls. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Runil's Scrolls to Danica in Mularn.</goal>
+            <objectives>
+                <deliver-item npcId="epic-midgard-mystic-danica"
+                              itemId="myst43scrolls"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="myst43scrolls"
+                             count="1" />
+                <complete-quest>Danica reads the scrolls and sends you to Cnute at level 45.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="2312972322"
+             money="30000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="myst43runeneck"
+              count="1"
+              class="29" />
+        <item itemId="myst43spiritneck"
+              count="1"
+              class="27" />
+        <item itemId="myst43boneneck"
+              count="1"
+              class="30" />
+    </rewards>
 </quest>

@@ -68,11 +68,26 @@ public static class NpcDirectorXmlLoader
         if (id.Length > 255)
             throw Error(sourcePath, root, "NPC id must fit the Mob_ID database key (at most 255 characters).");
         int version = OptionalInt(root, "version", 1, sourcePath, 1, int.MaxValue);
+        string classType = Optional(root, "classType", typeof(GameNPC).FullName).Trim();
+        if (classType.Length == 0)
+            throw Error(sourcePath, root, "Attribute 'classType' cannot be empty.");
         string name = Required(root, "name", sourcePath);
         ushort model = (ushort)RequiredInt(root, "model", sourcePath, 1, ushort.MaxValue);
         byte level = (byte)RequiredInt(root, "level", sourcePath, 1, byte.MaxValue);
         byte size = (byte)OptionalInt(root, "size", 50, sourcePath, 1, byte.MaxValue);
         byte realm = (byte)OptionalInt(root, "realm", 0, sourcePath, 0, 3);
+        bool factionSpecified = root.Attribute("factionId") != null;
+        int factionId = OptionalInt(root, "factionId", 0, sourcePath, 0, int.MaxValue);
+        bool bodyTypeSpecified = root.Attribute("bodyType") != null;
+        string bodyTypeName = Optional(root, "bodyType", NpcTemplateMgr.eBodyType.None.ToString());
+        if (!Enum.TryParse(bodyTypeName, true, out NpcTemplateMgr.eBodyType bodyType) || !Enum.IsDefined(bodyType))
+            throw Error(sourcePath, root, $"Unknown body type '{bodyTypeName}'.");
+        bool meleeDamageTypeSpecified = root.Attribute("meleeDamageType") != null;
+        string meleeDamageTypeName = Optional(root, "meleeDamageType", eDamageType.Slash.ToString());
+        if (!Enum.TryParse(meleeDamageTypeName, true, out eDamageType meleeDamageType) || !Enum.IsDefined(meleeDamageType))
+            throw Error(sourcePath, root, $"Unknown melee damage type '{meleeDamageTypeName}'.");
+        bool social = OptionalBool(root, "social", false, sourcePath);
+        uint flags = OptionalUInt(root, "flags", 0, sourcePath);
         short speed = (short)OptionalInt(root, "speed", 200, sourcePath, 0, short.MaxValue);
         string guildName = Optional(root, "guild", string.Empty);
         int respawnInterval = OptionalDuration(root, "respawnInterval", -1, sourcePath);
@@ -82,6 +97,10 @@ public static class NpcDirectorXmlLoader
         List<NpcDirectorEventDefinition> events = new();
         List<NpcDirectorCueDefinition> cues = new();
         Dictionary<string, string> initialState = ParseInitialState(root.Element("state"), sourcePath);
+        IReadOnlyList<NpcDirectorEquipmentDefinition> equipment = ParseEquipment(root.Element("equipment"), sourcePath);
+        string equipmentTemplateId = ParseEquipmentTemplate(root.Element("equiptemplate"), sourcePath);
+        if (!string.IsNullOrEmpty(equipmentTemplateId) && equipment.Count > 0)
+            throw Error(sourcePath, root, "An NPC cannot declare both <equiptemplate> and <equipment>.");
         foreach (XElement child in root.Elements())
         {
             switch (child.Name.LocalName)
@@ -89,6 +108,8 @@ public static class NpcDirectorXmlLoader
                 case "spawn":
                 case "state":
                 case "behaviors":
+                case "equipment":
+                case "equiptemplate":
                 case "spells":
                     break;
                 case "on-spawn": events.Add(ParseEvent(child, NpcDirectorEventType.Spawn, sourcePath)); break;
@@ -110,15 +131,31 @@ public static class NpcDirectorXmlLoader
             if (!cueIds.Add(cues[i].Id)) throw Error(sourcePath, root, $"Duplicate cue id '{cues[i].Id}'.");
 
         bool passive = false;
+        bool aggressive = false;
+        int aggroLevel = 100;
+        int aggroRange = 500;
         XElement behaviors = root.Element("behaviors");
         if (behaviors != null)
         {
             foreach (XElement behavior in behaviors.Elements())
             {
-                if (behavior.Name.LocalName == "passive")
-                    passive = true;
-                else
-                    throw Error(sourcePath, behavior, $"Unknown behavior <{behavior.Name.LocalName}> in the initial block set.");
+                switch (behavior.Name.LocalName)
+                {
+                    case "passive":
+                        if (aggressive)
+                            throw Error(sourcePath, behavior, "<behaviors> cannot declare both <passive> and <aggressive>.");
+                        passive = true;
+                        break;
+                    case "aggressive":
+                        if (passive)
+                            throw Error(sourcePath, behavior, "<behaviors> cannot declare both <passive> and <aggressive>.");
+                        aggressive = true;
+                        aggroLevel = OptionalInt(behavior, "aggroLevel", 100, sourcePath, 0, 100);
+                        aggroRange = OptionalInt(behavior, "aggroRange", 500, sourcePath, 0, 65535);
+                        break;
+                    default:
+                        throw Error(sourcePath, behavior, $"Unknown behavior <{behavior.Name.LocalName}> in the initial block set.");
+                }
             }
         }
 
@@ -128,18 +165,32 @@ public static class NpcDirectorXmlLoader
             Visibility = visibility,
             Id = id,
             Version = version,
+            ClassType = classType,
             Name = name,
             Model = model,
             Level = level,
             Size = size,
             Realm = realm,
+            FactionId = factionId,
+            FactionSpecified = factionSpecified,
+            BodyType = (ushort)bodyType,
+            BodyTypeSpecified = bodyTypeSpecified,
+            MeleeDamageType = meleeDamageType,
+            MeleeDamageTypeSpecified = meleeDamageTypeSpecified,
+            Social = social,
+            Flags = flags,
             Speed = speed,
             GuildName = guildName,
             RespawnInterval = respawnInterval,
             Spawn = spawn,
             ThinkInterval = thinkInterval,
             Passive = passive,
+            AggroLevel = aggroLevel,
+            AggroRange = aggroRange,
+            EquipmentTemplateID = equipmentTemplateId,
+            EquipmentSpecified = root.Element("equipment") != null || root.Element("equiptemplate") != null,
             InitialState = initialState,
+            Equipment = equipment,
             Events = events,
             Cues = cues,
             Spells = root.Element("spells") is XElement spells ? SpellDirectorXmlLoader.ParseContainer(spells, sourcePath) : SpellDirectorDefinitionExtensions.Empty
@@ -187,6 +238,46 @@ public static class NpcDirectorXmlLoader
                 throw Error(sourcePath, element, $"State '{name}' is declared more than once.");
         }
         return result;
+    }
+
+    private static IReadOnlyList<NpcDirectorEquipmentDefinition> ParseEquipment(XElement parent, string sourcePath)
+    {
+        if (parent == null)
+            return Array.Empty<NpcDirectorEquipmentDefinition>();
+
+        List<NpcDirectorEquipmentDefinition> result = new();
+        foreach (XElement element in parent.Elements())
+        {
+            if (element.Name.LocalName != "item")
+                throw Error(sourcePath, element, "Only <item> is valid inside <equipment>.");
+
+            string slotName = Required(element, "slot", sourcePath);
+            if (!Enum.TryParse(slotName, true, out eInventorySlot slot) || slot == eInventorySlot.Invalid)
+                throw Error(sourcePath, element, $"Unknown equipment slot '{slotName}'.");
+
+            result.Add(new NpcDirectorEquipmentDefinition
+            {
+                Slot = slot,
+                Model = RequiredInt(element, "model", sourcePath, 1, 65535),
+                Color = OptionalInt(element, "color", 0, sourcePath, 0, 65535),
+                Effect = OptionalInt(element, "effect", 0, sourcePath, 0, 65535),
+                Extension = OptionalInt(element, "extension", 0, sourcePath, 0, 255)
+            });
+        }
+
+        return result;
+    }
+
+    private static string ParseEquipmentTemplate(XElement element, string sourcePath)
+    {
+        if (element == null)
+            return null;
+
+        string id = ((string)element.Attribute("id") ?? string.Empty).Trim();
+        if (id.Length == 0)
+            throw Error(sourcePath, element, "<equiptemplate> requires a non-empty 'id' attribute.");
+
+        return id;
     }
 
     private static NpcDirectorEventDefinition ParseEvent(XElement element, NpcDirectorEventType type, string sourcePath)
@@ -297,7 +388,7 @@ public static class NpcDirectorXmlLoader
                 "switch-weapon" => new() { Type = NpcDirectorActionType.SwitchWeapon, Value = ParseWeaponSlot(element, sourcePath) },
                 "play-effect" => new() { Type = NpcDirectorActionType.PlayEffect, Value = RequiredInt(element, "effectId", sourcePath, 1, ushort.MaxValue).ToString(CultureInfo.InvariantCulture), Target = Optional(element, "target", "self"), Number = OptionalInt(element, "radius", 4096, sourcePath, 1, 65535) },
                 "spawn-npc-template" => new() { Type = NpcDirectorActionType.SpawnNpcTemplate, Value = RequiredInt(element, "templateId", sourcePath, 1, int.MaxValue).ToString(CultureInfo.InvariantCulture), Target = Optional(element, "target", "current-target"), Number = OptionalInt(element, "count", 1, sourcePath, 1, 50), SecondaryNumber = OptionalInt(element, "radius", 200, sourcePath, 0, 5000) },
-                "spawn-npc-director" => new() { Type = NpcDirectorActionType.SpawnNpcDirector, Value = Required(element, "definitionId", sourcePath), Target = Optional(element, "target", "current-target"), Number = OptionalInt(element, "count", 1, sourcePath, 1, 50), SecondaryNumber = OptionalInt(element, "radius", 200, sourcePath, 0, 5000) },
+                "spawn-npc-director" => new() { Type = NpcDirectorActionType.SpawnNpcDirector, Value = Required(element, "definitionId", sourcePath), Target = Optional(element, "target", "current-target"), Number = OptionalInt(element, "count", 1, sourcePath, 1, 50), SecondaryNumber = OptionalInt(element, "radius", 200, sourcePath, 0, 5000), Spawn = ParseActionSpawn(element, sourcePath) },
                 "despawn-summons" => new() { Type = NpcDirectorActionType.DespawnSummons },
                 "reset-encounter" => new() { Type = NpcDirectorActionType.ResetEncounter },
                 _ => throw Error(sourcePath, element, $"Unknown action <{element.Name.LocalName}>.")
@@ -363,6 +454,19 @@ public static class NpcDirectorXmlLoader
         };
     }
 
+    private static NpcDirectorSpawnDefinition ParseActionSpawn(XElement element, string sourcePath)
+    {
+        if (element.Attribute("regionId") == null && element.Attribute("x") == null &&
+            element.Attribute("y") == null && element.Attribute("z") == null && element.Attribute("heading") == null)
+            return null;
+
+        if (element.Attribute("regionId") == null || element.Attribute("x") == null ||
+            element.Attribute("y") == null || element.Attribute("z") == null)
+            throw Error(sourcePath, element, "<spawn-npc-director> explicit placement requires regionId, x, y, and z.");
+
+        return ParseSpawn(element, sourcePath);
+    }
+
     private static IReadOnlyList<string> ParseRandomLines(XElement element, string sourcePath)
     {
         List<string> lines = new();
@@ -388,7 +492,9 @@ public static class NpcDirectorXmlLoader
                 continue;
             foreach (XAttribute attribute in element.Attributes())
             {
-                if (ForbiddenCoordinateAttributes.Contains(attribute.Name.LocalName))
+                bool explicitSummonPlacement = element.Name.LocalName.Equals("spawn-npc-director", StringComparison.OrdinalIgnoreCase) &&
+                    attribute.Name.LocalName is "regionId" or "x" or "y" or "z" or "heading";
+                if (ForbiddenCoordinateAttributes.Contains(attribute.Name.LocalName) && !explicitSummonPlacement)
                     throw Error(sourcePath, attribute, $"Raw coordinate attribute '{attribute.Name.LocalName}' is forbidden. Use a database path or an entity-relative action.");
             }
 
@@ -432,6 +538,14 @@ public static class NpcDirectorXmlLoader
     {
         string value = (string)element.Attribute(name);
         return string.IsNullOrWhiteSpace(value) ? fallback : ParseInt(value, element, name, sourcePath, min, max);
+    }
+    private static uint OptionalUInt(XElement element, string name, uint fallback, string sourcePath)
+    {
+        string value = (string)element.Attribute(name);
+        if (string.IsNullOrWhiteSpace(value)) return fallback;
+        if (!uint.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint parsed))
+            throw Error(sourcePath, element, $"Attribute '{name}' must be an unsigned integer.");
+        return parsed;
     }
     private static int ParseInt(string value, XElement element, string name, string sourcePath, int min, int max)
     {

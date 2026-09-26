@@ -5,7 +5,7 @@ using DOL.GS;
 #region WoW scorp
 namespace DOL.GS
 {
-	public class WrethOfWinterScorp : GameEpicBoss
+	public class WrethOfWinterScorp : GameGroupBoss
 	{
 		public WrethOfWinterScorp() : base() { }
 
@@ -136,7 +136,7 @@ namespace DOL.AI.Brain
 #region WoW spider
 namespace DOL.GS
 {
-	public class WrethOfWinterSpider : GameEpicBoss
+	public class WrethOfWinterSpider : GameGroupBoss
 	{
 		public WrethOfWinterSpider() : base() { }
 
@@ -267,7 +267,7 @@ namespace DOL.AI.Brain
 #region WoW crab
 namespace DOL.GS
 {
-	public class WrethOfWinterCrab : GameEpicBoss
+	public class WrethOfWinterCrab : GameGroupBoss
 	{
 		public WrethOfWinterCrab() : base() { }
 
@@ -397,7 +397,7 @@ namespace DOL.AI.Brain
 #region WoW jotun
 namespace DOL.GS
 {
-	public class WrethOfWinterJotun : GameEpicBoss
+	public class WrethOfWinterJotun : GameGroupBoss
 	{
 		public WrethOfWinterJotun() : base() { }
 
@@ -520,7 +520,7 @@ namespace DOL.AI.Brain
 #region WoW Ogre
 namespace DOL.GS
 {
-	public class WrethOfWinterOgre : GameEpicBoss
+	public class WrethOfWinterOgre : GameGroupBoss
 	{
 		public WrethOfWinterOgre() : base() { }
 
@@ -643,7 +643,7 @@ namespace DOL.AI.Brain
 #region WoW Ice Creature
 namespace DOL.GS
 {
-	public class WrethOfWinterIce : GameEpicBoss
+	public class WrethOfWinterIce : GameGroupBoss
 	{
 		public WrethOfWinterIce() : base() { }
 
@@ -766,7 +766,7 @@ namespace DOL.AI.Brain
 #region WoW Big Raumarik
 namespace DOL.GS
 {
-	public class WrethOfWinterRaumarik : GameEpicBoss
+	public class WrethOfWinterRaumarik : GameGroupBoss
 	{
 		public WrethOfWinterRaumarik() : base() { }
 
@@ -889,7 +889,7 @@ namespace DOL.AI.Brain
 #region WoW lich
 namespace DOL.GS
 {
-	public class WrethOfWinterLich : GameEpicBoss
+	public class WrethOfWinterLich : GameGroupBoss
 	{
 		public WrethOfWinterLich() : base() { }
 
@@ -1012,7 +1012,7 @@ namespace DOL.AI.Brain
 #region WoW arachite
 namespace DOL.GS
 {
-	public class WrethOfWinterArachite : GameEpicBoss
+	public class WrethOfWinterArachite : GameGroupBoss
 	{
 		public WrethOfWinterArachite() : base() { }
 

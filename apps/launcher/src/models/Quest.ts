@@ -79,6 +79,9 @@ export interface QuestProgressUpdate {
   currentStepId: number;
   activeStepIds: number[];
   isComplete: boolean;
+  // The quest-level description is dynamic for Quest Director quests and must
+  // advance together with currentStepId rather than remaining from the fetch.
+  description?: string;
   steps: QuestProgressStepUpdate[];
   // Full replacement for this quest's markers, not a delta - an empty array
   // is meaningful (the quest currently has none) and must not be treated as

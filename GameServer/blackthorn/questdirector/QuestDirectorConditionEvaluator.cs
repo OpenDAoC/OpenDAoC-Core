@@ -45,6 +45,10 @@ public static class QuestDirectorConditionEvaluator
             case "quest-active":
                 return QuestDirectorNpcBehaviorService.TryGetRuntime(player, condition.Value, out QuestDirectorRuntimeState runtime) &&
                     runtime.Status == QuestDirectorRuntimeStatus.Active;
+            case "quest-step":
+                return QuestDirectorNpcBehaviorService.TryGetRuntime(player, condition.Value, out QuestDirectorRuntimeState stepRuntime) &&
+                    stepRuntime.Status == QuestDirectorRuntimeStatus.Active &&
+                    string.Equals(stepRuntime.CurrentStepId, condition.Name, StringComparison.OrdinalIgnoreCase);
             case "quest-completed":
                 return QuestDirectorPersistenceService.HasCompleted(player, condition.Value);
             case "quest-completed-any":
@@ -86,9 +90,19 @@ public static class QuestDirectorConditionEvaluator
             player.CharacterClass.BaseName,
             value);
 
-    internal static bool MatchesClass(int playerClassId, string playerClassName, string playerBaseClassName, string value) =>
-        string.Equals(playerClassName, value, StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(playerBaseClassName, value, StringComparison.OrdinalIgnoreCase) ||
-        int.TryParse(value, out int classId) && playerClassId == classId ||
-        Enum.TryParse(value, true, out eCharacterClass namedClass) && playerClassId == (int)namedClass;
+    internal static bool MatchesClass(int playerClassId, string playerClassName, string playerBaseClassName, string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+
+        foreach (string candidate in value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (string.Equals(playerClassName, candidate, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(playerBaseClassName, candidate, StringComparison.OrdinalIgnoreCase) ||
+                int.TryParse(candidate, out int classId) && playerClassId == classId ||
+                Enum.TryParse(candidate, true, out eCharacterClass namedClass) && playerClassId == (int)namedClass)
+                return true;
+        }
+
+        return false;
+    }
 }

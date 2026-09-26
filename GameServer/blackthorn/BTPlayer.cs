@@ -974,6 +974,16 @@ namespace DOL.GS
                         Amount: buyArgs.Amount));
             }
 
+            if (action == EPlayerAction.ItemEquipped && eventArgs is ItemEquippedArgs equippedArgs &&
+                equippedArgs.Item != null && !string.IsNullOrWhiteSpace(equippedArgs.Item.Id_nb))
+            {
+                global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.Progress(
+                    this,
+                    new global::Blackthorn.GS.QuestDirector.QuestDirectorObjectiveSignal(
+                        "equip-item",
+                        ItemId: equippedArgs.Item.Id_nb));
+            }
+
             if (TriggerManager.Triggers == null) return false;
 
             PerformanceMeasurer ownedMeasure = null;
@@ -2686,6 +2696,16 @@ namespace DOL.GS
         {
             base.OnRevive(e, sender, args);
 
+            // A release brings the potion buffs back; any other revive is a resurrection and drops them.
+            List<NeverWasteADropPolicy.SavedPotionBuff> potionBuffs = _potionBuffsHeldThroughDeath;
+            _potionBuffsHeldThroughDeath = null;
+
+            if (_releasingWithPotionBuffs)
+            {
+                _releasingWithPotionBuffs = false;
+                NeverWasteADropPolicy.Restore(this, potionBuffs);
+            }
+
             if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
                 DbBattleground thidrankiBattleground = GetThidrankiBattleground();
@@ -2893,12 +2913,30 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// Potion buffs noted before the death wipe for <see cref="EStandingBonus.NeverWasteADrop"/>,
+        /// held until the player releases or is resurrected. Null for every death that keeps nothing.
+        /// </summary>
+        private List<NeverWasteADropPolicy.SavedPotionBuff> _potionBuffsHeldThroughDeath;
+
+        /// <summary>True from the start of a release until the revive it raises has been handled.</summary>
+        private bool _releasingWithPotionBuffs;
+
         public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
         {
             // Sputin's Legacy: remember whether the buff was up before death processing cancels all effects
             bool sputinsLegacyActive = effectListComponent.ContainsEffectForEffectType(eEffect.SputinsLegacy);
 
+            // Never Waste a Drop: the same wipe takes the potion buffs, and whether the death is an
+            // RvR one is only known once base processing has classified it.
+            _potionBuffsHeldThroughDeath = null;
+            _releasingWithPotionBuffs = false;
+            List<NeverWasteADropPolicy.SavedPotionBuff> potionBuffs = NeverWasteADropPolicy.Snapshot(this);
+
             base.ProcessDeath(killer, performanceMeasurer);
+
+            if (potionBuffs != null && NeverWasteADropPolicy.IsCoveredDeath(this))
+                _potionBuffsHeldThroughDeath = potionBuffs;
 
             // Create the 10-minute resurrection effect after the death wipe, so it survives on the corpse
             if (sputinsLegacyActive)
@@ -2938,6 +2976,10 @@ namespace DOL.GS
             // Death + release clears group size memory immediately.
             ResetGroupSizeCache();
 
+            // The revive raised by the release, now or after the region loads, restores the buffs.
+            // Armed before the base call because a same region release raises that revive inside it.
+            _releasingWithPotionBuffs = _potionBuffsHeldThroughDeath != null;
+
             bool inJail = CurrentRegionID == 497 && Client.Account.PrivLevel == (uint)ePrivLevel.Player;
             int jailX = X;
             int jailY = Y;
@@ -2945,6 +2987,11 @@ namespace DOL.GS
             ushort jailHeading = Heading;
 
             base.Release(releaseCommand, forced);
+
+            // A release can refuse or merely toggle auto release and leave the player dead. A
+            // resurrection after that must still drop the buffs, so disarm on every such return.
+            if (!IsAlive)
+                _releasingWithPotionBuffs = false;
 
             if (inJail)
                 MoveTo(497, jailX, jailY, jailZ, jailHeading);
@@ -3375,6 +3422,9 @@ namespace DOL.GS
         private void StartRealmSwitchingTimerIfNeeded(Region region, Zone zone, ushort regionId)
         {
             if (!ServerProperties.Properties.REALM_SWITCHING_ENABLED || Client?.Account == null)
+                return;
+
+            if (RealmSwitchingTimer.IsStaffExemptFromRealmTimer(this))
                 return;
 
             if (region?.IsRvR != true && zone?.IsRvR != true && zone?.IsOF != true)

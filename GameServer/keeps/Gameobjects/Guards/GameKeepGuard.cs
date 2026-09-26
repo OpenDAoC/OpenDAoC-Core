@@ -19,6 +19,9 @@ namespace DOL.GS.Keeps
 	public class GameKeepGuard : GameNPC, IKeepItem
 	{
 		private static new readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private const ushort THIDRANKI_ZONE_ID = 299;
+        private const int THIDRANKI_RESPAWN_MINUTES = 8;
+        private const int THIDRANKI_RESPAWN_VARIANCE_MINUTES = 2;
         private readonly HashSet<eInventorySlot> m_suppliedCraftedSlots = new();
         private static readonly string[] GuardSupplyWeaponPraiseMessages =
         {
@@ -126,6 +129,9 @@ namespace DOL.GS.Keeps
         {
             get
             {
+                if (CurrentZone?.ID == THIDRANKI_ZONE_ID)
+                    return m_respawnInterval;
+
                 int interval = Component != null && Component.Keep.Guild != null
                     ? base.RespawnInterval * 3
                     : base.RespawnInterval * 6;
@@ -1223,13 +1229,30 @@ namespace DOL.GS.Keeps
 
         protected virtual void SetRespawnTime()
         {
-            // Calculate respawn time based on server properties (GUARD_RESPAWN and GUARD_RESPAWN_VARIANCE are in minutes)
-            int baseRespawnMs = Properties.GUARD_RESPAWN * 60 * 1000;
-            int varianceMs = Properties.GUARD_RESPAWN_VARIANCE * 60 * 1000;
+            // Thidranki (zone 299) has a shorter respawn time than other keeps
+            int baseRespawnMinutes;
+            int varianceMinutes;
+
+            if (CurrentZone?.ID == THIDRANKI_ZONE_ID)
+            {
+                // Thidranki-specific respawn times
+                baseRespawnMinutes = THIDRANKI_RESPAWN_MINUTES;
+                varianceMinutes = THIDRANKI_RESPAWN_VARIANCE_MINUTES;
+            }
+            else
+            {
+                // Use server properties for other zones
+                baseRespawnMinutes = Properties.GUARD_RESPAWN;
+                varianceMinutes = Properties.GUARD_RESPAWN_VARIANCE;
+            }
+
+            // Calculate respawn time in milliseconds
+            int baseRespawnMs = baseRespawnMinutes * 60 * 1000;
+            int varianceMs = varianceMinutes * 60 * 1000;
             int calculatedRespawnMs = baseRespawnMs + Util.Random(-varianceMs, varianceMs);
 
             // Calculate minimum acceptable respawn time
-            int minRespawnMs = (Properties.GUARD_RESPAWN - Properties.GUARD_RESPAWN_VARIANCE) * 60 * 1000;
+            int minRespawnMs = (baseRespawnMinutes - varianceMinutes) * 60 * 1000;
 
             // Warn if database had a respawn time below our minimum
             if (RespawnInterval > 0 && RespawnInterval < minRespawnMs && log.IsWarnEnabled)

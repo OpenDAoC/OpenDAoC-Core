@@ -1,11 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc id="fort-atla-mead-sommelier" version="1" name="Gorm Foam-Nose" model="187" level="20" size="50" realm="2" speed="180" guild="Mead Critic" thinkInterval="500">
-  <!-- Production-grounded midgard town spawn; fixed and fully script-owned. -->
-  <spawn regionId="240" x="749260" y="815624" z="4408" heading="1058" />
-  <behaviors><passive /></behaviors>
-  <on-interact><actions><say-to-player target="event-player">Whisper [taste] and describe the mead without using 'wet' or 'mead'.</say-to-player></actions></on-interact>
-  <on-whisper phrase="taste">
-    <conditions><event-player-within radius="500" /></conditions>
-    <actions><emote name="Drink" /><say-to-player target="event-player">Bold. Golden. Regrettably cup-shaped. You have talent.</say-to-player></actions>
-  </on-whisper>
+<npc visibility="draft"
+     id="fort-atla-mead-sommelier"
+     version="1"
+     name="Gorm Foam-Nose"
+     model="187"
+     level="20"
+     size="50"
+     realm="2"
+     speed="180"
+     guild="Mead Critic"
+     thinkInterval="500">
+    <!-- Production-grounded midgard town spawn; fixed and fully script-owned. -->
+    <spawn regionId="240"
+           x="749260"
+           y="815624"
+           z="4408"
+           heading="1058" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Whisper [taste] and describe the mead without using 'wet' or 'mead'.</say-to-player>
+        </actions>
+    </on-interact>
+    <on-whisper phrase="taste">
+        <conditions>
+            <event-player-within radius="500" />
+        </conditions>
+        <actions>
+            <emote name="Drink" />
+            <say-to-player target="event-player">Bold. Golden. Regrettably cup-shaped. You have talent.</say-to-player>
+        </actions>
+    </on-whisper>
 </npc>

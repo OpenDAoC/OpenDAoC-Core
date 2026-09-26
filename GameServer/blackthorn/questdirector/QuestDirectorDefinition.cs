@@ -51,7 +51,15 @@ public sealed record QuestDirectorTransition(string To, IReadOnlyList<QuestDirec
 
 public sealed record QuestDirectorCondition(string Type, string Name, string Value, int Count, int Radius, bool Negate);
 public sealed record QuestDirectorObjective(string Type, string Target, string ItemId, string AreaId, string Phrase, int Count, int DurationMs, string Prompt = "", string Match = "id");
-public sealed record QuestDirectorAction(string Type, string Target, string Value, string Text, int Amount, int DelayMs);
+public sealed record QuestDirectorAction(
+    string Type,
+    string Target,
+    string Value,
+    string Text,
+    int Amount,
+    int DelayMs,
+    NpcDirectorSpawnDefinition Spawn = null,
+    int SpawnRadius = 0);
 public sealed record QuestDirectorScheduledAction(string Id, long ExecuteAtUnixMilliseconds, QuestDirectorAction Action);
 public sealed record QuestDirectorRewards(long Experience, long Money, int RealmPoints, int BountyPoints, IReadOnlyList<QuestDirectorRewardItem> Items);
 public sealed record QuestDirectorRewardItem(string ItemId, int Count, bool Choice)
@@ -81,8 +89,10 @@ public sealed record QuestDirectorItemStats(
     int? ObjectType, int? ItemType, int? Weight, int? Bonus,
     int? Bonus1, int? Bonus1Type, int? Bonus2, int? Bonus2Type,
     int? Bonus3, int? Bonus3Type, int? Bonus4, int? Bonus4Type,
+    int? Bonus5, int? Bonus5Type, int? Bonus6, int? Bonus6Type,
     int? SpellId, int? Charges, int? MaxCharges, int? CanUseEvery,
     int? ProcSpellId, int? BonusLevel, int? LevelRequirement,
+    int? Realm, double? Utility,
     string AllowedClasses);
 
 public enum QuestDirectorRuntimeStatus
@@ -305,6 +315,7 @@ public sealed class QuestDirectorRuntimeState
                 return QuestDirectorProgressResult.NoMatch(CurrentStepId);
 
             QuestDirectorCompiledDefinition.Step compiledStep = _compiled.Steps[CurrentStepIndex];
+            HydrateCompletedQuestObjectives(step, compiledStep);
             if (signal.Type == null || !compiledStep.ObjectivesByType.TryGetValue(signal.Type, out int[] candidates))
                 return QuestDirectorProgressResult.NoMatch(step.Id);
             for (int candidateIndex = 0; candidateIndex < candidates.Length; candidateIndex++)
@@ -337,6 +348,18 @@ public sealed class QuestDirectorRuntimeState
                 return CompleteCurrentStep(step, current, required);
             }
             return QuestDirectorProgressResult.NoMatch(step.Id);
+        }
+    }
+
+    private void HydrateCompletedQuestObjectives(QuestDirectorStep step, QuestDirectorCompiledDefinition.Step compiledStep)
+    {
+        if (_conditionEvaluator == null) return;
+        for (int i = 0; i < step.Objectives.Count; i++)
+        {
+            QuestDirectorObjective objective = step.Objectives[i];
+            if (!objective.Type.Equals("quest-completed", StringComparison.OrdinalIgnoreCase)) continue;
+            QuestDirectorCondition completed = new("quest-completed", string.Empty, objective.Target, 1, 0, false);
+            if (_conditionEvaluator(completed)) ObjectiveProgress[compiledStep.ProgressKeys[i]] = compiledStep.Required[i];
         }
     }
 
@@ -492,6 +515,20 @@ public sealed class QuestDirectorRuntimeState
         }
     }
 
+    public bool TryCompleteWithoutRewardChoice(GamePlayer player)
+    {
+        using (Gate.Enter())
+        {
+            if (Status != QuestDirectorRuntimeStatus.AwaitingRewardChoice ||
+                GetRewardChoices(player).Count > 0)
+                return false;
+
+            SelectedRewardItemId = string.Empty;
+            Status = QuestDirectorRuntimeStatus.RewardsPending;
+            return true;
+        }
+    }
+
     private static bool MatchesPlayerClass(GamePlayer player, QuestDirectorRewardItem reward) =>
         string.IsNullOrWhiteSpace(reward.ClassName) || QuestDirectorConditionEvaluator.MatchesClass(player, reward.ClassName);
 
@@ -615,9 +652,22 @@ public sealed class QuestDirectorRuntimeState
 
     private void BeginCompletion()
     {
-        Status = GetRewardChoices().Count > 0
+        Status = QuestDirectorNavigationService.IsEpicQuest(BoundDefinition) || HasRewardChoicesForCurrentPlayer()
             ? QuestDirectorRuntimeStatus.AwaitingRewardChoice
             : QuestDirectorRuntimeStatus.RewardsPending;
+    }
+
+    private bool HasRewardChoicesForCurrentPlayer()
+    {
+        for (int i = 0; i < BoundDefinition.Rewards.Items.Count; i++)
+        {
+            QuestDirectorRewardItem reward = BoundDefinition.Rewards.Items[i];
+            if (!reward.Choice) continue;
+            if (string.IsNullOrWhiteSpace(reward.ClassName) || _conditionEvaluator == null ||
+                _conditionEvaluator(new("class", string.Empty, reward.ClassName, 1, 0, false)))
+                return true;
+        }
+        return false;
     }
 
     private static string DescribeObjective(QuestDirectorObjective objective, int progress, int required)
@@ -633,6 +683,7 @@ public sealed class QuestDirectorRuntimeState
             "kill" => string.IsNullOrWhiteSpace(objective.Target) ? $"Defeat {count} creatures." : $"Defeat {target}{count}.",
             "collect-item" => $"Collect {item}{count}.",
             "use-item" => $"Use {item}{count}.",
+            "equip-item" => $"Wield {item}{count}.",
             "use-command" => $"Use /{objective.Target}{count}.",
             "deliver-item" => $"Deliver {item} to {target}{count}.",
             "enter-area" => $"Enter {objective.AreaId}.",

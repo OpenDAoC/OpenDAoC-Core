@@ -1,11 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-focus-epic-50-unnatural-powers-iv" version="2" name="Epic - Unnatural Powers (Level 50)" startNpcId="4aa7c3b1-1ce2-4094-bcc9-449c5c883ca6" minLevel="50" maxLevel="50" repeatLimit="1">
- <summary>Defeat Luriquay, Flame, and Green Maw, then exchange the Maw's Key with Ainrebh for your epic armor.</summary><story>The hag's vision leads through dancing leprechauns to a wraith called Flame and finally Green Maw.</story><notes>Sources: Allakhazam quests 500 and 650 plus supplied FOCUSRanger43to50.log/.docx. The capture records Maw's Key, Ainrebh's token, 2,906,652,672 XP, eleven gold, and six Ranger pieces. All four complete armor sets and all encounter anchors are production verified.</notes><offer-npcs><npc npcId="4aa7c3b1-1ce2-4094-bcc9-449c5c883ca6"/></offer-npcs><items><item id="focus50key" name="Maw's Key" model="505"/><item id="focus50token" name="Ainrebh's Token" model="113"/></items><eligibility><realm value="Hibernia"/><class-any value="40, 44, 50, 46"/><quest-completed questId="hibernia-focus-epic-47-unnatural-powers-iii"/></eligibility><on-abandon><remove-item itemId="focus50key" count="1"/><remove-item itemId="focus50token" count="1"/></on-abandon>
- <steps><step id="01-luriquay"><title>The Dancing Leprechauns</title><description>Luriquay dances in the Cursed Forest near 33,500 by 11,500.</description><goal>Defeat Luriquay.</goal><objectives><kill mobId="0593237e-aa03-4783-ba77-23625e3debc5"/></objectives></step><step id="02-flame"><title>The Wraith Flame</title><description>Flame appears southwest of Luriquay's haunt.</description><goal>Defeat Flame.</goal><objectives><kill mobId="100031004"/></objectives></step><step id="03-maw"><title>Only the Highest</title><description>Green Maw waits inside the ruined tower atop the hill near 42,000 by 35,000.</description><goal>Defeat Green Maw.</goal><objectives><kill mobId="af431e97-b8e6-4863-9714-d55f2627cb73"/></objectives><on-complete><give-item itemId="focus50key" count="1"/></on-complete></step><step id="04-key"><title>The Maw's Key</title><description>Return the key to Ainrebh in Caille.</description><goal>Give the key to Ainrebh.</goal><objectives><deliver-item npcId="7a12324f-6ea6-42ac-80e6-a403be684b90" itemId="focus50key" count="1"/></objectives><on-complete><remove-item itemId="focus50key" count="1"/><give-item itemId="focus50token" count="1"/><grant-experience amount="2000000000"/><grant-experience amount="906652672"/></on-complete></step><step id="05-token"><title>Room for the Reward</title><description>Make room for six armor pieces, then return Ainrebh's token.</description><goal>Give the token to Ainrebh.</goal><objectives><deliver-item npcId="7a12324f-6ea6-42ac-80e6-a403be684b90" itemId="focus50token" count="1"/></objectives><on-complete><remove-item itemId="focus50token" count="1"/><complete-quest>Ainrebh grants the complete armor of your Path.</complete-quest></on-complete></step></steps>
- <rewards experience="0" money="110000" realmPoints="0" bountyPoints="0">
-  <item itemId="EldritchEpicArms" count="1" class="40"/><item itemId="EldritchEpicBoots" count="1" class="40"/><item itemId="EldritchEpicGloves" count="1" class="40"/><item itemId="EldritchEpicHelm" count="1" class="40"/><item itemId="EldritchEpicLegs" count="1" class="40"/><item itemId="EldritchEpicVest" count="1" class="40"/>
-  <item itemId="HeroEpicArms" count="1" class="44"/><item itemId="HeroEpicBoots" count="1" class="44"/><item itemId="HeroEpicGloves" count="1" class="44"/><item itemId="HeroEpicHelm" count="1" class="44"/><item itemId="HeroEpicLegs" count="1" class="44"/><item itemId="HeroEpicVest" count="1" class="44"/>
-  <item itemId="RangerEpicArms" count="1" class="50"/><item itemId="RangerEpicBoots" count="1" class="50"/><item itemId="RangerEpicGloves" count="1" class="50"/><item itemId="RangerEpicHelm" count="1" class="50"/><item itemId="RangerEpicLegs" count="1" class="50"/><item itemId="RangerEpicVest" count="1" class="50"/>
-  <item itemId="WardenEpicArms" count="1" class="46"/><item itemId="WardenEpicBoots" count="1" class="46"/><item itemId="WardenEpicGloves" count="1" class="46"/><item itemId="WardenEpicHelm" count="1" class="46"/><item itemId="WardenEpicLegs" count="1" class="46"/><item itemId="WardenEpicVest" count="1" class="46"/>
- </rewards>
+<quest visibility="live"
+       id="hibernia-focus-epic-50-unnatural-powers-iv"
+       version="3"
+       name="Epic - Unnatural Powers (Level 50)"
+       startNpcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
+       minLevel="50"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Defeat Green Maw in the Cursed Forest, then return the key it leaves behind to Ainrebh in Caille.</summary>
+    <story>Your trainer in Tir na Nog sends you into the Cursed Forest to face Green Maw, a monster feared even by seasoned warriors. Its key is the proof Ainrebh needs; carry it back to Caille so the court can judge what you endured and grant the armor earned by your Path.</story>
+    <notes>Authoritative source: Allakhazam quest 650 and its listed reward pages 4726-4731, 5200-5205, 6368-6373, 7943-7948, and 32694, with the supplied FOCUSRanger43to50.log/.docx used only for the existing level-50 reward capture. Quest 650 is distinct from the linked level-43/47 Unnatural Powers walkthrough: it has one combat objective, Green Maw, followed by one key delivery to Ainrebh. Live MariaDB verification on 2026-09-24 confirmed all four class trainers, Green Maw, Ainrebh, their region/zone placement, the 24 live armor templates, and SpellID 55448 for the documented value-75 ten-minute shield. Archive item 32694 is explicitly listed but has no matching live template or model in MariaDB; its known stats are authored as a synchronized custom Eldritch reward using the verified Eldritch cloth torso base, with the model limitation reported separately.</notes>
+    <offer-npcs>
+        <npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"
+             class="40" />
+        <npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648"
+             class="44" />
+        <npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
+             class="50" />
+        <npc npcId="755b787d-73ce-4b38-86de-b2775642247e"
+             class="46" />
+    </offer-npcs>
+    <items>
+        <item id="focus50key"
+              name="Maw's Key"
+              model="505"
+              description="A key taken from Green Maw. THIS ITEM IS PART OF THE UNNATURAL POWERS EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="40, 44, 50, 46" />
+        <quest-completed questId="hibernia-focus-epic-47-unnatural-powers-iii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="focus50key"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-green-maw">
+            <title>Green Maw</title>
+            <description>Travel to the Cursed Forest and face Green Maw inside the Granny Fort. Defeat Green Maw and take the key left behind.</description>
+            <goal>Defeat Green Maw in the Cursed Forest.</goal>
+            <objectives>
+                <kill mobId="af431e97-b8e6-4863-9714-d55f2627cb73" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="focus50key"
+                           count="1" />
+                <message>Green Maw falls and leaves behind the key Ainrebh requires.</message>
+            </on-complete>
+        </step>
+        <step id="02-ainrebh">
+            <title>Return the Key</title>
+            <description>Carry the key from Green Maw back to Ainrebh in Caille, in the Valley of Bri Leith.</description>
+            <goal>Deliver the key to Ainrebh in Caille.</goal>
+            <objectives>
+                <deliver-item npcId="7a12324f-6ea6-42ac-80e6-a403be684b90"
+                              itemId="focus50key"
+                              count="1" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="7a12324f-6ea6-42ac-80e6-a403be684b90">
+                    <on-receive-item itemId="focus50key">
+                        <actions>
+                            <say-to-player target="event-player">Ainrebh takes the key and weighs its silence against everything the Druid Court has learned about Green Maw. No second errand is needed now: the key itself is the proof that the final guardian was defeated. She recognizes the danger you carried out of the Cursed Forest and opens the reward prepared for your Path. Make room for the armor before the exchange is completed, because the Ranger, Hero, Eldritch, or Warden set belongs to this moment and will not be held by the court indefinitely. What began as a warning has become a deed the court can honor.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <remove-item itemId="focus50key"
+                             count="1" />
+                <complete-quest>Ainrebh accepts the key and releases the armor rewards for your class.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+                <rewards experience="2906652672" money="110000" realmPoints="0" bountyPoints="0">
+            <item itemId="EldritchEpicBoots" count="1" class="40" />
+            <item itemId="EldritchEpicGloves" count="1" class="40" />
+            <item itemId="EldritchEpicHelm" count="1" class="40" />
+            <item itemId="EldritchEpicVest" count="1" class="40" />
+            <item itemId="EldritchEpicLegs" count="1" class="40" />
+            <item itemId="EldritchEpicArms" count="1" class="40" />
+            <item itemId="HeroEpicBoots" count="1" class="44" />
+            <item itemId="HeroEpicHelm" count="1" class="44" />
+            <item itemId="HeroEpicGloves" count="1" class="44" />
+            <item itemId="HeroEpicVest" count="1" class="44" />
+            <item itemId="HeroEpicLegs" count="1" class="44" />
+            <item itemId="HeroEpicArms" count="1" class="44" />
+            <item itemId="RangerEpicBoots" count="1" class="50" />
+            <item itemId="RangerEpicGloves" count="1" class="50" />
+            <item itemId="RangerEpicVest" count="1" class="50" />
+            <item itemId="RangerEpicHelm" count="1" class="50" />
+            <item itemId="RangerEpicLegs" count="1" class="50" />
+            <item itemId="RangerEpicArms" count="1" class="50" />
+            <item itemId="WardenEpicArms" count="1" class="46" />
+            <item itemId="WardenEpicBoots" count="1" class="46" />
+            <item itemId="WardenEpicHelm" count="1" class="46" />
+            <item itemId="WardenEpicGloves" count="1" class="46" />
+            <item itemId="WardenEpicVest" count="1" class="46" />
+            <item itemId="WardenEpicLegs" count="1" class="46" />
+        </rewards>
 </quest>

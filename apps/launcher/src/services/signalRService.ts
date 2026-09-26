@@ -1430,6 +1430,8 @@ export class SignalRService {
         CurrentStepId: number;
         ActiveStepIds: number[];
         IsComplete: boolean;
+        Description?: string;
+        description?: string;
         Steps: Array<{
           StepId: number;
           Current: number;
@@ -1449,6 +1451,7 @@ export class SignalRService {
             currentStepId: message.CurrentStepId,
             activeStepIds: message.ActiveStepIds,
             isComplete: message.IsComplete,
+            description: message.Description ?? message.description,
             steps: (message.Steps ?? []).map((step) => ({
               stepId: step.StepId,
               current: step.Current,

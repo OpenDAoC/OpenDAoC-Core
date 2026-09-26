@@ -453,18 +453,16 @@ export default function UIMapMarker({
         return (
           <BTTooltip key={marker.id} tooltip={marker.name}>
             <button
+              aria-label={marker.name}
               onClick={() => setSelectedMarker(marker)}
-              className="absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-orange-200 bg-black/85 leading-none text-orange-200 shadow-[0_0_8px_rgba(251,146,60,0.85)]"
+              className="absolute z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white bg-red-600 shadow-[0_0_10px_3px_rgba(255,0,0,0.95)]"
               style={{
                 left: `${drawCoords.x}px`,
                 top: `${drawCoords.y}px`,
-                width: `${scaledSize(26)}px`,
-                height: `${scaledSize(26)}px`,
-                fontSize: `${Math.max(scaledSize(18), 10)}px`,
+                width: `${scaledSize(12)}px`,
+                height: `${scaledSize(12)}px`,
               }}
-            >
-              x
-            </button>
+            />
           </BTTooltip>
         );
       case MapMarkerType.ClassTrainer:

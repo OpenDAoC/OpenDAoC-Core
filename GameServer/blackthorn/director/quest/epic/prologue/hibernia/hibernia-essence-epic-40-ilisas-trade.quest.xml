@@ -1,34 +1,1005 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-essence-epic-40-ilisas-trade" version="2" name="Epic - Ilisa's Trade" startNpcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-43-the-moonstone-twin-i">
- <summary>Gather enchanted silver and the forbidden components Ilisa needs to recreate an ancestral weapon.</summary>
- <story>Ilisa believes the silver of Coruscating Mine can reproduce the lost craft behind Nuada's treasures, but its working requires death-song and unnatural poison.</story>
- <notes>Sources: Allakhazam quest 170 and supplied Ilisa's Trade DOCX/live Champion capture. Production verified Ilisa (the old shell incorrectly used Eli), all four trainers, phaeghouls, enthralled silviers, lesser banshees, Caolan, white boars, and bananach populations. This implements the fully captured Champion route rather than concatenating mutually exclusive class/source variants. Logged quest XP grants are 248,427,609; 198,742,087; 165,618,406; 298,113,130; and 322,955,890. Logged fixed coin totals 178 silver plus unspecified copper. All six source-named weapon and shield rewards use their exact production templates.</notes>
- <offer-npcs><npc npcId="e3ddfd06-df60-49d7-89db-aed059867903" class="48"/><npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870" class="45"/><npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb" class="41"/><npc npcId="24738032-094b-409d-aa75-d4b965c31b99" class="49"/></offer-npcs>
- <items>
-  <item id="e40hand" name="Phaeghoul's Hand" model="497"/><item id="e40silver" name="Enchanted Silver" model="101"/><item id="e40globe" name="Smithing Song Globe" model="101"/><item id="e40tusk" name="White Boar Tusk" model="497"/><item id="e40translation" name="Translation" model="498"/><item id="e40poison" name="bananach poison" model="475"/>
-  <item id="e40staff" name="Silvered Spellbound Enchanter Staff" templateId="dbe_137926"/><item id="e40great" name="Silvered Spellbound Greatsword" templateId="dbe_883842"/><item id="e40dagger" name="Silvered Spellbound Dagger" templateId="dbe_558173"/><item id="e40mace" name="Silver Spellbound Mace" templateId="dbe_610495"/><item id="e40falcata" name="Silvered Spellbound Falcata" templateId="dbe_715464"/><item id="e40shield" name="Silvered Spellbound Shield" templateId="dbe_366564"/>
- </items>
- <eligibility><realm value="Hibernia"/><class-any value="48, 45, 41, 49"/><quest-completed questId="hibernia-essence-epic-30-seek-the-moonstone-iv"/></eligibility>
- <on-abandon><remove-item itemId="e40hand" count="1"/><remove-item itemId="e40silver" count="1"/><remove-item itemId="e40globe" count="1"/><remove-item itemId="e40tusk" count="1"/><remove-item itemId="e40translation" count="1"/><remove-item itemId="e40poison" count="1"/></on-abandon>
- <steps>
-  <step id="01-ilisa"><title>The Enchanted Silver</title><description>Ilisa, the Elven smith in Mag Mell, is seeking help with an ancestral technique.</description><goal>Speak with Ilisa.</goal><npc-behaviors><npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"><on-interact><actions><say-to-player target="event-player">The Coruscating Mines hold silver touched by the same ancient magic used in Nuada's Silver Wrist, and I believe I can forge it into a weapon worthy of the ancestors. I need enough for your chosen weapon and for the work that will prove my method, but enchanted metal alone will not answer. First bring me a phaeghoul's hand from the frontier lands; its death-bound nature will let me test whether the silver accepts the old spells. Once I have it, I will send you into Coruscating Mine for metal taken from an enthralled silvier. Be warned that choosing the weapon only begins the working. Each form requires further components, and the knowledge behind them is darker than the craft our ordinary enchanters practice.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"/></objectives></step>
-  <step id="02-phaeghoul"><title>The Death-Bound Hand</title><description>Hunt a phaeghoul in Hibernia's frontier lands.</description><goal>Kill a phaeghoul.</goal><objectives><kill mobId="phaeghoul" match="name"/></objectives><on-complete><give-item itemId="e40hand" count="1"/><message>You recover a Phaeghoul's Hand.</message></on-complete></step>
-  <step id="03-hand"><title>The First Component</title><description>Return the putrid hand to Ilisa.</description><goal>Give the hand to Ilisa.</goal><objectives><deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" itemId="e40hand" count="1"/></objectives><on-complete><remove-item itemId="e40hand" count="1"/><message>Ilisa sends you to take enchanted silver from an enthralled silvier in Coruscating Mine.</message></on-complete></step>
-  <step id="04-silvier"><title>Enchanted Silver</title><description>Search Coruscating Mine for the thralls forced to work its silver.</description><goal>Kill an enthralled silvier.</goal><objectives><kill mobId="enthralled silvier" match="name"/></objectives><on-complete><give-item itemId="e40silver" count="1"/><message>You collect Enchanted Silver.</message></on-complete></step>
-  <step id="05-silver"><title>The Weapon Chosen</title><description>Ilisa must test the silver before the deeper working.</description><goal>Give the Enchanted Silver to Ilisa.</goal><objectives><deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" itemId="e40silver" count="1"/></objectives><on-complete><remove-item itemId="e40silver" count="1"/><grant-experience amount="248427609"/><message>The silver ignites around Ilisa. Its properties are correct, but she needs the ancient smithing text.</message></on-complete></step>
-  <step id="06-text"><title>The Smithing Song</title><description>Ilisa says a lesser banshee sings the ancient text in the Bog of Cullen.</description><goal>Continue speaking with Ilisa about the ancient text.</goal><objectives><interact-npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"/></objectives><on-complete><grant-experience amount="198742087"/><message>Ilisa directs you to trap the song of a lesser banshee and take it to an enchanter.</message></on-complete></step>
-  <step id="07-banshee"><title>Song Globe</title><description>Hunt lesser banshees at night in the Bog of Cullen.</description><goal>Kill a lesser banshee.</goal><objectives><kill mobId="lesser banshee" match="name"/></objectives><on-complete><give-item itemId="e40globe" count="1"/><message>The banshee's smithing song is trapped in a globe.</message></on-complete></step>
-  <step id="08-caolan"><title>A Failed Translation</title><description>Several enchanters redirect the task; the captured route progresses at Caolan in Tir na Nog.</description><goal>Give the Song Globe to Caolan.</goal><objectives><deliver-item npcId="72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f" itemId="e40globe" count="1"/></objectives><on-complete><remove-item itemId="e40globe" count="1"/><message>Caolan cannot pierce the song's enchantment without a clarity stone polished from a white boar tusk.</message></on-complete></step>
-  <step id="09-boar"><title>The Clarity Stone</title><description>White boars roam Mount Collory, Emain Macha, and the frontier behind Dun Ailinne.</description><goal>Kill a white boar.</goal><objectives><kill mobId="white boar" match="name"/></objectives><on-complete><give-item itemId="e40tusk" count="1"/><message>You recover a White Boar Tusk.</message></on-complete></step>
-  <step id="10-translation"><title>Dark Recipes</title><description>Caolan can polish the tusk and finish the translation.</description><goal>Give the White Boar Tusk to Caolan.</goal><objectives><deliver-item npcId="72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f" itemId="e40tusk" count="1"/></objectives><on-complete><remove-item itemId="e40tusk" count="1"/><give-item itemId="e40translation" count="1"/><grant-experience amount="165618406"/><message>Caolan warns that every recipe tears away a small part of Hibernia's essence.</message></on-complete></step>
-  <step id="11-ilisa"><title>The Final Component</title><description>Ilisa needs the translated text before naming the final reagent.</description><goal>Give the Translation to Ilisa.</goal><objectives><deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" itemId="e40translation" count="1"/></objectives><on-complete><remove-item itemId="e40translation" count="1"/><message>Ilisa sends you to Breifine or Emain Macha for the unnatural poison carried by bananach.</message></on-complete></step>
-  <step id="12-bananach"><title>Unnatural Poison</title><description>Bananach haunt the frontier around the tower near Dun Bolg and southeast of Dun nGed tower four.</description><goal>Kill a bananach.</goal><objectives><kill mobId="bananach" match="name"/></objectives><on-complete><give-item itemId="e40poison" count="1"/><message>You fill a vial with bananach poison.</message></on-complete></step>
-  <step id="13-reward"><title>Ilisa's Trade</title><description>Ilisa can finish the weapon once she has the final component.</description><goal>Give the poison to Ilisa and choose your weapon.</goal><objectives><deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" itemId="e40poison" count="1"/></objectives><on-complete><remove-item itemId="e40poison" count="1"/><grant-experience amount="298113130"/><grant-experience amount="322955890"/><complete-quest>Ilisa completes the Silvered Spellbound weapon you choose.</complete-quest></on-complete></step>
- </steps>
- <rewards experience="0" money="17800" realmPoints="0" bountyPoints="0">
-  <item itemId="e40falcata" count="1" choice="true" class="48"/><item itemId="e40mace" count="1" choice="true" class="48"/>
-  <item itemId="e40great" count="1" choice="true" class="45"/><item itemId="e40falcata" count="1" choice="true" class="45"/><item itemId="e40mace" count="1" choice="true" class="45"/><item itemId="e40shield" count="1" choice="true" class="45"/>
-  <item itemId="e40staff" count="1" choice="true" class="41"/>
-  <item itemId="e40dagger" count="1" choice="true" class="49"/><item itemId="e40falcata" count="1" choice="true" class="49"/>
- </rewards>
+<quest visibility="live"
+       id="hibernia-essence-epic-40-ilisas-trade"
+       version="4"
+       name="Epic - Ilisa's Trade"
+       startNpcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+       minLevel="40"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-essence-epic-43-the-moonstone-twin-i">
+    <summary>Help Ilisa gather enchanted silver and the death-touched components needed to forge a weapon from Nuada's lost craft.</summary>
+    <story>Ilisa's work in Mag Mell joins the old silver of Coruscating Mine to a dangerous chain of frontier components. Your class determines the trainer who offers this chapter and the weapon choices waiting at its end.</story>
+    <notes>Audit completed 2026-09-25 against Allakhazam quest 170, its linked reward pages, the supplied Ilisa's Trade DOCX/live Champion capture, and the live blackthorn MariaDB through /home/codex/BT-Live.cnf. Live start NPC: Ilisa, Mob_ID e2396a2e-7841-4f39-9b5a-13d5d93af84f, level 35, realm 3, region 241, zone 205 Bog of Cullen by the verified Mag Mell area (area 82a0af77-b5cc-4774-9c0a-73350b92f5df, x 346463, y 490663, z 5330, radius 1750). Class offers are Selia (Bard 48, e3ddfd06-df60-49d7-89db-aed059867903), Lasairiona (Champion 45, 8691201a-2941-4afe-a4a5-b391ba6a3870), Anwar (Enchanter 41, 70a2771e-e66a-4b49-b6e9-bc96c0fc93bb), and Blathnaid (Nightshade 49, 24738032-094b-409d-aa75-d4b965c31b99), all level 40 or above in live region 201/Tir na Nog. Verified combat populations are realm 0: phaeghoul levels 37-39 in region 241, enthralled silvier level 36 in region 220 Coruscating Mine, lesser banshee levels 36-37 in zone 205 Bog of Cullen, white boar levels 40-41 in zones 210/211/214, bananach levels 40-41 in zones 212/214, plus the archive alternatives boogie man, collared gemgetter, silvermine knocker, trammer, irewood greenbark, moss monster, bean sidhe, and rock golem. The exact live target name is geas-bound hewer, level 39 in region 220; it is included with the archive spelling. Caolan is live Mob_ID 72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f in region 201 at x 33248, y 31636, z 8000; Sadhbh is live Mob_ID 4460e2e9-051e-43d4-9d16-8bd6e6223698 in region 201 at x 24793, y 34867, z 6527. Each class now has an explicit route: Enchanter uses Boogie Man/Phaeghoul, Silvermine Knocker/Enthralled Silvier, Lesser Banshee/Irewood Greenbark, Caolan, Moss Monster, and Bean Sidhe; Champion uses the geas-bound hewer, Rock Golem, Sadhbh, Moss Monster, and Bananach; Bard uses Phaeghoul, Enthralled Silvier, Trammer, Rock Golem, Sadhbh, White Boar, and Bananach; Nightshade uses White Boar. Name-matched kills are used because the Quest Director supports the verified live names and the populations are distributed across valid archive zones. Archive component drops are normalized into quest-owned components where alternative source mobs do not share one published item name. Logged XP grants total 1,233,857,122 and fixed coin is 178 silver (17,800 copper); realm and bounty points are zero. The six reward template IDs were verified live; XML overrides apply archive-published quality, weapon/shield fields, bonuses, utility, realm, and class restrictions. Archive proc/direct-damage spell IDs and numeric model IDs were not published, and the live templates do not provide matching spell IDs, so those remain unresolved rather than guessed. The next chapter is hibernia-essence-epic-43-the-moonstone-twin-i, whose runtime NPC Director anchor is epic-hibernia-brigit at level 50 in region 201; it is not a MariaDB mob row.</notes>
+    <offer-npcs>
+        <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903"
+             class="48" />
+        <npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870"
+             class="45" />
+        <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb"
+             class="41" />
+        <npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
+             class="49" />
+    </offer-npcs>
+    <items>
+        <item id="e40hand"
+              name="Death-Bound Component"
+              model="497"
+              description="A death-touched component gathered for Ilisa's ancestral forging. Keep it until she accepts it." />
+        <item id="e40silver"
+              name="Enchanted Silver"
+              model="101"
+              description="Silver carrying the old enchantment Ilisa needs for the weapon's first working." />
+        <item id="e40globe"
+              name="Ancient Smithing Text"
+              model="101"
+              description="A component preserving the ancient smithing knowledge recovered from Hibernia's creatures." />
+        <item id="e40tusk"
+              name="Clarity Component"
+              model="497"
+              description="A hard, clear component that lets an enchanter separate the true smithing pattern from corruption." />
+        <item id="e40rock"
+              name="Rock Golem Fragment"
+              model="101"
+              description="A fragment taken from a rock golem so Sadhbh can continue the old working." />
+        <item id="e40translation"
+              name="Translation"
+              model="498"
+              description="A translated rendering of the smithing knowledge Ilisa needs to complete the trade." />
+        <item id="e40poison"
+              name="Final Essence"
+              model="475"
+              description="The final death-touched essence required to finish Ilisa's dangerous reconstruction." />
+        <item id="e40staff"
+              name="Silvered Spellbound Enchanter Staff"
+              templateId="dbe_137926">
+            <stats quality="100"
+                   dpsAf="141"
+                   speedAbs="41"
+                   hand="1"
+                   damageType="1"
+                   objectType="8"
+                   itemType="12"
+                   weight="45"
+                   bonus="30"
+                   bonus1="37"
+                   bonus1Type="128"
+                   bonus2="37"
+                   bonus2Type="134"
+                   bonus3="37"
+                   bonus3Type="135"
+                   bonus4="20"
+                   bonus4Type="18"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   realm="3"
+                   utility="40"
+                   allowedClasses="41" />
+        </item>
+        <item id="e40great"
+              name="Silvered Spellbound Greatsword"
+              templateId="dbe_883842">
+            <stats quality="100"
+                   dpsAf="141"
+                   speedAbs="53"
+                   hand="1"
+                   damageType="2"
+                   objectType="22"
+                   itemType="12"
+                   weight="55"
+                   bonus="20"
+                   bonus1="4"
+                   bonus1Type="75"
+                   bonus2="6"
+                   bonus2Type="1"
+                   bonus3="12"
+                   bonus3Type="12"
+                   bonus4="0"
+                   bonus4Type="0"
+                   realm="3"
+                   utility="48"
+                   allowedClasses="45" />
+        </item>
+        <item id="e40dagger"
+              name="Silvered Spellbound Dagger"
+              templateId="dbe_558173">
+            <stats quality="100"
+                   dpsAf="141"
+                   speedAbs="23"
+                   hand="0"
+                   damageType="3"
+                   objectType="21"
+                   itemType="10"
+                   weight="10"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="74"
+                   bonus2="6"
+                   bonus2Type="2"
+                   bonus3="12"
+                   bonus3Type="11"
+                   bonus4="0"
+                   bonus4Type="0"
+                   realm="3"
+                   utility="48"
+                   allowedClasses="49" />
+        </item>
+        <item id="e40mace"
+              name="Silver Spellbound Mace"
+              templateId="dbe_610495">
+            <stats quality="100"
+                   dpsAf="141"
+                   speedAbs="40"
+                   hand="2"
+                   damageType="1"
+                   objectType="20"
+                   itemType="11"
+                   weight="40"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="73"
+                   bonus2="6"
+                   bonus2Type="1"
+                   bonus3="12"
+                   bonus3Type="14"
+                   bonus4="0"
+                   bonus4Type="0"
+                   bonusLevel="31"
+                   levelRequirement="41"
+                   realm="3"
+                   utility="48"
+                   allowedClasses="45,48" />
+        </item>
+        <item id="e40falcata"
+              name="Silvered Spellbound Falcata"
+              templateId="dbe_715464">
+            <stats quality="100"
+                   dpsAf="141"
+                   speedAbs="22"
+                   hand="0"
+                   damageType="2"
+                   objectType="19"
+                   itemType="10"
+                   weight="18"
+                   bonus="20"
+                   bonus1="4"
+                   bonus1Type="72"
+                   bonus2="6"
+                   bonus2Type="1"
+                   bonus3="12"
+                   bonus3Type="15"
+                   bonus4="0"
+                   bonus4Type="0"
+                   realm="3"
+                   utility="48"
+                   allowedClasses="45,48,49" />
+        </item>
+        <item id="e40shield"
+              name="Silvered Spellbound Shield"
+              templateId="dbe_366564">
+            <stats quality="100"
+                   objectType="42"
+                   itemType="11"
+                   weight="35"
+                   bonus="20"
+                   bonus1="6"
+                   bonus1Type="43"
+                   bonus2="9"
+                   bonus2Type="1"
+                   bonus3="8"
+                   bonus3Type="17"
+                   bonus4="0"
+                   bonus4Type="0"
+                   realm="3"
+                   utility="52"
+                   allowedClasses="45" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="48, 45, 41, 49" />
+        <quest-completed questId="hibernia-essence-epic-30-seek-the-moonstone-iv" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="e40hand"
+                     count="1" />
+        <remove-item itemId="e40silver"
+                     count="1" />
+        <remove-item itemId="e40globe"
+                     count="1" />
+        <remove-item itemId="e40tusk"
+                     count="1" />
+        <remove-item itemId="e40rock"
+                     count="1" />
+        <remove-item itemId="e40translation"
+                     count="1" />
+        <remove-item itemId="e40poison"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-ilisa">
+            <title>The Enchanted Silver</title>
+            <description>Ilisa, the Elven smith in Mag Mell, is seeking help with an ancestral technique. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Ilisa in Mag Mell.</goal>
+            <npc-behaviors>
+                <npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Your trainer sent you because the silver in Coruscating Mine still remembers a craft older than the weapons carried by our people today. I can use that memory, but only if the first component proves that the metal will accept a living hand rather than turn the working against its maker. Begin in the frontier and defeat a death-touched creature that carries the kind of component my forge can test. Bring that component back to me in Mag Mell, and I will tell you which silver-bearing quarry and which next piece the work requires.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" />
+            </objectives>
+            <transitions>
+                <transition to="02-enchanter-first">
+                    <conditions>
+                        <class value="41" />
+                    </conditions>
+                </transition>
+                <transition to="02-champion-first">
+                    <conditions>
+                        <class value="45" />
+                    </conditions>
+                </transition>
+                <transition to="02-bard-first">
+                    <conditions>
+                        <class value="48" />
+                    </conditions>
+                </transition>
+                <transition to="02-nightshade-boar" />
+            </transitions>
+        </step>
+        <step id="02-enchanter-first"
+              requiredObjectives="1">
+            <title>The Death-Bound Component</title>
+            <description>Defeat a Boogie Man or a Phaeghoul in the frontier and recover the death-touched component Ilisa needs.</description>
+            <goal>Defeat a Boogie Man or Phaeghoul.</goal>
+            <objectives>
+                <kill mobId="boogie man"
+                      match="name" />
+                <kill mobId="phaeghoul"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40hand"
+                           count="1" />
+                <message>You recover the death-bound component.</message>
+            </on-complete>
+            <transitions>
+                <transition to="03-enchanter-hand" />
+            </transitions>
+        </step>
+        <step id="03-enchanter-hand">
+            <title>Ilisa's First Test</title>
+            <description>Return the death-bound component to Ilisa in Mag Mell. She keeps it for the silver working and sends you into Coruscating Mine.</description>
+            <goal>Give the death-bound component to Ilisa.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40hand"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40hand"
+                             count="1" />
+                <message>Ilisa sends you to the silver-bearing creatures of Coruscating Mine.</message>
+            </on-complete>
+            <transitions>
+                <transition to="04-enchanter-silver" />
+            </transitions>
+        </step>
+        <step id="04-enchanter-silver"
+              requiredObjectives="1">
+            <title>The Enchanted Silver</title>
+            <description>In Coruscating Mine, defeat a Silvermine Knocker or an Enthralled Silvier and recover the enchanted silver.</description>
+            <goal>Defeat a Silvermine Knocker or Enthralled Silvier.</goal>
+            <objectives>
+                <kill mobId="silvermine knocker"
+                      match="name" />
+                <kill mobId="enthralled silvier"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40silver"
+                           count="1" />
+                <message>You recover the enchanted silver.</message>
+            </on-complete>
+            <transitions>
+                <transition to="05-enchanter-silver" />
+            </transitions>
+        </step>
+        <step id="05-enchanter-silver">
+            <title>The Silver Handoff</title>
+            <description>Give the enchanted silver to Ilisa in Mag Mell. She accepts the metal, then sends you after ancient smithing knowledge before the clarity working can begin.</description>
+            <goal>Give the enchanted silver to Ilisa.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40silver"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40silver"
+                             count="1" />
+                <message>Ilisa asks for ancient smithing knowledge from a Lesser Banshee or Irewood Greenbark.</message>
+            </on-complete>
+            <transitions>
+                <transition to="06-enchanter-text" />
+            </transitions>
+        </step>
+        <step id="06-enchanter-text"
+              requiredObjectives="1">
+            <title>Ancient Smithing Knowledge</title>
+            <description>Defeat a Lesser Banshee or Irewood Greenbark and recover the ancient smithing text that Caolan can translate.</description>
+            <goal>Defeat a Lesser Banshee or Irewood Greenbark.</goal>
+            <objectives>
+                <kill mobId="lesser banshee"
+                      match="name" />
+                <kill mobId="irewood greenbark"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40globe"
+                           count="1" />
+                <message>You recover the ancient smithing text.</message>
+            </on-complete>
+            <transitions>
+                <transition to="07-enchanter-caolan-text" />
+            </transitions>
+        </step>
+        <step id="07-enchanter-caolan-text">
+            <title>Caolan's First Reading</title>
+            <description>Take the ancient smithing text to Caolan in Tir na Nog. His translation identifies the frontier creature whose component will let the old knowledge hold together.</description>
+            <goal>Give the ancient smithing text to Caolan.</goal>
+            <objectives>
+                <deliver-item npcId="72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f"
+                              itemId="e40globe"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40globe"
+                             count="1" />
+                <message>Caolan directs you to a Moss Monster for the clarity component.</message>
+            </on-complete>
+            <transitions>
+                <transition to="08-enchanter-moss" />
+            </transitions>
+        </step>
+        <step id="08-enchanter-moss"
+              requiredObjectives="1">
+            <title>The Moss Monster's Clarity</title>
+            <description>Defeat a Moss Monster in the frontier and recover the clarity component Caolan needs to complete the translation.</description>
+            <goal>Defeat a Moss Monster.</goal>
+            <objectives>
+                <kill mobId="moss monster"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40tusk"
+                           count="1" />
+                <message>You recover the clarity component.</message>
+            </on-complete>
+            <transitions>
+                <transition to="09-enchanter-caolan-moss" />
+            </transitions>
+        </step>
+        <step id="09-enchanter-caolan-moss">
+            <title>Caolan's Translation</title>
+            <description>Return the clarity component to Caolan in Tir na Nog. He finishes the translation and gives you the words Ilisa needs for the final essence.</description>
+            <goal>Give the clarity component to Caolan.</goal>
+            <objectives>
+                <deliver-item npcId="72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f"
+                              itemId="e40tusk"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40tusk"
+                             count="1" />
+                <give-item itemId="e40translation"
+                           count="1" />
+                <message>Caolan gives you the translation for Ilisa.</message>
+            </on-complete>
+            <transitions>
+                <transition to="10-enchanter-translation" />
+            </transitions>
+        </step>
+        <step id="10-enchanter-translation">
+            <title>The Translated Working</title>
+            <description>Bring Caolan's translation back to Ilisa in Mag Mell. She reads it and names the final component carried by the Bean Sidhe.</description>
+            <goal>Give the translation to Ilisa.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40translation"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40translation"
+                             count="1" />
+                <message>Ilisa sends you after the final essence of a Bean Sidhe.</message>
+            </on-complete>
+            <transitions>
+                <transition to="11-enchanter-bean" />
+            </transitions>
+        </step>
+        <step id="11-enchanter-bean"
+              requiredObjectives="1">
+            <title>The Bean Sidhe's Essence</title>
+            <description>Defeat a Bean Sidhe in the Hibernian frontier and recover the final death-touched essence for Ilisa's weapon working.</description>
+            <goal>Defeat a Bean Sidhe.</goal>
+            <objectives>
+                <kill mobId="bean sidhe"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40poison"
+                           count="1" />
+                <message>You recover the final death-touched essence.</message>
+            </on-complete>
+            <transitions>
+                <transition to="12-enchanter-reward" />
+            </transitions>
+        </step>
+        <step id="12-enchanter-reward">
+            <title>Ilisa's Enchanter Trade</title>
+            <description>Return the final essence to Ilisa in Mag Mell. She completes the Enchanter's staff and closes the trade.</description>
+            <goal>Give the final essence to Ilisa and choose your staff.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40poison"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40poison"
+                             count="1" />
+                <complete-quest>Ilisa completes the Silvered Spellbound weapon you choose.</complete-quest>
+            </on-complete>
+        </step>
+        <step id="02-champion-first"
+              requiredObjectives="1">
+            <title>The Champion's Death-Bound Component</title>
+            <description>Defeat a Phaeghoul or Boogie Man in the frontier. Either death-touched creature provides the component Ilisa needs.</description>
+            <goal>Defeat a Phaeghoul or Boogie Man.</goal>
+            <objectives>
+                <kill mobId="phaeghoul"
+                      match="name" />
+                <kill mobId="boogie man"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40hand"
+                           count="1" />
+                <message>You recover the death-bound component.</message>
+            </on-complete>
+            <transitions>
+                <transition to="03-champion-hand" />
+            </transitions>
+        </step>
+        <step id="03-champion-hand">
+            <title>The Champion's First Handoff</title>
+            <description>Return the death-bound component to Ilisa in Mag Mell. She sends you back into Coruscating Mine for a silver-bearing creature.</description>
+            <goal>Give the death-bound component to Ilisa.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40hand"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40hand"
+                             count="1" />
+                <message>Ilisa sends you to the silver-bearing creatures of Coruscating Mine.</message>
+            </on-complete>
+            <transitions>
+                <transition to="04-champion-silver" />
+            </transitions>
+        </step>
+        <step id="04-champion-silver"
+              requiredObjectives="1">
+            <title>The Champion's Silver</title>
+            <description>Defeat a Collared Gemgetter or Enthralled Silvier in Coruscating Mine and recover the enchanted silver for Ilisa.</description>
+            <goal>Defeat a Collared Gemgetter or Enthralled Silvier.</goal>
+            <objectives>
+                <kill mobId="collared gemgetter"
+                      match="name" />
+                <kill mobId="enthralled silvier"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40silver"
+                           count="1" />
+                <message>You recover the enchanted silver.</message>
+            </on-complete>
+            <transitions>
+                <transition to="05-champion-silver" />
+            </transitions>
+        </step>
+        <step id="05-champion-silver">
+            <title>The Silver to Ilisa</title>
+            <description>Give the enchanted silver to Ilisa in Mag Mell. She names the geas-bound hewer whose fragment must be recovered before you reach Treibh Caillte.</description>
+            <goal>Give the enchanted silver to Ilisa.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40silver"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40silver"
+                             count="1" />
+                <message>Ilisa sends you after the geas-bound hewer.</message>
+            </on-complete>
+            <transitions>
+                <transition to="06-champion-hewer" />
+            </transitions>
+        </step>
+        <step id="06-champion-hewer"
+              requiredObjectives="1">
+            <title>The Geas-Bound Hewer</title>
+            <description>Defeat the geas-bound hewer in Coruscating Mine. Its fragment is the bridge between Ilisa's silver and the Champion's stone working.</description>
+            <goal>Defeat a geas-bound hewer.</goal>
+            <objectives>
+                <kill mobId="geas-bound hewer"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40rock"
+                           count="1" />
+                <message>You recover the fragment from the geas-bound hewer.</message>
+            </on-complete>
+            <transitions>
+                <transition to="07-champion-hewer" />
+            </transitions>
+        </step>
+        <step id="07-champion-hewer">
+            <title>The Hewer Fragment</title>
+            <description>Return the geas-bound hewer fragment to Ilisa in Mag Mell. She sends you to Treibh Caillte to recover the second stone fragment needed by Sadhbh.</description>
+            <goal>Give the hewer fragment to Ilisa.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40rock"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40rock"
+                             count="1" />
+                <message>Ilisa sends you to Treibh Caillte for a rock golem fragment.</message>
+            </on-complete>
+            <transitions>
+                <transition to="08-champion-rock" />
+            </transitions>
+        </step>
+        <step id="08-champion-rock"
+              requiredObjectives="1">
+            <title>The Rock Golem Fragment</title>
+            <description>Defeat a rock golem in Treibh Caillte and recover the fragment that Sadhbh can read.</description>
+            <goal>Defeat a rock golem in Treibh Caillte.</goal>
+            <objectives>
+                <kill mobId="rock golem"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40rock"
+                           count="1" />
+                <message>You recover a rock golem fragment for Sadhbh.</message>
+            </on-complete>
+            <transitions>
+                <transition to="09-champion-rock" />
+            </transitions>
+        </step>
+        <step id="09-champion-rock">
+            <title>Sadhbh's Reading</title>
+            <description>Give the rock golem fragment to Sadhbh in Tir na Nog. Her reading points to the Moss Monster and the clarity component needed to complete the translation.</description>
+            <goal>Give the rock golem fragment to Sadhbh.</goal>
+            <objectives>
+                <deliver-item npcId="4460e2e9-051e-43d4-9d16-8bd6e6223698"
+                              itemId="e40rock"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40rock"
+                             count="1" />
+                <message>Sadhbh sends you after a Moss Monster.</message>
+            </on-complete>
+            <transitions>
+                <transition to="10-champion-moss" />
+            </transitions>
+        </step>
+        <step id="10-champion-moss"
+              requiredObjectives="1">
+            <title>The Champion's Clarity</title>
+            <description>Defeat a Moss Monster in the frontier and recover the clarity component for Sadhbh's translation.</description>
+            <goal>Defeat a Moss Monster.</goal>
+            <objectives>
+                <kill mobId="moss monster"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40tusk"
+                           count="1" />
+                <message>You recover the clarity component.</message>
+            </on-complete>
+            <transitions>
+                <transition to="11-champion-moss" />
+            </transitions>
+        </step>
+        <step id="11-champion-moss">
+            <title>Sadhbh's Translation</title>
+            <description>Return the clarity component to Sadhbh in Tir na Nog. She completes the translation and gives it back for Ilisa's final reading.</description>
+            <goal>Give the clarity component to Sadhbh.</goal>
+            <objectives>
+                <deliver-item npcId="4460e2e9-051e-43d4-9d16-8bd6e6223698"
+                              itemId="e40tusk"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40tusk"
+                             count="1" />
+                <give-item itemId="e40translation"
+                           count="1" />
+                <message>Sadhbh gives you the translation for Ilisa.</message>
+            </on-complete>
+            <transitions>
+                <transition to="12-champion-translation" />
+            </transitions>
+        </step>
+        <step id="12-champion-translation">
+            <title>The Champion's Translation</title>
+            <description>Bring Sadhbh's translation to Ilisa in Mag Mell. She sends you after the Bananach whose essence will finish the Champion's weapon.</description>
+            <goal>Give the translation to Ilisa.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40translation"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40translation"
+                             count="1" />
+                <message>Ilisa sends you after a Bananach.</message>
+            </on-complete>
+            <transitions>
+                <transition to="13-champion-bananach" />
+            </transitions>
+        </step>
+        <step id="13-champion-bananach"
+              requiredObjectives="1">
+            <title>The Bananach's Essence</title>
+            <description>Defeat a Bananach in the Hibernian frontier and recover the final essence for Ilisa.</description>
+            <goal>Defeat a Bananach.</goal>
+            <objectives>
+                <kill mobId="bananach"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40poison"
+                           count="1" />
+                <message>You recover the final death-touched essence.</message>
+            </on-complete>
+            <transitions>
+                <transition to="14-champion-reward" />
+            </transitions>
+        </step>
+        <step id="14-champion-reward">
+            <title>Ilisa's Champion Trade</title>
+            <description>Return the final essence to Ilisa in Mag Mell. She completes the Champion weapon you select.</description>
+            <goal>Give the final essence to Ilisa and choose your weapon.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40poison"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40poison"
+                             count="1" />
+                <complete-quest>Ilisa completes the Silvered Spellbound weapon you choose.</complete-quest>
+            </on-complete>
+        </step>
+        <step id="02-bard-first"
+              requiredObjectives="1">
+            <title>The Bard's Death-Bound Component</title>
+            <description>Defeat a Phaeghoul in the frontier and recover the death-bound component for Ilisa.</description>
+            <goal>Defeat a Phaeghoul.</goal>
+            <objectives>
+                <kill mobId="phaeghoul"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40hand"
+                           count="1" />
+                <message>You recover the death-bound component.</message>
+            </on-complete>
+            <transitions>
+                <transition to="03-bard-hand" />
+            </transitions>
+        </step>
+        <step id="03-bard-hand">
+            <title>The Bard's First Handoff</title>
+            <description>Return the death-bound component to Ilisa in Mag Mell. She sends you to Coruscating Mine for an Enthralled Silvier.</description>
+            <goal>Give the death-bound component to Ilisa.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40hand"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40hand"
+                             count="1" />
+                <message>Ilisa sends you to Coruscating Mine.</message>
+            </on-complete>
+            <transitions>
+                <transition to="04-bard-silver" />
+            </transitions>
+        </step>
+        <step id="04-bard-silver"
+              requiredObjectives="1">
+            <title>The Bard's Silver</title>
+            <description>Defeat an Enthralled Silvier in Coruscating Mine and recover the enchanted silver.</description>
+            <goal>Defeat an Enthralled Silvier.</goal>
+            <objectives>
+                <kill mobId="enthralled silvier"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40silver"
+                           count="1" />
+                <message>You recover the enchanted silver.</message>
+            </on-complete>
+            <transitions>
+                <transition to="05-bard-silver" />
+            </transitions>
+        </step>
+        <step id="05-bard-silver">
+            <title>The Silver to Ilisa</title>
+            <description>Give the enchanted silver to Ilisa in Mag Mell. She directs you to Trammer in Coruscating Mine for the smithing text.</description>
+            <goal>Give the enchanted silver to Ilisa.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40silver"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40silver"
+                             count="1" />
+                <message>Ilisa sends you after Trammer's smithing text.</message>
+            </on-complete>
+            <transitions>
+                <transition to="06-bard-trammer" />
+            </transitions>
+        </step>
+        <step id="06-bard-trammer"
+              requiredObjectives="1">
+            <title>Trammer's Smithing Text</title>
+            <description>Defeat Trammer in Coruscating Mine and recover the ancient smithing text.</description>
+            <goal>Defeat Trammer.</goal>
+            <objectives>
+                <kill mobId="trammer"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40globe"
+                           count="1" />
+                <message>You recover the ancient smithing text.</message>
+            </on-complete>
+            <transitions>
+                <transition to="07-bard-text" />
+            </transitions>
+        </step>
+        <step id="07-bard-text">
+            <title>The Bard's Text</title>
+            <description>Return the ancient smithing text to Ilisa in Mag Mell. She sends you to Treibh Caillte for a rock golem fragment.</description>
+            <goal>Give the ancient smithing text to Ilisa.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40globe"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40globe"
+                             count="1" />
+                <message>Ilisa sends you after a rock golem fragment.</message>
+            </on-complete>
+            <transitions>
+                <transition to="08-bard-rock" />
+            </transitions>
+        </step>
+        <step id="08-bard-rock"
+              requiredObjectives="1">
+            <title>The Bard's Stone</title>
+            <description>Defeat a rock golem in Treibh Caillte and recover the fragment that Sadhbh can translate.</description>
+            <goal>Defeat a rock golem in Treibh Caillte.</goal>
+            <objectives>
+                <kill mobId="rock golem"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40rock"
+                           count="1" />
+                <message>You recover a rock golem fragment.</message>
+            </on-complete>
+            <transitions>
+                <transition to="09-bard-rock" />
+            </transitions>
+        </step>
+        <step id="09-bard-rock">
+            <title>Sadhbh's Bard Reading</title>
+            <description>Give the rock golem fragment to Sadhbh in Tir na Nog. She identifies the White Boar component needed to complete the translation.</description>
+            <goal>Give the rock golem fragment to Sadhbh.</goal>
+            <objectives>
+                <deliver-item npcId="4460e2e9-051e-43d4-9d16-8bd6e6223698"
+                              itemId="e40rock"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40rock"
+                             count="1" />
+                <message>Sadhbh sends you after a White Boar.</message>
+            </on-complete>
+            <transitions>
+                <transition to="10-bard-boar" />
+            </transitions>
+        </step>
+        <step id="10-bard-boar"
+              requiredObjectives="1">
+            <title>The Bard's Clarity</title>
+            <description>Defeat a White Boar in the Hibernian frontier and recover the clarity component for Sadhbh.</description>
+            <goal>Defeat a White Boar.</goal>
+            <objectives>
+                <kill mobId="white boar"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40tusk"
+                           count="1" />
+                <message>You recover the clarity component.</message>
+            </on-complete>
+            <transitions>
+                <transition to="11-bard-boar" />
+            </transitions>
+        </step>
+        <step id="11-bard-boar">
+            <title>The Bard's Translation</title>
+            <description>Return the clarity component to Sadhbh in Tir na Nog. She completes the translation and gives it to you for Ilisa.</description>
+            <goal>Give the clarity component to Sadhbh.</goal>
+            <objectives>
+                <deliver-item npcId="4460e2e9-051e-43d4-9d16-8bd6e6223698"
+                              itemId="e40tusk"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40tusk"
+                             count="1" />
+                <give-item itemId="e40translation"
+                           count="1" />
+                <message>Sadhbh gives you the translation for Ilisa.</message>
+            </on-complete>
+            <transitions>
+                <transition to="12-bard-translation" />
+            </transitions>
+        </step>
+        <step id="12-bard-translation">
+            <title>The Bard's Translation</title>
+            <description>Bring Sadhbh's translation to Ilisa in Mag Mell. She sends you after the Bananach whose essence will finish the Bard's weapon.</description>
+            <goal>Give the translation to Ilisa.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40translation"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40translation"
+                             count="1" />
+                <message>Ilisa sends you after a Bananach.</message>
+            </on-complete>
+            <transitions>
+                <transition to="13-bard-bananach" />
+            </transitions>
+        </step>
+        <step id="13-bard-bananach"
+              requiredObjectives="1">
+            <title>The Bard's Bananach</title>
+            <description>Defeat a Bananach in the Hibernian frontier and recover the final essence for Ilisa.</description>
+            <goal>Defeat a Bananach.</goal>
+            <objectives>
+                <kill mobId="bananach"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40poison"
+                           count="1" />
+                <message>You recover the final death-touched essence.</message>
+            </on-complete>
+            <transitions>
+                <transition to="14-bard-reward" />
+            </transitions>
+        </step>
+        <step id="14-bard-reward">
+            <title>Ilisa's Bard Trade</title>
+            <description>Return the final essence to Ilisa in Mag Mell. She completes the Bard weapon you select.</description>
+            <goal>Give the final essence to Ilisa and choose your weapon.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40poison"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40poison"
+                             count="1" />
+                <complete-quest>Ilisa completes the Silvered Spellbound weapon you choose.</complete-quest>
+            </on-complete>
+        </step>
+        <step id="02-nightshade-boar"
+              requiredObjectives="1">
+            <title>The Nightshade's White Boar</title>
+            <description>Defeat a White Boar in Mount Collory or Cruachan Gorge and recover the clarity component for Ilisa.</description>
+            <goal>Defeat a White Boar.</goal>
+            <objectives>
+                <kill mobId="white boar"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40tusk"
+                           count="1" />
+                <message>You recover the clarity component.</message>
+            </on-complete>
+            <transitions>
+                <transition to="03-nightshade-boar" />
+            </transitions>
+        </step>
+        <step id="03-nightshade-boar">
+            <title>Ilisa's Nightshade Trade</title>
+            <description>Return the clarity component to Ilisa in Mag Mell. She closes the trade and presents the Nightshade weapon choices.</description>
+            <goal>Give the clarity component to Ilisa and choose your weapon.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40tusk"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40tusk"
+                             count="1" />
+                <complete-quest>Ilisa completes the Silvered Spellbound weapon you choose.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="1233857122"
+             money="17800"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="e40falcata"
+              count="1"
+              choice="true"
+              class="48" />
+        <item itemId="e40mace"
+              count="1"
+              choice="true"
+              class="48" />
+        <item itemId="e40great"
+              count="1"
+              choice="true"
+              class="45" />
+        <item itemId="e40falcata"
+              count="1"
+              choice="true"
+              class="45" />
+        <item itemId="e40mace"
+              count="1"
+              choice="true"
+              class="45" />
+        <item itemId="e40shield"
+              count="1"
+              choice="true"
+              class="45" />
+        <item itemId="e40staff"
+              count="1"
+              choice="true"
+              class="41" />
+        <item itemId="e40dagger"
+              count="1"
+              choice="true"
+              class="49" />
+        <item itemId="e40falcata"
+              count="1"
+              choice="true"
+              class="49" />
+    </rewards>
 </quest>

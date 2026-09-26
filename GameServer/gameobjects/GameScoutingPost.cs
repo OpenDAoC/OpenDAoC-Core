@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using Blackthorn.GS;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
+using DOL.GS.Spells;
 
 namespace DOL.GS
 {
@@ -43,7 +45,7 @@ namespace DOL.GS
 
 		public GameScoutingPost()
 		{
-			CaptureRadius = 250;
+			CaptureRadius = 500;
 			RefreshRadius = REFRESH_RADIUS;
 			Model = 0; // No model - only the banner objects are visible
 		}
@@ -280,7 +282,7 @@ namespace DOL.GS
 			}
 		}
 
-		private static void ApplyCaptureSpeed(GamePlayer player)
+		private static void ApplyCaptureSpeed(GameScoutingPost post, GamePlayer player)
 		{
 			Spell speedSpell = CaptureSpeedSpell;
 			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells);
@@ -288,7 +290,54 @@ namespace DOL.GS
 			if (speedSpell == null || spellLine == null)
 				return;
 
-			ScriptMgr.CreateSpellHandler(player, speedSpell, spellLine)?.StartSpell(player);
+			// Build list of targets: player's group members + all their pets/subpets (following SpeedGemHandler pattern)
+			var targets = new List<GameLiving>();
+			const int RANGE = 2000; // Generous range to ensure pets are included
+
+			// Get all group members (or just the player if not in a group)
+			IEnumerable<GameLiving> groupMembers;
+			if (player.Group != null)
+			{
+				groupMembers = player.Group.GetMembersInTheGroup();
+			}
+			else
+			{
+				groupMembers = new[] { (GameLiving)player };
+			}
+
+			foreach (GameLiving member in groupMembers)
+			{
+				// Add the group member themselves
+				targets.Add(member);
+
+				// Add group member's main pet (if they have one) - following AddPetsInRange pattern
+				IControlledBrain controlledBrain = member.ControlledBrain;
+				if (controlledBrain != null && post.IsWithinRadius(controlledBrain.Body, RANGE))
+				{
+					targets.Add(controlledBrain.Body);
+
+					// Add main pet's subpets (e.g., Bonedancer subpets)
+					IControlledBrain[] subControlledBrains = controlledBrain.Body.ControlledNpcList;
+					if (subControlledBrains != null)
+					{
+						foreach (IControlledBrain subControlledBrain in subControlledBrains)
+						{
+							if (subControlledBrain != null && post.IsWithinRadius(subControlledBrain.Body, RANGE))
+								targets.Add(subControlledBrain.Body);
+						}
+					}
+				}
+			}
+
+			// Apply the spell to all targets - create a fresh handler for each target
+			foreach (GameLiving target in targets)
+			{
+				ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, speedSpell, spellLine);
+				if (spellHandler != null)
+				{
+					spellHandler.StartSpell(target);
+				}
+			}
 		}
 
 		public bool IsEnemyOf(GamePlayer player)
@@ -301,9 +350,18 @@ namespace DOL.GS
 			return this.IsWithinRadius(player, CaptureRadius);
 		}
 
-		public int GetCaptureTime()
+		public int GetCaptureTime(GamePlayer player = null)
 		{
-			return Properties.SCOUTING_POST_CAPTURE_TIME * 1000;
+			int baseTime = Properties.SCOUTING_POST_CAPTURE_TIME;
+
+			if (player != null && player.Group != null)
+			{
+				int groupSize = player.Group.MemberCount;
+				return groupSize * baseTime * 1000;
+			}
+
+			// Solo player: 1x the base time
+			return baseTime * 1000;
 		}
 
 		private void OpenCaptureTimer(GamePlayer player)
@@ -311,7 +369,7 @@ namespace DOL.GS
 			if (player?.Out == null)
 				return;
 
-			player.Out.SendTimerWindow($"Capturing {PostName}", GetCaptureTime() / 1000);
+			player.Out.SendTimerWindow($"Capturing {PostName}", GetCaptureTime(player) / 1000);
 		}
 
 		private static void CloseCaptureTimer(GamePlayer player)
@@ -428,7 +486,7 @@ namespace DOL.GS
 		{
 			foreach (GamePlayer player in participants)
 			{
-				ApplyCaptureSpeed(player);
+				ApplyCaptureSpeed(this, player);
 			}
 		}
 
@@ -576,7 +634,7 @@ namespace DOL.GS
 			{
 				_post = post;
 				_player = player;
-				_captureTime = post.GetCaptureTime();
+				_captureTime = post.GetCaptureTime(player);
 				_elapsed = 0;
 			}
 

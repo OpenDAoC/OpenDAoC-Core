@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using DOL.AI.Brain;
 using DOL.Events;
@@ -61,7 +61,8 @@ namespace DOL.GS.Spells
     public class TinderboxCampfireEffect : ECSGameSpellEffect
     {
         private const int FullGroupMemberCount = 8;
-        private const double GroupMemberDamageAddStep = 0.125;
+        private const double GroupMemberDamageAddStep = 0.0625;
+        private const double SoloDamageAddMultiplier = 0.5625;
         public const long CoverageUnlockMilliseconds = 15_000;
         public const long CoveredRefreshMilliseconds = CoverageUnlockMilliseconds;
         private const long CoveredRefreshThresholdMilliseconds = 5_000;
@@ -237,7 +238,7 @@ namespace DOL.GS.Spells
         {
             int memberCount = player?.Group?.MemberCount ?? 1;
             memberCount = Math.Clamp(memberCount, 1, FullGroupMemberCount);
-            return memberCount * GroupMemberDamageAddStep;
+            return SoloDamageAddMultiplier + ((memberCount - 1) * GroupMemberDamageAddStep);
         }
 
         public static string GetScaledDamageAddDpsText(GamePlayer player)

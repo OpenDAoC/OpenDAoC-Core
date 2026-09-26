@@ -20,6 +20,13 @@ const cefRoot = path.join(cacheRoot, cefDirectoryName);
 const buildRoot = path.resolve("native", "btui-ingame", "build-cef-dev");
 const runtime = path.join(buildRoot, "bin", "Release");
 const developmentBridgeOverride = process.env.BTUI_CEF_DEV_BRIDGE?.trim();
+const commandArguments = process.argv.slice(2);
+const runAsAdministrator =
+  commandArguments.includes("--admin") ||
+  process.env.BLACKTHORN_LAUNCHER_ADMIN === "1";
+const positionalArguments = commandArguments.filter(
+  (argument) => !argument.startsWith("--"),
+);
 
 function run(command, args, options = {}) {
   return new Promise((resolve, reject) => {
@@ -160,8 +167,8 @@ async function installDevelopmentBridge() {
 }
 
 await build();
-if (process.argv[2] === "run") {
-  const environment = process.argv[3] ?? "local";
+if (positionalArguments[0] === "run") {
+  const environment = positionalArguments[1] ?? "local";
   if (environment !== "local" && environment !== "prod") {
     throw new Error(
       `Unknown CEF launcher environment '${environment}'. Use 'local' or 'prod'.`,
@@ -171,6 +178,10 @@ if (process.argv[2] === "run") {
   console.log(
     `[CEF dev] Starting ${environment} launcher with client patching disabled.`,
   );
+  if (runAsAdministrator)
+    console.log(
+      "[CEF dev] Administrator mode requested; Windows will prompt for elevation and the Chromium sandbox stays off.",
+    );
   const npmCli = process.env.npm_execpath;
   const command = npmCli
     ? process.execPath
@@ -185,6 +196,7 @@ if (process.argv[2] === "run") {
       ...process.env,
       BTUI_CEF_DEV_RUNTIME: runtime,
       VITE_SKIP_CLIENT_PATCHING: "true",
+      ...(runAsAdministrator ? { BLACKTHORN_LAUNCHER_ADMIN: "1" } : {}),
     },
   });
 }

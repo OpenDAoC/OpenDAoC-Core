@@ -1,61 +1,471 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-essence-epic-07-strange-matters-indeed" version="6" name="Epic - Strange Matters Indeed" startNpcId="24738032-094b-409d-aa75-d4b965c31b99" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-11-roane-skin">
-  <summary>Listen to the Mad Sprite's prophecy beside the dead oak south of Tir na Nog, then carry his bark-scroll warning to Fagan in Mag Mell.</summary>
-  <story>A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and falling seas. The elders of the Path of Essence suspect that madness has made an oracle of him. Blathnaid asks you to listen without dismissing what you cannot yet understand. The sprite's broken phrases lead beyond one tree and one pond: he remembers an older Veil, a time when worlds touched, and a warning that Fagan may be able to read.</story>
-  <items><item id="hibernia_essence_epic_07_fagans_message" name="Fagan's Message" model="498" description="THIS ITEM IS PART OF THE STRANGE MATTERS INDEED EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
-  <eligibility><realm value="Hibernia" /><class-any value="48, 45, 41, 49" /></eligibility>
-  <on-accept><say npcId="24738032-094b-409d-aa75-d4b965c31b99">I have not trained you long, but already I see promise. Are you familiar with the [dead oak among the trees] that circle the pond deep in the forest beyond Tir na mBeo?</say></on-accept>
-  <on-abandon><remove-item itemId="hibernia_essence_epic_07_fagans_message" count="1" /></on-abandon>
-  <steps>
-    <step id="ask-about-the-dead-oak">
-      <title>The Oak That Dies and Grows</title>
-      <description>Have you heard of the [dead oak among the trees] beside the forest pond?</description>
-      <goal>Say [dead oak among the trees] to Blathnaid in Tir na Nog.</goal>
-      <npc-behaviors><npc npcId="24738032-094b-409d-aa75-d4b965c31b99"><on-interact><actions><say-to-player target="event-player">Have you heard of the [dead oak among the trees] beside the forest pond?</say-to-player></actions></on-interact><on-whisper phrase="dead oak among the trees"><actions><say-to-player target="event-player">It has stood at the centre of songs for years. It is dead, but still grows. A creature called Mad Sprite now circles it from midnight to midday reciting [nonsensical phrases].</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="24738032-094b-409d-aa75-d4b965c31b99" phrase="dead oak among the trees" prompt="Blathnaid asks whether you know the [dead oak among the trees] beyond Tir na mBeo." /></objectives>
-    </step>
-    <step id="seek-the-mad-sprite">
-      <title>An Oracle Without Sense</title>
-      <description>The elders believe the sprite's [nonsensical phrases] may conceal a warning.</description>
-      <goal>Say [nonsensical phrases] to Blathnaid in Tir na Nog.</goal>
-      <npc-behaviors><npc npcId="24738032-094b-409d-aa75-d4b965c31b99"><on-interact><actions><say-to-player target="event-player">The elders believe the sprite's [nonsensical phrases] may conceal a warning.</say-to-player></actions></on-interact><on-whisper phrase="nonsensical phrases"><actions><say-to-player target="event-player">The elders of every class upon our Path believe Mad Sprite is an oracle—an insane one, perhaps, but his message must be discovered. Find him south of Tir na Nog's east gate, at the woods beside the hill, and learn what you can.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="24738032-094b-409d-aa75-d4b965c31b99" phrase="nonsensical phrases" prompt="The Mad Sprite may be an oracle despite his [nonsensical phrases]." /></objectives>
-    </step>
-    <step id="ask-why-the-ocean-falls">
-      <title>The Falling Ocean</title>
-      <description>The oceans are falling. The seas are spinning.</description>
-      <goal>Say [ocean is falling] to Mad Sprite in Lough Derg.</goal>
-      <npc-behaviors><npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"><on-interact><actions><say-to-player target="event-player">The oceans are falling. The seas are spinning. The land is sinking. What do you want? The [ocean is falling]. I must swim away.</say-to-player></actions></on-interact><on-whisper phrase="ocean is falling"><actions><say-to-player target="event-player">Not yet. The Veil is coming and the ocean will fall through it, just like [before the worlds were one].</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93" phrase="ocean is falling" prompt="Mad Sprite insists that the [ocean is falling]." /></objectives>
-    </step>
-    <step id="ask-of-the-first-veil">
-      <title>Before the Worlds Were One</title>
-      <description>The Veil is slipping. The Veil is dipping.</description>
-      <goal>Say [before the worlds were one] to Mad Sprite in Lough Derg.</goal>
-      <npc-behaviors><npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"><on-interact><actions><say-to-player target="event-player">The Veil is slipping. The Veil is dipping. Remember [before the worlds were one].</say-to-player></actions></on-interact><on-whisper phrase="before the worlds were one"><actions><say-to-player target="event-player">Tell that to old Lug Lamfhota. He will know about the ocean falling. You think this is the first Veil—and [the only Veil]? Oh, too rich!</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93" phrase="before the worlds were one" prompt="The sprite remembers a time [before the worlds were one]." /></objectives>
-    </step>
-    <step id="take-the-sprites-warning">
-      <title>Not the Only Veil</title>
-      <description>You still believe this is [the only Veil]?</description>
-      <goal>Say [the only Veil] to Mad Sprite in Lough Derg.</goal>
-      <npc-behaviors><npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"><on-interact><actions><say-to-player target="event-player">You still believe this is [the only Veil]?</say-to-player></actions></on-interact><on-whisper phrase="the only Veil"><actions><say-to-player target="event-player">Ah, ah, ah! I know what you want. Here—take it and go now. Go now!</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93" phrase="the only Veil" prompt="Mad Sprite laughs at the belief that this is [the only Veil]." /></objectives>
-      <on-complete><give-item itemId="hibernia_essence_epic_07_fagans_message" count="1" /><message>You receive Fagan's Message from Mad Sprite.</message></on-complete>
-    </step>
-    <step id="deliver-fagans-message">
-      <title>The Bark Scroll in Mag Mell</title>
-      <description>What you carry now bears the weight of The Bark Scroll in Mag Mell.</description>
-      <goal>Give Fagan&apos;s Message to Fagan in Lough Derg.</goal>
-      <npc-behaviors><npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"><on-interact><actions><say-to-player target="event-player">Is there something I can do for you? You must have a reason to be here, else you would be helping defend Hibernia.</say-to-player></actions></on-interact></npc></npc-behaviors>
-      <objectives><deliver-item npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" itemId="hibernia_essence_epic_07_fagans_message" /></objectives>
-      <on-complete><remove-item itemId="hibernia_essence_epic_07_fagans_message" count="1" /><say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">What is this? It is written in—oh, the smell—never mind. This is interesting. I must inform Lug Lamfhota himself. Here; I hope you never need to know what this message foretells.</say><complete-quest>Fagan accepts the Mad Sprite's warning and prepares to inform Lug Lamfhota. At level 11, return to your Path of Essence trainer in Tir na Nog for Roane Skin.</complete-quest></on-complete>
-    </step>
-  </steps>
-  <rewards experience="9600" money="500" realmPoints="0" bountyPoints="0">
-    <item itemId="dbe_148087" count="1" class="48" />
-    <item itemId="dbe_242811" count="1" class="45" />
-    <item itemId="dbe_984804" count="1" class="41" />
-    <item itemId="dbe_836239" count="1" class="49" />
-  </rewards>
+<quest visibility="live"
+       id="hibernia-essence-epic-07-strange-matters-indeed"
+       version="10"
+       name="Epic - Strange Matters Indeed"
+       startNpcId="24738032-094b-409d-aa75-d4b965c31b99"
+       minLevel="7"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-essence-epic-11-roane-skin">
+    <summary>Speak with your class trainer in Tir na Nog, learn what Mad Sprite is saying in Lough Derg, and deliver his message to Fagan in Mag Mell.</summary>
+    <story>The Path of Essence has heard an unsettling prophecy from Mad Sprite, a strange oracle who wanders the Lough Derg woods. Begin with your own trainer in Tir na Nog, carry the three phrases from the sprite's broken warning through their proper conversation, and then bring the message to Fagan in Mag Mell. The warning concerns the Veil and an older memory of the worlds, but its meaning is yours to uncover one step at a time.</story>
+    <notes>Sources audited on 2026-09-24: Allakhazam quest 76 walkthrough, archived quest comments, and linked reward pages 633, 634, 1236, and 4222; repository source matrix and primary capture notes. The archive header identifies Hibernia, Tir na Nog, Lough Derg, min level 7, max level 14, no coin reward, Path of Essence classes, Fagan, Mad Sprite, and the next Roane Skin chapter. Live MariaDB from /home/codex/BT-Live.cnf verifies Selia (e3ddfd06-df60-49d7-89db-aed059867903), Lasairiona (8691201a-2941-4afe-a4a5-b391ba6a3870), Anwar (70a2771e-e66a-4b49-b6e9-bc96c0fc93bb), Blathnaid (24738032-094b-409d-aa75-d4b965c31b99), Mad Sprite (e0837217-7245-4d22-9407-d8d71b2f8f93), and Fagan (437986ac-42e0-4f2d-8c66-1bf91b9569d9). Trainers are in region 201, Tir na Nog; Mad Sprite is level 4, neutral realm, region 241, Lough Derg, at 332840/492534/5200; Fagan is level 40, Hibernian realm, region 241, at 347342/490512/5345 inside the verified Mag Mell area. The archive supports variable swim/attack outcomes, but no mandatory kill objective, so this XML requires dialogue and message delivery only. The four reward templates exist in MariaDB and retain their verified live models and jewelry slot types through template backing; explicit stats below override live discrepancies with archive-known level, default bonus, bonuses, utility, weight, level range, realm, and class restrictions. Archive pages do not publish numeric models or raw durability fields; live models are therefore used and the server's template durability remains unchanged. Fagan's Message is a custom quest item and is synchronized by Quest Director startup/reload from this definition.</notes>
+    <offer-npcs>
+        <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903"
+             class="48" />
+        <npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870"
+             class="45" />
+        <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb"
+             class="41" />
+        <npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
+             class="49" />
+    </offer-npcs>
+    <items>
+        <item id="hibernia_essence_epic_07_fagans_message"
+              name="Fagan's Message"
+              model="498"
+              description="A message carried from Mad Sprite to Fagan. THIS ITEM IS PART OF THE STRANGE MATTERS INDEED EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="hibernia_essence_epic_07_reward_bard"
+              name="Gem Encrusted Bracelet"
+              templateId="dbe_148087">
+            <stats level="8"
+                   quality="100"
+                   objectType="41"
+                   itemType="33"
+                   weight="10"
+                   bonus="1"
+                   bonus1="1"
+                   bonus1Type="8"
+                   bonus2="3"
+                   bonus2Type="4"
+                   levelRequirement="7"
+                   realm="3"
+                   utility="2.70"
+                   allowedClasses="48" />
+        </item>
+        <item id="hibernia_essence_epic_07_reward_champion"
+              name="Etched Bracer"
+              templateId="dbe_242811">
+            <stats level="9"
+                   quality="100"
+                   objectType="41"
+                   itemType="33"
+                   weight="10"
+                   bonus="1"
+                   bonus1="1"
+                   bonus1Type="40"
+                   bonus2="4"
+                   bonus2Type="1"
+                   bonus3="3"
+                   bonus3Type="3"
+                   bonus4="8"
+                   bonus4Type="10"
+                   bonusLevel="4"
+                   levelRequirement="7"
+                   realm="3"
+                   utility="11.70"
+                   allowedClasses="45" />
+        </item>
+        <item id="hibernia_essence_epic_07_reward_enchanter"
+              name="Band of Woven Gold"
+              templateId="dbe_984804">
+            <stats level="8"
+                   quality="100"
+                   objectType="41"
+                   itemType="34"
+                   weight="1"
+                   bonus="1"
+                   bonus1="3"
+                   bonus1Type="2"
+                   bonus2="4"
+                   bonus2Type="5"
+                   bonus3="1"
+                   bonus3Type="67"
+                   bonus4="2"
+                   bonus4Type="10"
+                   bonusLevel="4"
+                   levelRequirement="2"
+                   realm="3"
+                   utility="10.20"
+                   allowedClasses="41" />
+        </item>
+        <item id="hibernia_essence_epic_07_reward_nightshade"
+              name="Shadowy Gem"
+              templateId="dbe_836239">
+            <stats level="8"
+                   quality="100"
+                   objectType="41"
+                   itemType="24"
+                   weight="3"
+                   bonus="1"
+                   bonus1="2"
+                   bonus1Type="72"
+                   bonus2="2"
+                   bonus2Type="74"
+                   bonus3="2"
+                   bonus3Type="23"
+                   bonus4="5"
+                   bonus4Type="196"
+                   levelRequirement="7"
+                   realm="3"
+                   utility="30.00"
+                   allowedClasses="49" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="48, 45, 41, 49" />
+    </eligibility>
+    <on-accept>
+        <dialogue>Your class trainer has heard the same unsettling account from several students: in Lough Derg, Mad Sprite speaks in broken phrases about the Veil, the sea, and memories older than the world you know. Begin in Tir na Nog with your own trainer. Listen to that first warning, then travel to Lough Derg and speak with Mad Sprite in the wooded country south of the city. The sprite's answers will not arrive as a single clear explanation; preserve each phrase and carry it into the next exchange until the message is ready for Fagan in Mag Mell.</dialogue>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="hibernia_essence_epic_07_fagans_message"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="receive-trainers-warning"
+              optional="true"
+              requiredObjectives="1">
+            <title>The Path's First Warning</title>
+            <description>Your class trainer in Tir na Nog gives you the first account and sends you to Mad Sprite in Lough Derg. Speak with the trainer named for your class before you leave.</description>
+            <goal>Speak with Selia, your Bard trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="48" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I have not trained you long, but already I have seen the patience and quickness that the Path asks of a Bard. A troubling report has reached us from Lough Derg, where Mad Sprite has been speaking as though the Veil were a living thing that can weaken, turn, or fall. I will not pretend that his words form a sensible lesson, and I will not send you after some ordinary errand. Go there, meet him without dismissing his madness, and listen for the part of his warning that a careful traveler can carry back to the Path. Begin with the next conversation, then return to the words he gives you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e3ddfd06-df60-49d7-89db-aed059867903" />
+            </objectives>
+        </step>
+        <step id="receive-trainers-warning-champion"
+              optional="true">
+            <title>The Path's First Warning</title>
+            <description>Your class trainer in Tir na Nog gives you the first account and sends you to Mad Sprite in Lough Derg. Speak with the trainer named for your class before you leave.</description>
+            <goal>Speak with Lasairiona, your Champion trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="45" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I have not trained you long, but already I have seen the resolve that makes a Champion stand when others retreat. A troubling report has reached us from Lough Derg, where Mad Sprite has been speaking as though the Veil were a living thing that can weaken, turn, or fall. I will not pretend that his words form a sensible lesson, and I will not send you after some ordinary errand. Go there, meet him without dismissing his madness, and listen for the part of his warning that a steadfast traveler can carry back to the Path. Begin with the next conversation, then return to the words he gives you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870" />
+            </objectives>
+        </step>
+        <step id="receive-trainers-warning-enchanter"
+              optional="true">
+            <title>The Path's First Warning</title>
+            <description>Your class trainer in Tir na Nog gives you the first account and sends you to Mad Sprite in Lough Derg. Speak with the trainer named for your class before you leave.</description>
+            <goal>Speak with Anwar, your Enchanter trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="41" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I have not trained you long, but already I have seen the curiosity and discipline that an Enchanter must bring to hidden things. A troubling report has reached us from Lough Derg, where Mad Sprite has been speaking as though the Veil were a living thing that can weaken, turn, or fall. I will not pretend that his words form a sensible lesson, and I will not send you after some ordinary errand. Go there, meet him without dismissing his madness, and listen for the part of his warning that a thoughtful traveler can carry back to the Path. Begin with the next conversation, then return to the words he gives you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb" />
+            </objectives>
+        </step>
+        <step id="receive-trainers-warning-nightshade"
+              optional="true">
+            <title>The Path's First Warning</title>
+            <description>Your class trainer in Tir na Nog gives you the first account and sends you to Mad Sprite in Lough Derg. Speak with the trainer named for your class before you leave.</description>
+            <goal>Speak with Blathnaid, your Nightshade trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="49" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="24738032-094b-409d-aa75-d4b965c31b99">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I have not trained you long, but already I have seen the patience and alertness that a Nightshade must carry into uncertain places. A troubling report has reached us from Lough Derg, where Mad Sprite has been speaking as though the Veil were a living thing that can weaken, turn, or fall. I will not pretend that his words form a sensible lesson, and I will not send you after some ordinary errand. Go there, meet him without dismissing his madness, and listen for the part of his warning that a watchful traveler can carry back to the Path. Begin with the next conversation, then return to the words he gives you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="24738032-094b-409d-aa75-d4b965c31b99" />
+            </objectives>
+        </step>
+        <step id="ask-about-the-dead-oak"
+              optional="true"
+              requiredObjectives="1">
+            <title>The Oak That Dies and Grows</title>
+            <description>Ask your own class trainer about the named landmark and learn why Mad Sprite's words are being treated as a warning rather than dismissed as ordinary nonsense.</description>
+            <goal>Ask Selia about the Path's remembered place, dead oak among the trees, in Tir na Nog.</goal>
+            <conditions>
+                <class value="48" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">There is a place beyond the roads of Tir na Nog that has lived in Path songs longer than any one student can remember. I do not ask you to search for an object or to pry at some silent thing in the world; I ask whether you know the name the Path gives to that remembered place, the [dead oak among the trees]. If you do, speak the words plainly. I can then tell you why Mad Sprite's presence in Lough Derg unsettles the elders, and why the fragments he repeats may be more dangerous than a harmless fool's babble.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="dead oak among the trees">
+                        <actions>
+                            <say-to-player target="event-player">It has been at the centre of songs for years, a place the Path remembers even when the singers disagree about what they saw there. Mad Sprite has begun circling that old landmark from midnight to midday, repeating nonsensical phrases as though he were trying to force a forgotten memory through a broken mind. The elders of our Path and the other followers of Essence believe there may be an oracle hidden inside his confusion. Travel into Lough Derg, find Mad Sprite where the archive places him south of Tir na Nog's eastern road, and speak to him carefully. The next answer belongs to the sprite, not to me.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="e3ddfd06-df60-49d7-89db-aed059867903"
+                             phrase="dead oak among the trees"
+                             prompt="Selia has asked whether you know the Path's remembered [dead oak among the trees]. Speak that name to her in Tir na Nog, and let her explain why Mad Sprite's speech in Lough Derg is being treated as a possible oracle. Her answer will give you the next phrase for the conversation and a reason to take the sprite seriously. Once the trainer has answered, travel to Mad Sprite in the verified Lough Derg route south of Tir na Nog and listen for the warning about the Veil." />
+            </objectives>
+        </step>
+        <step id="ask-about-the-dead-oak-champion"
+              optional="true">
+            <title>The Oak That Dies and Grows</title>
+            <description>Ask your own class trainer about the named landmark and learn why Mad Sprite's words are being treated as a warning rather than dismissed as ordinary nonsense.</description>
+            <goal>Ask Lasairiona about the Path's remembered place, dead oak among the trees, in Tir na Nog.</goal>
+            <conditions>
+                <class value="45" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">There is a place beyond the roads of Tir na Nog that has lived in Path songs longer than any one student can remember. I do not ask you to search for an object or to pry at some silent thing in the world; I ask whether you know the name the Path gives to that remembered place, the [dead oak among the trees]. If you do, speak the words plainly. I can then tell you why Mad Sprite's presence in Lough Derg unsettles the elders, and why the fragments he repeats may be more dangerous than a harmless fool's babble.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="dead oak among the trees">
+                        <actions>
+                            <say-to-player target="event-player">It has been at the centre of songs for years, a place the Path remembers even when the singers disagree about what they saw there. Mad Sprite has begun circling that old landmark from midnight to midday, repeating nonsensical phrases as though he were trying to force a forgotten memory through a broken mind. The elders of our Path and the other followers of Essence believe there may be an oracle hidden inside his confusion. Travel into Lough Derg, find Mad Sprite where the archive places him south of Tir na Nog's eastern road, and speak to him carefully. The next answer belongs to the sprite, not to me.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870"
+                             phrase="dead oak among the trees"
+                             prompt="Lasairiona has asked whether you know the Path's remembered [dead oak among the trees]. Speak that name to him in Tir na Nog, and let him explain why Mad Sprite's speech in Lough Derg is being treated as a possible oracle. His answer will give you the next phrase for the conversation and a reason to take the sprite seriously. Once the trainer has answered, travel to Mad Sprite in the verified Lough Derg route south of Tir na Nog and listen for the warning about the Veil." />
+            </objectives>
+        </step>
+        <step id="ask-about-the-dead-oak-enchanter"
+              optional="true">
+            <title>The Oak That Dies and Grows</title>
+            <description>Ask your own class trainer about the named landmark and learn why Mad Sprite's words are being treated as a warning rather than dismissed as ordinary nonsense.</description>
+            <goal>Ask Anwar about the Path's remembered place, dead oak among the trees, in Tir na Nog.</goal>
+            <conditions>
+                <class value="41" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">There is a place beyond the roads of Tir na Nog that has lived in Path songs longer than any one student can remember. I do not ask you to search for an object or to pry at some silent thing in the world; I ask whether you know the name the Path gives to that remembered place, the [dead oak among the trees]. If you do, speak the words plainly. I can then tell you why Mad Sprite's presence in Lough Derg unsettles the elders, and why the fragments he repeats may be more dangerous than a harmless fool's babble.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="dead oak among the trees">
+                        <actions>
+                            <say-to-player target="event-player">It has been at the centre of songs for years, a place the Path remembers even when the singers disagree about what they saw there. Mad Sprite has begun circling that old landmark from midnight to midday, repeating nonsensical phrases as though he were trying to force a forgotten memory through a broken mind. The elders of our Path and the other followers of Essence believe there may be an oracle hidden inside his confusion. Travel into Lough Derg, find Mad Sprite where the archive places him south of Tir na Nog's eastern road, and speak to him carefully. The next answer belongs to the sprite, not to me.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb"
+                             phrase="dead oak among the trees"
+                             prompt="Anwar has asked whether you know the Path's remembered [dead oak among the trees]. Speak that name to him in Tir na Nog, and let him explain why Mad Sprite's speech in Lough Derg is being treated as a possible oracle. His answer will give you the next phrase for the conversation and a reason to take the sprite seriously. Once the trainer has answered, travel to Mad Sprite in the verified Lough Derg route south of Tir na Nog and listen for the warning about the Veil." />
+            </objectives>
+        </step>
+        <step id="ask-about-the-dead-oak-nightshade"
+              optional="true">
+            <title>The Oak That Dies and Grows</title>
+            <description>Ask your own class trainer about the named landmark and learn why Mad Sprite's words are being treated as a warning rather than dismissed as ordinary nonsense.</description>
+            <goal>Ask Blathnaid about the Path's remembered place, dead oak among the trees, in Tir na Nog.</goal>
+            <conditions>
+                <class value="49" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="24738032-094b-409d-aa75-d4b965c31b99">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">There is a place beyond the roads of Tir na Nog that has lived in Path songs longer than any one student can remember. I do not ask you to search for an object or to pry at some silent thing in the world; I ask whether you know the name the Path gives to that remembered place, the [dead oak among the trees]. If you do, speak the words plainly. I can then tell you why Mad Sprite's presence in Lough Derg unsettles the elders, and why the fragments he repeats may be more dangerous than a harmless fool's babble.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="dead oak among the trees">
+                        <actions>
+                            <say-to-player target="event-player">It has been at the centre of songs for years, a place the Path remembers even when the singers disagree about what they saw there. Mad Sprite has begun circling that old landmark from midnight to midday, repeating nonsensical phrases as though he were trying to force a forgotten memory through a broken mind. The elders of our Path and the other followers of Essence believe there may be an oracle hidden inside his confusion. Travel into Lough Derg, find Mad Sprite where the archive places him south of Tir na Nog's eastern road, and speak to him carefully. The next answer belongs to the sprite, not to me.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
+                             phrase="dead oak among the trees"
+                             prompt="Blathnaid has asked whether you know the Path's remembered [dead oak among the trees]. Speak that name to her in Tir na Nog, and let her explain why Mad Sprite's speech in Lough Derg is being treated as a possible oracle. Her answer will give you the next phrase for the conversation and a reason to take the sprite seriously. Once the trainer has answered, travel to Mad Sprite in the verified Lough Derg route south of Tir na Nog and listen for the warning about the Veil." />
+            </objectives>
+        </step>
+        <step id="seek-the-mad-sprite"
+              optional="true">
+            <title>The Sprite's Nonsense</title>
+            <description>Your trainer has named the phrase Mad Sprite repeats. Travel to the verified Lough Derg location south of Tir na Nog, speak with the sprite, and ask about the words that sound like nonsense.</description>
+            <goal>Ask Mad Sprite about the strange nonsensical phrases he repeats in Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The small figure turns toward you with the distracted attention of someone listening to a storm no one else can hear. Mad Sprite has repeated broken words around the old place in the woods, and the words have begun to trouble those who remember the Path's oldest songs. Do not threaten him and do not demand a tidy answer from a mind that speaks in fragments. Ask him about the [nonsensical phrases], then hold each answer in memory. If there is a warning inside his madness, it will reveal itself only when you let one phrase lead to the next.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="nonsensical phrases">
+                        <actions>
+                            <say-to-player target="event-player">The sprite's eyes brighten, then turn toward the distant water as though he can see a shore beneath the earth. His first answer comes as a warning rather than an explanation: the ocean is falling, and the world is not as safely divided as the Path has taught its students. You have not solved his meaning, but you have opened the conversation. Ask him about [ocean is falling] and stay with the sequence of his words; a broken oracle gives its message in pieces, and the next piece may be more dangerous than the first.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"
+                             phrase="nonsensical phrases"
+                             prompt="Mad Sprite has been circling the remembered landmark in Lough Derg and repeating [nonsensical phrases]. Answer the sprite with those remembered words after you have spoken with your trainer in Tir na Nog. The response will not be a simple direction or a request for an object; listen for the first warning hidden in the sprite's broken speech, then carry that phrase into the next exchange. The Path is asking you to preserve meaning, not to inspect the landscape." />
+            </objectives>
+        </step>
+        <step id="ask-why-the-ocean-falls">
+            <title>The Ocean Beneath the Words</title>
+            <description>Mad Sprite has answered with a warning about the ocean. Continue the conversation in Lough Derg and ask what the falling ocean means.</description>
+            <goal>Ask Mad Sprite why he says ocean is falling in Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Mad Sprite does not behave like a guide who has chosen a clear road and waits to point it out. He speaks as though several ages are pressing against one another, and the words surface only when you offer the right memory back to him. The first fragment was about a falling ocean. Repeat [ocean is falling] exactly, not as a question about a visible shore and not as an order to search for a physical sign. If the sprite is an oracle, the phrase is the thread by which you may keep his warning from breaking apart.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="ocean is falling">
+                        <actions>
+                            <say-to-player target="event-player">The sprite shudders as though the words have struck a bell inside him. He speaks of a time before the oldest boundaries were named, when sea and sky were not the safe opposites that mortals now assume. The warning moves backward into memory, toward a beginning that no living singer can confirm. Ask about [before the worlds were one]. Do not leave the sequence for a more convenient interpretation: the sprite's strange grammar is the only map he can give you, and the Path will need the complete message.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"
+                             phrase="ocean is falling"
+                             prompt="Mad Sprite has given you the first fragment: [ocean is falling]. Repeat those words to him in Lough Derg so the broken conversation can continue. The phrase is not an instruction to inspect water, search for a shore, or collect a physical sign; it is the next spoken key in the sprite's prophecy. Listen to the answer that follows, because it reaches behind the familiar order of sea, sky, and land and names the older memory that the Path's elders fear has begun to surface again." />
+            </objectives>
+        </step>
+        <step id="ask-of-the-first-veil">
+            <title>Before the Worlds Were One</title>
+            <description>The sprite has reached beyond ordinary history. Repeat the next phrase and learn what memory stands behind the falling ocean.</description>
+            <goal>Ask Mad Sprite what he remembers from before the worlds were one in Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have heard the sprite speak of the ocean and of a time before the world was divided into familiar places. This is not a moment for guessing at hidden objects or pretending that a strange landmark can answer in his place. Speak the next remembered phrase, [before the worlds were one], and let Mad Sprite decide what the words awaken. The elders in Tir na Nog may distrust his manner, yet their fear comes from the possibility that a shattered voice is carrying an intact memory from an age when the Veil was not the boundary it is now.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="before the worlds were one">
+                        <actions>
+                            <say-to-player target="event-player">For a breath, the sprite sounds almost lucid. He says that the old separation was not the end of the story, only a veil laid across something wider, and that even a veil can become thin when forgotten powers press against it. The words leave no physical token in the woods, but they do leave a final phrase. Ask him about [the only Veil], then carry the completed warning to Fagan in the largest building of Mag Mell. Fagan is the person who can judge what the Path should do with a message this old.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"
+                             phrase="before the worlds were one"
+                             prompt="Mad Sprite has taken the warning back to its oldest memory. Speak of [before the worlds were one] in Lough Derg to hear the final fragment. You are not being asked to inspect the world for a veil or to interpret a physical mark; the quest advances through the exact spoken sequence recorded by the archive. Listen for the last phrase, then travel to Mag Mell and deliver the warning to Fagan in the largest building, where a senior Path authority can decide whether the prophecy is madness, memory, or both." />
+            </objectives>
+        </step>
+        <step id="take-the-sprites-warning">
+            <title>The Only Veil</title>
+            <description>Mad Sprite has given the final phrase of the warning. Repeat it to receive the message that must be delivered to Fagan in Mag Mell.</description>
+            <goal>Ask Mad Sprite what he means by the only Veil in Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The sprite is quiet now, as though the noise inside him has narrowed to one last strand. The sequence has carried you from the falling ocean, through the memory before the worlds were one, to the boundary that keeps the familiar world from whatever presses behind it. Speak [the only Veil] exactly. When the sprite answers, receive the written warning he entrusts to you and take it to Fagan in Mag Mell. You have done all that can be done here through listening; the next judgment belongs to someone who can recognize the weight of an ancient message.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the only Veil">
+                        <actions>
+                            <say-to-player target="event-player">Mad Sprite gives a final, uneven laugh and presses a folded message into your hands. It is not proof that his prophecy is true, nor is it a trinket to be examined for a hidden mechanism. It is his warning, carried through the only path of words he could complete. Keep the message safe and deliver it to Fagan in Mag Mell, in the largest building where he can read it and decide whether the elders must be told. The sprite's part is finished; yours is to carry the warning beyond Lough Derg without losing its meaning.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"
+                             phrase="the only Veil"
+                             prompt="The sprite's final phrase is [the only Veil]. Give those words back to Mad Sprite in Lough Derg, and he will give you Fagan's message, the quest item that records the warning in a form that can be carried from the wilderness to Mag Mell. Do not search for a separate object or attempt to read a nonexistent world prop; receive the message from the sprite's response, then deliver that message to Fagan in the largest building of Mag Mell so he can judge its meaning and report it to the proper elders." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="hibernia_essence_epic_07_fagans_message"
+                           count="1" />
+                <message>Mad Sprite has entrusted you with his warning. Deliver Fagan's Message to Fagan in the largest building of Mag Mell.</message>
+            </on-complete>
+        </step>
+        <step id="deliver-fagans-message"
+              requiredObjectives="1">
+            <title>Fagan's Judgment</title>
+            <description>Carry Fagan's Message from Mad Sprite in Lough Derg to Fagan in the largest building of Mag Mell.</description>
+            <goal>Deliver Fagan's Message to Fagan in Mag Mell.</goal>
+            <npc-behaviors>
+                <npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have come from the Lough Derg woods carrying the account of a mind that speaks in fragments. If Mad Sprite's warning is merely madness, it will still reveal what troubles the Path's younger students; if it is an oracle, then every careless word may have been a fragment of history. Give me Fagan's Message, and I will read what the sprite was able to preserve. I will not ask you to prove the prophecy by searching the world for a symbol or a hidden object. The message, the route you took, and the phrases you remember are enough for the next judgment.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"
+                              itemId="hibernia_essence_epic_07_fagans_message"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_essence_epic_07_fagans_message"
+                             count="1" />
+                <say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">What is this? The words are uneven, but the warning is clear enough to trouble anyone who has studied the old divisions of our world. Mad Sprite speaks of the ocean falling, of a time before the worlds were one, and of the only Veil that keeps one age from another. I will place this before the elders and tell them that the message came through you, not through a tale repeated by a frightened crowd. You have carried a difficult truth from Lough Derg to Mag Mell without reducing it to a simple errand. At level eleven, return to your class trainer in Tir na Nog and ask about Roane Skin; the next chapter begins with a different kind of danger.</say>
+                <complete-quest>Fagan accepts Mad Sprite's warning and will report it to the elders. At level 11, return to your class trainer in Tir na Nog for Roane Skin.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="9600"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="hibernia_essence_epic_07_reward_bard"
+              count="1"
+              class="48" />
+        <item itemId="hibernia_essence_epic_07_reward_champion"
+              count="1"
+              class="45" />
+        <item itemId="hibernia_essence_epic_07_reward_enchanter"
+              count="1"
+              class="41" />
+        <item itemId="hibernia_essence_epic_07_reward_nightshade"
+              count="1"
+              class="49" />
+    </rewards>
 </quest>

@@ -1,6 +1,7 @@
 using System;
 using DOL.GS.PacketHandler;
 using DOL.GS.Housing;
+using DOL.GS.Services;
 using DOL.Language;
 
 namespace DOL.GS.Commands
@@ -94,6 +95,16 @@ namespace DOL.GS.Commands
                         
                         client.Player.SaveIntoDatabase();
 
+                        AuditLogService.Record(client.Player, AuditLogService.HouseRentDeposited, new
+                        {
+                            player = AuditLogService.SnapshotPlayer(client.Player),
+                            house = AuditLogService.SnapshotHouse(house),
+                            amount = goldToAdd,
+                            gold = amount,
+                            currency = "Money",
+                            payerType = "personal"
+                        });
+
                         client.Out.SendUpdatePoints();
                         client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Rent.YouSpend", amount),
                             eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -144,6 +155,16 @@ namespace DOL.GS.Commands
                                 house.SaveIntoDatabase();
 
                                 client.Player.Guild.WithdrawFromBank(client.Player, goldToAdd);
+
+                                AuditLogService.Record(client.Player, AuditLogService.HouseRentDeposited, new
+                                {
+                                    player = AuditLogService.SnapshotPlayer(client.Player),
+                                    house = AuditLogService.SnapshotHouse(house),
+                                    amount = goldToAdd,
+                                    gold = amount,
+                                    currency = "Money",
+                                    payerType = "guild"
+                                });
 
                                 var message = $"{client.Player.Name} withdrew {amount} gold to pay the guild house's rent.";
                                 

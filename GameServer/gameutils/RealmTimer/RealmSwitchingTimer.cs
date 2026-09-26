@@ -13,9 +13,58 @@ namespace DOL.GS
     /// </summary>
     public static class RealmSwitchingTimer
     {
+        private const string StaffRealmTimerExemptionProperty = "REALM_SWITCHING_STAFF_EXEMPT";
         private const long SlowQueryWarningMilliseconds = 100;
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static readonly ConcurrentDictionary<string, DeviceTimerCacheEntry> DeviceTimersByHwid = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// How long this player waits, after going into RvR in one realm, before they may go into
+        /// RvR in another.
+        /// Flexible realm standing trades away the rank bonuses a player would otherwise choose in
+        /// exchange for this being short, so the wait is a property of the account rather than one
+        /// number for the whole server.
+        /// </summary>
+        public static int GetTimerMinutes(GamePlayer player)
+        {
+            return RealmStandingService.IsFlexible(player)
+                ? Properties.REALM_STANDING_FLEXIBLE_RVR_TIMER_MINUTES
+                : Properties.REALM_SWITCH_RVR_TIMER_MINUTES;
+        }
+
+        /// <summary>
+        /// Returns whether the player is staff or was temporarily lowered with
+        /// /plvl for testing during the current session.
+        /// </summary>
+        public static bool IsStaffExemptFromRealmTimer(GamePlayer player)
+        {
+            if (player?.Client?.Account == null)
+                return false;
+
+            if (player.Client.Account.PrivLevel > (uint)ePrivLevel.Player)
+                return true;
+
+            return player.TempProperties.GetProperty<bool>(StaffRealmTimerExemptionProperty);
+        }
+
+        /// <summary>
+        /// Keeps a staff member's realm-timer exemption when /plvl temporarily
+        /// lowers their privilege for gameplay testing. The marker is held only
+        /// on the live player object and is not persisted to the account.
+        /// </summary>
+        public static void UpdateStaffExemption(GamePlayer player, uint previousPrivilegeLevel, uint newPrivilegeLevel)
+        {
+            if (player == null)
+                return;
+
+            bool wasStaff = previousPrivilegeLevel > (uint)ePrivLevel.Player;
+            bool isStaff = newPrivilegeLevel > (uint)ePrivLevel.Player;
+
+            if (wasStaff && !isStaff)
+                player.TempProperties.SetProperty(StaffRealmTimerExemptionProperty, true);
+            else if (isStaff)
+                player.TempProperties.RemoveProperty(StaffRealmTimerExemptionProperty);
+        }
 
         /// <summary>
         /// Save player's realm timer information.
@@ -33,6 +82,9 @@ namespace DOL.GS
                 }
                 return false;
             }
+
+            if (IsStaffExemptFromRealmTimer(player))
+                return true;
 
             // Instant-50 characters are intentionally unrestricted across realms.
             // Do not persist a timer for them, including when a realm switch is
@@ -84,11 +136,14 @@ namespace DOL.GS
             if (player?.Client?.Account == null)
                 return 0;
 
+            if (IsStaffExemptFromRealmTimer(player))
+                return 0;
+
             if (CharacterModeRules.IsI50(player))
                 return 0;
 
             RealmTimerSnapshot timer = GetEffectiveTimer(player);
-            return RealmSwitchingPolicy.GetTimeLeftOnTimer(timer, DateTime.UtcNow, Properties.REALM_SWITCH_RVR_TIMER_MINUTES);
+            return RealmSwitchingPolicy.GetTimeLeftOnTimer(timer, DateTime.UtcNow, GetTimerMinutes(player));
         }
 
         /// <summary>
@@ -99,6 +154,9 @@ namespace DOL.GS
         public static bool IsMainRealm(GamePlayer player)
         {
             if (player?.Client?.Account == null)
+                return true;
+
+            if (IsStaffExemptFromRealmTimer(player))
                 return true;
 
             if (CharacterModeRules.IsI50(player))
@@ -134,7 +192,7 @@ namespace DOL.GS
                 return false;
 
             // Staff/admin accounts are always allowed to enter RvR for testing and moderation.
-            if (player.Client.Account.PrivLevel > 1)
+            if (IsStaffExemptFromRealmTimer(player))
                 return true;
 
             return player.Client.BTClientVersion >= Properties.MINIMUM_BTCLIENT_RVR_VERSION;
@@ -202,12 +260,21 @@ namespace DOL.GS
                 return false;
             }
 
-            bool isStaff = account.PrivLevel > 1;
+            bool isStaff = IsStaffExemptFromRealmTimer(player);
+            if (isStaff)
+            {
+                if (Properties.LOG_REALM_SWITCHING)
+                    log.Debug($"CanAccessRvR: Allowing access for staff player {player.Name}");
+
+                return true;
+            }
+
             RealmTimerSnapshot timer = GetEffectiveTimer(player);
             DateTime now = DateTime.UtcNow;
-            double timeLeft = RealmSwitchingPolicy.GetTimeLeftOnTimer(timer, now, Properties.REALM_SWITCH_RVR_TIMER_MINUTES);
+            int timerMinutes = GetTimerMinutes(player);
+            double timeLeft = RealmSwitchingPolicy.GetTimeLeftOnTimer(timer, now, timerMinutes);
             bool isMainRealm = RealmSwitchingPolicy.IsMainRealm(timer, player.Realm);
-            bool canAccess = RealmSwitchingPolicy.CanAccessRvR(Properties.REALM_SWITCHING_ENABLED, isStaff, player.Realm, timer, now, Properties.REALM_SWITCH_RVR_TIMER_MINUTES);
+            bool canAccess = RealmSwitchingPolicy.CanAccessRvR(Properties.REALM_SWITCHING_ENABLED, isStaff, player.Realm, timer, now, timerMinutes);
 
             if (Properties.LOG_REALM_SWITCHING)
             {
@@ -340,6 +407,11 @@ namespace DOL.GS
         private static bool StartTimer(GamePlayer player, eRealm realmToRecord)
         {
             if (player?.Client?.Account == null || realmToRecord == eRealm.None)
+                return false;
+
+            // Staff can enter RvR for testing and moderation without creating
+            // timer state that can affect them after a temporary /plvl change.
+            if (IsStaffExemptFromRealmTimer(player))
                 return false;
 
             if (CharacterModeRules.IsI50(player))

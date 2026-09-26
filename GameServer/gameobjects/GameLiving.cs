@@ -2302,9 +2302,13 @@ namespace DOL.GS
 			rangeAttackComponent.AutoFireTarget = null;
 			TargetObject = null;
 
-			// cancel all left effects
+			// Cancel all effects except downlevel: a corpse keeps its effective level for resurrection.
 			EffectList.CancelAll();
-			effectListComponent.CancelAll();
+			foreach (ECSGameEffect effect in effectListComponent.GetEffects())
+			{
+				if (effect.EffectType != eEffect.DownLevel)
+					effect.End();
+			}
 
 			// Stop the regeneration timers
 			StopHealthRegeneration();

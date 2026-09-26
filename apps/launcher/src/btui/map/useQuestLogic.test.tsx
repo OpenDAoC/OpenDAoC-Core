@@ -108,8 +108,14 @@ describe("useQuestLogic marker login lifecycle", () => {
   });
 
   it("previews an in-zone quest without changing enabled heatmaps and restores on leave", async () => {
-    const enabledQuest = liveQuest(7, [heatmapMarker("enabled", 7, 1)]);
-    const previewQuest = liveQuest(8, [heatmapMarker("preview", 8, 1)]);
+    const enabledQuest = liveQuest(7, [
+      heatmapMarker("enabled", 7, 1),
+      { ...heatmapMarker("enabled", 7, 1), x: 30 },
+    ]);
+    const previewQuest = liveQuest(8, [
+      heatmapMarker("preview", 8, 1),
+      { ...heatmapMarker("preview", 8, 1), x: 30 },
+    ]);
     const props = {
       quests: [enabledQuest, previewQuest],
       onlyShowMyQuests: false,
@@ -125,7 +131,7 @@ describe("useQuestLogic marker login lifecycle", () => {
     await waitFor(() =>
       expect(
         result.current.heatmapMarkers.map((candidate) => candidate.questId),
-      ).toEqual([7]),
+      ).toEqual([7, 7]),
     );
 
     act(() => result.current.previewQuestHeatmap(previewQuest));
@@ -134,7 +140,7 @@ describe("useQuestLogic marker login lifecycle", () => {
       expect(result.current.hoveredHeatmapQuestId).toBe(8);
       expect(
         result.current.heatmapMarkers.map((candidate) => candidate.questId),
-      ).toEqual([7, 8]);
+      ).toEqual([7, 7, 8, 8]);
     });
 
     act(() => result.current.previewQuestHeatmap(undefined));
@@ -143,7 +149,33 @@ describe("useQuestLogic marker login lifecycle", () => {
       expect(result.current.heatmapQuestIds).toEqual([7]);
       expect(
         result.current.heatmapMarkers.map((candidate) => candidate.questId),
-      ).toEqual([7]);
+      ).toEqual([7, 7]);
+    });
+  });
+
+  it("renders a one-location quest goal as an exact marker instead of a heatmap", async () => {
+    const enabledQuest = liveQuest(7, [heatmapMarker("single", 7, 1)]);
+    const props = {
+      quests: [enabledQuest],
+      onlyShowMyQuests: false,
+      playerInfo: { name: "single-target-character" },
+      playerMarker: undefined,
+      realmXZones: [],
+      currentMapZoneId: 1,
+      setOverrideMapZone: vi.fn(),
+    };
+    const { result } = renderHook(() => useQuestLogic(props));
+
+    act(() => result.current.toggleQuestHeatmap(enabledQuest));
+
+    await waitFor(() => {
+      expect(result.current.heatmapMarkers).toEqual([]);
+      expect(result.current.singleTargetQuestMarkers).toHaveLength(1);
+      expect(result.current.singleTargetQuestMarkers[0]).toMatchObject({
+        id: "single",
+        questId: 7,
+        questStepId: 10,
+      });
     });
   });
 

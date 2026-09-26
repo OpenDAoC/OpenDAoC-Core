@@ -1135,11 +1135,13 @@ namespace DOL.AI.Brain
         protected virtual void BringFriends(GameLiving puller)
         {
             // Both social mobs and callers bring friends when combat begins.
-            if (!CanBaf || Body.NPCTemplate?.BAF is not (eBAF.Social or eBAF.Call))
+            if (!CanBaf || !HasSocialOrCallBaf)
                 return;
 
             TryBringFriends(puller, false);
         }
+
+        protected virtual bool HasSocialOrCallBaf => Body.NPCTemplate?.BAF is eBAF.Social or eBAF.Call;
 
         internal void TryCallForHelp(ref long? callForHelpAt)
         {

@@ -1,71 +1,185 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-30-chains-of-death" version="10" name="Epic - Chains of Death" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-40-departed-fellowship">
-  <summary>Learn the purpose of Aricoer's bone figurine, find the woman who wears the honored sacrificial dagger, and turn the Church's blessed gift against her.</summary>
-  <story>The Academy has broken the spells on Aricoer's box. Its gold and silver have gone to the Church, but a small bone figurine remained, bound inside a scroll. The scroll promises sanctuary to whoever delivers it to the wearer of an honored sacrificial dagger. Loremaster Alain may recognize the carving; afterward, the Church's trainers must help you find its intended master.</story>
-  <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
-  <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-25-point-of-reason" /></eligibility>
-  <items>
-    <item id="albion_church_epic_30_bone_figurine" name="Bone Figurine" model="593" description="THIS ITEM IS PART OF THE CHAINS OF DEATH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="quest_blessed_figurine" name="Blessed Figurine" model="593" description="THIS ITEM IS PART OF THE CHAINS OF DEATH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_church_epic_30_symbol_of_faith" name="Symbol of Faith" model="59" templateId="Decaying_Legions_Shield" />
-    <item id="albion_church_epic_30_blessed_vindicators" name="Blessed Vindicators" model="49" templateId="BT_Bloodforged_Gauntlets332" />
-  </items>
-  <on-accept><give-item itemId="albion_church_epic_30_bone_figurine" count="1" /><dialogue>Lady Winchell says, “Welcome! It is good that you have returned. Since we last spoke, the wizards were able to break what spells were placed upon Aricoer's box. We found within a wealth of gold and silver, much of which has been donated to the Church. We also found within a small figurine bound inside a scroll.”</dialogue><message>The scroll says its owner should deliver the figurine to the one who wears the honored sacrificial dagger. Begin your journey with Loremaster Alain on the second floor of The Academy in Camelot.</message></on-accept>
-  <on-abandon><remove-item itemId="albion_church_epic_30_bone_figurine" count="1" /><remove-item itemId="quest_blessed_figurine" count="1" /></on-abandon>
-  <steps>
-    <step id="consult-loremaster-alain">
-      <title>The Bone Carver's Mark</title>
-      <description>What you carry now bears the weight of The Bone Carver's Mark.</description>
-      <goal>Give Bone Figurine to Loremaster Alain in Camelot.</goal>
-      <objectives><deliver-item npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22" itemId="albion_church_epic_30_bone_figurine" count="1" /></objectives>
-      <on-complete><say npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22">You are in luck. I have seen this type of object once before. These figurines are used to identify the holder as the key to some unholy sacrifice. In times of need, the figurine is brought before the head of a ritual to signify want of sanctuary or to secure some trinket of value.</say><message>Loremaster Alain examines the bone figurine.</message><say npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22">Yes, this individual usually craves nothing more than the completion of his or her task. As the detail of the figurine indicates, this one is a truly driven beast. The one to whom this object was to be delivered must have great skill in carving bone. I know no more, save that the one you seek must live by this trade. A sacrifice is a very costly ritual!</say><give-item itemId="albion_church_epic_30_bone_figurine" count="1" /></on-complete>
-    </step>
-    <step id="return-to-lady-winchell">
-      <title>The Church's Counterfeit Gift</title>
-      <description>Yes, this individual usually craves nothing more than the completion of his or her task. As the detail of the figurine indicates, this one is a truly driven beast.</description>
-      <goal>Speak with Lady Winchell in Camelot.</goal>
-      <objectives><interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" /></objectives>
-      <on-complete><dialogue>Lady Winchell says, “We have sacrificed much to reach this point! I wish I could tell you that the time for us to pause has come; yet this cannot be so. This alone may not be enough to discover the location of the one we seek. Therefore, I have sent couriers to all of the Church's trainers. They will assist you with whatever information they may have.”</dialogue><dialogue>Lady Winchell says, “Should you discover the one who wears the honored sacrificial dagger, pass to them the bone figurine that you hold. When you have obtained their confidence, deliver unto them this gift. It is a figurine of equal detail, yet our clerics have bestowed upon it the Church's holiest prayers. You must stand ready to complete the mission yourself should it fail.”</dialogue><give-item itemId="quest_blessed_figurine" count="1" /></on-complete>
-    </step>
-    <step id="question-lord-adribard">
-      <title>Couriers of the Church</title>
-      <description>Lady Winchell believes the bearer of an honored sacrificial dagger should receive the bone figurine. Lord Adribard may know who that bearer is.</description>
-      <goal>Say [the one we seek] to Lord Adribard in Avalon Marsh.</goal>
-      <npc-behaviors><npc npcId="3680816c-e53e-42ba-a918-b8f85de98009"><on-interact><actions><say-to-player target="event-player">The Church's courier said you would come. You seek someone who works among bone and sacrifice—[the one we seek]?</say-to-player></actions></on-interact><on-whisper phrase="the one we seek"><actions><say-to-player target="event-player">Lady Lynn and I have heard of a woman who roams among Cornwall's undead. Since Aricoer was found there, this woman may be the figurine's intended master. Speak with Lady Lynn here at Adribard's Retreat before you depart.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="3680816c-e53e-42ba-a918-b8f85de98009" phrase="the one we seek" prompt="Lord Adribard asks whether you seek information about [the one we seek]." /></objectives>
-    </step>
-    <step id="question-lady-lynn">
-      <title>The Woman Among the Dead</title>
-      <description>The Academy has broken the spells on Aricoer's box. Its gold and silver have gone to the Church, but a small bone figurine remained, bound inside a scroll.</description>
-      <goal>Speak with Lady Lynn in Avalon Marsh.</goal>
-      <objectives><interact-npc npcId="e3e32ca3-d761-4cde-a6bf-f3f50162cb0e" /></objectives>
-      <on-complete><say npcId="e3e32ca3-d761-4cde-a6bf-f3f50162cb0e">Seek the ruined Roman villa northeast of Cornwall Station, atop a hill. Giant skeletons wander there, and among them walks a woman named Erich. Give her the ordinary Bone Figurine first. If she accepts your disguise and asks for a gift, give her the Blessed Figurine.</say></on-complete>
-    </step>
-    <step id="give-erich-the-bone-figurine">
-      <title>Erich's Mistaken Pet</title>
-      <description>What you carry now bears the weight of Erich's Mistaken Pet. Find Erich among the giant skeletons at the ruined Roman villa northeast of Cornwall Station.</description>
-      <goal>Give Bone Figurine to Erich in Cornwall.</goal>
-      <npc-behaviors><npc npcId="epic-albion-erich"><on-interact><actions><say-to-player target="event-player">I envy your disguise, my pet! How did you come about hiding yourself so well? I cannot believe the Church has not yet uncovered your deception. No matter, let us conclude this meeting. I assume you come bearing one of my bone sculptures?</say-to-player></actions></on-interact></npc></npc-behaviors>
-      <objectives><deliver-item npcId="epic-albion-erich" itemId="albion_church_epic_30_bone_figurine" count="1" /></objectives>
-      <on-complete><say npcId="epic-albion-erich">Thank you, my pet! I am quite impressed that you have come so far. Before we get to your reason for interrupting my bone collecting, do you have a gift for your master?</say></on-complete>
-    </step>
-    <step id="give-erich-the-blessed-figurine">
-      <title>The Blessed Deception</title>
-      <description>What you carry now bears the weight of The Blessed Deception. Be ready: the giant skeletons around the ruined villa will attack when the prayer is revealed.</description>
-      <goal>Give Blessed Figurine to Erich in Cornwall.</goal>
-      <objectives><deliver-item npcId="epic-albion-erich" itemId="quest_blessed_figurine" count="1" /></objectives>
-      <on-complete><say npcId="epic-albion-erich">What a beautiful... You fool, this is blessed!</say><message>Erich screams in terror as the Church's prayers consume her. The nearby giant skeletons turn upon you!</message><play-effect target="epic-albion-erich" effectId="7011" /><grant-money amount="9000" /><grant-experience amount="115017637" /></on-complete>
-    </step>
-    <step id="report-to-lady-winchell">
-      <title>Chains of Death Broken</title>
-      <description>Erich screams in terror as the Church's prayers consume her. The nearby giant skeletons turn upon you!</description>
-      <goal>Speak with Lady Winchell in Camelot.</goal>
-      <objectives><interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" /></objectives>
-      <on-complete><dialogue>Lady Winchell says, “Welcome back! You have performed a service to the Church unlike any other. Your sacrifice of time and resources has proven you a valued member of our order. While continued faith should be reward enough, we feel it wise to bestow upon you an item imbued with the light of Camelot. Wear it proudly so all may know that our fair realm will shine eternal! May you walk in faith and continued service to the Church of Albion!”</dialogue><complete-quest>You report Erich's destruction and complete Chains of Death.</complete-quest></on-complete>
-    </step>
-  </steps>
-  <rewards experience="28754409" money="11000" realmPoints="0" bountyPoints="0">
-    <item itemId="albion_church_epic_30_symbol_of_faith" count="1" class="6" />
-    <item itemId="albion_church_epic_30_blessed_vindicators" count="1" class="1" />
-  </rewards>
+<quest visibility="live"
+       id="albion-church-epic-30-chains-of-death"
+       version="11"
+       name="Epic - Chains of Death"
+       startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-church-epic-40-departed-fellowship">
+    <summary>Learn the purpose of Aricoer's bone figurine, find the woman who wears the honored sacrificial dagger, and turn the Church's blessed gift against her.</summary>
+    <story>The Academy has broken the spells on Aricoer's box. Its gold and silver have gone to the Church, but a small bone figurine remained, bound inside a scroll. The scroll promises sanctuary to whoever delivers it to the wearer of an honored sacrificial dagger. Loremaster Alain may recognize the carving; afterward, the Church's trainers must help you find its intended master.</story>
+    <offer-npcs>
+        <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+             class="1" />
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
+             class="6" />
+    </offer-npcs>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="6, 1" />
+        <quest-completed questId="albion-church-epic-25-point-of-reason" />
+    </eligibility>
+    <items>
+        <item id="albion_church_epic_30_bone_figurine"
+              name="Bone Figurine"
+              model="593"
+              description="THIS ITEM IS PART OF THE CHAINS OF DEATH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="quest_blessed_figurine"
+              name="Blessed Figurine"
+              model="593"
+              description="THIS ITEM IS PART OF THE CHAINS OF DEATH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="albion_church_epic_30_symbol_of_faith"
+              name="Symbol of Faith"
+              model="59"
+              templateId="Decaying_Legions_Shield" />
+        <item id="albion_church_epic_30_blessed_vindicators"
+              name="Blessed Vindicators"
+              model="49"
+              templateId="BT_Bloodforged_Gauntlets332" />
+    </items>
+    <on-accept>
+        <give-item itemId="albion_church_epic_30_bone_figurine"
+                   count="1" />
+        <dialogue>Lady Winchell says, "Welcome! It is good that you have returned. Since we last spoke, the wizards were able to break what spells were placed upon Aricoer's box. We found within a wealth of gold and silver, much of which has been donated to the Church. We also found within a small figurine bound inside a scroll." The wider story begins here: The Academy has broken the spells on Aricoer's box. The immediate scene is this: Learn the purpose of Aricoer's bone figurine, find the woman who wears the honored sacrificial dagger, and turn the Church's blessed gift….</dialogue>
+        <message>The scroll says its owner should deliver the figurine to the one who wears the honored sacrificial dagger. Begin your journey with Loremaster Alain on the second floor of The Academy in Camelot.</message>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="albion_church_epic_30_bone_figurine"
+                     count="1" />
+        <remove-item itemId="quest_blessed_figurine"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="consult-loremaster-alain">
+            <title>The Bone Carver's Mark</title>
+            <description>What you carry now bears the weight of The Bone Carver's Mark. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Bone Figurine to Loremaster Alain in Camelot.</goal>
+            <objectives>
+                <deliver-item npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22"
+                              itemId="albion_church_epic_30_bone_figurine"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <say npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22">You are in luck. I have seen this type of object once before. These figurines are used to identify the holder as the key to some unholy sacrifice. In times of need, the figurine is brought before the head of a ritual to signify want of sanctuary or to secure some trinket of value. The wider story begins here: The Academy has broken the spells on Aricoer's box. The immediate scene is this: What you carry now bears the weight of The Bone Carver's Mark.</say>
+                <message>Loremaster Alain examines the bone figurine.</message>
+                <say npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22">Yes, this individual usually craves nothing more than the completion of his or her task. As the detail of the figurine indicates, this one is a truly driven beast. The one to whom this object was to be delivered must have great skill in carving bone. I know no more, save that the one you seek must live by this trade. A sacrifice is a very costly ritual! The wider story begins here: The Academy has broken the spells on Aricoer's box.</say>
+                <give-item itemId="albion_church_epic_30_bone_figurine"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="return-to-lady-winchell">
+            <title>The Church's Counterfeit Gift</title>
+            <description>Yes, this individual usually craves nothing more than the completion of his or her task. As the detail of the figurine indicates, this one is a truly driven beast.</description>
+            <goal>Speak with Lady Winchell in Camelot.</goal>
+            <objectives>
+                <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+            </objectives>
+            <on-complete>
+                <dialogue>Lady Winchell says, "We have sacrificed much to reach this point! I wish I could tell you that the time for us to pause has come; yet this cannot be so. This alone may not be enough to discover the location of the one we seek. Therefore, I have sent couriers to all of the Church's trainers. They will assist you with whatever information they may have." The wider story begins here: The Academy has broken the spells on Aricoer's box.</dialogue>
+                <dialogue>Lady Winchell says, "Should you discover the one who wears the honored sacrificial dagger, pass to them the bone figurine that you hold. When you have obtained their confidence, deliver unto them this gift. It is a figurine of equal detail, yet our clerics have bestowed upon it the Church's holiest prayers. You must stand ready to complete the mission yourself should it fail." The wider story begins here: The Academy has broken the spells on Aricoer's box.</dialogue>
+                <give-item itemId="quest_blessed_figurine"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="question-lord-adribard">
+            <title>Couriers of the Church</title>
+            <description>Lady Winchell believes the bearer of an honored sacrificial dagger should receive the bone figurine. Lord Adribard may know who that bearer is.</description>
+            <goal>Speak with Lord Adribard in Avalon Marsh about the one we seek.</goal>
+            <npc-behaviors>
+                <npc npcId="3680816c-e53e-42ba-a918-b8f85de98009">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Church's courier said you would come. You seek someone who works among bone and sacrifice - [the one we seek]? The wider story begins here: The Academy has broken the spells on Aricoer's box. The immediate scene is this: Lady Winchell believes the bearer of an honored sacrificial dagger should receive the bone figurine. Lord Adribard may know who that bearer…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the one we seek">
+                        <actions>
+                            <say-to-player target="event-player">Lady Lynn and I have heard of a woman who roams among Cornwall's undead. Since Aricoer was found there, this woman may be the figurine's intended master. Speak with Lady Lynn here at Adribard's Retreat before you depart. The wider story begins here: The Academy has broken the spells on Aricoer's box. The immediate scene is this: Lady Winchell believes the bearer of an honored sacrificial dagger should receive the bone figurine. Lord Adribard may know who that bearer….</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="3680816c-e53e-42ba-a918-b8f85de98009"
+                             phrase="the one we seek"
+                             prompt="Lord Adribard asks whether you seek information about [the one we seek]. The wider story begins here: The Academy has broken the spells on Aricoer's box. The immediate scene is this: Lady Winchell believes the bearer of an honored sacrificial dagger should receive the bone figurine. Lord Adribard may know who that bearer…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+        </step>
+        <step id="question-lady-lynn">
+            <title>The Woman Among the Dead</title>
+            <description>The Academy has broken the spells on Aricoer's box. Its gold and silver have gone to the Church, but a small bone figurine remained, bound inside a scroll.</description>
+            <goal>Speak with Lady Lynn in Avalon Marsh.</goal>
+            <objectives>
+                <interact-npc npcId="e3e32ca3-d761-4cde-a6bf-f3f50162cb0e" />
+            </objectives>
+            <on-complete>
+                <say npcId="e3e32ca3-d761-4cde-a6bf-f3f50162cb0e">Seek the ruined Roman villa northeast of Cornwall Station, atop a hill. Giant skeletons wander there, and among them walks a woman named Erich. Give her the ordinary Bone Figurine first. If she accepts your disguise and asks for a gift, give her the Blessed Figurine. The wider story begins here: The Academy has broken the spells on Aricoer's box. The immediate scene is this: The Academy has broken the spells on Aricoer's box. Its gold and silver have gone to the Church, but a small bone figurine remained, bound….</say>
+            </on-complete>
+        </step>
+        <step id="give-erich-the-bone-figurine">
+            <title>Erich's Mistaken Pet</title>
+            <description>What you carry now bears the weight of Erich's Mistaken Pet. Find Erich among the giant skeletons at the ruined Roman villa northeast of Cornwall Station.</description>
+            <goal>Give Bone Figurine to Erich in Cornwall.</goal>
+            <npc-behaviors>
+                <npc npcId="35ce1739-2385-4e8a-8643-d81bcd621170">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I envy your disguise, my pet! How did you come about hiding yourself so well? I cannot believe the Church has not yet uncovered your deception. No matter, let us conclude this meeting. I assume you come bearing one of my bone sculptures? The wider story begins here: The Academy has broken the spells on Aricoer's box. The immediate scene is this: What you carry now bears the weight of Erich's Mistaken Pet. Find Erich among the giant skeletons at the ruined Roman villa northeast of….</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="35ce1739-2385-4e8a-8643-d81bcd621170"
+                              itemId="albion_church_epic_30_bone_figurine"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <say npcId="35ce1739-2385-4e8a-8643-d81bcd621170">Thank you, my pet! I am quite impressed that you have come so far. Before we get to your reason for interrupting my bone collecting, do you have a gift for your master? The wider story begins here: The Academy has broken the spells on Aricoer's box. The immediate scene is this: What you carry now bears the weight of Erich's Mistaken Pet. Find Erich among the giant skeletons at the ruined Roman villa northeast of…. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+            </on-complete>
+        </step>
+        <step id="give-erich-the-blessed-figurine">
+            <title>The Blessed Deception</title>
+            <description>What you carry now bears the weight of The Blessed Deception. Be ready: the giant skeletons around the ruined villa will attack when the prayer is revealed.</description>
+            <goal>Give Blessed Figurine to Erich in Cornwall.</goal>
+            <objectives>
+                <deliver-item npcId="35ce1739-2385-4e8a-8643-d81bcd621170"
+                              itemId="quest_blessed_figurine"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <say npcId="35ce1739-2385-4e8a-8643-d81bcd621170">What a beautiful... You fool, this is blessed! The wider story begins here: The Academy has broken the spells on Aricoer's box. The immediate scene is this: What you carry now bears the weight of The Blessed Deception. Be ready: the giant skeletons around the ruined villa will attack when the…. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
+                <message>Erich screams in terror as the Church's prayers consume her. The nearby giant skeletons turn upon you!</message>
+                <play-effect target="35ce1739-2385-4e8a-8643-d81bcd621170"
+                             effectId="7011" />
+                <grant-money amount="9000" />
+                <grant-experience amount="115017637" />
+            </on-complete>
+        </step>
+        <step id="report-to-lady-winchell">
+            <title>Chains of Death Broken</title>
+            <description>Erich screams in terror as the Church's prayers consume her. The nearby giant skeletons turn upon you!</description>
+            <goal>Speak with Lady Winchell in Camelot.</goal>
+            <objectives>
+                <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+            </objectives>
+            <on-complete>
+                <dialogue>Lady Winchell says, "Welcome back! You have performed a service to the Church unlike any other. Your sacrifice of time and resources has proven you a valued member of our order. While continued faith should be reward enough, we feel it wise to bestow upon you an item imbued with the light of Camelot. Wear it proudly so all may know that our fair realm will shine eternal! May you walk in faith and continued service to the Church of Albion!"</dialogue>
+                <complete-quest>You report Erich's destruction and complete Chains of Death.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="28754409"
+             money="11000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_church_epic_30_symbol_of_faith"
+              count="1"
+              class="6" />
+        <item itemId="albion_church_epic_30_blessed_vindicators"
+              count="1"
+              class="1" />
+    </rewards>
 </quest>

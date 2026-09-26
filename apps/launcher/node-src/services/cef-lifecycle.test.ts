@@ -99,6 +99,48 @@ test("CEF lifecycle shutdown terminates orphaned host processes", async () => {
   assert.deepEqual(records, []);
 });
 
+test("CEF lifecycle serializes overlapping shutdown requests", async () => {
+  const runtime = path.join(os.tmpdir(), "bt-cef-overlapping-shutdown-runtime");
+  let records: ProcessRecord[] = [
+    {
+      pid: 502,
+      name: "btui_cef_host.exe",
+      executable: path.join(runtime, "btui_cef_host.exe"),
+      commandLine: path.join(runtime, "btui_cef_host.exe"),
+    },
+  ];
+  const calls: string[][] = [];
+  const terminated: number[] = [];
+  const lifecycle = new CefLifecycle({
+    installer: {} as never,
+    processes: {
+      async list() {
+        return records;
+      },
+      async run(command: string, args: readonly string[]) {
+        calls.push([command, ...args]);
+        return { stdout: "", stderr: "", exitCode: 0 };
+      },
+    } as never,
+    windows,
+    terminate: async (pid) => {
+      terminated.push(pid);
+      records = records.filter((process) => process.pid !== pid);
+    },
+  });
+  (lifecycle as unknown as { runtime: string }).runtime = runtime;
+
+  await Promise.all([lifecycle.shutdown(), lifecycle.shutdown()]);
+
+  assert.equal(calls.length, windows.windows.length);
+  assert.deepEqual(terminated, [502]);
+  assert.deepEqual(records, []);
+  assert.equal(
+    (lifecycle as unknown as { runtime?: string }).runtime,
+    undefined,
+  );
+});
+
 const windows = {
   version: 1,
   windows: [

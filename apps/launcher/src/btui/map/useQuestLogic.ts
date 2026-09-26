@@ -21,6 +21,7 @@ import {
 
 interface UseQuestLogicProps {
   quests: Quest[] | undefined;
+  isFetched?: boolean;
   onlyShowMyQuests: boolean;
   playerInfo: any;
   playerMarker: MapMarker | undefined;
@@ -140,6 +141,7 @@ export class QuestMarkerRequestTracker {
 
 export const useQuestLogic = ({
   quests,
+  isFetched = false,
   onlyShowMyQuests,
   playerInfo,
   playerMarker,
@@ -596,6 +598,31 @@ export const useQuestLogic = ({
   // Only follow a quest's markers to their zone once per selection, otherwise a
   // heatmap toggle finishing its fetch would yank the map back.
   const navigatedQuestIdRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!isFetched || selectedQuestId <= 0 || !selectedQuestSnapshot) {
+      return;
+    }
+
+    if (quests?.some((quest) => quest.id === selectedQuestId)) {
+      return;
+    }
+
+    // A completed epic is removed from the refreshed journal. Do not keep
+    // showing the old selected snapshot and its finish button after that
+    // authoritative removal.
+    setSelectedQuestId(-1);
+    setSelectedQuestSnapshot(undefined);
+    setSelectedMarker(undefined);
+    setOverrideMapZone(undefined);
+  }, [
+    isFetched,
+    quests,
+    selectedQuestId,
+    selectedQuestSnapshot,
+    setOverrideMapZone,
+  ]);
+
   useEffect(() => {
     if (selectedQuestId <= 0) {
       return;
@@ -644,12 +671,10 @@ export const useQuestLogic = ({
     [heatmapQuestIds, hoveredQuestId],
   );
 
-  const heatmapMarkers = useMemo(
+  const displayedQuestGoalMarkers = useMemo(
     () =>
       displayedHeatmapQuestIds
         .flatMap((questId) => getHeatmapMarkersForQuest(questId))
-        // MapHeatmap already applies this filter, but keeping it here makes an
-        // out-of-zone list hover a true no-op for every map renderer.
         .filter((marker) => marker.zoneId === currentMapZoneId),
     [
       currentMapZoneId,
@@ -659,6 +684,32 @@ export const useQuestLogic = ({
       quests,
     ],
   );
+
+  const singleTargetQuestMarkers = useMemo(() => {
+    const countsByGoal = new Map<string, number>();
+    for (const marker of displayedQuestGoalMarkers) {
+      const key = `${marker.questId ?? ""}:${marker.questStepId ?? marker.id}`;
+      countsByGoal.set(key, (countsByGoal.get(key) ?? 0) + 1);
+    }
+
+    return displayedQuestGoalMarkers.filter((marker) => {
+      const key = `${marker.questId ?? ""}:${marker.questStepId ?? marker.id}`;
+      return countsByGoal.get(key) === 1;
+    });
+  }, [displayedQuestGoalMarkers]);
+
+  const heatmapMarkers = useMemo(() => {
+    const countsByGoal = new Map<string, number>();
+    for (const marker of displayedQuestGoalMarkers) {
+      const key = `${marker.questId ?? ""}:${marker.questStepId ?? marker.id}`;
+      countsByGoal.set(key, (countsByGoal.get(key) ?? 0) + 1);
+    }
+
+    return displayedQuestGoalMarkers.filter((marker) => {
+      const key = `${marker.questId ?? ""}:${marker.questStepId ?? marker.id}`;
+      return (countsByGoal.get(key) ?? 0) > 1;
+    });
+  }, [displayedQuestGoalMarkers]);
 
   // Avoid styling changes for a quest with no objective cloud on this map;
   // hovering an out-of-zone row is visually a no-op.
@@ -757,6 +808,7 @@ export const useQuestLogic = ({
     selectedQuestId,
     setSelectedQuestId,
     questMapMarkers,
+    singleTargetQuestMarkers,
     heatmapMarkers,
     heatmapQuests,
     heatmapQuestIds,

@@ -130,6 +130,7 @@ test("client operations compose bootstrap install, patch launch, update progress
     | {
         signal?: AbortSignal;
         onProgress?: (progress: unknown) => void;
+        cachePath?: string;
         manifest?: Array<{ path: string }>;
         disableMapPatching?: boolean;
       }
@@ -185,6 +186,7 @@ test("client operations compose bootstrap install, patch launch, update progress
     bootstrap: new ClientBootstrapInstaller(resources),
     processes,
     patcher,
+    cacheDirectory: path.join(root, "launcher-user-data", "client-cache"),
     fetch: fetcher,
     bootstrapRetryDelayMs: 0,
     platform: "win32",
@@ -224,13 +226,31 @@ test("client operations compose bootstrap install, patch launch, update progress
     await readFile(path.join(game, "btui_game_bridge.dll"), "utf8"),
     "development",
   );
+  // A UAC worker has a fresh ClientOperations instance. It must be able to
+  // resume the prepared plan from launcher-owned metadata without another
+  // full verification pass.
+  const resumedOperations = new ClientOperations({
+    config: store,
+    bootstrap: new ClientBootstrapInstaller(resources),
+    processes,
+    patcher,
+    cacheDirectory: path.join(root, "launcher-user-data", "client-cache"),
+    fetch: fetcher,
+    bootstrapRetryDelayMs: 0,
+    platform: "win32",
+    environment: { BTUI_CEF_DEV_RUNTIME: path.join(root, "cef-runtime") },
+  });
   const controller = new AbortController();
   const updateEvents: string[] = [];
-  await operations.clientUpdate({
+  await resumedOperations.clientUpdate({
     signal: controller.signal,
     onProgress: (event) => updateEvents.push(event.event),
   });
   assert.equal(patchOptions?.signal, controller.signal);
+  assert.match(
+    patchOptions?.cachePath ?? "",
+    /launcher-user-data[\\/]client-cache[\\/][0-9a-f]{64}$/,
+  );
   assert.equal(patchOptions?.disableMapPatching, true);
   assert.deepEqual(
     patchOptions?.manifest?.map((entry) => entry.path),
@@ -252,7 +272,9 @@ test("client operations compose bootstrap install, patch launch, update progress
   await assert.rejects(() => readFile(path.join(game, "obsolete.dat")), {
     code: "ENOENT",
   });
-  assert.ok(updateEvents.includes("verification"));
+  // The startup preflight is the authoritative plan for this update. The
+  // client operation must not verify the same files a second time.
+  assert.equal(updateEvents.includes("verification"), false);
   assert.deepEqual(
     updateEvents.filter((event) => event !== "verification"),
     ["stage", "download-plan", "stage", "complete"],

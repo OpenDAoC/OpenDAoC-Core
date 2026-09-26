@@ -482,6 +482,7 @@ namespace DOL.GS
 
                     quest.RefreshActiveGoals();
                     var activeStepIds = quest.GetActiveGoalIds();
+                    string description = quest.QuestLogDescription ?? string.Empty;
 
                     var steps = quest.Goals.Select(a => new QuestProgressStepUpdateMessage
                     {
@@ -513,6 +514,7 @@ namespace DOL.GS
                         quest.CurrentGoal?.ID ?? -1,
                         activeStepIds,
                         quest.CheckGoalsCompleted(),
+                        description,
                         steps,
                         markers);
                 }

@@ -63,6 +63,7 @@ const renderMap = (
       mapMarkersToDraw={[]}
       onSelectMarker={vi.fn()}
       heatmapMarkers={[marker]}
+      singleTargetQuestMarkers={[]}
       heatmapQuests={[quest]}
       connectedZones={connectedZones}
       onSelectMap={vi.fn()}

@@ -1,87 +1,487 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-focus-epic-20-stolen-ore-ii" version="6" name="Epic - Stolen Ore II" startNpcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-25-secret-of-nuada-s-silver-i">
-  <summary>Gather a silver-tipped Sheevra arrow and hill hound pelt, trade a merman or merrow skin to Slevin for his powder, and return all three materials to Dera.</summary>
-  <story>Dera's first tests suggest that Cucugar's ore is akin to the silver once worked into Nuada's hand, but one sample cannot reveal how the Sheevra altered it. She needs three reagents from the country between Howth and Connla: a silver-tipped arrow, a hill hound's pelt, and the rare powder Slevin keeps at his roadside tower.</story>
-  <items>
-    <item id="hibernia_focus_epic_20_silver_tipped_arrow" name="Silver-Tipped Sheevra Arrow" model="485" description="THIS ITEM IS PART OF THE STOLEN ORE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_focus_epic_20_hill_hound_pelt" name="Hill Hound Pelt" model="100" description="THIS ITEM IS PART OF THE STOLEN ORE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_focus_epic_20_sea_skin" name="Merman or Merrow Skin" model="100" description="THIS ITEM IS PART OF THE STOLEN ORE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_focus_epic_20_slevins_powder" name="Slevin's Powder" model="541" description="THIS ITEM IS PART OF THE STOLEN ORE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-
-    <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_40" name="Woven Sash" model="597" templateId="BT_Whispering_Girdle201" />
-    <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_50" name="Ire Boots" model="427" templateId="Runic_Spraggon_Boots" />
-    <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_46" name="Ire Shield" model="61" templateId="Adroit Tower Shield" />
-  </items>
-  <eligibility><realm value="Hibernia" /><class-any value="40, 44, 50, 46" /><quest-completed questId="hibernia-focus-epic-15-stolen-ore-i" /></eligibility>
-  <on-abandon><remove-item itemId="hibernia_focus_epic_20_silver_tipped_arrow" count="1" /><remove-item itemId="hibernia_focus_epic_20_hill_hound_pelt" count="1" /><remove-item itemId="hibernia_focus_epic_20_sea_skin" count="1" /><remove-item itemId="hibernia_focus_epic_20_slevins_powder" count="1" /></on-abandon>
-  <steps>
-    <step id="ask-dera-about-the-materials">
-      <title>Three Tests for the Ore</title>
-      <description>Dera suspects Cucugar's ore is the silver once used to fashion Nuada's hand, but three materials are needed to test that belief.</description>
-      <goal>Say [these materials] to Dera in Lough Derg.</goal>
-      <npc-behaviors><npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"><on-interact><actions><say-to-player target="event-player">Cucugar's ore may be the silver once used to make Nuada's hand. I can test that belief, but first I need [these materials].</say-to-player></actions></on-interact><on-whisper phrase="these materials"><actions><say-to-player target="event-player">Bring me a silver-tipped arrow from a sheevra archer and a pelt from a hill hound in the Silvermine Mountains. Then seek Slevin at his guard tower on the road north from Connla toward Innis Carthaig. He possesses a powder that will expose the ore's enchantment.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65" phrase="these materials" prompt="Dera says her tests require [these materials]." /></objectives>
-    </step>
-    <step id="recover-the-silver-tipped-arrow">
-      <title>Silver on the Arrow</title>
-      <description>Defeat any sheevra archer in the valleys east of Howth in the Silvermine Mountains and recover a silver-tipped arrow.</description>
-      <goal>Defeat a sheevra archer.</goal>
-      <objectives><kill mobId="sheevra archer" match="name" /></objectives>
-      <on-complete><give-item itemId="hibernia_focus_epic_20_silver_tipped_arrow" count="1" /><message>You recover a Silver-Tipped Sheevra Arrow.</message></on-complete>
-    </step>
-    <step id="take-a-hill-hound-pelt">
-      <title>Pelt from the High Ground</title>
-      <description>You recover a Silver-Tipped Sheevra Arrow.</description>
-      <goal>Defeat a hill hound.</goal>
-      <objectives><kill mobId="hill hound" match="name" /></objectives>
-      <on-complete><give-item itemId="hibernia_focus_epic_20_hill_hound_pelt" count="1" /><message>You skin a Hill Hound Pelt for Dera's test.</message></on-complete>
-    </step>
-    <step id="ask-slevin-for-his-powder">
-      <title>Slevin's Price</title>
-      <description>You skin a Hill Hound Pelt for Dera's test.</description>
-      <goal>Say [Slevin&apos;s powder] to Slevin in Shannon Estuary.</goal>
-      <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">Dera wants another handful, does she? You came to ask about [Slevin's powder], but rare goods are not given away twice.</say-to-player></actions></on-interact><on-whisper phrase="Slevin's powder"><actions><say-to-player target="event-player">Bring me the skin of a merman from Connla's Well, or a merrow from the large river island southwest of this tower. Either hide will serve my work, and I will give you [powder in trade].</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="Slevin's powder" prompt="Ask about [Slevin's powder]." /></objectives>
-    </step>
-    <step id="take-a-sea-folk-skin" requiredObjectives="1">
-      <title>Hide from River or Well</title>
-      <description>Defeat any merman at Connla's Well or any merrow on the large river island southwest of Slevin's tower. Take one skin to trade.</description>
-      <goal>Defeat a merman or a merrow.</goal>
-      <objectives><kill mobId="merman" match="name" /><kill mobId="merrow" match="name" /></objectives>
-      <on-complete><give-item itemId="hibernia_focus_epic_20_sea_skin" count="1" /><message>You recover a skin suitable for Slevin's trade.</message></on-complete>
-    </step>
-    <step id="trade-the-skin-to-slevin">
-      <title>Powder in Trade</title>
-      <description>You recover a skin suitable for Slevin's trade.</description>
-      <goal>Offer Slevin the Sea-Folk Skin and complete the trade in Shannon Estuary.</goal>
-      <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">If you have the merman or merrow skin, hand it over and I will give you [powder in trade].</say-to-player></actions></on-interact><on-whisper phrase="powder in trade"><actions><say-to-player target="event-player">The bargain stands. Give me the skin.</say-to-player></actions></on-whisper><on-receive-item itemId="hibernia_focus_epic_20_sea_skin"><actions><say-to-player target="event-player">A fair hide. Take this powder to Dera in Mag Mell; she knows how little of it is wasted.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="powder in trade" prompt="Slevin offers [powder in trade] for the skin." /><deliver-item npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" itemId="hibernia_focus_epic_20_sea_skin" count="1" /></objectives>
-      <on-complete><remove-item itemId="hibernia_focus_epic_20_sea_skin" count="1" /><give-item itemId="hibernia_focus_epic_20_slevins_powder" count="1" /><message>You receive Slevin's Powder.</message></on-complete>
-    </step>
-    <step id="give-dera-the-arrow">
-      <title>The First Reagent</title>
-      <description>What you carry now bears the weight of The First Reagent.</description>
-      <goal>Give Silver-Tipped Sheevra Arrow to Dera in Lough Derg.</goal>
-      <npc-behaviors><npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"><on-receive-item itemId="hibernia_focus_epic_20_silver_tipped_arrow"><actions><say-to-player target="event-player">The Sheevra worked this point from the same strange vein. Now give me the hill hound pelt.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
-      <objectives><deliver-item npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65" itemId="hibernia_focus_epic_20_silver_tipped_arrow" count="1" /></objectives>
-      <on-complete><remove-item itemId="hibernia_focus_epic_20_silver_tipped_arrow" count="1" /></on-complete>
-    </step>
-    <step id="give-dera-the-pelt">
-      <title>The Second Reagent</title>
-      <description>What you carry now bears the weight of The Second Reagent.</description>
-      <goal>Give Hill Hound Pelt to Dera in Lough Derg.</goal>
-      <npc-behaviors><npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"><on-receive-item itemId="hibernia_focus_epic_20_hill_hound_pelt"><actions><say-to-player target="event-player">This pelt will hold the residue without letting it escape. Slevin's powder is the last reagent.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
-      <objectives><deliver-item npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65" itemId="hibernia_focus_epic_20_hill_hound_pelt" count="1" /></objectives>
-      <on-complete><remove-item itemId="hibernia_focus_epic_20_hill_hound_pelt" count="1" /></on-complete>
-    </step>
-    <step id="give-dera-the-powder">
-      <title>The Silver of Nuada's Hand</title>
-      <description>What you carry now bears the weight of The Silver of Nuada's Hand.</description>
-      <goal>Give Slevin&apos;s Powder to Dera in Lough Derg.</goal>
-      <npc-behaviors><npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"><on-interact><actions><say-to-player target="event-player">Give me Slevin's powder. If my suspicion is right, the ore will answer it at once.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_focus_epic_20_slevins_powder"><actions><say-to-player target="event-player">The powder wakes the silver. This is the substance once used to fashion Nuada's hand, and somewhere there may be a mine full of it. At level 25, seek Bran the Giant among the standing stones southeast of Innis Carthaig in the Cliffs of Moher and ask about his geas.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
-      <objectives><deliver-item npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65" itemId="hibernia_focus_epic_20_slevins_powder" count="1" /></objectives>
-      <on-complete><remove-item itemId="hibernia_focus_epic_20_slevins_powder" count="1" /><complete-quest>Dera's three tests identify the ore as the silver once used to fashion Nuada's hand. At level 25, find Bran the Giant among the standing stones southeast of Innis Carthaig in the Cliffs of Moher and ask about his geas.</complete-quest></on-complete>
-    </step>
-  </steps>
-  <rewards experience="3229620" money="6000" realmPoints="0" bountyPoints="0"><item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_40" count="1" class="40" /><item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_50" count="1" class="50" /><item itemId="dbe_574076" count="1" class="44" /><item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_46" count="1" class="46" /></rewards>
+<quest visibility="live"
+       id="hibernia-focus-epic-20-stolen-ore-ii"
+       version="7"
+       name="Epic - Stolen Ore B"
+       startNpcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"
+       minLevel="20"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-focus-epic-25-secret-of-nuada-s-silver-i">
+    <summary>Gather a silver-tipped Sheevra arrow and Hill Hound pelt, trade a Merman or Merrow Skin to Slevin for his powder, and return all three materials to Dera.</summary>
+    <story>Dera's first tests suggest that Cucugar's ore is akin to the silver once worked into Nuada's hand, but one sample cannot reveal how the Sheevra altered it. She needs three reagents from the country between Howth and Connla: a silver-tipped arrow, a Hill Hound's pelt, and Slevin's powder from his tower on the road to Innis Carthaig.</story>
+    <notes>Source: Allakhazam quest 312 and its linked reward pages. The main archive walkthrough calls Slevin only a guard at the tower, while its archived comments identify him by name as the merchant and state that he trades his powder for a Merman or Merrow Skin. Live MariaDB data confirms Slevin as the merchant NPC at the Shannon Estuary tower, separate from the nearby guards. The archive's Patch 1.79 character-creation warning is historical; the current Quest Director XML has no character-creation-date condition and therefore does not block modern characters.</notes>
+    <items>
+        <item id="hibernia_focus_epic_20_silver_tipped_arrow"
+              name="Silver-Tipped Sheevra Arrow"
+              model="485"
+              description="THIS ITEM IS PART OF THE STOLEN ORE B EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="hibernia_focus_epic_20_hill_hound_pelt"
+              name="Hill Hound Pelt"
+              model="100"
+              description="THIS ITEM IS PART OF THE STOLEN ORE B EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="hibernia_focus_epic_20_sea_skin"
+              name="Merman or Merrow Skin"
+              model="100"
+              description="THIS ITEM IS PART OF THE STOLEN ORE B EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="hibernia_focus_epic_20_slevins_powder"
+              name="Slevin's Powder"
+              model="541"
+              description="THIS ITEM IS PART OF THE STOLEN ORE B EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_40"
+              name="Woven Sash"
+              model="597"
+              templateId="dbe_30639">
+            <stats level="22"
+                   quality="100"
+                   objectType="41"
+                   itemType="32"
+                   weight="2"
+                   bonus="10"
+                   bonus1="10"
+                   bonus1Type="5"
+                   bonus2="4"
+                   bonus2Type="19"
+                   bonus3="24"
+                   bonus3Type="10"
+                   bonus4="0"
+                   bonus4Type="0"
+                   bonusLevel="0"
+                   levelRequirement="20"
+                   realm="3"
+                   allowedClasses="40" />
+        </item>
+        <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_50"
+              name="Ire Boots"
+              model="54"
+              templateId="dbe_214285">
+            <stats level="22"
+                   quality="100"
+                   dpsAf="44"
+                   speedAbs="19"
+                   objectType="34"
+                   itemType="23"
+                   weight="32"
+                   bonus="10"
+                   bonus1="12"
+                   bonus1Type="2"
+                   bonus2="6"
+                   bonus2Type="14"
+                   bonus3="0"
+                   bonus3Type="0"
+                   bonus4="0"
+                   bonus4Type="0"
+                   bonusLevel="0"
+                   levelRequirement="20"
+                   realm="3"
+                   allowedClasses="50" />
+        </item>
+        <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_44"
+              name="Woven Belt"
+              model="597"
+              templateId="dbe_574076">
+            <stats level="21"
+                   quality="100"
+                   objectType="41"
+                   itemType="32"
+                   weight="10"
+                   bonus="10"
+                   bonus1="10"
+                   bonus1Type="1"
+                   bonus2="4"
+                   bonus2Type="11"
+                   bonus3="24"
+                   bonus3Type="10"
+                   bonus4="0"
+                   bonus4Type="0"
+                   bonusLevel="12"
+                   levelRequirement="20"
+                   realm="3"
+                   allowedClasses="44" />
+        </item>
+        <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_46"
+              name="Ire Bow"
+              model="471"
+              templateId="dbe_381899">
+            <stats level="22"
+                   quality="100"
+                   dpsAf="78"
+                   speedAbs="42"
+                   hand="1"
+                   damageType="3"
+                   objectType="5"
+                   itemType="13"
+                   weight="25"
+                   bonus="10"
+                   bonus1="10"
+                   bonus1Type="1"
+                   bonus2="9"
+                   bonus2Type="2"
+                   bonus3="9"
+                   bonus3Type="4"
+                   bonus4="0"
+                   bonus4Type="0"
+                   bonusLevel="0"
+                   levelRequirement="20"
+                   realm="3"
+                   allowedClasses="46" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="40, 44, 50, 46" />
+        <quest-completed questId="hibernia-focus-epic-15-stolen-ore-i" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="hibernia_focus_epic_20_silver_tipped_arrow"
+                     count="1" />
+        <remove-item itemId="hibernia_focus_epic_20_hill_hound_pelt"
+                     count="1" />
+        <remove-item itemId="hibernia_focus_epic_20_sea_skin"
+                     count="1" />
+        <remove-item itemId="hibernia_focus_epic_20_slevins_powder"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-dera-about-the-materials">
+            <title>Three Tests for the Ore</title>
+            <description>Dera suspects Cucugar's ore is the silver once used to fashion Nuada's hand, but three materials are needed to test that belief.</description>
+            <goal>Speak with Dera in Innis Carthaig about the materials needed to test Cucugar's ore.</goal>
+            <npc-behaviors>
+                <npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Cucugar's ore may be kin to the silver once worked into Nuada's hand, but a single sample cannot tell me whether the Sheevra merely uncovered it or changed it through their digging. I can test the ore's nature, though the old craft demands a proper comparison. Bring me [these materials]: a silver-tipped arrow from one of the Sheevra archers, a Hill Hound's pelt from the high valleys, and Slevin's powder from his tower on the road to Innis Carthaig. Each reagent will expose a different memory in the metal, and together they may reveal why the stolen vein feels so unlike ordinary silver.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="these materials">
+                        <actions>
+                            <say-to-player target="event-player">Begin in the Silvermine Mountains, where the Sheevra archers guard the approaches to the miners' country. Recover the silver-tipped arrow I need, and while you are in those hills, bring back a Hill Hound's pelt as well; its fibers may hold the residue while I work. Once those first traces are in your keeping, travel to Shannon Estuary and seek Slevin, the merchant at the tower on the road to Innis Carthaig. Tell him that Dera sent you and learn what terms he sets for the powder. Do not promise an exchange you have not yet heard, and return to me when the next part of the trail has become clear.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"
+                             phrase="these materials"
+                             prompt="Dera says her tests require [these materials]. The wider story begins here: Dera's first tests suggest that Cucugar's ore is akin to the silver once worked into Nuada's hand, but one sample cannot reveal how the Sheevra…. The immediate scene is this: Dera suspects Cucugar's ore is the silver once used to fashion Nuada's hand, but three materials are needed to test that belief. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+        </step>
+        <step id="recover-the-silver-tipped-arrow"
+              requiredObjectives="1">
+            <title>Silver on the Arrow</title>
+            <description>Defeat a Sheevra Archer in the verified archer camps of the Silvermine Mountains east of Howth and recover a silver-tipped arrow.</description>
+            <goal>Defeat a Sheevra Archer in the Silvermine Mountains and recover the silver-tipped arrow.</goal>
+            <objectives>
+                <kill mobId="1eb3c3bc-d6b2-4b75-8bd3-058cd4ec7821" />
+                <kill mobId="29b052c0-fa36-409e-b76b-6601322067cb" />
+                <kill mobId="2ab42427-5a3b-4e85-b852-70d513c6bab7" />
+                <kill mobId="2cfc5f30-30b1-4a69-9c34-80307bdb8d8d" />
+                <kill mobId="3616310a-24f2-4ee4-9392-5431331c139b" />
+                <kill mobId="39ca4df8-b1ae-4542-aed6-aed36c3e7d9b" />
+                <kill mobId="422bdb3c-c623-4f0f-9628-484b26bb5b82" />
+                <kill mobId="43ea10ae-ee9f-40d3-af47-85137bdeca96" />
+                <kill mobId="4998e5d2-ce61-4e55-84f5-3610465bc0a1" />
+                <kill mobId="524e3d33-aed0-4caf-99c2-ba071966a1d7" />
+                <kill mobId="5a0c70b9-a2c9-4d6b-b4b4-1fdbd75caba1" />
+                <kill mobId="6a148c05-aa7e-4c80-aa63-3d7cfaee7912" />
+                <kill mobId="70bbdeec-d924-4c1b-b4d4-2ed98e4e8bd1" />
+                <kill mobId="784c117a-65c6-47f5-8c01-2f17b22820da" />
+                <kill mobId="8ba425b5-f802-429d-867e-068d6d860516" />
+                <kill mobId="8f601b9c-fb44-426d-b91e-326bee0f80c4" />
+                <kill mobId="95b71345-f063-4faa-b465-ea80d1ca7ae5" />
+                <kill mobId="96078e26-35fc-4121-aa0c-f0f6f2f56ea3" />
+                <kill mobId="9a624ae4-e772-4097-9d0f-7fb2b6cbe861" />
+                <kill mobId="a4a4de2c-2cf7-45b8-9077-19097c6996fc" />
+                <kill mobId="a79519d7-ac4b-454b-a1e6-1c89f1f07591" />
+                <kill mobId="c1bc92db-1288-4170-be04-86c1cd59c8d2" />
+                <kill mobId="c82010e5-c6cd-46d0-8e60-e498468187bd" />
+                <kill mobId="c84b638e-c27a-4b40-8088-47e1c8f3fd17" />
+                <kill mobId="d1853c55-a97f-49e2-9ae2-c36161f7374a" />
+                <kill mobId="f37d056f-6823-47a5-b0f4-1d9cbad78a79" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="hibernia_focus_epic_20_silver_tipped_arrow"
+                           count="1" />
+                <message>You recover a Silver-Tipped Sheevra Arrow.</message>
+            </on-complete>
+        </step>
+        <step id="take-a-hill-hound-pelt"
+              requiredObjectives="1">
+            <title>Pelt from the High Ground</title>
+            <description>Defeat a Hill Hound in the Silvermine Mountains and recover its pelt for Dera's test. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat a Hill Hound and take its pelt for Dera's examination in the Silvermine Mountains.</goal>
+            <objectives>
+                <kill mobId="0c855f69-f140-4b3c-bf3c-c50c6ba01e02" />
+                <kill mobId="0de079d5-4c02-41e0-b6da-01afa0a9318e" />
+                <kill mobId="1f84b254-16d0-449c-a6b1-3b46a8d2db5c" />
+                <kill mobId="365bc7da-3751-4a87-85cb-634f5434da1a" />
+                <kill mobId="3d221b1e-0dc3-49b2-85c1-68f8734d167f" />
+                <kill mobId="428418a1-e45d-4f1b-ac6f-262b7d7d3c0e" />
+                <kill mobId="42d1daa0-c066-4cf7-993c-a387a268fe06" />
+                <kill mobId="52a5b1fb-80b0-44d0-887e-1d783c1cac11" />
+                <kill mobId="54668718-8012-4d28-accf-3f6f62983ab3" />
+                <kill mobId="5aff2eac-dd2f-4346-be6d-3932cf75f343" />
+                <kill mobId="6509a9d1-9383-4b6b-8436-76a8f6b726b2" />
+                <kill mobId="6f677a65-6624-4b8c-a149-702f8421f18b" />
+                <kill mobId="77e9abd6-9ae3-4877-b835-4d5a71db44b1" />
+                <kill mobId="88aa38de-4f93-455e-aba3-f40aefe3ee63" />
+                <kill mobId="a11974c5-d827-4545-9c30-88efb8b545e0" />
+                <kill mobId="a8b3696a-d39a-4688-95a7-73655c4733b3" />
+                <kill mobId="b341a131-2be7-4c27-87e5-f9c7c7af5df4" />
+                <kill mobId="b835dc32-53a6-4481-8723-5fc8c5ed159a" />
+                <kill mobId="b94a812e-76d7-4b2c-a39f-de320fa628ba" />
+                <kill mobId="bacb90fd-f04a-48e0-b4bd-4dcda9cebdb6" />
+                <kill mobId="c35cda89-6345-4757-82b4-9697a2b07fbc" />
+                <kill mobId="cf1a699a-f987-4ebe-a5a3-7129ddb81031" />
+                <kill mobId="e35fc50b-388e-42f3-b483-bf242cfdaa31" />
+                <kill mobId="e3b7da07-b3cf-4c6d-be1d-d67bc2dc644f" />
+                <kill mobId="e43def88-cc94-4610-9600-25249d0fbf2b" />
+                <kill mobId="e7ae7171-386d-441c-b63d-ec9be3dd9c13" />
+                <kill mobId="e95e06eb-81c2-4b41-b0c8-df2adbd66c40" />
+                <kill mobId="f4922fc1-ee06-4d6d-bc32-978abbf3837c" />
+                <kill mobId="f6455dbd-6d04-487e-afe2-c42e44dc99a7" />
+                <kill mobId="fa09d499-ba69-4cce-8e67-d0493f9db2f2" />
+                <kill mobId="ff5fd0e8-ec94-4fa2-9643-a4991a1e194e" />
+                <kill mobId="ff694c7a-1212-4eb1-bdb1-728d6615500c" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="hibernia_focus_epic_20_hill_hound_pelt"
+                           count="1" />
+                <message>You skin a Hill Hound Pelt for Dera's test.</message>
+            </on-complete>
+        </step>
+        <step id="ask-slevin-for-his-powder">
+            <title>Slevin's Price</title>
+            <description>Take the Silver-Tipped Sheevra Arrow and Hill Hound Pelt to Slevin, the merchant at his tower on the road to Innis Carthaig, then learn what he demands for his powder.</description>
+            <goal>Learn what price Slevin demands for the powder Dera needs in Innis Carthaig.</goal>
+            <npc-behaviors>
+                <npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have come from Dera with the arrow and pelt, so you must be the traveler she sent along this road. I am Slevin, the merchant at this little tower, and the powder I keep is not a trinket to be handed over because a scholar has asked for it; it has crossed too many hands already, and I will not let its use be wasted. Bring me a proper Merman or Merrow Skin and I will exchange the powder for it. The waters are dangerous, but the bargain is simple: return with the skin, and I will honor the exchange before you carry Slevin's Powder back to Dera.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"
+                              prompt="Speak with Slevin at the tower." />
+            </objectives>
+        </step>
+        <step id="take-a-sea-folk-skin"
+              requiredObjectives="1">
+            <title>Hide from River or Well</title>
+            <description>Defeat a Merman at Connla's Well or a Merrow on the large river island near the tower in Shannon Estuary. Recover one skin to trade with Slevin.</description>
+            <goal>Defeat a Merman or Merrow and take its skin for Slevin's bargain in Shannon Estuary.</goal>
+            <objectives>
+                <kill mobId="03cf141c-aa02-4d10-931b-abf1d4531753" />
+                <kill mobId="0a2a6a6e-f0f6-49b7-b3b3-f15b681550c2" />
+                <kill mobId="1b390e41-aa5b-401c-98e8-cb4dbfd36578" />
+                <kill mobId="1cef9387-8135-4359-8181-c8cde5577d10" />
+                <kill mobId="1eef058d-7fa9-4177-aeff-b5aff9dbb9eb" />
+                <kill mobId="20afb210-6bc0-4706-ba26-a3cf1af70d64" />
+                <kill mobId="2c494373-1f7c-44d1-b8ac-d9008d851d5b" />
+                <kill mobId="2ddeb42f-c47d-4d9d-9126-22af0133adfa" />
+                <kill mobId="34440639-b6ad-4a08-973b-314a34914419" />
+                <kill mobId="35f597e5-dfab-41ae-bfec-1708537db9b5" />
+                <kill mobId="3a1814e4-5fdc-40da-b4a0-9107505803e9" />
+                <kill mobId="3a5212d0-5128-4f51-8c9d-b7d6925d8896" />
+                <kill mobId="3dcb09e0-a662-4bb1-bb59-12c61e70dd8c" />
+                <kill mobId="3e1e7536-c840-4c2c-91d9-0f7765754cc3" />
+                <kill mobId="404e900b-5c63-4346-9f9f-2fb096669ee2" />
+                <kill mobId="42e2d4a0-156a-4fe2-917d-3e86b0233b3c" />
+                <kill mobId="4c3faa06-b56d-436c-a769-dfd03294ea07" />
+                <kill mobId="53f25663-5899-4d77-b9ec-fef9ff04d847" />
+                <kill mobId="5e3c173b-012b-4064-b1bb-83e565f21a41" />
+                <kill mobId="646775de-ba34-4f35-93ac-d13477783216" />
+                <kill mobId="64c44761-e7c5-4059-9eda-732f4c8f3834" />
+                <kill mobId="658ceeec-4ed7-4a1f-ab35-d7314cb452cc" />
+                <kill mobId="65f79871-c4ff-4062-8b40-df4f21e64de3" />
+                <kill mobId="66c06b2d-0957-481a-8e84-eeee47eda708" />
+                <kill mobId="6875d57a-ff90-4ec5-a979-9ca11f852009" />
+                <kill mobId="6a496793-b03e-4045-a6af-609f6cc1b26c" />
+                <kill mobId="70b3a9dc-2ab7-460a-bd04-955bdd823663" />
+                <kill mobId="72cc7b4e-b1a1-4ade-9cdd-a92d8dbdae03" />
+                <kill mobId="733be05e-d04b-43f4-9e35-99f4031d1994" />
+                <kill mobId="7593c4e5-586a-4144-8d17-56f8ffe2f4b9" />
+                <kill mobId="7bcb101e-cb15-4cd1-8c28-35e9c3f758ca" />
+                <kill mobId="7cade95a-be8f-47a8-b2f2-dd9e69a0f807" />
+                <kill mobId="7e55a0f8-16a6-4ea2-8d9a-a4f9e7a6e2a1" />
+                <kill mobId="800331e9-0b82-42b5-b41a-6d0cd7191779" />
+                <kill mobId="845bee83-3a7b-401b-b8bf-4017658fcb64" />
+                <kill mobId="85820275-b4cd-4ac4-85cc-c2c8c6dec297" />
+                <kill mobId="87d09add-3d77-45e8-9d77-01a9b50f2d34" />
+                <kill mobId="88a87fa3-abe6-4737-8363-bd597f87fde5" />
+                <kill mobId="89c6160b-9196-4ef5-b5a8-d9bd6ae4f42f" />
+                <kill mobId="8dc9874b-181f-44f7-8562-dcfe25d79dc9" />
+                <kill mobId="8fd88a46-5943-4e66-84e4-559785d3b937" />
+                <kill mobId="925b14bd-45b5-4522-bc19-901840d0afd1" />
+                <kill mobId="a156917e-524a-4894-99ee-4b51bf1f0e6d" />
+                <kill mobId="ab980786-8c96-4237-98e0-ba976fa8de79" />
+                <kill mobId="aed7c31f-1527-48f5-b968-2d2e4ff582a0" />
+                <kill mobId="c6947749-d1c9-4c0f-88e8-5ec95d9a0d8f" />
+                <kill mobId="c804c163-83fe-4708-8750-39df9d0c4684" />
+                <kill mobId="cc96ea17-3139-45f9-aa1f-2503e9a741e5" />
+                <kill mobId="cfe0d4b4-b372-4b63-90d8-80accbbd8c1b" />
+                <kill mobId="d0464349-c1ad-4b55-a3e3-a2ca268b24c9" />
+                <kill mobId="dd1af2d2-bee9-4bd4-80f4-616707181cf5" />
+                <kill mobId="dd347ef7-ade9-4362-a642-d0edc86ddfc7" />
+                <kill mobId="ebec9a33-6569-4cad-a3cc-2388e8cc2883" />
+                <kill mobId="ec9578d8-29df-4b14-a2a9-7cb15b0ad661" />
+                <kill mobId="f5566f3b-7dda-43c9-b02d-63728706fde5" />
+                <kill mobId="f5570daf-8885-4fbd-bf50-7846427470b8" />
+                <kill mobId="fda3f161-923b-4cb3-9069-d570429af7d4" />
+                <kill mobId="fec67bd1-2cd0-4d88-9d2c-ed1053652d96" />
+                <kill mobId="0c778991-960a-4615-80a4-168b8c5a441f" />
+                <kill mobId="10f2a31e-00ff-408f-a260-9ae2330faa09" />
+                <kill mobId="1a1068e3-a770-4215-950e-e250065ab011" />
+                <kill mobId="3c6119a8-bcfc-43e9-ab1f-87256da918fb" />
+                <kill mobId="4e69ba94-a78c-4310-a005-fd5530b14303" />
+                <kill mobId="5d477d3f-1ef9-4773-88a0-5ec7cf47bd25" />
+                <kill mobId="65811609-979b-4b35-a0f3-7ad7e0d6cab9" />
+                <kill mobId="7df215e1-2454-46a5-8c0b-341329bee761" />
+                <kill mobId="867d0c58-f384-4a89-a6ef-ca59a3e62835" />
+                <kill mobId="905b413f-e025-4f76-b075-de87da9a1bec" />
+                <kill mobId="a0866050-5711-4696-8368-7b116dab2518" />
+                <kill mobId="afdd0fdf-d067-4674-bcc6-5829199923c8" />
+                <kill mobId="bb53e3d9-91d1-422d-9dd9-124c9948736b" />
+                <kill mobId="bbf3f6bc-2f54-4a27-adb2-817772cac8bd" />
+                <kill mobId="bdbd84a7-3642-4f6f-aaf8-c0e39091ed67" />
+                <kill mobId="c96c639c-323a-43ae-8c44-94776a457cae" />
+                <kill mobId="db82d702-83f4-4649-8c53-939028a15caa" />
+                <kill mobId="e2a21dcd-4bee-4f42-a742-5c3fbc87ad87" />
+                <kill mobId="f119e86e-51a6-44e2-b35b-842e91848df2" />
+                <kill mobId="fa1218aa-8386-46f4-8eb9-bfe0c505d702" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="hibernia_focus_epic_20_sea_skin"
+                           count="1" />
+                <message>You recover a Merman or Merrow Skin suitable for Slevin's bargain.</message>
+            </on-complete>
+        </step>
+        <step id="trade-the-skin-to-slevin">
+            <title>Slevin's Powder</title>
+            <description>Return to Slevin at the tower on the road to Innis Carthaig and exchange the Merman or Merrow Skin for his powder.</description>
+            <goal>Fulfill Slevin's bargain by placing the sea-folk skin in his hands.</goal>
+            <npc-behaviors>
+                <npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned from the waters with the price I named, and now the bargain can be completed. I will take one sound Merman or Merrow Skin in exchange for Slevin's Powder. This is no ceremony and no favor: the skin proves that you faced the waters and brought back what was required, while the powder is too valuable to waste on a careless hand. Give me the skin, accept the sealed powder, and carry it directly back to Dera with the arrow and Hill Hound Pelt. Do not open it on the road or lose it among ordinary travel goods.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="hibernia_focus_epic_20_sea_skin">
+                        <actions>
+                            <say-to-player target="event-player">The skin is fair, and the bargain is fulfilled. Take Slevin's Powder to Dera in Lough Derg and keep it secure beside the Silver-Tipped Sheevra Arrow and Hill Hound Pelt. The powder may fit in a small parcel, but its value lies in the traces it can draw from the ore, and a careless spill would leave Dera's test silent. Give Dera the materials in the order she requests, and let her judge what the stolen ore remembers. Once the exchange is witnessed, my part in this matter is finished and the road back to her lies open.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"
+                              itemId="hibernia_focus_epic_20_sea_skin"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_focus_epic_20_sea_skin"
+                             count="1" />
+                <give-item itemId="hibernia_focus_epic_20_slevins_powder"
+                           count="1" />
+                <message>You receive Slevin's Powder.</message>
+            </on-complete>
+        </step>
+        <step id="give-dera-the-arrow">
+            <title>The First Reagent</title>
+            <description>The Silver-Tipped Sheevra Arrow is ready for Dera's examination. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Place the Silver-Tipped Sheevra Arrow in Dera's hands for examination.</goal>
+            <npc-behaviors>
+                <npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65">
+                    <on-receive-item itemId="hibernia_focus_epic_20_silver_tipped_arrow">
+                        <actions>
+                            <say-to-player target="event-player">The arrow carries the same cold memory I felt in Cucugar's sample, though the Sheevra shaped it for a purpose no common miner would understand. This is the first proof that the stolen ore belongs to a larger working rather than an ordinary seam. I will keep the arrow with the sample while I compare their resonance. Now give me the hill hound pelt; its fibers can hold the residue without allowing it to disperse, and that will let me separate the ore's natural trace from the craft forced upon it.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"
+                              itemId="hibernia_focus_epic_20_silver_tipped_arrow"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_focus_epic_20_silver_tipped_arrow"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="give-dera-the-pelt">
+            <title>The Second Reagent</title>
+            <description>The Hill Hound Pelt is ready to preserve the ore's residue for Dera's examination. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Dera the Hill Hound Pelt so she can preserve the ore's residue in Innis Carthaig.</goal>
+            <npc-behaviors>
+                <npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65">
+                    <on-receive-item itemId="hibernia_focus_epic_20_hill_hound_pelt">
+                        <actions>
+                            <say-to-player target="event-player">This pelt is sound enough to hold the residue without letting it escape into the air or into the ordinary dust of the forge. The arrow showed me that the Sheevra worked the silver deliberately; the hide will tell me whether their method left a living imprint behind. Only Slevin's powder remains. Return to his tower on the road to Innis, complete the bargain with a Merman or Merrow Skin, and bring the powder back without opening or wasting it. When all three reagents meet, I may learn why the ore answers to Nuada's name and whether the Sheevra understood the secret they disturbed.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"
+                              itemId="hibernia_focus_epic_20_hill_hound_pelt"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_focus_epic_20_hill_hound_pelt"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="give-dera-the-powder">
+            <title>The Silver of Nuada's Hand</title>
+            <description>The arrow, pelt, and Slevin's Powder are ready for Dera's final test. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Deliver Slevin's Powder to Dera and complete her examination of the ore in Innis Carthaig.</goal>
+            <npc-behaviors>
+                <npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Give me Slevin's powder and let the last part of the test begin. Do not mistake the small parcel for harmless dust; Slevin guards it because it reacts with traces that ordinary fire and hammer cannot reach. The arrow has shown us the Sheevra's hand, and the Hill Hound's pelt has kept the residue from fading, but the powder must now draw those signs together. If my suspicion is right, the ore will answer at once and prove that Cucugar carried more than a miner's sample away from the Silvermine Mountains.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="hibernia_focus_epic_20_slevins_powder">
+                        <actions>
+                            <say-to-player target="event-player">Slevin's powder brings the silver's hidden traces together, and now the fragments of the truth move as one. This is not merely ore with a pleasing shine; it bears the same responsive quality as the substance once used to fashion Nuada's hand. Somewhere beyond the known workings there may be a mine full of it, and the Sheevra may have taken only the first portion of a much older secret. Your part in this test is complete. Dera will give you the reward suited to your class and ask whether you will do more. When you have reached level 25, seek Bran the Giant outside Innis Carthaig in the Cliffs of Moher, at the archived location 62518, 51276, and ask about his geas.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"
+                              itemId="hibernia_focus_epic_20_slevins_powder"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_focus_epic_20_slevins_powder"
+                             count="1" />
+                <complete-quest>Dera's three tests identify the ore as the silver once used to fashion Nuada's hand. She gives you the reward for your class and asks whether you will do more. At level 25, find Bran the Giant outside Innis Carthaig in the Cliffs of Moher at the archived location 62518, 51276 and ask about his geas.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="3229620"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_40"
+              count="1"
+              class="40" />
+        <item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_50"
+              count="1"
+              class="50" />
+        <item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_44"
+              count="1"
+              class="44" />
+        <item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_46"
+              count="1"
+              class="46" />
+    </rewards>
 </quest>

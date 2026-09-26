@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live" id="epic-albion-humberton-tower-guard" version="1" name="tower guard" model="38" level="20" size="50" realm="1" speed="0" guild="Defenders of Albion" respawnInterval="5m" thinkInterval="500">
   <spawn regionId="239" x="519808" y="452618" z="2454" heading="1188" />
+  <behaviors><passive /></behaviors>
 </npc>

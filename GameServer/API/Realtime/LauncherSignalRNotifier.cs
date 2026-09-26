@@ -311,6 +311,7 @@ namespace DOL.GS.API.Realtime
             int currentStepId,
             List<int> activeStepIds,
             bool isComplete,
+            string description,
             List<QuestProgressStepUpdateMessage> steps,
             List<MapObjectMessageMarker> markers)
         {
@@ -323,6 +324,7 @@ namespace DOL.GS.API.Realtime
                     CurrentStepId = currentStepId,
                     ActiveStepIds = activeStepIds,
                     IsComplete = isComplete,
+                    Description = description,
                     Steps = steps,
                     Markers = markers,
                 },

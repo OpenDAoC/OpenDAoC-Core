@@ -1,28 +1,334 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-50-feast-of-the-decadent-iv" version="2" name="Epic - Feast of the Decadent (Level 50)" startNpcId="38f2eb44-bd21-4760-ab03-cfb084423172" minLevel="50" maxLevel="50" repeatLimit="1">
- <summary>Destroy Cailleach Uragaig in Lyonesse and claim the authentic class epic armor from Kalea Tait.</summary>
- <story>The Scrolls of Fate name the cailleach sisterhood and its leader. The final chapter ends at their ruined pillars in Lyonesse.</story>
- <notes>Sources: Allakhazam quest 504 and supplied DOCX/live log. Production verified every NPC, Cailleach Uragaig, and the exact ArmsmanEpic*, FriarEpic*, ScoutEpic*, and TheurgistEpic* templates. The log records 1,937,768,448 XP from the trainer and six pieces from Kalea.</notes>
- <offer-npcs><npc npcId="38f2eb44-bd21-4760-ab03-cfb084423172" /></offer-npcs>
- <items>
-  <item id="d50ah" name="Armet of the Stalwart Arm" templateId="ArmsmanEpicHelm"/><item id="d50av" name="Curiass of the Stalwart Arm" templateId="ArmsmanEpicVest"/><item id="d50ag" name="Gauntlets of the Stalwart Arm" templateId="ArmsmanEpicGloves"/><item id="d50al" name="Greaves of the Stalwart Arm" templateId="ArmsmanEpicLegs"/><item id="d50ab" name="Sabaton of the Stalwart Arm" templateId="ArmsmanEpicBoots"/><item id="d50aa" name="Vambraces of the Stalwart Arm" templateId="ArmsmanEpicArms"/>
-  <item id="d50fb" name="Prayer-bound Boots" templateId="FriarEpicBoots"/><item id="d50fh" name="Prayer-bound Cap" templateId="FriarEpicHelm"/><item id="d50fg" name="Prayer-bound Gloves" templateId="FriarEpicGloves"/><item id="d50fl" name="Prayer-bound Leggings" templateId="FriarEpicLegs"/><item id="d50fv" name="Prayer-bound Robe" templateId="FriarEpicVest"/><item id="d50fa" name="Prayer-bound Sleeves" templateId="FriarEpicArms"/>
-  <item id="d50sa" name="Brigandine Sleeves of Vigilant Defense" templateId="ScoutEpicArms"/><item id="d50sb" name="Brigandine Boots of Vigilant Defense" templateId="ScoutEpicBoots"/><item id="d50sg" name="Brigandine Gloves of Vigilant Defense" templateId="ScoutEpicGloves"/><item id="d50sh" name="Brigandine Helm of Vigilant Defense" templateId="ScoutEpicHelm"/><item id="d50sl" name="Brigandine Leggings of Vigilant Defense" templateId="ScoutEpicLegs"/><item id="d50sv" name="Brigandine Vest of Vigilant Defense" templateId="ScoutEpicVest"/>
-  <item id="d50tb" name="Boots of Shielding Power" templateId="TheurgistEpicBoots"/><item id="d50th" name="Cap of Shielding Power" templateId="TheurgistEpicHelm"/><item id="d50tg" name="Gloves of Shielding Power" templateId="TheurgistEpicGloves"/><item id="d50tl" name="Pants of Shielding Power" templateId="TheurgistEpicLegs"/><item id="d50tv" name="Robe of Shielding Power" templateId="TheurgistEpicVest"/><item id="d50ta" name="Sleeves of Shielding Power" templateId="TheurgistEpicArms"/>
- </items>
- <eligibility><realm value="Albion"/><class-any value="2, 10, 3, 5"/><quest-completed questId="albion-defenders-epic-48-feast-of-the-decadent-iii"/></eligibility>
- <steps>
-  <step id="01-lidmann"><title>The Name in the Scrolls</title><description>Lidmann Halsey has deciphered the Scrolls of Fate at Adribard's Retreat.</description><goal>Speak with Lidmann Halsey.</goal><npc-behaviors><npc npcId="38f2eb44-bd21-4760-ab03-cfb084423172"><on-interact><actions><say-to-player target="event-player">The Scrolls have finally yielded their warning. A cailleach sisterhood has gathered among ruined pillars in Lyonesse, calling themselves paladins while serving the fate Morgana prepared for them. Their leader is Cailleach Uragaig, but Elvinia Dareal knows the sisterhood's ground and the precautions required to reach her. Return to Elvinia at Caer Witrin before you march south. This is no solitary hunt: Uragaig stands amid guards and priests, and the old account warns that she cannot be drawn safely away. Gather a full and disciplined company, clear the surrounding sisterhood, and let only the champion's own group engage their leader so the victory is properly witnessed.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="38f2eb44-bd21-4760-ab03-cfb084423172"/></objectives></step>
-  <step id="02-elvinia"><title>The Cailleach Sisterhood</title><description>Elvinia Dareal waits at Caer Witrin with the route to Uragaig.</description><goal>Speak with Elvinia Dareal.</goal><npc-behaviors><npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0"><on-interact><actions><say-to-player target="event-player">Uragaig's sisterhood occupies the clearing of ruined pillars west of the Lyonesse road, beyond the lesser telamon and the houses troubled by pikemen and pygmy goblins. The guards around her can be separated, but the leader herself will not be pulled from the ground she has chosen. Clear the single sentries first, then the clustered guards on either side, and finally the guards and priests behind her. Keep supporting companies upon respawns and recovery while your own group faces Uragaig; otherwise the bond recorded in the Scrolls may not recognize your deed. When she falls, return to your class trainer in Camelot. Your trainer will attest the victory and send you to Kalea Tait at Castle Sauvage for the armor owed to Albion's champion.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0"/></objectives></step>
-  <step id="03-uragaig"><title>Cailleach Uragaig</title><description>Uragaig commands the sisterhood at the ruined pillars in Lyonesse. Bring a full group.</description><goal>Slay Cailleach Uragaig.</goal><objectives><kill mobId="d932c2c9-c12d-4bfa-a355-e66f06b31ed6"/></objectives><transitions><transition to="04a"><conditions><class value="2"/></conditions></transition><transition to="04f"><conditions><class value="10"/></conditions></transition><transition to="04s"><conditions><class value="3"/></conditions></transition><transition to="04t"/></transitions></step>
-  <step id="04a"><title>Captain Alphin</title><description>Return to your Armsman trainer in Camelot.</description><goal>Report to Captain Alphin.</goal><objectives><interact-npc npcId="72e7471e-7230-4822-a39d-b03310062461"/></objectives><on-complete><message>Captain Alphin attests your victory and sends you to Kalea Tait.</message><grant-experience amount="1937768448"/></on-complete><transitions><transition to="05a"/></transitions></step>
-  <step id="04f"><title>Brother Ethelbald</title><description>Return to your Friar trainer in Camelot.</description><goal>Report to Brother Ethelbald.</goal><objectives><interact-npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd"/></objectives><on-complete><message>Brother Ethelbald attests your victory and sends you to Kalea Tait.</message><grant-experience amount="1937768448"/></on-complete><transitions><transition to="05f"/></transitions></step>
-  <step id="04s"><title>Lieutenant Kaherdin</title><description>Return to your Scout trainer in Camelot.</description><goal>Report to Lieutenant Kaherdin.</goal><objectives><interact-npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706"/></objectives><on-complete><message>Lieutenant Kaherdin attests your victory and sends you to Kalea Tait.</message><grant-experience amount="1937768448"/></on-complete><transitions><transition to="05s"/></transitions></step>
-  <step id="04t"><title>Master Cear</title><description>Return to your Theurgist trainer in Camelot.</description><goal>Report to Master Cear.</goal><objectives><interact-npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f"/></objectives><on-complete><message>Master Cear attests your victory and sends you to Kalea Tait.</message><grant-experience amount="1937768448"/></on-complete><transitions><transition to="05t"/></transitions></step>
-  <step id="05a"><title>The Stalwart Arm</title><description>Make six pack spaces and visit Kalea Tait beside the Castle Sauvage vault keeper.</description><goal>Claim the Stalwart Arm armor.</goal><objectives><interact-npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54"/></objectives><on-complete><give-item itemId="d50ah" count="1"/><give-item itemId="d50av" count="1"/><give-item itemId="d50ag" count="1"/><give-item itemId="d50al" count="1"/><give-item itemId="d50ab" count="1"/><give-item itemId="d50aa" count="1"/><complete-quest>You receive the six pieces of the Stalwart Arm.</complete-quest></on-complete></step>
-  <step id="05f"><title>Prayer-bound Vestments</title><description>Make six pack spaces and visit Kalea Tait beside the Castle Sauvage vault keeper.</description><goal>Claim the Prayer-bound armor.</goal><objectives><interact-npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54"/></objectives><on-complete><give-item itemId="d50fb" count="1"/><give-item itemId="d50fh" count="1"/><give-item itemId="d50fg" count="1"/><give-item itemId="d50fl" count="1"/><give-item itemId="d50fv" count="1"/><give-item itemId="d50fa" count="1"/><complete-quest>You receive the six Prayer-bound pieces.</complete-quest></on-complete></step>
-  <step id="05s"><title>Vigilant Defense</title><description>Make six pack spaces and visit Kalea Tait beside the Castle Sauvage vault keeper.</description><goal>Claim the Vigilant Defense armor.</goal><objectives><interact-npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54"/></objectives><on-complete><give-item itemId="d50sa" count="1"/><give-item itemId="d50sb" count="1"/><give-item itemId="d50sg" count="1"/><give-item itemId="d50sh" count="1"/><give-item itemId="d50sl" count="1"/><give-item itemId="d50sv" count="1"/><complete-quest>You receive the six pieces of Vigilant Defense.</complete-quest></on-complete></step>
-  <step id="05t"><title>Shielding Power</title><description>Make six pack spaces and visit Kalea Tait beside the Castle Sauvage vault keeper.</description><goal>Claim the Shielding Power armor.</goal><objectives><interact-npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54"/></objectives><on-complete><give-item itemId="d50tb" count="1"/><give-item itemId="d50th" count="1"/><give-item itemId="d50tg" count="1"/><give-item itemId="d50tl" count="1"/><give-item itemId="d50tv" count="1"/><give-item itemId="d50ta" count="1"/><complete-quest>You receive the six pieces of Shielding Power.</complete-quest></on-complete></step>
- </steps>
- <rewards experience="0" money="0" realmPoints="0" bountyPoints="0"/>
+<quest visibility="live"
+       id="albion-defenders-epic-50-feast-of-the-decadent-iv"
+       version="4"
+       name="Epic - Feast of the Decadent (Level 50)"
+       startNpcId="38f2eb44-bd21-4760-ab03-cfb084423172"
+       minLevel="50"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Destroy Cailleach Uragaig in Lyonesse and claim the authentic class epic armor from Kalea Tait.</summary>
+    <story>The Scrolls of Fate name the cailleach sisterhood and its leader. The final chapter ends at their ruined pillars in Lyonesse.</story>
+    <notes>Sources: Allakhazam quest 504 and supplied DOCX/live log. Production verified every NPC, Cailleach Uragaig, and the exact ArmsmanEpic*, FriarEpic*, ScoutEpic*, and TheurgistEpic* templates. The log records 1,937,768,448 XP from the trainer and six pieces from Kalea.</notes>
+    <offer-npcs>
+        <npc npcId="38f2eb44-bd21-4760-ab03-cfb084423172" />
+    </offer-npcs>
+    <items>
+        <item id="d50ah"
+              name="Armet of the Stalwart Arm"
+              templateId="ArmsmanEpicHelm" />
+        <item id="d50av"
+              name="Curiass of the Stalwart Arm"
+              templateId="ArmsmanEpicVest" />
+        <item id="d50ag"
+              name="Gauntlets of the Stalwart Arm"
+              templateId="ArmsmanEpicGloves" />
+        <item id="d50al"
+              name="Greaves of the Stalwart Arm"
+              templateId="ArmsmanEpicLegs" />
+        <item id="d50ab"
+              name="Sabaton of the Stalwart Arm"
+              templateId="ArmsmanEpicBoots" />
+        <item id="d50aa"
+              name="Vambraces of the Stalwart Arm"
+              templateId="ArmsmanEpicArms" />
+        <item id="d50fb"
+              name="Prayer-bound Boots"
+              templateId="FriarEpicBoots" />
+        <item id="d50fh"
+              name="Prayer-bound Cap"
+              templateId="FriarEpicHelm" />
+        <item id="d50fg"
+              name="Prayer-bound Gloves"
+              templateId="FriarEpicGloves" />
+        <item id="d50fl"
+              name="Prayer-bound Leggings"
+              templateId="FriarEpicLegs" />
+        <item id="d50fv"
+              name="Prayer-bound Robe"
+              templateId="FriarEpicVest" />
+        <item id="d50fa"
+              name="Prayer-bound Sleeves"
+              templateId="FriarEpicArms" />
+        <item id="d50sa"
+              name="Brigandine Sleeves of Vigilant Defense"
+              templateId="ScoutEpicArms" />
+        <item id="d50sb"
+              name="Brigandine Boots of Vigilant Defense"
+              templateId="ScoutEpicBoots" />
+        <item id="d50sg"
+              name="Brigandine Gloves of Vigilant Defense"
+              templateId="ScoutEpicGloves" />
+        <item id="d50sh"
+              name="Brigandine Helm of Vigilant Defense"
+              templateId="ScoutEpicHelm" />
+        <item id="d50sl"
+              name="Brigandine Leggings of Vigilant Defense"
+              templateId="ScoutEpicLegs" />
+        <item id="d50sv"
+              name="Brigandine Vest of Vigilant Defense"
+              templateId="ScoutEpicVest" />
+        <item id="d50tb"
+              name="Boots of Shielding Power"
+              templateId="TheurgistEpicBoots" />
+        <item id="d50th"
+              name="Cap of Shielding Power"
+              templateId="TheurgistEpicHelm" />
+        <item id="d50tg"
+              name="Gloves of Shielding Power"
+              templateId="TheurgistEpicGloves" />
+        <item id="d50tl"
+              name="Pants of Shielding Power"
+              templateId="TheurgistEpicLegs" />
+        <item id="d50tv"
+              name="Robe of Shielding Power"
+              templateId="TheurgistEpicVest" />
+        <item id="d50ta"
+              name="Sleeves of Shielding Power"
+              templateId="TheurgistEpicArms" />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="2, 10, 3, 5" />
+        <quest-completed questId="albion-defenders-epic-48-feast-of-the-decadent-iii" />
+    </eligibility>
+    <steps>
+        <step id="01-lidmann">
+            <title>The Name in the Scrolls</title>
+            <description>Lidmann Halsey has deciphered the Scrolls of Fate at Adribard's Retreat. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Lidmann Halsey in Lyonesse.</goal>
+            <npc-behaviors>
+                <npc npcId="38f2eb44-bd21-4760-ab03-cfb084423172">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Scrolls have finally yielded their warning. A cailleach sisterhood has gathered among ruined pillars in Lyonesse, calling themselves paladins while serving the fate Morgana prepared for them. Their leader is Cailleach Uragaig, but Elvinia Dareal knows the sisterhood's ground and the precautions required to reach her. Return to Elvinia at Caer Witrin before you march south. This is no solitary hunt: Uragaig stands amid guards and priests, and the old account warns that she cannot be drawn safely away. Gather a full and disciplined company, clear the surrounding sisterhood, and let only the champion's own group engage their leader so the victory is properly witnessed.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="38f2eb44-bd21-4760-ab03-cfb084423172" />
+            </objectives>
+        </step>
+        <step id="02-elvinia">
+            <title>The Cailleach Sisterhood</title>
+            <description>Elvinia Dareal waits at Caer Witrin with the route to Uragaig. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Elvinia Dareal in Caer Witrin.</goal>
+            <npc-behaviors>
+                <npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Uragaig's sisterhood occupies the clearing of ruined pillars west of the Lyonesse road, beyond the lesser telamon and the houses troubled by pikemen and pygmy goblins. The guards around her can be separated, but the leader herself will not be pulled from the ground she has chosen. Clear the single sentries first, then the clustered guards on either side, and finally the guards and priests behind her. Keep supporting companies upon respawns and recovery while your own group faces Uragaig; otherwise the bond recorded in the Scrolls may not recognize your deed. When she falls, return to your class trainer in Camelot. Your trainer will attest the victory and send you to Kalea Tait at Castle Sauvage for the armor owed to Albion's champion.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0" />
+            </objectives>
+        </step>
+        <step id="03-uragaig">
+            <title>Cailleach Uragaig</title>
+            <description>Uragaig commands the sisterhood at the ruined pillars in Lyonesse. Bring a full group. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Slay Cailleach Uragaig in Lyonesse.</goal>
+            <objectives>
+                <kill mobId="d932c2c9-c12d-4bfa-a355-e66f06b31ed6" />
+            </objectives>
+            <transitions>
+                <transition to="04a">
+                    <conditions>
+                        <class value="2" />
+                    </conditions>
+                </transition>
+                <transition to="04f">
+                    <conditions>
+                        <class value="10" />
+                    </conditions>
+                </transition>
+                <transition to="04s">
+                    <conditions>
+                        <class value="3" />
+                    </conditions>
+                </transition>
+                <transition to="04t" />
+            </transitions>
+        </step>
+        <step id="04a">
+            <title>Captain Alphin</title>
+            <description>Return to your Armsman trainer in Camelot. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Report to Captain Alphin in Lyonesse.</goal>
+            <objectives>
+                <interact-npc npcId="72e7471e-7230-4822-a39d-b03310062461" />
+            </objectives>
+            <on-complete>
+                <message>Captain Alphin attests your victory and sends you to Kalea Tait.</message>
+            </on-complete>
+            <transitions>
+                <transition to="05a" />
+            </transitions>
+        </step>
+        <step id="04f">
+            <title>Brother Ethelbald</title>
+            <description>Return to your Friar trainer in Camelot. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Report to Brother Ethelbald in Lyonesse.</goal>
+            <objectives>
+                <interact-npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd" />
+            </objectives>
+            <on-complete>
+                <message>Brother Ethelbald attests your victory and sends you to Kalea Tait.</message>
+            </on-complete>
+            <transitions>
+                <transition to="05f" />
+            </transitions>
+        </step>
+        <step id="04s">
+            <title>Lieutenant Kaherdin</title>
+            <description>Return to your Scout trainer in Camelot. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Report to Lieutenant Kaherdin in Lyonesse.</goal>
+            <objectives>
+                <interact-npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706" />
+            </objectives>
+            <on-complete>
+                <message>Lieutenant Kaherdin attests your victory and sends you to Kalea Tait.</message>
+            </on-complete>
+            <transitions>
+                <transition to="05s" />
+            </transitions>
+        </step>
+        <step id="04t">
+            <title>Master Cear</title>
+            <description>Return to your Theurgist trainer in Camelot. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Report to Master Cear in Lyonesse.</goal>
+            <objectives>
+                <interact-npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f" />
+            </objectives>
+            <on-complete>
+                <message>Master Cear attests your victory and sends you to Kalea Tait.</message>
+            </on-complete>
+            <transitions>
+                <transition to="05t" />
+            </transitions>
+        </step>
+        <step id="05a">
+            <title>The Stalwart Arm</title>
+            <description>Make six pack spaces and visit Kalea Tait beside the Castle Sauvage vault keeper. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Claim your reward from Kalea Tait in Castle Sauvage.</goal>
+            <objectives>
+                <interact-npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54" />
+            </objectives>
+            <on-complete>
+                <complete-quest>You receive the six pieces of the Stalwart Arm.</complete-quest>
+            </on-complete>
+        </step>
+        <step id="05f">
+            <title>Prayer-bound Vestments</title>
+            <description>Make six pack spaces and visit Kalea Tait beside the Castle Sauvage vault keeper. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Claim your reward from Kalea Tait in Castle Sauvage.</goal>
+            <objectives>
+                <interact-npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54" />
+            </objectives>
+            <on-complete>
+                <complete-quest>You receive the six Prayer-bound pieces.</complete-quest>
+            </on-complete>
+        </step>
+        <step id="05s">
+            <title>Vigilant Defense</title>
+            <description>Make six pack spaces and visit Kalea Tait beside the Castle Sauvage vault keeper. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Claim your reward from Kalea Tait in Castle Sauvage.</goal>
+            <objectives>
+                <interact-npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54" />
+            </objectives>
+            <on-complete>
+                <complete-quest>You receive the six pieces of Vigilant Defense.</complete-quest>
+            </on-complete>
+        </step>
+        <step id="05t">
+            <title>Shielding Power</title>
+            <description>Make six pack spaces and visit Kalea Tait beside the Castle Sauvage vault keeper. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <goal>Claim your reward from Kalea Tait in Castle Sauvage.</goal>
+            <objectives>
+                <interact-npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54" />
+            </objectives>
+            <on-complete>
+                <complete-quest>You receive the six pieces of Shielding Power.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="1937768448"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="d50ah"
+              count="1"
+              class="2" />
+        <item itemId="d50av"
+              count="1"
+              class="2" />
+        <item itemId="d50ag"
+              count="1"
+              class="2" />
+        <item itemId="d50al"
+              count="1"
+              class="2" />
+        <item itemId="d50ab"
+              count="1"
+              class="2" />
+        <item itemId="d50aa"
+              count="1"
+              class="2" />
+        <item itemId="d50fb"
+              count="1"
+              class="10" />
+        <item itemId="d50fh"
+              count="1"
+              class="10" />
+        <item itemId="d50fg"
+              count="1"
+              class="10" />
+        <item itemId="d50fl"
+              count="1"
+              class="10" />
+        <item itemId="d50fv"
+              count="1"
+              class="10" />
+        <item itemId="d50fa"
+              count="1"
+              class="10" />
+        <item itemId="d50sa"
+              count="1"
+              class="3" />
+        <item itemId="d50sb"
+              count="1"
+              class="3" />
+        <item itemId="d50sg"
+              count="1"
+              class="3" />
+        <item itemId="d50sh"
+              count="1"
+              class="3" />
+        <item itemId="d50sl"
+              count="1"
+              class="3" />
+        <item itemId="d50sv"
+              count="1"
+              class="3" />
+        <item itemId="d50tb"
+              count="1"
+              class="5" />
+        <item itemId="d50th"
+              count="1"
+              class="5" />
+        <item itemId="d50tg"
+              count="1"
+              class="5" />
+        <item itemId="d50tl"
+              count="1"
+              class="5" />
+        <item itemId="d50tv"
+              count="1"
+              class="5" />
+        <item itemId="d50ta"
+              count="1"
+              class="5" />
+    </rewards>
 </quest>

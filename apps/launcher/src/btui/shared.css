@@ -1719,6 +1719,19 @@ input[type="number"] {
   padding-left: 6px;
 }
 
+/* The realm standing tabs carry the same treatment as the craft order bar: the
+   shared idle colour is dark enough against the tab art that an unselected
+   realm is hard to read, and a realm the player is about to click has to be
+   legible before they click it. */
+.standing-realm-tabs .btui-tabs-n-tab {
+  color: #c9b99f;
+  font-weight: 700;
+}
+
+.standing-realm-tabs .btui-tabs-n-tab-active {
+  color: #fff0dc;
+}
+
 .craft-order-board-surface {
   margin: 3px 4px 0;
   border: 1px solid rgba(72, 66, 58, 0.82);

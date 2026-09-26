@@ -1,5 +1,5 @@
 {
-  "verifiedOn": "2026-09-13",
+  "verifiedOn": "2026-09-23",
   "items": [
     {
       "Id_nb": "Adroit Cailiocht Gauntlets",
@@ -2188,6 +2188,21 @@
       "BonusLevel": 0,
       "Quality": 95,
       "DPS_AF": 20,
+      "SPD_ABS": 0,
+      "Type_Damage": 0
+    },
+    {
+      "Id_nb": "dbe_477050",
+      "Name": "Polished Shell Bracer",
+      "Level": 9,
+      "Realm": 3,
+      "AllowedClasses": "",
+      "Object_Type": 41,
+      "Item_Type": 33,
+      "LevelRequirement": 0,
+      "BonusLevel": 30,
+      "Quality": 100,
+      "DPS_AF": 0,
       "SPD_ABS": 0,
       "Type_Damage": 0
     },

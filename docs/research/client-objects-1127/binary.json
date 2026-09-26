@@ -1,0 +1,3786 @@
+{
+  "path": "C:\\games\\btnew\\game1127.dll",
+  "sha256": "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb",
+  "size": 5906432,
+  "image_base": "0x400000",
+  "machine": "0x14c",
+  "entry_point": "0x247c000",
+  "characteristics": "0x12f",
+  "sections": [
+    {
+      "name": ".text",
+      "va": "0x401000",
+      "virtual_size": 3779266,
+      "raw_size": 3780608
+    },
+    {
+      "name": ".rdata",
+      "va": "0x79c000",
+      "virtual_size": 1976686,
+      "raw_size": 1978368
+    },
+    {
+      "name": ".data",
+      "va": "0x97f000",
+      "virtual_size": 28288260,
+      "raw_size": 131072
+    },
+    {
+      "name": "Shared",
+      "va": "0x247a000",
+      "virtual_size": 4,
+      "raw_size": 4096
+    },
+    {
+      "name": ".rsrc",
+      "va": "0x247b000",
+      "virtual_size": 3344,
+      "raw_size": 4096
+    },
+    {
+      "name": ".btui",
+      "va": "0x247c000",
+      "virtual_size": 290,
+      "raw_size": 4096
+    }
+  ],
+  "imports": {
+    "0x79c430": "iphlpapi.dll!GetAdaptersInfo",
+    "0x79c434": "iphlpapi.dll!GetNumberOfInterfaces",
+    "0x79c43c": "libxml2.dll!xmlCleanupParser",
+    "0x79c440": "libxml2.dll!xmlStrlen",
+    "0x79c444": "libxml2.dll!xmlFree",
+    "0x79c448": "libxml2.dll!UTF8Toisolat1",
+    "0x79c44c": "libxml2.dll!xmlStrcasecmp",
+    "0x79c450": "libxml2.dll!xmlParseFile",
+    "0x79c454": "libxml2.dll!xmlDocGetRootElement",
+    "0x79c458": "libxml2.dll!xmlFreeDoc",
+    "0x79c45c": "libxml2.dll!xmlNodeGetContent",
+    "0x79c02c": "DINPUT.dll!DirectInputCreateEx",
+    "0x79c464": "mss32.dll!_AIL_set_preference@8",
+    "0x79c468": "mss32.dll!_AIL_close_stream@4",
+    "0x79c46c": "mss32.dll!_AIL_pause_stream@8",
+    "0x79c470": "mss32.dll!_AIL_start_stream@4",
+    "0x79c474": "mss32.dll!_AIL_set_stream_loop_count@8",
+    "0x79c478": "mss32.dll!_AIL_set_stream_volume_levels@12",
+    "0x79c47c": "mss32.dll!_AIL_service_stream@8",
+    "0x79c480": "mss32.dll!_AIL_stream_playback_rate@4",
+    "0x79c484": "mss32.dll!_AIL_open_stream@12",
+    "0x79c488": "mss32.dll!_AIL_stream_status@4",
+    "0x79c48c": "mss32.dll!_AIL_set_sample_reverb_levels@12",
+    "0x79c490": "mss32.dll!_AIL_digital_configuration@16",
+    "0x79c494": "mss32.dll!_AIL_mem_free_lock@4",
+    "0x79c498": "mss32.dll!_AIL_file_size@4",
+    "0x79c49c": "mss32.dll!_AIL_file_read@8",
+    "0x79c4a0": "mss32.dll!_AIL_end_sample@4",
+    "0x79c4a4": "mss32.dll!_AIL_set_digital_master_volume_level@8",
+    "0x79c4a8": "mss32.dll!_AIL_sample_status@4",
+    "0x79c4ac": "mss32.dll!_AIL_shutdown@0",
+    "0x79c4b0": "mss32.dll!_AIL_release_sample_handle@4",
+    "0x79c4b4": "mss32.dll!_AIL_allocate_sample_handle@4",
+    "0x79c4b8": "mss32.dll!_AIL_startup@0",
+    "0x79c4bc": "mss32.dll!_AIL_set_redist_directory@4",
+    "0x79c4c0": "mss32.dll!_AIL_get_preference@4",
+    "0x79c4c4": "mss32.dll!_AIL_waveOutClose@4",
+    "0x79c4c8": "mss32.dll!_AIL_init_sample@4",
+    "0x79c4cc": "mss32.dll!_AIL_set_named_sample_file@20",
+    "0x79c4d0": "mss32.dll!_AIL_set_sample_playback_rate@8",
+    "0x79c4d4": "mss32.dll!_AIL_sample_playback_rate@4",
+    "0x79c4d8": "mss32.dll!_AIL_set_sample_loop_count@8",
+    "0x79c4dc": "mss32.dll!_AIL_start_sample@4",
+    "0x79c4e0": "mss32.dll!_AIL_set_sample_volume_pan@12",
+    "0x79c4e4": "mss32.dll!_AIL_set_digital_master_reverb@16",
+    "0x79c4e8": "mss32.dll!_AIL_register_EOB_callback@8",
+    "0x79c4ec": "mss32.dll!_AIL_waveOutOpen@16",
+    "0x79c3d4": "WSOCK32.dll!recv",
+    "0x79c3d8": "WSOCK32.dll!send",
+    "0x79c3dc": "WSOCK32.dll!connect",
+    "0x79c3e0": "WSOCK32.dll!recvfrom",
+    "0x79c3e4": "WSOCK32.dll!sendto",
+    "0x79c3e8": "WSOCK32.dll!inet_ntoa",
+    "0x79c3ec": "WSOCK32.dll!getsockname",
+    "0x79c3f0": "WSOCK32.dll!WSAAsyncSelect",
+    "0x79c3f4": "WSOCK32.dll!bind",
+    "0x79c3f8": "WSOCK32.dll!inet_addr",
+    "0x79c3fc": "WSOCK32.dll!gethostbyname",
+    "0x79c400": "WSOCK32.dll!gethostname",
+    "0x79c404": "WSOCK32.dll!ioctlsocket",
+    "0x79c408": "WSOCK32.dll!setsockopt",
+    "0x79c40c": "WSOCK32.dll!socket",
+    "0x79c410": "WSOCK32.dll!WSAGetLastError",
+    "0x79c414": "WSOCK32.dll!WSAStartup",
+    "0x79c418": "WSOCK32.dll!closesocket",
+    "0x79c41c": "WSOCK32.dll!htonl",
+    "0x79c420": "WSOCK32.dll!htons",
+    "0x79c424": "WSOCK32.dll!ntohs",
+    "0x79c428": "WSOCK32.dll!ntohl",
+    "0x79c024": "DDRAW.dll!DirectDrawCreateEx",
+    "0x79c3cc": "WINMM.dll!timeGetTime",
+    "0x79c08c": "IMM32.dll!ImmGetCompositionStringA",
+    "0x79c090": "IMM32.dll!ImmGetCompositionStringW",
+    "0x79c094": "IMM32.dll!ImmAssociateContext",
+    "0x79c098": "IMM32.dll!ImmSetCompositionStringA",
+    "0x79c09c": "IMM32.dll!ImmReleaseContext",
+    "0x79c0a0": "IMM32.dll!ImmCreateContext",
+    "0x79c0a4": "IMM32.dll!ImmSetCompositionWindow",
+    "0x79c0a8": "IMM32.dll!ImmGetCandidateListW",
+    "0x79c2bc": "SHLWAPI.dll!PathAppendA",
+    "0x79c2b4": "SHFOLDER.dll!SHGetFolderPathA",
+    "0x79c0b0": "KERNEL32.dll!RtlUnwind",
+    "0x79c0b4": "KERNEL32.dll!GetCommandLineA",
+    "0x79c0b8": "KERNEL32.dll!GetStartupInfoA",
+    "0x79c0bc": "KERNEL32.dll!GetDateFormatA",
+    "0x79c0c0": "KERNEL32.dll!GetTimeFormatA",
+    "0x79c0c4": "KERNEL32.dll!GetTimeZoneInformation",
+    "0x79c0c8": "KERNEL32.dll!SetCurrentDirectoryA",
+    "0x79c0cc": "KERNEL32.dll!SetEnvironmentVariableA",
+    "0x79c0d0": "KERNEL32.dll!TerminateProcess",
+    "0x79c0d4": "KERNEL32.dll!ExitProcess",
+    "0x79c0d8": "KERNEL32.dll!GetFileAttributesA",
+    "0x79c0dc": "KERNEL32.dll!GetCurrentDirectoryA",
+    "0x79c0e0": "KERNEL32.dll!GetDriveTypeA",
+    "0x79c0e4": "KERNEL32.dll!SetEvent",
+    "0x79c0e8": "KERNEL32.dll!CreateEventA",
+    "0x79c0ec": "KERNEL32.dll!GetCurrentProcessId",
+    "0x79c0f0": "KERNEL32.dll!VirtualQueryEx",
+    "0x79c0f4": "KERNEL32.dll!OpenProcess",
+    "0x79c0f8": "KERNEL32.dll!ReleaseMutex",
+    "0x79c0fc": "KERNEL32.dll!OpenFileMappingA",
+    "0x79c100": "KERNEL32.dll!MapViewOfFileEx",
+    "0x79c104": "KERNEL32.dll!OpenMutexA",
+    "0x79c108": "KERNEL32.dll!IsBadCodePtr",
+    "0x79c10c": "KERNEL32.dll!VirtualLock",
+    "0x79c110": "KERNEL32.dll!TlsFree",
+    "0x79c114": "KERNEL32.dll!TlsSetValue",
+    "0x79c118": "KERNEL32.dll!TlsGetValue",
+    "0x79c11c": "KERNEL32.dll!VirtualProtect",
+    "0x79c120": "KERNEL32.dll!LCMapStringA",
+    "0x79c124": "KERNEL32.dll!LCMapStringW",
+    "0x79c128": "KERNEL32.dll!RaiseException",
+    "0x79c12c": "KERNEL32.dll!DeleteFileA",
+    "0x79c130": "KERNEL32.dll!GetFileType",
+    "0x79c134": "KERNEL32.dll!FlushFileBuffers",
+    "0x79c138": "KERNEL32.dll!TlsAlloc",
+    "0x79c13c": "KERNEL32.dll!SetLastError",
+    "0x79c140": "KERNEL32.dll!GetVersion",
+    "0x79c144": "KERNEL32.dll!GetACP",
+    "0x79c148": "KERNEL32.dll!GetCPInfo",
+    "0x79c14c": "KERNEL32.dll!SetHandleCount",
+    "0x79c150": "KERNEL32.dll!GetStdHandle",
+    "0x79c154": "KERNEL32.dll!CopyFileA",
+    "0x79c158": "KERNEL32.dll!QueryPerformanceCounter",
+    "0x79c15c": "KERNEL32.dll!QueryPerformanceFrequency",
+    "0x79c160": "KERNEL32.dll!UnhandledExceptionFilter",
+    "0x79c164": "KERNEL32.dll!Sleep",
+    "0x79c168": "KERNEL32.dll!IsValidCodePage",
+    "0x79c16c": "KERNEL32.dll!GetOEMCP",
+    "0x79c170": "KERNEL32.dll!MultiByteToWideChar",
+    "0x79c174": "KERNEL32.dll!WideCharToMultiByte",
+    "0x79c178": "KERNEL32.dll!CreateDirectoryA",
+    "0x79c17c": "KERNEL32.dll!GetLastError",
+    "0x79c180": "KERNEL32.dll!VirtualQuery",
+    "0x79c184": "KERNEL32.dll!GetModuleFileNameA",
+    "0x79c188": "KERNEL32.dll!SetUnhandledExceptionFilter",
+    "0x79c18c": "KERNEL32.dll!InterlockedDecrement",
+    "0x79c190": "KERNEL32.dll!EnterCriticalSection",
+    "0x79c194": "KERNEL32.dll!LeaveCriticalSection",
+    "0x79c198": "KERNEL32.dll!GetCurrentThreadId",
+    "0x79c19c": "KERNEL32.dll!GetVersionExA",
+    "0x79c1a0": "KERNEL32.dll!GetTickCount",
+    "0x79c1a4": "KERNEL32.dll!OutputDebugStringA",
+    "0x79c1a8": "KERNEL32.dll!CreateFileA",
+    "0x79c1ac": "KERNEL32.dll!GlobalLock",
+    "0x79c1b0": "KERNEL32.dll!WriteFile",
+    "0x79c1b4": "KERNEL32.dll!GlobalAlloc",
+    "0x79c1b8": "KERNEL32.dll!GlobalUnlock",
+    "0x79c1bc": "KERNEL32.dll!GlobalFree",
+    "0x79c1c0": "KERNEL32.dll!GlobalHandle",
+    "0x79c1c4": "KERNEL32.dll!CloseHandle",
+    "0x79c1c8": "KERNEL32.dll!lstrlenA",
+    "0x79c1cc": "KERNEL32.dll!FileTimeToLocalFileTime",
+    "0x79c1d0": "KERNEL32.dll!FileTimeToDosDateTime",
+    "0x79c1d4": "KERNEL32.dll!GetFileSize",
+    "0x79c1d8": "KERNEL32.dll!GetFileTime",
+    "0x79c1dc": "KERNEL32.dll!GetSystemInfo",
+    "0x79c1e0": "KERNEL32.dll!GetSystemTimeAsFileTime",
+    "0x79c1e4": "KERNEL32.dll!lstrcpyA",
+    "0x79c1e8": "KERNEL32.dll!GlobalMemoryStatus",
+    "0x79c1ec": "KERNEL32.dll!SetFilePointer",
+    "0x79c1f0": "KERNEL32.dll!CreateMutexA",
+    "0x79c1f4": "KERNEL32.dll!GetSystemTime",
+    "0x79c1f8": "KERNEL32.dll!IsProcessorFeaturePresent",
+    "0x79c1fc": "KERNEL32.dll!LoadLibraryA",
+    "0x79c200": "KERNEL32.dll!GetProcAddress",
+    "0x79c204": "KERNEL32.dll!MapViewOfFile",
+    "0x79c208": "KERNEL32.dll!CreateFileMappingA",
+    "0x79c20c": "KERNEL32.dll!CreateFileW",
+    "0x79c210": "KERNEL32.dll!UnmapViewOfFile",
+    "0x79c214": "KERNEL32.dll!InterlockedExchange",
+    "0x79c218": "KERNEL32.dll!InitializeCriticalSection",
+    "0x79c21c": "KERNEL32.dll!InterlockedCompareExchange",
+    "0x79c220": "KERNEL32.dll!DeleteCriticalSection",
+    "0x79c224": "KERNEL32.dll!GetFullPathNameA",
+    "0x79c228": "KERNEL32.dll!lstrcmpiA",
+    "0x79c22c": "KERNEL32.dll!HeapAlloc",
+    "0x79c230": "KERNEL32.dll!GetProcessHeap",
+    "0x79c234": "KERNEL32.dll!HeapFree",
+    "0x79c238": "KERNEL32.dll!VirtualFree",
+    "0x79c23c": "KERNEL32.dll!VirtualAlloc",
+    "0x79c240": "KERNEL32.dll!FreeLibrary",
+    "0x79c244": "KERNEL32.dll!SuspendThread",
+    "0x79c248": "KERNEL32.dll!WaitForSingleObject",
+    "0x79c24c": "KERNEL32.dll!ReadFile",
+    "0x79c250": "KERNEL32.dll!GetCurrentProcess",
+    "0x79c254": "KERNEL32.dll!GetFileInformationByHandle",
+    "0x79c258": "KERNEL32.dll!IsDebuggerPresent",
+    "0x79c25c": "KERNEL32.dll!FreeEnvironmentStringsA",
+    "0x79c260": "KERNEL32.dll!GetEnvironmentStrings",
+    "0x79c264": "KERNEL32.dll!FreeEnvironmentStringsW",
+    "0x79c268": "KERNEL32.dll!GetEnvironmentStringsW",
+    "0x79c26c": "KERNEL32.dll!HeapDestroy",
+    "0x79c270": "KERNEL32.dll!HeapCreate",
+    "0x79c274": "KERNEL32.dll!GetUserDefaultLCID",
+    "0x79c278": "KERNEL32.dll!GetLocaleInfoA",
+    "0x79c27c": "KERNEL32.dll!EnumSystemLocalesA",
+    "0x79c280": "KERNEL32.dll!IsValidLocale",
+    "0x79c284": "KERNEL32.dll!GetStringTypeA",
+    "0x79c288": "KERNEL32.dll!GetStringTypeW",
+    "0x79c28c": "KERNEL32.dll!SetStdHandle",
+    "0x79c290": "KERNEL32.dll!SetEndOfFile",
+    "0x79c294": "KERNEL32.dll!IsBadWritePtr",
+    "0x79c298": "KERNEL32.dll!IsBadReadPtr",
+    "0x79c29c": "KERNEL32.dll!CompareStringA",
+    "0x79c2a0": "KERNEL32.dll!CompareStringW",
+    "0x79c2a4": "KERNEL32.dll!GetLocaleInfoW",
+    "0x79c2a8": "KERNEL32.dll!InterlockedIncrement",
+    "0x79c2ac": "KERNEL32.dll!GetModuleHandleA",
+    "0x79c2c4": "USER32.dll!EnumDisplayMonitors",
+    "0x79c2c8": "USER32.dll!GetClientRect",
+    "0x79c2cc": "USER32.dll!SetCursor",
+    "0x79c2d0": "USER32.dll!SetClassLongA",
+    "0x79c2d4": "USER32.dll!LoadIconA",
+    "0x79c2d8": "USER32.dll!RegisterClassA",
+    "0x79c2dc": "USER32.dll!LoadImageA",
+    "0x79c2e0": "USER32.dll!CreateWindowExA",
+    "0x79c2e4": "USER32.dll!RegisterRawInputDevices",
+    "0x79c2e8": "USER32.dll!SystemParametersInfoA",
+    "0x79c2ec": "USER32.dll!DestroyCursor",
+    "0x79c2f0": "USER32.dll!DestroyWindow",
+    "0x79c2f4": "USER32.dll!PostQuitMessage",
+    "0x79c2f8": "USER32.dll!DefWindowProcA",
+    "0x79c2fc": "USER32.dll!GetMessageTime",
+    "0x79c300": "USER32.dll!GetRawInputData",
+    "0x79c304": "USER32.dll!GetSystemMetrics",
+    "0x79c308": "USER32.dll!PeekMessageA",
+    "0x79c30c": "USER32.dll!GetMessageA",
+    "0x79c310": "USER32.dll!TranslateMessage",
+    "0x79c314": "USER32.dll!DispatchMessageA",
+    "0x79c318": "USER32.dll!wvsprintfA",
+    "0x79c31c": "USER32.dll!wsprintfA",
+    "0x79c320": "USER32.dll!GetDC",
+    "0x79c324": "USER32.dll!FillRect",
+    "0x79c328": "USER32.dll!CloseClipboard",
+    "0x79c32c": "USER32.dll!SetClipboardData",
+    "0x79c330": "USER32.dll!EmptyClipboard",
+    "0x79c334": "USER32.dll!OpenClipboard",
+    "0x79c338": "USER32.dll!MonitorFromRect",
+    "0x79c33c": "USER32.dll!BeginPaint",
+    "0x79c340": "USER32.dll!RegisterClassExA",
+    "0x79c344": "USER32.dll!GetSysColorBrush",
+    "0x79c348": "USER32.dll!LoadCursorA",
+    "0x79c34c": "USER32.dll!UnregisterClassA",
+    "0x79c350": "USER32.dll!SendMessageA",
+    "0x79c354": "USER32.dll!SetWindowTextA",
+    "0x79c358": "USER32.dll!EnableWindow",
+    "0x79c35c": "USER32.dll!InvalidateRect",
+    "0x79c360": "USER32.dll!ShowWindow",
+    "0x79c364": "USER32.dll!SetWindowPos",
+    "0x79c368": "USER32.dll!SetWindowLongA",
+    "0x79c36c": "USER32.dll!AdjustWindowRect",
+    "0x79c370": "USER32.dll!GetClassInfoExA",
+    "0x79c374": "USER32.dll!MessageBoxA",
+    "0x79c378": "USER32.dll!ClipCursor",
+    "0x79c37c": "USER32.dll!ShowCursor",
+    "0x79c380": "USER32.dll!ScreenToClient",
+    "0x79c384": "USER32.dll!GetWindowRect",
+    "0x79c388": "USER32.dll!GetCursorPos",
+    "0x79c38c": "USER32.dll!KillTimer",
+    "0x79c390": "USER32.dll!SetTimer",
+    "0x79c394": "USER32.dll!GetKeyNameTextA",
+    "0x79c398": "USER32.dll!MapVirtualKeyExA",
+    "0x79c39c": "USER32.dll!GetKeyboardLayout",
+    "0x79c3a0": "USER32.dll!MapVirtualKeyA",
+    "0x79c3a4": "USER32.dll!GetAsyncKeyState",
+    "0x79c3a8": "USER32.dll!SetKeyboardState",
+    "0x79c3ac": "USER32.dll!GetKeyboardState",
+    "0x79c3b0": "USER32.dll!MessageBeep",
+    "0x79c3b4": "USER32.dll!GetMonitorInfoA",
+    "0x79c3b8": "USER32.dll!PostMessageA",
+    "0x79c3bc": "USER32.dll!EndPaint",
+    "0x79c3c0": "USER32.dll!UpdateWindow",
+    "0x79c3c4": "USER32.dll!GetKeyState",
+    "0x79c034": "GDI32.dll!CreateDIBSection",
+    "0x79c038": "GDI32.dll!GetDIBits",
+    "0x79c03c": "GDI32.dll!AddFontResourceA",
+    "0x79c040": "GDI32.dll!SetTextAlign",
+    "0x79c044": "GDI32.dll!SetTextColor",
+    "0x79c048": "GDI32.dll!DeleteDC",
+    "0x79c04c": "GDI32.dll!RemoveFontResourceA",
+    "0x79c050": "GDI32.dll!GetCharABCWidthsW",
+    "0x79c054": "GDI32.dll!GetTextExtentPoint32W",
+    "0x79c058": "GDI32.dll!TextOutA",
+    "0x79c05c": "GDI32.dll!GetStockObject",
+    "0x79c060": "GDI32.dll!SetBkMode",
+    "0x79c064": "GDI32.dll!DeleteObject",
+    "0x79c068": "GDI32.dll!CreateCompatibleBitmap",
+    "0x79c06c": "GDI32.dll!GetTextMetricsA",
+    "0x79c070": "GDI32.dll!SelectObject",
+    "0x79c074": "GDI32.dll!CreateFontA",
+    "0x79c078": "GDI32.dll!GetTextExtentPoint32A",
+    "0x79c07c": "GDI32.dll!TextOutW",
+    "0x79c080": "GDI32.dll!CreateCompatibleDC",
+    "0x79c084": "GDI32.dll!SetBkColor",
+    "0x79c000": "ADVAPI32.dll!RegOpenKeyA",
+    "0x79c004": "ADVAPI32.dll!CryptAcquireContextA",
+    "0x79c008": "ADVAPI32.dll!CryptGenRandom",
+    "0x79c00c": "ADVAPI32.dll!CryptReleaseContext",
+    "0x79c010": "ADVAPI32.dll!GetUserNameA",
+    "0x79c014": "ADVAPI32.dll!RegCloseKey",
+    "0x79c018": "ADVAPI32.dll!RegQueryValueExA",
+    "0x79c01c": "ADVAPI32.dll!RegOpenKeyExA"
+  },
+  "strings": [
+    {
+      "va": "0x7a50fc",
+      "text": "unrecognized compiler target '%s'",
+      "candidate_operand_locations": [
+        "0x604c78"
+      ]
+    },
+    {
+      "va": "0x7aa9a8",
+      "text": "object literals are not allowed inside functions",
+      "candidate_operand_locations": [
+        "0x623040"
+      ]
+    },
+    {
+      "va": "0x7aa9f4",
+      "text": "Object types are not allowed in structs",
+      "candidate_operand_locations": [
+        "0x623917"
+      ]
+    },
+    {
+      "va": "0x7aad64",
+      "text": "cannot convert from 'object type' to 'numeric type'",
+      "candidate_operand_locations": [
+        "0x627981"
+      ]
+    },
+    {
+      "va": "0x7ab35c",
+      "text": "l-value specifies const object",
+      "candidate_operand_locations": [
+        "0x62a0ff"
+      ]
+    },
+    {
+      "va": "0x7ab38c",
+      "text": "object assignments are not allowed inside functions",
+      "candidate_operand_locations": [
+        "0x629ef8"
+      ]
+    },
+    {
+      "va": "0x7ab724",
+      "text": "'%s': %s cannot be target specific",
+      "candidate_operand_locations": [
+        "0x62a544"
+      ]
+    },
+    {
+      "va": "0x7ab8f0",
+      "text": "unsupported compiler target '%s'",
+      "candidate_operand_locations": [
+        "0x62af4a"
+      ]
+    },
+    {
+      "va": "0x7adc88",
+      "text": "texlod not supported on this target",
+      "candidate_operand_locations": [
+        "0x63e4f7"
+      ]
+    },
+    {
+      "va": "0x7adf00",
+      "text": "too many outputs to target TX",
+      "candidate_operand_locations": [
+        "0x6418a5"
+      ]
+    },
+    {
+      "va": "0x7adf20",
+      "text": "too many arguments to target TX",
+      "candidate_operand_locations": [
+        "0x64188c"
+      ]
+    },
+    {
+      "va": "0x7b14e8",
+      "text": "target does not support relative addressing",
+      "candidate_operand_locations": [
+        "0x64d0b2"
+      ]
+    },
+    {
+      "va": "0x7b192f",
+      "text": "?%s target does not support texture lookups",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x7b1960",
+      "text": "maximum number of samplers exceeded. %s target can have a maximum of %i samplers",
+      "candidate_operand_locations": [
+        "0x651ab3"
+      ]
+    },
+    {
+      "va": "0x7b1b68",
+      "text": "m_spCollisionObject",
+      "candidate_operand_locations": [
+        "0x65734d"
+      ]
+    },
+    {
+      "va": "0x7b1c04",
+      "text": "NiAVObject",
+      "candidate_operand_locations": [
+        "0x798816"
+      ]
+    },
+    {
+      "va": "0x7b1f40",
+      "text": "NiObjectNET",
+      "candidate_operand_locations": [
+        "0x7989b6"
+      ]
+    },
+    {
+      "va": "0x7b2684",
+      "text": "NiObject",
+      "candidate_operand_locations": [
+        "0x798b03"
+      ]
+    },
+    {
+      "va": "0x7b39d0",
+      "text": "m_pTarget",
+      "candidate_operand_locations": [
+        "0x67cbcb"
+      ]
+    },
+    {
+      "va": "0x7b55f0",
+      "text": "m_pkSceneObject",
+      "candidate_operand_locations": [
+        "0x69ad25"
+      ]
+    },
+    {
+      "va": "0x7b5600",
+      "text": "NiCollisionObject",
+      "candidate_operand_locations": [
+        "0x799616"
+      ]
+    },
+    {
+      "va": "0x7c7dc4",
+      "text": "premature end of file reached parsing collision object info",
+      "candidate_operand_locations": [
+        "0x6b6e2f"
+      ]
+    },
+    {
+      "va": "0x7c7e00",
+      "text": "unknown collision object type",
+      "candidate_operand_locations": [
+        "0x6b6dd4"
+      ]
+    },
+    {
+      "va": "0x7c7e20",
+      "text": "malformed collision object info",
+      "candidate_operand_locations": [
+        "0x6b6d7c"
+      ]
+    },
+    {
+      "va": "0x909b98",
+      "text": "m_uiNumVertsPerTarget",
+      "candidate_operand_locations": [
+        "0x6edaa3"
+      ]
+    },
+    {
+      "va": "0x909bb0",
+      "text": "m_uiNumTargets",
+      "candidate_operand_locations": [
+        "0x6eda6a"
+      ]
+    },
+    {
+      "va": "0x90a66c",
+      "text": "NiSphericalCollider",
+      "candidate_operand_locations": [
+        "0x72a8e5",
+        "0x72a961",
+        "0x79a056"
+      ]
+    },
+    {
+      "va": "0x90a680",
+      "text": "NiPlanarCollider",
+      "candidate_operand_locations": [
+        "0x72a8d3",
+        "0x72a957",
+        "0x79a076"
+      ]
+    },
+    {
+      "va": "0x90a9a8",
+      "text": "NiParticleCollider",
+      "candidate_operand_locations": [
+        "0x79a0f6"
+      ]
+    },
+    {
+      "va": "0x90add0",
+      "text": "Figures\\mskins",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ade0",
+      "text": "Figures\\skins",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90adf0",
+      "text": "Figures",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ed28",
+      "text": "RAW_FIGURE_WIDTH",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ee64",
+      "text": "FIGURE_WIDTH",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x910153",
+      "text": "figuredash",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x928918",
+      "text": "GetUserObjectInformationA",
+      "candidate_operand_locations": [
+        "0x784265"
+      ]
+    },
+    {
+      "va": "0x937cfc",
+      "text": "figure",
+      "candidate_operand_locations": [
+        "0x4021a0"
+      ]
+    },
+    {
+      "va": "0x9383a4",
+      "text": "You must wait one more second to interact again!",
+      "candidate_operand_locations": [
+        "0x40644a",
+        "0x4064ce",
+        "0x40657c",
+        "0x4065c6",
+        "0x406776",
+        "0x4085eb",
+        "0x42ae69",
+        "0x42aec1",
+        "0x42af41",
+        "0x42afa2",
+        "0x42b07a",
+        "0x4372f2",
+        "0x43733f",
+        "0x43ad25",
+        "0x43c0f6",
+        "0x43c1a8"
+      ]
+    },
+    {
+      "va": "0x938570",
+      "text": "You are about to submit a Conduct Report on another player. Click ACCEPT to register the report. Click DECLINE to cancel the report.",
+      "candidate_operand_locations": [
+        "0x406266"
+      ]
+    },
+    {
+      "va": "0x938608",
+      "text": "You are about to submit a Naming Report on another player. Click ACCEPT to register the report. Click DECLINE to cancel the report.",
+      "candidate_operand_locations": [
+        "0x406234"
+      ]
+    },
+    {
+      "va": "0x9386a0",
+      "text": "You are about to submit a Harassment Report on another player. Click ACCEPT to register the report. Click DECLINE to cancel the report.",
+      "candidate_operand_locations": [
+        "0x4061ff"
+      ]
+    },
+    {
+      "va": "0x938864",
+      "text": "Player merchant search results: no item selected.",
+      "candidate_operand_locations": [
+        "0x40ba03"
+      ]
+    },
+    {
+      "va": "0x938898",
+      "text": "Player merchant search results already on page 1.",
+      "candidate_operand_locations": [
+        "0x40ba37"
+      ]
+    },
+    {
+      "va": "0x938e0c",
+      "text": "Ranged Weapon",
+      "candidate_operand_locations": [
+        "0x40e872",
+        "0x52c825",
+        "0x5aabe3"
+      ]
+    },
+    {
+      "va": "0x938e1c",
+      "text": "Two Handed Weapon",
+      "candidate_operand_locations": [
+        "0x40e84e",
+        "0x52c819"
+      ]
+    },
+    {
+      "va": "0x938e30",
+      "text": "Right Hand Weapon",
+      "candidate_operand_locations": [
+        "0x40e82a",
+        "0x52c80d"
+      ]
+    },
+    {
+      "va": "0x938ee0",
+      "text": "Target Group8",
+      "candidate_operand_locations": [
+        "0x40e5ea"
+      ]
+    },
+    {
+      "va": "0x938ef0",
+      "text": "Target Group7",
+      "candidate_operand_locations": [
+        "0x40e5c6"
+      ]
+    },
+    {
+      "va": "0x938f00",
+      "text": "Target Group6",
+      "candidate_operand_locations": [
+        "0x40e5a2"
+      ]
+    },
+    {
+      "va": "0x938f10",
+      "text": "Target Group5",
+      "candidate_operand_locations": [
+        "0x40e57e"
+      ]
+    },
+    {
+      "va": "0x938f20",
+      "text": "Target Group4",
+      "candidate_operand_locations": [
+        "0x40e55a"
+      ]
+    },
+    {
+      "va": "0x938f30",
+      "text": "Target Group3",
+      "candidate_operand_locations": [
+        "0x40e536"
+      ]
+    },
+    {
+      "va": "0x938f40",
+      "text": "Target Group2",
+      "candidate_operand_locations": [
+        "0x40e512"
+      ]
+    },
+    {
+      "va": "0x938f50",
+      "text": "Target Group1",
+      "candidate_operand_locations": [
+        "0x40e4ee"
+      ]
+    },
+    {
+      "va": "0x938f60",
+      "text": "Ground Target",
+      "candidate_operand_locations": [
+        "0x40e4ca",
+        "0x52c6c3",
+        "0x5a9068"
+      ]
+    },
+    {
+      "va": "0x939028",
+      "text": "Target Object",
+      "candidate_operand_locations": [
+        "0x40e242"
+      ]
+    },
+    {
+      "va": "0x939038",
+      "text": "Target Friend",
+      "candidate_operand_locations": [
+        "0x40e21e"
+      ]
+    },
+    {
+      "va": "0x939048",
+      "text": "Target Enemy",
+      "candidate_operand_locations": [
+        "0x40e1fa"
+      ]
+    },
+    {
+      "va": "0x939348",
+      "text": "configure",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939868",
+      "text": "No Figures Cast Shadows",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939880",
+      "text": "Near 10 Figures In Range Cast Shadows",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9398a8",
+      "text": "Near 5 Figures In Range Cast Shadows",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9398d0",
+      "text": "Only Player Casts Shadow",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9398ec",
+      "text": "All Figures In Range Cast Shadows",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9399f6",
+      "text": "other  players.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d10",
+      "text": "Figure Clip: 8",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d20",
+      "text": "Figure Clip: 7",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d30",
+      "text": "Figure Clip: 6",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d40",
+      "text": "Figure Clip: 5",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d50",
+      "text": "Figure Clip: 4",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d60",
+      "text": "Figure Clip: 3",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d70",
+      "text": "Figure Clip: 2",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d80",
+      "text": "Figure Clip: 1",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939d90",
+      "text": "Figure Clip: 0",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939da0",
+      "text": "Figure LOD: Off",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939db0",
+      "text": "Figure LOD: Near",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939dc4",
+      "text": "Figure LOD: Medium",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939dd8",
+      "text": "Figure LOD: Far",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93a1d8",
+      "text": "Cloak3",
+      "candidate_operand_locations": [
+        "0x422129",
+        "0x4221a3",
+        "0x422223",
+        "0x476859"
+      ]
+    },
+    {
+      "va": "0x93a1e0",
+      "text": "Cloak2",
+      "candidate_operand_locations": [
+        "0x422113",
+        "0x42218b",
+        "0x422202",
+        "0x476836",
+        "0x49c2ea"
+      ]
+    },
+    {
+      "va": "0x93a30c",
+      "text": "CLOAK",
+      "candidate_operand_locations": [
+        "0x421668"
+      ]
+    },
+    {
+      "va": "0x93a6d8",
+      "text": "Your target has a battle rage and shrugs off %s damage from your attack!",
+      "candidate_operand_locations": [
+        "0x41d918"
+      ]
+    },
+    {
+      "va": "0x93a780",
+      "text": "Your target is empowered by their patron and resists your attempt to control them!",
+      "candidate_operand_locations": [
+        "0x41d8fc"
+      ]
+    },
+    {
+      "va": "0x93afb0",
+      "text": "That target is too far away!",
+      "candidate_operand_locations": [
+        "0x41d635"
+      ]
+    },
+    {
+      "va": "0x93afd0",
+      "text": "You can't see your target from here!",
+      "candidate_operand_locations": [
+        "0x41d621"
+      ]
+    },
+    {
+      "va": "0x93b22c",
+      "text": "Player Controlled Horses",
+      "candidate_operand_locations": [
+        "0x41afed"
+      ]
+    },
+    {
+      "va": "0x93b2b8",
+      "text": "Your ground target has been set with GroundAssist.",
+      "candidate_operand_locations": [
+        "0x41aea6"
+      ]
+    },
+    {
+      "va": "0x93b2ec",
+      "text": "You attempt a GroundAssist, but the target is out of range!",
+      "candidate_operand_locations": [
+        "0x41ae4e"
+      ]
+    },
+    {
+      "va": "0x93b32c",
+      "text": "That target is not visible to you!",
+      "candidate_operand_locations": [
+        "0x41ac25"
+      ]
+    },
+    {
+      "va": "0x93b350",
+      "text": "You can't assist with that target!",
+      "candidate_operand_locations": [
+        "0x41ac0c"
+      ]
+    },
+    {
+      "va": "0x93b58c",
+      "text": "Cloak%s",
+      "candidate_operand_locations": [
+        "0x417bdb"
+      ]
+    },
+    {
+      "va": "0x93b594",
+      "text": "Cloak1",
+      "candidate_operand_locations": [
+        "0x417140",
+        "0x417166",
+        "0x4220fd",
+        "0x422173",
+        "0x4221e4",
+        "0x476803"
+      ]
+    },
+    {
+      "va": "0x93ba0c",
+      "text": "Target Style",
+      "candidate_operand_locations": [
+        "0x44047c",
+        "0x5d3696"
+      ]
+    },
+    {
+      "va": "0x93ba1c",
+      "text": "Target Fumbles",
+      "candidate_operand_locations": [
+        "0x440458",
+        "0x5d3678"
+      ]
+    },
+    {
+      "va": "0x93ba50",
+      "text": "Target Hits",
+      "candidate_operand_locations": [
+        "0x4403c8",
+        "0x5d3605"
+      ]
+    },
+    {
+      "va": "0x93ba5c",
+      "text": "Target Misses",
+      "candidate_operand_locations": [
+        "0x4403a4",
+        "0x5d35e7"
+      ]
+    },
+    {
+      "va": "0x93ba80",
+      "text": "Target Evades",
+      "candidate_operand_locations": [
+        "0x44031c",
+        "0x5d3570"
+      ]
+    },
+    {
+      "va": "0x93ba90",
+      "text": "Target Blocks",
+      "candidate_operand_locations": [
+        "0x4402f8",
+        "0x5d3552"
+      ]
+    },
+    {
+      "va": "0x93baa0",
+      "text": "Target Parries",
+      "candidate_operand_locations": [
+        "0x4402d4",
+        "0x5d3536"
+      ]
+    },
+    {
+      "va": "0x93bd52",
+      "text": " Click here to report another player for any other violation of the Rules of Conduct.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93bdb9",
+      "text": " Click here to report another player for a violation of the naming policy.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93be1d",
+      "text": " Click here to report another player for violations of the harassment policy. Please note that you should first politely ask the harassing player to stop and then use the /ignore <character name> command if they continue to message you. If the player continues to harass you after these steps, please send the harassment report.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93bf68",
+      "text": "We will investigate each violation report, but you may not be contacted directly in all cases. Please be sure to target the reported player and always include their character name in the report.",
+      "candidate_operand_locations": [
+        "0x43f50a"
+      ]
+    },
+    {
+      "va": "0x93c2ef",
+      "text": " types of questions. Instead, use the /advice system, the /help window, or ask other players in-game for assistance with these questions.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93c5a4",
+      "text": " Click here to report another player for violations of the Rules of Conduct. Please target AND include the name of the player you are reporting.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93c6e4",
+      "text": "You are no longer following your target.",
+      "candidate_operand_locations": [
+        "0x43ef43"
+      ]
+    },
+    {
+      "va": "0x93c710",
+      "text": "You are no longer facing your target.",
+      "candidate_operand_locations": [
+        "0x43ef4f"
+      ]
+    },
+    {
+      "va": "0x93c738",
+      "text": "You are no longer sticking your target.",
+      "candidate_operand_locations": [
+        "0x43ef5b"
+      ]
+    },
+    {
+      "va": "0x93c808",
+      "text": "You are no longer auto-following your target.",
+      "candidate_operand_locations": [
+        "0x43ed4d"
+      ]
+    },
+    {
+      "va": "0x93c854",
+      "text": "Quest object",
+      "candidate_operand_locations": [
+        "0x43d893"
+      ]
+    },
+    {
+      "va": "0x93c914",
+      "text": "Target: %s",
+      "candidate_operand_locations": [
+        "0x43d0ce",
+        "0x441109"
+      ]
+    },
+    {
+      "va": "0x93c97c",
+      "text": "Garden object",
+      "candidate_operand_locations": [
+        "0x43e1b6",
+        "0x4417db"
+      ]
+    },
+    {
+      "va": "0x93cbdc",
+      "text": "%s Weapon",
+      "candidate_operand_locations": [
+        "0x43c1f9",
+        "0x43c8d2",
+        "0x43cd11",
+        "0x4411e7"
+      ]
+    },
+    {
+      "va": "0x93cdb4",
+      "text": "Your ground target has been set.",
+      "candidate_operand_locations": [
+        "0x43aff0",
+        "0x48ee64",
+        "0x48efc7"
+      ]
+    },
+    {
+      "va": "0x93cf68",
+      "text": "No lootable object in range.",
+      "candidate_operand_locations": [
+        "0x437854"
+      ]
+    },
+    {
+      "va": "0x93cf88",
+      "text": "No friendly target in range.",
+      "candidate_operand_locations": [
+        "0x43782b"
+      ]
+    },
+    {
+      "va": "0x93cfa8",
+      "text": "No enemy target in range.",
+      "candidate_operand_locations": [
+        "0x4377ff"
+      ]
+    },
+    {
+      "va": "0x93cfc4",
+      "text": "No object target in range.",
+      "candidate_operand_locations": [
+        "0x4377ca"
+      ]
+    },
+    {
+      "va": "0x93cfe0",
+      "text": "You must select a target to Consider!",
+      "candidate_operand_locations": [
+        "0x4376f0"
+      ]
+    },
+    {
+      "va": "0x93dcc4",
+      "text": "Welcome to Player Housing!",
+      "candidate_operand_locations": [
+        "0x4430eb"
+      ]
+    },
+    {
+      "va": "0x93dfc4",
+      "text": "CatacombsFigures",
+      "candidate_operand_locations": [
+        "0x442056"
+      ]
+    },
+    {
+      "va": "0x93e398",
+      "text": "Weaponskill Debuff",
+      "candidate_operand_locations": [
+        "0x4485dd"
+      ]
+    },
+    {
+      "va": "0x93e3ac",
+      "text": "Weaponskill Buff",
+      "candidate_operand_locations": [
+        "0x4485ac"
+      ]
+    },
+    {
+      "va": "0x93ebbc",
+      "text": "Cloak",
+      "candidate_operand_locations": [
+        "0x446d13",
+        "0x476bec",
+        "0x49c2a1"
+      ]
+    },
+    {
+      "va": "0x93f180",
+      "text": "Weaponcrafting",
+      "candidate_operand_locations": [
+        "0x445e59"
+      ]
+    },
+    {
+      "va": "0x93f5a0",
+      "text": "&interact",
+      "candidate_operand_locations": [
+        "0x44cf93"
+      ]
+    },
+    {
+      "va": "0x93fe54",
+      "text": "players",
+      "candidate_operand_locations": [
+        "0x44bf84"
+      ]
+    },
+    {
+      "va": "0x93fe68",
+      "text": "Use: /hidenames [players] [monsters] [graves] [self] [enemies] [group] [guild] all]",
+      "candidate_operand_locations": [
+        "0x44bf46"
+      ]
+    },
+    {
+      "va": "0x93fec0",
+      "text": "Use: /shownames [players] [monsters] [graves] [self] [enemies] [group] [guild] [all]",
+      "candidate_operand_locations": [
+        "0x44bf3a"
+      ]
+    },
+    {
+      "va": "0x940510",
+      "text": "To add or remove players",
+      "candidate_operand_locations": [
+        "0x44b727"
+      ]
+    },
+    {
+      "va": "0x940dc8",
+      "text": "Configure Game",
+      "candidate_operand_locations": [
+        "0x44e94e"
+      ]
+    },
+    {
+      "va": "0x9411cc",
+      "text": "target.cur",
+      "candidate_operand_locations": [
+        "0x4535e5"
+      ]
+    },
+    {
+      "va": "0x941831",
+      "text": "Begin LoadUnloadFigureTemplates",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x941860",
+      "text": "*** ERROR: Loading Figure NIF #%d (file not found: %s)!",
+      "candidate_operand_locations": [
+        "0x458749",
+        "0x45891c",
+        "0x4589c1"
+      ]
+    },
+    {
+      "va": "0x9418f0",
+      "text": "SoftwareFigures",
+      "candidate_operand_locations": [
+        "0x457ceb",
+        "0x458824"
+      ]
+    },
+    {
+      "va": "0x941ed4",
+      "text": "StealthOnlyFigureShader",
+      "candidate_operand_locations": [
+        "0x796e0d"
+      ]
+    },
+    {
+      "va": "0x941eec",
+      "text": "FigureShader",
+      "candidate_operand_locations": [
+        "0x796df8"
+      ]
+    },
+    {
+      "va": "0x9420d4",
+      "text": "E_attach_crumble_01",
+      "candidate_operand_locations": [
+        "0x461e82"
+      ]
+    },
+    {
+      "va": "0x942160",
+      "text": "!collidee_damaged",
+      "candidate_operand_locations": [
+        "0x461d7b"
+      ]
+    },
+    {
+      "va": "0x942174",
+      "text": "!collidee_undamaged",
+      "candidate_operand_locations": [
+        "0x461d60"
+      ]
+    },
+    {
+      "va": "0x942248",
+      "text": "!collidee_PlugTier%d",
+      "candidate_operand_locations": [
+        "0x460aab"
+      ]
+    },
+    {
+      "va": "0x9424cc",
+      "text": "collidee",
+      "candidate_operand_locations": [
+        "0x45f731",
+        "0x45f839",
+        "0x4610ae",
+        "0x46bee6",
+        "0x47c3ca",
+        "0x47c678",
+        "0x482d11",
+        "0x4832e8",
+        "0x4867b4",
+        "0x549ccb",
+        "0x5525b8"
+      ]
+    },
+    {
+      "va": "0x942598",
+      "text": "Figure",
+      "candidate_operand_locations": [
+        "0x466ef2"
+      ]
+    },
+    {
+      "va": "0x9425a0",
+      "text": "blockpick",
+      "candidate_operand_locations": [
+        "0x466e8f"
+      ]
+    },
+    {
+      "va": "0x9425ac",
+      "text": "nopick",
+      "candidate_operand_locations": [
+        "0x466e77",
+        "0x467491",
+        "0x482cb1"
+      ]
+    },
+    {
+      "va": "0x9425b4",
+      "text": "gspCameraCollider",
+      "candidate_operand_locations": [
+        "0x464e39"
+      ]
+    },
+    {
+      "va": "0x942634",
+      "text": "alwayscollide",
+      "candidate_operand_locations": [
+        "0x46427b"
+      ]
+    },
+    {
+      "va": "0x9426b8",
+      "text": "gspFigureCollisionGroup",
+      "candidate_operand_locations": [
+        "0x463994"
+      ]
+    },
+    {
+      "va": "0x942a70",
+      "text": "targetchest",
+      "candidate_operand_locations": [
+        "0x46c75d",
+        "0x46c925",
+        "0x46cda0",
+        "0x46d091"
+      ]
+    },
+    {
+      "va": "0x942a90",
+      "text": "HiddenPick",
+      "candidate_operand_locations": [
+        "0x46bde8"
+      ]
+    },
+    {
+      "va": "0x942a9c",
+      "text": "NoPick",
+      "candidate_operand_locations": [
+        "0x46bdcd"
+      ]
+    },
+    {
+      "va": "0x942cb4",
+      "text": "Figure%04d",
+      "candidate_operand_locations": [
+        "0x4707a8"
+      ]
+    },
+    {
+      "va": "0x942f4c",
+      "text": "%s_skeleton.fxa",
+      "candidate_operand_locations": [
+        "0x4757dd",
+        "0x4758d9"
+      ]
+    },
+    {
+      "va": "0x942f5c",
+      "text": "%s_skeleton.nif",
+      "candidate_operand_locations": [
+        "0x4757d6",
+        "0x4758be"
+      ]
+    },
+    {
+      "va": "0x942f6c",
+      "text": "CheckFigure failed on %d [%s]",
+      "candidate_operand_locations": [
+        "0x475715"
+      ]
+    },
+    {
+      "va": "0x942f94",
+      "text": "Failed on-demand load of figure #%d [%s]",
+      "candidate_operand_locations": [
+        "0x4755b9"
+      ]
+    },
+    {
+      "va": "0x942fc0",
+      "text": "Failed startup load of figure #%d [%s]",
+      "candidate_operand_locations": [
+        "0x475511"
+      ]
+    },
+    {
+      "va": "0x943880",
+      "text": "pickee",
+      "candidate_operand_locations": [
+        "0x482d5b",
+        "0x4867a8",
+        "0x54bf3a",
+        "0x54c5fd",
+        "0x54cded",
+        "0x5519f6",
+        "0x552114",
+        "0x5525fd"
+      ]
+    },
+    {
+      "va": "0x943c08",
+      "text": "NiObjectExtraData",
+      "candidate_operand_locations": [
+        "0x7974d5"
+      ]
+    },
+    {
+      "va": "0x944390",
+      "text": "Time to NDLLoadFigureSkins: %d msecs",
+      "candidate_operand_locations": [
+        "0x493e5f"
+      ]
+    },
+    {
+      "va": "0x94449c",
+      "text": "*** Could not open spweapons.csv",
+      "candidate_operand_locations": [
+        "0x493979"
+      ]
+    },
+    {
+      "va": "0x9444c0",
+      "text": "spweapons.csv",
+      "candidate_operand_locations": [
+        "0x493956"
+      ]
+    },
+    {
+      "va": "0x9445f4",
+      "text": "*** Could not open objects.csv",
+      "candidate_operand_locations": [
+        "0x492b20"
+      ]
+    },
+    {
+      "va": "0x944614",
+      "text": "objects.csv",
+      "candidate_operand_locations": [
+        "0x492afc"
+      ]
+    },
+    {
+      "va": "0x944d78",
+      "text": "Cloak01",
+      "candidate_operand_locations": [
+        "0x49b923"
+      ]
+    },
+    {
+      "va": "0x944fc4",
+      "text": "ps_CloakShaderShadow2",
+      "candidate_operand_locations": [
+        "0x49d565"
+      ]
+    },
+    {
+      "va": "0x944fdc",
+      "text": "ps_Cloak2",
+      "candidate_operand_locations": [
+        "0x49d545"
+      ]
+    },
+    {
+      "va": "0x944fe8",
+      "text": "CloakSkinningShader2",
+      "candidate_operand_locations": [
+        "0x797852"
+      ]
+    },
+    {
+      "va": "0x945000",
+      "text": "vs_SkinShadowCloak",
+      "candidate_operand_locations": [
+        "0x49d2a8",
+        "0x49d58a"
+      ]
+    },
+    {
+      "va": "0x945014",
+      "text": "ps_GuildCloakShadow",
+      "candidate_operand_locations": [
+        "0x49d283"
+      ]
+    },
+    {
+      "va": "0x945028",
+      "text": "ps_CloakShaderShadow",
+      "candidate_operand_locations": [
+        "0x49d260"
+      ]
+    },
+    {
+      "va": "0x945040",
+      "text": "ps_GuildCloak",
+      "candidate_operand_locations": [
+        "0x49d23d"
+      ]
+    },
+    {
+      "va": "0x945050",
+      "text": "ps_Cloak",
+      "candidate_operand_locations": [
+        "0x49d21d"
+      ]
+    },
+    {
+      "va": "0x94505c",
+      "text": "vs_SkinCloak",
+      "candidate_operand_locations": [
+        "0x49d1fd",
+        "0x49d525"
+      ]
+    },
+    {
+      "va": "0x94506c",
+      "text": "CloakSkinningShader",
+      "candidate_operand_locations": [
+        "0x79783d"
+      ]
+    },
+    {
+      "va": "0x945330",
+      "text": "Destroying object %d (\"%s\") as a collider when tree_proxy_collider is not set!",
+      "candidate_operand_locations": [
+        "0x4a85f4"
+      ]
+    },
+    {
+      "va": "0x9458a0",
+      "text": "MaterialCloakFancyShader",
+      "candidate_operand_locations": [
+        "0x797b2f"
+      ]
+    },
+    {
+      "va": "0x9458bc",
+      "text": "MaterialCloakSimpleShader",
+      "candidate_operand_locations": [
+        "0x797b1a"
+      ]
+    },
+    {
+      "va": "0x946b10",
+      "text": "stylemap/cloak.nif",
+      "candidate_operand_locations": [
+        "0x4b85ee"
+      ]
+    },
+    {
+      "va": "0x947000",
+      "text": "Interface::SetPlayerTitle",
+      "candidate_operand_locations": [
+        "0x4d1068"
+      ]
+    },
+    {
+      "va": "0x9470e8",
+      "text": "Submitting Player Data",
+      "candidate_operand_locations": [
+        "0x4cf130"
+      ]
+    },
+    {
+      "va": "0x947598",
+      "text": "ChannelPicker",
+      "candidate_operand_locations": [
+        "0x4c9552",
+        "0x4ea3f1"
+      ]
+    },
+    {
+      "va": "0x947678",
+      "text": "FloatTarget",
+      "candidate_operand_locations": [
+        "0x4c8c68",
+        "0x4ea6eb"
+      ]
+    },
+    {
+      "va": "0x94783c",
+      "text": "PlayerMerchant",
+      "candidate_operand_locations": [
+        "0x4c7ba6"
+      ]
+    },
+    {
+      "va": "0x94810c",
+      "text": "FloatTarget=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2919"
+      ]
+    },
+    {
+      "va": "0x9484a4",
+      "text": "ChannelPicker=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2054"
+      ]
+    },
+    {
+      "va": "0x948564",
+      "text": "PlayerMerchant=%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c1ebc"
+      ]
+    },
+    {
+      "va": "0x948ad0",
+      "text": "float_target_window",
+      "candidate_operand_locations": [
+        "0x4be1d2"
+      ]
+    },
+    {
+      "va": "0x948ca0",
+      "text": "interact",
+      "candidate_operand_locations": [
+        "0x4bca22"
+      ]
+    },
+    {
+      "va": "0x948d20",
+      "text": "emblem_picker",
+      "candidate_operand_locations": [
+        "0x4bc349"
+      ]
+    },
+    {
+      "va": "0x94957c",
+      "text": "Keep Upgrade Target Level %d",
+      "candidate_operand_locations": [
+        "0x4df6bf"
+      ]
+    },
+    {
+      "va": "0x949b08",
+      "text": "keep_status_target",
+      "candidate_operand_locations": [
+        "0x4dcf1e"
+      ]
+    },
+    {
+      "va": "0x949bb4",
+      "text": "keep_upgrade_target",
+      "candidate_operand_locations": [
+        "0x4dce7a"
+      ]
+    },
+    {
+      "va": "0x94a560",
+      "text": "stats_weapon_skill",
+      "candidate_operand_locations": [
+        "0x4dbb0d"
+      ]
+    },
+    {
+      "va": "0x94a574",
+      "text": "stats_weapon_damage",
+      "candidate_operand_locations": [
+        "0x4dbaea"
+      ]
+    },
+    {
+      "va": "0x94a608",
+      "text": "summary_target_hits",
+      "candidate_operand_locations": [
+        "0x4dba15"
+      ]
+    },
+    {
+      "va": "0x94a6b8",
+      "text": "summary_player_power",
+      "candidate_operand_locations": [
+        "0x4db8fd"
+      ]
+    },
+    {
+      "va": "0x94a6d0",
+      "text": "summary_player_end",
+      "candidate_operand_locations": [
+        "0x4db8da"
+      ]
+    },
+    {
+      "va": "0x94a6e4",
+      "text": "summary_player_hits",
+      "candidate_operand_locations": [
+        "0x4db8b7"
+      ]
+    },
+    {
+      "va": "0x94a6f8",
+      "text": "summary_target_color",
+      "candidate_operand_locations": [
+        "0x4db88e"
+      ]
+    },
+    {
+      "va": "0x94a710",
+      "text": "summary_target",
+      "candidate_operand_locations": [
+        "0x4db87c"
+      ]
+    },
+    {
+      "va": "0x94add4",
+      "text": "interact_title",
+      "candidate_operand_locations": [
+        "0x4daa66"
+      ]
+    },
+    {
+      "va": "0x94ade4",
+      "text": "interact_text",
+      "candidate_operand_locations": [
+        "0x4daa54"
+      ]
+    },
+    {
+      "va": "0x94b041",
+      "text": "Adding image picker template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b53c",
+      "text": "ERROR:  unable to find image picker template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e3b14"
+      ]
+    },
+    {
+      "va": "0x94c420",
+      "text": "ImagePickerTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94ca10",
+      "text": "AssistTarget",
+      "candidate_operand_locations": [
+        "0x4ec758"
+      ]
+    },
+    {
+      "va": "0x94dd2c",
+      "text": "ToggleFloatTarget",
+      "candidate_operand_locations": [
+        "0x4eb19a"
+      ]
+    },
+    {
+      "va": "0x94dec0",
+      "text": "ToggleGroupPicker",
+      "candidate_operand_locations": [
+        "0x4eaf89"
+      ]
+    },
+    {
+      "va": "0x94e050",
+      "text": "PetTarget",
+      "candidate_operand_locations": [
+        "0x4ead78"
+      ]
+    },
+    {
+      "va": "0x94e448",
+      "text": "AlphaPicker",
+      "candidate_operand_locations": [
+        "0x4ea451"
+      ]
+    },
+    {
+      "va": "0x94e454",
+      "text": "EmblemPicker",
+      "candidate_operand_locations": [
+        "0x4ea409"
+      ]
+    },
+    {
+      "va": "0x94e480",
+      "text": "Interact",
+      "candidate_operand_locations": [
+        "0x4ea2a1",
+        "0x4ea992"
+      ]
+    },
+    {
+      "va": "0x94eb84",
+      "text": "ImagePickerDef",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94f86c",
+      "text": "interact.bmp",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94f8bc",
+      "text": "grouppicker.bmp",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94f8d8",
+      "text": "emblempick.bmp",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9501e8",
+      "text": "Player Market Search Results",
+      "candidate_operand_locations": [
+        "0x501a00"
+      ]
+    },
+    {
+      "va": "0x950340",
+      "text": "Purchase/Place Garden Objects:",
+      "candidate_operand_locations": [
+        "0x5045cc"
+      ]
+    },
+    {
+      "va": "0x9508f0",
+      "text": "Rotate Object",
+      "candidate_operand_locations": [
+        "0x50702d"
+      ]
+    },
+    {
+      "va": "0x950960",
+      "text": "Player",
+      "candidate_operand_locations": [
+        "0x50835e"
+      ]
+    },
+    {
+      "va": "0x950ab8",
+      "text": "Player Merchant",
+      "candidate_operand_locations": [
+        "0x5095dc"
+      ]
+    },
+    {
+      "va": "0x95307c",
+      "text": "Target Group #8",
+      "candidate_operand_locations": [
+        "0x52c73b",
+        "0x5a9fa1"
+      ]
+    },
+    {
+      "va": "0x95308c",
+      "text": "Target Group #7",
+      "candidate_operand_locations": [
+        "0x52c72c",
+        "0x5a9e1d"
+      ]
+    },
+    {
+      "va": "0x95309c",
+      "text": "Target Group #6",
+      "candidate_operand_locations": [
+        "0x52c71d",
+        "0x5a9c99"
+      ]
+    },
+    {
+      "va": "0x9530ac",
+      "text": "Target Group #5",
+      "candidate_operand_locations": [
+        "0x52c70e",
+        "0x5a9b15"
+      ]
+    },
+    {
+      "va": "0x9530bc",
+      "text": "Target Group #4",
+      "candidate_operand_locations": [
+        "0x52c6ff",
+        "0x5a9991"
+      ]
+    },
+    {
+      "va": "0x9530cc",
+      "text": "Target Group #3",
+      "candidate_operand_locations": [
+        "0x52c6f0",
+        "0x5a980d"
+      ]
+    },
+    {
+      "va": "0x9530dc",
+      "text": "Target Group #2",
+      "candidate_operand_locations": [
+        "0x52c6e1",
+        "0x5a9689"
+      ]
+    },
+    {
+      "va": "0x9530ec",
+      "text": "Target Group #1",
+      "candidate_operand_locations": [
+        "0x52c6d2",
+        "0x5a94fb"
+      ]
+    },
+    {
+      "va": "0x953168",
+      "text": "Nearest Object",
+      "candidate_operand_locations": [
+        "0x52c5a6",
+        "0x5aa746"
+      ]
+    },
+    {
+      "va": "0x95325c",
+      "text": "   Interaction",
+      "candidate_operand_locations": [
+        "0x52c3c7"
+      ]
+    },
+    {
+      "va": "0x95326c",
+      "text": "   Targeting",
+      "candidate_operand_locations": [
+        "0x52c3d3"
+      ]
+    },
+    {
+      "va": "0x9546dc",
+      "text": "ERROR:  couldn't construct image picker '%s' for window %d!",
+      "candidate_operand_locations": [
+        "0x53f3be"
+      ]
+    },
+    {
+      "va": "0x955140",
+      "text": "%s-figure_collision_group",
+      "candidate_operand_locations": [
+        "0x549bc9",
+        "0x54c38a",
+        "0x551e83"
+      ]
+    },
+    {
+      "va": "0x9551a4",
+      "text": "Objects",
+      "candidate_operand_locations": [
+        "0x5498e8",
+        "0x54c255",
+        "0x551d27"
+      ]
+    },
+    {
+      "va": "0x955580",
+      "text": "Too many water planes attached to room %d.",
+      "candidate_operand_locations": [
+        "0x54de35"
+      ]
+    },
+    {
+      "va": "0x955680",
+      "text": "cDungeon::m_Fixtures[%d] waterAttach",
+      "candidate_operand_locations": [
+        "0x54ca3c"
+      ]
+    },
+    {
+      "va": "0x955724",
+      "text": "Collidee",
+      "candidate_operand_locations": [
+        "0x54befc",
+        "0x54bf1b",
+        "0x54c322",
+        "0x54ccd7",
+        "0x54ccef",
+        "0x54cd4c",
+        "0x5519b2",
+        "0x5519d4",
+        "0x551e05"
+      ]
+    },
+    {
+      "va": "0x95573c",
+      "text": "Attachpoints",
+      "candidate_operand_locations": [
+        "0x54bebe",
+        "0x55196e"
+      ]
+    },
+    {
+      "va": "0x955a00",
+      "text": "Imp_weapons.csv",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x955a24",
+      "text": "Imp_objects.csv",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x955aec",
+      "text": "CC_weapons.csv",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x955b0c",
+      "text": "CC_objects.csv",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x955bd0",
+      "text": "ToA_weapons.csv",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x955bf0",
+      "text": "ToA_objects.csv",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x955f8c",
+      "text": "Near 10 Figures",
+      "candidate_operand_locations": [
+        "0x55ed85"
+      ]
+    },
+    {
+      "va": "0x955f9c",
+      "text": "Near 5 Figures",
+      "candidate_operand_locations": [
+        "0x55ed46"
+      ]
+    },
+    {
+      "va": "0x955fb8",
+      "text": "All Figures",
+      "candidate_operand_locations": [
+        "0x55ecc8"
+      ]
+    },
+    {
+      "va": "0x956250",
+      "text": "If checked, the font used to display monster, player, and NPC names will use the font from the SI/ToA clients instead of the newer font from Catacombs.",
+      "candidate_operand_locations": [
+        "0x55de6b"
+      ]
+    },
+    {
+      "va": "0x9562e8",
+      "text": "Controls which figure version is displayed for each race/gender combination.",
+      "candidate_operand_locations": [
+        "0x55de5f"
+      ]
+    },
+    {
+      "va": "0x956338",
+      "text": "Controls the display of new Catacombs Figure Models.",
+      "candidate_operand_locations": [
+        "0x55de53"
+      ]
+    },
+    {
+      "va": "0x956860",
+      "text": "Controls how many nearby figures to cast shadows from.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9568b8",
+      "text": "Controls the sharpness of the shadows cast by players and buildings.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9569b0",
+      "text": "Configure your keyboard controls and hotkeys",
+      "candidate_operand_locations": [
+        "0x55ddff"
+      ]
+    },
+    {
+      "va": "0x956d08",
+      "text": "Precaching will decrease pauses when first entering the game or encountering other players.",
+      "candidate_operand_locations": [
+        "0x55dd8a"
+      ]
+    },
+    {
+      "va": "0x956ff0",
+      "text": "[Configure Keyboard...]",
+      "candidate_operand_locations": [
+        "0x55d59a"
+      ]
+    },
+    {
+      "va": "0x9570fc",
+      "text": "(Catacombs Figure Models are not available)",
+      "candidate_operand_locations": [
+        "0x55d34c"
+      ]
+    },
+    {
+      "va": "0x957128",
+      "text": "[Configure Figure Versions...]",
+      "candidate_operand_locations": [
+        "0x55d334"
+      ]
+    },
+    {
+      "va": "0x9571d4",
+      "text": "Shadow Figures:",
+      "candidate_operand_locations": [
+        "0x55d12a"
+      ]
+    },
+    {
+      "va": "0x958b14",
+      "text": "Figure Cast",
+      "candidate_operand_locations": [
+        "0x573352"
+      ]
+    },
+    {
+      "va": "0x958b20",
+      "text": "Figure Precast",
+      "candidate_operand_locations": [
+        "0x57333d"
+      ]
+    },
+    {
+      "va": "0x958bb0",
+      "text": "ShadowObjectAccumulator",
+      "candidate_operand_locations": [
+        "0x797fca"
+      ]
+    },
+    {
+      "va": "0x958ccc",
+      "text": "stylemap/target.bmp",
+      "candidate_operand_locations": [
+        "0x58106e"
+      ]
+    },
+    {
+      "va": "0x958ce0",
+      "text": "gspGroundTarget",
+      "candidate_operand_locations": [
+        "0x580eab"
+      ]
+    },
+    {
+      "va": "0x958ec8",
+      "text": "gspFigureRoot",
+      "candidate_operand_locations": [
+        "0x57a9e7"
+      ]
+    },
+    {
+      "va": "0x958ed8",
+      "text": "gspObjects",
+      "candidate_operand_locations": [
+        "0x57a998"
+      ]
+    },
+    {
+      "va": "0x9595fc",
+      "text": "max_spawns_ever",
+      "candidate_operand_locations": [
+        "0x586f10"
+      ]
+    },
+    {
+      "va": "0x95960c",
+      "text": "max_spawns_per_update",
+      "candidate_operand_locations": [
+        "0x586efb"
+      ]
+    },
+    {
+      "va": "0x959624",
+      "text": "spawn_chance",
+      "candidate_operand_locations": [
+        "0x586ee6"
+      ]
+    },
+    {
+      "va": "0x959a18",
+      "text": "day_object",
+      "candidate_operand_locations": [
+        "0x591941"
+      ]
+    },
+    {
+      "va": "0x959aec",
+      "text": "celestial_object%02d",
+      "candidate_operand_locations": [
+        "0x591518"
+      ]
+    },
+    {
+      "va": "0x95a630",
+      "text": "A tutorial to familiarize new players with the world of Dark Age of Camelot is available upon first entering the game. Electing to participate in the tutorial will get players quickly up to speed with the interface, combat, interacting with players, and more.",
+      "candidate_operand_locations": [
+        "0x59c5b6"
+      ]
+    },
+    {
+      "va": "0x95b230",
+      "text": "m_figureVersionConfigWindow invalid",
+      "candidate_operand_locations": [
+        "0x5a323a"
+      ]
+    },
+    {
+      "va": "0x95bc88",
+      "text": "Affects the attack speed of a player in melee combat. Half of evasive skills rely on quickness. The other half relies on dexterity.",
+      "candidate_operand_locations": [
+        "0x5b47db"
+      ]
+    },
+    {
+      "va": "0x95bd10",
+      "text": "Archery and Staves as well as defensive skills such as shield blocking, parrying, and evasion depend on dexterity. Half of thrusting weapon damage is dependant on dexterity. Magic users rely on dexterity to increase their casting speed.",
+      "candidate_operand_locations": [
+        "0x5b478f"
+      ]
+    },
+    {
+      "va": "0x95be68",
+      "text": "Determines the damage done by weapons for crushing and slashing damage types. Strength also affects half the damage done by thrusting weapons. Maximum encumbrance also depends on your strength.",
+      "candidate_operand_locations": [
+        "0x5b46f1"
+      ]
+    },
+    {
+      "va": "0x95c1e8",
+      "text": "Valewalkers are cloth-wearing Hibernian mages who are given the ability to wield a large Scythe as a weapon. They are the strong arm of the Sylvan community - they are the primary fighters of this natural magic-using people.",
+      "candidate_operand_locations": [
+        "0x5b4384"
+      ]
+    },
+    {
+      "va": "0x95c5d8",
+      "text": "The Hibernian protectors of nature, Wardens are hybrid healers/fighters. They have the ability to specialize in some weapons as well as cast healing, defensive, and enhancing spells on their friends.",
+      "candidate_operand_locations": [
+        "0x5b3fff"
+      ]
+    },
+    {
+      "va": "0x95c6a0",
+      "text": "The Archer of Hibernia, the Ranger also gains some magical spells, as well as the ability to wield weapons in both hands.",
+      "candidate_operand_locations": [
+        "0x5b3f33"
+      ]
+    },
+    {
+      "va": "0x95c720",
+      "text": "The Vampiir class is a fighter who wields a one-handed piercing weapon in its right hand. While in melee combat, it is able to cast Vampiir magic with the left hand.",
+      "candidate_operand_locations": [
+        "0x5b3e8e"
+      ]
+    },
+    {
+      "va": "0x95c7c8",
+      "text": "The basic fighting class of the Realm. Can use almost all weapons and armor in Hibernia. Not flashy, but effective and an essential component of any well-rounded group.",
+      "candidate_operand_locations": [
+        "0x5b3ced"
+      ]
+    },
+    {
+      "va": "0x95c878",
+      "text": "The light fighter of Hibernia. Specializes in combat styles that require him to focus on his position in combat, as well as the ability to use two weapons at once.",
+      "candidate_operand_locations": [
+        "0x5b3c0b"
+      ]
+    },
+    {
+      "va": "0x95d410",
+      "text": "A sneaky class specializing in devastating hidden attacks, as well as the ability to wield two weapons at once, Shadowblades are patrons of Loki, the Norse trickster god.",
+      "candidate_operand_locations": [
+        "0x5b2e54"
+      ]
+    },
+    {
+      "va": "0x95d910",
+      "text": "The Savage is a studded-armor wearing fighter who disdains normal weapons in favor of hand-to-hand combat. Savages aren't interested in mastering the art of complicated weapons - instead they affix simple sharp or blunt weapons to their hands and swing away.",
+      "candidate_operand_locations": [
+        "0x5b2935"
+      ]
+    },
+    {
+      "va": "0x95da18",
+      "text": "Patrons of Modi, the Norse god of battle-rage, Berserkers are light fighters who eschew heavy armor and rely on wielding two weapons at once, as well as positional combat styles.",
+      "candidate_operand_locations": [
+        "0x5b284d"
+      ]
+    },
+    {
+      "va": "0x95dbb0",
+      "text": "The stock fighting class of Midgard, Warriors worship Tyr, the Norse god of battle. Warriors have no magical abilities, but they can use almost all weapons and armor.",
+      "candidate_operand_locations": [
+        "0x5b26a7"
+      ]
+    },
+    {
+      "va": "0x95e778",
+      "text": "Minstrel are hybrid rogues that have the ability to perform songs that give their group members enhanced abilities, and also can use weapons and armor.",
+      "candidate_operand_locations": [
+        "0x5b1898"
+      ]
+    },
+    {
+      "va": "0x95e810",
+      "text": "The archer class of Albion, Scouts can use the famed English Longbow to damage their enemies from long range, as well as use shields and some melee weapons.",
+      "candidate_operand_locations": [
+        "0x5b17f1"
+      ]
+    },
+    {
+      "va": "0x95ecd0",
+      "text": "Reavers are hybrid Necromancer/Fighters with chain armor and a variety of Albion weapon skills. They are the fighting class that protects Arawn, lord of the underworld.",
+      "candidate_operand_locations": [
+        "0x5b12ec"
+      ]
+    },
+    {
+      "va": "0x95ed80",
+      "text": "A hybrid fighter, Paladins can wear plate armor, as well as specialize in two-handed weapons. They also learn chants that aid their group members while in combat.",
+      "candidate_operand_locations": [
+        "0x5b1234"
+      ]
+    },
+    {
+      "va": "0x95ee28",
+      "text": "The Mercenary is a light fighter that can fight with two weapons at once, as well as utilize more fluid combat styles that focus on positional combat style attacks.",
+      "candidate_operand_locations": [
+        "0x5b1147"
+      ]
+    },
+    {
+      "va": "0x95eed0",
+      "text": "The footsoldier of Albion, the Armsman is the main fighter of the Realm. He can use almost any weapon and armor, as well as the ability to wield crossbows and polearms.",
+      "candidate_operand_locations": [
+        "0x5b105a"
+      ]
+    },
+    {
+      "va": "0x95fb88",
+      "text": "Your poisoned weapons have a 50% chance to retain their poison charge when used.",
+      "candidate_operand_locations": [
+        "0x5ba037"
+      ]
+    },
+    {
+      "va": "0x95fbf0",
+      "text": "You prevent all melee attacks against one group member. Bodyguard is only active if your target does not move and you are within a 256 unit radius of them.",
+      "candidate_operand_locations": [
+        "0x5b9f7c"
+      ]
+    },
+    {
+      "va": "0x95fdd8",
+      "text": "Destroys a targeted ward or piece of siege equipment.",
+      "candidate_operand_locations": [
+        "0x5b9c90"
+      ]
+    },
+    {
+      "va": "0x95febc",
+      "text": "Pickpocket",
+      "candidate_operand_locations": [
+        "0x5b9ae4"
+      ]
+    },
+    {
+      "va": "0x960160",
+      "text": "Drawing a weapon or otherwise engaging in combat will cancel the effect.",
+      "candidate_operand_locations": [
+        "0x5b954a"
+      ]
+    },
+    {
+      "va": "0x9601b0",
+      "text": "While active, negates the increased detection radius from the Mastery of Stealth realm ability used by enemy players.",
+      "candidate_operand_locations": [
+        "0x5b951f"
+      ]
+    },
+    {
+      "va": "0x960378",
+      "text": "If you are detecting someone who also has Detect Hidden, this will also cancel any Mastery of Stealth bonuses on both players.",
+      "candidate_operand_locations": [
+        "0x5b92ed"
+      ]
+    },
+    {
+      "va": "0x9604d0",
+      "text": "You throw a stone to your ground-target, causing all monsters within 400 units to turn in that direction.",
+      "candidate_operand_locations": [
+        "0x5b9091"
+      ]
+    },
+    {
+      "va": "0x960588",
+      "text": "You substitute your attacks against a target and concentrate solely on blocking their attacks. Your base block chance raises to 95% (60% in RvR) and you expend 5 endurance every time you are attacked.",
+      "candidate_operand_locations": [
+        "0x5b8f1b"
+      ]
+    },
+    {
+      "va": "0x96081c",
+      "text": "the given weapon type.",
+      "candidate_operand_locations": [
+        "0x5b896d"
+      ]
+    },
+    {
+      "va": "0x96085c",
+      "text": "hand to hand weapons.",
+      "candidate_operand_locations": [
+        "0x5b8945"
+      ]
+    },
+    {
+      "va": "0x960874",
+      "text": "flexible weapons.",
+      "candidate_operand_locations": [
+        "0x5b894c"
+      ]
+    },
+    {
+      "va": "0x9608b0",
+      "text": "large weapons.",
+      "candidate_operand_locations": [
+        "0x5b88fa"
+      ]
+    },
+    {
+      "va": "0x9608c0",
+      "text": "piercing weapons.",
+      "candidate_operand_locations": [
+        "0x5b8901"
+      ]
+    },
+    {
+      "va": "0x9608d4",
+      "text": "blunt weapons.",
+      "candidate_operand_locations": [
+        "0x5b8908"
+      ]
+    },
+    {
+      "va": "0x960908",
+      "text": "thrown weapons.",
+      "candidate_operand_locations": [
+        "0x5b88c5"
+      ]
+    },
+    {
+      "va": "0x96097c",
+      "text": "two handed weapons.",
+      "candidate_operand_locations": [
+        "0x5b8861"
+      ]
+    },
+    {
+      "va": "0x960998",
+      "text": "thrusting weapons.",
+      "candidate_operand_locations": [
+        "0x5b884d"
+      ]
+    },
+    {
+      "va": "0x9609ac",
+      "text": "slashing weapons.",
+      "candidate_operand_locations": [
+        "0x5b8843"
+      ]
+    },
+    {
+      "va": "0x9609c0",
+      "text": "crushing weapons.",
+      "candidate_operand_locations": [
+        "0x5b8839"
+      ]
+    },
+    {
+      "va": "0x9609f0",
+      "text": "Weaponry",
+      "candidate_operand_locations": [
+        "0x5b87d4"
+      ]
+    },
+    {
+      "va": "0x9611a8",
+      "text": "Players take 90% less damage from all sources, but cannot attack or move swiftly for 45 seconds. Must have a large shield equipped. Attempting to use a style will cancel this ability.",
+      "candidate_operand_locations": [
+        "0x5bebbe"
+      ]
+    },
+    {
+      "va": "0x9621c0",
+      "text": "You spend 15 seconds preparing to attack the selected target within 750 units. You will remain hidden after the next attack against that target within 30 seconds.",
+      "candidate_operand_locations": [
+        "0x5bce78"
+      ]
+    },
+    {
+      "va": "0x962268",
+      "text": "You cannot teleport to a target you could not normally get to (e.g. on a ledge or inside a keep).",
+      "candidate_operand_locations": [
+        "0x5bce01"
+      ]
+    },
+    {
+      "va": "0x962370",
+      "text": "While preparing to attack, you may not move or engage another target and the target must remain within range.",
+      "candidate_operand_locations": [
+        "0x5bcdbb",
+        "0x5bcead"
+      ]
+    },
+    {
+      "va": "0x9623e0",
+      "text": "You spend 10 seconds preparing to attack the selected target within 1000 units, after which you teleport to the target and attack the target.",
+      "candidate_operand_locations": [
+        "0x5bcd86"
+      ]
+    },
+    {
+      "va": "0x962470",
+      "text": "Whenever you land a killing blow on an enemy realm player, you gain a 25% bonus to uncover hidden opponents for 60 seconds.",
+      "candidate_operand_locations": [
+        "0x5bcd0d"
+      ]
+    },
+    {
+      "va": "0x9624f0",
+      "text": "You lose 10% of your maximum health and become immune to envenomed weapons for 60 seconds.",
+      "candidate_operand_locations": [
+        "0x5bcc8d"
+      ]
+    },
+    {
+      "va": "0x962590",
+      "text": "You gain a 50% damage resistance from siege weapons.",
+      "candidate_operand_locations": [
+        "0x5bcb9b"
+      ]
+    },
+    {
+      "va": "0x962aa4",
+      "text": "nweaponskill",
+      "candidate_operand_locations": [
+        "0x5d08ca"
+      ]
+    },
+    {
+      "va": "0x962ad8",
+      "text": "ntarget",
+      "candidate_operand_locations": [
+        "0x5d0806"
+      ]
+    },
+    {
+      "va": "0x962ef0",
+      "text": "Maximum Affected Targets: ",
+      "candidate_operand_locations": [
+        "0x5cf352"
+      ]
+    },
+    {
+      "va": "0x962f0c",
+      "text": "num_targets",
+      "candidate_operand_locations": [
+        "0x5cf30d"
+      ]
+    },
+    {
+      "va": "0x963050",
+      "text": "Object or Keeps",
+      "candidate_operand_locations": [
+        "0x5cea46"
+      ]
+    },
+    {
+      "va": "0x9630a0",
+      "text": "Mounted enemy realm players",
+      "candidate_operand_locations": [
+        "0x5cea1c"
+      ]
+    },
+    {
+      "va": "0x9630bc",
+      "text": "Enemy realm players",
+      "candidate_operand_locations": [
+        "0x5cea15"
+      ]
+    },
+    {
+      "va": "0x9630d0",
+      "text": "Enemy realm players and controlled pets",
+      "candidate_operand_locations": [
+        "0x5cea0e"
+      ]
+    },
+    {
+      "va": "0x963148",
+      "text": "Targeted",
+      "candidate_operand_locations": [
+        "0x5ce9af"
+      ]
+    },
+    {
+      "va": "0x963184",
+      "text": "Target: ",
+      "candidate_operand_locations": [
+        "0x5ce984",
+        "0x5ce9de",
+        "0x5cea71"
+      ]
+    },
+    {
+      "va": "0x963238",
+      "text": "When attacking high level monsters (50+), the target effectively represents ",
+      "candidate_operand_locations": [
+        "0x5ce215"
+      ]
+    },
+    {
+      "va": "0x963330",
+      "text": "At the end of the duration, the stealth can be removed and the target is disarmed for 30 seconds.",
+      "candidate_operand_locations": [
+        "0x5cdb68"
+      ]
+    },
+    {
+      "va": "0x963398",
+      "text": "Target enters stealth immediately. While vanished, the stealth cannot be broken by any means",
+      "candidate_operand_locations": [
+        "0x5cdb25"
+      ]
+    },
+    {
+      "va": "0x963424",
+      "text": "the target takes ",
+      "candidate_operand_locations": [
+        "0x5cda60"
+      ]
+    },
+    {
+      "va": "0x9634bc",
+      "text": "This snare is not broken when the target is struck in battle.",
+      "candidate_operand_locations": [
+        "0x5cd84f"
+      ]
+    },
+    {
+      "va": "0x9634fc",
+      "text": "Target's movement is reduced by ",
+      "candidate_operand_locations": [
+        "0x5cd7f2"
+      ]
+    },
+    {
+      "va": "0x963550",
+      "text": " times more damage with weapon styles. All such damage is also converted into healing for the target's group (excluding the target).",
+      "candidate_operand_locations": [
+        "0x5cd66b"
+      ]
+    },
+    {
+      "va": "0x9635fc",
+      "text": "% of siege damage against the target is blocked.",
+      "candidate_operand_locations": [
+        "0x5cd496"
+      ]
+    },
+    {
+      "va": "0x963630",
+      "text": " times more damage to siege weapons and doors.",
+      "candidate_operand_locations": [
+        "0x5cd3a8"
+      ]
+    },
+    {
+      "va": "0x96370c",
+      "text": "Gives the target a ",
+      "candidate_operand_locations": [
+        "0x5cd22f"
+      ]
+    },
+    {
+      "va": "0x9637a4",
+      "text": "Target recovers from the effects of resurrection.",
+      "candidate_operand_locations": [
+        "0x5cce00"
+      ]
+    },
+    {
+      "va": "0x9637d8",
+      "text": "Displays useful information about the target.",
+      "candidate_operand_locations": [
+        "0x5ccd87"
+      ]
+    },
+    {
+      "va": "0x963884",
+      "text": "All negative effects are removed from the target.",
+      "candidate_operand_locations": [
+        "0x5ccc11"
+      ]
+    },
+    {
+      "va": "0x9638b8",
+      "text": "If low on health, the target will convert ",
+      "candidate_operand_locations": [
+        "0x5ccb8a"
+      ]
+    },
+    {
+      "va": "0x96393c",
+      "text": " health; that power is used to damage the target.",
+      "candidate_operand_locations": [
+        "0x5cc97f"
+      ]
+    },
+    {
+      "va": "0x963970",
+      "text": ". Effect stops if the caster attacks the target in any way.",
+      "candidate_operand_locations": [
+        "0x5cc8ad"
+      ]
+    },
+    {
+      "va": "0x9639ac",
+      "text": "Target cannot focus on the caster of the spell",
+      "candidate_operand_locations": [
+        "0x5cc884"
+      ]
+    },
+    {
+      "va": "0x9639e0",
+      "text": "Reduces the damage the target takes from melee combat styles by ",
+      "candidate_operand_locations": [
+        "0x5cc7c8"
+      ]
+    },
+    {
+      "va": "0x963a24",
+      "text": "Every stat of the target is decreased by ",
+      "candidate_operand_locations": [
+        "0x5cc6b9"
+      ]
+    },
+    {
+      "va": "0x963a50",
+      "text": "Target gains a ",
+      "candidate_operand_locations": [
+        "0x5cc5a5"
+      ]
+    },
+    {
+      "va": "0x963ad4",
+      "text": " Reduces target's spell resist piercing by ",
+      "candidate_operand_locations": [
+        "0x5cc3b4"
+      ]
+    },
+    {
+      "va": "0x963b00",
+      "text": " Reduces target's melee to-hit chance by ",
+      "candidate_operand_locations": [
+        "0x5cc388"
+      ]
+    },
+    {
+      "va": "0x963b2c",
+      "text": "Target becomes disoriented",
+      "candidate_operand_locations": [
+        "0x5cc344"
+      ]
+    },
+    {
+      "va": "0x963c24",
+      "text": ". Reports target's primary specialization.",
+      "candidate_operand_locations": [
+        "0x5cc0cd"
+      ]
+    },
+    {
+      "va": "0x963c50",
+      "text": "Target becomes ",
+      "candidate_operand_locations": [
+        "0x5cc099"
+      ]
+    },
+    {
+      "va": "0x963ca0",
+      "text": " to the effective level of the target for the purpses of melee and magical damage, up to an effective level of 70.",
+      "candidate_operand_locations": [
+        "0x5cbfa0"
+      ]
+    },
+    {
+      "va": "0x963d80",
+      "text": "The target shapechanges.",
+      "candidate_operand_locations": [
+        "0x5cbdd1"
+      ]
+    },
+    {
+      "va": "0x963da0",
+      "text": "Target shapechanges and is indistiguishable from a bonedancer pet. The target also has a much better chance to resist crowd control and nearsight spells.",
+      "candidate_operand_locations": [
+        "0x5cbd58"
+      ]
+    },
+    {
+      "va": "0x963e40",
+      "text": "Target shapechanges into another race and class. Using weapons will break the spell.",
+      "candidate_operand_locations": [
+        "0x5cbcdf"
+      ]
+    },
+    {
+      "va": "0x963e98",
+      "text": "Target shapechanges and is indistiguishable from an animist pet. There is a small chance they will not use power when casting.",
+      "candidate_operand_locations": [
+        "0x5cbc66"
+      ]
+    },
+    {
+      "va": "0x963f24",
+      "text": "Heals target within view of the caster for ",
+      "candidate_operand_locations": [
+        "0x5cbbb2"
+      ]
+    },
+    {
+      "va": "0x963f60",
+      "text": "% penalty to the effectiveness of heal spells cast by the target.",
+      "candidate_operand_locations": [
+        "0x5cbac0"
+      ]
+    },
+    {
+      "va": "0x963fb0",
+      "text": "% enhancement to the effectiveness of heal spells cast by the target.",
+      "candidate_operand_locations": [
+        "0x5cbab0"
+      ]
+    },
+    {
+      "va": "0x964110",
+      "text": "Targets in range are regain ",
+      "candidate_operand_locations": [
+        "0x5cb7fc"
+      ]
+    },
+    {
+      "va": "0x964154",
+      "text": "Targets in range regain ",
+      "candidate_operand_locations": [
+        "0x5cb76a",
+        "0x5cb7b0"
+      ]
+    },
+    {
+      "va": "0x964180",
+      "text": "Targets in range are healed for ",
+      "candidate_operand_locations": [
+        "0x5cb845"
+      ]
+    },
+    {
+      "va": "0x9641f0",
+      "text": "% of all healing cast on the target restores endurance rather than health.",
+      "candidate_operand_locations": [
+        "0x5cb33d"
+      ]
+    },
+    {
+      "va": "0x964280",
+      "text": " damage to the first target. The spell will then jump up to four other random targets in close proximity to the original target doing less damage.",
+      "candidate_operand_locations": [
+        "0x5cb08b"
+      ]
+    },
+    {
+      "va": "0x9643e4",
+      "text": "The target parries and blocks ",
+      "candidate_operand_locations": [
+        "0x5cad46"
+      ]
+    },
+    {
+      "va": "0x964478",
+      "text": "Bedazzles target, causing it to suffer a ",
+      "candidate_operand_locations": [
+        "0x5ca9ea"
+      ]
+    },
+    {
+      "va": "0x9646f0",
+      "text": " health from the caster to the target.",
+      "candidate_operand_locations": [
+        "0x5ca014"
+      ]
+    },
+    {
+      "va": "0x9649c0",
+      "text": "Releases the target and all other turrets you have summoned from the area.",
+      "candidate_operand_locations": [
+        "0x5c99d4"
+      ]
+    },
+    {
+      "va": "0x964a40",
+      "text": "This will never take more power than you have, or allow the target to gain more than its maximum power.",
+      "candidate_operand_locations": [
+        "0x5c9748"
+      ]
+    },
+    {
+      "va": "0x964aa8",
+      "text": " power from the caster to the target.",
+      "candidate_operand_locations": [
+        "0x5c9707"
+      ]
+    },
+    {
+      "va": "0x964adc",
+      "text": "% power from the caster to the target.",
+      "candidate_operand_locations": [
+        "0x5c96fd"
+      ]
+    },
+    {
+      "va": "0x964b10",
+      "text": "to the target. A portion of the damage is returned to the caster as health (",
+      "candidate_operand_locations": [
+        "0x5c9458"
+      ]
+    },
+    {
+      "va": "0x964ba0",
+      "text": "This spell will have less effect against those who do not specialize in the weapon that they are currently holding.",
+      "candidate_operand_locations": [
+        "0x5c92dc"
+      ]
+    },
+    {
+      "va": "0x964c14",
+      "text": "Target suffers a ",
+      "candidate_operand_locations": [
+        "0x5c92b5"
+      ]
+    },
+    {
+      "va": "0x964c58",
+      "text": "Removes skill bonuses from items and realm ranks from the target.",
+      "candidate_operand_locations": [
+        "0x5c91d4"
+      ]
+    },
+    {
+      "va": "0x964c9c",
+      "text": "Target has a ",
+      "candidate_operand_locations": [
+        "0x5c9142",
+        "0x5cc4a2"
+      ]
+    },
+    {
+      "va": "0x964d08",
+      "text": "The target moves ",
+      "candidate_operand_locations": [
+        "0x5c90ab",
+        "0x5cd97d"
+      ]
+    },
+    {
+      "va": "0x964d90",
+      "text": "The target's ability to stealth is also increased, if they possess it.",
+      "candidate_operand_locations": [
+        "0x5c8fef"
+      ]
+    },
+    {
+      "va": "0x964e14",
+      "text": "The target has ",
+      "candidate_operand_locations": [
+        "0x5c8f82",
+        "0x5c9025"
+      ]
+    },
+    {
+      "va": "0x964e50",
+      "text": "The target does ",
+      "candidate_operand_locations": [
+        "0x5c8da1"
+      ]
+    },
+    {
+      "va": "0x964eac",
+      "text": "Calms the monster target up to level ",
+      "candidate_operand_locations": [
+        "0x5c88df"
+      ]
+    },
+    {
+      "va": "0x964f98",
+      "text": "The target loses ",
+      "candidate_operand_locations": [
+        "0x5c8322"
+      ]
+    },
+    {
+      "va": "0x964fb8",
+      "text": " endurance is stolen from the target and given to the caster.",
+      "candidate_operand_locations": [
+        "0x5c8308"
+      ]
+    },
+    {
+      "va": "0x965034",
+      "text": "weapon and cannot use melee attacks.",
+      "candidate_operand_locations": [
+        "0x5c8034"
+      ]
+    },
+    {
+      "va": "0x96506c",
+      "text": "The target drops their ",
+      "candidate_operand_locations": [
+        "0x5c8005"
+      ]
+    },
+    {
+      "va": "0x965218",
+      "text": " monster target under the caster's control.",
+      "candidate_operand_locations": [
+        "0x5c7765"
+      ]
+    },
+    {
+      "va": "0x965350",
+      "text": "Withers a piece of the target's armor, reducing its effectiveness.",
+      "candidate_operand_locations": [
+        "0x5c72a0"
+      ]
+    },
+    {
+      "va": "0x965474",
+      "text": "Fires an arrow at the target that does ",
+      "candidate_operand_locations": [
+        "0x5c6f3e"
+      ]
+    },
+    {
+      "va": "0x9654b8",
+      "text": "Fires a volley of arrows at your ground target, dealing ",
+      "candidate_operand_locations": [
+        "0x5c6eff"
+      ]
+    },
+    {
+      "va": "0x9654f8",
+      "text": ", causing it to forget who it was attacking. Negates any spells currently being cast by enemy player targets, but does not interrupt them unless resisted.",
+      "candidate_operand_locations": [
+        "0x5c6d0a",
+        "0x5c890d"
+      ]
+    },
+    {
+      "va": "0x9655e8",
+      "text": " the target.",
+      "candidate_operand_locations": [
+        "0x5c6aba"
+      ]
+    },
+    {
+      "va": "0x965828",
+      "text": "the target",
+      "candidate_operand_locations": [
+        "0x5c664f"
+      ]
+    },
+    {
+      "va": "0x965888",
+      "text": "Target does ",
+      "candidate_operand_locations": [
+        "0x5c64d2",
+        "0x5cd3b4",
+        "0x5cd677"
+      ]
+    },
+    {
+      "va": "0x965940",
+      "text": "Target regenerates ",
+      "candidate_operand_locations": [
+        "0x5c6163",
+        "0x5ccf97"
+      ]
+    },
+    {
+      "va": "0x965954",
+      "text": " from the target.",
+      "candidate_operand_locations": [
+        "0x5c604c"
+      ]
+    },
+    {
+      "va": "0x9659d4",
+      "text": "The target is ",
+      "candidate_operand_locations": [
+        "0x5c5eac",
+        "0x5ca57c"
+      ]
+    },
+    {
+      "va": "0x9659f4",
+      "text": "Summons an elemental spirit to attack the target.",
+      "candidate_operand_locations": [
+        "0x5c5d32"
+      ]
+    },
+    {
+      "va": "0x965a60",
+      "text": "Summons multiple elementals to defend you. Each elemental is very weak, but can stun their targets.",
+      "candidate_operand_locations": [
+        "0x5c5c7e"
+      ]
+    },
+    {
+      "va": "0x965b60",
+      "text": " damage and decreases the target's resistance to ",
+      "candidate_operand_locations": [
+        "0x5c588e"
+      ]
+    },
+    {
+      "va": "0x965b94",
+      "text": "Inflicts a wasting disease on the target that slows target by ",
+      "candidate_operand_locations": [
+        "0x5c5680"
+      ]
+    },
+    {
+      "va": "0x965c10",
+      "text": "Target's armor becomes ",
+      "candidate_operand_locations": [
+        "0x5c53dc"
+      ]
+    },
+    {
+      "va": "0x965c3c",
+      "text": "Target becomes more vulnerable to your weapon by ",
+      "candidate_operand_locations": [
+        "0x5c549f"
+      ]
+    },
+    {
+      "va": "0x965c70",
+      "text": "Target moves ",
+      "candidate_operand_locations": [
+        "0x5c5435"
+      ]
+    },
+    {
+      "va": "0x965c8c",
+      "text": "Target cannot move or take any other action",
+      "candidate_operand_locations": [
+        "0x5c543c"
+      ]
+    },
+    {
+      "va": "0x965cb8",
+      "text": "Target's attacks are slower by ",
+      "candidate_operand_locations": [
+        "0x5c5457"
+      ]
+    },
+    {
+      "va": "0x965df0",
+      "text": "Increases the target's cast time by ",
+      "candidate_operand_locations": [
+        "0x5c492c"
+      ]
+    },
+    {
+      "va": "0x965e1c",
+      "text": "the target ",
+      "candidate_operand_locations": [
+        "0x5c48e0",
+        "0x5c687e",
+        "0x5c719b",
+        "0x5c73dd",
+        "0x5c7951",
+        "0x5c9845",
+        "0x5caf4b",
+        "0x5caf88"
+      ]
+    },
+    {
+      "va": "0x966058",
+      "text": "The target gains ",
+      "candidate_operand_locations": [
+        "0x5c4582",
+        "0x5c45c5",
+        "0x5c47b6",
+        "0x5c487b",
+        "0x5ca141",
+        "0x5ca325",
+        "0x5cab14"
+      ]
+    },
+    {
+      "va": "0x966110",
+      "text": " the target doesn't",
+      "candidate_operand_locations": [
+        "0x5c44af"
+      ]
+    },
+    {
+      "va": "0x966204",
+      "text": "The target enters ",
+      "candidate_operand_locations": [
+        "0x5c431f"
+      ]
+    },
+    {
+      "va": "0x966280",
+      "text": "The target becomes ",
+      "candidate_operand_locations": [
+        "0x5c4299",
+        "0x5c42dc"
+      ]
+    },
+    {
+      "va": "0x9662c0",
+      "text": "chance to evade is increased and target can evade attacks from all directions.",
+      "candidate_operand_locations": [
+        "0x5c423d"
+      ]
+    },
+    {
+      "va": "0x966464",
+      "text": "The target ",
+      "candidate_operand_locations": [
+        "0x5c4067",
+        "0x5c754d"
+      ]
+    },
+    {
+      "va": "0x966470",
+      "text": "chance to hit with two weapons is increased.",
+      "candidate_operand_locations": [
+        "0x5c404e"
+      ]
+    },
+    {
+      "va": "0x9664a0",
+      "text": "Target's effective range is reduced by ",
+      "candidate_operand_locations": [
+        "0x5c400b"
+      ]
+    },
+    {
+      "va": "0x966574",
+      "text": "The target's voice is dampened by ",
+      "candidate_operand_locations": [
+        "0x5c3f3d"
+      ]
+    },
+    {
+      "va": "0x9665c4",
+      "text": "The target is silenced.",
+      "candidate_operand_locations": [
+        "0x5c3f25"
+      ]
+    },
+    {
+      "va": "0x9665dc",
+      "text": "The target is mesmerized and cannot take any actions",
+      "candidate_operand_locations": [
+        "0x5c3f15"
+      ]
+    },
+    {
+      "va": "0x966618",
+      "text": "Monster target has a 100% chance to switch which target they are fighting and a ",
+      "candidate_operand_locations": [
+        "0x5c3efb"
+      ]
+    },
+    {
+      "va": "0x966688",
+      "text": "Monster target has a ",
+      "candidate_operand_locations": [
+        "0x5c3eeb"
+      ]
+    },
+    {
+      "va": "0x9666a0",
+      "text": "% chance to switch which target they are fighting.",
+      "candidate_operand_locations": [
+        "0x5c3ee5"
+      ]
+    },
+    {
+      "va": "0x966724",
+      "text": " the target ",
+      "candidate_operand_locations": [
+        "0x5c3e66",
+        "0x5ca3de",
+        "0x5cb485"
+      ]
+    },
+    {
+      "va": "0x96677c",
+      "text": "Target's ",
+      "candidate_operand_locations": [
+        "0x5c3dff",
+        "0x5c3ea9",
+        "0x5c4190",
+        "0x5c4213",
+        "0x5c4256",
+        "0x5c4362",
+        "0x5c44f2",
+        "0x5c4c14"
+      ]
+    },
+    {
+      "va": "0x9667a0",
+      "text": "Only targets monsters.",
+      "candidate_operand_locations": [
+        "0x5c3bb3"
+      ]
+    },
+    {
+      "va": "0x9667e8",
+      "text": "target's ",
+      "candidate_operand_locations": [
+        "0x5c36b8",
+        "0x5c38d7"
+      ]
+    },
+    {
+      "va": "0x96680c",
+      "text": "Randomly strips one beneficial spell effect from the target.",
+      "candidate_operand_locations": [
+        "0x5c33ba"
+      ]
+    },
+    {
+      "va": "0x96684c",
+      "text": "Decreases the target's ",
+      "candidate_operand_locations": [
+        "0x5c32ec"
+      ]
+    },
+    {
+      "va": "0x96686c",
+      "text": "the target's ",
+      "candidate_operand_locations": [
+        "0x5c313e",
+        "0x5c3fb9",
+        "0x5c4105",
+        "0x5c4437",
+        "0x5c4672",
+        "0x5c46c4",
+        "0x5c4e7d",
+        "0x5c50cf",
+        "0x5c7b3a"
+      ]
+    },
+    {
+      "va": "0x96690c",
+      "text": "Reduces the target's armor factor (AF) by ",
+      "candidate_operand_locations": [
+        "0x5c2d28"
+      ]
+    },
+    {
+      "va": "0x966938",
+      "text": "Reduces the target's absorption (ABS) by ",
+      "candidate_operand_locations": [
+        "0x5c2c19"
+      ]
+    },
+    {
+      "va": "0x966ae8",
+      "text": "Target",
+      "candidate_operand_locations": [
+        "0x5c26a9"
+      ]
+    },
+    {
+      "va": "0x966af0",
+      "text": "The target regains ",
+      "candidate_operand_locations": [
+        "0x5c24ca",
+        "0x5c860e",
+        "0x5cca9d"
+      ]
+    },
+    {
+      "va": "0x966b40",
+      "text": "the target's",
+      "candidate_operand_locations": [
+        "0x5c22de"
+      ]
+    },
+    {
+      "va": "0x966b8c",
+      "text": "The target's ",
+      "candidate_operand_locations": [
+        "0x5c2083",
+        "0x5c3f5a",
+        "0x5c4024",
+        "0x5c481d",
+        "0x5c845a",
+        "0x5c8a3c",
+        "0x5c8bd9",
+        "0x5ca748"
+      ]
+    },
+    {
+      "va": "0x966bdc",
+      "text": "target's",
+      "candidate_operand_locations": [
+        "0x5c1e7b",
+        "0x5c34d8"
+      ]
+    },
+    {
+      "va": "0x966c14",
+      "text": "Increases target's ",
+      "candidate_operand_locations": [
+        "0x5c1c7c"
+      ]
+    },
+    {
+      "va": "0x966c34",
+      "text": " damage to the target",
+      "candidate_operand_locations": [
+        "0x5c1a70",
+        "0x5c1a91"
+      ]
+    },
+    {
+      "va": "0x966c5c",
+      "text": "Taunts target, increasing your threat against it by ",
+      "candidate_operand_locations": [
+        "0x5c1827"
+      ]
+    },
+    {
+      "va": "0x966c9c",
+      "text": "% of the target's power and returns it to the caster.",
+      "candidate_operand_locations": [
+        "0x5c172b"
+      ]
+    },
+    {
+      "va": "0x966cd4",
+      "text": "Damages the target for ",
+      "candidate_operand_locations": [
+        "0x5c170a"
+      ]
+    },
+    {
+      "va": "0x966d34",
+      "text": "Target loses ",
+      "candidate_operand_locations": [
+        "0x5c16a6"
+      ]
+    },
+    {
+      "va": "0x966d54",
+      "text": "The target regenerates ",
+      "candidate_operand_locations": [
+        "0x5c149d"
+      ]
+    },
+    {
+      "va": "0x966e08",
+      "text": "The target deals ",
+      "candidate_operand_locations": [
+        "0x5c11b0"
+      ]
+    },
+    {
+      "va": "0x966e20",
+      "text": "A magical bolt shoots toward the target, exploding on impact for ",
+      "candidate_operand_locations": [
+        "0x5c0fd9"
+      ]
+    },
+    {
+      "va": "0x966e88",
+      "text": "Target takes ",
+      "candidate_operand_locations": [
+        "0x5c0dfb",
+        "0x5cd586"
+      ]
+    },
+    {
+      "va": "0x966f38",
+      "text": "The target is",
+      "candidate_operand_locations": [
+        "0x5c0ade"
+      ]
+    },
+    {
+      "va": "0x966f48",
+      "text": " damage and the target is",
+      "candidate_operand_locations": [
+        "0x5c0aa2"
+      ]
+    },
+    {
+      "va": "0x966f70",
+      "text": "The target takes ",
+      "candidate_operand_locations": [
+        "0x5c0a75",
+        "0x5c2991",
+        "0x5c61c3",
+        "0x5cb5f5"
+      ]
+    },
+    {
+      "va": "0x966f84",
+      "text": "target",
+      "candidate_operand_locations": [
+        "0x5c0a08",
+        "0x5c1124",
+        "0x5c13c4",
+        "0x5c1be5",
+        "0x5c1e42",
+        "0x5c204b",
+        "0x5c22a3",
+        "0x5c244b",
+        "0x5c266d",
+        "0x5c3103",
+        "0x5c349d",
+        "0x5c367d",
+        "0x5c389c",
+        "0x5c3b4b",
+        "0x5c3d99",
+        "0x5c4dc6",
+        "0x5c5071",
+        "0x5c5e60",
+        "0x5c612b",
+        "0x5c6489",
+        "0x5c65ea",
+        "0x5c6824",
+        "0x5c6a07",
+        "0x5c6e70",
+        "0x5c7141",
+        "0x5c7381",
+        "0x5c7504",
+        "0x5c78f5",
+        "0x5c7abc",
+        "0x5c7fbc",
+        "0x5c8411",
+        "0x5c85bc",
+        "0x5c89f1",
+        "0x5c8b8e",
+        "0x5c8d56",
+        "0x5c8f27",
+        "0x5c97e9",
+        "0x5ca0f6",
+        "0x5ca2da",
+        "0x5ca533",
+        "0x5ca6ff",
+        "0x5caac8",
+        "0x5cacf4",
+        "0x5caee3",
+        "0x5cb429",
+        "0x5cb5ac",
+        "0x5cd7a9",
+        "0x5cd936",
+        "0x5ce6ab",
+        "0x5d19e0",
+        "0x5d1b2f",
+        "0x5d1c9c"
+      ]
+    },
+    {
+      "va": "0x9670dc",
+      "text": "Weapon: ",
+      "candidate_operand_locations": [
+        "0x5d456a"
+      ]
+    },
+    {
+      "va": "0x96716c",
+      "text": "Weapon Type: ",
+      "candidate_operand_locations": [
+        "0x5d40ed"
+      ]
+    },
+    {
+      "va": "0x96717c",
+      "text": "Weapon",
+      "candidate_operand_locations": [
+        "0x5d40cd",
+        "0x5d4546"
+      ]
+    },
+    {
+      "va": "0x9672bc",
+      "text": "In front of target",
+      "candidate_operand_locations": [
+        "0x5d36fd"
+      ]
+    },
+    {
+      "va": "0x9672d0",
+      "text": "To side of target",
+      "candidate_operand_locations": [
+        "0x5d36dd"
+      ]
+    },
+    {
+      "va": "0x9672e4",
+      "text": "Behind target",
+      "candidate_operand_locations": [
+        "0x5d36c1"
+      ]
+    },
+    {
+      "va": "0x96731c",
+      "text": "Hits the target's ",
+      "candidate_operand_locations": [
+        "0x5d332b"
+      ]
+    },
+    {
+      "va": "0x9673b0",
+      "text": " additional targets within melee range.",
+      "candidate_operand_locations": [
+        "0x5d2e6b"
+      ]
+    },
+    {
+      "va": "0x9673d8",
+      "text": "Hits targets up to ",
+      "candidate_operand_locations": [
+        "0x5d2c84"
+      ]
+    },
+    {
+      "va": "0x9673fc",
+      "text": "Increases your threat to monster targets by ",
+      "candidate_operand_locations": [
+        "0x5d2b21"
+      ]
+    },
+    {
+      "va": "0x96742c",
+      "text": "Decreases your threat to monster targets by ",
+      "candidate_operand_locations": [
+        "0x5d2b18"
+      ]
+    },
+    {
+      "va": "0x97de46",
+      "text": "WaitForSingleObject",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x97e2fe",
+      "text": "GetStockObject",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x97e334",
+      "text": "SelectObject",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x97e370",
+      "text": "DeleteObject",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x998528",
+      "text": "Flex Weapons",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9989d8",
+      "text": "Large Weaponry",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x99a960",
+      "text": "Cloak1",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x99a9b0",
+      "text": "Cloak2",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x99aa00",
+      "text": "Cloak3",
+      "candidate_operand_locations": []
+    }
+  ]
+}

@@ -1,15 +1,12 @@
 import { useRef, useState } from "react";
 import { Channel } from "../runtime/progress";
-import { invoke } from "../runtime";
+import { hasElectronHost, invoke } from "../runtime";
 import { useListen } from "../hooks/useListen";
 
 export type LiveClientPreflight = {
   needsInstall: boolean;
   needsLiveRepair: boolean;
-  needsPatching: boolean;
   missingFiles: number;
-  blackthornMissingFiles: number;
-  deletePendingFiles: number;
   presentFiles: number;
   totalFiles: number;
   cachedFiles?: number;
@@ -23,7 +20,8 @@ export type LiveClientPreflightState = LiveClientPreflight & {
   error?: string;
 };
 
-type ClientFileDownloadEvent =
+export type ClientFileDownloadEvent =
+  | { event: "complete" }
   | { event: "stage"; data: { stage: string } }
   | {
       event: "verification";
@@ -53,7 +51,16 @@ type ClientFileDownloadEvent =
       event: "progress";
       data: { file: string; downloaded: number; contentLength: number };
     }
-  | { event: "finished"; data: { success: boolean } };
+  | {
+      event: "finished";
+      data: {
+        file: string;
+        fileNumber: number;
+        total: number;
+        contentLength: number;
+        success: boolean;
+      };
+    };
 
 type ClientUpdateResult =
   | {
@@ -170,6 +177,297 @@ const idleUpdateState = (): ClientUpdateState => ({
   total: 0,
 });
 
+/**
+ * Keeps the renderer's progress state independent from React's render timing.
+ * A client operation can be retried in an elevated worker after Windows
+ * denies a write. That worker repeats the initial stage and verification
+ * events, but it is still the same user operation and must not reset the
+ * visible progress back to zero.
+ */
+export class ClientUpdateProgressTracker {
+  private state: ClientUpdateState;
+  private activeStage: "installing" | "patching" = "installing";
+  private patchScanPercent = 0;
+  private patchDownloadsStarted = false;
+  private totalFiles = 0;
+  private totalBytes = 0;
+  private plannedFiles = 0;
+  private completedFiles = 0;
+  private readonly fileBytes = new Map<string, number>();
+  private readonly fileSizes = new Map<string, number>();
+  private readonly completedFileNames = new Set<string>();
+  private hasSeenStage = false;
+  private lastStage = "";
+  private verificationCompleted = false;
+  private downloadStarted = false;
+  private suppressRetryVerification = false;
+
+  public constructor(
+    private readonly operation: ClientUpdateState["operation"],
+    private readonly preflightWasReady: boolean,
+  ) {
+    this.state = {
+      ...idleUpdateState(),
+      operation,
+      status: "checking",
+    };
+  }
+
+  public handle(
+    message: ClientFileDownloadEvent,
+  ): ClientUpdateState | undefined {
+    if (message.event === "stage") {
+      const isElevatedRetry =
+        this.hasSeenStage &&
+        message.data.stage === "Installing" &&
+        (this.lastStage === "Installing" ||
+          this.verificationCompleted ||
+          this.downloadStarted ||
+          this.preflightWasReady);
+      this.hasSeenStage = true;
+      this.lastStage = message.data.stage;
+
+      if (isElevatedRetry) {
+        this.suppressRetryVerification = true;
+        return undefined;
+      }
+
+      this.suppressRetryVerification = false;
+      this.activeStage =
+        message.data.stage === "Patching" ? "patching" : "installing";
+      this.resetDownloadProgress();
+      return this.replaceState({
+        // Installing begins with live-file verification. Keep the verification
+        // state visible until a real download or Blackthorn scan starts.
+        status: message.data.stage === "Patching" ? "patching" : "checking",
+        stage: message.data.stage,
+        percent: this.activeStage === "patching" ? 50 : 0,
+        currentFile: "",
+        fileNumber: 0,
+        total: 0,
+      });
+    }
+
+    if (message.event === "verification") {
+      if (this.suppressRetryVerification) return undefined;
+      const percent =
+        message.data.totalFiles > 0
+          ? Math.min(
+              100,
+              Math.floor(
+                (message.data.checkedFiles / message.data.totalFiles) * 100,
+              ),
+            )
+          : 0;
+      if (
+        message.data.phase === "verifying" &&
+        message.data.totalFiles > 0 &&
+        message.data.checkedFiles >= message.data.totalFiles
+      )
+        this.verificationCompleted = true;
+      return this.replaceState({
+        status: "checking",
+        stage:
+          message.data.phase === "manifests" ? "Preparing" : "Verifying Files",
+        percent,
+        currentFile:
+          message.data.currentFile ||
+          (message.data.phase === "manifests" ? "Preparing..." : ""),
+        fileNumber: message.data.checkedFiles,
+        total: message.data.totalFiles,
+      });
+    }
+
+    if (message.event === "scanning") {
+      this.suppressRetryVerification = false;
+      this.activeStage = "patching";
+      this.patchScanPercent =
+        message.data.total > 0
+          ? Math.min(
+              100,
+              Math.floor((message.data.fileNumber / message.data.total) * 100),
+            )
+          : 0;
+      return this.replaceState({
+        status: "patching",
+        stage: "Scanning Files",
+        percent: this.overallPercent(0),
+        currentFile: message.data.file,
+        fileNumber: message.data.fileNumber,
+        total: message.data.total,
+      });
+    }
+
+    if (message.event === "download-plan") {
+      this.suppressRetryVerification = false;
+      this.plannedFiles = Math.max(0, message.data.files);
+      this.totalFiles = this.plannedFiles;
+      this.totalBytes = Math.max(0, message.data.totalBytes);
+      this.resetFileProgress();
+
+      if (this.activeStage === "patching")
+        this.patchDownloadsStarted = this.plannedFiles > 0;
+
+      if (this.plannedFiles === 0) {
+        // A repair with no missing files is complete. For the install path the
+        // operation may still continue into the Blackthorn patch stage, so do
+        // not replace its current verification state with a misleading 0%.
+        if (this.operation === "repairing" || this.activeStage === "patching")
+          return this.replaceState({
+            status: "patching",
+            stage: this.activeStage === "patching" ? "Patching" : "Repairing",
+            percent: 100,
+            currentFile: "",
+            fileNumber: 0,
+            total: 0,
+          });
+        return undefined;
+      }
+
+      return this.replaceState({
+        status: "patching",
+        stage:
+          this.activeStage === "patching"
+            ? "Patching"
+            : this.operation === "repairing"
+              ? "Repairing"
+              : "Installing",
+        percent: this.overallPercent(0),
+        currentFile: "",
+        fileNumber: 0,
+        total: this.plannedFiles,
+      });
+    }
+
+    if (message.event === "started") {
+      // Normally download-plan arrives first. Recover gracefully if a status
+      // poll misses that structural event rather than dropping all progress.
+      this.suppressRetryVerification = false;
+      this.downloadStarted = true;
+      if (this.activeStage === "patching") this.patchDownloadsStarted = true;
+      this.totalFiles = Math.max(this.totalFiles, message.data.total);
+      this.plannedFiles = Math.max(this.plannedFiles, message.data.total);
+      this.fileSizes.set(
+        message.data.file,
+        Math.max(0, message.data.contentLength),
+      );
+      this.fileBytes.set(message.data.file, 0);
+      this.completedFileNames.delete(message.data.file);
+      const stage =
+        message.data.stage ??
+        (this.activeStage === "patching"
+          ? "Patching"
+          : this.operation === "repairing"
+            ? "Repairing"
+            : "Installing");
+      return this.replaceState({
+        status: "patching",
+        stage,
+        percent: this.overallPercent(),
+        currentFile: message.data.file,
+        fileNumber: message.data.fileNumber,
+        total: message.data.total,
+      });
+    }
+
+    if (message.event === "progress") {
+      this.downloadStarted = true;
+      const contentLength = Math.max(0, message.data.contentLength);
+      this.fileSizes.set(message.data.file, contentLength);
+      this.fileBytes.set(
+        message.data.file,
+        Math.min(contentLength, Math.max(0, message.data.downloaded)),
+      );
+      return this.replaceState({
+        status: "patching",
+        stage:
+          this.activeStage === "patching"
+            ? "Patching"
+            : this.operation === "repairing"
+              ? "Repairing"
+              : "Installing",
+        percent: this.overallPercent(),
+        currentFile: message.data.file,
+      });
+    }
+
+    if (message.event === "finished") {
+      this.totalFiles = Math.max(this.totalFiles, message.data.total);
+      this.plannedFiles = Math.max(this.plannedFiles, message.data.total);
+      if (this.activeStage === "patching") this.patchDownloadsStarted = true;
+      const contentLength = Math.max(0, message.data.contentLength);
+      if (contentLength > 0)
+        this.fileSizes.set(message.data.file, contentLength);
+      if (
+        message.data.success &&
+        !this.completedFileNames.has(message.data.file)
+      ) {
+        this.completedFileNames.add(message.data.file);
+        this.completedFiles++;
+        const size = this.fileSizes.get(message.data.file);
+        if (size !== undefined) this.fileBytes.set(message.data.file, size);
+      }
+      return this.replaceState({ percent: this.overallPercent() });
+    }
+
+    return undefined;
+  }
+
+  private resetDownloadProgress(): void {
+    this.totalFiles = 0;
+    this.totalBytes = 0;
+    this.plannedFiles = 0;
+    this.completedFiles = 0;
+    this.patchScanPercent = 0;
+    this.patchDownloadsStarted = false;
+    this.downloadStarted = false;
+    this.resetFileProgress();
+  }
+
+  private resetFileProgress(): void {
+    this.fileBytes.clear();
+    this.fileSizes.clear();
+    this.completedFileNames.clear();
+    this.completedFiles = 0;
+  }
+
+  private patchPercent(): number {
+    // Keep a fallback for older helpers that may omit the download plan while
+    // still reporting started/progress or finished events with file sizes.
+    let totalBytes = this.totalBytes;
+    if (totalBytes <= 0) {
+      for (const size of this.fileSizes.values()) totalBytes += size;
+    }
+    if (totalBytes > 0) {
+      let received = 0;
+      for (const bytes of this.fileBytes.values()) received += bytes;
+      return Math.min(100, Math.floor((received / totalBytes) * 100));
+    }
+    return this.totalFiles > 0
+      ? Math.floor((this.completedFiles / this.totalFiles) * 100)
+      : 0;
+  }
+
+  private overallPercent(stagePercent = this.patchPercent()): number {
+    if (this.operation === "repairing") return stagePercent;
+    if (this.activeStage !== "patching") return Math.floor(stagePercent / 2);
+    if (!this.patchDownloadsStarted)
+      return (
+        50 + Math.floor((this.patchScanPercent * PATCH_SCAN_PERCENT) / 100)
+      );
+    return (
+      50 +
+      PATCH_SCAN_PERCENT +
+      Math.floor((stagePercent * (50 - PATCH_SCAN_PERCENT)) / 100)
+    );
+  }
+
+  private replaceState(changes: Partial<ClientUpdateState>): ClientUpdateState {
+    this.state = { ...this.state, operation: this.operation, ...changes };
+    return this.state;
+  }
+}
+
 export function useCheckForClientUpdates() {
   const livePreflightGeneration = useRef(0);
   // A startup preflight and a user retry can otherwise issue two native
@@ -188,10 +486,7 @@ export function useCheckForClientUpdates() {
       status: "idle",
       needsInstall: false,
       needsLiveRepair: false,
-      needsPatching: false,
       missingFiles: 0,
-      blackthornMissingFiles: 0,
-      deletePendingFiles: 0,
       presentFiles: 0,
       totalFiles: 0,
       cachedFiles: 0,
@@ -313,10 +608,7 @@ export function useCheckForClientUpdates() {
       status: "ready",
       needsInstall: false,
       needsLiveRepair: false,
-      needsPatching: false,
       missingFiles: 0,
-      blackthornMissingFiles: 0,
-      deletePendingFiles: 0,
       phase: "verifying",
       checkedFiles: previous.totalFiles,
       currentFile: "",
@@ -359,162 +651,24 @@ export function useCheckForClientUpdates() {
     }));
 
     const onEvent = new Channel<ClientFileDownloadEvent>();
-    let completedFiles = 0;
-    let totalFiles = 0;
-    let completedBytes = 0;
-    let totalBytes = 0;
-    let currentFileBytes = 0;
-    let plannedFiles = 0;
-    let activeStage: "installing" | "patching" = "installing";
-    let patchScanPercent = 0;
-    let patchDownloadsStarted = false;
-
-    const patchPercent = (downloadedBytes = 0): number => {
-      if (totalBytes > 0) {
-        const received = completedBytes + Math.max(0, downloadedBytes);
-        return Math.min(100, Math.floor((received / totalBytes) * 100));
-      }
-      return totalFiles > 0
-        ? Math.floor((completedFiles / totalFiles) * 100)
-        : 0;
-    };
-
-    // Installing/launching can combine live files and Blackthorn files into
-    // two stages. Repairing is deliberately live-client-only, so its live
-    // download stage is the complete 0-100% operation.
-    const overallPercent = (stagePercent = patchPercent()): number => {
-      if (operation === "repairing") return stagePercent;
-      if (activeStage !== "patching") return Math.floor(stagePercent / 2);
-
-      // Patching has two distinct phases: first the launcher scans the
-      // manifest, then it downloads the files that need replacing. Keep the
-      // scan visible instead of making the button appear frozen at 50%.
-      if (!patchDownloadsStarted)
-        return 50 + Math.floor((patchScanPercent * PATCH_SCAN_PERCENT) / 100);
-
-      return (
-        50 +
-        PATCH_SCAN_PERCENT +
-        Math.floor((stagePercent * (50 - PATCH_SCAN_PERCENT)) / 100)
-      );
-    };
+    let resolveEventsComplete!: () => void;
+    const eventsComplete = new Promise<void>((resolve) => {
+      resolveEventsComplete = resolve;
+    });
+    const progressTracker = new ClientUpdateProgressTracker(
+      operation,
+      operation === "repairing" &&
+        (liveClientPreflight.status === "ready" ||
+          liveClientPreflight.status === "needs_install"),
+    );
 
     onEvent.onmessage = (message) => {
-      if (message.event === "stage") {
-        activeStage =
-          message.data.stage === "Patching" ? "patching" : "installing";
-        completedFiles = 0;
-        completedBytes = 0;
-        totalFiles = 0;
-        totalBytes = 0;
-        plannedFiles = 0;
-        patchScanPercent = 0;
-        patchDownloadsStarted = false;
-        setClientUpdateState((previous) => ({
-          ...previous,
-          // The Installing stage begins with live-file verification. Keep the
-          // verification button visible until actual downloads or Blackthorn
-          // scanning start.
-          status: message.data.stage === "Patching" ? "patching" : "checking",
-          operation,
-          stage: message.data.stage,
-          percent: activeStage === "patching" ? 50 : 0,
-          currentFile: "",
-          fileNumber: 0,
-          total: 0,
-        }));
-      } else if (message.event === "verification") {
-        const percent =
-          message.data.totalFiles > 0
-            ? Math.min(
-                100,
-                Math.floor(
-                  (message.data.checkedFiles / message.data.totalFiles) * 100,
-                ),
-              )
-            : 0;
-        setClientUpdateState({
-          status: "checking",
-          operation,
-          stage:
-            message.data.phase === "manifests"
-              ? "Preparing"
-              : "Verifying Files",
-          percent,
-          currentFile:
-            message.data.currentFile ||
-            (message.data.phase === "manifests" ? "Preparing..." : ""),
-          fileNumber: message.data.checkedFiles,
-          total: message.data.totalFiles,
-        });
-      } else if (message.event === "scanning") {
-        activeStage = "patching";
-        patchScanPercent =
-          message.data.total > 0
-            ? Math.min(
-                100,
-                Math.floor(
-                  (message.data.fileNumber / message.data.total) * 100,
-                ),
-              )
-            : 0;
-        setClientUpdateState({
-          status: "patching",
-          operation,
-          stage: "Scanning Files",
-          percent: overallPercent(0),
-          currentFile: message.data.file,
-          fileNumber: message.data.fileNumber,
-          total: message.data.total,
-        });
-      } else if (message.event === "download-plan") {
-        plannedFiles = message.data.files;
-        totalFiles = message.data.files;
-        totalBytes = message.data.totalBytes;
-        if (activeStage === "patching") {
-          patchDownloadsStarted = message.data.files > 0;
-          setClientUpdateState((previous) => ({
-            ...previous,
-            stage: message.data.files > 0 ? "Patching" : previous.stage,
-            percent: message.data.files === 0 ? 100 : overallPercent(0),
-            currentFile: "",
-          }));
-        }
-      } else if (message.event === "started") {
-        // Both the live updater and Blackthorn patcher emit a download-plan
-        // before they can emit started.
-        if (plannedFiles === 0) return;
-        totalFiles = message.data.total;
-        currentFileBytes = message.data.contentLength;
-        setClientUpdateState({
-          status: "patching",
-          operation,
-          stage: message.data.stage ?? "Patching",
-          percent: overallPercent(),
-          currentFile: message.data.file,
-          fileNumber: message.data.fileNumber,
-          total: message.data.total,
-        });
-      } else if (message.event === "progress") {
-        setClientUpdateState((previous) => ({
-          ...previous,
-          percent: overallPercent(
-            patchPercent(
-              Math.min(message.data.downloaded, message.data.contentLength),
-            ),
-          ),
-          currentFile: message.data.file,
-        }));
-      } else if (message.event === "finished") {
-        if (message.data.success) {
-          completedFiles++;
-          completedBytes += currentFileBytes;
-        }
-        setClientUpdateState((previous) => ({
-          ...previous,
-          percent: overallPercent(),
-        }));
+      if (message.event === "complete") {
+        resolveEventsComplete();
+        return;
       }
+      const nextState = progressTracker.handle(message);
+      if (nextState) setClientUpdateState(nextState);
     };
 
     try {
@@ -529,6 +683,7 @@ export function useCheckForClientUpdates() {
         channelId: onEvent.id,
         mode,
       });
+      if (hasElectronHost()) await eventsComplete;
       if (
         result &&
         "status" in result &&
@@ -539,7 +694,6 @@ export function useCheckForClientUpdates() {
           status: "needs_install",
           needsInstall: true,
           needsLiveRepair: true,
-          needsPatching: false,
           missingFiles: result.missingFiles,
           presentFiles: result.presentFiles,
           totalFiles: result.totalFiles,

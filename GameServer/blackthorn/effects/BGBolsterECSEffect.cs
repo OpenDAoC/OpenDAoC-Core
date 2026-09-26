@@ -287,7 +287,8 @@ namespace DOL.GS
                 List<Spell> availableSpells = allSpells.Where(a => a.Level <= Math.Floor(maxSpellLevel)).ToList();
                 List<Spell> currentSpells = allSpells.Where(a => a.Level <= spellLine.Level).ToList();
 
-                var availableSpellGrps = availableSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
+                // Preserve cast geometry: a PBAoE must never be substituted with a targeted AoE.
+                var availableSpellGrps = availableSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.IsAoE, item.IsPBAoE, item.IsInstantCast, item.HasSubSpell });
 
                 foreach (var grp in availableSpellGrps)
                 {
@@ -297,6 +298,7 @@ namespace DOL.GS
                         a.Target == grp.Key.Target &&
                         a.Group == grp.Key.Group &&
                         a.IsAoE == grp.Key.IsAoE &&
+                        a.IsPBAoE == grp.Key.IsPBAoE &&
                         a.IsInstantCast == grp.Key.IsInstantCast &&
                         a.HasSubSpell == grp.Key.HasSubSpell).ToList();
 

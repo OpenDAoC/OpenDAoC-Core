@@ -1,0 +1,2039 @@
+{
+  "path": "C:\\games\\btnew\\game1127.dll",
+  "sha256": "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb",
+  "size": 5906432,
+  "image_base": "0x400000",
+  "machine": "0x14c",
+  "entry_point": "0x247c000",
+  "characteristics": "0x12f",
+  "sections": [
+    {
+      "name": ".text",
+      "va": "0x401000",
+      "virtual_size": 3779266,
+      "raw_size": 3780608
+    },
+    {
+      "name": ".rdata",
+      "va": "0x79c000",
+      "virtual_size": 1976686,
+      "raw_size": 1978368
+    },
+    {
+      "name": ".data",
+      "va": "0x97f000",
+      "virtual_size": 28288260,
+      "raw_size": 131072
+    },
+    {
+      "name": "Shared",
+      "va": "0x247a000",
+      "virtual_size": 4,
+      "raw_size": 4096
+    },
+    {
+      "name": ".rsrc",
+      "va": "0x247b000",
+      "virtual_size": 3344,
+      "raw_size": 4096
+    },
+    {
+      "name": ".btui",
+      "va": "0x247c000",
+      "virtual_size": 290,
+      "raw_size": 4096
+    }
+  ],
+  "imports": {
+    "0x79c430": "iphlpapi.dll!GetAdaptersInfo",
+    "0x79c434": "iphlpapi.dll!GetNumberOfInterfaces",
+    "0x79c43c": "libxml2.dll!xmlCleanupParser",
+    "0x79c440": "libxml2.dll!xmlStrlen",
+    "0x79c444": "libxml2.dll!xmlFree",
+    "0x79c448": "libxml2.dll!UTF8Toisolat1",
+    "0x79c44c": "libxml2.dll!xmlStrcasecmp",
+    "0x79c450": "libxml2.dll!xmlParseFile",
+    "0x79c454": "libxml2.dll!xmlDocGetRootElement",
+    "0x79c458": "libxml2.dll!xmlFreeDoc",
+    "0x79c45c": "libxml2.dll!xmlNodeGetContent",
+    "0x79c02c": "DINPUT.dll!DirectInputCreateEx",
+    "0x79c464": "mss32.dll!_AIL_set_preference@8",
+    "0x79c468": "mss32.dll!_AIL_close_stream@4",
+    "0x79c46c": "mss32.dll!_AIL_pause_stream@8",
+    "0x79c470": "mss32.dll!_AIL_start_stream@4",
+    "0x79c474": "mss32.dll!_AIL_set_stream_loop_count@8",
+    "0x79c478": "mss32.dll!_AIL_set_stream_volume_levels@12",
+    "0x79c47c": "mss32.dll!_AIL_service_stream@8",
+    "0x79c480": "mss32.dll!_AIL_stream_playback_rate@4",
+    "0x79c484": "mss32.dll!_AIL_open_stream@12",
+    "0x79c488": "mss32.dll!_AIL_stream_status@4",
+    "0x79c48c": "mss32.dll!_AIL_set_sample_reverb_levels@12",
+    "0x79c490": "mss32.dll!_AIL_digital_configuration@16",
+    "0x79c494": "mss32.dll!_AIL_mem_free_lock@4",
+    "0x79c498": "mss32.dll!_AIL_file_size@4",
+    "0x79c49c": "mss32.dll!_AIL_file_read@8",
+    "0x79c4a0": "mss32.dll!_AIL_end_sample@4",
+    "0x79c4a4": "mss32.dll!_AIL_set_digital_master_volume_level@8",
+    "0x79c4a8": "mss32.dll!_AIL_sample_status@4",
+    "0x79c4ac": "mss32.dll!_AIL_shutdown@0",
+    "0x79c4b0": "mss32.dll!_AIL_release_sample_handle@4",
+    "0x79c4b4": "mss32.dll!_AIL_allocate_sample_handle@4",
+    "0x79c4b8": "mss32.dll!_AIL_startup@0",
+    "0x79c4bc": "mss32.dll!_AIL_set_redist_directory@4",
+    "0x79c4c0": "mss32.dll!_AIL_get_preference@4",
+    "0x79c4c4": "mss32.dll!_AIL_waveOutClose@4",
+    "0x79c4c8": "mss32.dll!_AIL_init_sample@4",
+    "0x79c4cc": "mss32.dll!_AIL_set_named_sample_file@20",
+    "0x79c4d0": "mss32.dll!_AIL_set_sample_playback_rate@8",
+    "0x79c4d4": "mss32.dll!_AIL_sample_playback_rate@4",
+    "0x79c4d8": "mss32.dll!_AIL_set_sample_loop_count@8",
+    "0x79c4dc": "mss32.dll!_AIL_start_sample@4",
+    "0x79c4e0": "mss32.dll!_AIL_set_sample_volume_pan@12",
+    "0x79c4e4": "mss32.dll!_AIL_set_digital_master_reverb@16",
+    "0x79c4e8": "mss32.dll!_AIL_register_EOB_callback@8",
+    "0x79c4ec": "mss32.dll!_AIL_waveOutOpen@16",
+    "0x79c3d4": "WSOCK32.dll!recv",
+    "0x79c3d8": "WSOCK32.dll!send",
+    "0x79c3dc": "WSOCK32.dll!connect",
+    "0x79c3e0": "WSOCK32.dll!recvfrom",
+    "0x79c3e4": "WSOCK32.dll!sendto",
+    "0x79c3e8": "WSOCK32.dll!inet_ntoa",
+    "0x79c3ec": "WSOCK32.dll!getsockname",
+    "0x79c3f0": "WSOCK32.dll!WSAAsyncSelect",
+    "0x79c3f4": "WSOCK32.dll!bind",
+    "0x79c3f8": "WSOCK32.dll!inet_addr",
+    "0x79c3fc": "WSOCK32.dll!gethostbyname",
+    "0x79c400": "WSOCK32.dll!gethostname",
+    "0x79c404": "WSOCK32.dll!ioctlsocket",
+    "0x79c408": "WSOCK32.dll!setsockopt",
+    "0x79c40c": "WSOCK32.dll!socket",
+    "0x79c410": "WSOCK32.dll!WSAGetLastError",
+    "0x79c414": "WSOCK32.dll!WSAStartup",
+    "0x79c418": "WSOCK32.dll!closesocket",
+    "0x79c41c": "WSOCK32.dll!htonl",
+    "0x79c420": "WSOCK32.dll!htons",
+    "0x79c424": "WSOCK32.dll!ntohs",
+    "0x79c428": "WSOCK32.dll!ntohl",
+    "0x79c024": "DDRAW.dll!DirectDrawCreateEx",
+    "0x79c3cc": "WINMM.dll!timeGetTime",
+    "0x79c08c": "IMM32.dll!ImmGetCompositionStringA",
+    "0x79c090": "IMM32.dll!ImmGetCompositionStringW",
+    "0x79c094": "IMM32.dll!ImmAssociateContext",
+    "0x79c098": "IMM32.dll!ImmSetCompositionStringA",
+    "0x79c09c": "IMM32.dll!ImmReleaseContext",
+    "0x79c0a0": "IMM32.dll!ImmCreateContext",
+    "0x79c0a4": "IMM32.dll!ImmSetCompositionWindow",
+    "0x79c0a8": "IMM32.dll!ImmGetCandidateListW",
+    "0x79c2bc": "SHLWAPI.dll!PathAppendA",
+    "0x79c2b4": "SHFOLDER.dll!SHGetFolderPathA",
+    "0x79c0b0": "KERNEL32.dll!RtlUnwind",
+    "0x79c0b4": "KERNEL32.dll!GetCommandLineA",
+    "0x79c0b8": "KERNEL32.dll!GetStartupInfoA",
+    "0x79c0bc": "KERNEL32.dll!GetDateFormatA",
+    "0x79c0c0": "KERNEL32.dll!GetTimeFormatA",
+    "0x79c0c4": "KERNEL32.dll!GetTimeZoneInformation",
+    "0x79c0c8": "KERNEL32.dll!SetCurrentDirectoryA",
+    "0x79c0cc": "KERNEL32.dll!SetEnvironmentVariableA",
+    "0x79c0d0": "KERNEL32.dll!TerminateProcess",
+    "0x79c0d4": "KERNEL32.dll!ExitProcess",
+    "0x79c0d8": "KERNEL32.dll!GetFileAttributesA",
+    "0x79c0dc": "KERNEL32.dll!GetCurrentDirectoryA",
+    "0x79c0e0": "KERNEL32.dll!GetDriveTypeA",
+    "0x79c0e4": "KERNEL32.dll!SetEvent",
+    "0x79c0e8": "KERNEL32.dll!CreateEventA",
+    "0x79c0ec": "KERNEL32.dll!GetCurrentProcessId",
+    "0x79c0f0": "KERNEL32.dll!VirtualQueryEx",
+    "0x79c0f4": "KERNEL32.dll!OpenProcess",
+    "0x79c0f8": "KERNEL32.dll!ReleaseMutex",
+    "0x79c0fc": "KERNEL32.dll!OpenFileMappingA",
+    "0x79c100": "KERNEL32.dll!MapViewOfFileEx",
+    "0x79c104": "KERNEL32.dll!OpenMutexA",
+    "0x79c108": "KERNEL32.dll!IsBadCodePtr",
+    "0x79c10c": "KERNEL32.dll!VirtualLock",
+    "0x79c110": "KERNEL32.dll!TlsFree",
+    "0x79c114": "KERNEL32.dll!TlsSetValue",
+    "0x79c118": "KERNEL32.dll!TlsGetValue",
+    "0x79c11c": "KERNEL32.dll!VirtualProtect",
+    "0x79c120": "KERNEL32.dll!LCMapStringA",
+    "0x79c124": "KERNEL32.dll!LCMapStringW",
+    "0x79c128": "KERNEL32.dll!RaiseException",
+    "0x79c12c": "KERNEL32.dll!DeleteFileA",
+    "0x79c130": "KERNEL32.dll!GetFileType",
+    "0x79c134": "KERNEL32.dll!FlushFileBuffers",
+    "0x79c138": "KERNEL32.dll!TlsAlloc",
+    "0x79c13c": "KERNEL32.dll!SetLastError",
+    "0x79c140": "KERNEL32.dll!GetVersion",
+    "0x79c144": "KERNEL32.dll!GetACP",
+    "0x79c148": "KERNEL32.dll!GetCPInfo",
+    "0x79c14c": "KERNEL32.dll!SetHandleCount",
+    "0x79c150": "KERNEL32.dll!GetStdHandle",
+    "0x79c154": "KERNEL32.dll!CopyFileA",
+    "0x79c158": "KERNEL32.dll!QueryPerformanceCounter",
+    "0x79c15c": "KERNEL32.dll!QueryPerformanceFrequency",
+    "0x79c160": "KERNEL32.dll!UnhandledExceptionFilter",
+    "0x79c164": "KERNEL32.dll!Sleep",
+    "0x79c168": "KERNEL32.dll!IsValidCodePage",
+    "0x79c16c": "KERNEL32.dll!GetOEMCP",
+    "0x79c170": "KERNEL32.dll!MultiByteToWideChar",
+    "0x79c174": "KERNEL32.dll!WideCharToMultiByte",
+    "0x79c178": "KERNEL32.dll!CreateDirectoryA",
+    "0x79c17c": "KERNEL32.dll!GetLastError",
+    "0x79c180": "KERNEL32.dll!VirtualQuery",
+    "0x79c184": "KERNEL32.dll!GetModuleFileNameA",
+    "0x79c188": "KERNEL32.dll!SetUnhandledExceptionFilter",
+    "0x79c18c": "KERNEL32.dll!InterlockedDecrement",
+    "0x79c190": "KERNEL32.dll!EnterCriticalSection",
+    "0x79c194": "KERNEL32.dll!LeaveCriticalSection",
+    "0x79c198": "KERNEL32.dll!GetCurrentThreadId",
+    "0x79c19c": "KERNEL32.dll!GetVersionExA",
+    "0x79c1a0": "KERNEL32.dll!GetTickCount",
+    "0x79c1a4": "KERNEL32.dll!OutputDebugStringA",
+    "0x79c1a8": "KERNEL32.dll!CreateFileA",
+    "0x79c1ac": "KERNEL32.dll!GlobalLock",
+    "0x79c1b0": "KERNEL32.dll!WriteFile",
+    "0x79c1b4": "KERNEL32.dll!GlobalAlloc",
+    "0x79c1b8": "KERNEL32.dll!GlobalUnlock",
+    "0x79c1bc": "KERNEL32.dll!GlobalFree",
+    "0x79c1c0": "KERNEL32.dll!GlobalHandle",
+    "0x79c1c4": "KERNEL32.dll!CloseHandle",
+    "0x79c1c8": "KERNEL32.dll!lstrlenA",
+    "0x79c1cc": "KERNEL32.dll!FileTimeToLocalFileTime",
+    "0x79c1d0": "KERNEL32.dll!FileTimeToDosDateTime",
+    "0x79c1d4": "KERNEL32.dll!GetFileSize",
+    "0x79c1d8": "KERNEL32.dll!GetFileTime",
+    "0x79c1dc": "KERNEL32.dll!GetSystemInfo",
+    "0x79c1e0": "KERNEL32.dll!GetSystemTimeAsFileTime",
+    "0x79c1e4": "KERNEL32.dll!lstrcpyA",
+    "0x79c1e8": "KERNEL32.dll!GlobalMemoryStatus",
+    "0x79c1ec": "KERNEL32.dll!SetFilePointer",
+    "0x79c1f0": "KERNEL32.dll!CreateMutexA",
+    "0x79c1f4": "KERNEL32.dll!GetSystemTime",
+    "0x79c1f8": "KERNEL32.dll!IsProcessorFeaturePresent",
+    "0x79c1fc": "KERNEL32.dll!LoadLibraryA",
+    "0x79c200": "KERNEL32.dll!GetProcAddress",
+    "0x79c204": "KERNEL32.dll!MapViewOfFile",
+    "0x79c208": "KERNEL32.dll!CreateFileMappingA",
+    "0x79c20c": "KERNEL32.dll!CreateFileW",
+    "0x79c210": "KERNEL32.dll!UnmapViewOfFile",
+    "0x79c214": "KERNEL32.dll!InterlockedExchange",
+    "0x79c218": "KERNEL32.dll!InitializeCriticalSection",
+    "0x79c21c": "KERNEL32.dll!InterlockedCompareExchange",
+    "0x79c220": "KERNEL32.dll!DeleteCriticalSection",
+    "0x79c224": "KERNEL32.dll!GetFullPathNameA",
+    "0x79c228": "KERNEL32.dll!lstrcmpiA",
+    "0x79c22c": "KERNEL32.dll!HeapAlloc",
+    "0x79c230": "KERNEL32.dll!GetProcessHeap",
+    "0x79c234": "KERNEL32.dll!HeapFree",
+    "0x79c238": "KERNEL32.dll!VirtualFree",
+    "0x79c23c": "KERNEL32.dll!VirtualAlloc",
+    "0x79c240": "KERNEL32.dll!FreeLibrary",
+    "0x79c244": "KERNEL32.dll!SuspendThread",
+    "0x79c248": "KERNEL32.dll!WaitForSingleObject",
+    "0x79c24c": "KERNEL32.dll!ReadFile",
+    "0x79c250": "KERNEL32.dll!GetCurrentProcess",
+    "0x79c254": "KERNEL32.dll!GetFileInformationByHandle",
+    "0x79c258": "KERNEL32.dll!IsDebuggerPresent",
+    "0x79c25c": "KERNEL32.dll!FreeEnvironmentStringsA",
+    "0x79c260": "KERNEL32.dll!GetEnvironmentStrings",
+    "0x79c264": "KERNEL32.dll!FreeEnvironmentStringsW",
+    "0x79c268": "KERNEL32.dll!GetEnvironmentStringsW",
+    "0x79c26c": "KERNEL32.dll!HeapDestroy",
+    "0x79c270": "KERNEL32.dll!HeapCreate",
+    "0x79c274": "KERNEL32.dll!GetUserDefaultLCID",
+    "0x79c278": "KERNEL32.dll!GetLocaleInfoA",
+    "0x79c27c": "KERNEL32.dll!EnumSystemLocalesA",
+    "0x79c280": "KERNEL32.dll!IsValidLocale",
+    "0x79c284": "KERNEL32.dll!GetStringTypeA",
+    "0x79c288": "KERNEL32.dll!GetStringTypeW",
+    "0x79c28c": "KERNEL32.dll!SetStdHandle",
+    "0x79c290": "KERNEL32.dll!SetEndOfFile",
+    "0x79c294": "KERNEL32.dll!IsBadWritePtr",
+    "0x79c298": "KERNEL32.dll!IsBadReadPtr",
+    "0x79c29c": "KERNEL32.dll!CompareStringA",
+    "0x79c2a0": "KERNEL32.dll!CompareStringW",
+    "0x79c2a4": "KERNEL32.dll!GetLocaleInfoW",
+    "0x79c2a8": "KERNEL32.dll!InterlockedIncrement",
+    "0x79c2ac": "KERNEL32.dll!GetModuleHandleA",
+    "0x79c2c4": "USER32.dll!EnumDisplayMonitors",
+    "0x79c2c8": "USER32.dll!GetClientRect",
+    "0x79c2cc": "USER32.dll!SetCursor",
+    "0x79c2d0": "USER32.dll!SetClassLongA",
+    "0x79c2d4": "USER32.dll!LoadIconA",
+    "0x79c2d8": "USER32.dll!RegisterClassA",
+    "0x79c2dc": "USER32.dll!LoadImageA",
+    "0x79c2e0": "USER32.dll!CreateWindowExA",
+    "0x79c2e4": "USER32.dll!RegisterRawInputDevices",
+    "0x79c2e8": "USER32.dll!SystemParametersInfoA",
+    "0x79c2ec": "USER32.dll!DestroyCursor",
+    "0x79c2f0": "USER32.dll!DestroyWindow",
+    "0x79c2f4": "USER32.dll!PostQuitMessage",
+    "0x79c2f8": "USER32.dll!DefWindowProcA",
+    "0x79c2fc": "USER32.dll!GetMessageTime",
+    "0x79c300": "USER32.dll!GetRawInputData",
+    "0x79c304": "USER32.dll!GetSystemMetrics",
+    "0x79c308": "USER32.dll!PeekMessageA",
+    "0x79c30c": "USER32.dll!GetMessageA",
+    "0x79c310": "USER32.dll!TranslateMessage",
+    "0x79c314": "USER32.dll!DispatchMessageA",
+    "0x79c318": "USER32.dll!wvsprintfA",
+    "0x79c31c": "USER32.dll!wsprintfA",
+    "0x79c320": "USER32.dll!GetDC",
+    "0x79c324": "USER32.dll!FillRect",
+    "0x79c328": "USER32.dll!CloseClipboard",
+    "0x79c32c": "USER32.dll!SetClipboardData",
+    "0x79c330": "USER32.dll!EmptyClipboard",
+    "0x79c334": "USER32.dll!OpenClipboard",
+    "0x79c338": "USER32.dll!MonitorFromRect",
+    "0x79c33c": "USER32.dll!BeginPaint",
+    "0x79c340": "USER32.dll!RegisterClassExA",
+    "0x79c344": "USER32.dll!GetSysColorBrush",
+    "0x79c348": "USER32.dll!LoadCursorA",
+    "0x79c34c": "USER32.dll!UnregisterClassA",
+    "0x79c350": "USER32.dll!SendMessageA",
+    "0x79c354": "USER32.dll!SetWindowTextA",
+    "0x79c358": "USER32.dll!EnableWindow",
+    "0x79c35c": "USER32.dll!InvalidateRect",
+    "0x79c360": "USER32.dll!ShowWindow",
+    "0x79c364": "USER32.dll!SetWindowPos",
+    "0x79c368": "USER32.dll!SetWindowLongA",
+    "0x79c36c": "USER32.dll!AdjustWindowRect",
+    "0x79c370": "USER32.dll!GetClassInfoExA",
+    "0x79c374": "USER32.dll!MessageBoxA",
+    "0x79c378": "USER32.dll!ClipCursor",
+    "0x79c37c": "USER32.dll!ShowCursor",
+    "0x79c380": "USER32.dll!ScreenToClient",
+    "0x79c384": "USER32.dll!GetWindowRect",
+    "0x79c388": "USER32.dll!GetCursorPos",
+    "0x79c38c": "USER32.dll!KillTimer",
+    "0x79c390": "USER32.dll!SetTimer",
+    "0x79c394": "USER32.dll!GetKeyNameTextA",
+    "0x79c398": "USER32.dll!MapVirtualKeyExA",
+    "0x79c39c": "USER32.dll!GetKeyboardLayout",
+    "0x79c3a0": "USER32.dll!MapVirtualKeyA",
+    "0x79c3a4": "USER32.dll!GetAsyncKeyState",
+    "0x79c3a8": "USER32.dll!SetKeyboardState",
+    "0x79c3ac": "USER32.dll!GetKeyboardState",
+    "0x79c3b0": "USER32.dll!MessageBeep",
+    "0x79c3b4": "USER32.dll!GetMonitorInfoA",
+    "0x79c3b8": "USER32.dll!PostMessageA",
+    "0x79c3bc": "USER32.dll!EndPaint",
+    "0x79c3c0": "USER32.dll!UpdateWindow",
+    "0x79c3c4": "USER32.dll!GetKeyState",
+    "0x79c034": "GDI32.dll!CreateDIBSection",
+    "0x79c038": "GDI32.dll!GetDIBits",
+    "0x79c03c": "GDI32.dll!AddFontResourceA",
+    "0x79c040": "GDI32.dll!SetTextAlign",
+    "0x79c044": "GDI32.dll!SetTextColor",
+    "0x79c048": "GDI32.dll!DeleteDC",
+    "0x79c04c": "GDI32.dll!RemoveFontResourceA",
+    "0x79c050": "GDI32.dll!GetCharABCWidthsW",
+    "0x79c054": "GDI32.dll!GetTextExtentPoint32W",
+    "0x79c058": "GDI32.dll!TextOutA",
+    "0x79c05c": "GDI32.dll!GetStockObject",
+    "0x79c060": "GDI32.dll!SetBkMode",
+    "0x79c064": "GDI32.dll!DeleteObject",
+    "0x79c068": "GDI32.dll!CreateCompatibleBitmap",
+    "0x79c06c": "GDI32.dll!GetTextMetricsA",
+    "0x79c070": "GDI32.dll!SelectObject",
+    "0x79c074": "GDI32.dll!CreateFontA",
+    "0x79c078": "GDI32.dll!GetTextExtentPoint32A",
+    "0x79c07c": "GDI32.dll!TextOutW",
+    "0x79c080": "GDI32.dll!CreateCompatibleDC",
+    "0x79c084": "GDI32.dll!SetBkColor",
+    "0x79c000": "ADVAPI32.dll!RegOpenKeyA",
+    "0x79c004": "ADVAPI32.dll!CryptAcquireContextA",
+    "0x79c008": "ADVAPI32.dll!CryptGenRandom",
+    "0x79c00c": "ADVAPI32.dll!CryptReleaseContext",
+    "0x79c010": "ADVAPI32.dll!GetUserNameA",
+    "0x79c014": "ADVAPI32.dll!RegCloseKey",
+    "0x79c018": "ADVAPI32.dll!RegQueryValueExA",
+    "0x79c01c": "ADVAPI32.dll!RegOpenKeyExA"
+  },
+  "strings": [
+    {
+      "va": "0x79ed86",
+      "text": "*>Software\\Microsoft\\Direct3D",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x79edc0",
+      "text": "DisableD3DXPSGP",
+      "candidate_operand_locations": [
+        "0x5d9ebc"
+      ]
+    },
+    {
+      "va": "0x79eddc",
+      "text": "d3d9.dll",
+      "candidate_operand_locations": [
+        "0x5f3e6e",
+        "0x651992"
+      ]
+    },
+    {
+      "va": "0x79ede8",
+      "text": "D3DX: (WARN) D3DX relies upon this behavior.",
+      "candidate_operand_locations": [
+        "0x5d9fc2"
+      ]
+    },
+    {
+      "va": "0x79ee18",
+      "text": "D3DX: (WARN) least zero bytes. Deletion of a null pointer should quietly do nothing.",
+      "candidate_operand_locations": [
+        "0x5d9fbb"
+      ]
+    },
+    {
+      "va": "0x79ee70",
+      "text": "D3DX: (WARN) An allocation of zero bytes should return a unique non-null pointer to at",
+      "candidate_operand_locations": [
+        "0x5d9fb4"
+      ]
+    },
+    {
+      "va": "0x79eed0",
+      "text": "D3DX: (WARN) Overloaded ::new and ::delete operators do not conform to C++ standards:",
+      "candidate_operand_locations": [
+        "0x5d9fad"
+      ]
+    },
+    {
+      "va": "0x79ef28",
+      "text": "Saved by D3DX",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x79ef43",
+      "text": "#File created by Microsoft (R) D3DX library",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x7a1d54",
+      "text": "D3DX_VERSION",
+      "candidate_operand_locations": [
+        "0x5ee2b7"
+      ]
+    },
+    {
+      "va": "0x7a1d64",
+      "text": "DIRECT3D_VERSION",
+      "candidate_operand_locations": [
+        "0x5ee247"
+      ]
+    },
+    {
+      "va": "0x7a1d78",
+      "text": "D3DX",
+      "candidate_operand_locations": [
+        "0x5ee1f7"
+      ]
+    },
+    {
+      "va": "0x7a1d80",
+      "text": "DIRECT3D",
+      "candidate_operand_locations": [
+        "0x5ee1b4"
+      ]
+    },
+    {
+      "va": "0x7a44a8",
+      "text": "Microsoft (R) D3DX9 Shader Assembler 5.04.00.3900",
+      "candidate_operand_locations": [
+        "0x5f1fca",
+        "0x5f22b4"
+      ]
+    },
+    {
+      "va": "0x7a4ad4",
+      "text": "Direct3DShaderValidatorCreate9",
+      "candidate_operand_locations": [
+        "0x5f3e89",
+        "0x6519ad"
+      ]
+    },
+    {
+      "va": "0x7aa700",
+      "text": "D3DCOLORtoUBYTE4",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x7b17f0",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.3900",
+      "candidate_operand_locations": [
+        "0x6510bd",
+        "0x651746"
+      ]
+    },
+    {
+      "va": "0x7b210c",
+      "text": "Direct3DCreate9",
+      "candidate_operand_locations": [
+        "0x65f4c1",
+        "0x66020a"
+      ]
+    },
+    {
+      "va": "0x7b211c",
+      "text": "D3D9.DLL",
+      "candidate_operand_locations": [
+        "0x65f4ad",
+        "0x6601f6"
+      ]
+    },
+    {
+      "va": "0x7b2308",
+      "text": "Creation failed: Device does not support single-pass multi-texture",
+      "candidate_operand_locations": [
+        "0x660787"
+      ]
+    },
+    {
+      "va": "0x7b234c",
+      "text": "Creation failed: Could not query device caps",
+      "candidate_operand_locations": [
+        "0x66051e",
+        "0x666243"
+      ]
+    },
+    {
+      "va": "0x7b24e7",
+      "text": "?Creation failed: Could not create reference device",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x7b251c",
+      "text": "Creation failed: Could not create hardware device",
+      "candidate_operand_locations": [
+        "0x6661bb"
+      ]
+    },
+    {
+      "va": "0x7b2550",
+      "text": "Creation failed: Requested device not valid",
+      "candidate_operand_locations": [
+        "0x666073"
+      ]
+    },
+    {
+      "va": "0x7b25a0",
+      "text": "Creation failed: Invalid 3D device type",
+      "candidate_operand_locations": [
+        "0x665f62",
+        "0x665ff6",
+        "0x666192"
+      ]
+    },
+    {
+      "va": "0x7b25f8",
+      "text": "NiDX9Renderer",
+      "candidate_operand_locations": [
+        "0x798ab6"
+      ]
+    },
+    {
+      "va": "0x7b2e9c",
+      "text": "NiD3DDefaultShader",
+      "candidate_operand_locations": [
+        "0x798ce6"
+      ]
+    },
+    {
+      "va": "0x7b2eb0",
+      "text": "NiD3DShader",
+      "candidate_operand_locations": [
+        "0x798d06"
+      ]
+    },
+    {
+      "va": "0x7b2f44",
+      "text": "NiD3DShaderInterface",
+      "candidate_operand_locations": [
+        "0x798d26"
+      ]
+    },
+    {
+      "va": "0x7b34e0",
+      "text": "NiRenderer",
+      "candidate_operand_locations": [
+        "0x798dd6"
+      ]
+    },
+    {
+      "va": "0x7b34ec",
+      "text": "D3DFMT_UYVY",
+      "candidate_operand_locations": [
+        "0x67aea7"
+      ]
+    },
+    {
+      "va": "0x7b34f8",
+      "text": "D3DFMT_R8G8_B8G8",
+      "candidate_operand_locations": [
+        "0x67ae94"
+      ]
+    },
+    {
+      "va": "0x7b350c",
+      "text": "D3DFMT_DXT5",
+      "candidate_operand_locations": [
+        "0x67ae8e"
+      ]
+    },
+    {
+      "va": "0x7b3518",
+      "text": "D3DFMT_G8R8_G8B8",
+      "candidate_operand_locations": [
+        "0x67ae88"
+      ]
+    },
+    {
+      "va": "0x7b352c",
+      "text": "D3DFMT_DXT4",
+      "candidate_operand_locations": [
+        "0x67ae6b"
+      ]
+    },
+    {
+      "va": "0x7b3538",
+      "text": "D3DFMT_DXT3",
+      "candidate_operand_locations": [
+        "0x67ae65"
+      ]
+    },
+    {
+      "va": "0x7b3544",
+      "text": "D3DFMT_YUY2",
+      "candidate_operand_locations": [
+        "0x67ae58"
+      ]
+    },
+    {
+      "va": "0x7b3550",
+      "text": "D3DFMT_DXT1",
+      "candidate_operand_locations": [
+        "0x67ae52"
+      ]
+    },
+    {
+      "va": "0x7b355c",
+      "text": "D3DFMT_DXT2",
+      "candidate_operand_locations": [
+        "0x67ae4c"
+      ]
+    },
+    {
+      "va": "0x7b3568",
+      "text": "D3DFMT_MULTI2_ARGB8",
+      "candidate_operand_locations": [
+        "0x67ae26"
+      ]
+    },
+    {
+      "va": "0x7b357c",
+      "text": "D3DFMT_CxV8U8",
+      "candidate_operand_locations": [
+        "0x67ae20"
+      ]
+    },
+    {
+      "va": "0x7b358c",
+      "text": "D3DFMT_A32B32G32R32F",
+      "candidate_operand_locations": [
+        "0x67ae1a"
+      ]
+    },
+    {
+      "va": "0x7b35a4",
+      "text": "D3DFMT_G32R32F",
+      "candidate_operand_locations": [
+        "0x67ae14"
+      ]
+    },
+    {
+      "va": "0x7b35b4",
+      "text": "D3DFMT_R32F",
+      "candidate_operand_locations": [
+        "0x67ae0e"
+      ]
+    },
+    {
+      "va": "0x7b35c0",
+      "text": "D3DFMT_A16B16G16R16F",
+      "candidate_operand_locations": [
+        "0x67ae08"
+      ]
+    },
+    {
+      "va": "0x7b35d8",
+      "text": "D3DFMT_G16R16F",
+      "candidate_operand_locations": [
+        "0x67ae02"
+      ]
+    },
+    {
+      "va": "0x7b35e8",
+      "text": "D3DFMT_R16F",
+      "candidate_operand_locations": [
+        "0x67adfc"
+      ]
+    },
+    {
+      "va": "0x7b35f4",
+      "text": "D3DFMT_Q16W16V16U16",
+      "candidate_operand_locations": [
+        "0x67adf6"
+      ]
+    },
+    {
+      "va": "0x7b3608",
+      "text": "D3DFMT_INDEX32",
+      "candidate_operand_locations": [
+        "0x67adf0"
+      ]
+    },
+    {
+      "va": "0x7b3618",
+      "text": "D3DFMT_INDEX16",
+      "candidate_operand_locations": [
+        "0x67adea"
+      ]
+    },
+    {
+      "va": "0x7b3628",
+      "text": "D3DFMT_VERTEXDATA",
+      "candidate_operand_locations": [
+        "0x67ade4"
+      ]
+    },
+    {
+      "va": "0x7b363c",
+      "text": "D3DFMT_L16",
+      "candidate_operand_locations": [
+        "0x67adde"
+      ]
+    },
+    {
+      "va": "0x7b3648",
+      "text": "D3DFMT_D24FS8",
+      "candidate_operand_locations": [
+        "0x67add8"
+      ]
+    },
+    {
+      "va": "0x7b3658",
+      "text": "D3DFMT_D32F_LOCKABLE",
+      "candidate_operand_locations": [
+        "0x67add2"
+      ]
+    },
+    {
+      "va": "0x7b3670",
+      "text": "D3DFMT_D16",
+      "candidate_operand_locations": [
+        "0x67adcc"
+      ]
+    },
+    {
+      "va": "0x7b367c",
+      "text": "D3DFMT_D24X4S4",
+      "candidate_operand_locations": [
+        "0x67adc6"
+      ]
+    },
+    {
+      "va": "0x7b368c",
+      "text": "D3DFMT_D24X8",
+      "candidate_operand_locations": [
+        "0x67adc0"
+      ]
+    },
+    {
+      "va": "0x7b369c",
+      "text": "D3DFMT_D24S8",
+      "candidate_operand_locations": [
+        "0x67adba"
+      ]
+    },
+    {
+      "va": "0x7b36ac",
+      "text": "D3DFMT_D15S1",
+      "candidate_operand_locations": [
+        "0x67adb4"
+      ]
+    },
+    {
+      "va": "0x7b36bc",
+      "text": "D3DFMT_D32",
+      "candidate_operand_locations": [
+        "0x67adae"
+      ]
+    },
+    {
+      "va": "0x7b36c8",
+      "text": "D3DFMT_D16_LOCKABLE",
+      "candidate_operand_locations": [
+        "0x67ada8"
+      ]
+    },
+    {
+      "va": "0x7b36dc",
+      "text": "D3DFMT_A2W10V10U10",
+      "candidate_operand_locations": [
+        "0x67ada2"
+      ]
+    },
+    {
+      "va": "0x7b36f0",
+      "text": "D3DFMT_V16U16",
+      "candidate_operand_locations": [
+        "0x67ad9c"
+      ]
+    },
+    {
+      "va": "0x7b3700",
+      "text": "D3DFMT_Q8W8V8U8",
+      "candidate_operand_locations": [
+        "0x67ad96"
+      ]
+    },
+    {
+      "va": "0x7b3710",
+      "text": "D3DFMT_X8L8V8U8",
+      "candidate_operand_locations": [
+        "0x67ad90"
+      ]
+    },
+    {
+      "va": "0x7b3720",
+      "text": "D3DFMT_L6V5U5",
+      "candidate_operand_locations": [
+        "0x67ad8a"
+      ]
+    },
+    {
+      "va": "0x7b3730",
+      "text": "D3DFMT_V8U8",
+      "candidate_operand_locations": [
+        "0x67ad84"
+      ]
+    },
+    {
+      "va": "0x7b373c",
+      "text": "D3DFMT_A4L4",
+      "candidate_operand_locations": [
+        "0x67ad7e"
+      ]
+    },
+    {
+      "va": "0x7b3748",
+      "text": "D3DFMT_A8L8",
+      "candidate_operand_locations": [
+        "0x67ad78"
+      ]
+    },
+    {
+      "va": "0x7b3754",
+      "text": "D3DFMT_L8",
+      "candidate_operand_locations": [
+        "0x67ad72"
+      ]
+    },
+    {
+      "va": "0x7b3760",
+      "text": "D3DFMT_P8",
+      "candidate_operand_locations": [
+        "0x67ad6c"
+      ]
+    },
+    {
+      "va": "0x7b376c",
+      "text": "D3DFMT_A8P8",
+      "candidate_operand_locations": [
+        "0x67ad66"
+      ]
+    },
+    {
+      "va": "0x7b3778",
+      "text": "D3DFMT_A16B16G16R16",
+      "candidate_operand_locations": [
+        "0x67ad60"
+      ]
+    },
+    {
+      "va": "0x7b378c",
+      "text": "D3DFMT_A2R10G10B10",
+      "candidate_operand_locations": [
+        "0x67ad5a"
+      ]
+    },
+    {
+      "va": "0x7b37a0",
+      "text": "D3DFMT_G16R16",
+      "candidate_operand_locations": [
+        "0x67ad54"
+      ]
+    },
+    {
+      "va": "0x7b37b0",
+      "text": "D3DFMT_X8B8G8R8",
+      "candidate_operand_locations": [
+        "0x67ad4e"
+      ]
+    },
+    {
+      "va": "0x7b37c0",
+      "text": "D3DFMT_A8B8G8R8",
+      "candidate_operand_locations": [
+        "0x67ad48"
+      ]
+    },
+    {
+      "va": "0x7b37d0",
+      "text": "D3DFMT_A2B10G10R10",
+      "candidate_operand_locations": [
+        "0x67ad42"
+      ]
+    },
+    {
+      "va": "0x7b37e4",
+      "text": "D3DFMT_X4R4G4B4",
+      "candidate_operand_locations": [
+        "0x67ad3c"
+      ]
+    },
+    {
+      "va": "0x7b37f4",
+      "text": "D3DFMT_A8R3G3B2",
+      "candidate_operand_locations": [
+        "0x67ad36"
+      ]
+    },
+    {
+      "va": "0x7b3804",
+      "text": "D3DFMT_A8",
+      "candidate_operand_locations": [
+        "0x67ad30"
+      ]
+    },
+    {
+      "va": "0x7b3810",
+      "text": "D3DFMT_R3G3B2",
+      "candidate_operand_locations": [
+        "0x67ad2a"
+      ]
+    },
+    {
+      "va": "0x7b3820",
+      "text": "D3DFMT_A4R4G4B4",
+      "candidate_operand_locations": [
+        "0x67ad24"
+      ]
+    },
+    {
+      "va": "0x7b3830",
+      "text": "D3DFMT_A1R5G5B5",
+      "candidate_operand_locations": [
+        "0x67ad1e"
+      ]
+    },
+    {
+      "va": "0x7b3840",
+      "text": "D3DFMT_X1R5G5B5",
+      "candidate_operand_locations": [
+        "0x67ad18"
+      ]
+    },
+    {
+      "va": "0x7b3850",
+      "text": "D3DFMT_R5G6B5",
+      "candidate_operand_locations": [
+        "0x67ad12"
+      ]
+    },
+    {
+      "va": "0x7b3860",
+      "text": "D3DFMT_X8R8G8B8",
+      "candidate_operand_locations": [
+        "0x67ad0c"
+      ]
+    },
+    {
+      "va": "0x7b3870",
+      "text": "D3DFMT_A8R8G8B8",
+      "candidate_operand_locations": [
+        "0x67ad06"
+      ]
+    },
+    {
+      "va": "0x7b3880",
+      "text": "D3DFMT_R8G8B8",
+      "candidate_operand_locations": [
+        "0x67ad00"
+      ]
+    },
+    {
+      "va": "0x7b572c",
+      "text": "NiD3DController",
+      "candidate_operand_locations": [
+        "0x799666"
+      ]
+    },
+    {
+      "va": "0x7b587c",
+      "text": "NiDX9Renderer::Create> Using %s depth/stencil format",
+      "candidate_operand_locations": [
+        "0x69e3ed"
+      ]
+    },
+    {
+      "va": "0x7b58b4",
+      "text": "NiDX9Renderer::Create> Using %s backbuffer format",
+      "candidate_operand_locations": [
+        "0x69e3c9"
+      ]
+    },
+    {
+      "va": "0x7b58e8",
+      "text": "NiDX9Renderer::Recreate> Using %s depth/stencil format",
+      "candidate_operand_locations": [
+        "0x69e4fa"
+      ]
+    },
+    {
+      "va": "0x7b5920",
+      "text": "NiDX9Renderer::Recreate> Using %s backbuffer format",
+      "candidate_operand_locations": [
+        "0x69e17c",
+        "0x69e4d2"
+      ]
+    },
+    {
+      "va": "0x7b5958",
+      "text": "NiDX9Renderer::CreateRenderedTextureRendererData> FAILED- GetSurfaceLevel - %s",
+      "candidate_operand_locations": [
+        "0x69e109",
+        "0x69e220"
+      ]
+    },
+    {
+      "va": "0x7b5ad0",
+      "text": "NiDX9IndexBufferManager::ResizeTempPointConnectivity> Failed to create index buffer",
+      "candidate_operand_locations": [
+        "0x69ec6f"
+      ]
+    },
+    {
+      "va": "0x7b5b28",
+      "text": "NiDX9IndexBufferManager::ResizeTempLineConnectivity> Failed to create index buffer",
+      "candidate_operand_locations": [
+        "0x69ee3c"
+      ]
+    },
+    {
+      "va": "0x7b5fb8",
+      "text": "NiRendererSpecificProperty",
+      "candidate_operand_locations": [
+        "0x6a11f8",
+        "0x6a15a3",
+        "0x7997f6"
+      ]
+    },
+    {
+      "va": "0x7b61c8",
+      "text": "Attempting to RetrieveShader w/out a valid renderer!",
+      "candidate_operand_locations": [
+        "0x6a241b"
+      ]
+    },
+    {
+      "va": "0x7b6200",
+      "text": "NiD3DShader%d",
+      "candidate_operand_locations": [
+        "0x6a251d"
+      ]
+    },
+    {
+      "va": "0x7b6474",
+      "text": "D3DERR_UNSUPPORTEDTEXTUREFILTER",
+      "candidate_operand_locations": [
+        "0x6a433d"
+      ]
+    },
+    {
+      "va": "0x7b6494",
+      "text": "D3DERR_NOTFOUND",
+      "candidate_operand_locations": [
+        "0x6a4337"
+      ]
+    },
+    {
+      "va": "0x7b64a4",
+      "text": "D3DERR_NOTAVAILABLE",
+      "candidate_operand_locations": [
+        "0x6a4331"
+      ]
+    },
+    {
+      "va": "0x7b64b8",
+      "text": "D3DERR_MOREDATA",
+      "candidate_operand_locations": [
+        "0x6a432b"
+      ]
+    },
+    {
+      "va": "0x7b64c8",
+      "text": "D3DERR_INVALIDDEVICE",
+      "candidate_operand_locations": [
+        "0x6a4325"
+      ]
+    },
+    {
+      "va": "0x7b64e0",
+      "text": "D3DERR_INVALIDCALL",
+      "candidate_operand_locations": [
+        "0x6a431f"
+      ]
+    },
+    {
+      "va": "0x7b64f4",
+      "text": "D3DERR_DRIVERINTERNALERROR",
+      "candidate_operand_locations": [
+        "0x6a4319"
+      ]
+    },
+    {
+      "va": "0x7b6510",
+      "text": "D3DERR_DEVICENOTRESET",
+      "candidate_operand_locations": [
+        "0x6a4313"
+      ]
+    },
+    {
+      "va": "0x7b6528",
+      "text": "D3DERR_DEVICELOST",
+      "candidate_operand_locations": [
+        "0x6a430d"
+      ]
+    },
+    {
+      "va": "0x7b653c",
+      "text": "D3DERR_CONFLICTINGTEXTUREPALETTE",
+      "candidate_operand_locations": [
+        "0x6a4307"
+      ]
+    },
+    {
+      "va": "0x7b6560",
+      "text": "D3DERR_CONFLICTINGRENDERSTATE",
+      "candidate_operand_locations": [
+        "0x6a4301"
+      ]
+    },
+    {
+      "va": "0x7b6580",
+      "text": "D3DERR_UNSUPPORTEDFACTORVALUE",
+      "candidate_operand_locations": [
+        "0x6a42e3"
+      ]
+    },
+    {
+      "va": "0x7b65a0",
+      "text": "D3DERR_UNSUPPORTEDCOLORARG",
+      "candidate_operand_locations": [
+        "0x6a42dd"
+      ]
+    },
+    {
+      "va": "0x7b65bc",
+      "text": "D3DERR_UNSUPPORTEDALPHAOPERATION",
+      "candidate_operand_locations": [
+        "0x6a42d7"
+      ]
+    },
+    {
+      "va": "0x7b65e0",
+      "text": "D3DERR_UNSUPPORTEDALPHAARG",
+      "candidate_operand_locations": [
+        "0x6a42d1"
+      ]
+    },
+    {
+      "va": "0x7b65fc",
+      "text": "D3DERR_TOOMANYOPERATIONS",
+      "candidate_operand_locations": [
+        "0x6a42cb"
+      ]
+    },
+    {
+      "va": "0x7b6618",
+      "text": "D3DERR_CONFLICTINGTEXTUREFILTER",
+      "candidate_operand_locations": [
+        "0x6a42c5"
+      ]
+    },
+    {
+      "va": "0x7b6638",
+      "text": "D3DERR_UNSUPPORTEDCOLOROPERATION",
+      "candidate_operand_locations": [
+        "0x6a42aa"
+      ]
+    },
+    {
+      "va": "0x7b665c",
+      "text": "D3DERR_OUTOFVIDEOMEMORY",
+      "candidate_operand_locations": [
+        "0x6a42a4"
+      ]
+    },
+    {
+      "va": "0x7b6674",
+      "text": "D3DERR_WRONGTEXTUREFORMAT",
+      "candidate_operand_locations": [
+        "0x6a429e"
+      ]
+    },
+    {
+      "va": "0x90ad94",
+      "text": "Miles\\6.5",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ada0",
+      "text": "Sounds",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ee98",
+      "text": "DEVICE_FONT_NAME",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x923383",
+      "text": "- unable to open console device",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x928614",
+      "text": "No space left on device",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9286c8",
+      "text": "No such device",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9286f4",
+      "text": "Resource device",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9287bc",
+      "text": "No such device or address",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9294a6",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9295c3",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9296ed",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9297b3",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9298a9",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x929a06",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x929b67",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x929c65",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x929cff",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x929e03",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x929f86",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92a316",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92acd7",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92b6be",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92bea3",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92c41a",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92ce73",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92d8f2",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92e32f",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92eb28",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92eda8",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92efd8",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92f218",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92f434",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92f674",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92f86c",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92fa6c",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92fc9e",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92febe",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9300ca",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9302aa",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x930474",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9306a2",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93085c",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x930a4a",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9311d7",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x931bf7",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9326cf",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93310f",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93380f",
+      "text": "Microsoft (R) D3DX9 Shader Compiler 5.04.00.2904",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x938238",
+      "text": "send ",
+      "candidate_operand_locations": [
+        "0x407233",
+        "0x407376",
+        "0x4073c3",
+        "0x40745a"
+      ]
+    },
+    {
+      "va": "0x93926c",
+      "text": "/osend ",
+      "candidate_operand_locations": [
+        "0x40fc34",
+        "0x527125"
+      ]
+    },
+    {
+      "va": "0x93927c",
+      "text": "/asend ",
+      "candidate_operand_locations": [
+        "0x40fc14",
+        "0x527139"
+      ]
+    },
+    {
+      "va": "0x939318",
+      "text": "sound",
+      "candidate_operand_locations": [
+        "0x441f06",
+        "0x55f262"
+      ]
+    },
+    {
+      "va": "0x9394f8",
+      "text": "Ambient Sounds: Off",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93950c",
+      "text": "Ambient Sounds: 1",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939520",
+      "text": "Ambient Sounds: 2",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939534",
+      "text": "Ambient Sounds: 3",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939548",
+      "text": "Ambient Sounds: 4",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93955c",
+      "text": "Ambient Sounds: 5",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939570",
+      "text": "Ambient Sounds: 6",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939584",
+      "text": "Ambient Sounds: 7",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939598",
+      "text": "Ambient Sounds: 8",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9395ac",
+      "text": "Ambient Sounds: 9",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9395c0",
+      "text": "Ambient Sounds: Full",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93965c",
+      "text": "Sounds: Off",
+      "candidate_operand_locations": [
+        "0x44ebb8"
+      ]
+    },
+    {
+      "va": "0x939668",
+      "text": "Sounds: 1",
+      "candidate_operand_locations": [
+        "0x44eb9e"
+      ]
+    },
+    {
+      "va": "0x939674",
+      "text": "Sounds: 2",
+      "candidate_operand_locations": [
+        "0x44eb84"
+      ]
+    },
+    {
+      "va": "0x939680",
+      "text": "Sounds: 3",
+      "candidate_operand_locations": [
+        "0x44eb6a"
+      ]
+    },
+    {
+      "va": "0x93968c",
+      "text": "Sounds: 4",
+      "candidate_operand_locations": [
+        "0x44eb50"
+      ]
+    },
+    {
+      "va": "0x939698",
+      "text": "Sounds: 5",
+      "candidate_operand_locations": [
+        "0x44eb36"
+      ]
+    },
+    {
+      "va": "0x9396a4",
+      "text": "Sounds: 6",
+      "candidate_operand_locations": [
+        "0x44eb1c"
+      ]
+    },
+    {
+      "va": "0x9396b0",
+      "text": "Sounds: 7",
+      "candidate_operand_locations": [
+        "0x44eb02"
+      ]
+    },
+    {
+      "va": "0x9396bc",
+      "text": "Sounds: 8",
+      "candidate_operand_locations": [
+        "0x44eae8"
+      ]
+    },
+    {
+      "va": "0x9396c8",
+      "text": "Sounds: 9",
+      "candidate_operand_locations": [
+        "0x44eace"
+      ]
+    },
+    {
+      "va": "0x9396d4",
+      "text": "Sounds: Full",
+      "candidate_operand_locations": [
+        "0x44eab4"
+      ]
+    },
+    {
+      "va": "0x939e30",
+      "text": "Config Sound",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93a108",
+      "text": "send %s ",
+      "candidate_operand_locations": [
+        "0x424448",
+        "0x437d81"
+      ]
+    },
+    {
+      "va": "0x93b794",
+      "text": "ANIMSOUNDMAP.CSV: animSetId %d animId %d creatureSoundId %d",
+      "candidate_operand_locations": [
+        "0x42e19a"
+      ]
+    },
+    {
+      "va": "0x93b7d4",
+      "text": "*** Could not open animsoundmap.csv",
+      "candidate_operand_locations": [
+        "0x42e0f1"
+      ]
+    },
+    {
+      "va": "0x93b7fc",
+      "text": "animsound.csv",
+      "candidate_operand_locations": [
+        "0x42e0bc"
+      ]
+    },
+    {
+      "va": "0x93be1d",
+      "text": " Click here to report another player for violations of the harassment policy. Please note that you should first politely ask the harassing player to stop and then use the /ignore <character name> command if they continue to message you. If the player continues to harass you after these steps, please send the harassment report.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93d3d0",
+      "text": "You cannot connect to two realms on the same server.",
+      "candidate_operand_locations": [
+        "0x444bae"
+      ]
+    },
+    {
+      "va": "0x93d488",
+      "text": "The server has closed your connection.",
+      "candidate_operand_locations": [
+        "0x444b47"
+      ]
+    },
+    {
+      "va": "0x93d4b0",
+      "text": "You have been disconnected.",
+      "candidate_operand_locations": [
+        "0x444b64"
+      ]
+    },
+    {
+      "va": "0x93d520",
+      "text": "and you were unable to connect.",
+      "candidate_operand_locations": [
+        "0x444af5"
+      ]
+    },
+    {
+      "va": "0x93d578",
+      "text": "socket",
+      "candidate_operand_locations": [
+        "0x444953"
+      ]
+    },
+    {
+      "va": "0x93d9dc",
+      "text": "Connecting to Service...",
+      "candidate_operand_locations": [
+        "0x444404"
+      ]
+    },
+    {
+      "va": "0x93dad8",
+      "text": "Connected to Service.",
+      "candidate_operand_locations": [
+        "0x443db1"
+      ]
+    },
+    {
+      "va": "0x93daf0",
+      "text": "Could not open Datagram Socket",
+      "candidate_operand_locations": [
+        "0x443d47"
+      ]
+    },
+    {
+      "va": "0x93db10",
+      "text": "Datagram Socket Opened",
+      "candidate_operand_locations": [
+        "0x443d3b"
+      ]
+    },
+    {
+      "va": "0x93db28",
+      "text": "Stream Socket Opened",
+      "candidate_operand_locations": [
+        "0x443ce3"
+      ]
+    },
+    {
+      "va": "0x93dfe4",
+      "text": "Time to load sounds: %d",
+      "candidate_operand_locations": [
+        "0x441fa6"
+      ]
+    },
+    {
+      "va": "0x93e000",
+      "text": "Sound system: off.",
+      "candidate_operand_locations": [
+        "0x441f80"
+      ]
+    },
+    {
+      "va": "0x93e014",
+      "text": "Sound system: on.",
+      "candidate_operand_locations": [
+        "0x441f79"
+      ]
+    },
+    {
+      "va": "0x93e028",
+      "text": "Sound Initialization Error",
+      "candidate_operand_locations": [
+        "0x441f5f"
+      ]
+    },
+    {
+      "va": "0x93e048",
+      "text": "Sound Error",
+      "candidate_operand_locations": [
+        "0x441f4f"
+      ]
+    },
+    {
+      "va": "0x93e054",
+      "text": "Could not initialize sound",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93e06f",
+      "text": "Turning off sound drivers.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93e08c",
+      "text": "InitSoundSystem failed.",
+      "candidate_operand_locations": [
+        "0x441f2e"
+      ]
+    },
+    {
+      "va": "0x93e1b4",
+      "text": "main.dat",
+      "candidate_operand_locations": [
+        "0x441c68",
+        "0x444959",
+        "0x44e754"
+      ]
+    },
+    {
+      "va": "0x93f364",
+      "text": "Sending your Name TOSreport to Customer Support.",
+      "candidate_operand_locations": [
+        "0x44d3ff"
+      ]
+    },
+    {
+      "va": "0x940540",
+      "text": "sends, says, emotes and",
+      "candidate_operand_locations": [
+        "0x44b66c"
+      ]
+    },
+    {
+      "va": "0x9405c8",
+      "text": "Stream socket closed by server.",
+      "candidate_operand_locations": [
+        "0x44dd29"
+      ]
+    },
+    {
+      "va": "0x9405ec",
+      "text": "Connection broken (recv error: %d).",
+      "candidate_operand_locations": [
+        "0x44dcc7"
+      ]
+    },
+    {
+      "va": "0x940614",
+      "text": "Connection broken (send error: %d).",
+      "candidate_operand_locations": [
+        "0x44dc4d"
+      ]
+    },
+    {
+      "va": "0x94063c",
+      "text": "connect returned error: %d",
+      "candidate_operand_locations": [
+        "0x44dbe4"
+      ]
+    },
+    {
+      "va": "0x94067c",
+      "text": "Stream socket created.",
+      "candidate_operand_locations": [
+        "0x44db3e"
+      ]
+    },
+    {
+      "va": "0x940694",
+      "text": "socket returned error: %d",
+      "candidate_operand_locations": [
+        "0x44db2a"
+      ]
+    },
+    {
+      "va": "0x940f8c",
+      "text": "Got new NiD3DRender: %x",
+      "candidate_operand_locations": [
+        "0x4523ef"
+      ]
+    },
+    {
+      "va": "0x940fa8",
+      "text": "Renderer Creation Failed!",
+      "candidate_operand_locations": [
+        "0x4523d6"
+      ]
+    },
+    {
+      "va": "0x9415f4",
+      "text": "frontiers/sounds/%s",
+      "candidate_operand_locations": [
+        "0x5558b2"
+      ]
+    },
+    {
+      "va": "0x94160c",
+      "text": "sounds.dat",
+      "candidate_operand_locations": [
+        "0x454509"
+      ]
+    },
+    {
+      "va": "0x944aa8",
+      "text": "MSECS,FPS,TCP_BPS,UDP_BPS,LAT,PL",
+      "candidate_operand_locations": [
+        "0x48e199"
+      ]
+    },
+    {
+      "va": "0x948f20",
+      "text": "Send",
+      "candidate_operand_locations": [
+        "0x4b94da"
+      ]
+    },
+    {
+      "va": "0x94ccd8",
+      "text": "ComLFGuildSend",
+      "candidate_operand_locations": [
+        "0x4ec461"
+      ]
+    },
+    {
+      "va": "0x94cd30",
+      "text": "ComFriendsSend",
+      "candidate_operand_locations": [
+        "0x4ec405"
+      ]
+    },
+    {
+      "va": "0x94cda4",
+      "text": "ComAllianceSend",
+      "candidate_operand_locations": [
+        "0x4ec392"
+      ]
+    },
+    {
+      "va": "0x94ce78",
+      "text": "ComGuildSend",
+      "candidate_operand_locations": [
+        "0x4ec2c3"
+      ]
+    },
+    {
+      "va": "0x95239c",
+      "text": "/send ",
+      "candidate_operand_locations": [
+        "0x527175"
+      ]
+    },
+    {
+      "va": "0x9559c4",
+      "text": "tutorial/sounds/%s",
+      "candidate_operand_locations": [
+        "0x5558e2"
+      ]
+    },
+    {
+      "va": "0x955acc",
+      "text": "Imp_sounds.csv",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x955bb0",
+      "text": "CC_sounds.csv",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x955c98",
+      "text": "ToA_sounds.csv",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x955d04",
+      "text": "sound%02d",
+      "candidate_operand_locations": [
+        "0x559136"
+      ]
+    },
+    {
+      "va": "0x955d10",
+      "text": "sound_type",
+      "candidate_operand_locations": [
+        "0x5590fe"
+      ]
+    },
+    {
+      "va": "0x955d34",
+      "text": "zone_wide_sounds",
+      "candidate_operand_locations": [
+        "0x5590c7"
+      ]
+    },
+    {
+      "va": "0x955db4",
+      "text": "random_sound_spacing",
+      "candidate_operand_locations": [
+        "0x559007"
+      ]
+    },
+    {
+      "va": "0x955dcc",
+      "text": "soundregion%02d",
+      "candidate_operand_locations": [
+        "0x558fd9"
+      ]
+    },
+    {
+      "va": "0x955ddc",
+      "text": "global_sound_dry_level",
+      "candidate_operand_locations": [
+        "0x558f63"
+      ]
+    },
+    {
+      "va": "0x955df4",
+      "text": "global_sound_wet_level",
+      "candidate_operand_locations": [
+        "0x558f3a"
+      ]
+    },
+    {
+      "va": "0x955e60",
+      "text": "Device: ",
+      "candidate_operand_locations": [
+        "0x55bbec"
+      ]
+    },
+    {
+      "va": "0x956f24",
+      "text": "Ambient Sound Volume",
+      "candidate_operand_locations": [
+        "0x55d757"
+      ]
+    },
+    {
+      "va": "0x956f54",
+      "text": "Sound Volume",
+      "candidate_operand_locations": [
+        "0x55d70d"
+      ]
+    },
+    {
+      "va": "0x956f74",
+      "text": "Sound Options",
+      "candidate_operand_locations": [
+        "0x55d6b3"
+      ]
+    },
+    {
+      "va": "0x95c2d0",
+      "text": "The Bainshee is a cloth wearing class whose magic comes in the form of sound, and may only be played by female avatars. The class has three specialization lines focusing on Point Blank Area of Effect, Ranged Area of Effect, or Cone Area of Effect spells.",
+      "candidate_operand_locations": [
+        "0x5b42d5"
+      ]
+    },
+    {
+      "va": "0x963660",
+      "text": "Breaks the connection between a pet and its master. Summoned pets are dispelled, charmed pets are no longer controlled.",
+      "candidate_operand_locations": [
+        "0x5cd2d4"
+      ]
+    },
+    {
+      "va": "0x97e0f2",
+      "text": "RegisterRawInputDevices",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x97e2c0",
+      "text": "SendMessageA",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x97e6b8",
+      "text": "GetCommandLineA",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x97e796",
+      "text": "GetCPInfo",
+      "candidate_operand_locations": []
+    }
+  ]
+}

@@ -1,52 +1,127 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-seer-epic-45-the-desire-of-a-god-ii" version="2" name="Epic - The Desire of a God (Level 45)" startNpcId="04023759-fe1c-4662-9366-c515c8520467" minLevel="45" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-48-the-desire-of-a-god-iii">
-  <summary>Question Jana and destroy Fjall's Fenrir warband.</summary>
-  <story>Inaksha's reading points toward Fjall and the Fenrir gathered in Yggdra Forest.</story>
-  <notes>Sources: Allakhazam and supplied shaman log, stages 10-15. Jana is production-verified; Fjall is restored at the source New Frontiers location 43,000 by 10,400.</notes>
-  <offer-npcs>
-    <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
-  </offer-npcs>
-  <items>
-    <item id="seer45flame" name="Fjall's Dancing Flame" model="526" />
-  </items>
-  <eligibility>
-    <realm value="Midgard" />
-    <class-any value="26, 28" />
-    <quest-completed questId="midgard-seer-epic-43-the-desire-of-a-god-i" />
-  </eligibility>
-  <steps>
-    <step id="01-jana">
-      <title>Jana's Warning</title>
-      <description>Travel to Vasudheim and ask Jana about Fjall.</description>
-      <goal>Ask Jana about [Fjall].</goal>
-      <objectives>
-        <whisper-npc npcId="710d72d5-1c00-48cf-b403-b343540c5586" phrase="Fjall" />
-    </objectives>
-    <on-complete><dialogue>Jana identifies Fjall and the Fenrir warband moving between their fort and the road to Vindsaul Faste.</dialogue></on-complete>
-  </step>
-    <step id="02-fjall">
-      <title>The Fenrir Warband</title>
-      <description>Find Fjall near Fenrir Fort or on the road to Vindsaul Faste.</description>
-      <goal>Defeat Fjall.</goal>
-      <objectives>
-        <kill mobId="epic-midgard-fjall" />
-      </objectives>
-      <on-complete>
-        <give-item itemId="seer45flame" />
-      </on-complete>
-    </step>
-    <step id="03-inaksha">
-      <title>Fjall's Flame</title>
-      <description>Return Fjall's dancing flame to Inaksha.</description>
-      <goal>Give the flame to Inaksha.</goal>
-      <objectives>
-        <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467" itemId="seer45flame" />
-      </objectives>
-      <on-complete>
-        <remove-item itemId="seer45flame" />
-        <complete-quest>Inaksha confirms Loki's Fenrir servant is dead.</complete-quest>
-      </on-complete>
-    </step>
-  </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0" />
+<quest visibility="live"
+       id="midgard-seer-epic-45-the-desire-of-a-god-ii"
+       version="3"
+       name="Epic - The Desire of a God (Level 45)"
+       startNpcId="04023759-fe1c-4662-9366-c515c8520467"
+       minLevel="45"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-seer-epic-48-the-desire-of-a-god-iii">
+    <summary>Question Jana and destroy Fjall's Fenrir warband.</summary>
+    <story>Inaksha's reading points toward Fjall and the Fenrir gathered in Yggdra Forest.</story>
+    <notes>Sources: Allakhazam and supplied shaman log, stages 10-15. Jana is production-verified; Fjall is restored at the source New Frontiers location 43,000 by 10,400.</notes>
+    <offer-npcs>
+        <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+    </offer-npcs>
+    <items>
+        <item id="seer45flame"
+              name="Fjall's Dancing Flame"
+              model="526" />
+        <item id="seer45healing-hand-pin"
+              name="Healing Hand Pin"
+              model="110"
+              templateId="BT_Petors_Geode270">
+            <stats level="47"
+                   quality="100"
+                   objectType="41"
+                   itemType="24"
+                   weight="2"
+                   bonus="35"
+                   bonus1="3"
+                   bonus1Type="57"
+                   bonus2="3"
+                   bonus2Type="58"
+                   bonus3="18"
+                   bonus3Type="3"
+                   bonus4="18"
+                   bonus4Type="6"
+                   bonusLevel="28"
+                   levelRequirement="45"
+                   allowedClasses="26" />
+        </item>
+        <item id="seer45world-engraved-pin"
+              name="World Engraved Pin"
+              model="110"
+              templateId="BT_Petors_Geode270">
+            <stats level="47"
+                   quality="100"
+                   objectType="41"
+                   itemType="24"
+                   weight="2"
+                   bonus="35"
+                   bonus1="3"
+                   bonus1Type="57"
+                   bonus2="3"
+                   bonus2Type="58"
+                   bonus3="18"
+                   bonus3Type="3"
+                   bonus4="18"
+                   bonus4Type="6"
+                   bonusLevel="28"
+                   levelRequirement="45"
+                   allowedClasses="28" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="26, 28" />
+        <quest-completed questId="midgard-seer-epic-43-the-desire-of-a-god-i" />
+    </eligibility>
+    <steps>
+        <step id="01-jana">
+            <title>Jana's Warning</title>
+            <description>Travel to Vasudheim and ask Jana about Fjall. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Ask Jana in Yggdra Forest about Fjall.</goal>
+            <npc-behaviors>
+                <npc npcId="710d72d5-1c00-48cf-b403-b343540c5586">
+                    <on-whisper phrase="Fjall">
+                        <actions>
+                            <say-to-player target="event-player">Jana identifies Fjall and the Fenrir warband moving between their fort and the road to Vindsaul Faste. The wider story begins here: Inaksha's reading points toward Fjall and the Fenrir gathered in Yggdra Forest. The immediate scene is this: Travel to Vasudheim and ask Jana about Fjall. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="710d72d5-1c00-48cf-b403-b343540c5586"
+                             phrase="Fjall" />
+            </objectives>
+            <on-complete>
+                <dialogue>Jana identifies Fjall and the Fenrir warband moving between their fort and the road to Vindsaul Faste. The wider story begins here: Inaksha's reading points toward Fjall and the Fenrir gathered in Yggdra Forest. The immediate scene is this: Travel to Vasudheim and ask Jana about Fjall. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+            </on-complete>
+        </step>
+        <step id="02-fjall">
+            <title>The Fenrir Warband</title>
+            <description>Find Fjall in Yggdra Forest at loc 43,000 / 10,400. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Fjall in Yggdra Forest.</goal>
+            <objectives>
+                <kill mobId="epic-midgard-fjall" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="seer45flame" />
+            </on-complete>
+        </step>
+        <step id="03-inaksha">
+            <title>Fjall's Flame</title>
+            <description>Return Fjall's dancing flame to Inaksha. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the flame to Inaksha in Yggdra Forest.</goal>
+            <objectives>
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="seer45flame" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="seer45flame" />
+                <complete-quest>Inaksha confirms Loki's Fenrir servant is dead.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="1000000000"
+             money="800000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="seer45healing-hand-pin"
+              class="26" />
+        <item itemId="seer45world-engraved-pin"
+              class="28" />
+    </rewards>
 </quest>

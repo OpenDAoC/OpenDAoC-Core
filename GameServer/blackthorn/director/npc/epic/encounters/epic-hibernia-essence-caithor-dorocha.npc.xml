@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-hibernia-essence-caithor-dorocha" version="1" name="far dorocha" model="339" level="55" size="50" realm="0" speed="200" guild="Caithor's Guard">
+  <on-spawn><actions><start-attack target="event-player" /></actions></on-spawn>
+</npc>

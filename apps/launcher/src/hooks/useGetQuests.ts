@@ -37,6 +37,7 @@ export function applyQuestProgressUpdate(
       ...quest,
       currentStepId: update.currentStepId,
       isComplete: update.isComplete,
+      description: update.description ?? quest.description,
       // Full replacement, not a delta - an empty array is meaningful (this
       // quest currently has no markers) and must not be merged with the old
       // set, which would leave the previous step's cloud on the map.

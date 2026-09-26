@@ -66,8 +66,21 @@ namespace DOL.GS
             GameLoopService.Instance.Post(static state =>
             {
                 var (player, responseCompletionSource, dto) = state;
-                ushort radius = (ushort)(BaseMerchantRadius + RealmStandingCatalog.GetCraftBuyDistanceBonus(RealmStandingBonusMgr.GetBonusTier(player, EStandingBonus.CraftBuyDistance)));
-                foreach (GameNPC npc in player.GetNPCsInRadius(radius).ToList())
+
+                // In a capital city the range check is removed, so any merchant in the city can sell
+                // the ingredients. Elsewhere the merchant must be within the (bonus-widened) radius.
+                List<GameNPC> merchants;
+                if (player.CurrentRegion?.IsCapitalCity == true)
+                {
+                    merchants = new List<GameNPC>(WorldMgr.GetNPCsFromRegion(player.CurrentRegionID));
+                }
+                else
+                {
+                    ushort radius = (ushort)(BaseMerchantRadius + RealmStandingCatalog.GetCraftBuyDistanceBonus(RealmStandingBonusMgr.GetBonusTier(player, EStandingBonus.CraftBuyDistance)));
+                    merchants = player.GetNPCsInRadius(radius).ToList();
+                }
+
+                foreach (GameNPC npc in merchants)
                 {
                     if (npc.ClassType != typeof(GameMerchant).FullName) continue;
                     if (npc is GameMerchant merchant)

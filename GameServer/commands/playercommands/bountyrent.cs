@@ -19,6 +19,7 @@
 using System;
 using DOL.GS.PacketHandler;
 using DOL.GS.Housing;
+using DOL.GS.Services;
 using DOL.Language;
 
 namespace DOL.GS.Commands
@@ -113,6 +114,16 @@ namespace DOL.GS.Commands
                         client.Player.BountyPoints -= BPsToAdd;
                         client.Player.SaveIntoDatabase();
 
+                        AuditLogService.Record(client.Player, AuditLogService.HouseRentDeposited, new
+                        {
+                            player = AuditLogService.SnapshotPlayer(client.Player),
+                            house = AuditLogService.SnapshotHouse(house),
+                            amount = BPsToAdd * bpWorth,
+                            bountyPoints = BPsToAdd,
+                            currency = "BountyPoints",
+                            payerType = "personal"
+                        });
+
                         client.Out.SendUpdatePoints();
                         client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Bountyrent.YouSpend", BPsToAdd, ((BPsToAdd * bpWorth) / bpWorth)),
                             eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -150,6 +161,16 @@ namespace DOL.GS.Commands
                                 house.SaveIntoDatabase();
 
                                 client.Player.Guild.BountyPoints -= BPsToAdd;
+
+                                AuditLogService.Record(client.Player, AuditLogService.HouseRentDeposited, new
+                                {
+                                    player = AuditLogService.SnapshotPlayer(client.Player),
+                                    house = AuditLogService.SnapshotHouse(house),
+                                    amount = BPsToAdd * bpWorth,
+                                    bountyPoints = BPsToAdd,
+                                    currency = "BountyPoints",
+                                    payerType = "guild"
+                                });
 
                                 client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Bountyrent.YouSpendGuild", BPsToAdd, ((BPsToAdd * bpWorth) / bpWorth)),
                                     eChatType.CT_System, eChatLoc.CL_SystemWindow);

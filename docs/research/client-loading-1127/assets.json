@@ -1,0 +1,2387 @@
+{
+  "tiny_mpk": {
+    "path": "D:\\Projects\\blackthorn\\zoneeditor\\tinympk\\bin\\Release\\net8.0\\mpk.dll",
+    "size": 22528,
+    "sha256": "7f27fce337de1d5174d25b58224477623aea259157410d64212d046b85f3997b"
+  },
+  "runtime_policy": "dotnet --roll-forward Major",
+  "archives": [
+    {
+      "path": "C:\\games\\btnew\\zones\\zones.mpk",
+      "size": 10592,
+      "sha256": "86182b62efa99cf3a4c7e53634ec3d690af7fc14c08b4d71cc53eeadd63caeec",
+      "label": "registry",
+      "inventory": [
+        "zones.mpk \u00e2\u20ac\u201d 1 file(s)",
+        "  zones.dat                            93,060 bytes"
+      ],
+      "extracted": [
+        {
+          "path": "zones.dat",
+          "size": 93060,
+          "sha256": "b7bc2376a0deee0e175cdfd0c61635939a7f1b7311c7527ac084955387bbf637",
+          "line_count": 7229
+        }
+      ]
+    },
+    {
+      "path": "C:\\games\\btnew\\frontiers\\zones\\zone000\\dat000.mpk",
+      "size": 194840,
+      "sha256": "3ad262afa4154cf3f0abb32de6b4ec3de6718b5bea0a6c6a5949cfe595d96e9d",
+      "label": "outdoor",
+      "inventory": [
+        "dat000.mpk \u00e2\u20ac\u201d 13 file(s)",
+        "  bound.csv                             1,824 bytes",
+        "  densemap.pcx                         61,440 bytes",
+        "  fixtures.csv                         82,685 bytes",
+        "  grassmap.pcx                          9,022 bytes",
+        "  lights.csv                              622 bytes",
+        "  nifs.csv                              4,383 bytes",
+        "  offset.pcx                            8,050 bytes",
+        "  SECTOR.DAT                            2,444 bytes",
+        "  shademap.pcx                         66,120 bytes",
+        "  shadow.pcx                           35,447 bytes",
+        "  terrain.pcx                          61,976 bytes",
+        "  water.pcx                             3,905 bytes",
+        "  zonejump.csv                            457 bytes"
+      ],
+      "extracted": [
+        {
+          "path": "fixtures.csv",
+          "size": 82685,
+          "sha256": "70d38476c8bd5fe8f6c87897e3a101a7459f6b07f677355338e67a2f1856f48b",
+          "line_count": 1538,
+          "first_lines": [
+            "Fixtures,, , ,,,,,NIF,Collide,,On.",
+            "ID,NIF #,Textual Name,X,Y,Z,A,Scale,Collide,Radius,Animate,Ground,Flip,Cave, Unique Id",
+            "1,407,Keep,25344,47104,2880,0,100,5120,0,0,1,0,0,1",
+            "2,408,Circle,51392,46912,3192,0,100,1,0,0,0,0,0,2"
+          ]
+        },
+        {
+          "path": "nifs.csv",
+          "size": 4383,
+          "sha256": "595de0f2d2355a519daf8aae304bd8c8c07b12d3406abed9939834dedf014edf",
+          "line_count": 56,
+          "first_lines": [
+            "Grid Nifs,,,Ambient,Merlin Data",
+            "NIF,Textual Name,Filename,Only,Shadow,Color,Animate,Collide,Ground,MinAngle,MaxAngle,MinScale,MaxScale,Radius,Unique, Local, Terrain,",
+            "401,Farm House,bfarmhouse.nif,0,0,16711935,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,",
+            "402,Guard tower,b-rndtw2.nif,0,0,16711935,0,1,0,0,0,100,100,0,0,0,0,0,1024,768,0,0,0,"
+          ]
+        },
+        {
+          "path": "SECTOR.DAT",
+          "size": 2444,
+          "sha256": "058e7c33c3c30b7f9b227b74406569c41e7fe537d29fd748bf7358e90b406c43",
+          "line_count": 203,
+          "first_lines": [
+            "",
+            ";Sector Data for Cotswold Hills",
+            "",
+            "[sectorsize]"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "C:\\games\\btnew\\frontiers\\zones\\zone000\\csv000.mpk",
+      "size": 25204,
+      "sha256": "e47aa49602f72427a54d0d378c86f66cd99612ff2163d1adfb0bcff29203d187",
+      "label": "override",
+      "inventory": [
+        "csv000.mpk \u00e2\u20ac\u201d 6 file(s)",
+        "  bound.csv                             1,824 bytes",
+        "  fixtures.csv                         82,685 bytes",
+        "  lights.csv                              622 bytes",
+        "  nifs.csv                              4,376 bytes",
+        "  SECTOR.DAT                            2,444 bytes",
+        "  zonejump.csv                            457 bytes"
+      ],
+      "extracted": [
+        {
+          "path": "fixtures.csv",
+          "size": 82685,
+          "sha256": "70d38476c8bd5fe8f6c87897e3a101a7459f6b07f677355338e67a2f1856f48b",
+          "line_count": 1538,
+          "first_lines": [
+            "Fixtures,, , ,,,,,NIF,Collide,,On.",
+            "ID,NIF #,Textual Name,X,Y,Z,A,Scale,Collide,Radius,Animate,Ground,Flip,Cave, Unique Id",
+            "1,407,Keep,25344,47104,2880,0,100,5120,0,0,1,0,0,1",
+            "2,408,Circle,51392,46912,3192,0,100,1,0,0,0,0,0,2"
+          ]
+        },
+        {
+          "path": "nifs.csv",
+          "size": 4376,
+          "sha256": "e2f7e578cedc005593783749dc25c5b625712a27f9e5c95691138829e83fb48b",
+          "line_count": 56,
+          "first_lines": [
+            "Grid Nifs,,,Ambient,Merlin Data",
+            "NIF,Textual Name,Filename,Only,Shadow,Color,Animate,Collide,Ground,MinAngle,MaxAngle,MinScale,MaxScale,Radius,Unique, Local, Terrain,",
+            "401,Farm House,bfarmhouse.nif,0,0,16711935,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,",
+            "402,Guard tower,b-rndtw2.nif,0,0,16711935,0,1,0,0,0,100,100,0,0,0,0,0,1024,768,0,0,0,"
+          ]
+        },
+        {
+          "path": "SECTOR.DAT",
+          "size": 2444,
+          "sha256": "058e7c33c3c30b7f9b227b74406569c41e7fe537d29fd748bf7358e90b406c43",
+          "line_count": 203,
+          "first_lines": [
+            "",
+            ";Sector Data for Cotswold Hills",
+            "",
+            "[sectorsize]"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "C:\\games\\btnew\\zones\\zone125\\dat125.mpk",
+      "size": 5729,
+      "sha256": "e6018495c994063d48eb98d6253c944cfd803ee69e34193641306726d8f34edc",
+      "label": "dungeon",
+      "inventory": [
+        "dat125.mpk \u00e2\u20ac\u201d 9 file(s)",
+        "  dungeon.chunk                           465 bytes",
+        "  dungeon.place                        15,923 bytes",
+        "  dungeon.prop                              0 bytes",
+        "  dungeon.water                             0 bytes",
+        "  dungeon.water.csv                         0 bytes",
+        "  lights.csv                            1,724 bytes",
+        "  portals.csv                           6,029 bytes",
+        "  SECTOR.DAT                              299 bytes",
+        "  ZONEJUMP.csv                            106 bytes"
+      ],
+      "extracted": [
+        {
+          "path": "dungeon.chunk",
+          "size": 465,
+          "sha256": "e766abfae1b52017b77c3daa4d9c34025ec9912062b28e41d4e9d94f768d6dbc",
+          "line_count": 24,
+          "first_lines": [
+            "Cave_entrance.NIF",
+            "Cave_T.NIF",
+            "Cave_Lturn.NIF",
+            "Cave_Rturn.NIF"
+          ]
+        },
+        {
+          "path": "dungeon.place",
+          "size": 15923,
+          "sha256": "e6dbd32edac6df7e316ec2fa7590a0cf9e91b65ed3966628dad20366832b288a",
+          "line_count": 194,
+          "first_lines": [
+            "0, 0.000000, 0.000000, 0.000000, 0.000000, 1.000000, 0.000000, 0.000000",
+            "1, -1679.896729, -128.000000, 0.000000, 1.570796, 0.000000, 0.000000, -1.000000",
+            "2, -1761.171875, 396.725525, 0.000000, 0.000000, 1.000000, 0.000000, 0.000000",
+            "3, -1761.233032, -652.725525, 0.000000, 3.139103, 0.000244, 0.000244, 1.000000"
+          ]
+        },
+        {
+          "path": "dungeon.prop",
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "dungeon.water",
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "dungeon.water.csv",
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "line_count": 0,
+          "first_lines": []
+        },
+        {
+          "path": "lights.csv",
+          "size": 1724,
+          "sha256": "66574b209a0676d821cdc3d216ba4c0ff576f3d523022627cc22feb98367952f",
+          "line_count": 82,
+          "first_lines": [
+            "24059,24108,16220,5",
+            "25010,23791,16148,3",
+            "23916,23039,16150,1",
+            "27460,24676,16109,13"
+          ]
+        },
+        {
+          "path": "portals.csv",
+          "size": 6029,
+          "sha256": "93c57f42a2ea707ca2c785ef3ea93aca613c69b9da8b30dbfb3351ac1c2c45b2",
+          "line_count": 407,
+          "first_lines": [
+            "406",
+            "0, 1, 1, 1",
+            "0, 2, 15, 1",
+            "1, 1, 0, 1"
+          ]
+        },
+        {
+          "path": "SECTOR.DAT",
+          "size": 299,
+          "sha256": "ea34ef5da04d7e314171402808feffab35753d45e4340652d3a67442b26a8b7f",
+          "line_count": 37,
+          "first_lines": [
+            "",
+            ";Sector Data for Arachite Caves",
+            "",
+            ""
+          ]
+        },
+        {
+          "path": "ZONEJUMP.csv",
+          "size": 106,
+          "sha256": "cf955df0b95fe5bbf70a77ba120f47b4469a718212e9d2e70ede2e7049ede20a",
+          "line_count": 2,
+          "first_lines": [
+            "1,ExittoMyrk,23786,23773,23793,23584,16370,16626,28",
+            "2,ExittoMyrk,23793,23584,23786,23773,16370,16626,28"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "C:\\games\\btnew\\zones\\Dnifs\\cave_entrance.npk",
+      "size": 59913,
+      "sha256": "15990cf08fcd186a22c092ba5e9193b441de217a7c61687bd01e6696f637d142",
+      "label": "module",
+      "inventory": [
+        "Cave_entrance.npk \u00e2\u20ac\u201d 1 file(s)",
+        "  Cave_entrance.NIF                   216,257 bytes"
+      ],
+      "extracted": [
+        {
+          "path": "Cave_entrance.NIF",
+          "size": 216257,
+          "sha256": "e464f1487f8f7af8bafb0c8bf6ff78e433044e00fadb9b56b9f9f66798284d45",
+          "header": "NetImmerse File Format, Version 4.2.1.0"
+        }
+      ]
+    },
+    {
+      "path": "C:\\games\\btnew\\figures\\fig3\\fig001.mpk",
+      "size": 2853356,
+      "sha256": "f770b0e8d8dd26fb2702ead302cd41633b25a7a17375a4dcfbc8afcb7b7f69a5",
+      "label": "figure",
+      "inventory": [
+        "Fig001.mpk \u00e2\u20ac\u201d 230 file(s)",
+        "  Arms01_AE_f.nif                      10,577 bytes",
+        "  Arms01_AES_f.nif                     10,554 bytes",
+        "  Arms01_AES_m.nif                     10,554 bytes",
+        "  Arms01_BC_f.nif                      10,613 bytes",
+        "  Arms01_BC_m.nif                      10,613 bytes",
+        "  arms01_CeltBainshee.nif              36,411 bytes",
+        "  Arms01_Dwa_f.nif                     10,614 bytes",
+        "  Arms01_Dwa_m.nif                     10,894 bytes",
+        "  Arms01_elfBainshee.nif               50,614 bytes",
+        "  Arms01_Fir_f.nif                     10,618 bytes",
+        "  Arms01_Fir_m.nif                     10,560 bytes",
+        "  Arms01_Hal_f.nif                     10,614 bytes",
+        "  Arms01_Hal_m.nif                     12,406 bytes",
+        "  Arms01_Hig_f.nif                     10,516 bytes",
+        "  Arms01_HN.nif                         3,692 bytes",
+        "  Arms01_HN_f.nif                      10,216 bytes",
+        "  Arms01_HN_m.nif                      10,881 bytes",
+        "  Arms01_Inc_f.nif                     10,554 bytes",
+        "  Arms01_Inc_m.nif                     10,614 bytes",
+        "  Arms01_Kob_f.nif                     10,614 bytes",
+        "  Arms01_Kob_m.nif                     10,614 bytes",
+        "  Arms01_Lur_f.nif                     10,219 bytes",
+        "  Arms01_Lur_m.nif                     10,417 bytes",
+        "  arms01_luriBainshee.nif              50,591 bytes",
+        "  Arms01_SFS_f.nif                     10,614 bytes",
+        "  Arms01_SFS_m.nif                     10,614 bytes",
+        "  Arms01_Tro_f.nif                     10,614 bytes",
+        "  Arms01_Tro_m.nif                     10,609 bytes",
+        "  Arms01_Val_f.nif                     10,614 bytes",
+        "  Arms01_Val_m.nif                     10,614 bytes",
+        "  Boots01_AE_f.nif                     14,039 bytes",
+        "  Boots01_AES_f.nif                    15,324 bytes",
+        "  Boots01_AES_m.nif                    15,230 bytes",
+        "  Boots01_BC_f.nif                     15,325 bytes",
+        "  Boots01_BC_m.nif                     15,229 bytes",
+        "  Boots01_Dwa_f.nif                    15,327 bytes",
+        "  Boots01_Dwa_m.nif                    15,200 bytes",
+        "  Boots01_Fir_f.nif                    15,326 bytes",
+        "  Boots01_Fir_m.nif                    15,230 bytes",
+        "  Boots01_Hal_f.nif                    15,326 bytes",
+        "  Boots01_Hal_m.nif                    15,230 bytes",
+        "  Boots01_Hig_f.nif                    14,040 bytes",
+        "  Boots01_HN_f.nif                     15,325 bytes",
+        "  Boots01_HN_m.nif                     15,230 bytes",
+        "  Boots01_Inc_f.nif                    15,326 bytes",
+        "  Boots01_Inc_m.nif                    15,230 bytes",
+        "  Boots01_Kob_f.nif                    15,326 bytes",
+        "  Boots01_Kob_m.nif                    15,230 bytes",
+        "  Boots01_Lur_f.nif                    15,330 bytes",
+        "  Boots01_Lur_m.nif                    15,230 bytes",
+        "  Boots01_SFS_f.nif                    15,326 bytes",
+        "  Boots01_SFS_m.nif                    15,230 bytes",
+        "  Boots01_Tro_f.nif                    15,326 bytes",
+        "  Boots01_Tro_m.nif                    15,231 bytes",
+        "  Boots01_Val_f.nif                    15,326 bytes",
+        "  Boots01_Val_m.nif                    15,230 bytes",
+        "  Boots02_AES_f.nif                    17,040 bytes",
+        "  Boots02_AES_m.nif                    16,574 bytes",
+        "  Boots02_BC_f.nif                     17,041 bytes",
+        "  Boots02_BC_m.nif                     16,573 bytes",
+        "  Boots02_Dwa_f.nif                    17,043 bytes",
+        "  Boots02_Dwa_m.nif                    16,574 bytes",
+        "  Boots02_Fir_f.nif                    17,043 bytes",
+        "  Boots02_Fir_m.nif                    16,574 bytes",
+        "  Boots02_Hal_f.nif                    17,042 bytes",
+        "  Boots02_Hal_m.nif                    16,574 bytes",
+        "  boots02_HN_f.nif                     17,041 bytes",
+        "  Boots02_HN_m.nif                     16,574 bytes",
+        "  Boots02_Inc_f.nif                    17,042 bytes",
+        "  Boots02_Inc_m.nif                    16,574 bytes",
+        "  Boots02_K_f.nif                      15,110 bytes",
+        "  Boots02_Kob_f.nif                    17,043 bytes",
+        "  Boots02_Kob_m.nif                    16,571 bytes",
+        "  Boots02_Lur_f.nif                    17,046 bytes",
+        "  Boots02_Lur_m.nif                    16,574 bytes",
+        "  Boots02_SFS_f.nif                    17,042 bytes",
+        "  Boots02_SFS_m.nif                    16,574 bytes",
+        "  Boots02_Tro_f.nif                    16,575 bytes",
+        "  Boots02_Tro_m.nif                    16,574 bytes",
+        "  Boots02_Val_f.nif                    17,042 bytes",
+        "  Boots02_Val_m.nif                    16,569 bytes",
+        "  Boots03_AES_f.nif                    15,324 bytes",
+        "  Boots03_AES_m.nif                    15,230 bytes",
+        "  Boots03_BC_f.nif                     15,349 bytes",
+        "  Boots03_BC_m.nif                     15,229 bytes",
+        "  Boots03_Dwa_f.nif                    15,350 bytes",
+        "  Boots03_Dwa_m.nif                    15,230 bytes",
+        "  Boots03_Fir_f.nif                    15,327 bytes",
+        "  Boots03_Fir_m.nif                    15,554 bytes",
+        "  Boots03_Hal_f.nif                    15,326 bytes",
+        "  Boots03_Hal_m.nif                    15,230 bytes",
+        "  Boots03_HN_f.nif                     15,325 bytes",
+        "  Boots03_HN_m.nif                     15,230 bytes",
+        "  Boots03_Inc_f.nif                    15,326 bytes",
+        "  Boots03_Inc_m.nif                    15,230 bytes",
+        "  Boots03_K_f.nif                      12,947 bytes",
+        "  Boots03_Kob_f.nif                    15,327 bytes",
+        "  Boots03_Kob_m.nif                    15,227 bytes",
+        "  Boots03_Lur_f.nif                    15,330 bytes",
+        "  Boots03_Lur_m.nif                    15,230 bytes",
+        "  Boots03_SFS_f.nif                    15,326 bytes",
+        "  Boots03_SFS_m.nif                    15,230 bytes",
+        "  Boots03_Tro_f.nif                    15,327 bytes",
+        "  Boots03_Tro_m.nif                    14,125 bytes",
+        "  Boots03_Val_f.nif                    15,326 bytes",
+        "  Boots03_Val_m.nif                    15,225 bytes",
+        "  Boots04_AES_f.nif                    37,832 bytes",
+        "  Boots04_AES_m.nif                    37,750 bytes",
+        "  Boots04_BC_f.nif                     37,833 bytes",
+        "  Boots04_BC_m.nif                     37,749 bytes",
+        "  Boots04_Dwa_f.nif                    37,835 bytes",
+        "  Boots04_Dwa_m.nif                    37,750 bytes",
+        "  Boots04_Fir_f.nif                    37,835 bytes",
+        "  Boots04_Fir_m.nif                    37,750 bytes",
+        "  Boots04_Hal_f.nif                    37,834 bytes",
+        "  Boots04_Hal_m.nif                    37,745 bytes",
+        "  Boots04_HN_f.nif                     37,833 bytes",
+        "  Boots04_HN_m.nif                     37,750 bytes",
+        "  Boots04_Inc_f.nif                    37,834 bytes",
+        "  Boots04_Inc_m.nif                    37,750 bytes",
+        "  Boots04_K_f.nif                      23,550 bytes",
+        "  Boots04_Kob_f.nif                    37,835 bytes",
+        "  Boots04_Kob_m.nif                    37,747 bytes",
+        "  Boots04_Lur_f.nif                    37,838 bytes",
+        "  Boots04_Lur_m.nif                    37,750 bytes",
+        "  boots04_SFS_f.nif                    37,834 bytes",
+        "  Boots04_SFS_m.nif                    37,750 bytes",
+        "  Boots04_Tro_f.nif                    37,751 bytes",
+        "  Boots04_Tro_m.nif                    37,750 bytes",
+        "  Boots04_Val_f.nif                    37,834 bytes",
+        "  Boots04_Val_m.nif                    37,745 bytes",
+        "  Boots05_AES_f.nif                    46,498 bytes",
+        "  Boots05_AES_m.nif                    45,816 bytes",
+        "  Boots05_BC_f.nif                     46,499 bytes",
+        "  Boots05_BC_m.nif                     46,067 bytes",
+        "  Boots05_Dwa_f.nif                    46,501 bytes",
+        "  Boots05_Dwa_m.nif                    45,572 bytes",
+        "  Boots05_Fir_f.nif                    43,249 bytes",
+        "  Boots05_Fir_m.nif                    45,816 bytes",
+        "  Boots05_Hal_f.nif                    46,500 bytes",
+        "  Boots05_Hal_m.nif                    45,811 bytes",
+        "  Boots05_HN_f.nif                     46,499 bytes",
+        "  Boots05_HN_m.nif                     45,816 bytes",
+        "  Boots05_Inc_f.nif                    46,500 bytes",
+        "  Boots05_Inc_m.nif                    45,816 bytes",
+        "  Boots05_k_5.nif                      42,694 bytes",
+        "  Boots05_Kob_5.nif                    44,212 bytes",
+        "  Boots05_Kob_f.nif                    46,501 bytes",
+        "  Boots05_Kob_m.nif                    45,813 bytes",
+        "  Boots05_Lur_f.nif                    46,504 bytes",
+        "  Boots05_Lur_m.nif                    45,816 bytes",
+        "  Boots05_SFS_f.nif                    46,500 bytes",
+        "  Boots05_SFS_m.nif                    45,816 bytes",
+        "  Boots05_Tro_f.nif                    43,213 bytes",
+        "  Boots05_Tro_m.nif                    43,212 bytes",
+        "  Boots05_Val_f.nif                    46,500 bytes",
+        "  Boots05_Val_m.nif                    45,811 bytes",
+        "  Boots06_AES_f.nif                    43,246 bytes",
+        "  Boots06_AES_m.nif                    43,212 bytes",
+        "  boots06_BC_F.nif                     43,247 bytes",
+        "  Boots06_BC_m.nif                     43,187 bytes",
+        "  Boots06_Dwa_f.nif                    43,249 bytes",
+        "  Boots06_Dwa_m.nif                    42,984 bytes",
+        "  Boots06_Fir_f.nif                    46,501 bytes",
+        "  Boots06_Fir_m.nif                    43,212 bytes",
+        "  Boots06_Hal_f.nif                    43,248 bytes",
+        "  Boots06_Hal_m.nif                    43,207 bytes",
+        "  Boots06_HN_f.nif                     43,247 bytes",
+        "  Boots06_HN_m.nif                     43,212 bytes",
+        "  Boots06_Inc_f.nif                    43,248 bytes",
+        "  Boots06_Inc_m.nif                    43,212 bytes",
+        "  Boots06_K_f.nif                      31,210 bytes",
+        "  Boots06_Kob_f.nif                    43,249 bytes",
+        "  Boots06_Kob_m.nif                    43,209 bytes",
+        "  Boots06_Lur_f.nif                    43,252 bytes",
+        "  Boots06_Lur_m.nif                    43,212 bytes",
+        "  boots06_SFS_F.nif                    43,248 bytes",
+        "  Boots06_SFS_m.nif                    43,212 bytes",
+        "  Boots06_Tro_f.nif                    45,817 bytes",
+        "  Boots06_Tro_m.nif                    45,816 bytes",
+        "  boots06_Val_F.nif                    43,248 bytes",
+        "  Boots06_Val_m.nif                    43,207 bytes",
+        "  boots07_AES_f.nif                    33,036 bytes",
+        "  Boots07_AES_m.nif                    33,188 bytes",
+        "  Boots07_BC_f.nif                     33,037 bytes",
+        "  Boots07_BC_m.nif                     33,187 bytes",
+        "  boots07_Dwa_f.nif                    32,267 bytes",
+        "  Boots07_Dwa_m.nif                    32,018 bytes",
+        "  boots07_Fir_f.nif                    32,575 bytes",
+        "  Boots07_Fir_m.nif                    33,188 bytes",
+        "  boots07_Hal_f.nif                    32,006 bytes",
+        "  Boots07_Hal_m.nif                    32,533 bytes",
+        "  Boots07_HN_f.nif                     33,037 bytes",
+        "  Boots07_HN_m.nif                     33,188 bytes",
+        "  boots07_Inc_f.nif                    33,038 bytes",
+        "  Boots07_Inc_m.nif                    32,952 bytes",
+        "  boots07_Kob_f.nif                    33,039 bytes",
+        "  Boots07_Kob_m.nif                    33,185 bytes",
+        "  boots07_Lur_f.nif                    33,860 bytes",
+        "  Boots07_Lur_m.nif                    33,188 bytes",
+        "  boots07_SFS_f.nif                    33,038 bytes",
+        "  Boots07_SFS_m.nif                    33,188 bytes",
+        "  Boots07_Tro_f.nif                    32,539 bytes",
+        "  Boots07_Tro_m.nif                    32,970 bytes",
+        "  boots07_Val_f.nif                    33,038 bytes",
+        "  Boots07_Val_m.nif                    33,183 bytes",
+        "  boots08_AES_f.nif                    27,448 bytes",
+        "  Boots08_AES_m.nif                    27,414 bytes",
+        "  Boots08_BC_f.nif                     27,449 bytes",
+        "  Boots08_BC_m.nif                     27,389 bytes",
+        "  boots08_Dwa_f.nif                    27,451 bytes",
+        "  Boots08_Dwa_m.nif                    27,186 bytes",
+        "  boots08_Fir_f.nif                    27,451 bytes",
+        "  Boots08_Fir_m.nif                    27,414 bytes",
+        "  boots08_Hal_f.nif                    27,450 bytes",
+        "  Boots08_Hal_m.nif                    27,414 bytes",
+        "  Boots08_HN_f.nif                     27,449 bytes",
+        "  Boots08_HN_m.nif                     27,414 bytes",
+        "  boots08_Inc_f.nif                    27,450 bytes",
+        "  Boots08_Inc_m.nif                    27,414 bytes",
+        "  boots08_Kob_f.nif                    27,451 bytes",
+        "  Boots08_Kob_m.nif                    27,411 bytes",
+        "  boots08_Lur_f.nif                    27,454 bytes",
+        "  Boots08_Lur_m.nif                    27,414 bytes",
+        "  boots08_SFS_f.nif                    27,450 bytes",
+        "  Boots08_SFS_m.nif                    27,414 bytes",
+        "  Boots08_Tro_f.nif                    27,415 bytes",
+        "  Boots08_Tro_m.nif                    27,414 bytes",
+        "  boots08_Val_f.nif                    27,450 bytes",
+        "  Boots08_Val_m.nif                    27,409 bytes"
+      ],
+      "extracted": [
+        {
+          "path": "Arms01_AE_f.nif",
+          "size": 10577,
+          "sha256": "23b3f7c812d15377a7987057132285b2a34e9614cc5f5d7131cfde8fd49e8ef0",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_AES_f.nif",
+          "size": 10554,
+          "sha256": "199e8489d25e7b0c5f4f9160a8efda876a3e8e7df2105337a7fecffc7b4254f4",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_AES_m.nif",
+          "size": 10554,
+          "sha256": "fa4ad6da8f6983cd298b25ce1a504d0796573cbd14317d986c75b7dcd3fa6e42",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_BC_f.nif",
+          "size": 10613,
+          "sha256": "d4ab467629d829d5d3f074599597f7da675f9bb73f858e632f4a626210f9acae",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_BC_m.nif",
+          "size": 10613,
+          "sha256": "60530e4045237a27990cef8c43d331880f355a34126c78c512901553159a022f",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "arms01_CeltBainshee.nif",
+          "size": 36411,
+          "sha256": "735d5469bd969444f00e8c4f17bb1cc0cb5f9f72651a6a3aa3833a24a81e2c66",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Dwa_f.nif",
+          "size": 10614,
+          "sha256": "982919e3942573bf49d08d09bc4b20bf8544856daf8a2e3c5aa0ed036ca20414",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Dwa_m.nif",
+          "size": 10894,
+          "sha256": "1a5763d6ea30d6a5ccfee05c5f31d8fff8710d822ef83ad9c2255b20799e2fb0",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_elfBainshee.nif",
+          "size": 50614,
+          "sha256": "ad344f240de55490339ac8bf99206340130f79e6bd96a40eb977c3eb786ddc0b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Fir_f.nif",
+          "size": 10618,
+          "sha256": "7c47cfb2ecea43ba9f188a9f6f615ddf6fc1e66a7fa43b4728b311f065700613",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Fir_m.nif",
+          "size": 10560,
+          "sha256": "7c48814a12955ca8ff06385b65a2bc7cc913b41117a6463228c471669c8bfd6e",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Hal_f.nif",
+          "size": 10614,
+          "sha256": "2de1b5be0157691cb47c92a19c8702f9b1cce0c94c71c3cd75a28c3697aa8aa9",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Hal_m.nif",
+          "size": 12406,
+          "sha256": "9aada34e2a6c21c55896b3ffe86b1a1646d51f4ea85ee3a607ed5c1564bd27ae",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Hig_f.nif",
+          "size": 10516,
+          "sha256": "b781538d1eda6c93d972ada33a8a4010613fbd3a24a1f0f1961b6993c823f067",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_HN.nif",
+          "size": 3692,
+          "sha256": "4a59b3bbd8dfe9fd5a4f028b80f96be0b24b5ee99f28f2d54be0bb54dcf0fc80",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_HN_f.nif",
+          "size": 10216,
+          "sha256": "5a39de603a3b13e09f0782ade039d6c0fb8cebdbfaf57546451bb20d1f3315ad",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_HN_m.nif",
+          "size": 10881,
+          "sha256": "9344e77eb4c4ef518de0975b3ac0d7fa3e5e308577c8944fac0c439225e8588a",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Inc_f.nif",
+          "size": 10554,
+          "sha256": "452547edf4bde62e4227ce69a87435529d6cea9422ad4fed6d9503dfd562b797",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Inc_m.nif",
+          "size": 10614,
+          "sha256": "7add9540306686fd4d10c0ed3489c475eb6ea7c7c907508d4b29dd6ac83defdf",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Kob_f.nif",
+          "size": 10614,
+          "sha256": "7787d64991e9355ef8baea20df79a115e600692237bdd6a3a6612784d27fec9e",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Kob_m.nif",
+          "size": 10614,
+          "sha256": "e8eef2e09fb1c7b269f93ba1a23d75191fa6790df67ee58dbc0a9e8571fe2e1b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Lur_f.nif",
+          "size": 10219,
+          "sha256": "8a65595a97a51067121e8e153d3ae756ae803757e06bd96a3e0b76e13dfa5bdd",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Lur_m.nif",
+          "size": 10417,
+          "sha256": "1eefa2429a4e8a471bbbd4058ff6e03b25883874e2fe8ca129f4fa4ff162ad81",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "arms01_luriBainshee.nif",
+          "size": 50591,
+          "sha256": "deca08f3484bbd83bf2c31fd5768f89997256d782c1ccce6189acf98d4366585",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_SFS_f.nif",
+          "size": 10614,
+          "sha256": "94029755ab8ac7e2a41d898ca588b9a2ff42ac04559d69c75cfe293f3449af93",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_SFS_m.nif",
+          "size": 10614,
+          "sha256": "ee85ef1e199edf63b3c53acb7833ab8e3a6b26fb82c823c49f3873474a1e8f3b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Tro_f.nif",
+          "size": 10614,
+          "sha256": "cb4fc05a39e5f4b10660aa9b72b145cd986a808aa465ec2c6fdec5b6c2f1a8fb",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Tro_m.nif",
+          "size": 10609,
+          "sha256": "958ab0493a9149cff7bfa3abcbb205d001d25d9b13c8e65d669136873f7bc2bd",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Val_f.nif",
+          "size": 10614,
+          "sha256": "631de3971e9d90f3b2d7e7aee80481e6fc1c939ed40f7c222bdf59ab9cc9b478",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Arms01_Val_m.nif",
+          "size": 10614,
+          "sha256": "55ba66dfdeded939937cdfbe29128f41066c3654d610fdddb0121bce381b2eb0",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_AE_f.nif",
+          "size": 14039,
+          "sha256": "36734410cf32fb25db12e2bf74b08932876d037fee5648990674bfad9aaff3ad",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_AES_f.nif",
+          "size": 15324,
+          "sha256": "563b3074980f9bda8f80fe8dbf95e766fa7e34c573c34ab48ba1d56003449d28",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_AES_m.nif",
+          "size": 15230,
+          "sha256": "9441aef1e94af8afbf97721f1a36e2a0239ec95b8285745515d7ee559d1eb67c",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_BC_f.nif",
+          "size": 15325,
+          "sha256": "c360fe59ccac387e458605663293d9af531b0d12ecbfd05fee30c971227a23fe",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_BC_m.nif",
+          "size": 15229,
+          "sha256": "a4bb61c75cc3a1bd1051ff5fb1eed4084138b2dbfb6676e05fca3d712a4de207",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Dwa_f.nif",
+          "size": 15327,
+          "sha256": "7067bfb94036478d90a689308ed922b0134a6452cdedbaaccbdd081fd81db865",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Dwa_m.nif",
+          "size": 15200,
+          "sha256": "7990c66fadbd20c3628104586bea791d874e2b70b75a209f2cf657616c19c27e",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Fir_f.nif",
+          "size": 15326,
+          "sha256": "8adfae5be448640cabaa6bbba143992159c73b31610d340812fca0039015cb79",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Fir_m.nif",
+          "size": 15230,
+          "sha256": "cfdfdb9cc74cd06e458bfc072daf456036e7981f3dbf6d0bec7fe64390a706af",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Hal_f.nif",
+          "size": 15326,
+          "sha256": "99761af15ccc5bcf44c319822c9497243f1a1af85b3dc4eb41c499649bf214f6",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Hal_m.nif",
+          "size": 15230,
+          "sha256": "282be09cf58657500662a66e96632383da5fc17cec5e3c64054c201531ad55b6",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Hig_f.nif",
+          "size": 14040,
+          "sha256": "c98a5d2c350eb3838c97f791c1ae829117dba5eb840c440179bfbe96c75e025f",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_HN_f.nif",
+          "size": 15325,
+          "sha256": "b21549629ef3f189756e9baacffca5e0c28509c06e026b17d3020aa6bde35d50",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_HN_m.nif",
+          "size": 15230,
+          "sha256": "83f484ec286394cb8c44160426be1a691cfd7e5f63811089698afc211b8c7af3",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Inc_f.nif",
+          "size": 15326,
+          "sha256": "b0d6cec170b89cf3a5219ec0f98c54f1c786f896cbce76818ff03f0b2bd0393e",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Inc_m.nif",
+          "size": 15230,
+          "sha256": "38fc4c133f804abb5e6bcfdb5a60ba6aa06cbf4c9d36b28e24991d6eb48e3743",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Kob_f.nif",
+          "size": 15326,
+          "sha256": "36db4433d7178584a4021b85093d43cc41cc949e55ffe25f8ab29ec75e65b483",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Kob_m.nif",
+          "size": 15230,
+          "sha256": "7067591b6335233ef9587740af44a0f3540b4ad655ca932ecbcf6907a525bcd9",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Lur_f.nif",
+          "size": 15330,
+          "sha256": "d1a0abe0d450cf91cf0553d6e5d2af94d2152a84f15994163bf2eb7f1930dfb8",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Lur_m.nif",
+          "size": 15230,
+          "sha256": "8fd509fdd6df9ccccbe62b0bbc3b5eae8779dddcc1a3882551d8fa9c076a3898",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_SFS_f.nif",
+          "size": 15326,
+          "sha256": "151fdc3f6939d1226acb1f1f2423a0840b1572f9e7a5ff47a7ac799fdcd47142",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_SFS_m.nif",
+          "size": 15230,
+          "sha256": "a0d33a5d1d6e608987e67f259ed05123ba6a13247a634bf018850dc1ba2fd11c",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Tro_f.nif",
+          "size": 15326,
+          "sha256": "0c91ceb396c90c541139b66642547aa67a357f43da848b01962fa7ad6d7ab254",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Tro_m.nif",
+          "size": 15231,
+          "sha256": "9080f499d56b7d9e3ce55b3f5daae67152b085ca75397783df8721e9478b3aac",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Val_f.nif",
+          "size": 15326,
+          "sha256": "55443be95025efcc7dd656c1769221cc8c47c478347f9f6cfe8369b0f0bdfeef",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots01_Val_m.nif",
+          "size": 15230,
+          "sha256": "ef0cdf9cc79f3d14b94ad154725ffe7aa56745936d90387fbffa903574071995",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_AES_f.nif",
+          "size": 17040,
+          "sha256": "b8ee3fe35e9fc64b2fefcee77f80294f2a43e0ce1ef43c226c1101fa969e62f9",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_AES_m.nif",
+          "size": 16574,
+          "sha256": "9101967a7094bfc03c47e1c5127d96b789e61a1e9263d30f5ec2269a0683c7d6",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_BC_f.nif",
+          "size": 17041,
+          "sha256": "9bcd51217c98dbb5b14ac812b0e217d6011ab2cc98021d32789424bb083997be",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_BC_m.nif",
+          "size": 16573,
+          "sha256": "bf43910334b9036e93e692eca78af91c38eb200fb7f092a15825a526bd7fe2cd",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Dwa_f.nif",
+          "size": 17043,
+          "sha256": "1f63c34c6ba4cbef3823be2a4a855af09a572b5e31d6cd2258edce77f083109e",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Dwa_m.nif",
+          "size": 16574,
+          "sha256": "8694de9ac1df97e53c1d39d806943228fd77efb5955570904a0fc3e4d1d028a0",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Fir_f.nif",
+          "size": 17043,
+          "sha256": "b370837ca08ec38c1f7a53ef5a4e8bc5eca19f5425fa179a127cff2283ccbbe0",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Fir_m.nif",
+          "size": 16574,
+          "sha256": "ff8daaed964a6f5908307bb86240547f7ca1f73bd372f3c83182610f4c1df98f",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Hal_f.nif",
+          "size": 17042,
+          "sha256": "457c56da2a738fc73474d5fa1a721ee7d712c51be36831e93cb8f5e3dbbbfe62",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Hal_m.nif",
+          "size": 16574,
+          "sha256": "e979ffad8381b2e19a2019579de0e0529abd48ae4be9f9940eeedd46fd5b9200",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots02_HN_f.nif",
+          "size": 17041,
+          "sha256": "4834cc46208e51bab3588fd0a5749aefe65aa4ff8fecfb16d0340991d51e54a0",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_HN_m.nif",
+          "size": 16574,
+          "sha256": "d8e456a4ef492544aa3270c95fc8e70a03eb71c6d57ab741224c8185c728592e",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Inc_f.nif",
+          "size": 17042,
+          "sha256": "19fba909b18c9d900e225ac4e8018fa0efded91a12e1391166f16609ed642a84",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Inc_m.nif",
+          "size": 16574,
+          "sha256": "4b5a8ae0960276fac8eb380d934abe68b4b185a46bc09422a9093e4a2b48756d",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_K_f.nif",
+          "size": 15110,
+          "sha256": "5c72e448e83fe7eafb9bd2716702302c79ba6e637f44ad8e7091602d3a63b868",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Kob_f.nif",
+          "size": 17043,
+          "sha256": "1685fd2e586d14ccc36c505c8af99bdfc88adcc3114a1e3fcb2cdace69d3faf5",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Kob_m.nif",
+          "size": 16571,
+          "sha256": "bf10aeb74d4f148ea10c86fcd877f818067b6449d9d82101c75823e591d7c6a2",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Lur_f.nif",
+          "size": 17046,
+          "sha256": "3b71c2b979621ad5961ea8ffa5d9b5c2a44c7daa3cb5db1ca9d9f2387122bc7e",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Lur_m.nif",
+          "size": 16574,
+          "sha256": "d3304fda9dd84ae70af2a4e20879d92f91f1e3169a0981b1002a80b8d31fcdbc",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_SFS_f.nif",
+          "size": 17042,
+          "sha256": "05ecbe46dcd5e38cf20562838b6ee3880d3279d54a60ebdb86319f3c0ca94f78",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_SFS_m.nif",
+          "size": 16574,
+          "sha256": "e0f00d3bb65c8b298a832b5d72b967a1594f624deb05fcbc8531f7212c3e5d3b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Tro_f.nif",
+          "size": 16575,
+          "sha256": "a9bdf7b0e459e79797eab4ec4e48128aaac2463c6623088cc25b50b53750de3b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Tro_m.nif",
+          "size": 16574,
+          "sha256": "c8a968ab2c2d2b8c2936df069f7b041e22f6c76ae83fa3ccf430d6943ece400f",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Val_f.nif",
+          "size": 17042,
+          "sha256": "5b0fe252cce6d91013a6a75855b29bab71d5a5ae65d29231e3d75e2bb757e0a5",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots02_Val_m.nif",
+          "size": 16569,
+          "sha256": "284072ca84d07a663931944d754e7ea47ec0d51ff9118b5cac58d2090b2521b7",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_AES_f.nif",
+          "size": 15324,
+          "sha256": "542e203b15e72e4c3b52e2c5839fb0e70533ea29c80a52ee7074f663017fcf1b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_AES_m.nif",
+          "size": 15230,
+          "sha256": "64cffce9d5f5f5e9fbc50eb86621d573b9a6285d545d452f4a9c8262e2e592f0",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_BC_f.nif",
+          "size": 15349,
+          "sha256": "af29deff2589e708c32dd51cebde2b1a6592ba3208d63ef0872379c5816a4e38",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_BC_m.nif",
+          "size": 15229,
+          "sha256": "634030e1ec9372d9922874de1efba4b7c42c7ee1c6ba05a22dc2ba2f9e52d1be",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Dwa_f.nif",
+          "size": 15350,
+          "sha256": "a7b361549988d9c44b5cd48dc1c6eb2f1102b97def37fd7e0937c7a13e245174",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Dwa_m.nif",
+          "size": 15230,
+          "sha256": "c12cd60d49e3fc70e39580be330107da3a10e5d0c3b1a6372c8cbcbda36086ff",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Fir_f.nif",
+          "size": 15327,
+          "sha256": "bba70afa46945bd2f3878188bdaa4438f4073c71dae502c99b7b1aa775245dc0",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Fir_m.nif",
+          "size": 15554,
+          "sha256": "ff9813f2134efa82677f6de7e4f540f272ac2973d57df2eba81219b960d4e3c7",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Hal_f.nif",
+          "size": 15326,
+          "sha256": "c4de3df4a15f1d46dc1fba291602b34b02b7d8b5d2cb642e95ca3419354f4cb6",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Hal_m.nif",
+          "size": 15230,
+          "sha256": "5365038226a90f901350c12b29f0a9bbc26696aedf58ea0ea94fa86271cbc73b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_HN_f.nif",
+          "size": 15325,
+          "sha256": "a83dcca35194ca489ba6df486f9f39fd0e92d9417104a1757e1d40bc1cb88c71",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_HN_m.nif",
+          "size": 15230,
+          "sha256": "f7635425ab7912ae666e2edb521ce648782bef09009912ecd72ae9385a9c9fff",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Inc_f.nif",
+          "size": 15326,
+          "sha256": "c476a8e4d15ac435787f885f0d471115fbbb7914f4df8cc40c2ca5cc5e229437",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Inc_m.nif",
+          "size": 15230,
+          "sha256": "8f97e07e01c28b2a1c164c64fb879a54239904817fff39935bfcb763428ad52a",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_K_f.nif",
+          "size": 12947,
+          "sha256": "d869d1cfe5bf734a57cbc08eab886141949be52fb116efcd5ff06490f140b44d",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Kob_f.nif",
+          "size": 15327,
+          "sha256": "0649c5c618ad1d16d864e6627e59e31f4caba2a23a0ff148906d289bff032ed7",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Kob_m.nif",
+          "size": 15227,
+          "sha256": "a54da7404e0f5c978a5c417a2282873d95aebae9fb5f9cad26b649ce6c68b8b0",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Lur_f.nif",
+          "size": 15330,
+          "sha256": "6983dd5fe7ae8ff1bceb2127ce341f58cb60df8f6aacfac58a3b1c645b02132c",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Lur_m.nif",
+          "size": 15230,
+          "sha256": "4a4b24d8a38e76676d4496866e45b5eb5ddaf6b0842f16501c7c74755f688cc6",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_SFS_f.nif",
+          "size": 15326,
+          "sha256": "04c88031bd0a152ed0586b40b1e0cdf062b1bb7996b1a4e000fd1daea1bdea3b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_SFS_m.nif",
+          "size": 15230,
+          "sha256": "a579b589c567344bdecd5b58c7e18b98e66a5948732beff09e4cabda67403c48",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Tro_f.nif",
+          "size": 15327,
+          "sha256": "b1c0f506065d70e2344d81051469a0deb851cd5375e7ef78b848a3e7efd347c1",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Tro_m.nif",
+          "size": 14125,
+          "sha256": "6b1340088b75e67d2fff3a6c10d9fe2742eb5f4744491b73e661e290c1d8ff1d",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Val_f.nif",
+          "size": 15326,
+          "sha256": "69d2417be9c84e84ef9b2076ba1783cbdb04fc821e13587a5b702e6b5baa878d",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots03_Val_m.nif",
+          "size": 15225,
+          "sha256": "5de68ad6538accb478af5ec16a8ffb05835c14d9ab5a5c626738dc59bf1feec3",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_AES_f.nif",
+          "size": 37832,
+          "sha256": "0f1b488433ef3e01b3de058dec52e4b9d33dfb731e7ba0eaed6ffab54e6f30eb",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_AES_m.nif",
+          "size": 37750,
+          "sha256": "edf3f984670f32339d8f5d9e661da72fafbf7ad3068b2663fc5437d57708a0cd",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_BC_f.nif",
+          "size": 37833,
+          "sha256": "6b35dbb972f5bd875f0f44f9b524f4fd164c3e46cbd75baf0d987e0f4170f2ff",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_BC_m.nif",
+          "size": 37749,
+          "sha256": "5868f64ff61cf27a585418fcd17da9cc8290e036f90140c6a0a8d76aaef106cd",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Dwa_f.nif",
+          "size": 37835,
+          "sha256": "dfefa845d17aecbbb5478c598e9d3da2eb9c6bc776d8ab847ce720ffa672ca0a",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Dwa_m.nif",
+          "size": 37750,
+          "sha256": "2d8b42ffc39f14ff803ac0966b44de36a38eaa7a82b063e641bd11360340e246",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Fir_f.nif",
+          "size": 37835,
+          "sha256": "8a7b5e3240e020349e5577f6bf174e756f50558e4148a4b39c15eb3deefd6b31",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Fir_m.nif",
+          "size": 37750,
+          "sha256": "7f1be8eff140bef6315689cc90fabbac276767e5459758a77edb438f8bfcdb2d",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Hal_f.nif",
+          "size": 37834,
+          "sha256": "41685ee81ef9f289bb61ffe2413bcc0b66a56ade53943a2d9d15ee20d3c4bcf9",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Hal_m.nif",
+          "size": 37745,
+          "sha256": "6b51c16ab0d8804fd6991b17d09191e6bcc5ffd34f2c18e48502c8ae4beb87a8",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_HN_f.nif",
+          "size": 37833,
+          "sha256": "0b9ae631b6b1d24b530102f10627a530d61dee9c2b6ef8a6f40be640f1db68b0",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_HN_m.nif",
+          "size": 37750,
+          "sha256": "18989f6962e514715fb26e88bd15d0f58dddefbe201b28dd52b2714bcb1da655",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Inc_f.nif",
+          "size": 37834,
+          "sha256": "938d48c12526c10e0c4d0ac647046d6e7a9fad4d07880badce93fa3235ccc736",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Inc_m.nif",
+          "size": 37750,
+          "sha256": "f013c55d509ea2b86344b4e3b599476399e5be032a23d55b37518b2403b066bb",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_K_f.nif",
+          "size": 23550,
+          "sha256": "dcc1378fc77f8904b299629ac00d9e55cfb5a7d1fb9aaa17f654e6d7a1ea72f2",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Kob_f.nif",
+          "size": 37835,
+          "sha256": "2bec001f17f6c50b68ca7394eca7ca171c13258d861a19a86e794345c9827897",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Kob_m.nif",
+          "size": 37747,
+          "sha256": "50099e3b38db010af004f52a28b5b885d45ea4f4ac76a4a9f74577a4b3008d42",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Lur_f.nif",
+          "size": 37838,
+          "sha256": "f8827c3276eb0dc2074890da0d70d8ae5aa25a062590ab3fe2692e3349b218e2",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Lur_m.nif",
+          "size": 37750,
+          "sha256": "5c5e09876f68efc43a11d6ac0cbf6e3b08368477b9809856b8056a4521060995",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots04_SFS_f.nif",
+          "size": 37834,
+          "sha256": "2492da214ddaf324b2de7779df1040ea1c634d7cc30df3973cfaf88aefa783dc",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_SFS_m.nif",
+          "size": 37750,
+          "sha256": "7ff633e11d34527542d315c6163eb835efa2004cfa700e05be5d79ace5b61ff3",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Tro_f.nif",
+          "size": 37751,
+          "sha256": "9d510215c0fcc4672cd2670a3b772daed2c57fee5a0d3b047af2e2519b20e9ec",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Tro_m.nif",
+          "size": 37750,
+          "sha256": "c9ba72ec765b1f3aefb99060b55439e8580d7f9d902c501251dfb9d1a6d2276a",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Val_f.nif",
+          "size": 37834,
+          "sha256": "cb2966edfd8a61b8a8137ffb6f8a524ed51aebb9a8132a5e0e342b576d884b22",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots04_Val_m.nif",
+          "size": 37745,
+          "sha256": "0f693825f8917f1e7f0d9746706356001e4488b7795d45d74a27ca01f7d8041b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_AES_f.nif",
+          "size": 46498,
+          "sha256": "493d4ca363be93cafe5e4068e2fe01451fb0c4f5803a88e64e82878ed965234a",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_AES_m.nif",
+          "size": 45816,
+          "sha256": "692037627e562c8118ef6abd32d901564399658717eea1a5026d8692753d3d7f",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_BC_f.nif",
+          "size": 46499,
+          "sha256": "3178351ddefb90d3b72ea5d73d65f2b2d05a87540fed736c764e449266e41991",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_BC_m.nif",
+          "size": 46067,
+          "sha256": "b0907f0f0665e68c9aadededf59f77a874a6ddf8c28365d62fc7e2cdeacdc5f0",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Dwa_f.nif",
+          "size": 46501,
+          "sha256": "7c2323180fdf96849819ea47781474d9bd80e72401f6e13cdc4318fc7104ea87",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Dwa_m.nif",
+          "size": 45572,
+          "sha256": "f6b1c66df66ca05d93da189d3c146eb5485f564a9670af0d4ac76a75e1ca8ded",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Fir_f.nif",
+          "size": 43249,
+          "sha256": "f9feb90003539c08489e727b762f3b3518892760464806a956de7a6e7ac0a0c5",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Fir_m.nif",
+          "size": 45816,
+          "sha256": "2c1af3bb7cb35a8f5dcd96b41176eb659d2efdf53f7fd957aa5087a2706af1c4",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Hal_f.nif",
+          "size": 46500,
+          "sha256": "e3f17351196519a9e17401e8f07a66db892bc23e62f73a168b9a4d7ef1cdd881",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Hal_m.nif",
+          "size": 45811,
+          "sha256": "16a2efc866b228ee16210be4e71c320a19cbda41dbc4f15beb1f0417a2612fd4",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_HN_f.nif",
+          "size": 46499,
+          "sha256": "88ebddb1a607fd632bc1fd7e5b1ae4aedfd8724a4a8d37c315a3bc4cc8f05419",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_HN_m.nif",
+          "size": 45816,
+          "sha256": "aa5179bf57d2afe22a8b64a7a3ef60e5e89b48fc1bbb254782077dc24f6b1cbd",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Inc_f.nif",
+          "size": 46500,
+          "sha256": "67bb96ead173304fef02204f6dbd616bc72cb56c9900f3cef6d2557f13f1938e",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Inc_m.nif",
+          "size": 45816,
+          "sha256": "7fba29f33d75fbca6544f6e33e1a6a1a5669303967f954b6f4e74b6bc7136924",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_k_5.nif",
+          "size": 42694,
+          "sha256": "a4745872b79bf46563fd02bed546ef4bee7ab897995a11898de868b052327b88",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Kob_5.nif",
+          "size": 44212,
+          "sha256": "36c693b9b5a6a3ce608a502a0403bb12bb687dc9c6b8f04edadd88d3f02a195a",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Kob_f.nif",
+          "size": 46501,
+          "sha256": "ffcfa191ade8e2b4594a82fa7f9b9f5e6ced92def4752413463b8a89203a38fe",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Kob_m.nif",
+          "size": 45813,
+          "sha256": "403f91f3ab5d1d816d114c00dbf0b189fa2755e6cf682a1247944a164b77fd43",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Lur_f.nif",
+          "size": 46504,
+          "sha256": "b0eef5b766ab825dd3ad3e9d060c9f2cf353a53f663765ba1f032d621abdafab",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Lur_m.nif",
+          "size": 45816,
+          "sha256": "fff882fd66c5f65ba0c1f22cfb2d3260f09961322886e1f10256231ecff0ecab",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_SFS_f.nif",
+          "size": 46500,
+          "sha256": "da0a2470470d4e03bc6b33e3a2568603ee851ce4493d858fde7c7cb459ed2257",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_SFS_m.nif",
+          "size": 45816,
+          "sha256": "55685025f60017821b0edc78677c3d294f1888dd7608b236f67f1a38b13346ff",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Tro_f.nif",
+          "size": 43213,
+          "sha256": "591c1aecea0565348e784b839937c9e1106509d3bf115a27e6f51ba1ccda8e4e",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Tro_m.nif",
+          "size": 43212,
+          "sha256": "1dcf7b6834b045aea895361912734f8c8bf940f46bb2a4a6aebe8e3ab1b4b08b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Val_f.nif",
+          "size": 46500,
+          "sha256": "167a45b454564837218b598f8886cbc43f8a88cf40b6f0be61c7018b391d04fa",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots05_Val_m.nif",
+          "size": 45811,
+          "sha256": "d71abedc7841866380df6b4725545a0beef04e10981aa83ad37352232afe25f3",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_AES_f.nif",
+          "size": 43246,
+          "sha256": "5cc9db3e308f541aa8c9de52e8841e4b8044f067dca481349d3db5895f99fb1a",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_AES_m.nif",
+          "size": 43212,
+          "sha256": "6dec66fc56d84e1a1aabb139d01dae874f5e9d571ccf5095488ef38d94eb8866",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots06_BC_F.nif",
+          "size": 43247,
+          "sha256": "a272faa7270bee2bcfcb6412f579ec9cd710568b45ca1c118544256ecd00cc53",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_BC_m.nif",
+          "size": 43187,
+          "sha256": "f794805c62e8c552845eeea96f7ac882bb839b565bef9bd20b543ecf8b3e376a",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_Dwa_f.nif",
+          "size": 43249,
+          "sha256": "c1f8f29dfaa09f051a50ce087479110bd6d4750f5dd8566f2111a9f13c9da66c",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_Dwa_m.nif",
+          "size": 42984,
+          "sha256": "bdd88973e041ca798b539f961a99844b7c6359d508718d36907a4f162fde8ed7",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_Fir_f.nif",
+          "size": 46501,
+          "sha256": "4111b0d15eb5546af2f4a655d41d714932d1ca6f81983944d00e3baa42a6d2f0",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_Fir_m.nif",
+          "size": 43212,
+          "sha256": "c49464830f9b5843b32d160616e0859c419c94fccec9e5294d2d4777ee2f6db9",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_Hal_f.nif",
+          "size": 43248,
+          "sha256": "d8a2218c3d8bac73ae9cbfdeba502c8d38fe61ed2859fc190e77a8a935186468",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_Hal_m.nif",
+          "size": 43207,
+          "sha256": "bfb19a1e122b65d99780d0111d3a0bbf0ab618eb0972e2de01113174ee2669f8",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_HN_f.nif",
+          "size": 43247,
+          "sha256": "489d1dd740714d70853ff69b588ec38f5ada2abf88e42a444eb250a72246f026",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_HN_m.nif",
+          "size": 43212,
+          "sha256": "0f6356219fccc52563a7f67a5e4626f47ebd5e8301a7ebef3bbcb3b26939460e",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_Inc_f.nif",
+          "size": 43248,
+          "sha256": "bfb8894aeddedcadee27234f0b46df91fa9e0c2edc035dce16871b539a0dca58",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_Inc_m.nif",
+          "size": 43212,
+          "sha256": "dccb5e0aeee6915892d1cd60b136ed37f52c7fab3b9e13f78ff305025ada18f0",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_K_f.nif",
+          "size": 31210,
+          "sha256": "7ba6c070ad94d455c2c87ac7a163b8faf04740c05cb704a93ca9a78f5fe5c70b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_Kob_f.nif",
+          "size": 43249,
+          "sha256": "b6d1a2cf596e317080716566db2d7273f98c5bc335cce80b874025470142035d",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_Kob_m.nif",
+          "size": 43209,
+          "sha256": "a57b63ca63bb58c7afc901fab49bfe6b367477c2beb824f1111c94ad29eca6ad",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_Lur_f.nif",
+          "size": 43252,
+          "sha256": "5d3e1b4ed2fb57430af28552be83bbd8a5ccd11708e0c7d86c1d6a5db108090d",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_Lur_m.nif",
+          "size": 43212,
+          "sha256": "035a755347468fb323243c7906e5e46bf803c0a5cbaef1a96d48bcf0216a3bc9",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots06_SFS_F.nif",
+          "size": 43248,
+          "sha256": "2b69cc3049372aa932366220455a1a8f38e7ab1d4306e6baa166e7ac8456e729",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_SFS_m.nif",
+          "size": 43212,
+          "sha256": "e78f60806c6c3b0ceaa1bf08b05fc9b29d9467d4dd417523cee0ca641071dcdb",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_Tro_f.nif",
+          "size": 45817,
+          "sha256": "67fdcbee291e7b7f3a46749fbaa303527a1e9efb5c82e8e5fca709075edfe86b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_Tro_m.nif",
+          "size": 45816,
+          "sha256": "712fc01c043eff54dca296bf37d8a3011be87997a81ec20242329a0971239ca2",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots06_Val_F.nif",
+          "size": 43248,
+          "sha256": "ffd683ee9d2c3491548972e84917cd7e8d7a21236d79b22975f813657a947f6b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots06_Val_m.nif",
+          "size": 43207,
+          "sha256": "96e4571cce6907323cf539122f1793777f73d2cf74a491cd67f8bc7f9cc1c84c",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots07_AES_f.nif",
+          "size": 33036,
+          "sha256": "d787caa43f3e7605cab19c8d96be6c821a835b89acd5e2dc6be110780f36b5ab",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots07_AES_m.nif",
+          "size": 33188,
+          "sha256": "cf5da399e1c23015f2be2115c090a9b6aa9e08b82b10f4ec25e9e648c3aa7960",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots07_BC_f.nif",
+          "size": 33037,
+          "sha256": "07e7ca4c1dd13171ae044a1e862318b636b405779e063730e684d5f8d70266dc",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots07_BC_m.nif",
+          "size": 33187,
+          "sha256": "3ca9f2f99b317b05a1f88f110f9e37cc1b8faaee916ff9ca9a17ba87e0403dbe",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots07_Dwa_f.nif",
+          "size": 32267,
+          "sha256": "41286134c7532f2ce8b02bf8f4c3378c529514a5da0af34d3e699efec73277bb",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots07_Dwa_m.nif",
+          "size": 32018,
+          "sha256": "8d302c6c8d70f1d0f64999abaff61fb0d36d1a46db4ae5470b2a2c22f1808a93",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots07_Fir_f.nif",
+          "size": 32575,
+          "sha256": "3e1018ea3446678ea2d0ff2a01732c2cf6fa9711b5053a519177e39fb6aa7bb1",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots07_Fir_m.nif",
+          "size": 33188,
+          "sha256": "20496a4f6159f4b99284f19c6723217b34f02e3da7a279cc52d560b4348abe23",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots07_Hal_f.nif",
+          "size": 32006,
+          "sha256": "8d0b59a16d6aa85147d5f587f0750a52ebb6bfa706518944fffad7304e2f56d4",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots07_Hal_m.nif",
+          "size": 32533,
+          "sha256": "f66904cbe5999d36d53a16353685b350c61b074b6d5075791e1c2e928482374a",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots07_HN_f.nif",
+          "size": 33037,
+          "sha256": "5854fb91db0886555711620df2e0438c98ac6926222962b78b47ca8be011b478",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots07_HN_m.nif",
+          "size": 33188,
+          "sha256": "2d933146d9c193d74e928ad2ba65e632fb1a6bb65865580de6187654d0c28ba0",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots07_Inc_f.nif",
+          "size": 33038,
+          "sha256": "19de14902c7d28d5411469da0dd2cdb1bf24aba2acd66e7e925bb3516d7363f1",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots07_Inc_m.nif",
+          "size": 32952,
+          "sha256": "dceba3d08362ae11b29e8add75051b006703fdbefabed6aa3c41559fed5c1551",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots07_Kob_f.nif",
+          "size": 33039,
+          "sha256": "4634b6963a6ee004f4b2ad0260a510631dce1a422f1eb1b0847b3e8143819e33",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots07_Kob_m.nif",
+          "size": 33185,
+          "sha256": "8ae64dd20e7e705a6e977481daa9cd8d3bf775aca9733735736092513a2002f2",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots07_Lur_f.nif",
+          "size": 33860,
+          "sha256": "6db390959f15e32448f9a758910d1279c1998201ee9a9bfdac816e08f910ca0b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots07_Lur_m.nif",
+          "size": 33188,
+          "sha256": "c365dd9ebdfe48f451d164d37c88ca04b4b1e164047cf31b1e2e7de66cdf3c30",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots07_SFS_f.nif",
+          "size": 33038,
+          "sha256": "f22c636a67fccb027525e3738c45b21a90d699127274fe5464b1c63092b26576",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots07_SFS_m.nif",
+          "size": 33188,
+          "sha256": "08513fe63777ab1fbd097d08afff11e545d5ed17f1937803cd3d501fef4c17f8",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots07_Tro_f.nif",
+          "size": 32539,
+          "sha256": "81c3d358da55e08f374586c77e191c93c0e2fa04131e5f40006c76a2a901d826",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots07_Tro_m.nif",
+          "size": 32970,
+          "sha256": "ec0e1a0ee93943516952fb2f3a4dcde606e3812a190a8eca307621db376775b4",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots07_Val_f.nif",
+          "size": 33038,
+          "sha256": "7a4628a9cc8ef6df03a5905f41d27018b8434b0491ffc012022e3d0e899bc606",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots07_Val_m.nif",
+          "size": 33183,
+          "sha256": "7330be973d161a5641a7274077889a427e306534a2d2f8a6b01e67f4a785456d",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots08_AES_f.nif",
+          "size": 27448,
+          "sha256": "c325aabc28a2ba7eb6ddc1f1c58c03023cda8bd730413c13a4d5c66e3edf9e40",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots08_AES_m.nif",
+          "size": 27414,
+          "sha256": "58504e2dfe6edc93edadc7355d8b6556d883864ddc97b752d1cb302bc43644dc",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots08_BC_f.nif",
+          "size": 27449,
+          "sha256": "148ff6f78de5a9ec813a226dedc3bbc1077cac5b541f18326aa67f68c5ac69ce",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots08_BC_m.nif",
+          "size": 27389,
+          "sha256": "85c945e1ce69d4af1cfe9d2a266048fcce7e74db29aef58e1fa954268301c82a",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots08_Dwa_f.nif",
+          "size": 27451,
+          "sha256": "bf9852423dab2e98efea9859174fb327ad2db8990e824dc11453a02e5f21f3d7",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots08_Dwa_m.nif",
+          "size": 27186,
+          "sha256": "a7efbe5d016e54ac773078fc5df994100a5be648108a1f95f9bfd729b93a933a",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots08_Fir_f.nif",
+          "size": 27451,
+          "sha256": "5eca9177d8746dc3aaa9a1bcb4a1bb0473c689676445d73f2521f0c0d34228d1",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots08_Fir_m.nif",
+          "size": 27414,
+          "sha256": "9ca771a98417cf65e9353a9119fed78f1d77064aff45ccdbcb24135dea93a1e3",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots08_Hal_f.nif",
+          "size": 27450,
+          "sha256": "6f30784c9edb5f3694453abf144d5c060066c276aebbaaf54e5ee174c5b88873",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots08_Hal_m.nif",
+          "size": 27414,
+          "sha256": "0dce52fc9f905df035ba9ca5a39dcfbbdb0e8a9629cfab31914dfd627a6f50b0",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots08_HN_f.nif",
+          "size": 27449,
+          "sha256": "34342c680f1d4bb5a0ca1ddcd8a222127c1a2e579fe3b77111a3092c9c35db5b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots08_HN_m.nif",
+          "size": 27414,
+          "sha256": "4b6946f0bec04f144641510d62b82f2b85892c43733f96e29007c25d8fb24636",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots08_Inc_f.nif",
+          "size": 27450,
+          "sha256": "183816a9caafa6e6b026742bb1e0336d1d1dfcddd6cda048a7c440089933f519",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots08_Inc_m.nif",
+          "size": 27414,
+          "sha256": "bf6c7b2c18ba730539f8dd40a5a0a8173ac6832af9c08575cd5aa32c6fee7617",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots08_Kob_f.nif",
+          "size": 27451,
+          "sha256": "20b529da62437f35371ff89ce688941dba7641d64377ab78d38565982a87f4d7",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots08_Kob_m.nif",
+          "size": 27411,
+          "sha256": "be1f8f37ea0b6246080078d001669cf50838128bd8cee28c0e06b75d1ec15c3b",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots08_Lur_f.nif",
+          "size": 27454,
+          "sha256": "d53694ddf51579d4a8879259c4567c65da4b5c719557a827bd004e1b7a6089a4",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots08_Lur_m.nif",
+          "size": 27414,
+          "sha256": "28e1519c6ac88fbb49f32c9570e9d0adb68e667ad289b3cc48a0bf6bdf6490df",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots08_SFS_f.nif",
+          "size": 27450,
+          "sha256": "e3a8811641de2e8d99bcef8c02155e5a1ef6c5978952131de53e77215d248623",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots08_SFS_m.nif",
+          "size": 27414,
+          "sha256": "679ba84449e993cca1556268c9c21cf216dda9b0e75e73c9cb85d3db68c52ad5",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots08_Tro_f.nif",
+          "size": 27415,
+          "sha256": "9980cfbbae8455088d4bfa64c363ccba89511fc55c40f32e86f8885e52107bff",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots08_Tro_m.nif",
+          "size": 27414,
+          "sha256": "6890fdd9516ac89598412a7bae4f55a1deac5e14b3681b40e6856aaa33a9b0a4",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "boots08_Val_f.nif",
+          "size": 27450,
+          "sha256": "d0d6a9eb36717dab84e1e57ef62a6ca970d43f52a9f6c4b9bfe166c553693e09",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Boots08_Val_m.nif",
+          "size": 27409,
+          "sha256": "9e9f5b3567dd927f7f24c2a247eea3007c2a48cc1c60c2ffebd8eff639078264",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        }
+      ]
+    },
+    {
+      "path": "C:\\games\\btnew\\figures\\fig3\\sfig001.mpk",
+      "size": 359601,
+      "sha256": "2f970f6329c3ec89b4df5fbde5d21d511b3d507f2a5034da4507f060cd378677",
+      "label": "skeleton",
+      "inventory": [
+        "SFig001.mpk \u00e2\u20ac\u201d 41 file(s)",
+        "  Ava_f_skeleton.nif                   21,962 bytes",
+        "  Ava_m_skeleton.nif                   22,071 bytes",
+        "  Bainshee_skeleton.nif                28,386 bytes",
+        "  Bri_f_skeleton.nif                   21,962 bytes",
+        "  Bri_m_skeleton.nif                   21,962 bytes",
+        "  cel_f_skeleton.nif                   21,962 bytes",
+        "  cel_m_skeleton.nif                   21,962 bytes",
+        "  Celt_Bainshee_skeleton.nif           26,633 bytes",
+        "  Dwa_f_Head01.nif                    124,501 bytes",
+        "  Dwa_f_skeleton.nif                   21,962 bytes",
+        "  Dwa_m_skeleton.nif                   21,962 bytes",
+        "  elf_Bainshee_skeleton.nif            27,960 bytes",
+        "  Elf_f_skeleton.nif                   21,962 bytes",
+        "  Elf_m_skeleton.nif                   22,071 bytes",
+        "  Fir_f_skeleton.nif                   22,567 bytes",
+        "  Fir_m_skeleton.nif                   22,567 bytes",
+        "  fro_f_skeleton.nif                   21,962 bytes",
+        "  Fro_m_skeleton.nif                   21,962 bytes",
+        "  Hal_f_skeleton.nif                   21,962 bytes",
+        "  hal_m_skeleton.nif                   21,962 bytes",
+        "  hig_f_skeleton.nif                   21,962 bytes",
+        "  Hig_m_skeleton.nif                   21,962 bytes",
+        "  Inc_f_skeleton.nif                   21,962 bytes",
+        "  Inc_m_skeleton.nif                   21,962 bytes",
+        "  Kob_f_skeleton.nif                   21,962 bytes",
+        "  Kob_m_skeleton.nif                   21,962 bytes",
+        "  lur_Bainshee_skeleton.nif            27,960 bytes",
+        "  Lur_f_skeleton.nif                   21,962 bytes",
+        "  Lur_m_skeleton.nif                   21,962 bytes",
+        "  Nor_f_skeleton.nif                   21,962 bytes",
+        "  Nor_m_skeleton.nif                   21,962 bytes",
+        "  sar_f_skeleton.nif                   21,962 bytes",
+        "  sar_m_skeleton.nif                   21,962 bytes",
+        "  sha_f_skeleton.nif                   21,962 bytes",
+        "  sha_m_skeleton.nif                   21,962 bytes",
+        "  Syl_f_skeleton.nif                   21,962 bytes",
+        "  Syl_m_skeleton.nif                   22,071 bytes",
+        "  tro_f_skeleton.nif                   21,962 bytes",
+        "  Tro_m_skeleton.nif                   21,962 bytes",
+        "  Val_f_skeleton.nif                   21,962 bytes",
+        "  Val_m_skeleton.nif                   21,962 bytes"
+      ],
+      "extracted": [
+        {
+          "path": "Ava_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "187d2b75c6cd1ff3df73b47732f9730fc6a3d9af666b967f3a5257ea6bedf789",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Ava_m_skeleton.nif",
+          "size": 22071,
+          "sha256": "cc0a6f11339e47023166ed3b3fc12b6ec76365dbe5c770d48b64ae6320145583",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Bainshee_skeleton.nif",
+          "size": 28386,
+          "sha256": "4e04bddfe2d204a8f5699e32cb8e9d11769d59462f3f861275560e79f9c0a5aa",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Bri_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "be1371d426e787fb9594b488ee3560db5e85747a84b3f6dc0004be971ccd020a",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Bri_m_skeleton.nif",
+          "size": 21962,
+          "sha256": "1c73efab0695f3b4bb01027e901761aca724d9a2dc0c854e631f89868873d70a",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "cel_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "be1371d426e787fb9594b488ee3560db5e85747a84b3f6dc0004be971ccd020a",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "cel_m_skeleton.nif",
+          "size": 21962,
+          "sha256": "1c73efab0695f3b4bb01027e901761aca724d9a2dc0c854e631f89868873d70a",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Celt_Bainshee_skeleton.nif",
+          "size": 26633,
+          "sha256": "64b7072bbd4b6f9e701be8ebdef97930795c42702f1f3589dbfac97a65aff888",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Dwa_f_Head01.nif",
+          "size": 124501,
+          "sha256": "8be7877ce91717672ee043be601732167a288b4025275063eb9be66c39772f1d",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Dwa_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "7e00f5a572b0b99aba718dd00f17e9789370bbedf5cadace0574a27e73f39a25",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Dwa_m_skeleton.nif",
+          "size": 21962,
+          "sha256": "f9ed362d3f56aff4ecfd42ceceee4664b4d959cc3c4274b279169f3f9d8035bb",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "elf_Bainshee_skeleton.nif",
+          "size": 27960,
+          "sha256": "fdc6459fb6f6573b8eaa2994707a858273ceba821f9c0170e67f04f5cc8cae42",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Elf_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "187d2b75c6cd1ff3df73b47732f9730fc6a3d9af666b967f3a5257ea6bedf789",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Elf_m_skeleton.nif",
+          "size": 22071,
+          "sha256": "831eadeeedbbe105497c8807fb5a5616a86e70b67132996249a56df2b071f6e3",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Fir_f_skeleton.nif",
+          "size": 22567,
+          "sha256": "1df66cb183edf33bb81e2b6679ae388aaa6e8394e809c0042e91dcc3600530ac",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Fir_m_skeleton.nif",
+          "size": 22567,
+          "sha256": "90e2e0635ecb1678c41c235b987ae496bae26c96e4230308e1bd7de6fff0c365",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "fro_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "e9d242a35c0b9ba5d9e45187fa94eb5cf69dc1f22b20721d012cf417c904b023",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Fro_m_skeleton.nif",
+          "size": 21962,
+          "sha256": "50b88f183190ce04ded15459ea634aab84c284814da70c967b567641accb224c",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Hal_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "ab1ed43c15d259238b1560bfe8dd66d09dcdaa587b1d50e2587620f9b41ad361",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "hal_m_skeleton.nif",
+          "size": 21962,
+          "sha256": "ca11a395f498d478db04c717e36497ba0cd2c255b43c15e624440117a1b0f759",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "hig_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "64913505026751d9a03232d676d28960df1e8c6755d3e335db307059a6cd0d46",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Hig_m_skeleton.nif",
+          "size": 21962,
+          "sha256": "e0c0ae105ff21dd179ecb1c690f72ecc47e30b431adff496b4b6bbb261e16468",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Inc_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "74668fa36496f586f6627e4a3d39ba48536710ad9782382be92be11475f7c606",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Inc_m_skeleton.nif",
+          "size": 21962,
+          "sha256": "6518a80bd9b98f0b9f937c42b6520db8c927b5ace7db6227507f1cdfce9dfcb7",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Kob_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "cc261a9a081a87a81abc832e2434974d780cbace0cbfa675351569926dcdb6d9",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Kob_m_skeleton.nif",
+          "size": 21962,
+          "sha256": "35a921e7e4477ddb7793cc722cd730bbdf09934ecc32a58c7d4084dc10179549",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "lur_Bainshee_skeleton.nif",
+          "size": 27960,
+          "sha256": "df1a48bbcbbcc44f50c9798c211c03023a9c0e2912814ebe620ee63d6f5e717d",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Lur_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "2848cbb25e2209cf31b0f8a7260efe69bf730d39c7c1c4931926da300c43b2e2",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Lur_m_skeleton.nif",
+          "size": 21962,
+          "sha256": "32f106b8a79ca3e2d0cba5a1094cf73630e5730716435cbb812cd8b57f64271f",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Nor_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "64913505026751d9a03232d676d28960df1e8c6755d3e335db307059a6cd0d46",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Nor_m_skeleton.nif",
+          "size": 21962,
+          "sha256": "e0c0ae105ff21dd179ecb1c690f72ecc47e30b431adff496b4b6bbb261e16468",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "sar_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "a61a2874cf309981221c5493fced6bda798b6c58eddd63626c723b198f6bca34",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "sar_m_skeleton.nif",
+          "size": 21962,
+          "sha256": "b21a88b39df2909f367a090e8eb73c93a32c471b0e30aa6e20b891f6a68520d2",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "sha_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "b6d239e39d6d5c30a0399100e553e1ae19066fd3625529fc0c798518f0138ad7",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "sha_m_skeleton.nif",
+          "size": 21962,
+          "sha256": "b21a88b39df2909f367a090e8eb73c93a32c471b0e30aa6e20b891f6a68520d2",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Syl_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "187d2b75c6cd1ff3df73b47732f9730fc6a3d9af666b967f3a5257ea6bedf789",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Syl_m_skeleton.nif",
+          "size": 22071,
+          "sha256": "7ff817176db44ac92cf754e7749ae58c6b2ee1cd30345f59a39f94be515e26eb",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "tro_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "419b8b7bf03956c1814ee18deb8711f5d43833cf0280ab8a29ffdf93b1fa660c",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Tro_m_skeleton.nif",
+          "size": 21962,
+          "sha256": "684eb18806a85a43d84c8c0b1659f791f80116480ad79f8d9ce91ba144655647",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Val_f_skeleton.nif",
+          "size": 21962,
+          "sha256": "96a04b35dab80c64488c1c3007bd950821b78c96cc22718a2210747e77755c44",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        },
+        {
+          "path": "Val_m_skeleton.nif",
+          "size": 21962,
+          "sha256": "68cf5e175ef138291e8cec9e79960d396b359aed38e0148597f18889d04640d3",
+          "header": "Gamebryo File Format, Version 10.1.0.0"
+        }
+      ]
+    },
+    {
+      "path": "C:\\games\\btnew\\gamedata.mpk",
+      "size": 618034,
+      "sha256": "d0ef9031a12758b1d553e84593458e63e0203d89f9b88d360ce939428aa477a2",
+      "label": "game",
+      "inventory": [
+        "gamedata.mpk \u00e2\u20ac\u201d 51 file(s)",
+        "  animnifs.csv                        303,543 bytes",
+        "  anims.csv                           304,812 bytes",
+        "  animsound.csv                           213 bytes",
+        "  bowsprit.csv                            239 bytes",
+        "  canims.csv                          259,962 bytes",
+        "  emotes.csv                            1,872 bytes",
+        "  fig3decalmap.csv                      2,087 bytes",
+        "  fig3descriptions.csv                 19,208 bytes",
+        "  fig3eyecolormap.csv                   3,306 bytes",
+        "  fig3facemap.csv                      59,236 bytes",
+        "  fig3haircolormap.csv                156,343 bytes",
+        "  fig3map.csv                         117,588 bytes",
+        "  fig3parts.csv                        97,454 bytes",
+        "  fig3skincolormap.csv                  2,604 bytes",
+        "  fig3tints.csv                        12,618 bytes",
+        "  fig3tofighaircolor.csv                5,477 bytes",
+        "  fig3tofigmain.csv                    35,649 bytes",
+        "  figtofig3haircolor.csv                2,666 bytes",
+        "  figtofig3main.csv                    68,498 bytes",
+        "  fixexcept.csv                         6,367 bytes",
+        "  hair.csv                              1,103 bytes",
+        "  horsearmorthememap.csv                1,837 bytes",
+        "  horsemap.csv                          1,585 bytes",
+        "  horsematerialmap.csv                 15,592 bytes",
+        "  icons.csv                           219,799 bytes",
+        "  insignia.csv                          6,529 bytes",
+        "  items.csv                           207,172 bytes",
+        "  jumppoints.csv                       10,931 bytes",
+        "  loading.dat                          41,403 bytes",
+        "  meshmateriallist.csv                  2,842 bytes",
+        "  moneffectnifs.csv                     9,696 bytes",
+        "  moneffects.csv                       11,249 bytes",
+        "  moneffectsets.csv                     7,083 bytes",
+        "  monnifs.csv                          64,492 bytes",
+        "  monsters.csv                        455,441 bytes",
+        "  mskins.csv                          159,407 bytes",
+        "  nifswap.csv                           9,456 bytes",
+        "  objects.csv                         848,281 bytes",
+        "  patterns.csv                            625 bytes",
+        "  pskins.csv                          195,619 bytes",
+        "  siege.csv                             1,086 bytes",
+        "  siegeeffects.csv                        241 bytes",
+        "  skins.csv                           195,571 bytes",
+        "  speffects.csv                        38,451 bytes",
+        "  spells.csv                          449,568 bytes",
+        "  spnifs.csv                           81,975 bytes",
+        "  spweapons.csv                        31,369 bytes",
+        "  stylemap.csv                            175 bytes",
+        "  styles.csv                           28,684 bytes",
+        "  tints.csv                             7,438 bytes",
+        "  tooltips.csv                          1,634 bytes"
+      ],
+      "extracted": [
+        {
+          "path": "animnifs.csv",
+          "size": 303543,
+          "sha256": "d58c8b881a4795be8eafa3edac6e99a83695fe3af822fa024f787113a5eb0406",
+          "line_count": 4083,
+          "first_lines": [
+            "Anim,,,,,base, ,,,Blend ,No ,No,,Flex,Swim,Horse,Horse Sock",
+            "NIFS,name,NIF Name,frames,fps, fps,type,hit time,Exp Only,Time,Blend Out,Strip,Precache,Anim,Alt,Alt,Alt",
+            "1,sprite_attack1,sprite_attackhi.kfa,18,15,15,clamp,0,0,0,0,0,0,0,,,",
+            "2,spirte attack 2,sprite_attacklo.kfa,13,15,15,clamp,0,0,0,0,0,0,0,,,"
+          ]
+        },
+        {
+          "path": "fig3map.csv",
+          "size": 117588,
+          "sha256": "6e2ba3130b392261ca2a2b8ed3ca52cd15f81403ccc96314cb84411ac160fddc",
+          "line_count": 1851,
+          "first_lines": [
+            "id,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+            "#,part,desc,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25",
+            "1,0,Briton Male Head,1306,,,,,,,,,,,,,,,,,,,,,,,,",
+            "1,1,Briton Male Body,291,292,293,294,295,296,297,298,,,,,,,,,,,,,,,,,"
+          ]
+        },
+        {
+          "path": "fig3parts.csv",
+          "size": 97454,
+          "sha256": "86cc85312c316a20bd6db3c3fdb7577433b127b8075338332ce2d0dcd5210443",
+          "line_count": 1777,
+          "first_lines": [
+            "ID,Text,Part,Expansion,Test,Archive,Double",
+            "Num,Desc,Filename,Min,Status,,Sided",
+            "1,Briton Male Head,bri_m_Head01,4,1,7,",
+            "2,Briton Male Cloak,Cloak01_bri_m,4,1,10,"
+          ]
+        },
+        {
+          "path": "monnifs.csv",
+          "size": 64492,
+          "sha256": "49d8da351e11959e759d820c7d684463c1f92d3a211f8f4d4570da17168dcfbf",
+          "line_count": 860,
+          "first_lines": [
+            "Information,,NIF,Anim,Stride,Stride,Stride,Stride,Alternate,Expansion ,Figure,Ride,Figure,Cata,Vampire,Skeleton,Cata Morph,Cata Morph,Cata Morph,Cata Morph,Cata Morph,Cata Cloak,Cata Cloak,Cata Cloak,Cata Cloak,Cata Cloak,Cata Cloak,Mount,Z-Offset",
+            "ID,Textual Name,Name,Set,Run,Walk,Back,Strafe,Anim,Only,Type,Anims,Version,Index,Anim Set,Archive,Cloak Overide 1,Cloak Overide 2,Cloak Overide 3,Cloak Overide 4,Cloak Overide 5,Offset X,Offset Y,Offset Z,Unreadied X,Unreadied Y,Unreadied Z,Scale,Quest Ind",
+            "88,Albion Stone Minotaur,mino,357,120,90,54,48,0,4,1,,3,176,,6, , , , , , , , , , , ,135,",
+            "89,Albion Shade Minotaur,mino,357,120,90,54,48,0,4,1,,3,177,,6,,,,,,,, ,,,,135,"
+          ]
+        },
+        {
+          "path": "monsters.csv",
+          "size": 455441,
+          "sha256": "b3d031d4cd4e2b73ee774dfbb3914b6b26b423e3f86c1eaa1bd1305987c0a14c",
+          "line_count": 2249,
+          "first_lines": [
+            "Information,,NIF,Skins,,,,,,,,,,,,Sound,,,,,Head,Hug,,Obj,,Helm,Alt,Body ,cloak,Emblem,No FX,alternate,min float,max float,Combat ,,Arms,Head,LOD,Body,Mon,Legs,Body,Head,Arms,Legs,Shield,Lbody,Gloves,Boots,Gloves,Boots,Lbody,Body,Head,Arms,Gloves,Lbody,Boots,Legs,Biped,No,ForceHeld,ForceHeld,No,Shape Change,No,Cata,CatSkin,Cata Skin,CatSkin,CatSkin,CatSkin,CatSkin,CatSkin,CatSkin,CatSkin,Cata,Cata,Cata,Cata,Cata,Cat No Armor,Cat No Armor,Cat No Armor,Cat No Armor,Cat No Armor,Cat No ,Cata Skinmode,Cata Eye Tint,Cata Skin Tint,Vampiir,Vampiir,Vampiir,Catac Alpha,Cata,Tutorial,Mount ,,",
+            "ID,name,#,Body,Head,Arms,Gloves,Lbody,Legs,Boots,Cloak,Helm,Scale,Tall,Shdw,Set,Kilt,Sarac.,Face,Hair,Geom.,Terr.,Fem,Scale,Norse,Scale,Helm,Multi,body,Cloak,Scale,anim,height,height,Tall,Width,Multi,Multi,Skin,Alpha,Effect,Multi,ENV Map,Env Map,Env Map,Env Map,Scale,Env Map,Env Map,Env Map,Multi,Multi ,Multi,Multi2,Multi2,Multi2,Multi2,Multi2,Multi2,Multi2,,Armor,LeftObj,RightObj,Spells,Flag,Held,Nif,Body,Lbody,Head,Arms,Gloves,Legs,Boots,Cloak,Hair,Helm Choce,Tint Arms,Tint hands,Tint Legs,Scale,Body,Arms,Gloves,Legs,Boots,Helm,Override,Override,Override, ,Skin Tint,Eye Tint,Arms,Helm,Con Flag,Number,Armor ,Barding",
+            "1,Demon,205,75,0,0,0,0,0,0,0,0,100,120,1,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1419,0,0,0,0,0,0,0,0,,,,,,,,,,,,,,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+            "2,Event Demon Nif,972,6770,6771,0,0,0,0,0,0,0,100,100,1,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,120,0,0,0,1419,0,0,0,0,0,0,0,0,,,,,,,,,,,,,,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,"
+          ]
+        },
+        {
+          "path": "skins.csv",
+          "size": 195571,
+          "sha256": "8cb77ab83c553f03a3fddea55c67e0ade21b32b65dc3c755f3f2a491ef8fe644",
+          "line_count": 3267,
+          "first_lines": [
+            "Information,,Skin,,Archive,Expansion,,Housing,Material,Material,Material",
+            "ID,Textual Name,Name,MULTI,Num,Only,Precache,Only,BaseMap,Tint Chan,Pass Alpha",
+            "1,Briton,b_cth1_body1m.tga,0,1,0,0,,0,,",
+            "2,Briton,b_cth1_body1f.tga,0,1,0,0,,0,,"
+          ]
+        }
+      ]
+    }
+  ],
+  "registry_parse_note": "UTF-8 BOM removed; non-section/non-key editorial lines omitted for summary only.",
+  "registry_examples": {
+    "zone000": {
+      "enabled": "1",
+      "entry_music": "2",
+      "height": "8",
+      "name": "Camelot Hills",
+      "region": "239",
+      "region_offset_x": "67",
+      "region_offset_y": "59",
+      "type": "0",
+      "width": "8"
+    },
+    "region239": {
+      "frontiers": "1",
+      "entry_music": "2",
+      "expansion": "0",
+      "grasscsv": "grass_alb.csv",
+      "grassmap": "grass_alb.dds",
+      "skydome": "sky_albion.dat"
+    },
+    "zone125": {
+      "enabled": "1",
+      "height": "8",
+      "name": "Spindelhalla",
+      "region": "125",
+      "region_offset_x": "1",
+      "region_offset_y": "1",
+      "type": "2",
+      "width": "8"
+    },
+    "region125": {
+      "entry_music": "6",
+      "expansion": "0"
+    }
+  },
+  "loose_files": [
+    {
+      "path": "C:\\games\\btnew\\default.ini",
+      "size": 175963,
+      "sha256": "cff346f43cbaa6ee5913157b74afe0c79fbd6f01feb1daac838f427d55da8dec"
+    },
+    {
+      "path": "C:\\games\\btnew\\default1920.ini",
+      "size": 4290,
+      "sha256": "55cbd6a92eec91c8e3c7ba411b0b943531f0590f19bf833897d45c1284c152cf"
+    },
+    {
+      "path": "C:\\games\\btnew\\ui\\uimain.xml",
+      "size": 3228,
+      "sha256": "9399855fa6a5cc171aa34fd4f8c914d980ebd5b3379d0cddc23c3bee4f599ce9"
+    },
+    {
+      "path": "C:\\games\\btnew\\ui\\atlantis\\assets.xml",
+      "size": 3093,
+      "sha256": "488005858f21f80ea8c0883536a5475a90bd1cb85a550dc79c63cb0070dc3d55"
+    },
+    {
+      "path": "C:\\games\\btnew\\ui\\atlantis\\base.xml",
+      "size": 611,
+      "sha256": "5d580fc2eaee9c03813c2b5aa2f2d292fd1b8bed825e983e457c85f2c816fc08"
+    },
+    {
+      "path": "C:\\games\\btnew\\ui\\atlantis\\clock_window.xml",
+      "size": 1234,
+      "sha256": "a8bc81dcd5d8aa4fb55741a4a081f73ae89f8a38767fbe5d630c9100d0c1e5e8"
+    }
+  ]
+}

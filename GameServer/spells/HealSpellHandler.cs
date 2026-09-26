@@ -11,8 +11,8 @@ namespace DOL.GS.Spells
     {
         public override string ShortDescription =>
             Spell.Value > 0 ?
-            $"Heals the target for {ChargedValue(Spell.Value)} hit points{GetFrequencyAndDurationSuffix()}." :
-            $"Heals the target for {Math.Abs(ChargedValue(Spell.Value))}% hit points{GetFrequencyAndDurationSuffix()}.";
+            $"Heals the target for {Spell.Value} hit points{GetFrequencyAndDurationSuffix()}." :
+            $"Heals the target for {Math.Abs(Spell.Value)}% hit points{GetFrequencyAndDurationSuffix()}.";
 
         public HealSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
 
@@ -115,8 +115,6 @@ namespace DOL.GS.Spells
                 effectiveness = Caster.Effectiveness + Caster.GetModified(eProperty.HealingEffectiveness) * 0.01;
             else
                 effectiveness = 1.0;
-
-            effectiveness *= ChargeEffectiveness;
 
             if (Caster is GamePlayer spellCaster && spellCaster.UseDetailedCombatLog && effectiveness != 1)
                 spellCaster.Out.SendMessage($"heal effectiveness: {effectiveness:0.##}", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);

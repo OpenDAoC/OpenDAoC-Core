@@ -388,9 +388,9 @@ export function createKoffiWin32Api(): Win32Api {
   };
   const pointerBytes = koffi.sizeof("uintptr_t");
 
-  // The packaged launcher is elevated, but SeDebugPrivilege is normally
-  // present in a disabled state. Enable it before opening a game that was
-  // started under a different administrator token.
+  // Use SeDebugPrivilege when Windows grants it. The launcher normally runs at
+  // the signed-in user's integrity level, so operations against a game owned
+  // by another administrator may still be denied and must fail closed.
   const enableDebugPrivilege = (): boolean => {
     const token: NativeHandle[] = [null];
     if (

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Blackthorn.GS.SpellDirector;
+using DOL.GS;
 
 namespace Blackthorn.GS.NpcDirector;
 
@@ -10,24 +11,47 @@ public sealed class NpcDirectorDefinition
     public DirectorVisibility Visibility { get; init; } = DirectorVisibility.Live;
     public string Id { get; init; }
     public int Version { get; init; }
+    public string ClassType { get; init; } = typeof(GameNPC).FullName;
     public string Name { get; init; }
     public ushort Model { get; init; }
     public byte Level { get; init; }
     public byte Size { get; init; } = 50;
     public byte Realm { get; init; }
+    public int FactionId { get; init; }
+    public bool FactionSpecified { get; init; }
+    public ushort BodyType { get; init; }
+    public bool BodyTypeSpecified { get; init; }
+    public eDamageType MeleeDamageType { get; init; } = eDamageType.Slash;
+    public bool MeleeDamageTypeSpecified { get; init; }
+    public bool Social { get; init; }
+    public uint Flags { get; init; }
     public short Speed { get; init; } = 200;
     public string GuildName { get; init; } = string.Empty;
     public int RespawnInterval { get; init; } = -1;
     public NpcDirectorSpawnDefinition Spawn { get; init; }
     public int ThinkInterval { get; init; } = 500;
     public bool Passive { get; init; }
+    public int AggroLevel { get; init; } = 100;
+    public int AggroRange { get; init; } = 500;
+    public string EquipmentTemplateID { get; init; }
+    public bool EquipmentSpecified { get; init; }
     public IReadOnlyDictionary<string, string> InitialState { get; init; } = new Dictionary<string, string>();
+    public IReadOnlyList<NpcDirectorEquipmentDefinition> Equipment { get; init; } = Array.Empty<NpcDirectorEquipmentDefinition>();
     public IReadOnlyList<NpcDirectorEventDefinition> Events { get; init; } = Array.Empty<NpcDirectorEventDefinition>();
     public IReadOnlyList<NpcDirectorCueDefinition> Cues { get; init; } = Array.Empty<NpcDirectorCueDefinition>();
     private volatile NpcDirectorEventIndex _eventIndex;
     internal NpcDirectorEventIndex EventIndex => _eventIndex ?? InitializeEventIndex();
     private NpcDirectorEventIndex InitializeEventIndex() => System.Threading.LazyInitializer.EnsureInitialized(ref _eventIndex, () => new(Events));
     public IReadOnlyList<SpellDirectorDefinition> Spells { get; init; } = SpellDirectorDefinitionExtensions.Empty;
+}
+
+public sealed class NpcDirectorEquipmentDefinition
+{
+    public eInventorySlot Slot { get; init; }
+    public int Model { get; init; }
+    public int Color { get; init; }
+    public int Effect { get; init; }
+    public int Extension { get; init; }
 }
 
 public sealed class NpcDirectorSpawnDefinition
@@ -72,6 +96,7 @@ public sealed class NpcDirectorActionDefinition
     public string Target { get; init; }
     public string Value { get; init; }
     public string Text { get; init; }
+    public NpcDirectorSpawnDefinition Spawn { get; init; }
     public int Number { get; init; }
     public int SecondaryNumber { get; init; }
     public int DelayMs { get; init; }

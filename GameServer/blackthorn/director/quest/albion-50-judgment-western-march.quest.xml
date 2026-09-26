@@ -1,13 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-50-judgment-western-march" version="1" name="Epic - Judgment of the Western March" startNpcId="maelin-tepok" minLevel="50" maxLevel="50" repeatLimit="1">
-  <summary>Carry the lessons of Mithra and Tepok west, where Albion must prove that its promises are deeds rather than inscriptions.</summary>
-  <story>Maelin has compared the tomb's unpaid oath with the mine's fraudulent claim. Both failures began when Albion treated words as possessions. The western dead now demand a final accounting.</story>
-  <eligibility><realm value="Albion" /><quest-completed questId="tepok-04-golden-exit" /></eligibility>
-  <steps>
-    <step id="accept-judgment"><title>The Realm Is the Witness</title><description>Ask Maelin how Albion should answer. Whisper [let the peace be deserved].</description><npc-behaviors><npc npcId="maelin-tepok"><on-interact><actions><say-to-player target="event-player">Cassian taught you that promises bind the speaker. Tepok taught you that claims need consent. The west asks whether Albion learned either lesson. Answer: [let the peace be deserved].</say-to-player></actions></on-interact><on-whisper phrase="let the peace be deserved"><actions><emote name="Salute" /><say-to-player target="event-player">Then go as witness, not conqueror. Silence the hounds and soldiers who would keep the judgment forever unfinished.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="maelin-tepok" phrase="let the peace be deserved" /></objectives></step>
-    <step id="answer-hounds"><title>The Road Hears</title><description>Defeat 5 gabriel hounds in Lyonesse that reject every living answer.</description><objectives><kill mobId="gabriel hound" match="name" count="5" /></objectives><on-complete><play-effect effectId="7011" /><dialogue>The western road grows still enough to listen.</dialogue></on-complete></step>
-    <step id="answer-footmen"><title>The Muster Ends</title><description>Defeat 4 footmen who drill the dead toward a war without conclusion.</description><objectives><kill mobId="footman" match="name" count="4" /></objectives><on-complete><dialogue>Old shields lower. Judgment need not become endless war.</dialogue></on-complete></step>
-    <step id="realm-answer"><title>A Peace Deserved</title><description>Return to Maelin and report the west's answer.</description><objectives><interact-npc npcId="maelin-tepok" /></objectives><on-complete><say npcId="maelin-tepok">Not forgiveness, then—something harder and better: another chance to deserve the peace. Cassian will approve. Quietly, of course.</say><complete-quest>Albion's chain closes with a promise renewed by conduct rather than command.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="850000000" money="50000" realmPoints="0" bountyPoints="0" />
+<quest visibility="draft"
+       id="albion-50-judgment-western-march"
+       version="1"
+       name="Epic - Judgment of the Western March"
+       startNpcId="maelin-tepok"
+       minLevel="50"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Carry the lessons of Mithra and Tepok west, where Albion must prove that its promises are deeds rather than inscriptions.</summary>
+    <story>Maelin has compared the tomb's unpaid oath with the mine's fraudulent claim. Both failures began when Albion treated words as possessions. The western dead now demand a final accounting.</story>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="tepok-04-golden-exit" />
+    </eligibility>
+    <steps>
+        <step id="accept-judgment">
+            <title>The Realm Is the Witness</title>
+            <description>Ask Maelin how Albion should answer. Whisper [let the peace be deserved].</description>
+            <npc-behaviors>
+                <npc npcId="maelin-tepok">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Cassian taught you that promises bind the speaker. Tepok taught you that claims need consent. The west asks whether Albion learned either lesson. Answer: [let the peace be deserved].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="let the peace be deserved">
+                        <actions>
+                            <emote name="Salute" />
+                            <say-to-player target="event-player">Then go as witness, not conqueror. Silence the hounds and soldiers who would keep the judgment forever unfinished.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="maelin-tepok"
+                             phrase="let the peace be deserved" />
+            </objectives>
+        </step>
+        <step id="answer-hounds">
+            <title>The Road Hears</title>
+            <description>Defeat 5 gabriel hounds in Lyonesse that reject every living answer.</description>
+            <objectives>
+                <kill mobId="gabriel hound"
+                      match="name"
+                      count="5" />
+            </objectives>
+            <on-complete>
+                <play-effect effectId="7011" />
+                <dialogue>The western road grows still enough to listen.</dialogue>
+            </on-complete>
+        </step>
+        <step id="answer-footmen">
+            <title>The Muster Ends</title>
+            <description>Defeat 4 footmen who drill the dead toward a war without conclusion.</description>
+            <objectives>
+                <kill mobId="footman"
+                      match="name"
+                      count="4" />
+            </objectives>
+            <on-complete>
+                <dialogue>Old shields lower. Judgment need not become endless war.</dialogue>
+            </on-complete>
+        </step>
+        <step id="realm-answer">
+            <title>A Peace Deserved</title>
+            <description>Return to Maelin and report the west's answer.</description>
+            <objectives>
+                <interact-npc npcId="maelin-tepok" />
+            </objectives>
+            <on-complete>
+                <say npcId="maelin-tepok">Not forgiveness, then—something harder and better: another chance to deserve the peace. Cassian will approve. Quietly, of course.</say>
+                <complete-quest>Albion's chain closes with a promise renewed by conduct rather than command.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="850000000"
+             money="50000"
+             realmPoints="0"
+             bountyPoints="0" />
 </quest>

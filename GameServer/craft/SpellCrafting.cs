@@ -1054,8 +1054,8 @@ namespace DOL.GS
 					SpellType = eSpellType.HealthRegenBuff,
 					Name = "Spellcraft Health Regeneration",
 					Value = tier switch { 1 => 4, 2 => 6, _ => 8 },
-					ClientEffect = 4411,
-					Icon = 4411,
+					ClientEffect = 14273,
+					Icon = 14273,
 				},
 				new SpellcraftEnhancementSpellSpec
 				{
@@ -1078,8 +1078,8 @@ namespace DOL.GS
 					SpellType = eSpellType.PowerRegenBuff,
 					Name = "Spellcraft Power Regeneration",
 					Value = 1,
-					ClientEffect = 148,
-					Icon = 148,
+					ClientEffect = 4435,
+					Icon = 4435,
 				});
 
 				specs.Add(new SpellcraftEnhancementSpellSpec
@@ -1089,8 +1089,8 @@ namespace DOL.GS
 					SpellType = eSpellType.EnduranceRegenBuff,
 					Name = "Spellcraft Endurance Regeneration",
 					Value = 1,
-					ClientEffect = 149,
-					Icon = 149,
+					ClientEffect = 3294,
+					Icon = 3294,
 				});
 			}
 

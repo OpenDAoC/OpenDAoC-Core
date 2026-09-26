@@ -239,6 +239,7 @@ namespace DOL.GS.API.Realtime
         public int CurrentStepId { get; set; }
         public List<int> ActiveStepIds { get; set; }
         public bool IsComplete { get; set; }
+        public string Description { get; set; }
         public List<QuestProgressStepUpdateMessage> Steps { get; set; }
 
         // Full replacement marker set for this quest, matching what /quests/get would return for it.

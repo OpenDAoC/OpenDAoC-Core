@@ -6,9 +6,14 @@ using System;
 
 namespace DOL.GS
 {
-	public class Oona : GameEpicNPC
+	public class Oona : GameGroupBoss
 	{
-		public Oona() : base() { }
+		public Oona() : base()
+		{
+			DamageFactor = 1.5;
+		}
+		public override short MaxSpeedBase => (short) (191 + Level * 2);
+		public override int RespawnInterval { get => ServerProperties.Properties.SET_EPIC_QUEST_ENCOUNTER_RESPAWNINTERVAL * 60000; set { } }
 		public override int GetResist(eDamageType damageType)
 		{
 			switch (damageType)
@@ -141,6 +146,7 @@ namespace DOL.GS
 					npc.Heading = player.Heading;
 					npc.CurrentRegion = CurrentRegion;
 					npc.AddToWorld();
+					(Brain as StandardMobBrain)?.RaidEncounter?.RegisterAdd(npc);
 					BroadcastMessage(String.Format("Perhaps your pathetic gods will grant you another life, {0}. In the meantime, Hibernia shall defeat Midgard, and your spirit shall help!",player.Name));
 				}
 			}

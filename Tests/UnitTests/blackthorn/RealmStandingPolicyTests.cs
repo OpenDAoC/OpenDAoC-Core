@@ -20,7 +20,13 @@ public sealed class RealmStandingPolicyTests
         ? new[] { 0, 10, 20, 30, 40, 50, 60, 70, 80 }
         : new[] { 0, 50, 130, 230, 340, 460, 590, 740, 900 };
 
-    private static StandingAccountSnapshot NewAccount(int swornRealm = 0) => new() { SwornRealm = swornRealm };
+    private static StandingAccountSnapshot NewAccount(int swornRealm = 0, bool isFlexible = false) =>
+        new() { SwornRealm = swornRealm, IsFlexible = isFlexible };
+
+    private static readonly DateTime Now = new(2026, 9, 21, 0, 0, 0, DateTimeKind.Utc);
+
+    /// <summary>A settling period that has already run out, which is what a fresh account carries.</summary>
+    private static DateTime Settled => Now.AddDays(-1);
 
     #region Presentation
 
@@ -548,6 +554,23 @@ public sealed class RealmStandingPolicyTests
         Assert.Equal(RealmStandingCatalog.GetBonusName(channel.Bonus), RealmStandingCatalog.GetShortLabel(channel));
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void NeverWasteADrop_IsARankSixSwitchThatSaysWhatItKeeps()
+    {
+        StandingBonusGrant grant = Choice(6, EStandingBonus.NeverWasteADrop);
+
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.NeverWasteADrop));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.NeverWasteADrop));
+        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.NeverWasteADrop), RealmStandingCatalog.GetShortLabel(grant));
+
+        string text = RealmStandingCatalog.DescribeGrant(grant);
+        Assert.Contains("potion", text);
+        Assert.Contains("five minutes", text);
+        Assert.Contains("release", text);
+        Assert.Contains("resurrected", text);
+    }
+
     #endregion Wording
 
     #region Qualification
@@ -880,12 +903,207 @@ public sealed class RealmStandingPolicyTests
     {
         DateTime now = new(2026, 8, 30, 0, 0, 0, DateTimeKind.Utc);
 
-        Assert.False(RealmStandingPolicy.CanSwear(0, now.AddDays(5), now, Albion, out _));
-        Assert.True(RealmStandingPolicy.CanSwear(0, now.AddDays(-1), now, Albion, out _));
-        Assert.False(RealmStandingPolicy.CanSwear(Hibernia, default, now, Albion, out _));
+        Assert.False(RealmStandingPolicy.CanSwear(0, false, 1, now.AddDays(5), default, now, Albion, out _));
+        Assert.True(RealmStandingPolicy.CanSwear(0, false, 1, now.AddDays(-1), default, now, Albion, out _));
+        Assert.False(RealmStandingPolicy.CanSwear(Hibernia, false, 1, default, default, now, Albion, out _));
     }
 
     #endregion Oaths
+
+    #region Standings
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(0, false, EStandingMode.Neutral)]
+    [InlineData(0, true, EStandingMode.Flexible)]
+    [InlineData(1, false, EStandingMode.Sworn)]
+    // An oath outranks the stored flag, so a row that somehow carries both reads as sworn rather
+    // than as a flexible account with the run of every realm.
+    [InlineData(1, true, EStandingMode.Sworn)]
+    public void GetMode_ReadsTheOathBeforeTheStoredFlag(int swornRealm, bool isFlexible, EStandingMode expected)
+    {
+        Assert.Equal(expected, RealmStandingPolicy.GetMode(swornRealm, isFlexible));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void CanEnterFlexible_OnlyFromASettledNeutralAccount()
+    {
+        Assert.True(RealmStandingPolicy.CanEnterFlexible(0, false, Settled, Now, out _));
+
+        // Already flexible, still settling, and sworn: each is refused for its own reason.
+        Assert.False(RealmStandingPolicy.CanEnterFlexible(0, true, Settled, Now, out _));
+        Assert.False(RealmStandingPolicy.CanEnterFlexible(0, false, Now.AddDays(3), Now, out _));
+        Assert.False(RealmStandingPolicy.CanEnterFlexible(Albion, false, Settled, Now, out _));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void CanEnterNeutral_OnlyFromASettledFlexibleAccount()
+    {
+        Assert.True(RealmStandingPolicy.CanEnterNeutral(0, true, Settled, Now, out _));
+
+        Assert.False(RealmStandingPolicy.CanEnterNeutral(0, false, Settled, Now, out _));
+        Assert.False(RealmStandingPolicy.CanEnterNeutral(0, true, Now.AddDays(3), Now, out _));
+        Assert.False(RealmStandingPolicy.CanEnterNeutral(Albion, true, Settled, Now, out _));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Flexible standing may not swear at all, however long it has been settled.
+    public void CanSwear_RefusesFlexibleStandingOutright()
+    {
+        Assert.False(RealmStandingPolicy.CanSwear(0, true, 4, Settled, Settled, Now, Albion, out string reason));
+        Assert.Contains("/standing neutral", reason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // The week a mode change imposes is also a week before an oath, which is what makes the trip
+    // out to flexible standing and back a real decision rather than a detour.
+    public void CanSwear_WaitsForTheStandingToSettle()
+    {
+        Assert.False(RealmStandingPolicy.CanSwear(0, false, 1, Settled, Now.AddDays(5), Now, Albion, out _));
+        Assert.True(RealmStandingPolicy.CanSwear(0, false, 1, Settled, Settled, Now, Albion, out _));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // An account that has never changed standing carries no settling date at all, so it may swear
+    // the moment it decides to.
+    public void CanSwear_ANewAccountNeedNotWait()
+    {
+        Assert.True(RealmStandingPolicy.CanSwear(0, false, 1, default, default, Now, Albion, out _));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // An oath is sworn on a standing already earned. A realm that has never ranked the player has
+    // nothing to swear on, however long every cooldown has been clear.
+    public void CanSwear_RefusesARealmTheAccountHasNoRankIn()
+    {
+        Assert.False(RealmStandingPolicy.CanSwear(0, false, 0, Settled, Settled, Now, Albion, out string reason));
+        Assert.Contains($"rank {RealmStandingPolicy.MinimumSwearRank}", reason);
+
+        Assert.True(RealmStandingPolicy.CanSwear(0, false, RealmStandingPolicy.MinimumSwearRank, Settled, Settled, Now, Albion, out _));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // The rank gate is read before the clocks, so a player who has earned nothing is told what to
+    // go and do rather than given a date that would not have let them swear anyway.
+    public void CanSwear_NamesTheMissingRankRatherThanTheCooldown()
+    {
+        Assert.False(RealmStandingPolicy.CanSwear(0, false, 0, Now.AddDays(20), Now.AddDays(5), Now, Albion, out string reason));
+        Assert.Contains("rank", reason);
+        Assert.DoesNotContain("again on", reason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyStanding_FlexibleTakesTheRankWithoutOwingADecision()
+    {
+        StandingAccountSnapshot account = NewAccount(isFlexible: true);
+        StandingRealmSnapshot realm = new();
+
+        RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, RealmStandingCatalog.GetThreshold(1), Settings);
+
+        Assert.Equal(1, realm.Rank);
+        Assert.False(realm.PendingDecision);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // A day big enough to cross two thresholds pays out both ranks, because there is no decision
+    // in between to stop on.
+    public void ApplyStanding_FlexibleClimbsEveryThresholdOnePassCrosses()
+    {
+        StandingAccountSnapshot account = NewAccount(isFlexible: true);
+        StandingRealmSnapshot realm = new();
+
+        RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, Ladder[3], Settings);
+
+        Assert.Equal(3, realm.Rank);
+        Assert.False(realm.PendingDecision);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Flexible standing stops at the same ceiling an unsworn account does, and the points it cannot
+    // absorb go to overflow rather than being lost.
+    public void ApplyStanding_FlexibleStopsAtTheUnswornCeiling()
+    {
+        StandingAccountSnapshot account = NewAccount(isFlexible: true);
+        StandingRealmSnapshot realm = new();
+
+        RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, Ladder[8], Settings);
+
+        Assert.Equal(Settings.UnswornMaxRank, realm.Rank);
+        Assert.False(realm.PendingDecision);
+        Assert.Equal(Ladder[8] - RealmStandingCatalog.GetThreshold(5), account.OverflowPoints);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Flexible standing is never frozen, so a realm it earns in keeps taking points where a neutral
+    // account with a decision owed would bank them all in overflow.
+    public void ApplyStanding_FlexibleIsNeverFrozen()
+    {
+        StandingAccountSnapshot account = NewAccount(isFlexible: true);
+        StandingRealmSnapshot realm = new() { Rank = 1, StandingPoints = Ladder[1] };
+
+        Assert.Equal(10, RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, 10, Settings));
+        Assert.Equal(0, account.OverflowPoints);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // What crossing into flexible standing does with a decision the player never spent: the rank
+    // was already paid for, so it is granted rather than lost.
+    public void ResolvePendingAsFlexible_PaysOutTheRankThatWasOwed()
+    {
+        StandingRealmSnapshot realm = new() { Rank = 1, StandingPoints = Ladder[2], PendingDecision = true };
+
+        Assert.Equal(1, RealmStandingPolicy.ResolvePendingAsFlexible(ref realm, maxRank: 4));
+        Assert.Equal(2, realm.Rank);
+        Assert.False(realm.PendingDecision);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // A decision owed at the ceiling has no rank left to pay out, but it still has to be cleared or
+    // the realm would stay frozen for as long as the account is flexible.
+    public void ResolvePendingAsFlexible_ClearsTheDecisionEvenWithNoRankToTake()
+    {
+        StandingRealmSnapshot realm = new() { Rank = 4, StandingPoints = Ladder[4], PendingDecision = true };
+
+        Assert.Equal(0, RealmStandingPolicy.ResolvePendingAsFlexible(ref realm, maxRank: 4));
+        Assert.Equal(4, realm.Rank);
+        Assert.False(realm.PendingDecision);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Flexible standing holds the automatic bonuses of every rank it has reached and none of the
+    // choices, which is the whole of what it gives up. Withholding the choices at the lookup is
+    // what leaves the stored picks intact to come back to.
+    public void BuildBonusTable_WithheldChoicesStillLeaveTheAutomaticBonuses()
+    {
+        EStandingBonus[] picked = NoChoices;
+        picked[1] = EStandingBonus.BountyPointGain;
+
+        StandingBonusTable neutral = RealmStandingBonusMgr.BuildBonusTable(rank: 4, choiceByRank: picked);
+        StandingBonusTable flexible = RealmStandingBonusMgr.BuildBonusTable(rank: 4, choiceByRank: NoChoices);
+
+        Assert.True(neutral.Values[(int)EStandingBonus.BountyPointGain] > 0.0);
+        Assert.Equal(0.0, flexible.Values[(int)EStandingBonus.BountyPointGain]);
+
+        // The rank 3 automatic is held either way.
+        Assert.Equal(1.0, neutral.Values[(int)EStandingBonus.UnlockStatRespec]);
+        Assert.Equal(1.0, flexible.Values[(int)EStandingBonus.UnlockStatRespec]);
+    }
+
+    #endregion Standings
 
     #region Bonus resolution
 

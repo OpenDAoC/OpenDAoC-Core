@@ -6,7 +6,7 @@ using DOL.GS;
 
 namespace DOL.GS
 {
-	public class Fester : GameEpicBoss
+	public class Fester : GameGroupBoss
 	{
 		public Fester() : base() { }
 

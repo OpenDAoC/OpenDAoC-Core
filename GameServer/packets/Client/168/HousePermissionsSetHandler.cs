@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS.Housing;
+using DOL.GS.Services;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -31,6 +32,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 			// read in the permission values
 			DbHousePermissions permission = house.PermissionLevels[level];
+			object previousPermission = AuditLogService.SnapshotHousePermission(permission);
 
 			permission.CanEnterHouse = (packet.ReadByte() != 0);
 			permission.Vault1 = (byte) packet.ReadByte();
@@ -50,6 +52,15 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 			// save the updated permission
 			GameServer.Database.SaveObject(permission);
+			AuditLogService.Record(client.Player, AuditLogService.HousePermissionChanged, new
+			{
+				actor = AuditLogService.SnapshotPlayer(client.Player),
+				house = AuditLogService.SnapshotHouse(house),
+				action = "level_updated",
+				level,
+				previousPermission,
+				permission = AuditLogService.SnapshotHousePermission(permission)
+			});
 		}
 	}
 }

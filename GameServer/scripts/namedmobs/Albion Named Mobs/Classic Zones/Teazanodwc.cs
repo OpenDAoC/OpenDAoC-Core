@@ -6,7 +6,7 @@ using DOL.GS;
 
 namespace DOL.GS
 {
-	public class Teazanodwc : GameEpicBoss
+	public class Teazanodwc : GameGroupBoss
 	{
 		public Teazanodwc() : base() { }
 
@@ -133,6 +133,7 @@ namespace DOL.AI.Brain
 				npc.Heading = Body.Heading;
 				npc.CurrentRegion = Body.CurrentRegion;
 				npc.AddToWorld();
+				(Body.Brain as StandardMobBrain)?.RaidEncounter?.RegisterAdd(npc);
 			}
 		}
 	}

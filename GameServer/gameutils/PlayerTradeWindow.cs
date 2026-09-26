@@ -571,7 +571,7 @@ namespace DOL.GS
 						KeepReforgeService.GetFrontierResourceCarryCap(m_owner)))
 					{
 						FrontierResourceInfo info = KeepReforgeService.GetFrontierResourceInfo(ownerResource);
-						m_owner.Out.SendMessage($"You can only carry {KeepReforgeService.GetFrontierResourceCarryCap(m_owner, ownerResource)} {info.name} at a time.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+						m_owner.Out.SendMessage($"You can only carry {KeepReforgeService.GetFrontierResourceCarryCap(m_owner)} {info.name} at a time.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 						partner.Out.SendMessage($"{m_owner.Name} cannot carry {ownerResourceCount} {info.name}.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 						TradeUpdate();
 						m_owner.AddMoney(EMoneySource.Trade, TradeMoney);
@@ -588,7 +588,7 @@ namespace DOL.GS
 						KeepReforgeService.GetFrontierResourceCarryCap(partner)))
 					{
 						FrontierResourceInfo info = KeepReforgeService.GetFrontierResourceInfo(partnerResource);
-						partner.Out.SendMessage($"You can only carry {KeepReforgeService.GetFrontierResourceCarryCap(partner, partnerResource)} {info.name} at a time.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+						partner.Out.SendMessage($"You can only carry {KeepReforgeService.GetFrontierResourceCarryCap(partner)} {info.name} at a time.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 						m_owner.Out.SendMessage($"{partner.Name} cannot carry {partnerResourceCount} {info.name}.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 						TradeUpdate();
 						m_owner.AddMoney(EMoneySource.Trade, TradeMoney);

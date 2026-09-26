@@ -6,7 +6,7 @@ using DOL.GS;
 
 namespace DOL.GS
 {
-	public class KingBarfog : GameEpicBoss
+	public class KingBarfog : GameGroupBoss
 	{
 		public KingBarfog() : base() { }
 

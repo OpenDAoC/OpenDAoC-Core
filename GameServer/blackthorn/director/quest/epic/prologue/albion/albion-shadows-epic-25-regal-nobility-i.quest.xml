@@ -1,101 +1,286 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-25-regal-nobility-i" version="8" name="Epic - Regal Nobility" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-30-regal-nobility-ii">
-  <summary>Bring Sir Dillus to justice, prove his betrayal to Twr ap Alsig, and win Llyn Barfog's support by defeating a bwgan hunter.</summary>
-  <story>Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Sir Bors cannot repair the betrayal merely by replacing one garrison with another; the people who were abandoned must choose to trust Camelot again. Captain Rhodri sends you to end Dillus's command and carry the translated orders to Twr ap Alsig at the local outpost. Twr will hear the evidence, but the locals will judge your loyalty by what you do against the hobgoblins across their lake.</story>
-  <items>
-    <item id="albion_shadows_epic_25_arawnite_orders" name="Arawnite Orders" model="499" description="THIS ITEM IS PART OF THE REGAL NOBILITY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_shadows_epic_25_bwgan_rib_piercer" name="Bwgan Rib-Piercer" model="3" description="THIS ITEM IS PART OF THE REGAL NOBILITY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-
-    <item id="albion_shadows_epic_25_regal_nobility_i_reward_13" name="Shadows Exemplar's Necklace (Cabalist)" model="101" templateId="dbe_615057" />
-    <item id="albion_shadows_epic_25_regal_nobility_i_reward_9" name="Shadows Exemplar's Necklace (Infiltrator)" model="101" templateId="dbe_615057" />
-    <item id="albion_shadows_epic_25_regal_nobility_i_reward_11" name="Shadows Exemplar's Necklace (Mercenary)" model="101" templateId="dbe_615057" />
-    <item id="albion_shadows_epic_25_regal_nobility_i_reward_12" name="Shadows Exemplar's Necklace (Necromancer)" model="101" templateId="dbe_615057" />
-    <item id="albion_shadows_epic_25_regal_nobility_i_reward_19" name="Shadows Exemplar's Necklace (Reaver)" model="101" templateId="dbe_615057" />
-    <item id="albion_shadows_epic_25_regal_nobility_i_reward_33" name="Shadows Exemplar's Necklace (Heretic)" model="101" templateId="dbe_615057" />
-  </items>
-  <eligibility><realm value="Albion" /><class-any value="13, 9, 11, 12, 19, 33" /><quest-completed questId="albion-shadows-epic-20-path-of-the-renegade" /></eligibility>
-  <on-accept><say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">It is good to see you alive and in good health. Sir Bors has asked me to ensure this [matter] with the renegades is finished once and for all.</say></on-accept>
-  <on-abandon><remove-item itemId="albion_shadows_epic_25_arawnite_orders" count="1" /><remove-item itemId="albion_shadows_epic_25_bwgan_rib_piercer" count="1" /></on-abandon>
-  <steps>
-    <step id="hear-sir-bors-plan">
-      <title>The Matter of the Renegades</title>
-      <description>Sir Bors wants this [matter] with the renegades finished once and for all.</description>
-      <goal>Say [matter] to Captain Rhodri in Snowdonia.</goal>
-      <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">Sir Bors wants this [matter] with the renegades finished once and for all.</say-to-player></actions></on-interact><on-whisper phrase="matter"><actions><say-to-player target="event-player">Sir Bors would win the support of Barfog's locals. Return to the renegade post and [dispatch] the outcasts who sold their duty.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" phrase="matter" prompt="Sir Bors has ordered Captain Rhodri to finish the [matter] of the renegades." /></objectives>
-    </step>
-    <step id="accept-justice-for-dillus">
-      <title>Justice at the Tower</title>
-      <description>Return to Sir Dillus's post and [dispatch] the outcasts.</description>
-      <goal>Say [dispatch] to Captain Rhodri in Snowdonia.</goal>
-      <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">Return to Sir Dillus's post and [dispatch] the outcasts.</say-to-player></actions></on-interact><on-whisper phrase="dispatch"><actions><say-to-player target="event-player">Justice must reach Dillus and his officers. Then visit Twr ap Alsig at the local outpost. Take the Arawnite Orders as proof of Dillus's betrayal and tell Twr that Sir Bors offers support.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" phrase="dispatch" prompt="Rhodri orders you to [dispatch] Sir Dillus and the renegades who abandoned Barfog." /></objectives>
-      <on-complete><give-item itemId="albion_shadows_epic_25_arawnite_orders" count="1" /><message>Captain Rhodri gives you the translated Arawnite Orders as proof.</message></on-complete>
-    </step>
-    <step id="slay-sir-dillus">
-      <title>The Renegade Commander</title>
-      <description>Captain Rhodri gives you the translated Arawnite Orders as proof.</description>
-      <goal>Defeat Sir Dillus in Llyn Barfog.</goal>
-      <npc-behaviors><npc npcId="d7820e21-fb70-47dc-9d38-89d866668d9b"><on-death><actions><broadcast radius="1200">Sir Dillus says, “In death, life shows its weakness!”</broadcast></actions></on-death></npc></npc-behaviors>
-      <objectives><kill mobId="d7820e21-fb70-47dc-9d38-89d866668d9b" /></objectives>
-    </step>
-    <step id="offer-bors-support">
-      <title>The Local Outpost</title>
-      <description>Yes, traveller? What do you want?</description>
-      <goal>Say [support] to Twr ap Alsig in Llyn Barfog.</goal>
-      <npc-behaviors><npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"><on-interact><actions><say-to-player target="event-player">Yes, traveller? What do you want?</say-to-player></actions></on-interact><on-whisper phrase="support"><actions><say-to-player target="event-player">Support, you say? Why should we accept it? Camelot has forgotten us for too long. Killing one officer proves little. Speak of [Sir Dillus] and show me why his betrayal concerns my people.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" phrase="support" prompt="Tell Twr ap Alsig that Sir Bors wishes to lend Barfog [support]." /></objectives>
-    </step>
-    <step id="name-dillus-betrayal">
-      <title>The Price of Isolation</title>
-      <description>You killed him, but what proof have you against [Sir Dillus]?</description>
-      <goal>Say [Sir Dillus] to Twr ap Alsig in Llyn Barfog.</goal>
-      <npc-behaviors><npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"><on-interact><actions><say-to-player target="event-player">You killed him, but what proof have you against [Sir Dillus]?</say-to-player></actions></on-interact><on-whisper phrase="Sir Dillus"><actions><say-to-player target="event-player">We know you killed him. Do you have proof of anything that should keep us from driving you away? Give me the Arawnite Orders.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" phrase="Sir Dillus" prompt="The translated orders prove [Sir Dillus] was paid to seal Llyn Barfog against aid." /></objectives>
-    </step>
-    <step id="show-the-arawnite-orders">
-      <title>Proof Before Trust</title>
-      <description>What you carry now bears the weight of Proof Before Trust.</description>
-      <goal>Give Arawnite Orders to Twr ap Alsig in Llyn Barfog.</goal>
-      <objectives><deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" itemId="albion_shadows_epic_25_arawnite_orders" /></objectives>
-      <on-complete><remove-item itemId="albion_shadows_epic_25_arawnite_orders" count="1" /><say npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">Heavens! How can this be? I scarcely believe my eyes. Yet I must be [certain] where your loyalties lie.</say></on-complete>
-    </step>
-    <step id="accept-twrs-test">
-      <title>Certain Where Loyalty Lies</title>
-      <description>Heavens! How can this be?</description>
-      <goal>Say [certain] to Twr ap Alsig in Llyn Barfog.</goal>
-      <npc-behaviors><npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"><on-whisper phrase="certain"><actions><say-to-player target="event-player">A band of hobgoblins lives across the lake. Slay any bwgan hunter and return with its spear. Do that, and I will lend the support you seek.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" phrase="certain" prompt="Twr ap Alsig must be [certain] that your loyalty extends to Barfog's people." /></objectives>
-    </step>
-    <step id="take-the-rib-piercer">
-      <title>The Hunter Across the Lake</title>
-      <description>Cross to the far side of the Llyn Barfog lake.</description>
-      <goal>Defeat a bwgan hunter in Llyn Barfog.</goal>
-      <objectives><kill target="bwgan hunter" match="name" /></objectives>
-      <on-complete><give-item itemId="albion_shadows_epic_25_bwgan_rib_piercer" count="1" /><message>You take the Bwgan Rib-Piercer from the fallen hunter.</message></on-complete>
-    </step>
-    <step id="earn-the-locals-trust">
-      <title>A Token Between Peoples</title>
-      <description>What you carry now bears the weight of A Token Between Peoples.</description>
-      <goal>Give Bwgan Rib-Piercer to Twr ap Alsig in Llyn Barfog.</goal>
-      <npc-behaviors><npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"><on-interact><actions><say-to-player target="event-player">I still seek proof of your deeds. Do you have the hunter's spear?</say-to-player></actions></on-interact></npc></npc-behaviors>
-      <objectives><deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" itemId="albion_shadows_epic_25_bwgan_rib_piercer" /></objectives>
-      <on-complete><remove-item itemId="albion_shadows_epic_25_bwgan_rib_piercer" count="1" /><say npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">You have done well! We shall support your cause and welcome you always. Let this stand as a token of trust between our peoples.</say></on-complete>
-    </step>
-    <step id="report-barfogs-support">
-      <title>Regal Nobility Earned</title>
-      <description>Llyn Barfog's people now pledge their support and promise that you will remain welcome among them.</description>
-      <goal>Speak with Captain Rhodri in Snowdonia.</goal>
-      <objectives><interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" /></objectives>
-      <on-complete><say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You have done well and strengthened the defence of our realm. Twr ap Alsig has already bestowed his trust. I shall report your deeds to Sir Bors and take this matter before the Court of Camelot.</say><complete-quest>Captain Rhodri rewards the alliance you earned rather than merely the enemy you killed. At level 30, return to him at Snowdonia Fortress for the final chapter before Albion's paths converge.</complete-quest></on-complete>
-    </step>
-  </steps>
-  <rewards experience="23719272" money="20000" realmPoints="0" bountyPoints="0">
-    <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_13" count="1" class="13" />
-    <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_9" count="1" class="9" />
-    <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_11" count="1" class="11" />
-    <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_12" count="1" class="12" />
-    <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_19" count="1" class="19" />
-    <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_33" count="1" class="33" />
-  </rewards>
+<quest visibility="live"
+       id="albion-shadows-epic-25-regal-nobility-i"
+       version="8"
+       name="Epic - Regal Nobility"
+       startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+       minLevel="25"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="albion-shadows-epic-30-regal-nobility-ii">
+    <summary>Bring Sir Dillus to justice, prove his betrayal to Twr ap Alsig, and win Llyn Barfog's support by defeating a bwgan hunter.</summary>
+    <story>Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Sir Bors cannot repair the betrayal merely by replacing one garrison with another; the people who were abandoned must choose to trust Camelot again. Captain Rhodri sends you to end Dillus's command and carry the translated orders to Twr ap Alsig at the local outpost. Twr will hear the evidence, but the locals will judge your loyalty by what you do against the hobgoblins across their lake.</story>
+    <items>
+        <item id="albion_shadows_epic_25_arawnite_orders"
+              name="Arawnite Orders"
+              model="499"
+              description="THIS ITEM IS PART OF THE REGAL NOBILITY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="albion_shadows_epic_25_bwgan_rib_piercer"
+              name="Bwgan Rib-Piercer"
+              model="3"
+              description="THIS ITEM IS PART OF THE REGAL NOBILITY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="albion_shadows_epic_25_regal_nobility_i_reward_13"
+              name="Shadows Exemplar's Necklace (Cabalist)"
+              model="101"
+              templateId="dbe_615057" />
+        <item id="albion_shadows_epic_25_regal_nobility_i_reward_9"
+              name="Shadows Exemplar's Necklace (Infiltrator)"
+              model="101"
+              templateId="dbe_615057" />
+        <item id="albion_shadows_epic_25_regal_nobility_i_reward_11"
+              name="Shadows Exemplar's Necklace (Mercenary)"
+              model="101"
+              templateId="dbe_615057" />
+        <item id="albion_shadows_epic_25_regal_nobility_i_reward_12"
+              name="Shadows Exemplar's Necklace (Necromancer)"
+              model="101"
+              templateId="dbe_615057" />
+        <item id="albion_shadows_epic_25_regal_nobility_i_reward_19"
+              name="Shadows Exemplar's Necklace (Reaver)"
+              model="101"
+              templateId="dbe_615057" />
+        <item id="albion_shadows_epic_25_regal_nobility_i_reward_33"
+              name="Shadows Exemplar's Necklace (Heretic)"
+              model="101"
+              templateId="dbe_615057" />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="13, 9, 11, 12, 19, 33" />
+        <quest-completed questId="albion-shadows-epic-20-path-of-the-renegade" />
+    </eligibility>
+    <on-accept>
+        <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">It is good to see you alive and in good health. Sir Bors has asked me to ensure this [matter] with the renegades is finished once and for all. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Bring Sir Dillus to justice, prove his betrayal to Twr ap Alsig, and win Llyn Barfog's support by defeating a bwgan hunter. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="albion_shadows_epic_25_arawnite_orders"
+                     count="1" />
+        <remove-item itemId="albion_shadows_epic_25_bwgan_rib_piercer"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="hear-sir-bors-plan">
+            <title>The Matter of the Renegades</title>
+            <description>Sir Bors wants this matter with the renegades finished once and for all. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Captain Rhodri in Snowdonia about the matter.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Sir Bors wants this [matter] with the renegades finished once and for all. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Sir Bors wants this matter with the renegades finished once and for all. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="matter">
+                        <actions>
+                            <say-to-player target="event-player">Sir Bors would win the support of Barfog's locals. Return to the renegade post and [dispatch] the outcasts who sold their duty. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Sir Bors wants this matter with the renegades finished once and for all. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                             phrase="matter"
+                             prompt="Sir Bors has ordered Captain Rhodri to finish the [matter] of the renegades. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Sir Bors wants this matter with the renegades finished once and for all. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+        </step>
+        <step id="accept-justice-for-dillus">
+            <title>Justice at the Tower</title>
+            <description>Return to Sir Dillus's post and dispatch the outcasts. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Captain Rhodri in Snowdonia about the dispatch.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Return to Sir Dillus's post and [dispatch] the outcasts. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Return to Sir Dillus's post and dispatch the outcasts. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="dispatch">
+                        <actions>
+                            <say-to-player target="event-player">Justice must reach Dillus and his officers. Then visit Twr ap Alsig at the local outpost. Take the Arawnite Orders as proof of Dillus's betrayal and tell Twr that Sir Bors offers support. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Return to Sir Dillus's post and dispatch the outcasts. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                             phrase="dispatch"
+                             prompt="Rhodri orders you to [dispatch] Sir Dillus and the renegades who abandoned Barfog. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Return to Sir Dillus's post and dispatch the outcasts. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_shadows_epic_25_arawnite_orders"
+                           count="1" />
+                <message>Captain Rhodri gives you the translated Arawnite Orders as proof.</message>
+            </on-complete>
+        </step>
+        <step id="slay-sir-dillus">
+            <title>The Renegade Commander</title>
+            <description>Captain Rhodri gives you the translated Arawnite Orders as proof. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Sir Dillus in Llyn Barfog.</goal>
+            <npc-behaviors>
+                <npc npcId="d7820e21-fb70-47dc-9d38-89d866668d9b">
+                    <on-death>
+                        <actions>
+                            <broadcast radius="1200">Sir Dillus says, "In death, life shows its weakness!"</broadcast>
+                        </actions>
+                    </on-death>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill mobId="d7820e21-fb70-47dc-9d38-89d866668d9b" />
+            </objectives>
+        </step>
+        <step id="offer-bors-support">
+            <title>The Local Outpost</title>
+            <description>Yes, traveller? What do you want? This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Twr ap Alsig in Llyn Barfog about the support.</goal>
+            <npc-behaviors>
+                <npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Yes, traveller? What do you want? The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Yes, traveller? What do you want. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="support">
+                        <actions>
+                            <say-to-player target="event-player">Support, you say? Why should we accept it? Camelot has forgotten us for too long. Killing one officer proves little. Speak of [Sir Dillus] and show me why his betrayal concerns my people. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Yes, traveller? What do you want. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
+                             phrase="support"
+                             prompt="Tell Twr ap Alsig that Sir Bors wishes to lend Barfog [support]. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Yes, traveller? What do you want. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+        </step>
+        <step id="name-dillus-betrayal">
+            <title>The Price of Isolation</title>
+            <description>You killed him, but what proof have you against Sir Dillus? This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Twr ap Alsig in Llyn Barfog about Sir Dillus.</goal>
+            <npc-behaviors>
+                <npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You killed him, but what proof have you against [Sir Dillus]? The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: You killed him, but what proof have you against Sir Dillus. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Sir Dillus">
+                        <actions>
+                            <say-to-player target="event-player">We know you killed him. Do you have proof of anything that should keep us from driving you away? Give me the Arawnite Orders. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: You killed him, but what proof have you against Sir Dillus. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
+                             phrase="Sir Dillus"
+                             prompt="The translated orders prove [Sir Dillus] was paid to seal Llyn Barfog against aid. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: You killed him, but what proof have you against Sir Dillus. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+        </step>
+        <step id="show-the-arawnite-orders">
+            <title>Proof Before Trust</title>
+            <description>What you carry now bears the weight of Proof Before Trust. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Arawnite Orders to Twr ap Alsig in Llyn Barfog.</goal>
+            <objectives>
+                <deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
+                              itemId="albion_shadows_epic_25_arawnite_orders" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_shadows_epic_25_arawnite_orders"
+                             count="1" />
+                <say npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">Heavens! How can this be? I scarcely believe my eyes. Yet I must be [certain] where your loyalties lie. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: What you carry now bears the weight of Proof Before Trust. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
+            </on-complete>
+        </step>
+        <step id="accept-twrs-test">
+            <title>Certain Where Loyalty Lies</title>
+            <description>Heavens! How can this be? This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Twr ap Alsig in Llyn Barfog you are certain.</goal>
+            <npc-behaviors>
+                <npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">
+                    <on-whisper phrase="certain">
+                        <actions>
+                            <say-to-player target="event-player">A band of hobgoblins lives across the lake. Slay any bwgan hunter and return with its spear. Do that, and I will lend the support you seek. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Heavens! How can this be. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
+                             phrase="certain"
+                             prompt="Twr ap Alsig must be [certain] that your loyalty extends to Barfog's people. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Heavens! How can this be. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+        </step>
+        <step id="take-the-rib-piercer">
+            <title>The Hunter Across the Lake</title>
+            <description>Cross to the far side of the Llyn Barfog lake. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat a bwgan hunter in Llyn Barfog.</goal>
+            <objectives>
+                <kill target="bwgan hunter"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_shadows_epic_25_bwgan_rib_piercer"
+                           count="1" />
+                <message>You take the Bwgan Rib-Piercer from the fallen hunter.</message>
+            </on-complete>
+        </step>
+        <step id="earn-the-locals-trust">
+            <title>A Token Between Peoples</title>
+            <description>What you carry now bears the weight of A Token Between Peoples. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Bwgan Rib-Piercer to Twr ap Alsig in Llyn Barfog.</goal>
+            <npc-behaviors>
+                <npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I still seek proof of your deeds. Do you have the hunter's spear? The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: What you carry now bears the weight of A Token Between Peoples. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
+                              itemId="albion_shadows_epic_25_bwgan_rib_piercer" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_shadows_epic_25_bwgan_rib_piercer"
+                             count="1" />
+                <say npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">You have done well! We shall support your cause and welcome you always. Let this stand as a token of trust between our peoples. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: What you carry now bears the weight of A Token Between Peoples. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+            </on-complete>
+        </step>
+        <step id="report-barfogs-support">
+            <title>Regal Nobility Earned</title>
+            <description>Llyn Barfog's people now pledge their support and promise that you will remain welcome among them. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Captain Rhodri in Snowdonia.</goal>
+            <objectives>
+                <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+            </objectives>
+            <on-complete>
+                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You have done well and strengthened the defence of our realm. Twr ap Alsig has already bestowed his trust. I shall report your deeds to Sir Bors and take this matter before the Court of Camelot. The wider story begins here: Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. The immediate scene is this: Llyn Barfog's people now pledge their support and promise that you will remain welcome among them.</say>
+                <complete-quest>Captain Rhodri rewards the alliance you earned rather than merely the enemy you killed. At level 30, return to him at Snowdonia Fortress for the final chapter before Albion's paths converge.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="23719272"
+             money="20000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_13"
+              count="1"
+              class="13" />
+        <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_9"
+              count="1"
+              class="9" />
+        <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_11"
+              count="1"
+              class="11" />
+        <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_12"
+              count="1"
+              class="12" />
+        <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_19"
+              count="1"
+              class="19" />
+        <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_33"
+              count="1"
+              class="33" />
+    </rewards>
 </quest>

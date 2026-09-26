@@ -365,6 +365,8 @@ namespace DOL.GS.Commands
 						
 						if (target != null)
 						{
+							uint previousPrivilegeLevel = target.Client.Account.PrivLevel;
+							RealmSwitchingTimer.UpdateStaffExemption(target, previousPrivilegeLevel, plvl);
 							target.Client.Account.PrivLevel = plvl;
 
 							// Sets the privilege level to the character's account, saves to DB, and refreshes world for character to reflect the change

@@ -1,30 +1,257 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-seer-epic-25-decoding-the-map" version="8" name="Epic - Decoding the Map" startNpcId="04023759-fe1c-4662-9366-c515c8520467" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-30-gashir">
-  <summary>Carry Fressen's obscured map from Inaksha to Salevia in Fort Atla, confront Fressen's brother Niswen and his companion Raslen, and return the translated map.</summary>
-  <story>Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. Salevia of Fort Atla knows the secret marks used by Fressen's allies. To complete her translation, however, she needs the matching map carried by Fressen's brother Niswen—and Niswen will not surrender it willingly.</story>
-  <items><item id="midgard_seer_epic_25_fressens_map" name="Fressen's Map" model="498" description="THIS ITEM IS PART OF THE DECODING THE MAP EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /><item id="midgard_seer_epic_25_niswens_map" name="Niswen's Map" model="498" description="THIS ITEM IS PART OF THE DECODING THE MAP EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /><item id="midgard_seer_epic_25_translated_map" name="Translated Map" model="498" description="THIS ITEM IS PART OF THE DECODING THE MAP EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
-  <eligibility><realm value="Midgard" /><class-any value="26, 28" /><quest-completed questId="midgard-seer-epic-20-visions-of-darkness" /></eligibility>
-  <on-accept><give-item itemId="midgard_seer_epic_25_fressens_map" count="1" /><dialogue>Inaksha says, “Fressen's map resists every vision I turn upon it. Salevia in the tavern at Fort Atla may know how to [decode the map].”</dialogue></on-accept>
-  <on-abandon><remove-item itemId="midgard_seer_epic_25_fressens_map" count="1" /><remove-item itemId="midgard_seer_epic_25_niswens_map" count="1" /><remove-item itemId="midgard_seer_epic_25_translated_map" count="1" /></on-abandon>
-  <steps>
-    <step id="ask-inaksha-about-decoding"><title>Marks Beyond a Seer's Sight</title><description>The marks shift whenever Inaksha follows them through a vision. Salevia at Fort Atla may know how to decode their secret writing.</description>
-      <goal>Say [decode the map] to Inaksha in Vale of Mularn.</goal><npc-behaviors><npc npcId="04023759-fe1c-4662-9366-c515c8520467"><on-interact><actions><say-to-player target="event-player">The marks change whenever I follow them in a vision. Salevia at Fort Atla has studied such secret writing and may [decode the map].</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467" phrase="decode the map" prompt="Inaksha believes Salevia may [decode the map] that Fressen concealed." /></objectives><on-complete><dialogue>Take Fressen's Map to Salevia in the tavern at Fort Atla in Gotar. Tell her Inaksha sent you.</dialogue></on-complete></step>
-    <step id="name-inaksha-to-salevia"><title>The Translator of Fort Atla</title><description>Take Fressen's Map to Salevia in the tavern at Fort Atla in Gotar. Tell her Inaksha sent you.</description>
-      <goal>Say [Inaksha] to Salevia in Gotar.</goal><npc-behaviors><npc npcId="c82fc4d9-f743-4b7e-9958-bd01b46d4af1"><on-interact><actions><say-to-player target="event-player">You carry a map covered in Fressen's cipher. Who sent you to me—was it [Inaksha]?</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><whisper-npc npcId="c82fc4d9-f743-4b7e-9958-bd01b46d4af1" phrase="Inaksha" prompt="Salevia asks whether [Inaksha] sent you with Fressen's map." /></objectives><on-complete><dialogue>Salevia agrees to inspect the map. Hand Fressen's Map to her.</dialogue></on-complete></step>
-    <step id="give-salevia-fressens-map"><title>Half a Cipher</title><description>What you carry now bears the weight of Half a Cipher.</description>
-      <goal>Give Fressen&apos;s Map to Salevia in Gotar.</goal><objectives><deliver-item npcId="c82fc4d9-f743-4b7e-9958-bd01b46d4af1" itemId="midgard_seer_epic_25_fressens_map" /></objectives><on-complete><remove-item itemId="midgard_seer_epic_25_fressens_map" count="1" /><dialogue>Salevia recognizes only half the cipher. Fressen's brother Niswen carries its matching key. Find him northwest of Galplen, east of Spind, near the northern fork of the road through Myrkwood Forest, and ask about Fressen's map.</dialogue></on-complete></step>
-    <step id="question-niswen-about-the-map"><title>Fressen's Brother</title><description>Salevia recognizes only half the cipher. Fressen's brother Niswen carries its matching key.</description>
-      <goal>Say [Fressen&apos;s map] to Niswen in Myrkwood Forest.</goal><npc-behaviors><npc npcId="773626eb-87cd-429b-829b-469ba93da9f6"><on-interact><actions><say-to-player target="event-player">You speak my brother's name too freely. Why should I tell you anything about [Fressen's map]?</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><whisper-npc npcId="773626eb-87cd-429b-829b-469ba93da9f6" phrase="Fressen's map" prompt="Niswen demands to know why you ask about [Fressen's map]." /></objectives><on-complete><dialogue>Niswen admits he holds the matching cipher, but accuses you of ending his [brother's work].</dialogue></on-complete></step>
-    <step id="answer-for-fressens-death"><title>A Brother's Accusation</title><description>Niswen admits he holds the matching cipher, but accuses you of ending his [brother's work].</description>
-      <goal>Say [brother&apos;s work] to Niswen in Myrkwood Forest.</goal><objectives><whisper-npc npcId="773626eb-87cd-429b-829b-469ba93da9f6" phrase="brother's work" prompt="Niswen blames you for ending his [brother's work] at the shipwreck." /></objectives><on-complete><dialogue>Niswen refuses Salevia's request. If you want the cipher map, he says you must [take it from me].</dialogue></on-complete></step>
-    <step id="survive-niswens-challenge"><title>The Map Taken by Force</title><description>Niswen refuses Salevia's request and will surrender the cipher map only to someone capable of taking it by force.</description>
-      <goal>Tell Niswen you will [take it from me].</goal><npc-behaviors><npc npcId="773626eb-87cd-429b-829b-469ba93da9f6"><on-whisper phrase="take it from me"><actions><say-to-player target="event-player">Then let the spirits judge which of us deserves Fressen's secrets. Raslen—to me!</say-to-player><spawn-npc-director definitionId="epic-midgard-raslen" target="self" count="1" radius="120" /><start-attack target="event-player" /></actions></on-whisper><on-death><actions><broadcast radius="1000">Niswen falls, and the matching cipher map slips from beneath his cloak.</broadcast></actions></on-death></npc></npc-behaviors><objectives><whisper-npc npcId="773626eb-87cd-429b-829b-469ba93da9f6" phrase="take it from me" prompt="Niswen says that if you want his map, you must [take it from me]." /></objectives></step>
-    <step id="defeat-niswen-and-raslen"><title>The Brothers' Judgment</title><description>Niswen and Raslen have answered Salevia's request with force. Defeat them to recover the matching cipher map.</description>
-      <goal>Defeat Niswen and Raslen near the northern road fork in Myrkwood Forest.</goal><objectives><kill mobId="773626eb-87cd-429b-829b-469ba93da9f6" /><kill mobId="epic-midgard-raslen" /></objectives><on-complete><give-item itemId="midgard_seer_epic_25_niswens_map" count="1" /><message>You recover Niswen's Map, the matching half of Fressen's cipher.</message></on-complete></step>
-    <step id="return-niswens-map-to-salevia"><title>The Completed Cipher</title><description>What you carry now bears the weight of The Completed Cipher.</description>
-      <goal>Give Niswen&apos;s Map to Salevia in Gotar.</goal><npc-behaviors><npc npcId="c82fc4d9-f743-4b7e-9958-bd01b46d4af1"><on-interact><actions><say-to-player target="event-player">You found Niswen's half. Give it here; with both maps aligned, the hidden writing should reveal itself.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><deliver-item npcId="c82fc4d9-f743-4b7e-9958-bd01b46d4af1" itemId="midgard_seer_epic_25_niswens_map" /></objectives><on-complete><remove-item itemId="midgard_seer_epic_25_niswens_map" count="1" /><give-item itemId="midgard_seer_epic_25_translated_map" count="1" /><dialogue>Salevia aligns the two maps and translates the hidden route. Carry the Translated Map to Inaksha north of Mularn.</dialogue></on-complete></step>
-    <step id="deliver-the-translation"><title>A Trail for the Next Vision</title><description>What you carry now bears the weight of A Trail for the Next Vision.</description>
-      <goal>Give Translated Map to Inaksha in Vale of Mularn.</goal><objectives><deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467" itemId="midgard_seer_epic_25_translated_map" /></objectives><on-complete><remove-item itemId="midgard_seer_epic_25_translated_map" count="1" /><complete-quest>Inaksha says, “At last, Fressen's marks have meaning. This path concerns elves, the Rod of Mimir, and a name I do not yet understand: Gashir. At level 30, return to me after I have followed the map through my visions.” You complete Decoding the Map.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="10597216" money="10000" realmPoints="0" bountyPoints="0"><item itemId="dbe_375379" count="1" class="26" /><item itemId="dbe_467897" count="1" class="28" /></rewards>
+<quest visibility="live"
+       id="midgard-seer-epic-25-decoding-the-map"
+       version="8"
+       name="Epic - Decoding the Map"
+       startNpcId="04023759-fe1c-4662-9366-c515c8520467"
+       minLevel="25"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-seer-epic-30-gashir">
+    <summary>Carry Fressen's obscured map from Inaksha to Salevia in Fort Atla, confront Fressen's brother Niswen and his companion Raslen, and return the translated map.</summary>
+    <story>Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. Salevia of Fort Atla knows the secret marks used by Fressen's allies. To complete her translation, however, she needs the matching map carried by Fressen's brother Niswen—and Niswen will not surrender it willingly.</story>
+    <items>
+        <item id="midgard_seer_epic_25_fressens_map"
+              name="Fressen's Map"
+              model="498"
+              description="THIS ITEM IS PART OF THE DECODING THE MAP EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="midgard_seer_epic_25_niswens_map"
+              name="Niswen's Map"
+              model="498"
+              description="THIS ITEM IS PART OF THE DECODING THE MAP EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="midgard_seer_epic_25_translated_map"
+              name="Translated Map"
+              model="498"
+              description="THIS ITEM IS PART OF THE DECODING THE MAP EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="26, 28" />
+        <quest-completed questId="midgard-seer-epic-20-visions-of-darkness" />
+    </eligibility>
+    <on-accept>
+        <give-item itemId="midgard_seer_epic_25_fressens_map"
+                   count="1" />
+        <dialogue>Inaksha says, “Fressen's map resists every vision I turn upon it. Salevia in the tavern at Fort Atla may know how to [decode the map].” The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: Carry Fressen's obscured map from Inaksha to Salevia in Fort Atla, confront Fressen's brother Niswen and his companion Raslen, and return….</dialogue>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="midgard_seer_epic_25_fressens_map"
+                     count="1" />
+        <remove-item itemId="midgard_seer_epic_25_niswens_map"
+                     count="1" />
+        <remove-item itemId="midgard_seer_epic_25_translated_map"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-inaksha-about-decoding">
+            <title>Marks Beyond a Seer's Sight</title>
+            <description>The marks shift whenever Inaksha follows them through a vision. Salevia at Fort Atla may know how to decode their secret writing.</description>
+            <goal>Tell Inaksha in Vale of Mularn that you will decode the map.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The marks change whenever I follow them in a vision. Salevia at Fort Atla has studied such secret writing and may [decode the map]. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: The marks shift whenever Inaksha follows them through a vision. Salevia at Fort Atla may know how to decode their secret writing.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="decode the map">
+                        <actions>
+                            <say-to-player target="event-player">Take Fressen's Map to Salevia in the tavern at Fort Atla in Gotar. Tell her Inaksha sent you. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: The marks shift whenever Inaksha follows them through a vision. Salevia at Fort Atla may know how to decode their secret writing. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467"
+                             phrase="decode the map"
+                             prompt="Inaksha believes Salevia may [decode the map] that Fressen concealed. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: The marks shift whenever Inaksha follows them through a vision. Salevia at Fort Atla may know how to decode their secret writing. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Take Fressen's Map to Salevia in the tavern at Fort Atla in Gotar. Tell her Inaksha sent you. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: The marks shift whenever Inaksha follows them through a vision. Salevia at Fort Atla may know how to decode their secret writing. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="name-inaksha-to-salevia">
+            <title>The Translator of Fort Atla</title>
+            <description>Take Fressen's Map to Salevia in the tavern at Fort Atla in Gotar. Tell her Inaksha sent you. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Salevia in Gotar about Inaksha.</goal>
+            <npc-behaviors>
+                <npc npcId="c82fc4d9-f743-4b7e-9958-bd01b46d4af1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You carry a map covered in Fressen's cipher. Who sent you to me—was it [Inaksha]? The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: Take Fressen's Map to Salevia in the tavern at Fort Atla in Gotar. Tell her Inaksha sent you. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Inaksha">
+                        <actions>
+                            <say-to-player target="event-player">Salevia agrees to inspect the map. Hand Fressen's Map to her. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: Take Fressen's Map to Salevia in the tavern at Fort Atla in Gotar. Tell her Inaksha sent you. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="c82fc4d9-f743-4b7e-9958-bd01b46d4af1"
+                             phrase="Inaksha"
+                             prompt="Salevia asks whether [Inaksha] sent you with Fressen's map. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: Take Fressen's Map to Salevia in the tavern at Fort Atla in Gotar. Tell her Inaksha sent you. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Salevia agrees to inspect the map. Hand Fressen's Map to her. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: Take Fressen's Map to Salevia in the tavern at Fort Atla in Gotar. Tell her Inaksha sent you. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="give-salevia-fressens-map">
+            <title>Half a Cipher</title>
+            <description>What you carry now bears the weight of Half a Cipher. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Fressen's Map to Salevia in Gotar.</goal>
+            <objectives>
+                <deliver-item npcId="c82fc4d9-f743-4b7e-9958-bd01b46d4af1"
+                              itemId="midgard_seer_epic_25_fressens_map" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_seer_epic_25_fressens_map"
+                             count="1" />
+                <dialogue>Salevia recognizes only half the cipher. Fressen's brother Niswen carries its matching key. Find him northwest of Galplen, east of Spind, near the northern fork of the road through Myrkwood Forest, and ask about Fressen's map. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: What you carry now bears the weight of Half a Cipher.</dialogue>
+            </on-complete>
+        </step>
+        <step id="question-niswen-about-the-map">
+            <title>Fressen's Brother</title>
+            <description>Salevia recognizes only half the cipher. Fressen's brother Niswen carries its matching key. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Niswen in Myrkwood Forest about Fressen's map.</goal>
+            <npc-behaviors>
+                <npc npcId="773626eb-87cd-429b-829b-469ba93da9f6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You speak my brother's name too freely. Why should I tell you anything about [Fressen's map]? The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: Salevia recognizes only half the cipher. Fressen's brother Niswen carries its matching key. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Fressen's map">
+                        <actions>
+                            <say-to-player target="event-player">Niswen admits he holds the matching cipher, but accuses you of ending his [brother's work]. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: Salevia recognizes only half the cipher. Fressen's brother Niswen carries its matching key. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="773626eb-87cd-429b-829b-469ba93da9f6"
+                             phrase="Fressen's map"
+                             prompt="Niswen demands to know why you ask about [Fressen's map]. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: Salevia recognizes only half the cipher. Fressen's brother Niswen carries its matching key. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Niswen admits he holds the matching cipher, but accuses you of ending his [brother's work]. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: Salevia recognizes only half the cipher. Fressen's brother Niswen carries its matching key. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="answer-for-fressens-death">
+            <title>A Brother's Accusation</title>
+            <description>Niswen admits he holds the matching cipher, but accuses you of ending his brother's work. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Niswen in Myrkwood Forest about the brother's work.</goal>
+            <npc-behaviors>
+                <npc npcId="773626eb-87cd-429b-829b-469ba93da9f6">
+                    <on-whisper phrase="brother's work">
+                        <actions>
+                            <say-to-player target="event-player">Niswen refuses Salevia's request. If you want the cipher map, he says you must [take it from me]. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: Niswen admits he holds the matching cipher, but accuses you of ending his brother's work. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="773626eb-87cd-429b-829b-469ba93da9f6"
+                             phrase="brother's work"
+                             prompt="Niswen blames you for ending his [brother's work] at the shipwreck. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: Niswen admits he holds the matching cipher, but accuses you of ending his brother's work. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Niswen refuses Salevia's request. If you want the cipher map, he says you must [take it from me]. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: Niswen admits he holds the matching cipher, but accuses you of ending his brother's work. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="survive-niswens-challenge">
+            <title>The Map Taken by Force</title>
+            <description>Niswen refuses Salevia's request and will surrender the cipher map only to someone capable of taking it by force.</description>
+            <goal>Tell Niswen in Fort Atla that you will take it from me.</goal>
+            <npc-behaviors>
+                <npc npcId="773626eb-87cd-429b-829b-469ba93da9f6">
+                    <on-whisper phrase="take it from me">
+                        <actions>
+                            <say-to-player target="event-player">Then let the spirits judge which of us deserves Fressen's secrets. Raslen—to me! The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: Niswen refuses Salevia's request and will surrender the cipher map only to someone capable of taking it by force. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <spawn-npc-director definitionId="epic-midgard-raslen"
+                                                target="self"
+                                                count="1"
+                                                radius="120" />
+                            <start-attack target="event-player" />
+                        </actions>
+                    </on-whisper>
+                    <on-death>
+                        <actions>
+                            <broadcast radius="1000">Niswen falls, and the matching cipher map slips from beneath his cloak.</broadcast>
+                        </actions>
+                    </on-death>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="773626eb-87cd-429b-829b-469ba93da9f6"
+                             phrase="take it from me"
+                             prompt="Niswen says that if you want his map, you must [take it from me]. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: Niswen refuses Salevia's request and will surrender the cipher map only to someone capable of taking it by force. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+        </step>
+        <step id="defeat-niswen-and-raslen">
+            <title>The Brothers' Judgment</title>
+            <description>Niswen and Raslen have answered Salevia's request with force. Defeat them to recover the matching cipher map.</description>
+            <goal>Defeat Niswen and Raslen near the northern road fork in Myrkwood Forest.</goal>
+            <objectives>
+                <kill mobId="773626eb-87cd-429b-829b-469ba93da9f6" />
+                <kill mobId="epic-midgard-raslen" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_seer_epic_25_niswens_map"
+                           count="1" />
+                <message>You recover Niswen's Map, the matching half of Fressen's cipher.</message>
+            </on-complete>
+        </step>
+        <step id="return-niswens-map-to-salevia">
+            <title>The Completed Cipher</title>
+            <description>What you carry now bears the weight of The Completed Cipher. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Niswen's Map to Salevia in Gotar.</goal>
+            <npc-behaviors>
+                <npc npcId="c82fc4d9-f743-4b7e-9958-bd01b46d4af1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You found Niswen's half. Give it here; with both maps aligned, the hidden writing should reveal itself. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: What you carry now bears the weight of The Completed Cipher. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="c82fc4d9-f743-4b7e-9958-bd01b46d4af1"
+                              itemId="midgard_seer_epic_25_niswens_map" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_seer_epic_25_niswens_map"
+                             count="1" />
+                <give-item itemId="midgard_seer_epic_25_translated_map"
+                           count="1" />
+                <dialogue>Salevia aligns the two maps and translates the hidden route. Carry the Translated Map to Inaksha north of Mularn. The wider story begins here: Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. The immediate scene is this: What you carry now bears the weight of The Completed Cipher. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="deliver-the-translation">
+            <title>A Trail for the Next Vision</title>
+            <description>What you carry now bears the weight of A Trail for the Next Vision. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Translated Map to Inaksha in Vale of Mularn.</goal>
+            <objectives>
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="midgard_seer_epic_25_translated_map" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_seer_epic_25_translated_map"
+                             count="1" />
+                <complete-quest>Inaksha says, “At last, Fressen's marks have meaning. This path concerns elves, the Rod of Mimir, and a name I do not yet understand: Gashir. At level 30, return to me after I have followed the map through my visions.” You complete Decoding the Map.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="10597216"
+             money="10000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="dbe_375379"
+              count="1"
+              class="26" />
+        <item itemId="dbe_467897"
+              count="1"
+              class="28" />
+    </rewards>
 </quest>

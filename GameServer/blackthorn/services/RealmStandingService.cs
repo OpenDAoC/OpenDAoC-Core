@@ -76,6 +76,148 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Whether this player's account holds flexible standing. Read off the state already cached
+        /// on the player rather than through the account cache, so the realm timer can ask on every
+        /// zone boundary without touching a dictionary or the database.
+        /// </summary>
+        public static bool IsFlexible(GamePlayer player)
+        {
+            return IsEnabled && player is BTPlayer btPlayer && btPlayer.RealmStanding?.IsFlexible == true;
+        }
+
+        /// <summary>Confuse Mind, shown as the realms blur together and the player stops choosing.</summary>
+        private const ushort FlexibleEffect = 901;
+
+        /// <summary>Cure Nearsight, shown as the player sees their own realm clearly again.</summary>
+        private const ushort NeutralEffect = 14382;
+
+        /// <summary>Soul Bane, shown as a broken oath settles on the one who broke it.</summary>
+        private const ushort ForsakeEffect = 9676;
+
+        /// <summary>
+        /// Plays a standing change to everyone who can see the player. Shared by the command and
+        /// the launcher route, because an oath sworn through the window should look the same to
+        /// the people standing around the trainer as one sworn by typing.
+        /// </summary>
+        public static void PlayModeEffect(GamePlayer player, EStandingMode mode)
+        {
+            if (player == null)
+                return;
+
+            ushort effect = mode == EStandingMode.Flexible ? FlexibleEffect : NeutralEffect;
+
+            foreach (GamePlayer nearby in player.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                nearby.Out.SendSpellEffectAnimation(player, player, effect, 0, false, 1);
+        }
+
+        /// <summary>
+        /// Marks the one who broke an oath, to everyone who can see them. Nothing is carried to the
+        /// realm they left: a forsaken oath is the player's own business, and the realm learning of
+        /// it by name would be a punishment the rules do not otherwise hand out.
+        /// </summary>
+        public static void PlayForsakeEffect(GamePlayer player)
+        {
+            if (player == null)
+                return;
+
+            foreach (GamePlayer nearby in player.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                nearby.Out.SendSpellEffectAnimation(player, player, ForsakeEffect, 0, false, 1);
+        }
+
+        /// <summary>
+        /// Everything a new oath does that is not the oath itself: the kneel where the player is
+        /// standing, and the word of it carried to the realm that just gained them.
+        /// </summary>
+        public static void AnnounceOath(GamePlayer player, eRealm realm)
+        {
+            if (player == null)
+                return;
+
+            PlayOathEmote(player);
+            BroadcastOath(player, realm);
+        }
+
+        /// <summary>
+        /// Plays the kneeling emote a player binds with, in their realm's own form. Swearing an
+        /// oath is the same gesture of committing yourself to a place, so it reads the same.
+        /// </summary>
+        public static void PlayOathEmote(GamePlayer player)
+        {
+            if (player == null)
+                return;
+
+            eEmote emote = player.Realm switch
+            {
+                eRealm.Albion => eEmote.BindAlb,
+                eRealm.Midgard => eEmote.BindMid,
+                eRealm.Hibernia => eEmote.BindHib,
+                _ => eEmote.Bind
+            };
+
+            foreach (GamePlayer nearby in player.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                if (nearby?.Client == null)
+                    continue;
+
+                nearby.Out.SendEmoteAnimation(
+                    player,
+                    (int)nearby.Client.Version < (int)GameClient.eClientVersion.Version187 ? eEmote.Bind : emote);
+            }
+        }
+
+        /// <summary>
+        /// Carries a new oath to the realm that gained it, and to nobody else. The other two realms
+        /// have lost nothing they held, and telling them would only mark the player out to the
+        /// realms they can no longer play.
+        ///
+        /// Sent once to each window rather than across the middle of the screen: an oath is worth
+        /// the realm knowing about, but it is not a keep falling, and it should not interrupt the
+        /// fight someone is in the middle of.
+        /// </summary>
+        private static void BroadcastOath(GamePlayer player, eRealm realm)
+        {
+            string message = $"{player.Name} has sworn loyalty to {GlobalConstants.RealmToName(realm)}!";
+
+            foreach (GamePlayer listener in ClientService.Instance.GetPlayersOfRealm(realm))
+            {
+                listener.Out.SendMessage(message, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
+                listener.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+
+            // The realm hears it above, so the news entry only has to record it.
+            NewsMgr.CreateNews(message, realm, eNewsType.RvRLocal, false);
+        }
+
+        /// <summary>
+        /// Whether the player is standing where a standing change may be made: targeting a trainer
+        /// of their own class, in a capital city. Shared by the command and the launcher route so
+        /// the window cannot become a way around the trainer.
+        /// </summary>
+        public static bool IsAtClassTrainer(GamePlayer player, out string reason)
+        {
+            if (player == null)
+            {
+                reason = "Log in to a character to change your realm standing.";
+                return false;
+            }
+
+            if (player.CurrentRegion?.IsCapitalCity != true)
+            {
+                reason = "You must target your class trainer in your realm's capital city to change your realm standing.";
+                return false;
+            }
+
+            if (player.TargetObject is not GameTrainer trainer || !trainer.CanTrain(player))
+            {
+                reason = "Target your own class trainer to change your realm standing.";
+                return false;
+            }
+
+            reason = null;
+            return true;
+        }
+
+        /// <summary>
         /// Variant for the launcher routes, which hold the priv level as a claim rather than a
         /// client. A missing claim is treated as a plain player.
         /// </summary>
@@ -459,6 +601,11 @@ namespace DOL.GS
                     state.SetTodayRow(realmId, row);
                 }
 
+                // The attempt counts whether or not it pays out, so a player who keeps at a capped
+                // source still sees the day's activity reflected.
+                row.Actions++;
+                row.UpdatedAt = UtcNow();
+
                 int slot = RealmStandingPolicy.GetCountedSourceSlot(source);
                 int limit = RealmStandingPolicy.GetDailyLimit(source);
                 int used = 0;
@@ -468,7 +615,10 @@ namespace DOL.GS
                     used = RealmStandingPolicy.GetSourceCount(row.SourceCounts, row.SourceCounts2, slot);
 
                     if (used >= limit)
+                    {
+                        SaveState(state);
                         return false;
+                    }
 
                     (long counts, long counts2) = RealmStandingPolicy.SetSourceCount(row.SourceCounts, row.SourceCounts2, slot, used + 1);
 
@@ -479,7 +629,6 @@ namespace DOL.GS
                 }
 
                 row.Points += points;
-                row.UpdatedAt = UtcNow();
 
                 // Saved inside the lock rather than deferred. Nothing else in this class leaves a
                 // mutation sitting in memory, so a state the idle sweep drops can never be holding
@@ -835,6 +984,9 @@ namespace DOL.GS
 
             lock (state.SyncRoot)
             {
+                if (state.IsFlexible)
+                    return RealmStandingResult.Fail(FlexibleChoiceMessage);
+
                 DBRealmStanding row = GetOrCreateRow(state, realmId);
                 StandingRolloverSettings settings = Settings;
                 int maxRank = RealmStandingPolicy.GetMaxReachableRank(state.SwornRealm, realmId, settings);
@@ -893,6 +1045,9 @@ namespace DOL.GS
 
             lock (state.SyncRoot)
             {
+                if (state.IsFlexible)
+                    return RealmStandingResult.Fail(FlexibleChoiceMessage);
+
                 DBRealmStanding row = GetOrCreateRow(state, realmId);
                 EStandingBonus existing = state.GetChoice(realmId, rank);
                 bool spendsChange = existing != EStandingBonus.None;
@@ -964,6 +1119,12 @@ namespace DOL.GS
 
             lock (state.SyncRoot)
             {
+                if (state.IsFlexible)
+                {
+                    reason = FlexibleChoiceMessage;
+                    return false;
+                }
+
                 return RealmStandingPolicy.CanBuyChoiceChange(
                     targetRank: rank,
                     currentRank: state.GetRank(realmId),
@@ -996,6 +1157,9 @@ namespace DOL.GS
 
             lock (state.SyncRoot)
             {
+                if (state.IsFlexible)
+                    return RealmStandingResult.Fail(FlexibleChoiceMessage);
+
                 DBRealmStanding row = GetOrCreateRow(state, realmId);
 
                 if (!RealmStandingPolicy.CanBuyChoiceChange(
@@ -1127,10 +1291,15 @@ namespace DOL.GS
 
         internal const string DisabledMessage = "Realm standing is currently disabled.";
 
+        /// <summary>Why a flexible account is turned away from every path that picks a bonus.</summary>
+        internal const string FlexibleChoiceMessage =
+            "Your standing is flexible, so your ranks and their bonuses arrive on their own. Return to neutral standing with /standing neutral if you want to choose them.";
+
         /// <summary>
         /// Swears the account to a realm, unlocking the ranks above the unsworn ceiling. The other
         /// two realms fall back to what an unsworn account could have reached on its own, keeping
-        /// the choices made up to that ceiling, and the account overflow is cleared with them.
+        /// the choices made up to that ceiling. An account overflow tied to one of those realms is
+        /// cleared with them; one tied to the realm being sworn to survives the oath.
         /// </summary>
         public static RealmStandingResult TrySwear(string accountName, eRealm realm)
         {
@@ -1148,8 +1317,18 @@ namespace DOL.GS
                 DateTime now = UtcNow();
                 StandingRolloverSettings settings = Settings;
 
-                if (!RealmStandingPolicy.CanSwear(state.SwornRealm, state.CanSwearAgainAt, now, realmId, out string blocked))
+                if (!RealmStandingPolicy.CanSwear(
+                    swornRealm: state.SwornRealm,
+                    isFlexible: state.IsFlexible,
+                    rank: state.GetRank(realmId),
+                    canSwearAgainAt: state.CanSwearAgainAt,
+                    canChangeModeAt: state.CanChangeModeAt,
+                    now: now,
+                    playerRealm: realmId,
+                    reason: out string blocked))
+                {
                     return RealmStandingResult.Fail(blocked);
+                }
 
                 for (int otherRealm = 1; otherRealm < RealmStandingState.RealmSlots; otherRealm++)
                 {
@@ -1159,8 +1338,13 @@ namespace DOL.GS
                     ClampRealmToUnsworn(state, otherRealm, settings);
                 }
 
-                ClearOverflow(state);
+                // Only a bank belonging to a realm this oath just clamped is lost with it. Swearing
+                // to the realm the account has been earning for keeps its streak and overflow.
+                if (state.OverflowRealm != realmId)
+                    ClearOverflow(state);
+
                 state.Account.SwornRealm = (byte)realmId;
+                state.Account.StandingMode = (byte)EStandingMode.Neutral;
                 state.Account.SwornAt = now;
                 state.Account.UpdatedAt = now;
 
@@ -1202,8 +1386,13 @@ namespace DOL.GS
                 ClearOverflow(state);
 
                 state.Account.SwornRealm = 0;
+                state.Account.StandingMode = (byte)EStandingMode.Neutral;
                 state.Account.ForsakenAt = now;
                 state.Account.CanSwearAgainAt = now.AddDays(Math.Max(0, Properties.REALM_STANDING_RESWEAR_COOLDOWN_DAYS));
+
+                // A broken oath lands in neutral standing and settles there before it can move
+                // again, so forsaking cannot be used as a shortcut into flexible standing.
+                state.Account.CanChangeModeAt = now.AddDays(ModeCooldownDays);
                 state.Account.UpdatedAt = now;
 
                 state.RebuildBonuses(realmId);
@@ -1213,6 +1402,116 @@ namespace DOL.GS
                 return RealmStandingResult.Ok(
                     $"You have forsaken your oath to {GlobalConstants.RealmToName(realm)}. Your standing there is now {RealmStandingCatalog.GetRankName(row.Rank)}, and you may swear a new oath on {state.Account.CanSwearAgainAt:u}.");
             }
+        }
+
+        /// <summary>Days a standing has to settle before it may be changed again.</summary>
+        private static int ModeCooldownDays => Math.Max(0, Properties.REALM_STANDING_MODE_COOLDOWN_DAYS);
+
+        /// <summary>
+        /// Moves the account between neutral and flexible standing.
+        ///
+        /// Nothing earned is destroyed either way. The choice rows stay exactly where they are and
+        /// are simply withheld while the standing is flexible, so a player who comes back to
+        /// neutral finds the same bonuses they picked. Overflow, the pre-qualification bank and the
+        /// earning streak are untouched: a mode change is not a betrayal of the realm.
+        /// </summary>
+        /// <param name="bypassChecks">Staff path. Skips the rules but still writes the cooldown.</param>
+        public static RealmStandingResult TrySetMode(string accountName, EStandingMode mode, bool bypassChecks = false)
+        {
+            if (!IsEnabled)
+                return RealmStandingResult.Fail(DisabledMessage);
+
+            if (mode == EStandingMode.Sworn)
+                return RealmStandingResult.Fail("An oath is sworn with /standing swear, not set as a standing.");
+
+            RealmStandingState state = GetState(accountName);
+
+            if (state == null || state.Account == null)
+                return RealmStandingResult.Fail("No realm standing was found.");
+
+            lock (state.SyncRoot)
+            {
+                DateTime now = UtcNow();
+                bool toFlexible = mode == EStandingMode.Flexible;
+
+                // Refused even on the staff path. Dropping an oath here rather than through forsake
+                // would leave the sworn realm holding ranks above the ceiling it may now reach.
+                if (state.SwornRealm != 0)
+                {
+                    return RealmStandingResult.Fail(
+                        $"{state.AccountName} is sworn to {GlobalConstants.RealmToName((eRealm)state.SwornRealm)}. Break the oath first.");
+                }
+
+                if (!bypassChecks)
+                {
+                    bool allowed = toFlexible
+                        ? RealmStandingPolicy.CanEnterFlexible(state.SwornRealm, state.IsFlexible, state.CanChangeModeAt, now, out string blocked)
+                        : RealmStandingPolicy.CanEnterNeutral(state.SwornRealm, state.IsFlexible, state.CanChangeModeAt, now, out blocked);
+
+                    if (!allowed)
+                        return RealmStandingResult.Fail(blocked);
+                }
+
+                state.Account.StandingMode = (byte)(toFlexible ? EStandingMode.Flexible : EStandingMode.Neutral);
+                state.Account.ModeChangedAt = now;
+                state.Account.CanChangeModeAt = now.AddDays(ModeCooldownDays);
+                state.Account.UpdatedAt = now;
+
+                int taken = toFlexible ? TakeOwedRanks(state) : 0;
+
+                state.RebuildAllBonuses();
+                SaveState(state);
+                OnStandingChanged(state.AccountName);
+
+                return RealmStandingResult.Ok(BuildModeMessage(state, toFlexible, taken));
+            }
+        }
+
+        /// <summary>
+        /// Grants any rank the account had already filled the bar for but not yet claimed. Flexible
+        /// standing owes no decisions, so a decision left over from neutral is paid out rather than
+        /// left to freeze the realm forever.
+        /// </summary>
+        private static int TakeOwedRanks(RealmStandingState state)
+        {
+            StandingRolloverSettings settings = Settings;
+            int taken = 0;
+
+            for (int realm = 1; realm < RealmStandingState.RealmSlots; realm++)
+            {
+                DBRealmStanding row = state.GetRow(realm);
+
+                if (row == null || !row.PendingDecision)
+                    continue;
+
+                StandingRealmSnapshot realmRow = ToSnapshot(row);
+                taken += RealmStandingPolicy.ResolvePendingAsFlexible(
+                    ref realmRow,
+                    RealmStandingPolicy.GetMaxReachableRank(state.SwornRealm, realm, settings));
+
+                WriteBack(row, realmRow);
+                row.UpdatedAt = UtcNow();
+            }
+
+            return taken;
+        }
+
+        private static string BuildModeMessage(RealmStandingState state, bool toFlexible, int ranksTaken)
+        {
+            string settles = $" You may change your standing again on {state.CanChangeModeAt:u}.";
+
+            if (!toFlexible)
+            {
+                return "Your realm standing is neutral once more. The bonuses you had chosen are yours again, you choose the bonus at every rank you earn in the future, and you must once more wait "
+                    + $"{Properties.REALM_SWITCH_RVR_TIMER_MINUTES} minutes after going into RvR in one realm before you can go into RvR in another.{settles}";
+            }
+
+            string granted = ranksTaken == 0
+                ? string.Empty
+                : $" The {ranksTaken} rank(s) you had earned but not claimed were granted outright.";
+
+            return "Your realm standing is now flexible. You keep every bonus a rank grants on its own and you reach them without choosing anything, the bonuses you had chosen are set aside until you return to neutral, and you need wait only "
+                + $"{Properties.REALM_STANDING_FLEXIBLE_RVR_TIMER_MINUTES} minutes after going into RvR in one realm before you can go into RvR in another.{granted}{settles}";
         }
 
         /// <summary>
@@ -1406,7 +1705,9 @@ namespace DOL.GS
 
                 string owed = row.PendingDecision
                     ? " A decision is now owed."
-                    : " No decision was armed, which means the rank was already banked.";
+                    : state.IsFlexible
+                        ? " Flexible standing took the rank outright, as it owes no decision."
+                        : " No decision was armed, which means the rank was already banked.";
 
                 return RealmStandingResult.Ok(
                     $"Granted {granted} {GlobalConstants.RealmToName(realm)} standing point(s), reaching {row.StandingPoints} of {target} for rank {row.Rank + (row.PendingDecision ? 1 : 0)}.{owed}");
@@ -1449,7 +1750,8 @@ namespace DOL.GS
                 OverflowRealm = state.Account.OverflowRealm,
                 PendingPoints = state.Account.PendingPoints,
                 EarnDayStreak = state.Account.EarnDayStreak,
-                SwornRealm = state.Account.SwornRealm
+                SwornRealm = state.Account.SwornRealm,
+                IsFlexible = state.IsFlexible
             };
         }
 
@@ -1517,6 +1819,9 @@ namespace DOL.GS
 
                 ClearOverflow(state);
                 state.Account.SwornRealm = 0;
+                state.Account.StandingMode = (byte)EStandingMode.Neutral;
+                state.Account.ModeChangedAt = default;
+                state.Account.CanChangeModeAt = default;
                 state.Account.SwornAt = default;
                 state.Account.ForsakenAt = default;
                 state.Account.CanSwearAgainAt = default;
@@ -1547,6 +1852,25 @@ namespace DOL.GS
 
             States.TryRemove(normalized, out _);
             return RealmStandingResult.Ok($"Realm standing reset for {normalized}.");
+        }
+
+        /// <summary>Clears the settling period so a tester can move standings back to back.</summary>
+        public static RealmStandingResult AdminClearModeCooldown(string accountName)
+        {
+            RealmStandingState state = GetState(accountName);
+
+            if (state == null || state.Account == null)
+                return RealmStandingResult.Fail("No realm standing was found.");
+
+            lock (state.SyncRoot)
+            {
+                state.Account.CanChangeModeAt = default;
+                state.Account.CanSwearAgainAt = default;
+                state.Account.UpdatedAt = UtcNow();
+                SaveState(state);
+            }
+
+            return RealmStandingResult.Ok($"{state.AccountName} may change standing and swear again immediately.");
         }
 
         private static RealmStandingResult MutateRealm(string accountName, eRealm realm, Func<RealmStandingState, DBRealmStanding, string> mutate)

@@ -107,10 +107,13 @@ namespace DOL.GS.Keeps
             get => !IsAttackableDoor ? 0 : base.Health;
             set
             {
-                base.Health = value;
+                lock (_stateLock)
+                {
+                    base.Health = value;
 
-                if (HealthPercent > DOOR_CLOSE_THRESHOLD && State == eDoorState.Open)
-                    CloseDoor();
+                    if (HealthPercent > DOOR_CLOSE_THRESHOLD && State == eDoorState.Open)
+                        CloseDoor();
+                }
             }
         }
 
@@ -455,7 +458,7 @@ namespace DOL.GS.Keeps
 
         public override string GetName(int article, bool firstLetterUppercase)
         {
-            return "the " + base.GetName(article, firstLetterUppercase);
+            return (firstLetterUppercase ? "The " : "the ") + base.GetName(article, firstLetterUppercase);
         }
 
         public override void StartHealthRegeneration()
@@ -475,15 +478,27 @@ namespace DOL.GS.Keeps
         /// </summary>
         public override void SaveIntoDatabase()
         {
-            // I guess we're not creating doors automatically.
             if (DbDoor == null)
                 return;
 
-            // `DbDoor.Health` isn't updated automatically.
-            if (DbDoor.Health != Health)
-                DbDoor.Health = Health;
+            lock (_stateLock)
+            {
+                if (!DbDoor.IsPersisted)
+                {
+                    base.SaveIntoDatabase();
+                    return;
+                }
 
-            GameServer.Database.SaveObject(DbDoor);
+                int health = Health;
+                if (DbDoor.Health != health)
+                    DbDoor.Health = health;
+
+                int state = (int)State;
+                if (DbDoor.State != state)
+                    DbDoor.State = state;
+
+                GameServer.Database.SaveObject(DbDoor);
+            }
         }
 
         /// <summary>
@@ -551,15 +566,40 @@ namespace DOL.GS.Keeps
             _oldMaxHealth = MaxHealth;
             m_health = IsAttackableDoor ? MaxHealth : 0;
             m_name = "Keep Door";
-            _oldHealthPercent = HealthPercent;
             DoorId = GenerateDoorID();
             m_model = 0xFFFF;
-            State = eDoorState.Closed;
+
+            DbDoor = DoorMgr.GetOrCreateDbDoor(DoorId);
+            bool newDbDoor = !DbDoor.IsPersisted;
+            if (DbDoor.IsPersisted)
+                InternalID = DbDoor.ObjectId;
+
+            if (newDbDoor)
+            {
+                DbDoor.Health = IsAttackableDoor ? MaxHealth : 0;
+                DbDoor.State = (int)eDoorState.Closed;
+            }
+
+            m_health = IsAttackableDoor ? Math.Clamp(DbDoor.Health, 0, MaxHealth) : 0;
+            UpdateCachedHealthPercent(MaxHealth);
+            _oldHealthPercent = HealthPercent;
+
+            eDoorState state = IsPostern || HealthPercent > DOOR_CLOSE_THRESHOLD
+                ? eDoorState.Closed
+                : DbDoor.State == (int)eDoorState.Open ? eDoorState.Open : eDoorState.Closed;
+
+            // The door is not in the world yet. Update the persisted state directly
+            // so the normal state-change notifications are not raised during loading.
+            if (DbDoor.State != (int)state)
+                DbDoor.State = (int)state;
 
             if (AddToWorld())
             {
                 StartHealthRegeneration();
                 DoorMgr.RegisterDoor(this);
+
+                if (newDbDoor)
+                    SaveIntoDatabase();
             }
             else
                 log.Error("Failed to load keep door from keepposition_id =" + pos.ObjectId + ". Component SkinID=" + component.Skin + ". KeepID=" + component.Keep.KeepID);

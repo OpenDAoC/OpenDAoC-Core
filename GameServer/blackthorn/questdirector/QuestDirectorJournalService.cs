@@ -37,7 +37,10 @@ public static class QuestDirectorJournalService
                 eChatLoc.CL_SystemWindow);
     }
 
-    public static void Refresh(GamePlayer player, QuestDirectorRuntimeState runtime)
+    public static void Refresh(
+        GamePlayer player,
+        QuestDirectorRuntimeState runtime,
+        QuestDirectorProgressResult? progress = null)
     {
         if (player == null || runtime == null) return;
         using var ownership = DirectorExecutionGate.For(player).Enter();
@@ -52,7 +55,7 @@ public static class QuestDirectorJournalService
             Attach(player, runtime);
             return;
         }
-        entry.SynchronizeFromDirector(runtime);
+        entry.SynchronizeFromDirector(runtime, progress);
     }
 
     public static void Detach(GamePlayer player, string questId)
@@ -67,6 +70,17 @@ public static class QuestDirectorJournalService
         if (!TryRelease(player, runtime?.QuestId, out QuestDirectorJournalQuest entry)) return;
         entry.Bind(runtime);
         entry.CompleteFromDirector();
+    }
+
+    public static bool OpenRewardWindow(GamePlayer player, QuestDirectorRuntimeState runtime, GameObject questGiver = null)
+    {
+        if (player == null || runtime == null || runtime.Status != QuestDirectorRuntimeStatus.AwaitingRewardChoice ||
+            !Entries.TryGetValue(player, out Dictionary<string, QuestDirectorJournalQuest> entries) ||
+            !entries.TryGetValue(runtime.QuestId, out QuestDirectorJournalQuest entry)) return false;
+
+        entry.Bind(runtime);
+        player.Out.SendQuestRewardWindow(questGiver ?? player, player, entry);
+        return true;
     }
 
     public static void Abandon(GamePlayer player, QuestDirectorRuntimeState runtime)
@@ -90,8 +104,6 @@ public static class QuestDirectorJournalService
     public static string BuildDescription(QuestDirectorRuntimeState runtime)
     {
         using var ownership = runtime.Gate.Enter();
-        if (runtime.Status == QuestDirectorRuntimeStatus.AwaitingRewardChoice)
-            return "Choose one of the optional rewards shown below.";
         if (runtime.Status == QuestDirectorRuntimeStatus.RewardsPending)
             return "Your completion rewards are being delivered.";
         QuestDirectorStep step = runtime.CurrentStep;
@@ -104,36 +116,75 @@ public static class QuestDirectorJournalService
     }
 
     internal static string BuildGoalDescription(QuestDirectorRuntimeState runtime)
+        => BuildGoalDescription(runtime, runtime.CurrentStepId);
+
+    internal static string BuildGoalDescription(QuestDirectorRuntimeState runtime, string stepId)
     {
         using var ownership = runtime.Gate.Enter();
-        QuestDirectorStep step = runtime.CurrentStep;
-        if (step == null) return "The current quest step is unavailable.";
+        int stepIndex = IndexOfStep(runtime.BoundDefinition, stepId);
+        if (stepIndex < 0) return "The current quest step is unavailable.";
+        QuestDirectorStep step = runtime.BoundDefinition.Steps[stepIndex];
         string instruction = !string.IsNullOrWhiteSpace(step.Goal)
             ? step.Goal
             : !string.IsNullOrWhiteSpace(step.Description)
                 ? step.Description
                 : step.Title;
         QuestDirectorCompiledDefinition.Step compiledStep =
-            QuestDirectorCompiledDefinition.For(runtime.BoundDefinition).Steps[runtime.CurrentStepIndex];
-        int current;
-        int target;
+            QuestDirectorCompiledDefinition.For(runtime.BoundDefinition).Steps[stepIndex];
+        GetGoalProgress(runtime, compiledStep, step.RequiredObjectives, out int current, out int target);
+        return $"{instruction} ({current}/{target})";
+    }
+
+    internal static bool TryGetGoalProgress(
+        QuestDirectorRuntimeState runtime,
+        string stepId,
+        out int current,
+        out int target)
+    {
+        int stepIndex = IndexOfStep(runtime.BoundDefinition, stepId);
+        if (stepIndex < 0)
+        {
+            current = target = 0;
+            return false;
+        }
+
+        QuestDirectorStep step = runtime.BoundDefinition.Steps[stepIndex];
+        QuestDirectorCompiledDefinition.Step compiledStep =
+            QuestDirectorCompiledDefinition.For(runtime.BoundDefinition).Steps[stepIndex];
+        GetGoalProgress(runtime, compiledStep, step.RequiredObjectives, out current, out target);
+        return true;
+    }
+
+    private static void GetGoalProgress(
+        QuestDirectorRuntimeState runtime,
+        QuestDirectorCompiledDefinition.Step compiledStep,
+        int requiredObjectives,
+        out int current,
+        out int target)
+    {
         if (compiledStep.Required.Length == 1)
         {
             target = compiledStep.Required[0];
             runtime.ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[0], out current);
             current = Math.Min(target, current);
+            return;
         }
-        else
-        {
-            current = 0;
-            target = step.RequiredObjectives;
-            for (int index = 0; index < compiledStep.Required.Length; index++)
-                if (runtime.ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[index], out int progress) &&
-                    progress >= compiledStep.Required[index])
-                    current++;
-            current = Math.Min(target, current);
-        }
-        return $"{instruction} ({current}/{target})";
+
+        current = 0;
+        target = requiredObjectives;
+        for (int index = 0; index < compiledStep.Required.Length; index++)
+            if (runtime.ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[index], out int progress) &&
+                progress >= compiledStep.Required[index])
+                current++;
+        current = Math.Min(target, current);
+    }
+
+    internal static int IndexOfStep(QuestDirectorDefinition definition, string stepId)
+    {
+        if (definition?.Steps == null || string.IsNullOrWhiteSpace(stepId)) return -1;
+        for (int index = 0; index < definition.Steps.Count; index++)
+            if (string.Equals(definition.Steps[index].Id, stepId, StringComparison.OrdinalIgnoreCase)) return index;
+        return -1;
     }
 }
 
@@ -163,9 +214,12 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
     }
 
     public string QuestInstanceIdentity => $"quest-director:{_runtime.QuestId}";
+    internal string DirectorQuestId => _runtime.QuestId;
     public override string Name { get => _runtime.BoundDefinition.Name; set { } }
     public override int Level { get => Math.Clamp(_runtime.BoundDefinition.MinLevel, 1, 50); set { } }
     public override int Step { get => Math.Max(1, IndexOfCurrentStep() + 1); set { } }
+    public override string Story => QuestDirectorJournalService.BuildDescription(_runtime);
+    public override string FinishText => QuestDirectorJournalService.BuildDescription(_runtime);
     public override string QuestLogDescription { get => QuestDirectorJournalService.BuildDescription(_runtime); set { } }
     public override bool IsDoingQuest() => QuestDirectorJournalService.IsVisible(_runtime.Status);
 
@@ -205,11 +259,38 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
         CurrentGoal = Goals.Count == 0 ? null : Goals[activeIndex];
     }
 
-    internal void SynchronizeFromDirector(QuestDirectorRuntimeState runtime)
+    internal void SynchronizeFromDirector(
+        QuestDirectorRuntimeState runtime,
+        QuestDirectorProgressResult? progress = null)
     {
         Bind(runtime);
         m_questPlayer.Out.SendQuestUpdate(this);
-        m_questPlayer.OnProgressQuestStep(this, CurrentGoal);
+        if (m_questPlayer is not BTPlayer btPlayer)
+        {
+            m_questPlayer.OnProgressQuestStep(this, CurrentGoal);
+            return;
+        }
+
+        btPlayer.OnQuestProgressChanged();
+        btPlayer.WebSocket?.SendUpdateQuestProgress(this);
+        if (!progress.HasValue || btPlayer.WebSocket == null) return;
+
+        QuestDirectorProgressResult result = progress.Value;
+        DQRQuestGoal completedGoal = null;
+        int completedStepIndex = QuestDirectorJournalService.IndexOfStep(runtime.BoundDefinition, result.PreviousStepId);
+        if (completedStepIndex >= 0 && completedStepIndex < Goals.Count)
+            completedGoal = Goals[completedStepIndex];
+        if (completedGoal == null ||
+            !QuestDirectorJournalService.TryGetGoalProgress(runtime, result.PreviousStepId, out int current, out int target))
+            return;
+
+        btPlayer.WebSocket.SendFloatingUiEvent(
+            DOL.GS.API.Realtime.FloatingUiEventType.QuestStepProgress,
+            goalType: (int)completedGoal.Type,
+            current: current,
+            target: target,
+            stepText: completedGoal.BaseDescription,
+            stepDisplayText: QuestDirectorJournalService.BuildGoalDescription(runtime, result.PreviousStepId));
     }
 
     public override bool CheckQuestQualification(GameObject giver, GamePlayer player) => true;
@@ -221,7 +302,18 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
 
         PlayerRewardQuestProgress selectedQuest = m_questPlayer.TempProperties
             .GetProperty<PlayerRewardQuestProgress>(QUEST_ID_PROPERTY_KEY);
-        if (selectedQuest?.ID != ID || rewardArgs.CountChosen != 1 || rewardArgs.ItemsChosen == null) return;
+        if (selectedQuest?.ID != ID) return;
+
+        if (rewardArgs.CountChosen == 0 && OptionalRewards.Count == 0)
+        {
+            QuestDirectorNpcBehaviorService.CompleteRewardWithoutChoice(
+                m_questPlayer,
+                _runtime.QuestId,
+                out _);
+            return;
+        }
+
+        if (rewardArgs.CountChosen != 1 || rewardArgs.ItemsChosen == null) return;
         int selectedIndex = rewardArgs.ItemsChosen[0];
         if (selectedIndex < 0 || selectedIndex >= OptionalRewards.Count) return;
 

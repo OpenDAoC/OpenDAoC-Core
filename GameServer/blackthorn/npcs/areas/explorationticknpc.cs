@@ -48,6 +48,10 @@ public class ExplorationAreaControllerNPC : NPCArea
             return true;
         }
 
+        // Don't display the message if the npc is in a keep area
+        if (InKeepArea)
+            return false;
+
         for (int i = 0; i < player.CurrentAreas.Count; i++)
         {
             if (player.CurrentAreas[i] is not AbstractArea area || ReferenceEquals(area, this))

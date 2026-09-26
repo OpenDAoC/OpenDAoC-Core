@@ -29,16 +29,50 @@ const quest = {
   ],
 } as unknown as Quest;
 
-const update = (steps: QuestProgressUpdate["steps"]): QuestProgressUpdate => ({
+const update = (
+  steps: QuestProgressUpdate["steps"],
+  currentStepId = -1,
+  description = "Updated quest description",
+): QuestProgressUpdate => ({
   questId: 1,
-  currentStepId: -1,
-  activeStepIds: [],
+  currentStepId,
+  activeStepIds: currentStepId >= 0 ? [currentStepId] : [],
   isComplete: false,
+  description,
   steps,
   markers: [],
 });
 
 describe("applyQuestProgressUpdate", () => {
+  it("refreshes the quest-level description when the current step changes", () => {
+    const staleQuest = {
+      ...quest,
+      description: "Cathbad waits in Howth.",
+    } as unknown as Quest;
+
+    const [updated] = applyQuestProgressUpdate(
+      [staleQuest],
+      update(
+        [
+          {
+            stepId: 11,
+            current: 0,
+            max: 1,
+            isActive: true,
+            stepDisplayText: "Speak with Sholto in Innis Carthaig. (0/1)",
+          },
+        ],
+        11,
+        "Sholto in Innis Carthaig knows how Morven's heirs may be found.",
+      ),
+    )!;
+
+    expect(updated.description).toBe(
+      "Sholto in Innis Carthaig knows how Morven's heirs may be found.",
+    );
+    expect(updated.currentStepId).toBe(11);
+  });
+
   it("takes completion of an alternative from the server, not its counter", () => {
     const [updated] = applyQuestProgressUpdate(
       [quest],

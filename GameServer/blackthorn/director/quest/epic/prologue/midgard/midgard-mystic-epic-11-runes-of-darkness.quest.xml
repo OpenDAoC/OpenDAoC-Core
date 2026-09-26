@@ -1,21 +1,115 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-mystic-epic-11-runes-of-darkness" version="4" name="Epic - Runes of Darkness" startNpcId="e647a16f-00f3-4975-a0a9-7ec16848d02d" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-15-grenlock-clan">
-  <summary>Find the Lone Weeping Willow on the western shore of West Svealand's great lake and bring one of its branches to Eirik in Audliten.</summary>
-  <story>A rare willow draws darkness from the soil beside the great lake in West Svealand. Its wood can hold runes that ordinary timber cannot endure, but only Eirik of Audliten knows how to work it safely. Sentry Litenberg at the guard tower near Dvalin knows where the solitary tree grows.</story>
-  <offer-npcs><npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759" class="30" /></offer-npcs>
-  <items><item id="midgard_mystic_epic_11_lone_weeping_willow_branch" name="Lone Weeping Willow Branch" model="510" description="THIS ITEM IS PART OF THE RUNES OF DARKNESS EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="midgard_mystic_epic_11_runes_of_darkness_usable_29" name="Weeping Runic Staff" model="327" templateId="Snaebjorn's_Cursing_Staff" />
-    <item id="midgard_mystic_epic_11_runes_of_darkness_usable_30" name="Weeping Spirit Staff" model="327" templateId="Snaebjorn's_Cursing_Staff" />
-  </items>
-  <eligibility><realm value="Midgard" /><class-any value="29, 30" /><quest-completed questId="midgard-mystic-epic-07-traveler-s-way" /></eligibility>
-  <on-abandon><remove-item itemId="midgard_mystic_epic_11_lone_weeping_willow_branch" count="1" /></on-abandon>
-  <steps>
-    <step id="ask-litenberg-for-the-willow"><title>The Lone Willow</title><description>Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches.</description>
-      <goal>Say [seek a branch] to Sentry Litenberg in East Svealand.</goal><npc-behaviors><npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09"><on-interact><actions><say-to-player target="event-player">Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. Do you [seek a branch] from this willow?</say-to-player></actions></on-interact><on-whisper phrase="seek a branch"><actions><say-to-player target="event-player">Go to the western shore of the big lake in West Svealand. The lone willow can be found there, just south of Vindsaul Faste. You must take the branch to Eirik of Audliten. Only he can work that wood.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09" phrase="seek a branch" prompt="Sentry Litenberg asks whether you [seek a branch] from the Lone Weeping Willow." /></objectives></step>
-    <step id="cut-the-willow-branch"><title>Wood That Holds Darkness</title><description>Find and defeat the Lone Weeping Willow on the western shore of the great lake, just south of Vindsaul Faste in West Svealand.</description>
-      <goal>Defeat Lone Weeping Willow in West Svealand.</goal><objectives><kill mobId="7bcbe051-9919-4ebf-9a70-8f6b9ef0cf4a" /></objectives><on-complete><give-item itemId="midgard_mystic_epic_11_lone_weeping_willow_branch" count="1" /><message>You cut a sound branch from the Lone Weeping Willow.</message></on-complete></step>
-    <step id="bring-the-branch-to-eirik"><title>Eirik's Craft</title><description>What you carry now bears the weight of Eirik's Craft.</description>
-      <goal>Give Lone Weeping Willow Branch to Eirik in East Svealand.</goal><npc-behaviors><npc npcId="d3527e2c-6977-42be-ab1f-d0c0e18efe8f"><on-interact><actions><say-to-player target="event-player">Give me the branch. I can work it into a staff.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><deliver-item npcId="d3527e2c-6977-42be-ab1f-d0c0e18efe8f" itemId="midgard_mystic_epic_11_lone_weeping_willow_branch" /></objectives><on-complete><remove-item itemId="midgard_mystic_epic_11_lone_weeping_willow_branch" count="1" /><complete-quest>Eirik turns the dark wood in his hands. “This is a fine branch. Here, I have fashioned you a staff. At level 15, your trainer in Jordheim will send you to Anrid and the history of the Grenlock Clan.” You complete Runes of Darkness.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="76000" money="1500" realmPoints="0" bountyPoints="0"><item itemId="midgard_mystic_epic_11_runes_of_darkness_usable_29" count="1" class="29" /><item itemId="midgard_mystic_epic_11_runes_of_darkness_usable_30" count="1" class="30" /></rewards>
+<quest visibility="live"
+       id="midgard-mystic-epic-11-runes-of-darkness"
+       version="4"
+       name="Epic - Runes of Darkness"
+       startNpcId="e647a16f-00f3-4975-a0a9-7ec16848d02d"
+       minLevel="11"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-mystic-epic-15-grenlock-clan">
+    <summary>Find the Lone Weeping Willow on the western shore of West Svealand's great lake and bring one of its branches to Eirik in Audliten.</summary>
+    <story>A rare willow draws darkness from the soil beside the great lake in West Svealand. Its wood can hold runes that ordinary timber cannot endure, but only Eirik of Audliten knows how to work it safely. Sentry Litenberg at the guard tower near Dvalin knows where the solitary tree grows.</story>
+    <offer-npcs>
+        <npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d"
+             class="29" />
+        <npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759"
+             class="30" />
+    </offer-npcs>
+    <items>
+        <item id="midgard_mystic_epic_11_lone_weeping_willow_branch"
+              name="Lone Weeping Willow Branch"
+              model="510"
+              description="THIS ITEM IS PART OF THE RUNES OF DARKNESS EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="midgard_mystic_epic_11_runes_of_darkness_usable_29"
+              name="Weeping Runic Staff"
+              model="327"
+              templateId="Snaebjorn's_Cursing_Staff" />
+        <item id="midgard_mystic_epic_11_runes_of_darkness_usable_30"
+              name="Weeping Spirit Staff"
+              model="327"
+              templateId="Snaebjorn's_Cursing_Staff" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="29, 30" />
+        <quest-completed questId="midgard-mystic-epic-07-traveler-s-way" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_mystic_epic_11_lone_weeping_willow_branch"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-litenberg-for-the-willow">
+            <title>The Lone Willow</title>
+            <description>Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Sentry Litenberg in East Svealand that you will seek a branch.</goal>
+            <npc-behaviors>
+                <npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. Do you [seek a branch] from this willow? The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. The immediate scene is this: Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="seek a branch">
+                        <actions>
+                            <say-to-player target="event-player">Go to the western shore of the big lake in West Svealand. The lone willow can be found there, just south of Vindsaul Faste. You must take the branch to Eirik of Audliten. Only he can work that wood. The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. The immediate scene is this: Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09"
+                             phrase="seek a branch"
+                             prompt="Sentry Litenberg asks whether you [seek a branch] from the Lone Weeping Willow. The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. The immediate scene is this: Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+        </step>
+        <step id="cut-the-willow-branch">
+            <title>Wood That Holds Darkness</title>
+            <description>Find and defeat the Lone Weeping Willow on the western shore of the great lake, just south of Vindsaul Faste in West Svealand.</description>
+            <goal>Defeat Lone Weeping Willow in West Svealand.</goal>
+            <objectives>
+                <kill mobId="7bcbe051-9919-4ebf-9a70-8f6b9ef0cf4a" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_mystic_epic_11_lone_weeping_willow_branch"
+                           count="1" />
+                <message>You cut a sound branch from the Lone Weeping Willow.</message>
+            </on-complete>
+        </step>
+        <step id="bring-the-branch-to-eirik">
+            <title>Eirik's Craft</title>
+            <description>What you carry now bears the weight of Eirik's Craft. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Lone Weeping Willow Branch to Eirik in East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="d3527e2c-6977-42be-ab1f-d0c0e18efe8f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Give me the branch. I can work it into a staff. The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. The immediate scene is this: What you carry now bears the weight of Eirik's Craft. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="d3527e2c-6977-42be-ab1f-d0c0e18efe8f"
+                              itemId="midgard_mystic_epic_11_lone_weeping_willow_branch" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_mystic_epic_11_lone_weeping_willow_branch"
+                             count="1" />
+                <complete-quest>Eirik turns the dark wood in his hands. "This is a fine branch. The immediate scene is this: I have fashioned you a staff. At level 15, your trainer in Jordheim will send you to Anrid and the history of the Grenlock Clan." You complete Runes of Darkness.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="76000"
+             money="1500"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="midgard_mystic_epic_11_runes_of_darkness_usable_29"
+              count="1"
+              class="29" />
+        <item itemId="midgard_mystic_epic_11_runes_of_darkness_usable_30"
+              count="1"
+              class="30" />
+    </rewards>
 </quest>

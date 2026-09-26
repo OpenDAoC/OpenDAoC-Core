@@ -99,88 +99,7 @@ namespace DOL.GS.Quests
                     && (battleground.MaxRealmLevel <= 0 || player.RealmLevel <= battleground.MaxRealmLevel);
             }
 
-            Type prerequisite = GetScriptedPrerequisite(progressType);
-            if (prerequisite != null && player.HasFinishedQuest(prerequisite) == 0)
-                return false;
-
-            int prerequisiteId = GetLegacyEpicPrerequisiteId(progressType);
-            if (prerequisiteId > 0 && !HasFinishedRewardQuest(player, prerequisiteId))
-                return false;
-
-            if (progressType == typeof(Quest_TW_ListOfDenial))
-                return giver is GameNPC lady && lady.Name == "Lady Winchell";
-
-            if (progressType == typeof(Quest_TW_PassageToEternityIV))
-                return (player.CharacterClass.ID == (int)eCharacterClass.Cleric
-                        || player.CharacterClass.ID == (int)eCharacterClass.Paladin)
-                    && giver is GameNPC roben
-                    && roben.Name == "Roben Fraomar";
-
-            if (progressType == typeof(Quest_TW_ScuraTragedia)
-                || progressType == typeof(Quest_TW_LaMortiParla)
-                || progressType == typeof(Quest_TW_AnimareIIMorti)
-                || progressType == typeof(Quest_TW_LegionePerso))
-                return giver is GameNPC vismer && vismer.Name == "Master Vismer";
-
-            if (progressType == typeof(Quest_TW_SymbolOfTheBrokenIV))
-                return player.Level >= 50
-                    && giver is GameNPC esmond
-                    && esmond.Name == "Veteran Guardsman Esmond";
-
-            if (typeof(BlackthornQuest).IsAssignableFrom(progressType)
-                && IsTrainerOfferedScript(progressType))
-                return TrainerMatchesPlayer(giver, player);
-
             return true;
-        }
-
-        private static Type GetScriptedPrerequisite(Type progressType)
-        {
-            if (progressType == typeof(Quest_TW_ListOfDenial)) return typeof(Quest_TW_ChurchAid);
-            if (progressType == typeof(Quest_TW_AbolishmentOfSacrifice)) return typeof(Quest_TW_ListOfDenial);
-            if (progressType == typeof(Quest_TW_DeserterAmano)) return typeof(Quest_TW_AbolishmentOfSacrifice);
-            if (progressType == typeof(Quest_TW_PointOfReason)) return typeof(Quest_TW_DeserterAmano);
-            if (progressType == typeof(Quest_TW_ChainsOfDeath)) return typeof(Quest_TW_PointOfReason);
-            if (progressType == typeof(Quest_TW_DepartedFellowship)) return typeof(Quest_TW_ChainsOfDeath);
-            if (progressType == typeof(Quest_TW_PassageToEternity)) return typeof(Quest_TW_DepartedFellowship);
-            if (progressType == typeof(Quest_TW_PassageToEternityII)) return typeof(Quest_TW_PassageToEternity);
-            if (progressType == typeof(Quest_TW_PassageToEternityIII)) return typeof(Quest_TW_PassageToEternityII);
-            if (progressType == typeof(Quest_TW_PassageToEternityIV)) return typeof(Quest_TW_PassageToEternityIII);
-            return null;
-        }
-
-        private static int GetLegacyEpicPrerequisiteId(Type progressType)
-        {
-            if (progressType == typeof(Quest_TW_Wisdom)) return 8002;
-            if (progressType == typeof(Quest_TW_ScuraTragedia)) return 8004;
-            if (progressType == typeof(Quest_TW_LaMortiParla)) return 8005;
-            if (progressType == typeof(Quest_TW_AnimareIIMorti)) return 8006;
-            if (progressType == typeof(Quest_TW_LegionePerso)) return 8007;
-            if (progressType == typeof(Quest_TW_ArcOfAges)) return 8008;
-            if (progressType == typeof(Quest_TW_SymbolOfTheBroken)) return 8009;
-            if (progressType == typeof(Quest_TW_SymbolOfTheBrokenII)) return 8010;
-            if (progressType == typeof(Quest_TW_SymbolOfTheBrokenIII)) return 8011;
-            if (progressType == typeof(Quest_TW_SymbolOfTheBrokenIV)) return 8012;
-            return 0;
-        }
-
-        private static bool IsTrainerOfferedScript(Type progressType)
-        {
-            return progressType == typeof(Quest_TW_ChurchAid)
-                || progressType == typeof(Quest_TW_AbolishmentOfSacrifice)
-                || progressType == typeof(Quest_TW_DeserterAmano)
-                || progressType == typeof(Quest_TW_PointOfReason)
-                || progressType == typeof(Quest_TW_ChainsOfDeath)
-                || progressType == typeof(Quest_TW_DepartedFellowship)
-                || progressType == typeof(Quest_TW_PassageToEternity)
-                || progressType == typeof(Quest_TW_PassageToEternityII)
-                || progressType == typeof(Quest_TW_PassageToEternityIII)
-                || progressType == typeof(Quest_TW_StonesOfPower)
-                || progressType == typeof(Quest_TW_Wisdom)
-                || progressType == typeof(Quest_TW_ArcOfAges)
-                || progressType == typeof(Quest_TW_SymbolOfTheBroken)
-                || progressType == typeof(Quest_TW_SymbolOfTheBrokenII)
-                || progressType == typeof(Quest_TW_SymbolOfTheBrokenIII);
         }
 
         private static bool TrainerMatchesPlayer(GameObject giver, GamePlayer player)
@@ -189,9 +108,5 @@ namespace DOL.GS.Quests
                 && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
         }
 
-        private static bool HasFinishedRewardQuest(GamePlayer player, int questId)
-        {
-            return player.HasFinishedRewardQuest(questId);
-        }
     }
 }

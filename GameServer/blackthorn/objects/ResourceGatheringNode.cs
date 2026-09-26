@@ -155,6 +155,12 @@ namespace DOL.GS
                 return true;
             }
 
+            if (player.IsStealthed)
+            {
+                player.Out.SendMessage("You cannot gather while stealthed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return true;
+            }
+
             if (player.InCombat)
             {
                 player.Out.SendMessage("You cannot gather while in combat.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -204,6 +210,12 @@ namespace DOL.GS
             {
                 if (node.ObjectState != eObjectState.Active)
                     return 0;
+
+                if (player.IsStealthed)
+                {
+                    player.Out.SendMessage("You entered stealth and interrupted your gathering.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return 0;
+                }
 
                 if (player.InCombat)
                 {
@@ -307,6 +319,7 @@ namespace DOL.GS
                         : null,
                 });
                 player.Out.SendMessage($"You gather {given} {info.name}{supplyLocalText}.", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
+                player.TempProperties.SetProperty(GamePlayer.RESOURCE_GATHER_TICK, player.CurrentRegion.Time);
                 return true;
             }
 
@@ -323,7 +336,7 @@ namespace DOL.GS
             {
                 if (!KeepReforgeService.CanCarryFrontierResource(player, item))
                 {
-                    int carryCap = KeepReforgeService.GetFrontierResourceCarryCap(player, KeepReforgeService.GetFrontierResourceKind(item));
+                    int carryCap = KeepReforgeService.GetFrontierResourceCarryCap(player);
                     player.Out.SendMessage($"You can only carry {carryCap} {template.Name} at a time.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
                 else
@@ -338,6 +351,7 @@ namespace DOL.GS
                 ? $" from the lands around {BoundKeepName}"
                 : string.Empty;
             player.Out.SendMessage($"You gather {item.Count} {template.Name}{localText}.", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
+            player.TempProperties.SetProperty(GamePlayer.RESOURCE_GATHER_TICK, player.CurrentRegion.Time);
             AwardGatheringSkill(player);
             return true;
         }

@@ -1,0 +1,2968 @@
+{
+  "path": "C:\\games\\btnew\\game1127.dll",
+  "sha256": "3dd78dbb8be06b0bcbcd55f96bce4c28d3d852b618de2d5310d4c43587d79833",
+  "size": 5910528,
+  "image_base": "0x400000",
+  "machine": "0x14c",
+  "entry_point": "0x247c000",
+  "characteristics": "0x12f",
+  "sections": [
+    {
+      "name": ".text",
+      "va": "0x401000",
+      "virtual_size": 3779266,
+      "raw_size": 3780608
+    },
+    {
+      "name": ".rdata",
+      "va": "0x79c000",
+      "virtual_size": 1976686,
+      "raw_size": 1978368
+    },
+    {
+      "name": ".data",
+      "va": "0x97f000",
+      "virtual_size": 28288260,
+      "raw_size": 131072
+    },
+    {
+      "name": "Shared",
+      "va": "0x247a000",
+      "virtual_size": 4,
+      "raw_size": 4096
+    },
+    {
+      "name": ".rsrc",
+      "va": "0x247b000",
+      "virtual_size": 3344,
+      "raw_size": 4096
+    },
+    {
+      "name": ".btui",
+      "va": "0x247c000",
+      "virtual_size": 290,
+      "raw_size": 4096
+    },
+    {
+      "name": ".btrot",
+      "va": "0x247d000",
+      "virtual_size": 213,
+      "raw_size": 4096
+    }
+  ],
+  "imports": {
+    "0x79c430": "iphlpapi.dll!GetAdaptersInfo",
+    "0x79c434": "iphlpapi.dll!GetNumberOfInterfaces",
+    "0x79c43c": "libxml2.dll!xmlCleanupParser",
+    "0x79c440": "libxml2.dll!xmlStrlen",
+    "0x79c444": "libxml2.dll!xmlFree",
+    "0x79c448": "libxml2.dll!UTF8Toisolat1",
+    "0x79c44c": "libxml2.dll!xmlStrcasecmp",
+    "0x79c450": "libxml2.dll!xmlParseFile",
+    "0x79c454": "libxml2.dll!xmlDocGetRootElement",
+    "0x79c458": "libxml2.dll!xmlFreeDoc",
+    "0x79c45c": "libxml2.dll!xmlNodeGetContent",
+    "0x79c02c": "DINPUT.dll!DirectInputCreateEx",
+    "0x79c464": "mss32.dll!_AIL_set_preference@8",
+    "0x79c468": "mss32.dll!_AIL_close_stream@4",
+    "0x79c46c": "mss32.dll!_AIL_pause_stream@8",
+    "0x79c470": "mss32.dll!_AIL_start_stream@4",
+    "0x79c474": "mss32.dll!_AIL_set_stream_loop_count@8",
+    "0x79c478": "mss32.dll!_AIL_set_stream_volume_levels@12",
+    "0x79c47c": "mss32.dll!_AIL_service_stream@8",
+    "0x79c480": "mss32.dll!_AIL_stream_playback_rate@4",
+    "0x79c484": "mss32.dll!_AIL_open_stream@12",
+    "0x79c488": "mss32.dll!_AIL_stream_status@4",
+    "0x79c48c": "mss32.dll!_AIL_set_sample_reverb_levels@12",
+    "0x79c490": "mss32.dll!_AIL_digital_configuration@16",
+    "0x79c494": "mss32.dll!_AIL_mem_free_lock@4",
+    "0x79c498": "mss32.dll!_AIL_file_size@4",
+    "0x79c49c": "mss32.dll!_AIL_file_read@8",
+    "0x79c4a0": "mss32.dll!_AIL_end_sample@4",
+    "0x79c4a4": "mss32.dll!_AIL_set_digital_master_volume_level@8",
+    "0x79c4a8": "mss32.dll!_AIL_sample_status@4",
+    "0x79c4ac": "mss32.dll!_AIL_shutdown@0",
+    "0x79c4b0": "mss32.dll!_AIL_release_sample_handle@4",
+    "0x79c4b4": "mss32.dll!_AIL_allocate_sample_handle@4",
+    "0x79c4b8": "mss32.dll!_AIL_startup@0",
+    "0x79c4bc": "mss32.dll!_AIL_set_redist_directory@4",
+    "0x79c4c0": "mss32.dll!_AIL_get_preference@4",
+    "0x79c4c4": "mss32.dll!_AIL_waveOutClose@4",
+    "0x79c4c8": "mss32.dll!_AIL_init_sample@4",
+    "0x79c4cc": "mss32.dll!_AIL_set_named_sample_file@20",
+    "0x79c4d0": "mss32.dll!_AIL_set_sample_playback_rate@8",
+    "0x79c4d4": "mss32.dll!_AIL_sample_playback_rate@4",
+    "0x79c4d8": "mss32.dll!_AIL_set_sample_loop_count@8",
+    "0x79c4dc": "mss32.dll!_AIL_start_sample@4",
+    "0x79c4e0": "mss32.dll!_AIL_set_sample_volume_pan@12",
+    "0x79c4e4": "mss32.dll!_AIL_set_digital_master_reverb@16",
+    "0x79c4e8": "mss32.dll!_AIL_register_EOB_callback@8",
+    "0x79c4ec": "mss32.dll!_AIL_waveOutOpen@16",
+    "0x79c3d4": "WSOCK32.dll!recv",
+    "0x79c3d8": "WSOCK32.dll!send",
+    "0x79c3dc": "WSOCK32.dll!connect",
+    "0x79c3e0": "WSOCK32.dll!recvfrom",
+    "0x79c3e4": "WSOCK32.dll!sendto",
+    "0x79c3e8": "WSOCK32.dll!inet_ntoa",
+    "0x79c3ec": "WSOCK32.dll!getsockname",
+    "0x79c3f0": "WSOCK32.dll!WSAAsyncSelect",
+    "0x79c3f4": "WSOCK32.dll!bind",
+    "0x79c3f8": "WSOCK32.dll!inet_addr",
+    "0x79c3fc": "WSOCK32.dll!gethostbyname",
+    "0x79c400": "WSOCK32.dll!gethostname",
+    "0x79c404": "WSOCK32.dll!ioctlsocket",
+    "0x79c408": "WSOCK32.dll!setsockopt",
+    "0x79c40c": "WSOCK32.dll!socket",
+    "0x79c410": "WSOCK32.dll!WSAGetLastError",
+    "0x79c414": "WSOCK32.dll!WSAStartup",
+    "0x79c418": "WSOCK32.dll!closesocket",
+    "0x79c41c": "WSOCK32.dll!htonl",
+    "0x79c420": "WSOCK32.dll!htons",
+    "0x79c424": "WSOCK32.dll!ntohs",
+    "0x79c428": "WSOCK32.dll!ntohl",
+    "0x79c024": "DDRAW.dll!DirectDrawCreateEx",
+    "0x79c3cc": "WINMM.dll!timeGetTime",
+    "0x79c08c": "IMM32.dll!ImmGetCompositionStringA",
+    "0x79c090": "IMM32.dll!ImmGetCompositionStringW",
+    "0x79c094": "IMM32.dll!ImmAssociateContext",
+    "0x79c098": "IMM32.dll!ImmSetCompositionStringA",
+    "0x79c09c": "IMM32.dll!ImmReleaseContext",
+    "0x79c0a0": "IMM32.dll!ImmCreateContext",
+    "0x79c0a4": "IMM32.dll!ImmSetCompositionWindow",
+    "0x79c0a8": "IMM32.dll!ImmGetCandidateListW",
+    "0x79c2bc": "SHLWAPI.dll!PathAppendA",
+    "0x79c2b4": "SHFOLDER.dll!SHGetFolderPathA",
+    "0x79c0b0": "KERNEL32.dll!RtlUnwind",
+    "0x79c0b4": "KERNEL32.dll!GetCommandLineA",
+    "0x79c0b8": "KERNEL32.dll!GetStartupInfoA",
+    "0x79c0bc": "KERNEL32.dll!GetDateFormatA",
+    "0x79c0c0": "KERNEL32.dll!GetTimeFormatA",
+    "0x79c0c4": "KERNEL32.dll!GetTimeZoneInformation",
+    "0x79c0c8": "KERNEL32.dll!SetCurrentDirectoryA",
+    "0x79c0cc": "KERNEL32.dll!SetEnvironmentVariableA",
+    "0x79c0d0": "KERNEL32.dll!TerminateProcess",
+    "0x79c0d4": "KERNEL32.dll!ExitProcess",
+    "0x79c0d8": "KERNEL32.dll!GetFileAttributesA",
+    "0x79c0dc": "KERNEL32.dll!GetCurrentDirectoryA",
+    "0x79c0e0": "KERNEL32.dll!GetDriveTypeA",
+    "0x79c0e4": "KERNEL32.dll!SetEvent",
+    "0x79c0e8": "KERNEL32.dll!CreateEventA",
+    "0x79c0ec": "KERNEL32.dll!GetCurrentProcessId",
+    "0x79c0f0": "KERNEL32.dll!VirtualQueryEx",
+    "0x79c0f4": "KERNEL32.dll!OpenProcess",
+    "0x79c0f8": "KERNEL32.dll!ReleaseMutex",
+    "0x79c0fc": "KERNEL32.dll!OpenFileMappingA",
+    "0x79c100": "KERNEL32.dll!MapViewOfFileEx",
+    "0x79c104": "KERNEL32.dll!OpenMutexA",
+    "0x79c108": "KERNEL32.dll!IsBadCodePtr",
+    "0x79c10c": "KERNEL32.dll!VirtualLock",
+    "0x79c110": "KERNEL32.dll!TlsFree",
+    "0x79c114": "KERNEL32.dll!TlsSetValue",
+    "0x79c118": "KERNEL32.dll!TlsGetValue",
+    "0x79c11c": "KERNEL32.dll!VirtualProtect",
+    "0x79c120": "KERNEL32.dll!LCMapStringA",
+    "0x79c124": "KERNEL32.dll!LCMapStringW",
+    "0x79c128": "KERNEL32.dll!RaiseException",
+    "0x79c12c": "KERNEL32.dll!DeleteFileA",
+    "0x79c130": "KERNEL32.dll!GetFileType",
+    "0x79c134": "KERNEL32.dll!FlushFileBuffers",
+    "0x79c138": "KERNEL32.dll!TlsAlloc",
+    "0x79c13c": "KERNEL32.dll!SetLastError",
+    "0x79c140": "KERNEL32.dll!GetVersion",
+    "0x79c144": "KERNEL32.dll!GetACP",
+    "0x79c148": "KERNEL32.dll!GetCPInfo",
+    "0x79c14c": "KERNEL32.dll!SetHandleCount",
+    "0x79c150": "KERNEL32.dll!GetStdHandle",
+    "0x79c154": "KERNEL32.dll!CopyFileA",
+    "0x79c158": "KERNEL32.dll!QueryPerformanceCounter",
+    "0x79c15c": "KERNEL32.dll!QueryPerformanceFrequency",
+    "0x79c160": "KERNEL32.dll!UnhandledExceptionFilter",
+    "0x79c164": "KERNEL32.dll!Sleep",
+    "0x79c168": "KERNEL32.dll!IsValidCodePage",
+    "0x79c16c": "KERNEL32.dll!GetOEMCP",
+    "0x79c170": "KERNEL32.dll!MultiByteToWideChar",
+    "0x79c174": "KERNEL32.dll!WideCharToMultiByte",
+    "0x79c178": "KERNEL32.dll!CreateDirectoryA",
+    "0x79c17c": "KERNEL32.dll!GetLastError",
+    "0x79c180": "KERNEL32.dll!VirtualQuery",
+    "0x79c184": "KERNEL32.dll!GetModuleFileNameA",
+    "0x79c188": "KERNEL32.dll!SetUnhandledExceptionFilter",
+    "0x79c18c": "KERNEL32.dll!InterlockedDecrement",
+    "0x79c190": "KERNEL32.dll!EnterCriticalSection",
+    "0x79c194": "KERNEL32.dll!LeaveCriticalSection",
+    "0x79c198": "KERNEL32.dll!GetCurrentThreadId",
+    "0x79c19c": "KERNEL32.dll!GetVersionExA",
+    "0x79c1a0": "KERNEL32.dll!GetTickCount",
+    "0x79c1a4": "KERNEL32.dll!OutputDebugStringA",
+    "0x79c1a8": "KERNEL32.dll!CreateFileA",
+    "0x79c1ac": "KERNEL32.dll!GlobalLock",
+    "0x79c1b0": "KERNEL32.dll!WriteFile",
+    "0x79c1b4": "KERNEL32.dll!GlobalAlloc",
+    "0x79c1b8": "KERNEL32.dll!GlobalUnlock",
+    "0x79c1bc": "KERNEL32.dll!GlobalFree",
+    "0x79c1c0": "KERNEL32.dll!GlobalHandle",
+    "0x79c1c4": "KERNEL32.dll!CloseHandle",
+    "0x79c1c8": "KERNEL32.dll!lstrlenA",
+    "0x79c1cc": "KERNEL32.dll!FileTimeToLocalFileTime",
+    "0x79c1d0": "KERNEL32.dll!FileTimeToDosDateTime",
+    "0x79c1d4": "KERNEL32.dll!GetFileSize",
+    "0x79c1d8": "KERNEL32.dll!GetFileTime",
+    "0x79c1dc": "KERNEL32.dll!GetSystemInfo",
+    "0x79c1e0": "KERNEL32.dll!GetSystemTimeAsFileTime",
+    "0x79c1e4": "KERNEL32.dll!lstrcpyA",
+    "0x79c1e8": "KERNEL32.dll!GlobalMemoryStatus",
+    "0x79c1ec": "KERNEL32.dll!SetFilePointer",
+    "0x79c1f0": "KERNEL32.dll!CreateMutexA",
+    "0x79c1f4": "KERNEL32.dll!GetSystemTime",
+    "0x79c1f8": "KERNEL32.dll!IsProcessorFeaturePresent",
+    "0x79c1fc": "KERNEL32.dll!LoadLibraryA",
+    "0x79c200": "KERNEL32.dll!GetProcAddress",
+    "0x79c204": "KERNEL32.dll!MapViewOfFile",
+    "0x79c208": "KERNEL32.dll!CreateFileMappingA",
+    "0x79c20c": "KERNEL32.dll!CreateFileW",
+    "0x79c210": "KERNEL32.dll!UnmapViewOfFile",
+    "0x79c214": "KERNEL32.dll!InterlockedExchange",
+    "0x79c218": "KERNEL32.dll!InitializeCriticalSection",
+    "0x79c21c": "KERNEL32.dll!InterlockedCompareExchange",
+    "0x79c220": "KERNEL32.dll!DeleteCriticalSection",
+    "0x79c224": "KERNEL32.dll!GetFullPathNameA",
+    "0x79c228": "KERNEL32.dll!lstrcmpiA",
+    "0x79c22c": "KERNEL32.dll!HeapAlloc",
+    "0x79c230": "KERNEL32.dll!GetProcessHeap",
+    "0x79c234": "KERNEL32.dll!HeapFree",
+    "0x79c238": "KERNEL32.dll!VirtualFree",
+    "0x79c23c": "KERNEL32.dll!VirtualAlloc",
+    "0x79c240": "KERNEL32.dll!FreeLibrary",
+    "0x79c244": "KERNEL32.dll!SuspendThread",
+    "0x79c248": "KERNEL32.dll!WaitForSingleObject",
+    "0x79c24c": "KERNEL32.dll!ReadFile",
+    "0x79c250": "KERNEL32.dll!GetCurrentProcess",
+    "0x79c254": "KERNEL32.dll!GetFileInformationByHandle",
+    "0x79c258": "KERNEL32.dll!IsDebuggerPresent",
+    "0x79c25c": "KERNEL32.dll!FreeEnvironmentStringsA",
+    "0x79c260": "KERNEL32.dll!GetEnvironmentStrings",
+    "0x79c264": "KERNEL32.dll!FreeEnvironmentStringsW",
+    "0x79c268": "KERNEL32.dll!GetEnvironmentStringsW",
+    "0x79c26c": "KERNEL32.dll!HeapDestroy",
+    "0x79c270": "KERNEL32.dll!HeapCreate",
+    "0x79c274": "KERNEL32.dll!GetUserDefaultLCID",
+    "0x79c278": "KERNEL32.dll!GetLocaleInfoA",
+    "0x79c27c": "KERNEL32.dll!EnumSystemLocalesA",
+    "0x79c280": "KERNEL32.dll!IsValidLocale",
+    "0x79c284": "KERNEL32.dll!GetStringTypeA",
+    "0x79c288": "KERNEL32.dll!GetStringTypeW",
+    "0x79c28c": "KERNEL32.dll!SetStdHandle",
+    "0x79c290": "KERNEL32.dll!SetEndOfFile",
+    "0x79c294": "KERNEL32.dll!IsBadWritePtr",
+    "0x79c298": "KERNEL32.dll!IsBadReadPtr",
+    "0x79c29c": "KERNEL32.dll!CompareStringA",
+    "0x79c2a0": "KERNEL32.dll!CompareStringW",
+    "0x79c2a4": "KERNEL32.dll!GetLocaleInfoW",
+    "0x79c2a8": "KERNEL32.dll!InterlockedIncrement",
+    "0x79c2ac": "KERNEL32.dll!GetModuleHandleA",
+    "0x79c2c4": "USER32.dll!EnumDisplayMonitors",
+    "0x79c2c8": "USER32.dll!GetClientRect",
+    "0x79c2cc": "USER32.dll!SetCursor",
+    "0x79c2d0": "USER32.dll!SetClassLongA",
+    "0x79c2d4": "USER32.dll!LoadIconA",
+    "0x79c2d8": "USER32.dll!RegisterClassA",
+    "0x79c2dc": "USER32.dll!LoadImageA",
+    "0x79c2e0": "USER32.dll!CreateWindowExA",
+    "0x79c2e4": "USER32.dll!RegisterRawInputDevices",
+    "0x79c2e8": "USER32.dll!SystemParametersInfoA",
+    "0x79c2ec": "USER32.dll!DestroyCursor",
+    "0x79c2f0": "USER32.dll!DestroyWindow",
+    "0x79c2f4": "USER32.dll!PostQuitMessage",
+    "0x79c2f8": "USER32.dll!DefWindowProcA",
+    "0x79c2fc": "USER32.dll!GetMessageTime",
+    "0x79c300": "USER32.dll!GetRawInputData",
+    "0x79c304": "USER32.dll!GetSystemMetrics",
+    "0x79c308": "USER32.dll!PeekMessageA",
+    "0x79c30c": "USER32.dll!GetMessageA",
+    "0x79c310": "USER32.dll!TranslateMessage",
+    "0x79c314": "USER32.dll!DispatchMessageA",
+    "0x79c318": "USER32.dll!wvsprintfA",
+    "0x79c31c": "USER32.dll!wsprintfA",
+    "0x79c320": "USER32.dll!GetDC",
+    "0x79c324": "USER32.dll!FillRect",
+    "0x79c328": "USER32.dll!CloseClipboard",
+    "0x79c32c": "USER32.dll!SetClipboardData",
+    "0x79c330": "USER32.dll!EmptyClipboard",
+    "0x79c334": "USER32.dll!OpenClipboard",
+    "0x79c338": "USER32.dll!MonitorFromRect",
+    "0x79c33c": "USER32.dll!BeginPaint",
+    "0x79c340": "USER32.dll!RegisterClassExA",
+    "0x79c344": "USER32.dll!GetSysColorBrush",
+    "0x79c348": "USER32.dll!LoadCursorA",
+    "0x79c34c": "USER32.dll!UnregisterClassA",
+    "0x79c350": "USER32.dll!SendMessageA",
+    "0x79c354": "USER32.dll!SetWindowTextA",
+    "0x79c358": "USER32.dll!EnableWindow",
+    "0x79c35c": "USER32.dll!InvalidateRect",
+    "0x79c360": "USER32.dll!ShowWindow",
+    "0x79c364": "USER32.dll!SetWindowPos",
+    "0x79c368": "USER32.dll!SetWindowLongA",
+    "0x79c36c": "USER32.dll!AdjustWindowRect",
+    "0x79c370": "USER32.dll!GetClassInfoExA",
+    "0x79c374": "USER32.dll!MessageBoxA",
+    "0x79c378": "USER32.dll!ClipCursor",
+    "0x79c37c": "USER32.dll!ShowCursor",
+    "0x79c380": "USER32.dll!ScreenToClient",
+    "0x79c384": "USER32.dll!GetWindowRect",
+    "0x79c388": "USER32.dll!GetCursorPos",
+    "0x79c38c": "USER32.dll!KillTimer",
+    "0x79c390": "USER32.dll!SetTimer",
+    "0x79c394": "USER32.dll!GetKeyNameTextA",
+    "0x79c398": "USER32.dll!MapVirtualKeyExA",
+    "0x79c39c": "USER32.dll!GetKeyboardLayout",
+    "0x79c3a0": "USER32.dll!MapVirtualKeyA",
+    "0x79c3a4": "USER32.dll!GetAsyncKeyState",
+    "0x79c3a8": "USER32.dll!SetKeyboardState",
+    "0x79c3ac": "USER32.dll!GetKeyboardState",
+    "0x79c3b0": "USER32.dll!MessageBeep",
+    "0x79c3b4": "USER32.dll!GetMonitorInfoA",
+    "0x79c3b8": "USER32.dll!PostMessageA",
+    "0x79c3bc": "USER32.dll!EndPaint",
+    "0x79c3c0": "USER32.dll!UpdateWindow",
+    "0x79c3c4": "USER32.dll!GetKeyState",
+    "0x79c034": "GDI32.dll!CreateDIBSection",
+    "0x79c038": "GDI32.dll!GetDIBits",
+    "0x79c03c": "GDI32.dll!AddFontResourceA",
+    "0x79c040": "GDI32.dll!SetTextAlign",
+    "0x79c044": "GDI32.dll!SetTextColor",
+    "0x79c048": "GDI32.dll!DeleteDC",
+    "0x79c04c": "GDI32.dll!RemoveFontResourceA",
+    "0x79c050": "GDI32.dll!GetCharABCWidthsW",
+    "0x79c054": "GDI32.dll!GetTextExtentPoint32W",
+    "0x79c058": "GDI32.dll!TextOutA",
+    "0x79c05c": "GDI32.dll!GetStockObject",
+    "0x79c060": "GDI32.dll!SetBkMode",
+    "0x79c064": "GDI32.dll!DeleteObject",
+    "0x79c068": "GDI32.dll!CreateCompatibleBitmap",
+    "0x79c06c": "GDI32.dll!GetTextMetricsA",
+    "0x79c070": "GDI32.dll!SelectObject",
+    "0x79c074": "GDI32.dll!CreateFontA",
+    "0x79c078": "GDI32.dll!GetTextExtentPoint32A",
+    "0x79c07c": "GDI32.dll!TextOutW",
+    "0x79c080": "GDI32.dll!CreateCompatibleDC",
+    "0x79c084": "GDI32.dll!SetBkColor",
+    "0x79c000": "ADVAPI32.dll!RegOpenKeyA",
+    "0x79c004": "ADVAPI32.dll!CryptAcquireContextA",
+    "0x79c008": "ADVAPI32.dll!CryptGenRandom",
+    "0x79c00c": "ADVAPI32.dll!CryptReleaseContext",
+    "0x79c010": "ADVAPI32.dll!GetUserNameA",
+    "0x79c014": "ADVAPI32.dll!RegCloseKey",
+    "0x79c018": "ADVAPI32.dll!RegQueryValueExA",
+    "0x79c01c": "ADVAPI32.dll!RegOpenKeyExA"
+  },
+  "strings": [
+    {
+      "va": "0x7a1a78",
+      "text": "too many nested #includes",
+      "candidate_operand_locations": [
+        "0x5ebe07"
+      ]
+    },
+    {
+      "va": "0x7a1a98",
+      "text": "include interface required to support #include from resource or memory",
+      "candidate_operand_locations": [
+        "0x5ebde3"
+      ]
+    },
+    {
+      "va": "0x7a1d08",
+      "text": "include",
+      "candidate_operand_locations": [
+        "0x5edbee"
+      ]
+    },
+    {
+      "va": "0x7aaeb8",
+      "text": "template",
+      "candidate_operand_locations": [
+        "0x628eee"
+      ]
+    },
+    {
+      "va": "0x7b257c",
+      "text": "Creation failed: Invalid Adapter",
+      "candidate_operand_locations": [
+        "0x665fc1"
+      ]
+    },
+    {
+      "va": "0x90ad28",
+      "text": "Ui\\Maps",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90adc8",
+      "text": "Fonts",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90b158",
+      "text": "c:\\build\\live\\libs\\mythutil\\include\\Flags.h",
+      "candidate_operand_locations": [
+        "0x733309",
+        "0x7333e3",
+        "0x733454",
+        "0x7334bc"
+      ]
+    },
+    {
+      "va": "0x90e248",
+      "text": "postscript-font-name",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ee2c",
+      "text": "FONT_DESCENT",
+      "candidate_operand_locations": [
+        "0x73e82d",
+        "0x73fb75",
+        "0x73fb84",
+        "0x73fbca"
+      ]
+    },
+    {
+      "va": "0x90ee3c",
+      "text": "FONT_ASCENT",
+      "candidate_operand_locations": [
+        "0x73e809",
+        "0x73faf0",
+        "0x73faff",
+        "0x73fb45"
+      ]
+    },
+    {
+      "va": "0x90ee48",
+      "text": "FONTNAME_REGISTRY",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ee5c",
+      "text": "FONT",
+      "candidate_operand_locations": [
+        "0x74003f"
+      ]
+    },
+    {
+      "va": "0x90ee98",
+      "text": "DEVICE_FONT_NAME",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90efa8",
+      "text": "ENDFONT",
+      "candidate_operand_locations": [
+        "0x73e9e9"
+      ]
+    },
+    {
+      "va": "0x90f004",
+      "text": "FONTBOUNDINGBOX",
+      "candidate_operand_locations": [
+        "0x73ff6b"
+      ]
+    },
+    {
+      "va": "0x90f024",
+      "text": "STARTFONT",
+      "candidate_operand_locations": [
+        "0x73fdc4"
+      ]
+    },
+    {
+      "va": "0x91e980",
+      "text": "winfonts",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x91ece8",
+      "text": "FontMatrix",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x91ecf4",
+      "text": "FontBBox",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x91ed0c",
+      "text": "FontType",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x91ed90",
+      "text": "%!PS-TrueTypeFont",
+      "candidate_operand_locations": [
+        "0x751a6d"
+      ]
+    },
+    {
+      "va": "0x91edec",
+      "text": "FontDirectory",
+      "candidate_operand_locations": [
+        "0x7526da",
+        "0x75e48d"
+      ]
+    },
+    {
+      "va": "0x91f784",
+      "text": "CIDFontType",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x91f790",
+      "text": "CIDFontVersion",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x91f7a0",
+      "text": "CIDFontName",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x91f7c0",
+      "text": "%!PS-Adobe-3.0 Resource-CIDFont",
+      "candidate_operand_locations": [
+        "0x755c00"
+      ]
+    },
+    {
+      "va": "0x91f7e0",
+      "text": "%ADOBeginFontDict",
+      "candidate_operand_locations": [
+        "0x756078"
+      ]
+    },
+    {
+      "va": "0x920cc0",
+      "text": "%!FontType",
+      "candidate_operand_locations": [
+        "0x75c5da"
+      ]
+    },
+    {
+      "va": "0x920ccc",
+      "text": "%!PS-AdobeFont",
+      "candidate_operand_locations": [
+        "0x75c5a3"
+      ]
+    },
+    {
+      "va": "0x920d04",
+      "text": "StartFontMetrics",
+      "candidate_operand_locations": [
+        "0x75f897"
+      ]
+    },
+    {
+      "va": "0x9384d0",
+      "text": "You are about to submit an Emergency Appeal to customer support. Click ACCEPT to register the appeal. Click DECLINE to cancel the appeal.",
+      "candidate_operand_locations": [
+        "0x406298"
+      ]
+    },
+    {
+      "va": "0x9396e4",
+      "text": "Small Chat Font",
+      "candidate_operand_locations": [
+        "0x44ea66"
+      ]
+    },
+    {
+      "va": "0x9396f4",
+      "text": "Normal Chat Font",
+      "candidate_operand_locations": [
+        "0x44ea38"
+      ]
+    },
+    {
+      "va": "0x939708",
+      "text": "Custom Skin",
+      "candidate_operand_locations": [
+        "0x55e8d6"
+      ]
+    },
+    {
+      "va": "0x939c1b",
+      "text": "to  normal  mode  before  calling  customer  support.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93af34",
+      "text": "You regain %s power from a magical font!",
+      "candidate_operand_locations": [
+        "0x41d671"
+      ]
+    },
+    {
+      "va": "0x93af60",
+      "text": "You regain %s hit points from a magical font!",
+      "candidate_operand_locations": [
+        "0x41d65d"
+      ]
+    },
+    {
+      "va": "0x93bf68",
+      "text": "We will investigate each violation report, but you may not be contacted directly in all cases. Please be sure to target the reported player and always include their character name in the report.",
+      "candidate_operand_locations": [
+        "0x43f50a"
+      ]
+    },
+    {
+      "va": "0x93c4da",
+      "text": " Click here to report any in-game situation that requires the assistance of a customer support representative (CSR) such as a lost item, game-stoppage, or stuck character issue.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93c5a4",
+      "text": " Click here to report another player for violations of the Rules of Conduct. Please target AND include the name of the player you are reporting.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93d128",
+      "text": "ClassicNameFont",
+      "candidate_operand_locations": [
+        "0x4452cf",
+        "0x49122d",
+        "0x55f2dd",
+        "0x55f4ce"
+      ]
+    },
+    {
+      "va": "0x93e0d8",
+      "text": "uimain.xml",
+      "candidate_operand_locations": [
+        "0x441d64",
+        "0x4b990c"
+      ]
+    },
+    {
+      "va": "0x93f364",
+      "text": "Sending your Name TOSreport to Customer Support.",
+      "candidate_operand_locations": [
+        "0x44d3ff"
+      ]
+    },
+    {
+      "va": "0x93f9ac",
+      "text": "&showadapter",
+      "candidate_operand_locations": [
+        "0x44c67f"
+      ]
+    },
+    {
+      "va": "0x9402d4",
+      "text": "There are no scalar or text adapters named: \"%s\".",
+      "candidate_operand_locations": [
+        "0x44ba16"
+      ]
+    },
+    {
+      "va": "0x94032c",
+      "text": "Only supports scalar & text adapters.",
+      "candidate_operand_locations": [
+        "0x44b9af"
+      ]
+    },
+    {
+      "va": "0x940354",
+      "text": "To show an adapter's value, use /showadapter <name>",
+      "candidate_operand_locations": [
+        "0x44b9a3"
+      ]
+    },
+    {
+      "va": "0x941220",
+      "text": "adapter",
+      "candidate_operand_locations": [
+        "0x453452",
+        "0x468381"
+      ]
+    },
+    {
+      "va": "0x941831",
+      "text": "Begin LoadUnloadFigureTemplates",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x941c6c",
+      "text": "Error Loading Animation Template #%d (%s)!",
+      "candidate_operand_locations": [
+        "0x459bf3"
+      ]
+    },
+    {
+      "va": "0x9421e0",
+      "text": "Castle %d Piece %d Template %d",
+      "candidate_operand_locations": [
+        "0x461c8a"
+      ]
+    },
+    {
+      "va": "0x9427e4",
+      "text": "Adapter: [%s]",
+      "candidate_operand_locations": [
+        "0x4681f6"
+      ]
+    },
+    {
+      "va": "0x94397c",
+      "text": "Error in TexFontInfo: couldn't find start of char: %d (%c)",
+      "candidate_operand_locations": [
+        "0x48634f"
+      ]
+    },
+    {
+      "va": "0x9439b8",
+      "text": "%s/font%02d.tga",
+      "candidate_operand_locations": [
+        "0x4860e2"
+      ]
+    },
+    {
+      "va": "0x943ba8",
+      "text": "ui/fonts/MinionPro-Bold.ttf",
+      "candidate_operand_locations": [
+        "0x488a22"
+      ]
+    },
+    {
+      "va": "0x943cf8",
+      "text": "ui/fonts/MinionPro-Regular.ttf",
+      "candidate_operand_locations": [
+        "0x48b396",
+        "0x48b3ec",
+        "0x55ff45"
+      ]
+    },
+    {
+      "va": "0x944620",
+      "text": "NDLLoadEffectTemplate() Error: [%s]",
+      "candidate_operand_locations": [
+        "0x4927d0"
+      ]
+    },
+    {
+      "va": "0x944648",
+      "text": "Error Loading Effect Template #%d (%s)!",
+      "candidate_operand_locations": [
+        "0x4927c6"
+      ]
+    },
+    {
+      "va": "0x9452e0",
+      "text": "Tree Cluster Manager: Failed to create tree cluster template - %s",
+      "candidate_operand_locations": [
+        "0x4a39e6"
+      ]
+    },
+    {
+      "va": "0x946a14",
+      "text": "Added: %s (edit adapter)",
+      "candidate_operand_locations": [
+        "0x4b757f"
+      ]
+    },
+    {
+      "va": "0x946a30",
+      "text": "Added: %s (chat adapter)",
+      "candidate_operand_locations": [
+        "0x4b74c2"
+      ]
+    },
+    {
+      "va": "0x946a4c",
+      "text": "Added: %s (color adapter)",
+      "candidate_operand_locations": [
+        "0x4b7404"
+      ]
+    },
+    {
+      "va": "0x946a68",
+      "text": "Added: %s (complex listbox adapter)",
+      "candidate_operand_locations": [
+        "0x4b7346"
+      ]
+    },
+    {
+      "va": "0x946a90",
+      "text": "Added: %s (two column list adapter)",
+      "candidate_operand_locations": [
+        "0x4b7282"
+      ]
+    },
+    {
+      "va": "0x946ab8",
+      "text": "Added: %s (icon list adapter)",
+      "candidate_operand_locations": [
+        "0x4b71c1"
+      ]
+    },
+    {
+      "va": "0x946ad8",
+      "text": "Added: %s (text adapter)",
+      "candidate_operand_locations": [
+        "0x4b7100"
+      ]
+    },
+    {
+      "va": "0x946af4",
+      "text": "Added: %s (scalar adapter)",
+      "candidate_operand_locations": [
+        "0x4b7043"
+      ]
+    },
+    {
+      "va": "0x9470a8",
+      "text": "%s: Bad list box adapter.",
+      "candidate_operand_locations": [
+        "0x4cfc43",
+        "0x4d106d",
+        "0x4d1114",
+        "0x4d766b",
+        "0x4de626",
+        "0x4de7d6",
+        "0x4de905",
+        "0x4dea4d",
+        "0x4deb3f",
+        "0x4dec4a",
+        "0x4ded60",
+        "0x4deec8",
+        "0x4deff0",
+        "0x4df120",
+        "0x4df3cb",
+        "0x4e08d9",
+        "0x52b659"
+      ]
+    },
+    {
+      "va": "0x947424",
+      "text": "Custom19",
+      "candidate_operand_locations": [
+        "0x4caa90"
+      ]
+    },
+    {
+      "va": "0x947430",
+      "text": "Custom18",
+      "candidate_operand_locations": [
+        "0x4ca9c8"
+      ]
+    },
+    {
+      "va": "0x94743c",
+      "text": "Custom17",
+      "candidate_operand_locations": [
+        "0x4ca900"
+      ]
+    },
+    {
+      "va": "0x947448",
+      "text": "Custom16",
+      "candidate_operand_locations": [
+        "0x4ca838"
+      ]
+    },
+    {
+      "va": "0x947454",
+      "text": "Custom15",
+      "candidate_operand_locations": [
+        "0x4ca770"
+      ]
+    },
+    {
+      "va": "0x947460",
+      "text": "Custom14",
+      "candidate_operand_locations": [
+        "0x4ca6a8"
+      ]
+    },
+    {
+      "va": "0x94746c",
+      "text": "Custom13",
+      "candidate_operand_locations": [
+        "0x4ca5e0"
+      ]
+    },
+    {
+      "va": "0x947478",
+      "text": "Custom12",
+      "candidate_operand_locations": [
+        "0x4ca518"
+      ]
+    },
+    {
+      "va": "0x947484",
+      "text": "Custom11",
+      "candidate_operand_locations": [
+        "0x4ca450"
+      ]
+    },
+    {
+      "va": "0x947490",
+      "text": "Custom10",
+      "candidate_operand_locations": [
+        "0x4ca388"
+      ]
+    },
+    {
+      "va": "0x94749c",
+      "text": "Custom9",
+      "candidate_operand_locations": [
+        "0x4ca2c0"
+      ]
+    },
+    {
+      "va": "0x9474a4",
+      "text": "Custom8",
+      "candidate_operand_locations": [
+        "0x4ca1f8"
+      ]
+    },
+    {
+      "va": "0x9474ac",
+      "text": "Custom7",
+      "candidate_operand_locations": [
+        "0x4ca130"
+      ]
+    },
+    {
+      "va": "0x9474b4",
+      "text": "Custom6",
+      "candidate_operand_locations": [
+        "0x4ca068"
+      ]
+    },
+    {
+      "va": "0x9474bc",
+      "text": "Custom5",
+      "candidate_operand_locations": [
+        "0x4c9fa0"
+      ]
+    },
+    {
+      "va": "0x9474c4",
+      "text": "Custom4",
+      "candidate_operand_locations": [
+        "0x4c9ed8"
+      ]
+    },
+    {
+      "va": "0x9474cc",
+      "text": "Custom3",
+      "candidate_operand_locations": [
+        "0x4c9e10"
+      ]
+    },
+    {
+      "va": "0x9474d4",
+      "text": "Custom2",
+      "candidate_operand_locations": [
+        "0x4c9d48"
+      ]
+    },
+    {
+      "va": "0x9474dc",
+      "text": "Custom1",
+      "candidate_operand_locations": [
+        "0x4c9c80"
+      ]
+    },
+    {
+      "va": "0x9474e4",
+      "text": "Custom0",
+      "candidate_operand_locations": [
+        "0x4c9bb8"
+      ]
+    },
+    {
+      "va": "0x947ac0",
+      "text": "default%d.ini",
+      "candidate_operand_locations": [
+        "0x4c6863"
+      ]
+    },
+    {
+      "va": "0x947ae0",
+      "text": "default.ini",
+      "candidate_operand_locations": [
+        "0x4c67c4"
+      ]
+    },
+    {
+      "va": "0x947e44",
+      "text": "Custom19=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2e27"
+      ]
+    },
+    {
+      "va": "0x947e60",
+      "text": "Custom18=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2df8"
+      ]
+    },
+    {
+      "va": "0x947e7c",
+      "text": "Custom17=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2dc9"
+      ]
+    },
+    {
+      "va": "0x947e98",
+      "text": "Custom16=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2d9a"
+      ]
+    },
+    {
+      "va": "0x947eb4",
+      "text": "Custom15=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2d6b"
+      ]
+    },
+    {
+      "va": "0x947ed0",
+      "text": "Custom14=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2d3c"
+      ]
+    },
+    {
+      "va": "0x947eec",
+      "text": "Custom13=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2d0d"
+      ]
+    },
+    {
+      "va": "0x947f08",
+      "text": "Custom12=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2cde"
+      ]
+    },
+    {
+      "va": "0x947f24",
+      "text": "Custom11=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2caf"
+      ]
+    },
+    {
+      "va": "0x947f40",
+      "text": "Custom10=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2c80"
+      ]
+    },
+    {
+      "va": "0x947f5c",
+      "text": "Custom9=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2c51"
+      ]
+    },
+    {
+      "va": "0x947f74",
+      "text": "Custom8=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2c22"
+      ]
+    },
+    {
+      "va": "0x947f8c",
+      "text": "Custom7=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2bf3"
+      ]
+    },
+    {
+      "va": "0x947fa4",
+      "text": "Custom6=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2bc4"
+      ]
+    },
+    {
+      "va": "0x947fbc",
+      "text": "Custom5=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2b95"
+      ]
+    },
+    {
+      "va": "0x947fd4",
+      "text": "Custom4=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2b66"
+      ]
+    },
+    {
+      "va": "0x947fec",
+      "text": "Custom3=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2b37"
+      ]
+    },
+    {
+      "va": "0x948004",
+      "text": "Custom2=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2b08"
+      ]
+    },
+    {
+      "va": "0x94801c",
+      "text": "Custom1=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2ad9"
+      ]
+    },
+    {
+      "va": "0x948034",
+      "text": "Custom0=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2aaa"
+      ]
+    },
+    {
+      "va": "0x948904",
+      "text": "custom19_window",
+      "candidate_operand_locations": [
+        "0x4bf269"
+      ]
+    },
+    {
+      "va": "0x948914",
+      "text": "custom18_window",
+      "candidate_operand_locations": [
+        "0x4bf1ce"
+      ]
+    },
+    {
+      "va": "0x948924",
+      "text": "custom17_window",
+      "candidate_operand_locations": [
+        "0x4bf12f"
+      ]
+    },
+    {
+      "va": "0x948934",
+      "text": "custom16_window",
+      "candidate_operand_locations": [
+        "0x4bf094"
+      ]
+    },
+    {
+      "va": "0x948944",
+      "text": "custom15_window",
+      "candidate_operand_locations": [
+        "0x4beff9"
+      ]
+    },
+    {
+      "va": "0x948954",
+      "text": "custom14_window",
+      "candidate_operand_locations": [
+        "0x4bef5e"
+      ]
+    },
+    {
+      "va": "0x948964",
+      "text": "custom13_window",
+      "candidate_operand_locations": [
+        "0x4beec3"
+      ]
+    },
+    {
+      "va": "0x948974",
+      "text": "custom12_window",
+      "candidate_operand_locations": [
+        "0x4bee28"
+      ]
+    },
+    {
+      "va": "0x948984",
+      "text": "custom11_window",
+      "candidate_operand_locations": [
+        "0x4bed8d"
+      ]
+    },
+    {
+      "va": "0x948994",
+      "text": "custom10_window",
+      "candidate_operand_locations": [
+        "0x4becf2"
+      ]
+    },
+    {
+      "va": "0x9489a4",
+      "text": "custom9_window",
+      "candidate_operand_locations": [
+        "0x4bec57"
+      ]
+    },
+    {
+      "va": "0x9489b4",
+      "text": "custom8_window",
+      "candidate_operand_locations": [
+        "0x4bebb8"
+      ]
+    },
+    {
+      "va": "0x9489c4",
+      "text": "custom7_window",
+      "candidate_operand_locations": [
+        "0x4beb19"
+      ]
+    },
+    {
+      "va": "0x9489d4",
+      "text": "custom6_window",
+      "candidate_operand_locations": [
+        "0x4bea7e"
+      ]
+    },
+    {
+      "va": "0x9489e4",
+      "text": "custom5_window",
+      "candidate_operand_locations": [
+        "0x4be9e3"
+      ]
+    },
+    {
+      "va": "0x9489f4",
+      "text": "custom4_window",
+      "candidate_operand_locations": [
+        "0x4be948"
+      ]
+    },
+    {
+      "va": "0x948a04",
+      "text": "custom3_window",
+      "candidate_operand_locations": [
+        "0x4be8ad"
+      ]
+    },
+    {
+      "va": "0x948a14",
+      "text": "custom2_window",
+      "candidate_operand_locations": [
+        "0x4be812"
+      ]
+    },
+    {
+      "va": "0x948a24",
+      "text": "custom1_window",
+      "candidate_operand_locations": [
+        "0x4be777"
+      ]
+    },
+    {
+      "va": "0x948a34",
+      "text": "custom0_window",
+      "candidate_operand_locations": [
+        "0x4be6da"
+      ]
+    },
+    {
+      "va": "0x948e70",
+      "text": "./ui/fonts/MyriadPro-Semibold.ttf",
+      "candidate_operand_locations": [
+        "0x4b9a32"
+      ]
+    },
+    {
+      "va": "0x948ea8",
+      "text": "custom",
+      "candidate_operand_locations": [
+        "0x4b988e"
+      ]
+    },
+    {
+      "va": "0x949634",
+      "text": "%s: Bad dest list box adapter.",
+      "candidate_operand_locations": [
+        "0x4df4ba"
+      ]
+    },
+    {
+      "va": "0x949654",
+      "text": "%s: Bad source list box adapter.",
+      "candidate_operand_locations": [
+        "0x4df499"
+      ]
+    },
+    {
+      "va": "0x949888",
+      "text": "%s: Bad listbox adapter.",
+      "candidate_operand_locations": [
+        "0x4de4e0"
+      ]
+    },
+    {
+      "va": "0x9498d8",
+      "text": "%s: Bad list adapter.",
+      "candidate_operand_locations": [
+        "0x4dda71"
+      ]
+    },
+    {
+      "va": "0x94999c",
+      "text": "font_alpha_value",
+      "candidate_operand_locations": [
+        "0x4dd15b"
+      ]
+    },
+    {
+      "va": "0x949c1c",
+      "text": "old_font_alpha",
+      "candidate_operand_locations": [
+        "0x4dcdc6"
+      ]
+    },
+    {
+      "va": "0x949c40",
+      "text": "font_alpha",
+      "candidate_operand_locations": [
+        "0x4dcd78"
+      ]
+    },
+    {
+      "va": "0x94ae6c",
+      "text": "context_font_size",
+      "candidate_operand_locations": [
+        "0x4e1870"
+      ]
+    },
+    {
+      "va": "0x94ae8c",
+      "text": "context_font_alpha",
+      "candidate_operand_locations": [
+        "0x4e166a"
+      ]
+    },
+    {
+      "va": "0x94afb1",
+      "text": "Adding window template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94afd1",
+      "text": "Adding listbox header template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94aff9",
+      "text": "Adding horizontal resize template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b025",
+      "text": "Adding tabs template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b041",
+      "text": "Adding image picker template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b065",
+      "text": "Adding vertical slider template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b08d",
+      "text": "Adding horizontal slider template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b0b9",
+      "text": "Adding edit box template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b0d9",
+      "text": "Adding icon set template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b0f9",
+      "text": "Adding tree control template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b11d",
+      "text": "Adding compass control template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b145",
+      "text": "Adding vertical status bar template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b171",
+      "text": "Adding checkbox template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b191",
+      "text": "Adding chat control template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b1b5",
+      "text": "Adding icon template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b1d1",
+      "text": "Adding status icon template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b1f5",
+      "text": "Adding image area template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b219",
+      "text": "Adding status bar template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b23d",
+      "text": "Adding text area template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b261",
+      "text": "Adding list box template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b281",
+      "text": "Adding combo box template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b2a5",
+      "text": "Adding expandable menu template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b2cd",
+      "text": "Adding menu template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b2e9",
+      "text": "Adding vertical scrollbar template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b315",
+      "text": "Adding full resize image template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b341",
+      "text": "Adding horizontal resize image template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b371",
+      "text": "Adding vertical resize image template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b3a1",
+      "text": "Adding button template '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b3f1",
+      "text": "Adding font '%s'",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94b420",
+      "text": "ERROR:  unable to find window template '%s'!  Returning a default window.",
+      "candidate_operand_locations": [
+        "0x4e3f43"
+      ]
+    },
+    {
+      "va": "0x94b46c",
+      "text": "Attempting to create window from template '%s'...",
+      "candidate_operand_locations": [
+        "0x4e3f23"
+      ]
+    },
+    {
+      "va": "0x94b4a0",
+      "text": "ERROR:  unable to find window template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e3ee0"
+      ]
+    },
+    {
+      "va": "0x94b4d0",
+      "text": "ERROR:  unable to find horizontal resize button template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e3bf4",
+        "0x4e3c89"
+      ]
+    },
+    {
+      "va": "0x94b510",
+      "text": "ERROR:  unable to find tabs template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e3b82"
+      ]
+    },
+    {
+      "va": "0x94b53c",
+      "text": "ERROR:  unable to find image picker template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e3b14"
+      ]
+    },
+    {
+      "va": "0x94b570",
+      "text": "ERROR:  unable to find vertical slider template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e3aa0"
+      ]
+    },
+    {
+      "va": "0x94b5a8",
+      "text": "ERROR:  unable to find horizontal slider template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e3a2c"
+      ]
+    },
+    {
+      "va": "0x94b5e4",
+      "text": "ERROR:  unable to find edit box template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e393a",
+        "0x4e39b3"
+      ]
+    },
+    {
+      "va": "0x94b64c",
+      "text": "ERROR:  unable to find icon set template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e3853"
+      ]
+    },
+    {
+      "va": "0x94b67c",
+      "text": "ERROR:  unable to find tree control template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e37d4"
+      ]
+    },
+    {
+      "va": "0x94b6b0",
+      "text": "ERROR:  unable to find vertical status bar template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e3760"
+      ]
+    },
+    {
+      "va": "0x94b6ec",
+      "text": "ERROR:  unable to find chat control template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e36e7"
+      ]
+    },
+    {
+      "va": "0x94b720",
+      "text": "ERROR:  unable to find icon template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e3668"
+      ]
+    },
+    {
+      "va": "0x94b74c",
+      "text": "ERROR:  unable to find status icon template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e3600"
+      ]
+    },
+    {
+      "va": "0x94b780",
+      "text": "ERROR:  unable to find status bar template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e3592"
+      ]
+    },
+    {
+      "va": "0x94b7b4",
+      "text": "ERROR:  unable to find text area template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e3516"
+      ]
+    },
+    {
+      "va": "0x94b7e8",
+      "text": "ERROR:  unable to find list box template '%s'!",
+      "candidate_operand_locations": [
+        "0x47a60c",
+        "0x4e3494"
+      ]
+    },
+    {
+      "va": "0x94b818",
+      "text": "ERROR:  unable to find combo box template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e342c"
+      ]
+    },
+    {
+      "va": "0x94b84c",
+      "text": "ERROR:  unable to find expandable menu template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e33c4"
+      ]
+    },
+    {
+      "va": "0x94b884",
+      "text": "ERROR:  unable to find menu template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e335c"
+      ]
+    },
+    {
+      "va": "0x94b8b0",
+      "text": "ERROR:  unable to find vertical scroll bar template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e32f4"
+      ]
+    },
+    {
+      "va": "0x94b8ec",
+      "text": "ERROR:  unable to find compass control template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e3284"
+      ]
+    },
+    {
+      "va": "0x94b924",
+      "text": "ERROR:  unable to find image area template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e31fb",
+        "0x4e3c6e"
+      ]
+    },
+    {
+      "va": "0x94b958",
+      "text": "ERROR:  unable to create full resize image template '%s' because texture couldn't be found!",
+      "candidate_operand_locations": [
+        "0x4e310c"
+      ]
+    },
+    {
+      "va": "0x94b9b8",
+      "text": "ERROR:  unable to find full resize image template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e30f6"
+      ]
+    },
+    {
+      "va": "0x94b9f8",
+      "text": "ERROR:  unable to create horizontal resize image template '%s' because texture couldn't be found!",
+      "candidate_operand_locations": [
+        "0x4e3057"
+      ]
+    },
+    {
+      "va": "0x94ba5c",
+      "text": "ERROR:  unable to find horizontal resize image template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e3038"
+      ]
+    },
+    {
+      "va": "0x94baa0",
+      "text": "ERROR:  unable to create vertical resize image template '%s' because texture couldn't be found!",
+      "candidate_operand_locations": [
+        "0x4e2fcc"
+      ]
+    },
+    {
+      "va": "0x94bb04",
+      "text": "ERROR:  unable to find vertical resize image template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e2fb6"
+      ]
+    },
+    {
+      "va": "0x94bb44",
+      "text": "ERROR:  unable to find checkbox template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e2f0f"
+      ]
+    },
+    {
+      "va": "0x94bb74",
+      "text": "ERROR:  unable to find button template '%s'!",
+      "candidate_operand_locations": [
+        "0x4e2e6b"
+      ]
+    },
+    {
+      "va": "0x94bc90",
+      "text": "TabButtonTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94bca4",
+      "text": "ControlAreaFullResizeImageTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94bce0",
+      "text": "IndicatorTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94bcf4",
+      "text": "BackgroundVResizeTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94bd40",
+      "text": "ChangeFontColor",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94bd60",
+      "text": "FontColor",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94bd6c",
+      "text": "FontName",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94bdb4",
+      "text": "ForegroundHResizeTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94bdd0",
+      "text": "BackgroundHResizeTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94be28",
+      "text": "TemplateName",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94be50",
+      "text": "HeaderBackgroundTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94beb4",
+      "text": "HeaderHorizResizeTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94bfa0",
+      "text": "TextFont",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94bfac",
+      "text": "BackgroundTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c040",
+      "text": "LabelButtonTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c094",
+      "text": "TitleButtonTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c0a8",
+      "text": "CloseButtonTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c0bc",
+      "text": "OpenButtonTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c0e0",
+      "text": "ScrollbarTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c1a4",
+      "text": "GutterVResizeTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c1bc",
+      "text": "DownButtonTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c1d0",
+      "text": "UpButtonTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c1e4",
+      "text": "ThumbVResizeTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c3d8",
+      "text": "ListBoxHeaderTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c3f0",
+      "text": "HorizontalResizeButtonTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c410",
+      "text": "TabsTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c420",
+      "text": "ImagePickerTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c434",
+      "text": "VerticalSliderTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c44c",
+      "text": "HorizontalSliderTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c468",
+      "text": "EditBoxTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c478",
+      "text": "WindowTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c488",
+      "text": "IconSetTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c498",
+      "text": "TreeControlTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c4ac",
+      "text": "CompassControlTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c4c4",
+      "text": "VerticalStatusBarTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c4e0",
+      "text": "CheckBoxTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c4f4",
+      "text": "ChatControlTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c508",
+      "text": "IconTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c518",
+      "text": "StatusIconTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c52c",
+      "text": "ImageAreaTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c540",
+      "text": "StatusBarTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c554",
+      "text": "TextAreaTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c568",
+      "text": "ListBoxTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c578",
+      "text": "ComboBoxTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c58c",
+      "text": "ExpandableMenuTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c5a4",
+      "text": "MenuTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c5b4",
+      "text": "VerticalScrollbarTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c5d0",
+      "text": "FullResizeImageTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c5e8",
+      "text": "HorizontalResizeImageTemplate",
+      "candidate_operand_locations": [
+        "0x459512"
+      ]
+    },
+    {
+      "va": "0x94c608",
+      "text": "VerticalResizeImageTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c624",
+      "text": "ButtonTemplate",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c644",
+      "text": "GdiFont",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c64c",
+      "text": "Font",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c654",
+      "text": "TTFFont",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94c65c",
+      "text": "Include",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94ca60",
+      "text": "ContextSetFontSize",
+      "candidate_operand_locations": [
+        "0x4ec6fc"
+      ]
+    },
+    {
+      "va": "0x94ca74",
+      "text": "ContextSetFontAlpha",
+      "candidate_operand_locations": [
+        "0x4ec6e5"
+      ]
+    },
+    {
+      "va": "0x94cab8",
+      "text": "ContextOnFontSize",
+      "candidate_operand_locations": [
+        "0x4ec6a0"
+      ]
+    },
+    {
+      "va": "0x94cb38",
+      "text": "ContextOnFontAlpha",
+      "candidate_operand_locations": [
+        "0x4ec62d"
+      ]
+    },
+    {
+      "va": "0x94d930",
+      "text": "HideCustom19",
+      "candidate_operand_locations": [
+        "0x4eb7b6"
+      ]
+    },
+    {
+      "va": "0x94d940",
+      "text": "HideCustom18",
+      "candidate_operand_locations": [
+        "0x4eb79f"
+      ]
+    },
+    {
+      "va": "0x94d950",
+      "text": "HideCustom17",
+      "candidate_operand_locations": [
+        "0x4eb788"
+      ]
+    },
+    {
+      "va": "0x94d960",
+      "text": "HideCustom16",
+      "candidate_operand_locations": [
+        "0x4eb771"
+      ]
+    },
+    {
+      "va": "0x94d970",
+      "text": "HideCustom15",
+      "candidate_operand_locations": [
+        "0x4eb75a"
+      ]
+    },
+    {
+      "va": "0x94d980",
+      "text": "HideCustom14",
+      "candidate_operand_locations": [
+        "0x4eb743"
+      ]
+    },
+    {
+      "va": "0x94d990",
+      "text": "HideCustom13",
+      "candidate_operand_locations": [
+        "0x4eb72c"
+      ]
+    },
+    {
+      "va": "0x94d9a0",
+      "text": "HideCustom12",
+      "candidate_operand_locations": [
+        "0x4eb715"
+      ]
+    },
+    {
+      "va": "0x94d9b0",
+      "text": "HideCustom11",
+      "candidate_operand_locations": [
+        "0x4eb6fe"
+      ]
+    },
+    {
+      "va": "0x94d9c0",
+      "text": "HideCustom10",
+      "candidate_operand_locations": [
+        "0x4eb6e7"
+      ]
+    },
+    {
+      "va": "0x94d9d0",
+      "text": "HideCustom9",
+      "candidate_operand_locations": [
+        "0x4eb6d0"
+      ]
+    },
+    {
+      "va": "0x94d9dc",
+      "text": "HideCustom8",
+      "candidate_operand_locations": [
+        "0x4eb6b9"
+      ]
+    },
+    {
+      "va": "0x94d9e8",
+      "text": "HideCustom7",
+      "candidate_operand_locations": [
+        "0x4eb6a2"
+      ]
+    },
+    {
+      "va": "0x94d9f4",
+      "text": "HideCustom6",
+      "candidate_operand_locations": [
+        "0x4eb68b"
+      ]
+    },
+    {
+      "va": "0x94da00",
+      "text": "HideCustom5",
+      "candidate_operand_locations": [
+        "0x4eb674"
+      ]
+    },
+    {
+      "va": "0x94da0c",
+      "text": "HideCustom4",
+      "candidate_operand_locations": [
+        "0x4eb65d"
+      ]
+    },
+    {
+      "va": "0x94da18",
+      "text": "HideCustom3",
+      "candidate_operand_locations": [
+        "0x4eb646"
+      ]
+    },
+    {
+      "va": "0x94da24",
+      "text": "HideCustom2",
+      "candidate_operand_locations": [
+        "0x4eb62f"
+      ]
+    },
+    {
+      "va": "0x94da30",
+      "text": "HideCustom1",
+      "candidate_operand_locations": [
+        "0x4eb618"
+      ]
+    },
+    {
+      "va": "0x94da3c",
+      "text": "HideCustom0",
+      "candidate_operand_locations": [
+        "0x4eb601"
+      ]
+    },
+    {
+      "va": "0x94da54",
+      "text": "ShowCustom19",
+      "candidate_operand_locations": [
+        "0x4eb5d3"
+      ]
+    },
+    {
+      "va": "0x94da64",
+      "text": "ShowCustom18",
+      "candidate_operand_locations": [
+        "0x4eb5bc"
+      ]
+    },
+    {
+      "va": "0x94da74",
+      "text": "ShowCustom17",
+      "candidate_operand_locations": [
+        "0x4eb5a5"
+      ]
+    },
+    {
+      "va": "0x94da84",
+      "text": "ShowCustom16",
+      "candidate_operand_locations": [
+        "0x4eb58e"
+      ]
+    },
+    {
+      "va": "0x94da94",
+      "text": "ShowCustom15",
+      "candidate_operand_locations": [
+        "0x4eb577"
+      ]
+    },
+    {
+      "va": "0x94daa4",
+      "text": "ShowCustom14",
+      "candidate_operand_locations": [
+        "0x4eb560"
+      ]
+    },
+    {
+      "va": "0x94dab4",
+      "text": "ShowCustom13",
+      "candidate_operand_locations": [
+        "0x4eb549"
+      ]
+    },
+    {
+      "va": "0x94dac4",
+      "text": "ShowCustom12",
+      "candidate_operand_locations": [
+        "0x4eb532"
+      ]
+    },
+    {
+      "va": "0x94dad4",
+      "text": "ShowCustom11",
+      "candidate_operand_locations": [
+        "0x4eb51b"
+      ]
+    },
+    {
+      "va": "0x94dae4",
+      "text": "ShowCustom10",
+      "candidate_operand_locations": [
+        "0x4eb504"
+      ]
+    },
+    {
+      "va": "0x94daf4",
+      "text": "ShowCustom9",
+      "candidate_operand_locations": [
+        "0x4eb4ed"
+      ]
+    },
+    {
+      "va": "0x94db00",
+      "text": "ShowCustom8",
+      "candidate_operand_locations": [
+        "0x4eb4d6"
+      ]
+    },
+    {
+      "va": "0x94db0c",
+      "text": "ShowCustom7",
+      "candidate_operand_locations": [
+        "0x4eb4bf"
+      ]
+    },
+    {
+      "va": "0x94db18",
+      "text": "ShowCustom6",
+      "candidate_operand_locations": [
+        "0x4eb4a8"
+      ]
+    },
+    {
+      "va": "0x94db24",
+      "text": "ShowCustom5",
+      "candidate_operand_locations": [
+        "0x4eb491"
+      ]
+    },
+    {
+      "va": "0x94db30",
+      "text": "ShowCustom4",
+      "candidate_operand_locations": [
+        "0x4eb47a"
+      ]
+    },
+    {
+      "va": "0x94db3c",
+      "text": "ShowCustom3",
+      "candidate_operand_locations": [
+        "0x4eb463"
+      ]
+    },
+    {
+      "va": "0x94db48",
+      "text": "ShowCustom2",
+      "candidate_operand_locations": [
+        "0x4eb44c"
+      ]
+    },
+    {
+      "va": "0x94db54",
+      "text": "ShowCustom1",
+      "candidate_operand_locations": [
+        "0x4eb435"
+      ]
+    },
+    {
+      "va": "0x94db60",
+      "text": "ShowCustom0",
+      "candidate_operand_locations": [
+        "0x4eb41e"
+      ]
+    },
+    {
+      "va": "0x94db6c",
+      "text": "ToggleCustom19",
+      "candidate_operand_locations": [
+        "0x4eb407"
+      ]
+    },
+    {
+      "va": "0x94db7c",
+      "text": "ToggleCustom18",
+      "candidate_operand_locations": [
+        "0x4eb3f0"
+      ]
+    },
+    {
+      "va": "0x94db8c",
+      "text": "ToggleCustom17",
+      "candidate_operand_locations": [
+        "0x4eb3d9"
+      ]
+    },
+    {
+      "va": "0x94db9c",
+      "text": "ToggleCustom16",
+      "candidate_operand_locations": [
+        "0x4eb3c2"
+      ]
+    },
+    {
+      "va": "0x94dbac",
+      "text": "ToggleCustom15",
+      "candidate_operand_locations": [
+        "0x4eb3ab"
+      ]
+    },
+    {
+      "va": "0x94dbbc",
+      "text": "ToggleCustom14",
+      "candidate_operand_locations": [
+        "0x4eb394"
+      ]
+    },
+    {
+      "va": "0x94dbcc",
+      "text": "ToggleCustom13",
+      "candidate_operand_locations": [
+        "0x4eb37d"
+      ]
+    },
+    {
+      "va": "0x94dbdc",
+      "text": "ToggleCustom12",
+      "candidate_operand_locations": [
+        "0x4eb366"
+      ]
+    },
+    {
+      "va": "0x94dbec",
+      "text": "ToggleCustom11",
+      "candidate_operand_locations": [
+        "0x4eb34f"
+      ]
+    },
+    {
+      "va": "0x94dbfc",
+      "text": "ToggleCustom10",
+      "candidate_operand_locations": [
+        "0x4eb338"
+      ]
+    },
+    {
+      "va": "0x94dc0c",
+      "text": "ToggleCustom9",
+      "candidate_operand_locations": [
+        "0x4eb321"
+      ]
+    },
+    {
+      "va": "0x94dc1c",
+      "text": "ToggleCustom8",
+      "candidate_operand_locations": [
+        "0x4eb30a"
+      ]
+    },
+    {
+      "va": "0x94dc2c",
+      "text": "ToggleCustom7",
+      "candidate_operand_locations": [
+        "0x4eb2f3"
+      ]
+    },
+    {
+      "va": "0x94dc3c",
+      "text": "ToggleCustom6",
+      "candidate_operand_locations": [
+        "0x4eb2dc"
+      ]
+    },
+    {
+      "va": "0x94dc4c",
+      "text": "ToggleCustom5",
+      "candidate_operand_locations": [
+        "0x4eb2c5"
+      ]
+    },
+    {
+      "va": "0x94dc5c",
+      "text": "ToggleCustom4",
+      "candidate_operand_locations": [
+        "0x4eb2ae"
+      ]
+    },
+    {
+      "va": "0x94dc6c",
+      "text": "ToggleCustom3",
+      "candidate_operand_locations": [
+        "0x4eb297"
+      ]
+    },
+    {
+      "va": "0x94dc7c",
+      "text": "ToggleCustom2",
+      "candidate_operand_locations": [
+        "0x4eb280"
+      ]
+    },
+    {
+      "va": "0x94dc8c",
+      "text": "ToggleCustom1",
+      "candidate_operand_locations": [
+        "0x4eb269"
+      ]
+    },
+    {
+      "va": "0x94dc9c",
+      "text": "ToggleCustom0",
+      "candidate_operand_locations": [
+        "0x4eb252"
+      ]
+    },
+    {
+      "va": "0x94e3c4",
+      "text": "ContextFontSize",
+      "candidate_operand_locations": [
+        "0x4ea619"
+      ]
+    },
+    {
+      "va": "0x94e3e0",
+      "text": "ContextFontAlpha",
+      "candidate_operand_locations": [
+        "0x4ea5e9"
+      ]
+    },
+    {
+      "va": "0x94e5ec",
+      "text": "HRButtonTemplateName",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94e604",
+      "text": "ImageAreaTemplateName",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94e704",
+      "text": "Icontemplatename",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94e720",
+      "text": "Baseadaptername",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94e7ac",
+      "text": "Textadaptername",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94e7ec",
+      "text": "StateAdapterName",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94e800",
+      "text": "LabelAdapterName",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94e900",
+      "text": "Fontname",
+      "candidate_operand_locations": [
+        "0x406202",
+        "0x41e88c",
+        "0x4879c7",
+        "0x54fb6c",
+        "0x5d3d94",
+        "0x604dc0",
+        "0x779a55"
+      ]
+    },
+    {
+      "va": "0x94e90c",
+      "text": "Adaptername",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94e934",
+      "text": "Coloradapter",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94e944",
+      "text": "Adapter",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94e994",
+      "text": "Templatename",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94e9d0",
+      "text": "ContextTemplateName",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94ed94",
+      "text": "ERROR:  Include directive with no path!",
+      "candidate_operand_locations": [
+        "0x4f78d4"
+      ]
+    },
+    {
+      "va": "0x94ee44",
+      "text": "Loading XML template file '%s'...",
+      "candidate_operand_locations": [
+        "0x4f77af"
+      ]
+    },
+    {
+      "va": "0x94ee68",
+      "text": "ui/%s",
+      "candidate_operand_locations": [
+        "0x4f7764"
+      ]
+    },
+    {
+      "va": "0x94ee8c",
+      "text": "WARNING:  EditBox template includes unknown child '%s'!",
+      "candidate_operand_locations": [
+        "0x4f6dbf"
+      ]
+    },
+    {
+      "va": "0x94eec8",
+      "text": "WARNING:  TextArea template includes unknown child '%s'!",
+      "candidate_operand_locations": [
+        "0x4f5956"
+      ]
+    },
+    {
+      "va": "0x94ef04",
+      "text": "WARNING:  ListBox template contains unknown child '%s'!",
+      "candidate_operand_locations": [
+        "0x4f568c"
+      ]
+    },
+    {
+      "va": "0x94ef40",
+      "text": "ERROR:  unable to load font '%s'!",
+      "candidate_operand_locations": [
+        "0x4f2f58",
+        "0x4f308b"
+      ]
+    },
+    {
+      "va": "0x94ef6c",
+      "text": "ui/fonts/MyriadPro-Regular.ttf",
+      "candidate_operand_locations": [
+        "0x4f2f2f"
+      ]
+    },
+    {
+      "va": "0x94ef8c",
+      "text": "Loading font '%s'!",
+      "candidate_operand_locations": [
+        "0x4f2ec7",
+        "0x4f302c"
+      ]
+    },
+    {
+      "va": "0x94f090",
+      "text": "ERROR: zone database cannot find ui/maps/areas.dat! Your area data may be corrupt!",
+      "candidate_operand_locations": [
+        "0x4f8880"
+      ]
+    },
+    {
+      "va": "0x94f1b8",
+      "text": "ERROR:  zone database cannot find ui/maps/region.dat!  Your map data may be corrupt!",
+      "candidate_operand_locations": [
+        "0x4f847b"
+      ]
+    },
+    {
+      "va": "0x94f350",
+      "text": "ui/custom/maps/areas.dat",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94f36c",
+      "text": "ui/maps/areas.dat",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94f380",
+      "text": "ui/custom/maps/regions.dat",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94f39c",
+      "text": "ui/maps/regions.dat",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x94f50c",
+      "text": "ui/custom",
+      "candidate_operand_locations": [
+        "0x4fb761"
+      ]
+    },
+    {
+      "va": "0x94f9c8",
+      "text": "ui/custom/oldstyle",
+      "candidate_operand_locations": [
+        "0x4fb78b"
+      ]
+    },
+    {
+      "va": "0x95005c",
+      "text": "5font.bmp",
+      "candidate_operand_locations": [
+        "0x501331"
+      ]
+    },
+    {
+      "va": "0x9500b0",
+      "text": "9font.bmp",
+      "candidate_operand_locations": [
+        "0x5010e1",
+        "0x5013f7"
+      ]
+    },
+    {
+      "va": "0x9500bc",
+      "text": "14font.bmp",
+      "candidate_operand_locations": [
+        "0x500fd7",
+        "0x501019",
+        "0x5010a2",
+        "0x501164"
+      ]
+    },
+    {
+      "va": "0x9500c8",
+      "text": "16font.bmp",
+      "candidate_operand_locations": [
+        "0x500f95",
+        "0x5011a6"
+      ]
+    },
+    {
+      "va": "0x950134",
+      "text": "font%-2.2d",
+      "candidate_operand_locations": [
+        "0x500c4a"
+      ]
+    },
+    {
+      "va": "0x950170",
+      "text": "fonts\\defaults.dat",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x951ddd",
+      "text": "Font height:       %d",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9535f4",
+      "text": "ui/maps/%s",
+      "candidate_operand_locations": [
+        "0x52f6ba"
+      ]
+    },
+    {
+      "va": "0x953600",
+      "text": "ui/custom/maps/%s",
+      "candidate_operand_locations": [
+        "0x52f696"
+      ]
+    },
+    {
+      "va": "0x955548",
+      "text": "_LoadTemplateProxyFile (stream) - stream is not good!",
+      "candidate_operand_locations": [
+        "0x54dfc1"
+      ]
+    },
+    {
+      "va": "0x9555e0",
+      "text": "_LoadTemplateFile (stream) - stream is not good!",
+      "candidate_operand_locations": [
+        "0x54d4ed",
+        "0x54de8b"
+      ]
+    },
+    {
+      "va": "0x95574c",
+      "text": "fixture_template %03d",
+      "candidate_operand_locations": [
+        "0x54be0d",
+        "0x5518b5"
+      ]
+    },
+    {
+      "va": "0x955764",
+      "text": "_LoadFixtureTemplates - Failed to load Net Immerse File \"%s\"",
+      "candidate_operand_locations": [
+        "0x54c01c"
+      ]
+    },
+    {
+      "va": "0x9557a4",
+      "text": "_LoadFixtureTemplates (stream) - Load for \"%s\" failed!",
+      "candidate_operand_locations": [
+        "0x54bfe2"
+      ]
+    },
+    {
+      "va": "0x9557e0",
+      "text": "_LoadFixtureTemplates (stream) - Couldn't load \"%s\" from packfile!",
+      "candidate_operand_locations": [
+        "0x54bfc7"
+      ]
+    },
+    {
+      "va": "0x955868",
+      "text": "Could not load Template %s from file %s",
+      "candidate_operand_locations": [
+        "0x551b19"
+      ]
+    },
+    {
+      "va": "0x955890",
+      "text": "Could not load Template Info %s from file %s",
+      "candidate_operand_locations": [
+        "0x551ad0"
+      ]
+    },
+    {
+      "va": "0x95618d",
+      "text": "If you enable full-screen windowed mode and it doesn't work correctly, you must return to normal mode before calling customer support.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x956250",
+      "text": "If checked, the font used to display monster, player, and NPC names will use the font from the SI/ToA clients instead of the newer font from Catacombs.",
+      "candidate_operand_locations": [
+        "0x55de6b"
+      ]
+    },
+    {
+      "va": "0x956c4d",
+      "text": "If you enable windowed mode and it doesn't work correctly, you must return to normal mode before calling customer support.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x956f84",
+      "text": "Use Classic Name Font",
+      "candidate_operand_locations": [
+        "0x55d681"
+      ]
+    },
+    {
+      "va": "0x95a510",
+      "text": "Could not allocate new CharacterCustomizeStatsWindow. About to fail spectacularly.",
+      "candidate_operand_locations": [
+        "0x59c944"
+      ]
+    },
+    {
+      "va": "0x95a564",
+      "text": "Failed to get character_customize_stats window template",
+      "candidate_operand_locations": [
+        "0x59c8fe"
+      ]
+    },
+    {
+      "va": "0x95a59c",
+      "text": "character_customize_stats",
+      "candidate_operand_locations": [
+        "0x59c8ee"
+      ]
+    },
+    {
+      "va": "0x95a5b8",
+      "text": "m_characterCustomizeWindow invalid",
+      "candidate_operand_locations": [
+        "0x59c7c8"
+      ]
+    },
+    {
+      "va": "0x95a5dc",
+      "text": "Failed to get character_customize_basic window template",
+      "candidate_operand_locations": [
+        "0x59c768"
+      ]
+    },
+    {
+      "va": "0x95a614",
+      "text": "character_customize_basic",
+      "candidate_operand_locations": [
+        "0x59c756"
+      ]
+    },
+    {
+      "va": "0x95aa78",
+      "text": "Failed to get confirm window template",
+      "candidate_operand_locations": [
+        "0x59a021"
+      ]
+    },
+    {
+      "va": "0x95aabc",
+      "text": "Failed to get ok window template",
+      "candidate_operand_locations": [
+        "0x599fb9",
+        "0x5a33aa"
+      ]
+    },
+    {
+      "va": "0x95aae4",
+      "text": "Failed to get popup window template",
+      "candidate_operand_locations": [
+        "0x599f99"
+      ]
+    },
+    {
+      "va": "0x95ab10",
+      "text": "Failed to get character_location window template",
+      "candidate_operand_locations": [
+        "0x599f7b"
+      ]
+    },
+    {
+      "va": "0x95ab7c",
+      "text": "Failed to get character_creation window template",
+      "candidate_operand_locations": [
+        "0x599f03"
+      ]
+    },
+    {
+      "va": "0x95af78",
+      "text": "User interface error. Please contact customer service for assistance.",
+      "candidate_operand_locations": [
+        "0x5a3e4c"
+      ]
+    },
+    {
+      "va": "0x95b178",
+      "text": "Failed to get rename window template",
+      "candidate_operand_locations": [
+        "0x5a333e"
+      ]
+    },
+    {
+      "va": "0x95b1f4",
+      "text": "Failed to get quit_confirm window template",
+      "candidate_operand_locations": [
+        "0x5a3266"
+      ]
+    },
+    {
+      "va": "0x95b254",
+      "text": "Failed to get fig_version_config window template",
+      "candidate_operand_locations": [
+        "0x5a31f7"
+      ]
+    },
+    {
+      "va": "0x95b2bc",
+      "text": "Failed to get keyboard_config window template",
+      "candidate_operand_locations": [
+        "0x5a318f"
+      ]
+    },
+    {
+      "va": "0x95b320",
+      "text": "Failed to get realm_selection window template",
+      "candidate_operand_locations": [
+        "0x5a3110",
+        "0x5b58a5"
+      ]
+    },
+    {
+      "va": "0x95f9a0",
+      "text": "Failed to get login window template",
+      "candidate_operand_locations": [
+        "0x5b669f"
+      ]
+    },
+    {
+      "va": "0x95f9e8",
+      "text": "Failed to get splash window template",
+      "candidate_operand_locations": [
+        "0x5b6583"
+      ]
+    },
+    {
+      "va": "0x9610c8",
+      "text": "%. This includes direct damage spells, bolts, and damage over time spells.",
+      "candidate_operand_locations": [
+        "0x5bedcf"
+      ]
+    },
+    {
+      "va": "0x962c9c",
+      "text": "font",
+      "candidate_operand_locations": [
+        "0x5cff38"
+      ]
+    },
+    {
+      "va": "0x97d3fa",
+      "text": "GetAdaptersInfo",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x97e326",
+      "text": "CreateFontA",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x97e3dc",
+      "text": "AddFontResourceA",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x97e41a",
+      "text": "RemoveFontResourceA",
+      "candidate_operand_locations": []
+    }
+  ]
+}

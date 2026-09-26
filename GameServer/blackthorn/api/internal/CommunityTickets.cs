@@ -554,6 +554,54 @@ namespace DOL.GS
             return result;
         }
 
+        internal static List<int> GetAttachmentIds(object value)
+        {
+            const int maxItems = 10;
+            var result = new List<int>();
+
+            if (value is string json)
+            {
+                if (string.IsNullOrWhiteSpace(json))
+                    return result;
+
+                try
+                {
+                    value = JsonConvert.DeserializeObject(json);
+                }
+                catch
+                {
+                    return result;
+                }
+            }
+
+            if (!(value is System.Collections.IEnumerable values))
+                return result;
+
+            foreach (object item in values)
+            {
+                if (!int.TryParse(item?.ToString(), out int id) || id <= 0 || result.Contains(id))
+                    continue;
+                result.Add(id);
+                if (result.Count >= maxItems)
+                    break;
+            }
+
+            return result;
+        }
+
+        internal static List<int> GetAttachmentIds(DBTicketComment comment)
+            => GetAttachmentIds(comment?.AttachmentIds);
+
+        internal static string SerializeAttachmentIds(IEnumerable<int> attachmentIds)
+        {
+            List<int> ids = attachmentIds?
+                .Where(id => id > 0)
+                .Distinct()
+                .Take(10)
+                .ToList() ?? new List<int>();
+            return ids.Count == 0 ? null : JsonConvert.SerializeObject(ids);
+        }
+
         internal static string GetAccountDisplayName(string accountName)
         {
             if (string.IsNullOrWhiteSpace(accountName))
@@ -851,6 +899,7 @@ namespace DOL.GS
                 canEdit = isStaff || (!string.IsNullOrWhiteSpace(account)
                     && string.Equals(ownerAccount, account, StringComparison.OrdinalIgnoreCase)),
                 text = comment.Text,
+                attachmentIds = GetAttachmentIds(comment),
                 createdAt = createdAt.ToUnixTimeSeconds()
             };
         }
@@ -1038,6 +1087,8 @@ namespace DOL.GS
             string description = (InternalCommunityTicketsRouteHandler.GetValue(request, "description") as string)?.Trim();
             string commentId = (InternalCommunityTicketsRouteHandler.GetValue(request, "commentId") as string)?.Trim();
             string commentText = (InternalCommunityTicketsRouteHandler.GetValue(request, "text") as string)?.Trim();
+            object rawAttachmentIds = InternalCommunityTicketsRouteHandler.GetValue(request, "attachmentIds");
+            List<int> attachmentIds = InternalCommunityTicketsRouteHandler.GetAttachmentIds(rawAttachmentIds);
 
             if (string.IsNullOrWhiteSpace(ticketId) || string.IsNullOrWhiteSpace(account))
             {
@@ -1092,6 +1143,8 @@ namespace DOL.GS
                 }
 
                 comment.Text = commentText;
+                if (rawAttachmentIds != null)
+                    comment.AttachmentIds = InternalCommunityTicketsRouteHandler.SerializeAttachmentIds(attachmentIds);
                 comment.Dirty = true;
                 GameServer.Database.SaveObject(comment);
                 await TicketNotificationService.NotifyUpdated(ticket, displayName, "A reply was edited.");
@@ -1507,6 +1560,8 @@ namespace DOL.GS
             var request = await InternalCommunityTicketsRouteHandler.ReadJson(c);
             string account = (InternalCommunityTicketsRouteHandler.GetValue(request, "account") as string)?.Trim().ToLowerInvariant();
             string text = (InternalCommunityTicketsRouteHandler.GetValue(request, "text") as string)?.Trim();
+            List<int> attachmentIds = InternalCommunityTicketsRouteHandler.GetAttachmentIds(
+                InternalCommunityTicketsRouteHandler.GetValue(request, "attachmentIds"));
 
             if (string.IsNullOrWhiteSpace(ticketId) || string.IsNullOrWhiteSpace(account) || string.IsNullOrWhiteSpace(text))
             {
@@ -1534,6 +1589,7 @@ namespace DOL.GS
                 OwnerName = displayName,
                 OwnerType = "website",
                 Text = text,
+                AttachmentIds = InternalCommunityTicketsRouteHandler.SerializeAttachmentIds(attachmentIds),
                 IsInternal = false,
                 CreatedAt = DateTime.UtcNow
             };

@@ -83,6 +83,9 @@ namespace DOL.GS
 
         /// <summary>How far into the current rank's window the score sits, 0-100.</summary>
         public int progressPercent { get; set; }
+
+        /// <summary>Times the account did something that earns standing here today, capped attempts included.</summary>
+        public int todayActions { get; set; }
         public bool pendingDecision { get; set; }
         public bool isSworn { get; set; }
         public List<RealmStandingRankDto> ranks { get; set; } = new();
@@ -98,6 +101,29 @@ namespace DOL.GS
         public string swornRealmName { get; set; }
         public DateTime? swornAt { get; set; }
         public DateTime? canSwearAgainAt { get; set; }
+
+        /// <summary>Which standing the account holds, as <see cref="EStandingMode"/>.</summary>
+        public int mode { get; set; }
+        public string modeName { get; set; }
+
+        /// <summary>When the standing settles, gating both the next mode change and the next oath.</summary>
+        public DateTime? canChangeModeAt { get; set; }
+
+        /// <summary>Whether this standing picks its own rank bonuses, or only takes the automatic ones.</summary>
+        public bool canChooseBonuses { get; set; }
+
+        /// <summary>
+        /// How long this account waits, after going into RvR in one realm, before it may go into
+        /// RvR in another.
+        /// </summary>
+        public int rvrTimerMinutes { get; set; }
+
+        /// <summary>The same wait under each standing, so a window can price a change either way.</summary>
+        public int neutralRvrTimerMinutes { get; set; }
+        public int flexibleRvrTimerMinutes { get; set; }
+
+        /// <summary>Days a standing change locks the standing for.</summary>
+        public int modeCooldownDays { get; set; }
         /// <summary>Null on a player facing build; the overflow band below carries it instead.</summary>
         public int? overflowPoints { get; set; }
         public int overflowRealm { get; set; }

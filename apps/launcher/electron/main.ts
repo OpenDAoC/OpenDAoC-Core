@@ -11,6 +11,7 @@ import {
   Tray,
 } from "electron";
 import path from "node:path";
+import { randomBytes } from "node:crypto";
 import { access, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import {
   IPC,
@@ -51,6 +52,7 @@ import {
   getWindowsBtuiProcessDiagnostics,
   resolveLauncherConfigPath,
   type CefWindowManifest,
+  type ClientOperationProgress,
   type LiveClientVerificationProgress,
 } from "../node-src/services/index.ts";
 import {
@@ -99,6 +101,17 @@ import {
   subscribeToUpdater,
 } from "./updater.js";
 import { getLogFilePath, initializeLogging } from "./logging.js";
+import {
+  elevatedClientWorkerJobPath,
+  ElevatedClientWorkerStatus,
+  readElevatedClientWorkerRequest,
+  runElevatedClientOperation,
+  type ElevatedClientOperation,
+} from "./elevated-client-operation.js";
+import {
+  isForcedElevationRequested,
+  relaunchUnelevatedIfNeeded,
+} from "./windows-elevation.js";
 import { btStore, subscribeBTStoreUpdates } from "./bt-store.js";
 import embeddedRegionsDat from "../src/data/regions.dat";
 import {
@@ -115,6 +128,19 @@ import {
 } from "./btui-presentation.js";
 
 initializeLogging();
+
+if (relaunchUnelevatedIfNeeded()) app.exit(0);
+
+// Chromium cannot create its restricted renderer child from an elevated
+// browser process, so the opt-in administrator mode has to run without the
+// sandbox. This is a development-only path; packaged launchers de-elevate.
+if (process.platform === "win32" && isForcedElevationRequested()) {
+  app.commandLine.appendSwitch("no-sandbox");
+  app.commandLine.appendSwitch("disable-gpu-sandbox");
+}
+
+const elevatedClientWorkerPath = elevatedClientWorkerJobPath();
+const isElevatedClientWorker = Boolean(elevatedClientWorkerPath);
 
 function hideCompanionWindowsSafely(): void {
   for (const window of getAllWindows()) {
@@ -223,7 +249,9 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 const gotLock =
-  process.env.BLACKTHORN_SMOKE_TEST === "1" || app.requestSingleInstanceLock();
+  isElevatedClientWorker ||
+  process.env.BLACKTHORN_SMOKE_TEST === "1" ||
+  app.requestSingleInstanceLock();
 if (!gotLock) {
   // Do not let the normal graceful-shutdown handler turn this rejected second
   // process into another tray instance. It has no windows or owned resources
@@ -240,6 +268,7 @@ let shutdownComplete = false;
 let shutdownPromise: Promise<void> | undefined;
 const gracefulShutdownTimeoutMs = 5_000;
 const livePreflightControllers = new Map<number, AbortController>();
+const clientOperationControllers = new Set<AbortController>();
 const discordPresence = createDiscordPresenceService();
 let playerPositionMonitor: PlayerPositionMonitor | undefined;
 subscribeBTStoreUpdates((update) => {
@@ -343,9 +372,11 @@ function installIpc(): void {
     const window = trustedSender(event);
     switch (request.action) {
       case "close":
-        if (
+        if (getWindowLabel(window) === "launcher" && hasActiveClientOperation())
+          app.quit();
+        else if (
           getWindowLabel(window) === "launcher" &&
-          getGameActivity() === "running"
+          shouldKeepLauncherInTray()
         )
           minimizeLauncherToTray();
         else setTimeout(() => closeCompanionWindow(window), 50);
@@ -480,19 +511,136 @@ function registerCoreCommands(): void {
   );
 }
 
+function launcherResourceRoot(): string {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, "resources")
+    : path.join(app.getAppPath(), "resources");
+}
+
+function isAccessDenied(error: unknown): boolean {
+  const seen = new Set<unknown>();
+  let current: unknown = error;
+  while (current && !seen.has(current)) {
+    seen.add(current);
+    if (typeof current === "object") {
+      const code = String(
+        (current as { code?: unknown }).code ?? "",
+      ).toUpperCase();
+      if (code === "EACCES" || code === "EPERM") return true;
+    }
+    if (
+      current instanceof Error &&
+      /access denied|permission denied/i.test(current.message)
+    )
+      return true;
+    current =
+      current instanceof Error
+        ? (current as Error & { cause?: unknown }).cause
+        : undefined;
+  }
+  return false;
+}
+
+async function runElevatedClientWorker(jobPath: string): Promise<void> {
+  const root = path.resolve(
+    process.env.BLACKTHORN_CLIENT_ROOT ?? app.getPath("userData"),
+  );
+  const candidate = path.resolve(jobPath);
+  const rootPrefix = root.endsWith(path.sep) ? root : `${root}${path.sep}`;
+  if (
+    path.basename(candidate) !== "request.json" ||
+    !candidate.toLowerCase().startsWith(rootPrefix.toLowerCase())
+  ) {
+    console.error("Rejected elevated client operation location", { jobPath });
+    app.exit(1);
+    return;
+  }
+
+  const status = new ElevatedClientWorkerStatus(candidate);
+  try {
+    await status.start();
+    const request = await readElevatedClientWorkerRequest(candidate);
+
+    const context = await createLauncherServiceContext({
+      executableDirectory: root,
+      resourcesRoot: launcherResourceRoot(),
+      logger: console,
+      fetch: legacyFetch,
+    });
+    if (!context.clientOperations)
+      throw new Error("Client operations are not configured.");
+    const onProgress = (progress: ClientOperationProgress) =>
+      status.update(progress);
+    const preparedPlanKey =
+      process.env.BLACKTHORN_PREPARED_PLAN_KEY?.trim() || undefined;
+    let result: unknown;
+    if (request.operation.kind === "install_game")
+      result = await context.clientOperations.installGame({ onProgress });
+    else if (request.operation.kind === "patch_client")
+      result = await context.clientOperations.patchClient({ onProgress });
+    else
+      result = await context.clientOperations.clientUpdate({
+        onProgress,
+        mode: request.operation.mode,
+        preparedPlanKey,
+        requirePreparedPlanIntegrity: Boolean(preparedPlanKey),
+      });
+    await status.complete(result);
+  } catch (error) {
+    console.error("Elevated client operation failed", error);
+    await status
+      .fail(error)
+      .catch((statusError) =>
+        console.error("Could not write elevated client failure", statusError),
+      );
+  } finally {
+    app.exit(0);
+  }
+}
+
 async function registerServiceCommands(): Promise<void> {
   const electronFetch: typeof globalThis.fetch = legacyFetch;
   // regions.dat is embedded into the Electron main bundle at build time. Keep
   // resourceRoot external because it still contains writable/bootstrap assets.
-  const resourceRoot = app.isPackaged
-    ? path.join(process.resourcesPath, "resources")
-    : path.join(app.getAppPath(), "resources");
+  const resourceRoot = launcherResourceRoot();
   const context = await createLauncherServiceContext({
     executableDirectory: app.getPath("userData"),
     resourcesRoot: resourceRoot,
     logger: console,
     fetch: electronFetch,
   });
+  const runClientOperationWithElevation = async <T>(options: {
+    normal: () => Promise<T>;
+    elevated: ElevatedClientOperation;
+    signal?: AbortSignal;
+    onProgress?: (progress: ClientOperationProgress) => void;
+    onElevatedRetry?: () => void;
+    preparedPlanKey?: string;
+  }): Promise<T> => {
+    try {
+      return await options.normal();
+    } catch (error) {
+      if (
+        context.platform !== "win32" ||
+        !isAccessDenied(error) ||
+        options.signal?.aborted
+      )
+        throw error;
+      console.warn(
+        "Windows denied the game-folder operation; retrying with one UAC prompt",
+        { operation: options.elevated.kind },
+      );
+      options.onElevatedRetry?.();
+      return (await runElevatedClientOperation({
+        executable: process.execPath,
+        userData: app.getPath("userData"),
+        operation: options.elevated,
+        onProgress: options.onProgress,
+        signal: options.signal,
+        preparedPlanKey: options.preparedPlanKey,
+      })) as T;
+    }
+  };
   // The service context is authoritative for config.json. In particular,
   // Linux may resolve it to XDG_CONFIG_HOME rather than Electron's userData
   // directory, so make renderer filesystem calls use that exact file too.
@@ -1048,14 +1196,38 @@ async function registerServiceCommands(): Promise<void> {
       throw new TypeError("gamePath must be a string");
     return handlers.getClientVersion(args.gamePath);
   });
-  registerCommand("install_game", () =>
-    handlers.installGame((progress) => {
+  registerCommand("install_game", async () => {
+    const onProgress = (progress: ClientOperationProgress) => {
       console.info("[Client install] progress", progress);
       if (progress.event === "install-status")
         sendRuntimeEvent("install-game-status", progress.status, "launcher");
-    }),
-  );
-  registerCommand("patch_client", () => handlers.patchClient());
+    };
+    const controller = new AbortController();
+    clientOperationControllers.add(controller);
+    try {
+      return await runClientOperationWithElevation({
+        normal: () => handlers.installGame(onProgress, controller.signal),
+        elevated: { kind: "install_game" },
+        signal: controller.signal,
+        onProgress,
+      });
+    } finally {
+      clientOperationControllers.delete(controller);
+    }
+  });
+  registerCommand("patch_client", async () => {
+    const controller = new AbortController();
+    clientOperationControllers.add(controller);
+    try {
+      return await runClientOperationWithElevation({
+        normal: () => handlers.patchClient(undefined, controller.signal),
+        elevated: { kind: "patch_client" },
+        signal: controller.signal,
+      });
+    } finally {
+      clientOperationControllers.delete(controller);
+    }
+  });
   registerCommand("check_live_client", async (_args, sender) => {
     const senderWindow = senderWindowByWebContents(sender.senderId);
     if (!senderWindow)
@@ -1131,102 +1303,129 @@ async function registerServiceCommands(): Promise<void> {
     const controller = new AbortController();
     const senderWindow = senderWindowByWebContents(sender.senderId);
     if (!senderWindow) throw new Error("Client update sender is unavailable");
+    clientOperationControllers.add(controller);
     const abort = () =>
       controller.abort(new Error("Client update window closed"));
     senderWindow.webContents.once("destroyed", abort);
+    // The elevated worker may consume the prepared plan from launcher-owned
+    // metadata. Keep its integrity key in memory/environment only; never put
+    // it in the writable job file.
+    const preparedPlanKey = randomBytes(32).toString("hex");
     let lastVerificationProgressSentAt = 0;
     let lastVerificationProgressPercent = -1;
+    const onProgress = (progress: ClientOperationProgress) => {
+      if (progress.event === "stage") {
+        // An access-denied retry starts the client operation in the elevated
+        // worker from the beginning. Do not let verification throttling from
+        // the failed normal attempt suppress the worker's initial progress.
+        lastVerificationProgressSentAt = 0;
+        lastVerificationProgressPercent = -1;
+        dispatchProgressChannel(args.channelId as string, {
+          event: "stage",
+          data: { stage: progress.stage },
+        });
+      } else if (progress.event === "verification") {
+        const now = Date.now();
+        const terminal =
+          progress.phase === "verifying" &&
+          progress.checkedFiles >= progress.totalFiles;
+        const percent =
+          progress.phase === "verifying" && progress.totalFiles > 0
+            ? Math.floor((progress.checkedFiles / progress.totalFiles) * 100)
+            : -1;
+        const crossedMilestone =
+          percent >= 0 && percent >= lastVerificationProgressPercent + 5;
+        const enteredVerification =
+          progress.phase === "verifying" && lastVerificationProgressPercent < 0;
+        if (
+          !terminal &&
+          !enteredVerification &&
+          !crossedMilestone &&
+          now - lastVerificationProgressSentAt < 250
+        )
+          return;
+        lastVerificationProgressSentAt = now;
+        if (percent >= 0) lastVerificationProgressPercent = percent;
+        dispatchProgressChannel(args.channelId as string, {
+          event: "verification",
+          data: {
+            phase: progress.phase,
+            checkedFiles: progress.checkedFiles,
+            totalFiles: progress.totalFiles,
+            currentFile: progress.currentFile,
+          },
+        });
+      } else if (progress.event === "scanning") {
+        dispatchProgressChannel(args.channelId as string, {
+          event: "scanning",
+          data: {
+            file: progress.file,
+            fileNumber: progress.fileNumber,
+            total: progress.total,
+          },
+        });
+      } else if (progress.event === "download-plan") {
+        dispatchProgressChannel(args.channelId as string, {
+          event: "download-plan",
+          data: {
+            files: progress.files,
+            totalBytes: progress.totalBytes,
+          },
+        });
+      } else if (progress.event === "started") {
+        dispatchProgressChannel(args.channelId as string, {
+          event: "started",
+          data: {
+            file: progress.file,
+            fileNumber: progress.fileNumber,
+            total: progress.total,
+            contentLength: progress.contentLength,
+            stage: progress.stage,
+          },
+        });
+      } else if (progress.event === "progress") {
+        dispatchProgressChannel(args.channelId as string, {
+          event: "progress",
+          data: {
+            file: progress.file,
+            downloaded: progress.downloaded,
+            contentLength: progress.contentLength,
+          },
+        });
+      } else if (progress.event === "finished") {
+        dispatchProgressChannel(args.channelId as string, {
+          event: "finished",
+          data: {
+            file: progress.file,
+            fileNumber: progress.fileNumber,
+            total: progress.total,
+            contentLength: progress.contentLength,
+            success: progress.success,
+          },
+        });
+      }
+    };
     try {
-      return await handlers.clientUpdate(
-        (progress) => {
-          if (progress.event === "stage") {
-            dispatchProgressChannel(args.channelId as string, {
-              event: "stage",
-              data: { stage: progress.stage },
-            });
-          } else if (progress.event === "verification") {
-            const now = Date.now();
-            const terminal =
-              progress.phase === "verifying" &&
-              progress.checkedFiles >= progress.totalFiles;
-            const percent =
-              progress.phase === "verifying" && progress.totalFiles > 0
-                ? Math.floor(
-                    (progress.checkedFiles / progress.totalFiles) * 100,
-                  )
-                : -1;
-            const crossedMilestone =
-              percent >= 0 && percent >= lastVerificationProgressPercent + 5;
-            const enteredVerification =
-              progress.phase === "verifying" &&
-              lastVerificationProgressPercent < 0;
-            if (
-              !terminal &&
-              !enteredVerification &&
-              !crossedMilestone &&
-              now - lastVerificationProgressSentAt < 250
-            )
-              return;
-            lastVerificationProgressSentAt = now;
-            if (percent >= 0) lastVerificationProgressPercent = percent;
-            dispatchProgressChannel(args.channelId as string, {
-              event: "verification",
-              data: {
-                phase: progress.phase,
-                checkedFiles: progress.checkedFiles,
-                totalFiles: progress.totalFiles,
-                currentFile: progress.currentFile,
-              },
-            });
-          } else if (progress.event === "scanning") {
-            dispatchProgressChannel(args.channelId as string, {
-              event: "scanning",
-              data: {
-                file: progress.file,
-                fileNumber: progress.fileNumber,
-                total: progress.total,
-              },
-            });
-          } else if (progress.event === "download-plan") {
-            dispatchProgressChannel(args.channelId as string, {
-              event: "download-plan",
-              data: {
-                files: progress.files,
-                totalBytes: progress.totalBytes,
-              },
-            });
-          } else if (progress.event === "started") {
-            dispatchProgressChannel(args.channelId as string, {
-              event: "started",
-              data: {
-                file: progress.file,
-                fileNumber: progress.fileNumber,
-                total: progress.total,
-                contentLength: progress.contentLength,
-                stage: progress.stage,
-              },
-            });
-          } else if (progress.event === "progress") {
-            dispatchProgressChannel(args.channelId as string, {
-              event: "progress",
-              data: {
-                file: progress.file,
-                downloaded: progress.downloaded,
-                contentLength: progress.contentLength,
-              },
-            });
-          } else if (progress.event === "finished") {
-            dispatchProgressChannel(args.channelId as string, {
-              event: "finished",
-              data: { success: progress.success },
-            });
-          }
-        },
-        controller.signal,
-        mode,
-      );
+      return await runClientOperationWithElevation({
+        normal: () =>
+          handlers.clientUpdate(
+            onProgress,
+            controller.signal,
+            mode,
+            preparedPlanKey,
+            false,
+          ),
+        elevated: { kind: "client_update", mode },
+        signal: controller.signal,
+        onProgress,
+        preparedPlanKey,
+        onElevatedRetry: () =>
+          onProgress({ event: "stage", stage: "Installing" }),
+      });
     } finally {
+      dispatchProgressChannel(args.channelId as string, { event: "complete" });
       senderWindow.webContents.removeListener("destroyed", abort);
+      clientOperationControllers.delete(controller);
     }
   });
   registerCommand("apply_nameplate_distance_patch", async (args) => {
@@ -1985,9 +2184,23 @@ function updateLauncherVisibilityForGameActivity(activity: string): void {
   launcherVisibility.updateForGameActivity(activity);
 }
 
+function shouldKeepLauncherInTray(): boolean {
+  return getGameActivity() === "running" && !hasActiveClientOperation();
+}
+
+function hasActiveClientOperation(): boolean {
+  return clientOperationControllers.size > 0;
+}
+
 void app
   .whenReady()
   .then(async () => {
+    if (isElevatedClientWorker) {
+      if (!elevatedClientWorkerPath)
+        throw new Error("Elevated client worker job path is missing.");
+      await runElevatedClientWorker(elevatedClientWorkerPath);
+      return;
+    }
     await migrateLegacyConfig();
     await installAppProtocol();
     installCsp();
@@ -2000,7 +2213,11 @@ void app
     const launcherIconPath = await materializeEmbeddedLauncherIcon();
     const { launcher } = createInitialWindows(launcherIconPath);
     launcher.on("close", (event) => {
-      if (!appQuitRequested && getGameActivity() === "running") {
+      if (!appQuitRequested && hasActiveClientOperation()) {
+        app.quit();
+        return;
+      }
+      if (!appQuitRequested && shouldKeepLauncherInTray()) {
         event.preventDefault();
         minimizeLauncherToTray();
       }
@@ -2056,7 +2273,15 @@ void app
     }
   });
 app.on("before-quit", (event) => {
+  if (isElevatedClientWorker) {
+    shutdownComplete = true;
+    return;
+  }
   appQuitRequested = true;
+  for (const controller of livePreflightControllers.values())
+    controller.abort(new Error("Launcher is closing"));
+  for (const controller of clientOperationControllers)
+    controller.abort(new Error("Launcher is closing"));
   stopGameActivityMonitor?.();
   stopCompanionLifecycleListener?.();
   stopLinuxRuntimePatchListener?.();

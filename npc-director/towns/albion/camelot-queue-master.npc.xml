@@ -1,7 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc id="camelot-queue-master" version="1" name="Percival Pendergast" model="35" level="20" size="50" realm="1" speed="180" guild="Royal Queue Master" thinkInterval="500">
-  <!-- Production-grounded albion town spawn; fixed and fully script-owned. -->
-  <spawn regionId="10" x="35564" y="27157" z="8448" heading="2161" />
-  <behaviors><passive /></behaviors>
-  <on-interact><actions><emote name="Bow" /><say-to-player target="event-player">The queue begins behind me, {player.name}. It also ends behind me. This is why I was promoted.</say-to-player><say>Excellent form. You are now third in a queue of one.</say></actions></on-interact>
+<npc visibility="draft"
+     id="camelot-queue-master"
+     version="1"
+     name="Percival Pendergast"
+     model="35"
+     level="20"
+     size="50"
+     realm="1"
+     speed="180"
+     guild="Royal Queue Master"
+     thinkInterval="500">
+    <!-- Production-grounded albion town spawn; fixed and fully script-owned. -->
+    <spawn regionId="10"
+           x="35564"
+           y="27157"
+           z="8448"
+           heading="2161" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <emote name="Bow" />
+            <say-to-player target="event-player">The queue begins behind me, {player.name}. It also ends behind me. This is why I was promoted.</say-to-player>
+            <say>Excellent form. You are now third in a queue of one.</say>
+        </actions>
+    </on-interact>
 </npc>

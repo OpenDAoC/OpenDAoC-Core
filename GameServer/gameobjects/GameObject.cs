@@ -752,6 +752,36 @@ namespace DOL.GS
         /// </summary>
         public static void FillDataQuestCache()
 		{
+			if (!ServerProperties.Properties.LOAD_REWARD_QUESTS)
+			{
+				RewardQuestTemplate[] questsToDetach;
+				lock (_dataQuestCacheLock)
+				{
+					questsToDetach = _dataQuestCache.Where(quest => quest != null).ToArray();
+					_dataQuestCache.Clear();
+					PublishDataQuestCacheSnapshotNoLock();
+					Volatile.Write(ref _isDataQuestCacheInitialized, true);
+				}
+
+				lock (_dqRewardStepsCacheLock)
+				{
+					m_rewardQuestStepsCache = new();
+					PublishDQRewardStepsCacheSnapshotNoLock();
+				}
+
+				lock (_questRewardCacheLock)
+				{
+					m_questRewardCache = new();
+					PublishQuestRewardCacheSnapshotNoLock();
+				}
+
+				foreach (RewardQuestTemplate questTemplate in questsToDetach)
+					DetachDataQuestFromObjects(questTemplate);
+
+				log.Info("Not loading reward quests: obeying server property <load_reward_quests> - false");
+				return;
+			}
+
 			Stopwatch totalWatch = Stopwatch.StartNew();
 			Stopwatch phaseWatch = Stopwatch.StartNew();
 			log.Info("FillDataQuestCache started");
@@ -899,19 +929,6 @@ namespace DOL.GS
             IntroductionToCraftingQuest.InitializeIntroductionToCraftingQuest();
             RestedExperienceTutorialQuest.InitializeRestedExperienceTutorialQuest();
             IntroductionToThidrankiQuest.InitializeIntroductionToThidrankiQuest();
-            // Initialize the quest in database on first access
-            // Epic Quests - Albion - Cleric and Paladin
-			Quest_TW_ChurchAid.InitializeQuest();
-			Quest_TW_ListOfDenial.InitializeQuest();
-			Quest_TW_AbolishmentOfSacrifice.InitializeQuest();
-			Quest_TW_DeserterAmano.InitializeQuest();
-			Quest_TW_PointOfReason.InitializeQuest();
-			Quest_TW_ChainsOfDeath.InitializeQuest();
-			Quest_TW_DepartedFellowship.InitializeQuest();
-			Quest_TW_PassageToEternity.InitializeQuest();
-			Quest_TW_PassageToEternityIII.InitializeQuest();
-			Quest_TW_PassageToEternityII.InitializeQuest();
-			Quest_TW_PassageToEternityIV.InitializeQuest();
             RealmWideTask.InitializeRealmWideTask();
             log.Info($"Loaded static Blackthorn Quests in {phaseWatch.ElapsedMilliseconds} ms");
 
@@ -979,6 +996,9 @@ namespace DOL.GS
 
         public static bool RefreshQuest(int id)
 		{
+			if (!ServerProperties.Properties.LOAD_REWARD_QUESTS)
+				return false;
+
             RewardQuestTemplate existingQuestTemplate = null;
 			lock (_dataQuestCacheLock)
 			{
@@ -1114,7 +1134,7 @@ namespace DOL.GS
 
 		public static void AddDataQuestToCache(RewardQuestTemplate questTemplate)
 		{
-			if (questTemplate == null)
+			if (!ServerProperties.Properties.LOAD_REWARD_QUESTS || questTemplate == null)
 			{
 				return;
 			}
@@ -1278,7 +1298,10 @@ namespace DOL.GS
         public void LoadDataQuests(GamePlayer loader = null)
 		{
             m_rewardQuestTemplates.Clear();
-			 IReadOnlyList<RewardQuestTemplate> cacheSnapshot = DataQuestCache;
+			if (!ServerProperties.Properties.LOAD_REWARD_QUESTS)
+				return;
+
+			IReadOnlyList<RewardQuestTemplate> cacheSnapshot = DataQuestCache;
 
 			/*// Check global cache for all quests since StartObject is now JSON
 			if (cacheSnapshot.TryGetValue("global", out var allQuests))

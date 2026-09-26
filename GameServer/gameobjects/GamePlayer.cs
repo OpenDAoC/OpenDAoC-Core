@@ -2041,6 +2041,12 @@ namespace DOL.GS
             else
                 m_releaseType = releaseCommand;
 
+            // Downlevel persists while dead so resurrection calculations continue to use the
+            // player's effective level. A completed release is the point at which that state ends.
+            ECSGameEffect downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
+            downLevelEffect?.End();
+            DownLevelTo = 0;
+
             int relX = 0;
             int relY = 0;
             int relZ = 0;
@@ -5263,7 +5269,7 @@ namespace DOL.GS
                     appliedXpChargeBonus += appliedXpChargeBonus * xpPointsBonus / 100;
                 }
 
-                if (!CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0 && arguments.XPSource != eXPSource.Crafting)
+                if (Level < MAX_LEVEL && !CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0 && arguments.XPSource != eXPSource.Crafting)
                 {
                     long expBeforeRestedBonus = expTotal;
                     bonusXP = expTotal / 2; // 50% bonus
@@ -8487,10 +8493,6 @@ namespace DOL.GS
                     if (!spellHandler.CheckBeginCast(target))
                         return;
 
-                    // The only place a charge can be told apart from a potion or a proc, which cast
-                    // the same spells off the same line.
-                    ChargeValuePolicy.Apply(player: this, spell: spell, handler: spellHandler);
-
                     if (IsOnHorse && !spellHandler.HasPositiveEffect)
                         IsOnHorse = false;
 
@@ -8508,10 +8510,7 @@ namespace DOL.GS
                                 ISpellHandler subSpellHandler = ScriptMgr.CreateSpellHandler(this, subspell, chargeEffectLine);
 
                                 if (subSpellHandler != null && subSpellHandler.CheckBeginCast(target))
-                                {
-                                    ChargeValuePolicy.Apply(player: this, spell: subspell, handler: subSpellHandler);
                                     subSpellHandler.StartSpell(target, useItem);
-                                }
                             }
                         }
 
@@ -11783,7 +11782,7 @@ namespace DOL.GS
 
                 if (resource != EFrontierResource.None && !KeepReforgeService.CanCarryFrontierResource(this, item.Item))
                 {
-                    int carryCap = KeepReforgeService.GetFrontierResourceCarryCap(this, resource);
+                    int carryCap = KeepReforgeService.GetFrontierResourceCarryCap(this);
                     string resourceName = KeepReforgeService.GetFrontierResourceInfo(resource).name;
                     int space = carryCap - KeepReforgeService.GetCarriedFrontierResourceCount(this, resource);
 
@@ -12264,6 +12263,9 @@ namespace DOL.GS
             // [BT] Rewritten
             async Task<PlayerRewardQuestProgress[]> LoadDataQuestsAsync()
             {
+				if (!Properties.LOAD_REWARD_QUESTS)
+					return Array.Empty<PlayerRewardQuestProgress>();
+
                 Stopwatch totalLoadWatch = Stopwatch.StartNew();
                 Stopwatch databaseLoadWatch = Stopwatch.StartNew();
                 var loadedDataQuests = await DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(
@@ -13413,6 +13415,11 @@ namespace DOL.GS
         /// Property that holds tick when stealth state was changed last time
         /// </summary>
         public const string STEALTH_CHANGE_TICK = "StealthChangeTick";
+
+        /// <summary>
+        /// Property that holds tick when player last gathered frontier resources
+        /// </summary>
+        public const string RESOURCE_GATHER_TICK = "ResourceGatherTick";
 
         /// <summary>
         /// The stealth state of this player

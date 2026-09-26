@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { formatClientUpdateError } from "./useCheckForClientUpdates";
+import {
+  ClientUpdateProgressTracker,
+  formatClientUpdateError,
+} from "./useCheckForClientUpdates";
+
+const stage = (value: string) => ({
+  event: "stage" as const,
+  data: { stage: value },
+});
+
+const verification = (checkedFiles: number, totalFiles: number) => ({
+  event: "verification" as const,
+  data: {
+    phase: "verifying" as const,
+    checkedFiles,
+    totalFiles,
+    currentFile: "",
+  },
+});
 
 describe("formatClientUpdateError", () => {
   it.each([
@@ -70,5 +88,132 @@ describe("formatClientUpdateError", () => {
 
     expect(message).toContain("re-select the folder");
     expect(message).not.toContain("EPERM");
+  });
+});
+
+describe("ClientUpdateProgressTracker", () => {
+  it("does not show the elevated retry's duplicate verification", () => {
+    const tracker = new ClientUpdateProgressTracker("repairing", true);
+
+    expect(tracker.handle(stage("Installing"))?.percent).toBe(0);
+    expect(tracker.handle(verification(10, 10))?.percent).toBe(100);
+
+    // The elevated worker starts with the same stage and verifies again. It
+    // must not make the already completed operation appear to restart.
+    expect(tracker.handle(stage("Installing"))).toBeUndefined();
+    expect(tracker.handle(verification(0, 10))).toBeUndefined();
+
+    expect(
+      tracker.handle({
+        event: "download-plan",
+        data: { files: 1, totalBytes: 100 },
+      }),
+    ).toMatchObject({ stage: "Repairing", percent: 0 });
+  });
+
+  it("shows live install downloads and aggregates concurrent files", () => {
+    const tracker = new ClientUpdateProgressTracker("patching", false);
+    tracker.handle(stage("Installing"));
+
+    expect(
+      tracker.handle({
+        event: "download-plan",
+        data: { files: 2, totalBytes: 100 },
+      }),
+    ).toMatchObject({ status: "patching", stage: "Installing", percent: 0 });
+
+    tracker.handle({
+      event: "started",
+      data: {
+        file: "a.bin",
+        fileNumber: 1,
+        total: 2,
+        contentLength: 50,
+      },
+    });
+    tracker.handle({
+      event: "started",
+      data: {
+        file: "b.bin",
+        fileNumber: 2,
+        total: 2,
+        contentLength: 50,
+      },
+    });
+
+    expect(
+      tracker.handle({
+        event: "progress",
+        data: { file: "a.bin", downloaded: 25, contentLength: 50 },
+      }),
+    ).toMatchObject({ percent: 12 });
+    expect(
+      tracker.handle({
+        event: "progress",
+        data: { file: "b.bin", downloaded: 25, contentLength: 50 },
+      }),
+    ).toMatchObject({ percent: 25 });
+  });
+
+  it.each([
+    ["repair", "repairing" as const, "Repairing", 0, 50],
+    ["install", "patching" as const, "Installing", 0, 25],
+    ["patch", "patching" as const, "Patching", 75, 87],
+  ])(
+    "shows %s progress when the polled helper status misses the download plan",
+    (
+      _name,
+      operation,
+      expectedStage,
+      expectedStartedPercent,
+      expectedProgressPercent,
+    ) => {
+      const tracker = new ClientUpdateProgressTracker(operation, false);
+      tracker.handle(stage(expectedStage));
+
+      // The helper status file is polled rather than being an event queue. If
+      // the plan write is replaced before the next poll, started/progress must
+      // still be enough to render a useful percentage.
+      expect(
+        tracker.handle({
+          event: "started",
+          data: {
+            file: "repair.bin",
+            fileNumber: 1,
+            total: 1,
+            contentLength: 100,
+            stage: expectedStage,
+          },
+        }),
+      ).toMatchObject({ stage: expectedStage, percent: expectedStartedPercent });
+      expect(
+        tracker.handle({
+          event: "progress",
+          data: { file: "repair.bin", downloaded: 50, contentLength: 100 },
+        }),
+      ).toMatchObject({ stage: expectedStage, percent: expectedProgressPercent });
+    },
+  );
+
+  it("uses completion metadata when the helper skips start and byte events", () => {
+    const tracker = new ClientUpdateProgressTracker("repairing", false);
+    tracker.handle(stage("Installing"));
+    tracker.handle({
+      event: "download-plan",
+      data: { files: 1, totalBytes: 100 },
+    });
+
+    expect(
+      tracker.handle({
+        event: "finished",
+        data: {
+          file: "repair.bin",
+          fileNumber: 1,
+          total: 1,
+          contentLength: 100,
+          success: true,
+        },
+      }),
+    ).toMatchObject({ stage: "Repairing", percent: 100 });
   });
 });

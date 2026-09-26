@@ -155,15 +155,8 @@ namespace DOL.GS
         public const int MaxFrontierResourceCarryCap = 10;
 
         /// <summary>
-        /// Veil Dust is spent at merchants as well as the forge, so it carries higher than the
-        /// realm resources. The standing bonus lifts it by the same amount it lifts the others.
-        /// </summary>
-        public const int VeilDustCarryCap = 15;
-        public const int MaxVeilDustCarryCap = VeilDustCarryCap + MaxFrontierResourceCarryCap - FrontierResourceCarryCap;
-
-        /// <summary>
-        /// How many of each realm frontier resource this player may carry. Realm standing raises
-        /// the cap as an absolute total, not as a delta on the base.
+        /// How many of each frontier resource this player may carry. Realm standing raises the cap
+        /// as an absolute total, not as a delta on the base. Veil Dust is not capped.
         /// </summary>
         public static int GetFrontierResourceCarryCap(GamePlayer player)
         {
@@ -176,42 +169,12 @@ namespace DOL.GS
             return FrontierResourceCarryCap;
         }
 
-        /// <summary>How many of one resource this player may carry, with the standing bonus applied.</summary>
-        public static int GetFrontierResourceCarryCap(GamePlayer player, EFrontierResource kind)
+        /// <summary>Whether a resource is limited by the carry cap at all.</summary>
+        public static bool IsCarryCapped(EFrontierResource kind)
         {
-            return GetFrontierResourceCarryCap(kind, GetFrontierResourceCarryCap(player));
+            return kind is EFrontierResource.AvalonHerbs or EFrontierResource.RunicOre or EFrontierResource.CelticLumber;
         }
 
-        /// <summary>
-        /// The cap for one resource given the realm resource cap in force, so the bonus a player
-        /// holds lifts every resource by the same amount.
-        /// </summary>
-        public static int GetFrontierResourceCarryCap(EFrontierResource kind, int realmResourceCap)
-        {
-            return GetBaseFrontierResourceCarryCap(kind) + realmResourceCap - FrontierResourceCarryCap;
-        }
-
-        /// <summary>Every resource's cap for this player, keyed the way the launcher windows key them.</summary>
-        public static FrontierResourceCounts GetCarryCapsForApi(GamePlayer player)
-        {
-            int realmCap = GetFrontierResourceCarryCap(player);
-            FrontierResourceCounts caps = new();
-            foreach (EFrontierResource kind in AllFrontierResources)
-                caps.Add(kind, GetFrontierResourceCarryCap(kind, realmCap));
-
-            return caps;
-        }
-
-        public static int GetBaseFrontierResourceCarryCap(EFrontierResource kind)
-        {
-            return kind == EFrontierResource.VeilDust ? VeilDustCarryCap : FrontierResourceCarryCap;
-        }
-
-        /// <summary>The stack size a resource template needs so a bonus holder can stack their whole cap.</summary>
-        public static int GetMaxFrontierResourceCarryCap(EFrontierResource kind)
-        {
-            return kind == EFrontierResource.VeilDust ? MaxVeilDustCarryCap : MaxFrontierResourceCarryCap;
-        }
         public const int RealmResourcesPerSet = 5;
         public const int ResourceBountyRewardPerResource = 10;
         public const int FeedBlocksRequired = 0;
@@ -401,7 +364,10 @@ namespace DOL.GS
                 try
                 {
                     UpdateIfNeeded(existing.Model, info.itemModel, value => existing.Model = value);
-                    UpdateIfNeeded(existing.MaxCount, GetMaxFrontierResourceCarryCap(info.kind), value => existing.MaxCount = value);
+                    // A capped resource must stack to exactly its top cap; an uncapped one keeps
+                    // whatever stack size the template was authored with.
+                    if (IsCarryCapped(info.kind))
+                        UpdateIfNeeded(existing.MaxCount, MaxFrontierResourceCarryCap, value => existing.MaxCount = value);
                     UpdateIfNeeded(existing.PackSize, 1, value => existing.PackSize = value);
                     UpdateIfNeeded(existing.Object_Type, (int)eObjectType.GenericItem, value => existing.Object_Type = value);
                     UpdateIfNeeded(existing.Item_Type, (int)eInventorySlot.FirstBackpack, value => existing.Item_Type = value);
@@ -426,13 +392,20 @@ namespace DOL.GS
                 return existing;
             }
 
+            // Only the realm resources are code owned; Veil Dust is authored in the database.
+            if (!IsCarryCapped(info.kind))
+            {
+                log.Error($"The {info.name} template is missing from the database. (TemplateId: {info.templateId})");
+                return null;
+            }
+
             DbItemTemplate item = new()
             {
                 Id_nb = info.templateId,
                 Name = info.name,
                 Level = 1,
                 Model = info.itemModel,
-                MaxCount = GetMaxFrontierResourceCarryCap(info.kind),
+                MaxCount = MaxFrontierResourceCarryCap,
                 PackSize = 1,
                 Object_Type = (int)eObjectType.GenericItem,
                 Item_Type = (int)eInventorySlot.FirstBackpack,
@@ -565,8 +538,11 @@ namespace DOL.GS
 
             foreach (EFrontierResource kind in AllFrontierResources)
             {
+                if (!IsCarryCapped(kind))
+                    continue;
+
                 int count = counts.Get(kind);
-                if (count > GetFrontierResourceCarryCap(kind, carryCap))
+                if (count > carryCap)
                 {
                     resource = kind;
                     finalCount = count;
@@ -601,14 +577,16 @@ namespace DOL.GS
                 return false;
 
             FrontierResourceInfo info = GetFrontierResourceInfo(kind);
-            int carried = GetCarriedFrontierResourceCount(player, kind);
-            int carryCap = GetFrontierResourceCarryCap(player, kind);
-            int space = carryCap - carried;
-            int toGive = Math.Min(space, amount);
-            if (toGive <= 0)
+            int toGive = amount;
+            if (IsCarryCapped(kind))
             {
-                player.Out.SendMessage($"You can only carry {carryCap} {info.name} at a time.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
+                int carryCap = GetFrontierResourceCarryCap(player);
+                toGive = Math.Min(carryCap - GetCarriedFrontierResourceCount(player, kind), amount);
+                if (toGive <= 0)
+                {
+                    player.Out.SendMessage($"You can only carry {carryCap} {info.name} at a time.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
             }
 
             DbItemTemplate template = EnsureFrontierResourceTemplate(kind);
@@ -651,11 +629,11 @@ namespace DOL.GS
         public static bool CanCarryFrontierResource(GamePlayer player, DbInventoryItem item, int count = 0)
         {
             EFrontierResource kind = GetFrontierResourceKind(item);
-            if (kind == EFrontierResource.None)
+            if (!IsCarryCapped(kind))
                 return true;
 
             int carried = GetCarriedFrontierResourceCount(player, kind);
-            return carried + Math.Max(1, count > 0 ? count : item.Count) <= GetFrontierResourceCarryCap(player, kind);
+            return carried + Math.Max(1, count > 0 ? count : item.Count) <= GetFrontierResourceCarryCap(player);
         }
 
         public static bool ValidateFrontierResourceTrade(
@@ -671,10 +649,10 @@ namespace DOL.GS
             ApplyResourceDelta(counts, outgoing, -1);
             ApplyResourceDelta(counts, incoming, 1);
 
+            int receiverCap = GetFrontierResourceCarryCap(receiver);
             foreach (EFrontierResource kind in AllFrontierResources)
             {
-                int receiverCap = GetFrontierResourceCarryCap(receiver, kind);
-                if (counts.Get(kind) <= receiverCap)
+                if (!IsCarryCapped(kind) || counts.Get(kind) <= receiverCap)
                     continue;
 
                 FrontierResourceInfo info = GetFrontierResourceInfo(kind);
@@ -2423,7 +2401,7 @@ namespace DOL.GS
                 }
 
                 int carried = GetCarriedFrontierResourceCount(player, kind);
-                if (carried + count > GetFrontierResourceCarryCap(player, kind))
+                if (IsCarryCapped(kind) && carried + count > GetFrontierResourceCarryCap(player))
                 {
                     error = $"Make room for {count} {info.name} before cancelling this reforge.";
                     return false;

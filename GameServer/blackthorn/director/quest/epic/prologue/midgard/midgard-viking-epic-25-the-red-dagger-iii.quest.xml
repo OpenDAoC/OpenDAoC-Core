@@ -1,72 +1,230 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-viking-epic-25-the-red-dagger-iii" version="6" name="Epic - The Red Dagger III" startNpcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="midgard-viking-epic-30-thane-s-blood">
-  <summary>Follow the legend of Thane's Blood through Midgard's smiths, gather three dangerous forging reagents, and carry Dahn's warning to the Gythja of Bragi.</summary>
-  <story>Lynnleigh kept her promise. Thane's Blood is no tavern tale but an ancient axe whose rage cannot be held by ordinary hands. The smiths of Midgard each know one fragment of its history. Follow their chain of testimony until one of them is willing to prepare for the weapon's return.</story>
-  <items><item id="midgard_viking_epic_25_cold_light_soul" name="Soul of a Cold Light" model="514" description="THIS ITEM IS PART OF THE THE RED DAGGER III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /><item id="midgard_viking_epic_25_chiseler_venom" name="Chiseler Venom" model="500" description="THIS ITEM IS PART OF THE THE RED DAGGER III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /><item id="midgard_viking_epic_25_flurry_skin" name="Flurry Skin" model="570" description="THIS ITEM IS PART OF THE THE RED DAGGER III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="midgard_viking_epic_25_the_red_dagger_iii_reward_22" name="Viking Exemplar's Necklace (Warrior)" model="101" templateId="dbe_615057" />
-    <item id="midgard_viking_epic_25_the_red_dagger_iii_reward_31" name="Viking Exemplar's Necklace (Berserker)" model="101" templateId="dbe_615057" />
-    <item id="midgard_viking_epic_25_the_red_dagger_iii_reward_24" name="Viking Exemplar's Necklace (Skald)" model="101" templateId="dbe_615057" />
-    <item id="midgard_viking_epic_25_the_red_dagger_iii_reward_21" name="Viking Exemplar's Necklace (Thane)" model="101" templateId="dbe_615057" />
-    <item id="midgard_viking_epic_25_the_red_dagger_iii_reward_32" name="Viking Exemplar's Necklace (Savage)" model="101" templateId="dbe_615057" />
-  </items>
-  <eligibility><realm value="Midgard" /><class-any value="22, 31, 24, 21, 32" /><quest-completed questId="midgard-viking-epic-20-the-red-dagger-ii" /></eligibility>
-  <on-abandon><remove-item itemId="midgard_viking_epic_25_cold_light_soul" count="1" /><remove-item itemId="midgard_viking_epic_25_chiseler_venom" count="1" /><remove-item itemId="midgard_viking_epic_25_flurry_skin" count="1" /></on-abandon>
-  <steps>
-    <step id="ask-lynnleigh">
-      <title>The Name She Promised</title>
-      <description>Lynnleigh kept her promise. Thane's Blood is no tavern tale but an ancient axe whose rage cannot be held by ordinary hands.</description>
-      <goal>Say [Thane&apos;s Blood] to Lynnleigh in East Svealand.</goal>
-      <objectives><whisper-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" phrase="Thane's Blood" prompt="You have returned stronger, as I demanded. The name that frightened the Gythja still frightens me. Ask, if you are ready, about [Thane's Blood]." /></objectives>
-      <on-complete><dialogue>Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of [Thane's Blood].</dialogue></on-complete>
-    </step>
-    <step id="ask-genlu">
-      <title>The First Smith's Memory</title>
-      <description>Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of [Thane's Blood].</description>
-      <goal>Say [Thane&apos;s Blood] to Genlu Edrill in Vale of Mularn.</goal>
-      <objectives><whisper-npc npcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8" phrase="Thane's Blood" prompt="I remember your warning and the seithkona scroll. If Lynnleigh has finally spoken the axe's name, ask me of [Thane's Blood]." /></objectives>
-      <on-complete><dialogue>Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask after the same doomed weapon.</dialogue></on-complete>
-    </step>
-    <step id="ask-kol">
-      <title>A Legend Worn Thin</title>
-      <description>Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask after the same doomed weapon.</description>
-      <goal>Say [Thane&apos;s Blood] to Kol Smithir in West Svealand.</goal>
-      <objectives><whisper-npc npcId="13f5c758-76a7-427c-9439-b193cbd87553" phrase="Thane's Blood" prompt="Another warrior chasing the same old legend? Very well. Ask your question about [Thane's Blood], then take it to someone who still believes." /></objectives>
-      <on-complete><dialogue>Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it.</dialogue></on-complete>
-    </step>
-    <step id="ask-dahn">
-      <title>The Smith Who Believes</title>
-      <description>Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it.</description>
-      <goal>Say [Thane&apos;s Blood] to Dahn in East Svealand.</goal>
-      <objectives><whisper-npc npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b" phrase="Thane's Blood" prompt="Kol sent you because he has forgotten that legends begin as truth. I have not. Ask me about [Thane's Blood]." /></objectives>
-      <on-complete><dialogue>Dahn cannot reveal where the axe lies, but he can fashion a vessel capable of bearing its power. Bring him the soul of a cold light, a chiseler's venom, and the skin of a flurry from Yggdra Forest or Uppland.</dialogue></on-complete>
-    </step>
-    <step id="gather-the-reagents">
-      <title>Three Things the Axe Cannot Consume</title>
-      <description>Dahn cannot reveal where the axe lies, but he can fashion a vessel capable of bearing its power.</description>
-      <goal>Defeat a cold light, a chiseler, and a flurry.</goal>
-      <objectives><kill mobId="cold light" match="name" /><kill mobId="chiseler" match="name" /><kill mobId="flurry" match="name" /></objectives>
-      <on-complete><give-item itemId="midgard_viking_epic_25_cold_light_soul" count="1" /><give-item itemId="midgard_viking_epic_25_chiseler_venom" count="1" /><give-item itemId="midgard_viking_epic_25_flurry_skin" count="1" /><dialogue>The cold light's soul chills its vessel, the chiseler's venom hisses against it, and the flurry skin binds both without freezing. Return all three to Dahn in Audliten.</dialogue></on-complete>
-    </step>
-    <step id="give-dahn-the-reagents">
-      <title>Dahn's Smith-Charm</title>
-      <description>What you carry now bears the weight of Dahn's Smith-Charm.</description>
-      <goal>Give Soul of a Cold Light, Chiseler Venom, and Flurry Skin to Dahn in East Svealand.</goal>
-      <objectives><deliver-item npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b" itemId="midgard_viking_epic_25_cold_light_soul" /><deliver-item npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b" itemId="midgard_viking_epic_25_chiseler_venom" /><deliver-item npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b" itemId="midgard_viking_epic_25_flurry_skin" /></objectives>
-      <on-complete><dialogue>Dahn works the three substances into the secret of a smith's charm. He sends you to the Gythja of Bragi in Jordheim with the words that reveal what he has learned: the Thane's Blood flows from many hands.</dialogue></on-complete>
-    </step>
-    <step id="tell-the-gythja">
-      <title>Many Hands, One Blood</title>
-      <description>Dahn works the three substances into the secret of a smith's charm. He sends you to the Gythja of Bragi in Jordheim with the words that reveal what he has learned: the Thane's Blood flows from many hands.</description>
-      <goal>Say [the Thane&apos;s Blood flows from many hands] to Gythja of Bragi in Jordheim.</goal>
-      <objectives><whisper-npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181" phrase="the Thane's Blood flows from many hands" prompt="Dahn would not send you before the work was ready. Show proper respect, then tell me his words: [the Thane's Blood flows from many hands]." /></objectives>
-      <on-complete><complete-quest>The Gythja understands: every hand that forged, stole, guarded, or sought the axe has fed its legend. Return to the Gythja of Bragi in Jordheim at level 30. Then she will send you to face Thane's Blood itself.</complete-quest></on-complete>
-    </step>
-  </steps>
-  <rewards experience="10597216" money="10000" realmPoints="0" bountyPoints="0">
-    <item itemId="midgard_viking_epic_25_the_red_dagger_iii_reward_22" count="1" class="22" />
-    <item itemId="midgard_viking_epic_25_the_red_dagger_iii_reward_31" count="1" class="31" />
-    <item itemId="midgard_viking_epic_25_the_red_dagger_iii_reward_24" count="1" class="24" />
-    <item itemId="midgard_viking_epic_25_the_red_dagger_iii_reward_21" count="1" class="21" />
-    <item itemId="midgard_viking_epic_25_the_red_dagger_iii_reward_32" count="1" class="32" />
-  </rewards>
+<quest visibility="live"
+       id="midgard-viking-epic-25-the-red-dagger-iii"
+       version="6"
+       name="Epic - The Red Dagger III"
+       startNpcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
+       minLevel="25"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-viking-epic-30-thane-s-blood">
+    <summary>Follow the legend of Thane's Blood through Midgard's smiths, gather three dangerous forging reagents, and carry Dahn's warning to the Gythja of Bragi.</summary>
+    <story>Lynnleigh kept her promise. Thane's Blood is no tavern tale but an ancient axe whose rage cannot be held by ordinary hands. The smiths of Midgard each know one fragment of its history. Follow their chain of testimony until one of them is willing to prepare for the weapon's return.</story>
+    <items>
+        <item id="midgard_viking_epic_25_cold_light_soul"
+              name="Soul of a Cold Light"
+              model="514"
+              description="THIS ITEM IS PART OF THE THE RED DAGGER III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="midgard_viking_epic_25_chiseler_venom"
+              name="Chiseler Venom"
+              model="500"
+              description="THIS ITEM IS PART OF THE THE RED DAGGER III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="midgard_viking_epic_25_flurry_skin"
+              name="Flurry Skin"
+              model="570"
+              description="THIS ITEM IS PART OF THE THE RED DAGGER III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="midgard_viking_epic_25_the_red_dagger_iii_reward_22"
+              name="Viking Exemplar's Necklace (Warrior)"
+              model="101"
+              templateId="dbe_615057" />
+        <item id="midgard_viking_epic_25_the_red_dagger_iii_reward_31"
+              name="Viking Exemplar's Necklace (Berserker)"
+              model="101"
+              templateId="dbe_615057" />
+        <item id="midgard_viking_epic_25_the_red_dagger_iii_reward_24"
+              name="Viking Exemplar's Necklace (Skald)"
+              model="101"
+              templateId="dbe_615057" />
+        <item id="midgard_viking_epic_25_the_red_dagger_iii_reward_21"
+              name="Viking Exemplar's Necklace (Thane)"
+              model="101"
+              templateId="dbe_615057" />
+        <item id="midgard_viking_epic_25_the_red_dagger_iii_reward_32"
+              name="Viking Exemplar's Necklace (Savage)"
+              model="101"
+              templateId="dbe_615057" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="22, 31, 24, 21, 32" />
+        <quest-completed questId="midgard-viking-epic-20-the-red-dagger-ii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_viking_epic_25_cold_light_soul"
+                     count="1" />
+        <remove-item itemId="midgard_viking_epic_25_chiseler_venom"
+                     count="1" />
+        <remove-item itemId="midgard_viking_epic_25_flurry_skin"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-lynnleigh">
+            <title>The Name She Promised</title>
+            <description>Lynnleigh kept her promise. Thane's Blood is no tavern tale but an ancient axe whose rage cannot be held by ordinary hands.</description>
+            <goal>Speak with Lynnleigh in East Svealand about Thane's Blood.</goal>
+            <npc-behaviors>
+                <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
+                    <on-whisper phrase="Thane's Blood">
+                        <actions>
+                            <say-to-player target="event-player">Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of [Thane's Blood]. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Lynnleigh kept her promise. Thane's Blood is no tavern tale but an ancient axe whose rage cannot be held by ordinary hands. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
+                             phrase="Thane's Blood"
+                             prompt="You have returned stronger, as I demanded. The name that frightened the Gythja still frightens me. Ask, if you are ready, about [Thane's Blood]. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Lynnleigh kept her promise. Thane's Blood is no tavern tale but an ancient axe whose rage cannot be held by ordinary hands. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of [Thane's Blood]. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Lynnleigh kept her promise. Thane's Blood is no tavern tale but an ancient axe whose rage cannot be held by ordinary hands. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="ask-genlu">
+            <title>The First Smith's Memory</title>
+            <description>Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of Thane's Blood.</description>
+            <goal>Speak with Genlu Edrill in Vale of Mularn about Thane's Blood.</goal>
+            <npc-behaviors>
+                <npc npcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8">
+                    <on-whisper phrase="Thane's Blood">
+                        <actions>
+                            <say-to-player target="event-player">Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask after the same doomed weapon. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8"
+                             phrase="Thane's Blood"
+                             prompt="I remember your warning and the seithkona scroll. If Lynnleigh has finally spoken the axe's name, ask me of [Thane's Blood]. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask after the same doomed weapon. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="ask-kol">
+            <title>A Legend Worn Thin</title>
+            <description>Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask after the same doomed weapon.</description>
+            <goal>Speak with Kol Smithir in West Svealand about Thane's Blood.</goal>
+            <npc-behaviors>
+                <npc npcId="13f5c758-76a7-427c-9439-b193cbd87553">
+                    <on-whisper phrase="Thane's Blood">
+                        <actions>
+                            <say-to-player target="event-player">Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="13f5c758-76a7-427c-9439-b193cbd87553"
+                             phrase="Thane's Blood"
+                             prompt="Another warrior chasing the same old legend? Very well. Ask your question about [Thane's Blood], then take it to someone who still believes. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="ask-dahn">
+            <title>The Smith Who Believes</title>
+            <description>Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it.</description>
+            <goal>Speak with Dahn in East Svealand about Thane's Blood.</goal>
+            <npc-behaviors>
+                <npc npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b">
+                    <on-whisper phrase="Thane's Blood">
+                        <actions>
+                            <say-to-player target="event-player">Dahn cannot reveal where the axe lies, but he can fashion a vessel capable of bearing its power. Bring him the soul of a cold light, a chiseler's venom, and the skin of a flurry from Yggdra Forest or Uppland. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b"
+                             phrase="Thane's Blood"
+                             prompt="Kol sent you because he has forgotten that legends begin as truth. I have not. Ask me about [Thane's Blood]. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <dialogue>Dahn cannot reveal where the axe lies, but he can fashion a vessel capable of bearing its power. Bring him the soul of a cold light, a chiseler's venom, and the skin of a flurry from Yggdra Forest or Uppland. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="gather-the-reagents">
+            <title>Three Things the Axe Cannot Consume</title>
+            <description>Dahn cannot reveal where the axe lies, but he can fashion a vessel capable of bearing its power. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat a cold light, a chiseler, and a flurry in Midgard.</goal>
+            <objectives>
+                <kill mobId="cold light"
+                      match="name" />
+                <kill mobId="chiseler"
+                      match="name" />
+                <kill mobId="flurry"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_viking_epic_25_cold_light_soul"
+                           count="1" />
+                <give-item itemId="midgard_viking_epic_25_chiseler_venom"
+                           count="1" />
+                <give-item itemId="midgard_viking_epic_25_flurry_skin"
+                           count="1" />
+                <dialogue>The cold light's soul chills its vessel, the chiseler's venom hisses against it, and the flurry skin binds both without freezing. Return all three to Dahn in Audliten. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Dahn cannot reveal where the axe lies, but he can fashion a vessel capable of bearing its power. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="give-dahn-the-reagents">
+            <title>Dahn's Smith-Charm</title>
+            <description>What you carry now bears the weight of Dahn's Smith-Charm. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Soul of a Cold Light, Chiseler Venom, and Flurry Skin to Dahn in East Svealand.</goal>
+            <objectives>
+                <deliver-item npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b"
+                              itemId="midgard_viking_epic_25_cold_light_soul" />
+                <deliver-item npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b"
+                              itemId="midgard_viking_epic_25_chiseler_venom" />
+                <deliver-item npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b"
+                              itemId="midgard_viking_epic_25_flurry_skin" />
+            </objectives>
+            <on-complete>
+                <dialogue>Dahn works the three substances into the secret of a smith's charm. He sends you to the Gythja of Bragi in Jordheim with the words that reveal what he has learned: the Thane's Blood flows from many hands. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: What you carry now bears the weight of Dahn's Smith-Charm. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+            </on-complete>
+        </step>
+        <step id="tell-the-gythja">
+            <title>Many Hands, One Blood</title>
+            <description>Dahn works the three substances into the secret of a smith's charm. He sends you to the Gythja of Bragi in Jordheim with the words that reveal what he has learned: the Thane's Blood flows from many hands.</description>
+            <goal>Tell Gythja of Bragi in Jordheim that the Thane's Blood flows from many hands.</goal>
+            <npc-behaviors>
+                <npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181">
+                    <on-whisper phrase="the Thane's Blood flows from many hands">
+                        <actions>
+                            <say-to-player target="event-player">Dahn works the three substances into the secret of a smith's charm. He sends you to the Gythja of Bragi in Jordheim with the words that reveal what he has learned: the Thane's Blood flows from many hands. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Dahn works the three substances into the secret of a smith's charm. He sends you to the Gythja of Bragi in Jordheim with the words that…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181"
+                             phrase="the Thane's Blood flows from many hands"
+                             prompt="Dahn would not send you before the work was ready. Show proper respect, then tell me his words: [the Thane's Blood flows from many hands]. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Dahn works the three substances into the secret of a smith's charm. He sends you to the Gythja of Bragi in Jordheim with the words that…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+            </objectives>
+            <on-complete>
+                <complete-quest>The Gythja understands: every hand that forged, stole, guarded, or sought the axe has fed its legend. Return to the Gythja of Bragi in Jordheim at level 30. Then she will send you to face Thane's Blood itself.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="10597216"
+             money="10000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="midgard_viking_epic_25_the_red_dagger_iii_reward_22"
+              count="1"
+              class="22" />
+        <item itemId="midgard_viking_epic_25_the_red_dagger_iii_reward_31"
+              count="1"
+              class="31" />
+        <item itemId="midgard_viking_epic_25_the_red_dagger_iii_reward_24"
+              count="1"
+              class="24" />
+        <item itemId="midgard_viking_epic_25_the_red_dagger_iii_reward_21"
+              count="1"
+              class="21" />
+        <item itemId="midgard_viking_epic_25_the_red_dagger_iii_reward_32"
+              count="1"
+              class="32" />
+    </rewards>
 </quest>

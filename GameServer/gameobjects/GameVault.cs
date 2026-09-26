@@ -83,7 +83,22 @@ namespace DOL.GS
 
         public virtual bool OnAddItem(GamePlayer player, DbInventoryItem item, int previousSlot)
         {
-            return GetCache()?.OnAddItem(player, this, item) ?? false;
+            bool added = GetCache()?.OnAddItem(player, this, item) ?? false;
+            if (added && this is GameHouseVault houseVault)
+            {
+                AuditLogService.Record(player, AuditLogService.HouseVaultItemDeposited, new
+                {
+                    player = AuditLogService.SnapshotPlayer(player),
+                    house = AuditLogService.SnapshotHouse(houseVault.CurrentHouse),
+                    vault = Name,
+                    vaultIndex = Index,
+                    item = AuditLogService.SnapshotItem(item),
+                    previousSlot,
+                    newSlot = item.SlotPosition
+                });
+            }
+
+            return added;
         }
 
 		public virtual bool OnRemoveItem(GamePlayer player, DbInventoryItem item, int previousSlot)
@@ -99,6 +114,19 @@ namespace DOL.GS
 					item = AuditLogService.SnapshotItem(item),
 					previousSlot
 				});
+
+                if (this is GameHouseVault houseVault)
+                {
+                    AuditLogService.Record(player, AuditLogService.HouseVaultItemWithdrawn, new
+                    {
+                        player = AuditLogService.SnapshotPlayer(player),
+                        house = AuditLogService.SnapshotHouse(houseVault.CurrentHouse),
+                        vault = Name,
+                        vaultIndex = Index,
+                        item = AuditLogService.SnapshotItem(item),
+                        previousSlot
+                    });
+                }
 			}
 			return removed;
 		}

@@ -368,6 +368,18 @@ public sealed class NpcDirectorRuntime : IDisposable
             return _body.TargetObject as GameLiving;
         if (selector.Equals("self", StringComparison.OrdinalIgnoreCase)) return _body;
         if (selector.Equals("event-player", StringComparison.OrdinalIgnoreCase)) return eventPlayer;
+        if (selector.StartsWith("director:", StringComparison.OrdinalIgnoreCase))
+        {
+            string definitionId = selector["director:".Length..];
+            foreach (GameNPC nearby in _body.GetNPCsInRadius(1000))
+            {
+                if (nearby.Brain is NpcDirectorBrain director &&
+                    string.Equals(director.DefinitionId, definitionId, StringComparison.OrdinalIgnoreCase) &&
+                    nearby.IsAlive)
+                    return nearby;
+            }
+            return null;
+        }
         return _entities.TryGetValue(selector, out GameLiving entity) && entity?.ObjectState == GameObject.eObjectState.Active ? entity : null;
     }
 
@@ -400,19 +412,28 @@ public sealed class NpcDirectorRuntime : IDisposable
 
     private void SpawnNpcDirector(NpcDirectorActionDefinition action, GameLiving target)
     {
+        Region region = action.Spawn == null ? _body.CurrentRegion : WorldMgr.GetRegion(action.Spawn.RegionId);
+        if (region == null)
+        {
+            Log.Warn($"NPC Director '{_definition.Id}' could not resolve summon region {(action.Spawn?.RegionId ?? _body.CurrentRegionID)}.");
+            return;
+        }
+
         for (int i = 0; i < action.Number; i++)
         {
-            int x = _body.X + Util.Random(-action.SecondaryNumber, action.SecondaryNumber);
-            int y = _body.Y + Util.Random(-action.SecondaryNumber, action.SecondaryNumber);
-            if (!NpcDirectorRegistry.TrySpawnAt(action.Value, _body.CurrentRegion, x, y, _body.Z, _body.Heading, out GameNPC summon))
+            int x = action.Spawn?.X ?? _body.X + Util.Random(-action.SecondaryNumber, action.SecondaryNumber);
+            int y = action.Spawn?.Y ?? _body.Y + Util.Random(-action.SecondaryNumber, action.SecondaryNumber);
+            int z = action.Spawn?.Z ?? _body.Z;
+            ushort heading = action.Spawn?.Heading ?? _body.Heading;
+            if (!NpcDirectorRegistry.TrySpawnAt(action.Value, region, x, y, z, heading, out GameNPC summon))
             {
-                Log.Warn($"NPC Director '{_definition.Id}' could not spawn summon '{action.Value}' in region {_body.CurrentRegionID}.");
+                Log.Warn($"NPC Director '{_definition.Id}' could not spawn summon '{action.Value}' in region {region.ID}.");
                 continue;
             }
 
             summon.RespawnInterval = -1;
             _summons.Add(summon);
-            Log.Info($"NPC Director '{_definition.Id}' spawned summon '{action.Value}' in region {_body.CurrentRegionID} at {summon.X},{summon.Y},{summon.Z}.");
+            Log.Info($"NPC Director '{_definition.Id}' spawned summon '{action.Value}' in region {region.ID} at {summon.X},{summon.Y},{summon.Z}.");
             ArmSummonAgainstTarget(summon, target);
         }
     }
@@ -423,11 +444,16 @@ public sealed class NpcDirectorRuntime : IDisposable
             return;
 
         summonBrain.AddToAggroList(target, 100);
-        if (GameServer.ServerRules.IsAllowedToAttack(summon, target, true) ||
-            target is GamePlayer && NpcDirectorRegistry.IsPlayerAttackable(summon))
+        // A summon target is explicit quest-authored intent. Player targets still
+        // go through the normal encounter attackability override, but NPC targets
+        // must not be rejected by the player/realm gate: this is how scripted
+        // encounters such as Morgana attacking Lunaris are authored.
+        if (target is not GamePlayer ||
+            GameServer.ServerRules.IsAllowedToAttack(summon, target, true) ||
+            NpcDirectorRegistry.IsPlayerAttackable(summon))
         {
             summon.TargetObject = target;
-            summon.StartAttack(target);
+            summon.attackComponent.RequestStartAttack(target);
         }
     }
 
@@ -452,6 +478,13 @@ public sealed class NpcDirectorRuntime : IDisposable
                 summon.RemoveFromWorld();
         }
         _summons.Clear();
+    }
+
+    internal void DespawnOwnedSummons()
+    {
+        using var ownership = Gate.Enter();
+        if (_disposed) return;
+        DespawnSummons();
     }
 
     private string Render(string text, GamePlayer eventPlayer, GameLiving target)

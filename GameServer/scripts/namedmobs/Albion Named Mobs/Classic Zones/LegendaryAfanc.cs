@@ -8,7 +8,7 @@ using DOL.GS.PlayerClass;
 
 namespace DOL.GS
 {
-	public class LegendaryAfanc : GameEpicBoss
+	public class LegendaryAfanc : GameGroupBoss
 	{
 		public LegendaryAfanc() : base() { }
 
@@ -193,6 +193,7 @@ namespace DOL.AI.Brain
 					brain.AggroRange = 1000;
 					brain.AggroLevel = 100;
 					add.AddToWorld();
+					(Body.Brain as StandardMobBrain)?.RaidEncounter?.RegisterAdd(add);
 				}
 			}
 			BringAdds = false;

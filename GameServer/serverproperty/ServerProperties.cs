@@ -121,6 +121,12 @@ namespace DOL.GS.ServerProperties
 		public static bool LOAD_QUESTS;
 
 		/// <summary>
+		/// Should the server load reward quests
+		/// </summary>
+		[ServerProperty("system", "load_reward_quests", "Should the server load reward quests, values True,False", true)]
+		public static bool LOAD_REWARD_QUESTS;
+
+		/// <summary>
 		/// Should the server load Buff Tokens
 		/// </summary>
 		[ServerProperty("system", "load_buff_tokens", "Should the server load buff tokens (npc and items), values True,False", true)]
@@ -3701,6 +3707,12 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "realm_standing_reswear_cooldown_days", "Days after forsaking an oath before a new oath may be sworn.", 30)]
         public static int REALM_STANDING_RESWEAR_COOLDOWN_DAYS;
 
+        [ServerProperty("blackthorn", "realm_standing_mode_cooldown_days", "Days after moving between neutral and flexible standing, or after forsaking an oath, before the standing may be changed again.", 7)]
+        public static int REALM_STANDING_MODE_COOLDOWN_DAYS;
+
+        [ServerProperty("blackthorn", "realm_standing_flexible_rvr_timer_minutes", "Minutes a flexible standing account waits before entering RvR in a realm it was not last playing. Replaces realm_switch_rvr_timer_minutes for those accounts.", 5)]
+        public static int REALM_STANDING_FLEXIBLE_RVR_TIMER_MINUTES;
+
         [ServerProperty("blackthorn", "realm_standing_device_conflict_grace_minutes", "Minutes a machine may play a realm it is not sworn to before the conflicting oaths are forsaken.", 15)]
         public static int REALM_STANDING_DEVICE_CONFLICT_GRACE_MINUTES;
 
@@ -3822,6 +3834,9 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("atlas_rog", "rog_use_player_spec_min", "the minimum spec a player must have to consider an item type", 2)]
         public static int ROG_PLAYER_SPEC_MINIMUM;
+
+        [ServerProperty("atlas_rog", "group_boss_rog_chance", "chance for a group boss to drop an endgame ROG (in %)", 1.0)]
+        public static double GROUP_BOSS_ROG_CHANCE;
 
         #endregion
 

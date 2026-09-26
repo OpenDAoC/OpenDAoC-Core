@@ -17,7 +17,9 @@ namespace Blackthorn.GS
 
         public override bool AddToWorld()
         {
-            Flags = GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE;  //overwrite all flags and set them to this
+            Flags = GameNPC.eFlags.INVISIBLETOPLAYERS |
+                    GameNPC.eFlags.CANTTARGET |
+                    GameNPC.eFlags.PEACE;  //overwrite all flags and set them to this
             if (!AllZonePoints.Contains(this))
             {
                 AllZonePoints.Add(this);
@@ -124,7 +126,9 @@ namespace Blackthorn.GS
         }
         public override bool AddToWorld()
         { 
-            Flags = GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE; //overwrite all flags and set them to this
+            Flags = GameNPC.eFlags.INVISIBLETOPLAYERS |
+                    GameNPC.eFlags.CANTTARGET |
+                    GameNPC.eFlags.PEACE; //overwrite all flags and set them to this
             return base.AddToWorld();
         }
         public override bool IsAttackable => false;

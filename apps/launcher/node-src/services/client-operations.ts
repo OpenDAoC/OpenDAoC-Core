@@ -1,3 +1,5 @@
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { blake3File } from "./blake3.ts";
 import { ClientBootstrapInstaller } from "./client-bootstrap.ts";
@@ -8,6 +10,8 @@ import {
   filterClientManifest,
   filterDeleteManifest,
   HttpsClientFileSource,
+  parseClientManifest,
+  parseDeleteManifest,
   type ClientFileManifestEntry,
   type ClientPatchProgress,
   type ClientPatchResult,
@@ -15,6 +19,8 @@ import {
 } from "./client-patcher.ts";
 import {
   LiveClientUpdater,
+  deserializeLiveClientUpdatePlan,
+  serializeLiveClientUpdatePlan,
   type LiveClientStatus,
   type LiveClientUpdatePlan,
   type LiveClientVerificationProgress,
@@ -69,17 +75,34 @@ type CachedClientUpdate = PreparedClientUpdate & {
   disableMapPatching: boolean;
 };
 
+const PREPARED_CLIENT_UPDATE_VERSION = 1;
+const PREPARED_CLIENT_UPDATE_FILE = "prepared-client-update.json";
+
+type SerializedPreparedClientUpdate = {
+  version: number;
+  gamePath: string;
+  disableMapPatching: boolean;
+  patchManifest: ClientFileManifestEntry[];
+  deleteManifest: DeleteManifest;
+  livePlan: ReturnType<typeof serializeLiveClientUpdatePlan>;
+  integrity?: string;
+};
+
 export class ClientOperations {
   private readonly patcher: ClientPatcher;
   private readonly liveUpdater: LiveClientUpdater;
   private readonly hashFile: (file: string) => Promise<string>;
-  private preparedLiveRepair: CachedClientUpdate | undefined;
+  // The startup preflight produces the complete live and Blackthorn plan.
+  // Keep it for the next user action so Install, Repair, and Enter do not
+  // immediately verify the same files a second time.
+  private preparedClientUpdate: CachedClientUpdate | undefined;
   private completedLiveRepair: CachedClientUpdate | undefined;
   private operationQueue: Promise<void> = Promise.resolve();
   private readonly options: {
     config: ConfigStore;
     bootstrap: ClientBootstrapInstaller;
     processes: ProcessAdapter;
+    cacheDirectory?: string;
     patchBaseUrl?: string;
     fetch?: typeof globalThis.fetch;
     patcher?: ClientPatcher;
@@ -93,6 +116,7 @@ export class ClientOperations {
     config: ConfigStore;
     bootstrap: ClientBootstrapInstaller;
     processes: ProcessAdapter;
+    cacheDirectory?: string;
     patchBaseUrl?: string;
     fetch?: typeof globalThis.fetch;
     patcher?: ClientPatcher;
@@ -122,6 +146,113 @@ export class ClientOperations {
       release = resolve;
     });
     return previous.then(operation).finally(release);
+  }
+
+  private clientCachePath(gamePath: string): string {
+    const cacheDirectory = this.options.cacheDirectory;
+    if (!cacheDirectory) return gamePath;
+    // Keep multiple configured game folders from sharing stat/hash metadata.
+    const platform = this.options.platform ?? process.platform;
+    const cacheKey =
+      platform === "win32"
+        ? path.win32.normalize(gamePath).toLowerCase()
+        : path.resolve(gamePath);
+    return path.join(
+      cacheDirectory,
+      createHash("sha256").update(cacheKey, "utf8").digest("hex"),
+    );
+  }
+
+  private preparedClientUpdatePath(cachePath: string): string {
+    return path.join(cachePath, PREPARED_CLIENT_UPDATE_FILE);
+  }
+
+  private async savePreparedClientUpdate(
+    cachePath: string,
+    prepared: CachedClientUpdate,
+    integrityKey?: string,
+  ): Promise<void> {
+    const destination = this.preparedClientUpdatePath(cachePath);
+    const temporary = `${destination}.${process.pid}.tmp`;
+    const snapshot: SerializedPreparedClientUpdate = {
+      version: PREPARED_CLIENT_UPDATE_VERSION,
+      gamePath: prepared.gamePath,
+      disableMapPatching: prepared.disableMapPatching,
+      patchManifest: prepared.patchManifest,
+      deleteManifest: prepared.deleteManifest,
+      livePlan: serializeLiveClientUpdatePlan(prepared.livePlan),
+    };
+    const payload = JSON.stringify(snapshot);
+    if (integrityKey)
+      snapshot.integrity = createHmac("sha256", integrityKey)
+        .update(payload, "utf8")
+        .digest("hex");
+    try {
+      await mkdir(cachePath, { recursive: true });
+      await writeFile(temporary, JSON.stringify(snapshot), {
+        encoding: "utf8",
+        mode: 0o600,
+      });
+      await rename(temporary, destination);
+    } catch (error) {
+      await rm(temporary, { force: true }).catch(() => {});
+      // Plan persistence only enables the cross-process UAC retry. A failure
+      // to write launcher metadata must never make an otherwise valid update
+      // fail; the elevated worker can rebuild the plan when needed.
+      console.warn("Could not persist the prepared client update", error);
+    }
+  }
+
+  private async loadPreparedClientUpdate(
+    cachePath: string,
+    integrityKey?: string,
+  ): Promise<CachedClientUpdate | undefined> {
+    try {
+      const snapshot = JSON.parse(
+        await readFile(this.preparedClientUpdatePath(cachePath), "utf8"),
+      ) as unknown;
+      if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot))
+        return undefined;
+      const value = snapshot as Partial<SerializedPreparedClientUpdate>;
+      if (
+        value.version !== PREPARED_CLIENT_UPDATE_VERSION ||
+        typeof value.gamePath !== "string" ||
+        typeof value.disableMapPatching !== "boolean" ||
+        !Array.isArray(value.patchManifest) ||
+        !value.deleteManifest ||
+        !value.livePlan
+      )
+        return undefined;
+      if (integrityKey) {
+        if (typeof value.integrity !== "string") return undefined;
+        const { integrity: _integrity, ...unsignedSnapshot } = value;
+        const expected = createHmac("sha256", integrityKey)
+          .update(JSON.stringify(unsignedSnapshot), "utf8")
+          .digest("hex");
+        const actualBytes = Buffer.from(value.integrity, "hex");
+        const expectedBytes = Buffer.from(expected, "hex");
+        if (
+          actualBytes.length !== expectedBytes.length ||
+          !timingSafeEqual(actualBytes, expectedBytes)
+        )
+          return undefined;
+      }
+      return {
+        gamePath: value.gamePath,
+        disableMapPatching: value.disableMapPatching,
+        patchManifest: parseClientManifest(value.patchManifest),
+        deleteManifest: parseDeleteManifest(value.deleteManifest),
+        livePlan: deserializeLiveClientUpdatePlan(value.livePlan),
+      };
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async clearPreparedClientUpdate(cachePath: string): Promise<void> {
+    await rm(this.preparedClientUpdatePath(cachePath), { force: true }).catch(
+      () => {},
+    );
   }
 
   async installGame(
@@ -196,6 +327,8 @@ export class ClientOperations {
       signal?: AbortSignal;
       onProgress?: (progress: ClientOperationProgress) => void;
       mode?: ClientUpdateMode;
+      preparedPlanKey?: string;
+      requirePreparedPlanIntegrity?: boolean;
     } = {},
   ): Promise<ClientUpdateResult> {
     return this.withOperationLock(() => this.clientUpdateLocked(options));
@@ -206,67 +339,68 @@ export class ClientOperations {
       signal?: AbortSignal;
       onProgress?: (progress: ClientOperationProgress) => void;
       mode?: ClientUpdateMode;
+      preparedPlanKey?: string;
+      requirePreparedPlanIntegrity?: boolean;
     } = {},
   ): Promise<ClientUpdateResult> {
     options.signal?.throwIfAborted();
     const { gamePath, disableMapPatching } = await this.clientSettings();
+    const cachePath = this.clientCachePath(gamePath);
     const mode = options.mode ?? "installing";
     options.onProgress?.({ event: "stage", stage: "Installing" });
 
     let prepared: PreparedClientUpdate;
     let skipLiveClientUpdate = false;
-    if (mode === "repairing") {
-      const cached = this.preparedLiveRepair;
+    const persistedPrepared = await this.loadPreparedClientUpdate(
+      cachePath,
+      options.requirePreparedPlanIntegrity
+        ? options.preparedPlanKey
+        : undefined,
+    );
+    const cachedPrepared = persistedPrepared ?? this.preparedClientUpdate;
+    if (persistedPrepared) this.preparedClientUpdate = persistedPrepared;
+    const cachedMatchesSettings =
+      cachedPrepared &&
+      cachedPrepared.gamePath === gamePath &&
+      cachedPrepared.disableMapPatching === disableMapPatching;
+    if (mode === "entering-realm") {
+      const completedRepair = this.completedLiveRepair;
       if (
-        cached &&
-        cached.gamePath === gamePath &&
-        cached.disableMapPatching === disableMapPatching
-      ) {
-        prepared = cached;
-      } else {
-        // The preflight is an optimization, not a prerequisite. It can be
-        // missing after a launcher restart, a renderer reload, or a config
-        // change between the check and the repair click. Rebuild the plan so
-        // Repair Game Files remains a complete, user-triggered operation.
-        this.preparedLiveRepair = undefined;
-        this.completedLiveRepair = undefined;
-        prepared = await this.prepareClientUpdate({
-          gamePath,
-          disableMapPatching,
-          signal: options.signal,
-          onProgress: (progress) =>
-            options.onProgress?.({ event: "verification", ...progress }),
-        });
-      }
-    } else if (mode === "entering-realm") {
-      const cached = this.completedLiveRepair;
-      if (
-        cached &&
-        cached.gamePath === gamePath &&
-        cached.disableMapPatching === disableMapPatching
+        completedRepair &&
+        completedRepair.gamePath === gamePath &&
+        completedRepair.disableMapPatching === disableMapPatching
       ) {
         // A successful live-only repair already has an authoritative live
         // plan. Reuse it for launch so Enter the Realm does not immediately
         // verify the same live files a second time. Blackthorn patching still
         // uses the manifests captured by that preflight.
-        prepared = cached;
+        prepared = completedRepair;
         skipLiveClientUpdate = true;
       } else {
         this.completedLiveRepair = undefined;
-        this.preparedLiveRepair = undefined;
-        prepared = await this.prepareClientUpdate({
-          gamePath,
-          disableMapPatching,
-          signal: options.signal,
-          onProgress: (progress) =>
-            options.onProgress?.({ event: "verification", ...progress }),
-        });
+        if (cachedMatchesSettings) prepared = cachedPrepared;
+        else {
+          this.preparedClientUpdate = undefined;
+          prepared = await this.prepareClientUpdate({
+            gamePath,
+            cachePath,
+            disableMapPatching,
+            signal: options.signal,
+            onProgress: (progress) =>
+              options.onProgress?.({ event: "verification", ...progress }),
+          });
+        }
       }
-    } else {
-      this.preparedLiveRepair = undefined;
+    } else if (cachedMatchesSettings) {
+      prepared = cachedPrepared;
       this.completedLiveRepair = undefined;
+    } else {
+      this.preparedClientUpdate = undefined;
+      this.completedLiveRepair = undefined;
+      await this.clearPreparedClientUpdate(cachePath);
       prepared = await this.prepareClientUpdate({
         gamePath,
+        cachePath,
         disableMapPatching,
         signal: options.signal,
         onProgress: (progress) =>
@@ -274,7 +408,21 @@ export class ClientOperations {
       });
     }
 
-    const { patchManifest, deleteManifest, livePlan } = prepared;
+    // Keep freshly prepared plans available if the first protected write
+    // fails and the caller has to continue in the elevated worker.
+    const preparedForOperation = {
+      ...prepared,
+      gamePath,
+      disableMapPatching,
+    };
+    prepared = preparedForOperation;
+    this.preparedClientUpdate = preparedForOperation;
+    await this.savePreparedClientUpdate(
+      cachePath,
+      preparedForOperation,
+      options.preparedPlanKey,
+    );
+    let { patchManifest, deleteManifest, livePlan } = prepared;
     if (
       mode === "entering-realm" &&
       !skipLiveClientUpdate &&
@@ -290,9 +438,31 @@ export class ClientOperations {
     if (!skipLiveClientUpdate) {
       await this.liveUpdater.update(livePlan, {
         gamePath,
+        cachePath,
         signal: options.signal,
         onProgress: options.onProgress,
       });
+      // The live files are now authoritative. Retain the rest of the plan so
+      // a later Blackthorn patch retry does not trigger live verification or
+      // downloads again after an access-denied/UAC transition.
+      if (livePlan.downloads.length > 0) {
+        livePlan = {
+          ...livePlan,
+          downloads: [],
+          presentFiles: livePlan.totalFiles,
+        };
+        prepared = { ...prepared, livePlan };
+        this.preparedClientUpdate = {
+          ...prepared,
+          gamePath,
+          disableMapPatching,
+        };
+        await this.savePreparedClientUpdate(
+          cachePath,
+          this.preparedClientUpdate,
+          options.preparedPlanKey,
+        );
+      }
     }
 
     const patchCustomUi = async () => {
@@ -310,12 +480,17 @@ export class ClientOperations {
     // live download list. Do not apply delete.json or invoke the Blackthorn
     // patcher here; both belong to the normal launch/update path.
     if (mode === "repairing") {
-      this.preparedLiveRepair = undefined;
-      this.completedLiveRepair = {
+      this.preparedClientUpdate = {
         ...prepared,
         gamePath,
         disableMapPatching,
       };
+      this.completedLiveRepair = this.preparedClientUpdate;
+      await this.savePreparedClientUpdate(
+        cachePath,
+        this.preparedClientUpdate,
+        options.preparedPlanKey,
+      );
       return {
         downloaded: [],
         unchanged: [],
@@ -330,6 +505,8 @@ export class ClientOperations {
       livePlan.deletePendingFiles === 0
     ) {
       if (skipLiveClientUpdate) this.completedLiveRepair = undefined;
+      this.preparedClientUpdate = undefined;
+      await this.clearPreparedClientUpdate(cachePath);
       await patchCustomUi();
       return {
         downloaded: [],
@@ -348,6 +525,7 @@ export class ClientOperations {
     options.onProgress?.({ event: "stage", stage: "Patching" });
     const result = await this.patcher.update({
       gamePath,
+      cachePath,
       manifest: patchManifest,
       deleteManifest,
       disableMapPatching,
@@ -355,12 +533,15 @@ export class ClientOperations {
       onProgress: (progress) => options.onProgress?.(progress),
     });
     if (skipLiveClientUpdate) this.completedLiveRepair = undefined;
+    this.preparedClientUpdate = undefined;
+    await this.clearPreparedClientUpdate(cachePath);
     await patchCustomUi();
     return result;
   }
 
   private async prepareClientUpdate(options: {
     gamePath: string;
+    cachePath: string;
     disableMapPatching: boolean;
     signal?: AbortSignal;
     onProgress?: (progress: LiveClientVerificationProgress) => void;
@@ -395,6 +576,7 @@ export class ClientOperations {
     );
     const livePlan = await this.liveUpdater.prepare({
       gamePath: options.gamePath,
+      cachePath: options.cachePath,
       blackthornManifest: patchManifest,
       deleteManifest,
       disableMapPatching: options.disableMapPatching,
@@ -421,22 +603,26 @@ export class ClientOperations {
     } = {},
   ): Promise<LiveClientStatus> {
     const { gamePath, disableMapPatching } = await this.clientSettings();
-    this.preparedLiveRepair = undefined;
+    const cachePath = this.clientCachePath(gamePath);
+    this.preparedClientUpdate = undefined;
     this.completedLiveRepair = undefined;
+    await this.clearPreparedClientUpdate(cachePath);
     const prepared = await this.prepareClientUpdate({
       gamePath,
+      cachePath,
       disableMapPatching,
       signal: options.signal,
       onProgress: options.onProgress,
     });
     const { livePlan } = prepared;
-    this.preparedLiveRepair = {
+    this.preparedClientUpdate = {
       gamePath,
       disableMapPatching,
       patchManifest: prepared.patchManifest,
       deleteManifest: prepared.deleteManifest,
       livePlan,
     };
+    await this.savePreparedClientUpdate(cachePath, this.preparedClientUpdate);
     const needsLiveRepair = livePlan.downloads.length > 0;
     const needsInstall = needsLiveRepair;
     const needsPatching =

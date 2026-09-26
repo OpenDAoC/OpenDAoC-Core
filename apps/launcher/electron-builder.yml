@@ -10,7 +10,7 @@ electronLanguages:
   - en-US
 asarUnpack:
   - node_modules/koffi/build/koffi/**/*
-  - node_modules/@koromix/koffi-*/**/*
+  - node_modules/@koromix/**/*
 directories:
   output: artifacts/electron/${version}
 afterPack: build/after-pack.mjs
@@ -44,9 +44,11 @@ publish:
   url: https://patch.blackthorn-daoc.com/
 win:
   icon: build/icons/icon.ico
-  # The launcher needs administrator rights for game/client patching and
-  # native integration. Windows will show UAC every time the launcher starts.
-  requestedExecutionLevel: requireAdministrator
+  # Keep the Electron UI at the signed-in user's integrity level so Chromium
+  # can retain its renderer sandbox. The per-machine installer remains
+  # elevated when Windows needs it; privileged game operations must request
+  # elevation independently rather than elevating the whole UI process.
+  requestedExecutionLevel: asInvoker
   target:
     - target: nsis
       arch: [x64]

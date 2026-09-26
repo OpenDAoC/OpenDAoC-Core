@@ -416,6 +416,7 @@ namespace DOL.GS.Keeps
         {
             if (base.AddToWorld())
             {
+                TetherRange = 300;
                 m_lastRealm = Realm;
                 m_lastSpawnTime = GameLoop.GameLoopTime;
                 
@@ -426,6 +427,20 @@ namespace DOL.GS.Keeps
             }
 
             return false;
+        }
+
+        public override void ReturnToSpawnPoint(short speed)
+        {
+            if (IsAlive)
+            {
+                Health = MaxHealth;
+
+                foreach (ECSGameEffect effect in effectListComponent.GetEffects())
+                    if (effect.SpellHandler?.Spell.IsHarmful == true)
+                        effect.End();
+            }
+
+            base.ReturnToSpawnPoint(speed);
         }
 
         public override bool RemoveFromWorld()
@@ -698,15 +713,6 @@ namespace DOL.GS.Keeps
                 }
                 else
                     RespawnInterval = 10000; // 10 seconds
-            }
-        }
-
-        protected override void SetSpeed()
-        {
-            base.SetSpeed();
-            if (Component != null)
-            {
-                MaxSpeedBase = 0;
             }
         }
 

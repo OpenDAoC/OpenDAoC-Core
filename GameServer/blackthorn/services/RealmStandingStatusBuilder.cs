@@ -28,7 +28,18 @@ namespace DOL.GS
                 qualifyDays = settings.QualifyDays,
                 dailyCap = settings.DailyCap,
                 unswornMaxRank = settings.UnswornMaxRank,
-                maxRank = settings.MaxRank
+                maxRank = settings.MaxRank,
+
+                // Defaults for the standing an account holds before its rows are read, so a state
+                // that never loaded still describes a neutral account rather than an unnamed
+                // standing with no realm wait and no right to choose its own bonuses.
+                mode = (int)EStandingMode.Neutral,
+                modeName = RealmStandingPolicy.GetModeName(EStandingMode.Neutral),
+                canChooseBonuses = true,
+                neutralRvrTimerMinutes = Properties.REALM_SWITCH_RVR_TIMER_MINUTES,
+                flexibleRvrTimerMinutes = Properties.REALM_STANDING_FLEXIBLE_RVR_TIMER_MINUTES,
+                modeCooldownDays = Properties.REALM_STANDING_MODE_COOLDOWN_DAYS,
+                rvrTimerMinutes = Properties.REALM_SWITCH_RVR_TIMER_MINUTES
             };
 
             if (state == null)
@@ -38,6 +49,15 @@ namespace DOL.GS
             status.swornRealmName = state.SwornRealm == 0 ? null : GlobalConstants.RealmToName((eRealm)state.SwornRealm);
             status.swornAt = AsNullable(state.Account?.SwornAt);
             status.canSwearAgainAt = AsNullable(state.Account?.CanSwearAgainAt);
+
+            EStandingMode mode = state.Mode;
+            status.mode = (int)mode;
+            status.modeName = RealmStandingPolicy.GetModeName(mode);
+            status.canChangeModeAt = AsNullable(state.Account?.CanChangeModeAt);
+            status.canChooseBonuses = mode != EStandingMode.Flexible;
+            status.rvrTimerMinutes = mode == EStandingMode.Flexible
+                ? status.flexibleRvrTimerMinutes
+                : status.neutralRvrTimerMinutes;
             EStandingOverflowTier overflowTier = RealmStandingPolicy.GetOverflowTier(state.OverflowPoints);
 
             status.overflowPoints = includePointTotals ? state.OverflowPoints : null;
@@ -76,6 +96,7 @@ namespace DOL.GS
                 nextRankPoints = includePointTotals ? nextRankPoints : null,
                 pointsToNextRank = includePointTotals ? Math.Max(0, nextRankPoints - points) : null,
                 progressPercent = RealmStandingPolicy.GetRankProgressPercent(points, currentRankPoints, nextRankPoints),
+                todayActions = GetTodayRow(state, realm)?.Actions ?? 0,
                 pendingDecision = state.HasPendingDecision(realm),
                 isSworn = state.SwornRealm == realm
             };
@@ -102,6 +123,7 @@ namespace DOL.GS
                 changeCost = RealmStandingCatalog.GetChoiceChangeCost(rank),
                 changeCredit = hasCredit,
                 canBuyChange = !hasCredit
+                    && !state.IsFlexible
                     && chosen != EStandingBonus.None
                     && rank <= earnedRank
                     && RealmStandingCatalog.GetChoiceChangeCost(rank) > 0
@@ -152,18 +174,19 @@ namespace DOL.GS
 
         private static int GetTodayPoints(RealmStandingState state)
         {
-            int dayKey = RealmStandingService.GetCurrentDayKey();
             int total = 0;
 
             for (int realm = 1; realm < RealmStandingState.RealmSlots; realm++)
-            {
-                DBRealmStandingDaily row = state.GetTodayRow(realm);
-
-                if (row != null && row.EarnDay == dayKey)
-                    total += row.Points;
-            }
+                total += GetTodayRow(state, realm)?.Points ?? 0;
 
             return total;
+        }
+
+        /// <summary>The realm's row for the day in progress, or null when it has not earned today.</summary>
+        private static DBRealmStandingDaily GetTodayRow(RealmStandingState state, int realm)
+        {
+            DBRealmStandingDaily row = state.GetTodayRow(realm);
+            return row != null && row.EarnDay == RealmStandingService.GetCurrentDayKey() ? row : null;
         }
 
         private static DateTime? AsNullable(DateTime? value)

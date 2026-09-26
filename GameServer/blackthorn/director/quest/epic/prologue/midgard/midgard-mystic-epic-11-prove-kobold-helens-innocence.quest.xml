@@ -1,23 +1,158 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-mystic-epic-11-prove-kobold-helens-innocence" version="4" name="Epic - Prove Kobold Helen's Innocence" startNpcId="90d56969-7c20-4b74-838c-ab51db887c03" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-15-grenlock-clan">
-  <summary>Answer Sarry's plea, investigate the creature masquerading as Kobold Helen, and bring proof to the sentries before Helen is executed.</summary>
-  <story>Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. Helen insists that a creature wearing her likeness stalks the two southern roads. Sentry Litenberg has allowed only until morning for someone to prove her innocence.</story>
-  <items><item id="midgard_mystic_epic_11_tattered_dirge_flesh" name="Tattered Dirge Flesh" model="100" description="THIS ITEM IS PART OF THE PROVE KOBOLD HELEN'S INNOCENCE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
-  <eligibility><realm value="Midgard" /><class value="27" /><quest-completed questId="midgard-mystic-epic-07-traveler-s-way" /></eligibility>
-  <on-abandon><remove-item itemId="midgard_mystic_epic_11_tattered_dirge_flesh" count="1" /></on-abandon>
-  <steps>
-    <step id="hear-sarrys-plea"><title>Accused by Night</title><description>Hail! A niece of mine, a pleasant child, is accused of [attacking travelers] on the road at night!</description>
-      <goal>Say [attacking travelers] or [speak with Sentry Litenberg] to Sarry in Gotar.</goal><npc-behaviors><npc npcId="90d56969-7c20-4b74-838c-ab51db887c03"><on-interact><actions><say-to-player target="event-player">Hail! A niece of mine, a pleasant child, is accused of [attacking travelers] on the road at night!</say-to-player></actions></on-interact><on-whisper phrase="attacking travelers"><actions><say-to-player target="event-player">The guards took her away before I could speak with her. Perhaps you could [speak with Sentry Litenberg] at the guard tower near Dvalin and learn what must be done to free her.</say-to-player></actions></on-whisper><on-whisper phrase="speak with Sentry Litenberg"><actions><say-to-player target="event-player">They will not let you speak to her for long, so hurry. If Helen has not reached the tower, she will still be on the road under escort.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="90d56969-7c20-4b74-838c-ab51db887c03" phrase="attacking travelers" prompt="Sarry says his niece is accused of [attacking travelers]." /><whisper-npc npcId="90d56969-7c20-4b74-838c-ab51db887c03" phrase="speak with Sentry Litenberg" prompt="Sarry asks you to [speak with Sentry Litenberg] near Dvalin." /></objectives></step>
-    <step id="seek-litenbergs-permission"><title>Until Morning</title><description>Sarry send you? Kobold Helen die in morning.</description>
-      <goal>Say [wish her to live] to Sentry Litenberg in East Svealand.</goal><npc-behaviors><npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09"><on-interact><actions><say-to-player target="event-player">Sarry send you? Kobold Helen die in morning. You [wish her to live]?</say-to-player></actions></on-interact><on-whisper phrase="wish her to live"><actions><say-to-player target="event-player">Fine. You prove she not kill travelers at night, she go free. Have until morning, or she die here in tower. Speak with her.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09" phrase="wish her to live" prompt="Sentry Litenberg asks whether you [wish her to live]." /></objectives></step>
-    <step id="hear-helens-defense"><title>The Other Helen</title><description>Kobold Helen wonders whether Uncle Sarry sent you and insists that another woman wears her face.</description>
-      <goal>Speak with Kobold Helen in East Svealand.</goal><npc-behaviors><npc npcId="epic-midgard-kobold-helen"><on-interact><actions><say-to-player target="event-player">Did my Uncle Sarry send you? They say she is a twin to me. She wanders between the two roads south of here, a little way off at night. Find her and bring something of hers to the guards to free me. Please hurry!</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="epic-midgard-kobold-helen" /></objectives></step>
-    <step id="unmask-the-dirge"><title>A Stolen Face</title><description>Find and defeat the neutral Kobold Dirge east of the Dvalin guard tower, before the bridge, and take proof that she attacked the travelers.</description>
-      <goal>Defeat Kobold Dirge in Myrkwood Forest.</goal><objectives><kill mobId="dd66b81a-0f7a-4480-ab58-5519cfa6b612" /></objectives><on-complete><give-item itemId="midgard_mystic_epic_11_tattered_dirge_flesh" count="1" /><message>You take an odd piece of tattered flesh from the Kobold Dirge. Bring it to Helen's escort quickly.</message></on-complete></step>
-    <step id="prove-helens-innocence"><title>Proof Before Dawn</title><description>What you carry now bears the weight of Proof Before Dawn. Deliver the Tattered Dirge Flesh to the Escort Sentry beside Kobold Helen at the guard tower near Dvalin.</description>
-      <goal>Give Tattered Dirge Flesh to Escort Sentry in East Svealand.</goal><npc-behaviors><npc npcId="epic-midgard-helen-escort-sentry"><on-interact><actions><say-to-player target="event-player">You bring proof for Kobold Helen? Give it here. Morning comes quickly.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><deliver-item npcId="epic-midgard-helen-escort-sentry" itemId="midgard_mystic_epic_11_tattered_dirge_flesh" /></objectives><on-complete><remove-item itemId="midgard_mystic_epic_11_tattered_dirge_flesh" count="1" /><dialogue>The Escort Sentry says, “Ah. You do well. You prove Kobold Helen innocent. This belong to old witch! I recognize it. You kill dirge that attack travelers. Now go speak with Kobold Helen. She want to thank you. Then we escort her home.”</dialogue></on-complete></step>
-    <step id="receive-helens-thanks"><title>Helen Freed</title><description>The Escort Sentry accepts the evidence, declares Kobold Helen innocent, and prepares to escort her home.</description>
-      <goal>Speak with Kobold Helen in East Svealand.</goal><objectives><interact-npc npcId="epic-midgard-kobold-helen" /></objectives><on-complete><complete-quest>Kobold Helen says, “My thanks! Now I am free! At level 15, return to your trainer in Jordheim; Anrid has an older mystery for you.” You complete Prove Kobold Helen's Innocence.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="76000" money="1500" realmPoints="0" bountyPoints="0"><item itemId="dbe_552010" count="1" class="27" /></rewards>
+<quest visibility="live"
+       id="midgard-mystic-epic-11-prove-kobold-helens-innocence"
+       version="4"
+       name="Epic - Prove Kobold Helen's Innocence"
+       startNpcId="90d56969-7c20-4b74-838c-ab51db887c03"
+       minLevel="11"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-mystic-epic-15-grenlock-clan">
+    <summary>Answer Sarry's plea, investigate the creature masquerading as Kobold Helen, and bring proof to the sentries before Helen is executed.</summary>
+    <story>Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. Helen insists that a creature wearing her likeness stalks the two southern roads. Sentry Litenberg has allowed only until morning for someone to prove her innocence.</story>
+    <items>
+        <item id="midgard_mystic_epic_11_tattered_dirge_flesh"
+              name="Tattered Dirge Flesh"
+              model="100"
+              description="THIS ITEM IS PART OF THE PROVE KOBOLD HELEN'S INNOCENCE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <class value="27" />
+        <quest-completed questId="midgard-mystic-epic-07-traveler-s-way" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_mystic_epic_11_tattered_dirge_flesh"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="hear-sarrys-plea">
+            <title>Accused by Night</title>
+            <description>Hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night! This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Sarry in Gotar and follow the prompts.</goal>
+            <npc-behaviors>
+                <npc npcId="90d56969-7c20-4b74-838c-ab51db887c03">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hail! A niece of mine, a pleasant child, is accused of [attacking travelers] on the road at night! The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="attacking travelers">
+                        <actions>
+                            <say-to-player target="event-player">The guards took her away before I could speak with her. Perhaps you could [speak with Sentry Litenberg] at the guard tower near Dvalin and learn what must be done to free her. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="speak with Sentry Litenberg">
+                        <actions>
+                            <say-to-player target="event-player">They will not let you speak to her for long, so hurry. If Helen has not reached the tower, she will still be on the road under escort. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="90d56969-7c20-4b74-838c-ab51db887c03"
+                             phrase="attacking travelers"
+                             prompt="Sarry says his niece is accused of [attacking travelers]. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                <whisper-npc npcId="90d56969-7c20-4b74-838c-ab51db887c03"
+                             phrase="speak with Sentry Litenberg"
+                             prompt="Sarry asks you to [speak with Sentry Litenberg] near Dvalin. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Hail! A niece of mine, a pleasant child, is accused of attacking travelers on the road at night. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+        </step>
+        <step id="seek-litenbergs-permission">
+            <title>Until Morning</title>
+            <description>Sarry send you? Kobold Helen die in morning. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Sentry Litenberg in East Svealand that you wish her to live.</goal>
+            <npc-behaviors>
+                <npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Sarry send you? Kobold Helen die in morning. You [wish her to live]? The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Sarry send you? Kobold Helen die in morning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="wish her to live">
+                        <actions>
+                            <say-to-player target="event-player">Fine. You prove she not kill travelers at night, she go free. Have until morning, or she die here in tower. Speak with her. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Sarry send you? Kobold Helen die in morning. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09"
+                             phrase="wish her to live"
+                             prompt="Sentry Litenberg asks whether you [wish her to live]. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Sarry send you? Kobold Helen die in morning. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+            </objectives>
+        </step>
+        <step id="hear-helens-defense">
+            <title>The Other Helen</title>
+            <description>Kobold Helen wonders whether Uncle Sarry sent you and insists that another woman wears her face. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Kobold Helen in East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-kobold-helen">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Did my Uncle Sarry send you? They say she is a twin to me. She wanders between the two roads south of here, a little way off at night. Find her and bring something of hers to the guards to free me. Please hurry! The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: Kobold Helen wonders whether Uncle Sarry sent you and insists that another woman wears her face.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-midgard-kobold-helen" />
+            </objectives>
+        </step>
+        <step id="unmask-the-dirge">
+            <title>A Stolen Face</title>
+            <description>Find and defeat the neutral Kobold Dirge east of the Dvalin guard tower, before the bridge, and take proof that she attacked the travelers.</description>
+            <goal>Defeat Kobold Dirge in Myrkwood Forest.</goal>
+            <objectives>
+                <kill mobId="dd66b81a-0f7a-4480-ab58-5519cfa6b612" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_mystic_epic_11_tattered_dirge_flesh"
+                           count="1" />
+                <message>You take an odd piece of tattered flesh from the Kobold Dirge. Bring it to Helen's escort quickly.</message>
+            </on-complete>
+        </step>
+        <step id="prove-helens-innocence">
+            <title>Proof Before Dawn</title>
+            <description>What you carry now bears the weight of Proof Before Dawn. Deliver the Tattered Dirge Flesh to the Escort Sentry beside Kobold Helen at the guard tower near Dvalin.</description>
+            <goal>Give Tattered Dirge Flesh to Escort Sentry in East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-helen-escort-sentry">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You bring proof for Kobold Helen? Give it here. Morning comes quickly. The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: What you carry now bears the weight of Proof Before Dawn. Deliver the Tattered Dirge Flesh to the Escort Sentry beside Kobold Helen at the…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="epic-midgard-helen-escort-sentry"
+                              itemId="midgard_mystic_epic_11_tattered_dirge_flesh" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_mystic_epic_11_tattered_dirge_flesh"
+                             count="1" />
+                <dialogue>The Escort Sentry says, "Ah. You do well. You prove Kobold Helen innocent. This belong to old witch! I recognize it. You kill dirge that attack travelers. Now go speak with Kobold Helen. She want to thank you. Then we escort her home." The wider story begins here: Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. The immediate scene is this: What you carry now bears the weight of Proof Before Dawn. Deliver the Tattered Dirge Flesh to the Escort Sentry beside Kobold Helen at the….</dialogue>
+            </on-complete>
+        </step>
+        <step id="receive-helens-thanks">
+            <title>Helen Freed</title>
+            <description>The Escort Sentry accepts the evidence, declares Kobold Helen innocent, and prepares to escort her home.</description>
+            <goal>Speak with Kobold Helen in East Svealand.</goal>
+            <objectives>
+                <interact-npc npcId="epic-midgard-kobold-helen" />
+            </objectives>
+            <on-complete>
+                <complete-quest>Kobold Helen says, "My thanks! Now I am free! At level 15, return to your trainer in Jordheim; Anrid has an older mystery for you." You complete Prove Kobold Helen's Innocence.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="76000"
+             money="1500"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="dbe_552010"
+              count="1"
+              class="27" />
+    </rewards>
 </quest>

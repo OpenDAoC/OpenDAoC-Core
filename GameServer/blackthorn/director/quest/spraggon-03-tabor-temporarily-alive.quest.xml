@@ -1,15 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="spraggon-03-tabor-temporarily-alive" version="1" name="Epic - Tabor, Temporarily Alive" startNpcId="brannoc-spraggon" minLevel="28" maxLevel="50" repeatLimit="1" nextQuestId="spraggon-04-ghost-who-objected">
-  <summary>Collect Tabor's borrowed signature before tomorrow comes due.</summary>
-  <story>Tabor is alive on credit. Every promise he signs mortgages another hour to something waiting deeper in the den.</story>
-  <items><item id="spraggon_borrowed_signature" name="Tabor's Borrowed Signature" model="497" /><item id="spraggon_expired_signature" name="Expired Signature" model="497" /></items>
-  <eligibility><realm value="Hibernia" /><quest-completed questId="spraggon-02-yaddas-gift-exchange" /></eligibility>
-  <on-abandon><remove-item itemId="spraggon_borrowed_signature" count="1" /><remove-item itemId="spraggon_expired_signature" count="1" /></on-abandon>
-  <steps>
-    <step id="refuse-loan"><title>Time Is Not Tender</title><description>Tell Brannoc [tomorrow cannot be borrowed].</description><npc-behaviors><npc npcId="brannoc-spraggon"><on-whisper phrase="tomorrow cannot be borrowed"><actions><emote name="Yes" /><say-to-player target="event-player">Tabor will dislike that. Tomorrow may be relieved.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="brannoc-spraggon" phrase="tomorrow cannot be borrowed" /></objectives></step>
-    <step id="collect-signature"><title>The Debtor Comes Due</title><description>Defeat Tabor and take his borrowed signature.</description><objectives><kill mobId="bae4578a-6fb1-4eff-a394-6d521c4faa7c" /></objectives><on-complete><give-item itemId="spraggon_borrowed_signature" count="1" /><message>The ink is fresh. The hand that wrote it is ice cold.</message></on-complete></step>
-    <step id="expire-signature"><title>Cancel Tomorrow</title><description>Use Tabor's Borrowed Signature.</description><objectives><use-item itemId="spraggon_borrowed_signature" /></objectives><on-complete><remove-item itemId="spraggon_borrowed_signature" count="1" /><give-item itemId="spraggon_expired_signature" count="1" /><play-effect effectId="7011" /><dialogue>The date races backward and vanishes. A second signature appears beneath Tabor's: DRAMACUS.</dialogue></on-complete></step>
-    <step id="name-lender"><title>The Lender Below</title><description>Bring the Expired Signature to Brannoc.</description><objectives><deliver-item npcId="brannoc-spraggon" itemId="spraggon_expired_signature" /></objectives><on-complete><say npcId="brannoc-spraggon">Dramacus lent the time, but a ghost holds the account. We must settle with both.</say><complete-quest>Tabor's borrowed tomorrow is cancelled and its lender exposed.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="35000000" money="28000" realmPoints="0" bountyPoints="0" />
+<quest visibility="draft"
+       id="spraggon-03-tabor-temporarily-alive"
+       version="1"
+       name="Epic - Tabor, Temporarily Alive"
+       startNpcId="brannoc-spraggon"
+       minLevel="28"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="spraggon-04-ghost-who-objected">
+    <summary>Collect Tabor's borrowed signature before tomorrow comes due.</summary>
+    <story>Tabor is alive on credit. Every promise he signs mortgages another hour to something waiting deeper in the den.</story>
+    <items>
+        <item id="spraggon_borrowed_signature"
+              name="Tabor's Borrowed Signature"
+              model="497" />
+        <item id="spraggon_expired_signature"
+              name="Expired Signature"
+              model="497" />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="spraggon-02-yaddas-gift-exchange" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="spraggon_borrowed_signature"
+                     count="1" />
+        <remove-item itemId="spraggon_expired_signature"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="refuse-loan">
+            <title>Time Is Not Tender</title>
+            <description>Tell Brannoc [tomorrow cannot be borrowed].</description>
+            <npc-behaviors>
+                <npc npcId="brannoc-spraggon">
+                    <on-whisper phrase="tomorrow cannot be borrowed">
+                        <actions>
+                            <emote name="Yes" />
+                            <say-to-player target="event-player">Tabor will dislike that. Tomorrow may be relieved.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="brannoc-spraggon"
+                             phrase="tomorrow cannot be borrowed" />
+            </objectives>
+        </step>
+        <step id="collect-signature">
+            <title>The Debtor Comes Due</title>
+            <description>Defeat Tabor and take his borrowed signature.</description>
+            <objectives>
+                <kill mobId="bae4578a-6fb1-4eff-a394-6d521c4faa7c" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="spraggon_borrowed_signature"
+                           count="1" />
+                <message>The ink is fresh. The hand that wrote it is ice cold.</message>
+            </on-complete>
+        </step>
+        <step id="expire-signature">
+            <title>Cancel Tomorrow</title>
+            <description>Use Tabor's Borrowed Signature.</description>
+            <objectives>
+                <use-item itemId="spraggon_borrowed_signature" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="spraggon_borrowed_signature"
+                             count="1" />
+                <give-item itemId="spraggon_expired_signature"
+                           count="1" />
+                <play-effect effectId="7011" />
+                <dialogue>The date races backward and vanishes. A second signature appears beneath Tabor's: DRAMACUS.</dialogue>
+            </on-complete>
+        </step>
+        <step id="name-lender">
+            <title>The Lender Below</title>
+            <description>Bring the Expired Signature to Brannoc.</description>
+            <objectives>
+                <deliver-item npcId="brannoc-spraggon"
+                              itemId="spraggon_expired_signature" />
+            </objectives>
+            <on-complete>
+                <say npcId="brannoc-spraggon">Dramacus lent the time, but a ghost holds the account. We must settle with both.</say>
+                <complete-quest>Tabor's borrowed tomorrow is cancelled and its lender exposed.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="35000000"
+             money="28000"
+             realmPoints="0"
+             bountyPoints="0" />
 </quest>

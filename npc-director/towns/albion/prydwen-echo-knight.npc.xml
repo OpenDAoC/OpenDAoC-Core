@@ -1,11 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc id="prydwen-echo-knight" version="1" name="Sir Repeats-a-Lot" model="473" level="20" size="50" realm="1" speed="180" guild="Prydwen Echo Knight" thinkInterval="500">
-  <!-- Production-grounded albion town spawn; fixed and fully script-owned. -->
-  <spawn regionId="239" x="574139" y="530505" z="3317" heading="849" />
-  <behaviors><passive /></behaviors>
-  <on-interact><actions><say-to-player target="event-player">Whisper [hail] so I may test the keep's echo. This is important knight business.</say-to-player></actions></on-interact>
-  <on-whisper phrase="hail">
-    <conditions><event-player-within radius="500" /></conditions>
-    <actions><emote name="Military" /><say-to-player target="event-player">Hail! ...hail... hail. Splendid. The walls remain echo-capable.</say-to-player></actions>
-  </on-whisper>
+<npc visibility="draft"
+     id="prydwen-echo-knight"
+     version="1"
+     name="Sir Repeats-a-Lot"
+     model="473"
+     level="20"
+     size="50"
+     realm="1"
+     speed="180"
+     guild="Prydwen Echo Knight"
+     thinkInterval="500">
+    <!-- Production-grounded albion town spawn; fixed and fully script-owned. -->
+    <spawn regionId="239"
+           x="574139"
+           y="530505"
+           z="3317"
+           heading="849" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">Whisper [hail] so I may test the keep's echo. This is important knight business.</say-to-player>
+        </actions>
+    </on-interact>
+    <on-whisper phrase="hail">
+        <conditions>
+            <event-player-within radius="500" />
+        </conditions>
+        <actions>
+            <emote name="Military" />
+            <say-to-player target="event-player">Hail! ...hail... hail. Splendid. The walls remain echo-capable.</say-to-player>
+        </actions>
+    </on-whisper>
 </npc>
