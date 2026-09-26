@@ -1,5 +1,8 @@
 # Blackthorn client loading architecture: game1127.dll
 
+See the [DLL documentation map](client-dll-reference.md) for all chapters and
+[runtime/networking](client-runtime-and-networking.md) for startup and packet dispatch.
+
 This guide explains how the installed client finds assets, constructs outdoor
 zones and dungeons, loads NIF models and players, reads configuration, and builds
 its interface. It is based on **read-only static inspection on 24 September
