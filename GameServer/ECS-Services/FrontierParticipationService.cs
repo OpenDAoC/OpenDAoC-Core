@@ -535,6 +535,15 @@ namespace DOL.GS
 
         public static void AwardTaskmasterParticipation(GamePlayer player, int amount, string messageContext = "taskmaster efforts")
         {
+            AwardExtraContribution(player, amount, messageContext);
+        }
+
+        /// <summary>
+        /// Adds contribution earned outside the participation table, such as the Siege Master realm
+        /// standing bonus paying for a repair the repair itself has already been credited for.
+        /// </summary>
+        public static void AwardExtraContribution(GamePlayer player, int amount, string messageContext)
+        {
             if (player == null || amount < 1) return;
 
             BTPlayer btPlayer = player as BTPlayer;
@@ -564,7 +573,7 @@ namespace DOL.GS
                     eChatLoc.CL_SystemWindow);
             }
 
-            log.Info($"[FRONTIER-PARTICIPATION] Taskmaster participation for {btPlayer.Name}: gained {effortResult.gained} points (requested: {amount}), total: {effortResult.totalEffort}");
+            log.Info($"[FRONTIER-PARTICIPATION] {messageContext} for {btPlayer.Name}: gained {effortResult.gained} points (requested: {amount}), total: {effortResult.totalEffort}");
         }
     }
     

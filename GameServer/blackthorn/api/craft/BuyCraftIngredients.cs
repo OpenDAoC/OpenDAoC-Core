@@ -67,18 +67,21 @@ namespace DOL.GS
             {
                 var (player, responseCompletionSource, dto) = state;
 
-                // In a capital city the range check is removed, so any merchant in the city can sell
-                // the ingredients. Elsewhere the merchant must be within the (bonus-widened) radius.
+                // A holder of the bonus reaches any merchant in a capital city. Elsewhere the
+                // merchant must be within the radius, widened for a holder once sworn.
                 List<GameNPC> merchants;
-                if (player.CurrentRegion?.IsCapitalCity == true)
+                int radius = BaseMerchantRadius;
+                bool anyRange = false;
+                if (RealmStandingBonusMgr.GetBonusTier(player: player, bonus: EStandingBonus.CraftBuyDistance) > 0)
                 {
+                    anyRange = player.CurrentRegion?.IsCapitalCity == true;
+                    radius += RealmStandingCatalog.GetCraftBuyDistanceBonus(isSworn: RealmStandingBonusMgr.IsSwornToCurrentRealm(player: player));
+                }
+
+                if (anyRange)
                     merchants = new List<GameNPC>(WorldMgr.GetNPCsFromRegion(player.CurrentRegionID));
-                }
                 else
-                {
-                    ushort radius = (ushort)(BaseMerchantRadius + RealmStandingCatalog.GetCraftBuyDistanceBonus(RealmStandingBonusMgr.GetBonusTier(player, EStandingBonus.CraftBuyDistance)));
-                    merchants = player.GetNPCsInRadius(radius).ToList();
-                }
+                    merchants = player.GetNPCsInRadius((ushort)radius).ToList();
 
                 foreach (GameNPC npc in merchants)
                 {

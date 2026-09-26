@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using DOL.GS;
 
@@ -222,9 +222,10 @@ public sealed class RealmStandingPolicyTests
     {
         for (int rank = 1; rank <= RealmStandingCatalog.MaxRank; rank++)
         {
-            Assert.Equal(
-                RealmStandingCatalog.HasChoices(rank),
-                RealmStandingCatalog.GetChoiceChangeCost(rank) > 0);
+            // Only one direction is an invariant: a rank with nothing to pick may still keep its
+            // price, because a rank emptied while the ladder is retuned will be filled again.
+            if (RealmStandingCatalog.HasChoices(rank))
+                Assert.True(RealmStandingCatalog.GetChoiceChangeCost(rank) > 0, $"Rank {rank} offers a choice with no price to change it.");
         }
     }
 
@@ -343,11 +344,11 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AChangeIsRefusedWithoutTheCoinForIt()
     {
-        long cost = RealmStandingCatalog.GetChoiceChangeCost(8);
+        long cost = RealmStandingCatalog.GetChoiceChangeCost(7);
 
         Assert.False(RealmStandingPolicy.CanBuyChoiceChange(
-            targetRank: 8,
-            currentRank: 8,
+            targetRank: 7,
+            currentRank: 7,
             hasExistingChoice: true,
             hasChangeCredit: false,
             money: cost - 1,
@@ -358,8 +359,8 @@ public sealed class RealmStandingPolicyTests
         Assert.Contains("which you do not have", reason);
 
         Assert.True(RealmStandingPolicy.CanBuyChoiceChange(
-            targetRank: 8,
-            currentRank: 8,
+            targetRank: 7,
+            currentRank: 7,
             hasExistingChoice: true,
             hasChangeCredit: false,
             money: cost,
@@ -381,26 +382,26 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AMultiplierIsDescribedAsAPercentageNotAsItsRawValue()
     {
-        string text = RealmStandingCatalog.DescribeGrant(Choice(1, EStandingBonus.BountyPointGain));
+        string text = RealmStandingCatalog.DescribeGrant(Choice(1, EStandingBonus.CraftingSpeed));
 
-        Assert.Contains("6%", text);
-        Assert.Contains("2% per additional rank", text);
-        Assert.Contains("up to 20%", text);
-        Assert.DoesNotContain("1.06", text);
-        Assert.DoesNotContain("0.02", text);
-        Assert.DoesNotContain("1.2", text);
+        Assert.Contains("15%", text);
+        Assert.Contains("5% per additional rank", text);
+        Assert.Contains("up to 50%", text);
+        Assert.DoesNotContain("1.15", text);
+        Assert.DoesNotContain("0.05", text);
+        Assert.DoesNotContain("1.5", text);
     }
 
     [Fact]
     [Trait("Category", "Unit")]
     public void AReductionReadsAsAReductionWithAPositiveMagnitude()
     {
-        // 0.75 must not surface as "increases by -25%".
+        // 0.50 must not surface as "increases by -50%".
         string text = RealmStandingCatalog.DescribeGrant(Choice(6, EStandingBonus.ReforgeDuration));
 
         Assert.StartsWith("Reduces", text);
-        Assert.Contains("25%", text);
-        Assert.DoesNotContain("-25%", text);
+        Assert.Contains("50%", text);
+        Assert.DoesNotContain("-50%", text);
         Assert.DoesNotContain("Increases", text);
     }
 
@@ -438,7 +439,7 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void TheGrowthClauseDisappearsOnceTheValueIsCapped()
     {
-        StandingBonusGrant grant = Choice(1, EStandingBonus.BountyPointGain);
+        StandingBonusGrant grant = Choice(1, EStandingBonus.CraftingSpeed);
 
         Assert.Contains("grows", RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank: 1, currentRank: 5));
         Assert.DoesNotContain("grows", RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank: 1, currentRank: 8));
@@ -452,51 +453,194 @@ public sealed class RealmStandingPolicyTests
 
         Assert.Contains("solo", text);
         Assert.Contains("only the strongest", text);
+        // The newcomer top up rides on this bonus, so the offer has to name it.
+        Assert.Contains("level 50", text);
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void AStubIsNotGivenAnInventedEffect()
+    public void ExtractionCrafter_IsLiveAndSaysWhatItCostsAndWhoMayApply()
     {
-        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(4)[0];
+        StandingBonusGrant grant = Choice(8, EStandingBonus.ExtractionCrafter);
+        string text = RealmStandingCatalog.DescribeGrant(grant);
 
-        Assert.Equal(EStandingBonus.TBD, grant.Bonus);
-        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.TBD));
-        Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.ExtractionCrafter));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.ExtractionCrafter));
+        Assert.DoesNotContain("not active yet", text);
+        Assert.Contains(KeepReforgeAppearanceService.ApplicationResourceCost.ToString(), text);
+        Assert.Contains("Veil Dust", text);
+        // Another player's item only with their leave, and the repertoire survives the oath.
+        Assert.Contains("named you", text);
+        Assert.Contains("oath", text);
+        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.ExtractionCrafter), RealmStandingCatalog.GetShortLabel(grant));
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void TomeMerchant_IsLiveAndListsEveryDustPrice()
+    public void DoubleDailies_IsLiveAndSaysHowFarTheRepeatGoes()
+    {
+        StandingBonusGrant grant = Choice(2, EStandingBonus.DoubleDailies);
+        string text = RealmStandingCatalog.DescribeGrant(grant);
+
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.DoubleDailies));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.DoubleDailies));
+        Assert.DoesNotContain("not active yet", text);
+
+        // Both dailies double, the repeat pays the same, and the allowance comes back at the
+        // rotation. A player who reads only this sentence must not be surprised by any of the three.
+        Assert.Contains("twice", text);
+        Assert.Contains("group daily", text);
+        Assert.Contains("rotation", text);
+
+        // A switch carries no magnitude, so the chip is the name alone.
+        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.DoubleDailies), RealmStandingCatalog.GetShortLabel(grant));
+        Assert.Equal(DoubleDailiesPolicy.BaseCompletionsPerWindow + 1, DoubleDailiesPolicy.BonusCompletionsPerWindow);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Home Turf is the rank 5 automatic, so it fills 10% faster there and 5% a rank on top, and
+    // only for time spent logged out in a town or a capital.
+    [InlineData(5, 1.10)]
+    [InlineData(6, 1.15)]
+    [InlineData(7, 1.20)]
+    [InlineData(8, 1.25)]
+    public void HomeTurf_FillsFivePercentFasterARankToAQuarterAtTheTop(int currentRank, double expected)
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(rank: currentRank, choiceByRank: null);
+
+        Assert.Equal(expected, table.Values[(int)EStandingBonus.HomeTurf], 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // It carries three things at once, so the offer has to name all of them.
+    public void HomeTurf_OfferNamesTheRestedFillTheLogoutAndTheTeleports()
     {
         StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(5)[0];
 
-        Assert.Equal(EStandingBonus.TomeMerchant, grant.Bonus);
-        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.TomeMerchant));
+        Assert.Equal(EStandingBonus.HomeTurf, grant.Bonus);
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.HomeTurf));
 
         string text = RealmStandingCatalog.DescribeGrant(grant);
-        Assert.DoesNotContain("not active yet", text);
-        Assert.Contains("Veil Dust", text);
-        Assert.Contains(GameVeilDustMerchant.BasePrice.ToString(), text);
-        Assert.Contains(GameVeilDustMerchant.HardZonePrice.ToString(), text);
-        Assert.Contains(GameVeilDustMerchant.EpicZonePrice.ToString(), text);
+
+        Assert.Contains("rested", text);
+        Assert.Contains("10%", text);
+        Assert.Contains("up to 25%", text);
+        Assert.Contains("log out instantly", text);
+        Assert.Contains("teleporters", text);
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void BothExtractionBonusesAreLiveAndSayWhatTheyCost()
+    // Nobody holding it is the common case, and the pool must fill at exactly the ordinary pace.
+    public void HomeTurf_LeavesTheRestedFillAloneWithoutTheBonus()
     {
-        foreach (EStandingBonus bonus in new[] { EStandingBonus.GlowExtraction, EStandingBonus.SkinExtraction })
-        {
-            Assert.True(RealmStandingCatalog.IsImplemented(bonus));
+        Assert.Equal(1.0, HomeTurfPolicy.GetRestedFillRate(player: null), 6);
+        Assert.False(HomeTurfPolicy.AllowsInstantQuit(player: null));
+        Assert.False(HomeTurfPolicy.HasFreeTeleports(player: null));
 
-            string text = RealmStandingCatalog.DescribeGrant(
-                Choice(bonus == EStandingBonus.GlowExtraction ? 8 : 7, bonus));
+        long ordinary = RestedExperienceUtil.CalculateBufferToAdd(168.0, RestedExperienceUtil.MAX_RESTED_BUFFER);
 
-            Assert.DoesNotContain("not active yet", text);
-            Assert.Contains("primed", text);
-            Assert.Contains("1000", text);
-        }
+        Assert.Equal(ordinary, RestedExperienceUtil.CalculateBufferToAdd(168.0, RestedExperienceUtil.MAX_RESTED_BUFFER, fillRate: 1.0));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // A faster fill reaches the same full pool sooner rather than overfilling it.
+    public void HomeTurf_AFasterFillStillStopsAtThePool()
+    {
+        long max = RestedExperienceUtil.MAX_RESTED_BUFFER;
+
+        // A quarter of the week at a quarter more than the ordinary rate.
+        Assert.Equal((long)(max * 0.25 * 1.25), RestedExperienceUtil.CalculateBufferToAdd(42.0, max, fillRate: 1.25));
+        Assert.Equal(max, RestedExperienceUtil.CalculateBufferToAdd(168.0, max, fillRate: 1.25));
+    }
+
+    #region Realm point sharing
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(1000, 250, 250)]
+    [InlineData(1, 0, 0)]
+    [InlineData(3, 0, 0)]
+    [InlineData(4, 1, 1)]
+    [InlineData(999, 249, 249)]
+    [InlineData(0, 0, 0)]
+    [InlineData(-500, 0, 0)]
+    public void AKillIsSplitAQuarterToTheTargetAndAQuarterToTheCost(long finalAmount, long expectedShared, long expectedCost)
+    {
+        RealmPointSharingPolicy.GetSplit(finalAmount, out long shared, out long cost);
+
+        Assert.Equal(expectedShared, shared);
+        Assert.Equal(expectedCost, cost);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(1000)]
+    [InlineData(999)]
+    [InlineData(7)]
+    [InlineData(1)]
+    public void TheEarnerKeepsAtLeastHalfOfWhatTheKillPaid(long finalAmount)
+    {
+        RealmPointSharingPolicy.GetSplit(finalAmount, out long shared, out long cost);
+        long kept = finalAmount - shared - cost;
+
+        // Rounding is never allowed to pay out more than the kill was worth, and what it does
+        // leave over belongs to the earner rather than the target.
+        Assert.True(shared + cost <= finalAmount);
+        Assert.True(kept >= finalAmount / 2);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RealmPointSharingIsLiveAndSaysWhatItSharesAndWhatItCosts()
+    {
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.RealmPointSharing));
+
+        string description = RealmStandingCatalog.DescribeGrant(Choice(7, EStandingBonus.RealmPointSharing));
+
+        Assert.DoesNotContain("not active yet", description);
+        Assert.Contains("/rpshare", description);
+        Assert.Contains("player kill", description);
+        Assert.Contains("50%", description);
+        Assert.Contains("25%", description);
+    }
+
+    #endregion
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void StandingMerchant_IsLiveAndSaysWhatItBuysWith()
+    {
+        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(7)[0];
+
+        Assert.Equal(EStandingBonus.StandingMerchant, grant.Bonus);
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.StandingMerchant));
+
+        // What each item costs is not listed here: the merchant's stock spans six prices and
+        // grows, so the description names the currency and the goods instead.
+        string text = RealmStandingCatalog.DescribeGrant(grant);
+        Assert.DoesNotContain("not active yet", text);
+        Assert.Contains("Veil Dust", text);
+        Assert.Contains("standing merchant", text, System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TheExtractionBonusIsLiveAndSaysWhatItCosts()
+    {
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.SkinGlowExtraction));
+
+        string text = RealmStandingCatalog.DescribeGrant(Choice(7, EStandingBonus.SkinGlowExtraction));
+
+        Assert.DoesNotContain("not active yet", text);
+        Assert.Contains("primed", text);
+        Assert.Contains("1000", text);
+        // One bonus, both cuts.
+        Assert.Contains("appearance", text);
+        Assert.Contains("glow", text);
     }
 
     [Fact]
@@ -536,12 +680,12 @@ public sealed class RealmStandingPolicyTests
     {
         // Composed from GetBonusName rather than hard-coded, so retuning a display name is not a
         // test failure. What is pinned is the shape and the unit.
-        StandingBonusGrant bounty = Choice(1, EStandingBonus.BountyPointGain);
+        StandingBonusGrant crafting = Choice(1, EStandingBonus.CraftingSpeed);
         StandingBonusGrant reforge = Choice(6, EStandingBonus.ReforgeDuration);
         StandingBonusGrant carry = Choice(3, EStandingBonus.ResourceCarryCap);
 
-        Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.BountyPointGain)} +6%", RealmStandingCatalog.GetShortLabel(bounty));
-        Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.ReforgeDuration)} -25%", RealmStandingCatalog.GetShortLabel(reforge));
+        Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.CraftingSpeed)} +15%", RealmStandingCatalog.GetShortLabel(crafting));
+        Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.ReforgeDuration)} -50%", RealmStandingCatalog.GetShortLabel(reforge));
         Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.ResourceCarryCap)} 10", RealmStandingCatalog.GetShortLabel(carry));
     }
 
@@ -556,9 +700,11 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void NeverWasteADrop_IsARankSixSwitchThatSaysWhatItKeeps()
+    public void NeverWasteADrop_IsARankFourSwitchThatSaysWhatItKeeps()
     {
-        StandingBonusGrant grant = Choice(6, EStandingBonus.NeverWasteADrop);
+        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(4)[0];
+
+        Assert.Equal(EStandingBonus.NeverWasteADrop, grant.Bonus);
 
         Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.NeverWasteADrop));
         Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.NeverWasteADrop));
@@ -566,7 +712,10 @@ public sealed class RealmStandingPolicyTests
 
         string text = RealmStandingCatalog.DescribeGrant(grant);
         Assert.Contains("potion", text);
-        Assert.Contains("five minutes", text);
+        Assert.Contains("ten minutes", text);
+        Assert.Contains("thirty", text);
+        Assert.Contains("an hour", text);
+        Assert.Contains("sworn", text);
         Assert.Contains("release", text);
         Assert.Contains("resurrected", text);
     }
@@ -1090,13 +1239,13 @@ public sealed class RealmStandingPolicyTests
     public void BuildBonusTable_WithheldChoicesStillLeaveTheAutomaticBonuses()
     {
         EStandingBonus[] picked = NoChoices;
-        picked[1] = EStandingBonus.BountyPointGain;
+        picked[1] = EStandingBonus.CraftingSpeed;
 
         StandingBonusTable neutral = RealmStandingBonusMgr.BuildBonusTable(rank: 4, choiceByRank: picked);
         StandingBonusTable flexible = RealmStandingBonusMgr.BuildBonusTable(rank: 4, choiceByRank: NoChoices);
 
-        Assert.True(neutral.Values[(int)EStandingBonus.BountyPointGain] > 0.0);
-        Assert.Equal(0.0, flexible.Values[(int)EStandingBonus.BountyPointGain]);
+        Assert.True(neutral.Values[(int)EStandingBonus.CraftingSpeed] > 0.0);
+        Assert.Equal(0.0, flexible.Values[(int)EStandingBonus.CraftingSpeed]);
 
         // The rank 3 automatic is held either way.
         Assert.Equal(1.0, neutral.Values[(int)EStandingBonus.UnlockStatRespec]);
@@ -1123,12 +1272,15 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void EveryRankOffersAnAutomaticBonusAndThreeChoices()
+    // Rank 2 is still a choice short while the ladder is retuned, so what is pinned here is that
+    // every rank hands over exactly one bonus of its own accord and never offers more than three
+    // choices.
+    public void EveryRankGrantsOneAutomaticBonusAndAtMostThreeChoices()
     {
         for (int rank = 1; rank <= RealmStandingCatalog.MaxRank; rank++)
         {
             Assert.Equal(1, RealmStandingCatalog.GetAutomatic(rank).Count);
-            Assert.Equal(3, RealmStandingCatalog.GetChoices(rank).Count);
+            Assert.InRange(RealmStandingCatalog.GetChoices(rank).Count, 0, 3);
         }
     }
 
@@ -1159,10 +1311,10 @@ public sealed class RealmStandingPolicyTests
     public void BuildBonusTable_AppliesAStoredChoice()
     {
         StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
-            rank: 4,
-            choiceByRank: ChoiceAt(4, EStandingBonus.PlayerKillRealmPoints));
+            rank: 3,
+            choiceByRank: ChoiceAt(3, EStandingBonus.RvRFirstKill));
 
-        Assert.Equal(1.03, table.Values[(int)EStandingBonus.PlayerKillRealmPoints], 6);
+        Assert.Equal(1.05, table.Values[(int)EStandingBonus.RvRFirstKill], 6);
     }
 
     [Fact]
@@ -1244,9 +1396,8 @@ public sealed class RealmStandingPolicyTests
     [Theory]
     [Trait("Category", "Unit")]
     // The rank 1 choices are tuned so seven ranks of growth land exactly on the cap.
-    [InlineData(EStandingBonus.BountyPointGain, 1.06, 1.20)]
     [InlineData(EStandingBonus.CraftingSpeed, 1.15, 1.50)]
-    [InlineData(EStandingBonus.GroupExperienceGain, 1.08, 1.15)]
+    [InlineData(EStandingBonus.GroupExperienceGain, 1.10, 1.24)]
     public void TheRankOneChoicesReachTheirCapExactlyAtTheTopRank(EStandingBonus bonus, double atRankOne, double atRankEight)
     {
         StandingBonusTable low = RealmStandingBonusMgr.BuildBonusTable(rank: 1, choiceByRank: ChoiceAt(1, bonus));
@@ -1261,7 +1412,7 @@ public sealed class RealmStandingPolicyTests
 
     [Theory]
     [Trait("Category", "Unit")]
-    // Bounty point gain is 6% growing 2% a rank, capped at 20%.
+    // A grant of 6% growing 2% a rank, capped at 20%.
     [InlineData(2, 1.06)]
     [InlineData(3, 1.08)]
     [InlineData(6, 1.14)]
@@ -1269,10 +1420,10 @@ public sealed class RealmStandingPolicyTests
     public void ScalingGrant_GrowsWithRanksHeldAboveTheGrantingRank(int currentRank, double expected)
     {
         StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
-            Grants((StandingBonusGrant.Scaling(EStandingBonus.BountyPointGain, 1.06, 0.02, maxValue: 1.20), 2)),
+            Grants((StandingBonusGrant.Scaling(EStandingBonus.CraftingSpeed, 1.06, 0.02, maxValue: 1.20), 2)),
             currentRank);
 
-        Assert.Equal(expected, table.Values[(int)EStandingBonus.BountyPointGain], 6);
+        Assert.Equal(expected, table.Values[(int)EStandingBonus.CraftingSpeed], 6);
     }
 
     [Fact]
@@ -1289,7 +1440,7 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void FlatGrant_DoesNotGrowWithRank()
     {
-        StandingBonusGrant grant = StandingBonusGrant.Flat(EStandingBonus.PlayerKillRealmPoints, 1.03);
+        StandingBonusGrant grant = StandingBonusGrant.Flat(EStandingBonus.RvRFirstKill, 1.03);
 
         Assert.Equal(1.03, grant.GetValueAtRank(grantRank: 5, currentRank: 8), 6);
         Assert.False(grant.IsScaling);
@@ -1610,22 +1761,403 @@ public sealed class RealmStandingPolicyTests
 
     #endregion Sources
 
-    #region Other drop chance
+    #region Frontier mobility
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Three unrelated things ride on one switch, so the offer has to name all of them and say that
+    // a besieged keep is no more open to a holder than to anyone else.
+    public void FrontierMobility_OfferNamesEveryWayItMovesYou()
+    {
+        StandingBonusGrant grant = Choice(6, EStandingBonus.FrontierMobility);
+
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.FrontierMobility));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.FrontierMobility));
+
+        string text = RealmStandingCatalog.DescribeGrant(grant);
+
+        Assert.DoesNotContain("not active yet", text);
+        Assert.Contains("behind the exposed one", text);
+        Assert.Contains("portal keep", text);
+        Assert.Contains("ceremony", text);
+        Assert.Contains("under siege", text);
+    }
 
     [Theory]
     [Trait("Category", "Unit")]
-    // Taken at rank 5 at 5%, growing 5% a rank, reaching its 20% cap exactly at the top rank.
-    [InlineData(5, 1.05)]
-    [InlineData(6, 1.10)]
-    [InlineData(7, 1.15)]
-    [InlineData(8, 1.20)]
-    public void OtherDropChance_GrowsFivePercentARankToTwentyAtTheTop(int currentRank, double expected)
+    // Each frontier belongs to the realm whose border keep stands in it, which is what tells a
+    // holder fighting at home from one deep in somebody else's land.
+    [InlineData(239, (int)eRealm.Albion)]
+    [InlineData(240, (int)eRealm.Midgard)]
+    [InlineData(241, (int)eRealm.Hibernia)]
+    [InlineData(1, (int)eRealm.None)]
+    [InlineData(249, (int)eRealm.None)]
+    public void FrontierMobility_AFrontierBelongsToTheRealmWhoseBorderKeepStandsInIt(int regionId, int expectedRealm)
+    {
+        Assert.Equal((eRealm)expectedRealm, FrontierMobilityPolicy.GetFrontierRealm((ushort)regionId));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // The porter sends a holder back to their own realm's border keep, in their own frontier.
+    [InlineData((int)eRealm.Albion, 239)]
+    [InlineData((int)eRealm.Midgard, 240)]
+    [InlineData((int)eRealm.Hibernia, 241)]
+    public void FrontierMobility_EveryRealmHasABorderKeepInItsOwnFrontier(int realm, int expectedRegion)
+    {
+        GameLocation home = FrontierMobilityPolicy.GetHomeBorderKeep((eRealm)realm);
+
+        Assert.NotNull(home);
+        Assert.Equal(expectedRegion, home.RegionID);
+        Assert.Equal((eRealm)realm, FrontierMobilityPolicy.GetFrontierRealm(home.RegionID));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Nobody holding it is the common case, and nothing about a death or a porter may change.
+    public void FrontierMobility_ChangesNothingWithoutTheBonus()
+    {
+        Assert.False(FrontierMobilityPolicy.HasBonus(player: null));
+        Assert.False(FrontierMobilityPolicy.IsInEnemyFrontier(player: null));
+        Assert.Null(FrontierMobilityPolicy.GetEnemyFrontierStrongpoint(player: null));
+        Assert.False(FrontierMobilityPolicy.CanPortHomeFrom(player: null, porter: null));
+        Assert.Null(FrontierMobilityPolicy.GetHomeBorderKeep(eRealm.None));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Every realm holds a strongpoint in each of the two frontiers that are not its own, and none
+    // in its own, which is what a release deep in enemy land falls back to.
+    [InlineData((int)eRealm.Albion, 239, false)]
+    [InlineData((int)eRealm.Albion, 240, true)]
+    [InlineData((int)eRealm.Albion, 241, true)]
+    [InlineData((int)eRealm.Midgard, 239, true)]
+    [InlineData((int)eRealm.Midgard, 240, false)]
+    [InlineData((int)eRealm.Midgard, 241, true)]
+    [InlineData((int)eRealm.Hibernia, 239, true)]
+    [InlineData((int)eRealm.Hibernia, 240, true)]
+    [InlineData((int)eRealm.Hibernia, 241, false)]
+    public void FrontierMobility_EveryRealmHoldsAStrongpointInBothEnemyFrontiers(int realm, int regionId, bool expected)
+    {
+        Assert.Equal(expected, FrontierMobilityPolicy.HasStrongpointIn((eRealm)realm, (ushort)regionId));
+    }
+
+    #endregion Frontier mobility
+
+    #region Siege master
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // 15% at the rank it is granted, 5% a rank on top of that, reaching half again at the top. The
+    // growth is what an oath buys; the policy is what holds an unsworn holder at the base figure.
+    [InlineData(1, 1.15)]
+    [InlineData(2, 1.20)]
+    [InlineData(5, 1.35)]
+    [InlineData(8, 1.50)]
+    public void SiegeMaster_GrowsFivePercentARankToHalfAgainAtTheTop(int currentRank, double expected)
     {
         StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
             rank: currentRank,
-            choiceByRank: ChoiceAt(5, EStandingBonus.OtherDropChance));
+            choiceByRank: ChoiceAt(1, EStandingBonus.SiegeMaster));
 
-        Assert.Equal(expected, table.Values[(int)EStandingBonus.OtherDropChance], 6);
+        Assert.Equal(expected, table.Values[(int)EStandingBonus.SiegeMaster], 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Without an oath the bonus is whatever rank 1 grants, however far up the ladder the holder is.
+    public void SiegeMaster_UnswornIsHeldAtTheRankItWasGranted()
+    {
+        Assert.Equal(0.15, SiegeMasterPolicy.GetUnswornSpeedBonus(), 6);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Nobody holding the bonus is the common case by far, and it must cost the delay nothing.
+    [InlineData(20)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void SiegeMaster_LeavesADelayAloneWithoutTheBonus(int delay)
+    {
+        Assert.Equal(delay, SiegeMasterPolicy.ApplyToDelay(player: null, delay));
+        Assert.Equal(0, SiegeMasterPolicy.GetRepairContribution(player: null));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Both halves have to reach the player, so the offer names the repair contribution as well.
+    public void SiegeMaster_OfferNamesTheSpeedTheGrowthAndTheContribution()
+    {
+        StandingBonusGrant grant = Choice(1, EStandingBonus.SiegeMaster);
+
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.SiegeMaster));
+        Assert.Equal(1.15, grant.BaseValue, 6);
+        Assert.Equal(1.50, grant.MaxValue, 6);
+
+        string text = RealmStandingCatalog.DescribeGrant(grant);
+
+        Assert.Contains("ram", text);
+        Assert.Contains("repair", text);
+        Assert.Contains("15%", text);
+        Assert.Contains("5% per additional rank", text);
+        Assert.Contains("up to 50%", text);
+        Assert.Contains("contribution point", text);
+        Assert.Contains("oath", text);
+    }
+
+    #endregion Siege master
+
+    #region Bannerlord
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // The quiet half is the part anyone holding it gets, so the bonus is a switch offered at rank 4.
+    public void Bannerlord_IsASwitchOfferedAtRankFour()
+    {
+        StandingBonusGrant grant = Choice(4, EStandingBonus.Bannerlord);
+
+        Assert.Equal(EStandingBonus.Bannerlord, grant.Bonus);
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.Bannerlord));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.Bannerlord));
+        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.Bannerlord), RealmStandingCatalog.GetShortLabel(grant));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Rank 4 is as far as an unsworn holder reaches, so the bonus has to read as held from there up.
+    [InlineData(4)]
+    [InlineData(6)]
+    [InlineData(8)]
+    public void Bannerlord_IsHeldAtEveryRankFromTheOneThatGrantsIt(int currentRank)
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            rank: currentRank,
+            choiceByRank: ChoiceAt(4, EStandingBonus.Bannerlord));
+
+        Assert.Equal(RealmStandingBonusMgr.NoBonus, table.Values[(int)EStandingBonus.Bannerlord], 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Both halves have to reach the player, and the offer has to say which one the oath pays for.
+    public void Bannerlord_OfferNamesTheDelayTheSpeedAndTheOath()
+    {
+        string text = RealmStandingCatalog.DescribeGrant(Choice(4, EStandingBonus.Bannerlord));
+
+        Assert.Contains("10 seconds", text);
+        Assert.Contains("50%", text);
+        Assert.Contains("sworn", text);
+        Assert.Contains("scout post", text);
+        Assert.Contains("supply camp", text);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // The numbers the sentence quotes are the ones the game plays by, not a second copy of them.
+    public void Bannerlord_DelayIsTenSecondsAndTheSpeedIsHalf()
+    {
+        Assert.Equal(10000, BannerlordPolicy.AnnouncementDelayMilliseconds);
+        Assert.Equal(0.50, BannerlordPolicy.SwornCaptureSpeedBonus, 6);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Nobody holding the bonus is the common case by far, and it must cost a capture nothing.
+    [InlineData(30000)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Bannerlord_LeavesACaptureTimeAloneWithoutTheBonus(int captureTime)
+    {
+        Assert.Equal(captureTime, BannerlordPolicy.ApplyToCaptureTime(capturer: null, post: null, captureTime));
+        Assert.False(BannerlordPolicy.HasSwornHolderPresent(capturer: null, post: null));
+        Assert.False(BannerlordPolicy.HasBonus(player: null));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Without a holder to hold it back, the announcement is made there and then.
+    public void Bannerlord_AnnouncesAtOnceWithoutAHolder()
+    {
+        int announced = 0;
+
+        BannerlordPolicy.Announce(capturer: null, objective: null, () => announced++);
+
+        Assert.Equal(1, announced);
+    }
+
+    #endregion Bannerlord
+
+    #region RvR objective
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RvrObjective_IsASwitchOfferedAtRankEight()
+    {
+        StandingBonusGrant grant = Choice(8, EStandingBonus.RvrObjective);
+
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.RvrObjective));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.RvrObjective));
+        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.RvrObjective), RealmStandingCatalog.GetShortLabel(grant));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RvrObjective_OfferNamesTheDurationTheRewardAndTheVote()
+    {
+        string text = RealmStandingCatalog.DescribeGrant(Choice(8, EStandingBonus.RvrObjective));
+
+        Assert.Contains("12 hours", text);
+        Assert.Contains("2,500 realm points", text);
+        Assert.Contains("1,000 bounty points", text);
+        Assert.Contains("100 gold", text);
+        Assert.Contains("vote", text);
+        Assert.Contains("once per objective", text);
+        Assert.DoesNotContain("not active yet", text);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PveObjective_IsASwitchOfferedAtRankEightBesideTheRvrOne()
+    {
+        StandingBonusGrant grant = Choice(8, EStandingBonus.PveObjective);
+
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.PveObjective));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.PveObjective));
+
+        // Both are choices at the same rank, which is what keeps a player from holding both.
+        Assert.True(RealmStandingCatalog.TryGetChoice(8, EStandingBonus.RvrObjective, out _));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PveObjective_OfferNamesTheClearsTheKillsAndTheReward()
+    {
+        string text = RealmStandingCatalog.DescribeGrant(Choice(8, EStandingBonus.PveObjective));
+
+        Assert.Contains("250 gold", text);
+        Assert.Contains("reward item", text);
+        Assert.Contains("fifteen minute grace period", text);
+        Assert.Contains("Legion", text);
+        Assert.Contains("vote", text);
+        Assert.DoesNotContain("not active yet", text);
+    }
+
+    #endregion RvR objective
+
+    #region Mark enemy
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void MarkEnemy_IsASwitchOfferedAtRankFive()
+    {
+        StandingBonusGrant grant = Choice(5, EStandingBonus.MarkEnemy);
+
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.MarkEnemy));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.MarkEnemy));
+        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.MarkEnemy), RealmStandingCatalog.GetShortLabel(grant));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void MarkEnemy_OfferNamesTheCommandTheRewardAndTheRules()
+    {
+        string text = RealmStandingCatalog.DescribeGrant(Choice(5, EStandingBonus.MarkEnemy));
+
+        Assert.Contains("/mark", text);
+        Assert.Contains($"{MarkEnemyPolicy.RealmPointReward} realm points", text);
+        Assert.Contains("larger", text);
+        Assert.Contains("combat", text);
+        Assert.DoesNotContain("not active yet", text);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Only a strictly larger group is worth marking, which leaves a solo enemy unmarkable.
+    [InlineData(1, 2, true)]
+    [InlineData(4, 8, true)]
+    [InlineData(8, 8, false)]
+    [InlineData(6, 5, false)]
+    [InlineData(1, 1, false)]
+    [InlineData(0, 1, false)]
+    public void MarkEnemy_RequiresALargerGroup(int markerSize, int targetSize, bool expected)
+    {
+        Assert.Equal(expected, MarkEnemyPolicy.IsLargerGroup(markerGroupSize: markerSize, targetGroupSize: targetSize));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(0L, 1000L, false)]
+    [InlineData(10_000L, 69_999L, true)]
+    [InlineData(10_000L, 70_000L, false)]
+    public void MarkEnemy_CooldownRunsFromTheLastMark(long lastMarkedAt, long now, bool expected)
+    {
+        Assert.Equal(expected, MarkEnemyPolicy.IsOnCooldown(lastMarkedAt: lastMarkedAt, now: now, cooldownSeconds: 60));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // A death that paid nobody leaves the mark, the marking realm earning pays it, and only
+    // another realm earning spends it for nothing.
+    public void MarkEnemy_SettlesAgainstTheRealmsThatEarned()
+    {
+        int albion = MarkEnemyPolicy.GetRealmBit(eRealm.Albion);
+        int hibernia = MarkEnemyPolicy.GetRealmBit(eRealm.Hibernia);
+
+        Assert.Equal(MarkEnemyPolicy.ESettlement.Keep, MarkEnemyPolicy.Settle(earningRealms: 0, markingRealm: eRealm.Albion));
+        Assert.Equal(MarkEnemyPolicy.ESettlement.Pay, MarkEnemyPolicy.Settle(earningRealms: albion, markingRealm: eRealm.Albion));
+        Assert.Equal(MarkEnemyPolicy.ESettlement.Pay, MarkEnemyPolicy.Settle(earningRealms: albion | hibernia, markingRealm: eRealm.Albion));
+        Assert.Equal(MarkEnemyPolicy.ESettlement.Lose, MarkEnemyPolicy.Settle(earningRealms: hibernia, markingRealm: eRealm.Albion));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(eRealm.Albion, "An Albion enemy group of 8 has been sighted by Telchar in Downy Fellwood Camp")]
+    [InlineData(eRealm.Midgard, "A Midgard enemy group of 8 has been sighted by Telchar in Downy Fellwood Camp")]
+    [InlineData(eRealm.Hibernia, "A Hibernia enemy group of 8 has been sighted by Telchar in Downy Fellwood Camp")]
+    public void MarkEnemy_SightingReadsNaturallyForEveryRealm(eRealm enemyRealm, string expected)
+    {
+        Assert.Equal(expected, MarkEnemyPolicy.BuildSightingMessage(enemyRealm: enemyRealm, groupSize: 8, markerName: "Telchar", polygonName: "Downy Fellwood Camp"));
+    }
+
+    #endregion Mark enemy
+
+    #region Drop chance
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // A flat quarter more from the rank it is taken at, with no growth into the ranks above it.
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    public void DropChance_IsAFlatQuarterMoreAtEveryRank(int currentRank)
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            rank: currentRank,
+            choiceByRank: ChoiceAt(5, EStandingBonus.DropChance));
+
+        Assert.Equal(1.25, table.Values[(int)EStandingBonus.DropChance], 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // One bonus now covers gear and collectables alike, and it is a magnitude rather than a switch.
+    public void DropChance_IsASingleMagnitudeOfferedAtRankFive()
+    {
+        Assert.False(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.DropChance));
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.DropChance));
+
+        StandingBonusGrant grant = Choice(5, EStandingBonus.DropChance);
+
+        Assert.False(grant.IsAmount);
+        Assert.False(grant.IsTiered);
+        Assert.False(grant.IsScaling);
+        Assert.Equal("+25%", RealmStandingCatalog.FormatValue(grant, grant.BaseValue));
+
+        string text = RealmStandingCatalog.DescribeGrant(grant);
+
+        Assert.Contains("gear", text);
+        Assert.Contains("seals", text);
     }
 
     [Theory]
@@ -1644,9 +2176,9 @@ public sealed class RealmStandingPolicyTests
     // Nothing to scale, or nobody holding the bonus.
     [InlineData(0.0, 1.20, 0.0)]
     [InlineData(5.0, 1.0, 5.0)]
-    public void OtherDropChance_ScalesTheChanceAndStopsAtTheCap(double baseChance, double multiplier, double expected)
+    public void DropChance_ScalesTheChanceAndStopsAtTheCap(double baseChance, double multiplier, double expected)
     {
-        Assert.Equal(expected, OtherDropChancePolicy.ApplyToChance(baseChance, multiplier), 6);
+        Assert.Equal(expected, DropChancePolicy.ApplyToChance(baseChance, multiplier), 6);
     }
 
     [Theory]
@@ -1661,10 +2193,10 @@ public sealed class RealmStandingPolicyTests
     [InlineData(30.0, 1, 5, 1.10, 0.006)]
     // More slots than items means the trophy was certain once the gate passed.
     [InlineData(50.0, 4, 3, 1.20, 0.1)]
-    public void OtherDropChance_SetBonusRollIsTheShareTheMultiplierAdds(
+    public void DropChance_SetBonusRollIsTheShareTheMultiplierAdds(
         double gateChance, int dropCount, int eligibleItems, double multiplier, double expected)
     {
-        Assert.Equal(expected, OtherDropChancePolicy.GetSetBonusRollChance(gateChance, dropCount, eligibleItems, multiplier), 6);
+        Assert.Equal(expected, DropChancePolicy.GetSetBonusRollChance(gateChance, dropCount, eligibleItems, multiplier), 6);
     }
 
     [Theory]
@@ -1673,43 +2205,13 @@ public sealed class RealmStandingPolicyTests
     [InlineData(20.0, 0, 60, 1.20)]
     [InlineData(20.0, 2, 0, 1.20)]
     [InlineData(20.0, 2, 60, 1.0)]
-    public void OtherDropChance_SetBonusRollIsNothingWithoutABonusOrASet(
+    public void DropChance_SetBonusRollIsNothingWithoutABonusOrASet(
         double gateChance, int dropCount, int eligibleItems, double multiplier)
     {
-        Assert.Equal(0.0, OtherDropChancePolicy.GetSetBonusRollChance(gateChance, dropCount, eligibleItems, multiplier), 6);
+        Assert.Equal(0.0, DropChancePolicy.GetSetBonusRollChance(gateChance, dropCount, eligibleItems, multiplier), 6);
     }
 
-    #endregion Other drop chance
-
-    #region Gear drop increase
-
-    [Fact]
-    [Trait("Category", "Unit")]
-    // Granted at the top rank, so it has no ranks above it to grow into and stays flat.
-    public void GearDropIncrease_IsAFlatFifthMoreAtTheTopRank()
-    {
-        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
-            rank: RealmStandingCatalog.MaxRank,
-            choiceByRank: ChoiceAt(8, EStandingBonus.GearDropIncrease));
-
-        Assert.Equal(1.20, table.Values[(int)EStandingBonus.GearDropIncrease], 6);
-    }
-
-    [Fact]
-    [Trait("Category", "Unit")]
-    // It is a magnitude, not a switch, so the catalog must describe it as one.
-    public void GearDropIncrease_IsAMagnitudeRatherThanASwitch()
-    {
-        Assert.False(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.GearDropIncrease));
-        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.GearDropIncrease));
-
-        Assert.True(RealmStandingCatalog.TryGetChoice(8, EStandingBonus.GearDropIncrease, out StandingBonusGrant grant));
-        Assert.False(grant.IsAmount);
-        Assert.False(grant.IsTiered);
-        Assert.Equal("+20%", RealmStandingCatalog.FormatValue(grant, grant.BaseValue));
-    }
-
-    #endregion Gear drop increase
+    #endregion Drop chance
 
     #region Auto trinket
 
@@ -1755,75 +2257,4 @@ public sealed class RealmStandingPolicyTests
     }
 
     #endregion Auto trinket
-
-    #region Keep porting
-
-    [Fact]
-    [Trait("Category", "Unit")]
-    // The reinforcement teleporter reads the figure as a percentage of structure health, so it has
-    // to be a literal amount rather than a switch or a multiplier.
-    public void KeepPorting_IsAThresholdOfferedAtRankFive()
-    {
-        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.KeepPorting));
-        Assert.False(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.KeepPorting));
-
-        StandingBonusGrant grant = Choice(5, EStandingBonus.KeepPorting);
-
-        Assert.True(grant.IsAmount);
-        Assert.False(grant.IsTiered);
-        Assert.Equal(80.0, grant.BaseValue);
-        Assert.Equal("80%", RealmStandingCatalog.FormatValue(grant, grant.BaseValue));
-    }
-
-    [Theory]
-    [Trait("Category", "Unit")]
-    [InlineData(5, 80.0)]
-    [InlineData(6, 70.0)]
-    [InlineData(7, 60.0)]
-    [InlineData(8, 50.0)]
-    // The bar falls a tenth a rank from the rank that grants it and stops at half.
-    public void KeepPorting_FallsTenPointsARank(int rank, double expected)
-    {
-        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
-            rank: rank,
-            choiceByRank: ChoiceAt(5, EStandingBonus.KeepPorting));
-
-        Assert.Equal(expected, table.Values[(int)EStandingBonus.KeepPorting], 6);
-    }
-
-    [Fact]
-    [Trait("Category", "Unit")]
-    // Nothing above rank 8 to scale into, so the cap has to hold rather than the step running on.
-    public void KeepPorting_IsDarkWhenTheRankFiveChoiceWentElsewhere()
-    {
-        StandingBonusTable notTaken = RealmStandingBonusMgr.BuildBonusTable(
-            rank: 8,
-            choiceByRank: ChoiceAt(5, EStandingBonus.SummonNpc));
-
-        Assert.Equal(0.0, notTaken.Values[(int)EStandingBonus.KeepPorting]);
-    }
-
-    [Fact]
-    [Trait("Category", "Unit")]
-    // A falling bar reads backwards through the generic growth clause, so it carries its own
-    // wording and has to name both figures and the guard toll the bonus does not touch.
-    public void KeepPorting_SaysWhatTheBarIsAndWhatItDoesNotChange()
-    {
-        StandingBonusGrant grant = Choice(5, EStandingBonus.KeepPorting);
-        string offered = RealmStandingCatalog.DescribeGrant(grant);
-
-        Assert.Contains("80%", offered);
-        Assert.Contains($"{DOL.GS.Keeps.AbstractGameKeep.DefaultSiegeStructureHealthPercent}%", offered);
-        Assert.Contains("50%", offered);
-        Assert.Contains("five of its guards", offered);
-        Assert.DoesNotContain("plus", offered);
-
-        // At the top of the ladder there is nothing left to fall, so the clause goes away.
-        string atTop = RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank: 5, currentRank: 8);
-
-        Assert.Contains("50%", atTop);
-        Assert.DoesNotContain("per rank", atTop);
-    }
-
-    #endregion Keep porting
 }

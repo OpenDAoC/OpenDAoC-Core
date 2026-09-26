@@ -110,8 +110,7 @@ namespace DOL.GS
                 completion.SetResult(new
                 {
                     success = true,
-                    hasSkinExtraction = ItemExtractionService.HasExtractionBonus(player, EExtractionKind.Skin),
-                    hasGlowExtraction = ItemExtractionService.HasExtractionBonus(player, EExtractionKind.Glow),
+                    hasExtraction = ItemExtractionService.HasExtractionBonus(player),
                     atKeep,
                     keepFailureReason,
                     primingResourceCost = ItemExtractionService.PrimingResourceCost,

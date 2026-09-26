@@ -857,21 +857,14 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// The proc chance an item carries before a weapon's speed is taken into account, in percent,
-        /// including anything the owner adds to it such as realm standing.
+        /// The proc chance an item carries before a weapon's speed is taken into account, in percent.
         /// </summary>
         public double GetBaseProcChancePercent(DbInventoryItem item)
         {
             if (item == null)
                 return 0.0;
 
-            return (item.ProcChance > 0 ? item.ProcChance : 10) + GetProcChanceBonusPercent(item);
-        }
-
-        /// <summary>Percentage points the owner adds to an item's proc chance. Nothing by default.</summary>
-        public virtual double GetProcChanceBonusPercent(DbInventoryItem item)
-        {
-            return 0.0;
+            return item.ProcChance > 0 ? item.ProcChance : 10;
         }
 
         private const int BowWeaponProcRange = 1500;

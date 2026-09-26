@@ -22,6 +22,7 @@ const NEVER_CLUSTERED = new Set<MapMarkerType>([
   MapMarkerType.MainPlayer,
   MapMarkerType.GroupMember,
   MapMarkerType.MapPing,
+  MapMarkerType.EnemyMark,
   MapMarkerType.SharedLocation,
   MapMarkerType.Keep,
   MapMarkerType.RelicTemple,

@@ -583,6 +583,14 @@ namespace DOL.GS
             return FindPolygonIndex(zoneCache, x, y);
         }
 
+        /// <summary>The polygon containing a zone relative point, or null when the point falls in none.</summary>
+        internal static ExplorationPolygonDefinition FindPolygon(ushort zoneId, int x, int y)
+        {
+            ExplorationZonePolygonCacheEntry zoneCache = GetOrBuildZonePolygonCache(zoneId);
+            int polygonIndex = FindPolygonIndex(zoneCache, x, y);
+            return polygonIndex < 0 ? null : zoneCache.Polygons[polygonIndex];
+        }
+
         internal static IReadOnlyList<GameNPC> GetHostileMobsInPolygon(ushort zoneId, int x, int y)
         {
             ExplorationZonePolygonCacheEntry zoneCache = GetOrBuildZonePolygonCache(zoneId);

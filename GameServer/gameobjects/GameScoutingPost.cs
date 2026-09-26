@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -42,6 +43,13 @@ namespace DOL.GS
 		public bool IsCaptureInProgress { get; set; }
 		public GamePlayer CapturingPlayer { get; set; }
 		private DecayCheckTimer _decayTimer;
+		private int _captureGeneration;
+
+		/// <summary>
+		/// Rises with every capture, so something tied to one capture can tell that the post has
+		/// changed hands since, even if it came back to the same realm. Held in memory only.
+		/// </summary>
+		public int CaptureGeneration => Volatile.Read(ref _captureGeneration);
 
 		public GameScoutingPost()
 		{
@@ -236,6 +244,24 @@ namespace DOL.GS
 			}
 		}
 
+		/// <summary>Whether the player received a scouting report from a banner within the last minute.</summary>
+		internal static bool IsScoutReportOnCooldown(GamePlayer player, out int remainingSeconds)
+		{
+			remainingSeconds = 0;
+			DateTime lastUse = player.TempProperties.GetProperty<DateTime>(SCOUT_REPORT_COOLDOWN);
+
+			if (lastUse == default)
+				return false;
+
+			double elapsed = (DateTime.Now - lastUse).TotalMilliseconds;
+
+			if (elapsed >= SCOUT_REPORT_COOLDOWN_MS)
+				return false;
+
+			remainingSeconds = (int)((SCOUT_REPORT_COOLDOWN_MS - elapsed) / 1000);
+			return true;
+		}
+
 		internal static void ApplyStealthPrevention(GamePlayer player)
 		{
 			if (!player.HasSpecialization(Specs.Stealth))
@@ -353,15 +379,20 @@ namespace DOL.GS
 		public int GetCaptureTime(GamePlayer player = null)
 		{
 			int baseTime = Properties.SCOUTING_POST_CAPTURE_TIME;
+			int captureTime;
 
 			if (player != null && player.Group != null)
 			{
 				int groupSize = player.Group.MemberCount;
-				return groupSize * baseTime * 1000;
+				captureTime = groupSize * baseTime * 1000;
+			}
+			else
+			{
+				// Solo player: 1x the base time
+				captureTime = baseTime * 1000;
 			}
 
-			// Solo player: 1x the base time
-			return baseTime * 1000;
+			return BannerlordPolicy.ApplyToCaptureTime(player, this, captureTime);
 		}
 
 		private void OpenCaptureTimer(GamePlayer player)
@@ -431,6 +462,7 @@ namespace DOL.GS
 
 			eRealm oldRealm = Realm;
 			Realm = capturer.Realm;
+			int generation = Interlocked.Increment(ref _captureGeneration);
 
 			UpdateBannerRealm();
 			LastCaptureTime = DateTime.Now;
@@ -453,6 +485,7 @@ namespace DOL.GS
 
 			List<GamePlayer> captureParticipants = GetCaptureParticipants(capturer);
 			NotifyCaptureQuestGoals(captureParticipants, oldRealm);
+			BannerlordPolicy.GrantScoutCharges(captureParticipants, this, generation);
 
 			ApplyCaptureBuffs(captureParticipants);
 
@@ -772,10 +805,8 @@ namespace DOL.GS
 				return;
 			}
 
-			DateTime lastUse = player.TempProperties.GetProperty<DateTime>(GameScoutingPost.SCOUT_REPORT_COOLDOWN);
-			if (lastUse != default && (DateTime.Now - lastUse).TotalMilliseconds < GameScoutingPost.SCOUT_REPORT_COOLDOWN_MS)
+			if (GameScoutingPost.IsScoutReportOnCooldown(player, out int remaining))
 			{
-				int remaining = (int)((GameScoutingPost.SCOUT_REPORT_COOLDOWN_MS - (DateTime.Now - lastUse).TotalMilliseconds) / 1000);
 				player.Out.SendMessage($"You must wait {remaining} more seconds before receiving another report.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}

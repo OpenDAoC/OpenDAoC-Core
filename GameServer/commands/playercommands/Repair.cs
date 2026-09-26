@@ -269,12 +269,15 @@ namespace DOL.GS.Commands
 
 		public void StartRepair(GamePlayer player, GameLiving obj)
 		{
-			player.Out.SendTimerWindow("Repairing: " + obj.Name, repairDuration);
+			// Whole seconds, so the window the player watches counts down to the tick that fires.
+			int duration = SiegeMasterPolicy.ApplyToDelay(player, repairDuration);
+
+			player.Out.SendTimerWindow("Repairing: " + obj.Name, duration);
 			player.CraftTimer = new ECSGameTimer(player);
 			player.CraftTimer.Callback = new ECSGameTimer.ECSTimerCallback(Proceed);
 			player.CraftTimer.Properties.SetProperty("repair_player", player);
 			player.CraftTimer.Properties.SetProperty("repair_target", obj);
-			player.CraftTimer.Start(repairDuration * 1000);
+			player.CraftTimer.Start(duration * 1000);
 		}
 
 		private int Proceed(ECSGameTimer timer)
@@ -325,19 +328,29 @@ namespace DOL.GS.Commands
 				// Award participation points for repairing keep walls
 				if (player is BTPlayer btPlayer)
 				{
-					if (obj is GameKeepDoor door && door.Component?.CurrentZone != null)
+					Zone repairedZone = obj switch
 					{
-						if (door.Component.CurrentZone.ID == 299)
-							ThidrankiParticipationService.PlayerRepairsWall(btPlayer);
-						else if (door.Component.CurrentZone.IsRvR)
-							FrontierParticipationService.PlayerRepairsWall(btPlayer);
-					}
-					else if (obj is GameKeepComponent component && component.CurrentZone != null)
+						GameKeepDoor door => door.Component?.CurrentZone,
+						GameKeepComponent component => component.CurrentZone,
+						_ => null
+					};
+
+					// Each repair tick is 5% of the structure, so the Siege Master bonus is paid once
+					// per tick on top of whatever the repair already earned.
+					int siegeMastery = SiegeMasterPolicy.GetRepairContribution(player);
+
+					if (repairedZone != null)
 					{
-						if (component.CurrentZone.ID == 299)
+						if (repairedZone.ID == 299)
+						{
 							ThidrankiParticipationService.PlayerRepairsWall(btPlayer);
-						else if (component.CurrentZone.IsRvR)
+							ThidrankiParticipationService.AwardExtraContribution(btPlayer, siegeMastery);
+						}
+						else if (repairedZone.IsRvR)
+						{
 							FrontierParticipationService.PlayerRepairsWall(btPlayer);
+							FrontierParticipationService.AwardExtraContribution(btPlayer, siegeMastery, "siege repairs");
+						}
 					}
 				}
 
