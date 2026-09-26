@@ -2917,6 +2917,146 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void WisdomUsesOnlyTheTrainerSageRiddleAndReturnRoute()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-academy-epic-11-wisdom.quest.xml")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        string path = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-academy-epic-11-wisdom.quest.xml");
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
+        XDocument xml = XDocument.Load(path);
+
+        Assert.Equal("albion-academy-epic-11-wisdom", definition.Id);
+        Assert.Equal("Epic - Wisdom", definition.Name);
+        Assert.Equal(9, definition.Version);
+        Assert.Equal(11, definition.MinLevel);
+        Assert.Equal(50, definition.MaxLevel);
+        Assert.Equal("e0a4ea3f-d279-47ee-becf-d4e0db87256a", definition.StartNpcId);
+        Assert.Equal("albion-academy-epic-15-scura-tragedia", definition.NextQuestId);
+        Assert.Empty(definition.OnAccept);
+        Assert.Equal(new[]
+        {
+            "speak-with-master-dubri", "speak-with-magess-cormac", "speak-with-master-grundelth",
+            "sage-nelson", "sage-lissa", "sage-crystal", "answer-sage-crystals-riddle",
+            "return-to-master-dubri", "return-to-magess-cormac", "return-to-master-grundelth"
+        }, definition.Steps.Select(step => step.Id));
+        Assert.Equal(new[] { "4", "8", "7" }, definition.Steps.Take(3).Select(step => step.Conditions.Single().Value));
+        Assert.Equal(new[] { "4", "8", "7" }, definition.Steps.Skip(7).Select(step => step.Conditions.Single().Value));
+        Assert.Equal(new[]
+        {
+            "9fb00784-644e-4773-924d-be327e04bdb7",
+            "e0a4ea3f-d279-47ee-becf-d4e0db87256a",
+            "78ca1b9f-e4af-4ad9-a998-f7bc0983b78b"
+        }, definition.Steps.Take(3).Select(step => step.Objectives.Single().Target));
+        Assert.All(definition.Steps.Take(3), step =>
+        {
+            QuestDirectorObjective objective = Assert.Single(step.Objectives);
+            Assert.Equal("whisper-npc", objective.Type);
+            Assert.Equal("About that book", objective.Phrase);
+            Assert.True(objective.Prompt.Length >= 400);
+            QuestDirectorNpcBehavior behavior = Assert.Single(step.NpcBehaviors);
+            Assert.Equal(7, behavior.Events.Count);
+            Assert.Equal(
+                new[] { NpcDirectorEventType.Interact, NpcDirectorEventType.Whisper, NpcDirectorEventType.Whisper, NpcDirectorEventType.Whisper, NpcDirectorEventType.Whisper, NpcDirectorEventType.Whisper, NpcDirectorEventType.Whisper },
+                behavior.Events.Select(@event => @event.Type));
+            Assert.Equal(
+                new[] { "", "something to do", "Three sages", "ancient languages", "other two", "weather", "About that book" },
+                behavior.Events.Select(@event => @event.Phrase ?? string.Empty));
+            Assert.All(behavior.Events, @event => Assert.Single(@event.Actions, action => action.Type == NpcDirectorActionType.SayToPlayer));
+        });
+        string[] trainerOpeners = definition.Steps.Take(3)
+            .Select(step => step.NpcBehaviors.Single().Events.Single(@event => @event.Type == NpcDirectorEventType.Interact).Actions.Single(action => action.Type == NpcDirectorActionType.SayToPlayer).Text)
+            .ToArray();
+        Assert.Equal(3, trainerOpeners.Distinct(StringComparer.Ordinal).Count());
+        Assert.Contains("Minstrel", trainerOpeners[0], StringComparison.Ordinal);
+        Assert.Contains("Sorcerer", trainerOpeners[1], StringComparison.Ordinal);
+        Assert.Contains("Wizard", trainerOpeners[2], StringComparison.Ordinal);
+        Assert.Equal(new[]
+        {
+            "09b27bcd-1c44-4d54-a1a0-eaf275c1e56a",
+            "92066446-1b03-4826-ad5d-09f272b59fcc",
+            "2383aacf-a1ce-4ec3-ad98-303fe1732f86"
+        }, definition.Steps.Skip(3).Take(3).Select(step => step.Objectives.Single().Target));
+
+        string bookId = "albion_academy_epic_11_ancient_book";
+        Assert.Equal(3, definition.Steps.Take(3).SelectMany(step => step.OnComplete)
+            .Count(action => action.Type == "give-item" && action.Value == bookId && action.Amount == 1));
+        Assert.Equal(3, definition.Steps.Skip(3).Take(3).SelectMany(step => step.OnComplete)
+            .Count(action => action.Type == "give-item" && action.Value == bookId && action.Amount == 1));
+        Assert.Single(definition.OnAbandon, action => action.Type == "remove-item" && action.Value == bookId && action.Amount == 1);
+        Assert.DoesNotContain(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "message");
+
+        QuestDirectorStep riddle = definition.Steps.Single(step => step.Id == "answer-sage-crystals-riddle");
+        QuestDirectorObjective answer = Assert.Single(riddle.Objectives);
+        Assert.Equal("whisper-npc", answer.Type);
+        Assert.Equal("books", answer.Phrase);
+        Assert.Contains("[books]", answer.Prompt, StringComparison.Ordinal);
+        Assert.True(answer.Prompt.Length >= 400);
+        Assert.Single(riddle.NpcBehaviors.Single().Events);
+
+        Assert.DoesNotContain(QuestDirectorEpicStructureValidator.Validate(xml.Root!), issue => issue.Severity == QuestDirectorStructureSeverity.Error);
+        Assert.Empty(xml.Descendants("message"));
+        Assert.All(xml.Descendants().Where(element => element.Name.LocalName is "say" or "say-to-player"), element =>
+            Assert.True(element.Value.Length >= 400, $"Dialogue was {element.Value.Length} characters."));
+        foreach (XElement text in xml.Root!.DescendantsAndSelf().Where(element => element.Name.LocalName is "title" or "description" or "goal" or "summary" or "story" or "complete-quest"))
+        {
+            Assert.DoesNotContain('[', text.Value);
+            Assert.DoesNotContain(']', text.Value);
+            Assert.DoesNotContain("whisper", text.Value, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("npcId", text.Value, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Theory]
+    [InlineData("4", "speak-with-master-dubri", "return-to-master-dubri", "9fb00784-644e-4773-924d-be327e04bdb7")]
+    [InlineData("8", "speak-with-magess-cormac", "return-to-magess-cormac", "e0a4ea3f-d279-47ee-becf-d4e0db87256a")]
+    [InlineData("7", "speak-with-master-grundelth", "return-to-master-grundelth", "78ca1b9f-e4af-4ad9-a998-f7bc0983b78b")]
+    public void WisdomRuntimeRoutesEachClassThroughTheSharedSagesAndBackToItsTrainer(string classId, string trainerStepId, string returnStepId, string trainerNpcId)
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-academy-epic-11-wisdom.quest.xml")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(
+            directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-academy-epic-11-wisdom.quest.xml"));
+        QuestDirectorRuntimeState runtime = new(definition, conditionEvaluator: condition =>
+            condition.Type.Equals("class", StringComparison.OrdinalIgnoreCase) && condition.Value == classId);
+
+        string bookId = "albion_academy_epic_11_ancient_book";
+        Assert.Equal(trainerStepId, runtime.CurrentStepId);
+        QuestDirectorProgressResult trainer = runtime.ApplyObjectiveSignal(new("whisper-npc", trainerNpcId, Phrase: "About that book"));
+        Assert.True(trainer.StepCompleted);
+        Assert.Contains(trainer.Actions, action => action.Type == "give-item" && action.Value == bookId && action.Amount == 1);
+        Assert.Equal("sage-nelson", runtime.CurrentStepId);
+
+        string[] sages =
+        {
+            "09b27bcd-1c44-4d54-a1a0-eaf275c1e56a",
+            "92066446-1b03-4826-ad5d-09f272b59fcc",
+            "2383aacf-a1ce-4ec3-ad98-303fe1732f86"
+        };
+        foreach (string sageNpcId in sages)
+        {
+            QuestDirectorProgressResult handoff = runtime.ApplyObjectiveSignal(new("deliver-item", sageNpcId, ItemId: bookId));
+            Assert.True(handoff.StepCompleted);
+            if (sageNpcId != sages[^1])
+                Assert.Contains(handoff.Actions, action => action.Type == "give-item" && action.Value == bookId && action.Amount == 1);
+        }
+
+        Assert.Equal("answer-sage-crystals-riddle", runtime.CurrentStepId);
+        QuestDirectorProgressResult answer = runtime.ApplyObjectiveSignal(new("whisper-npc", sages[^1], Phrase: "books"));
+        Assert.True(answer.StepCompleted);
+        Assert.Equal(returnStepId, runtime.CurrentStepId);
+
+        QuestDirectorProgressResult returned = runtime.ApplyObjectiveSignal(new("deliver-item", trainerNpcId, ItemId: bookId));
+        Assert.True(returned.StepCompleted);
+        Assert.Equal(QuestDirectorRuntimeStatus.AwaitingRewardChoice, runtime.Status);
+    }
+
+    [Fact]
     public void LegendOfTheLakePreservesShamanAslisRitualAndOriginalRewards()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
