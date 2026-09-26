@@ -678,6 +678,7 @@ public sealed class NpcDirectorXmlLoaderTests
             directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-albion-spirit-unspoken.npc.xml"));
 
         Assert.Equal("Spirit of the Unspoken", spirit.Name);
+        Assert.Equal("DOL.GS.NightSpawn", spirit.ClassType);
         Assert.Equal((ushort)239, spirit.Spawn!.RegionId);
         Assert.Equal(392256, spirit.Spawn.X); // Cornwall offset 43 * 8192 + reported loc 40,000
         Assert.Equal(684784, spirit.Spawn.Y); // Cornwall offset 77 * 8192 + reported loc 54,000
