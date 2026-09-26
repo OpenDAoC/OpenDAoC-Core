@@ -1,7 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-albion-lunaris-primus-pilus" version="1" name="Lunaris Primus Pilus" model="108" level="30" size="55" realm="0" speed="240" respawnInterval="5m" guild="the Lost Legion">
-  <spawn regionId="239" x="469500" y="375600" z="5400" heading="3635" />
-  <behaviors><passive /></behaviors>
-  <on-aggro><actions><broadcast radius="1200">Lunaris Primus Pilus says, “Who dares disturb my eternal watch? You will join the fallen beneath my command!”</broadcast></actions></on-aggro>
-  <on-death><actions><broadcast radius="1200">Morgana says, "Flee while you still have breath! My children await on your voyage home!"</broadcast></actions></on-death>
+<npc visibility="live"
+     id="epic-albion-lunaris-primus-pilus"
+     version="1"
+     name="Lunaris Primus Pilus"
+     model="108"
+     level="30"
+     size="55"
+     realm="0"
+     speed="240"
+     respawnInterval="5m"
+     bodyType="Undead"
+     meleeDamageType="Thrust">
+    <spawn regionId="239"
+           x="471315"
+           y="376032"
+           z="5429"
+           heading="2064" />
+    <equipment>
+        <item slot="TwoHandWeapon"
+              model="26"
+              color="0" />
+    </equipment>
+    <behaviors>
+        <aggressive aggroLevel="100"
+                    aggroRange="500" />
+    </behaviors>
+    <on-aggro>
+        <actions>
+            <broadcast radius="1200">Lunaris Primus Pilus says, “Who dares disturb my eternal watch? You will join the fallen beneath my command!”</broadcast>
+            <spawn-npc-director definitionId="epic-albion-legione-perso-morgana"
+                                target="current-target"
+                                count="1"
+                                radius="120" />
+        </actions>
+    </on-aggro>
 </npc>
