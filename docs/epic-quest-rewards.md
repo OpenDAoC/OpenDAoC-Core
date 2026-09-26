@@ -117,9 +117,9 @@ Each base ID below was read from production MariaDB on 2026-09-12. `templateId` 
 | `albion_academy_epic_25_thought_threaded_cloak` | Thought Threaded Cloak | `Glimmering_Mantle` | 26 | Placeholder stats |
 | `albion_academy_epic_25_fire_threaded_cloak` | Fire Threaded Cloak | `Glimmering_Mantle` | 26 | Placeholder stats |
 | `albion_academy_epic_25_chain_shirt_of_comfort` | Chain Shirt of Comfort | `BT_Druidic_Tunic182` | 25 | Placeholder stats |
-| `albion_academy_epic_30_glowing_adamantium_staff_fire_tempest` | Glowing Adamantium Staff of the Fire Tempest | `Tribunus_Staff_of_the_Damned` | 31 | Placeholder stats |
-| `albion_academy_epic_30_staff_of_compliance` | Staff of Compliance | `Tribunus_Staff_of_the_Damned` | 31 | Placeholder stats |
-| `albion_academy_epic_30_shield_of_swirling_notes` | Shield of Swirling Notes | `Decaying_Legions_Shield` | 31 | Placeholder stats |
+| `albion_academy_epic_30_glowing_adamantium_staff_fire_tempest` | Glowing Adamantium Staff of the Fire Tempest | `Tribunus_Staff_of_the_Damned` | 31 | Archive-verified stats; explicit XML overrides |
+| `albion_academy_epic_30_staff_of_compliance` | Staff of Compliance | `Tribunus_Staff_of_the_Damned` | 31 | Archive-verified stats; explicit XML overrides |
+| `albion_academy_epic_30_shield_of_swirling_notes` | Shield of Swirling Notes | `Decaying_Legions_Shield` | 31 | Archive-verified stats; explicit XML overrides |
 | `albion_church_epic_07_blessed_pendant` | Blessed Pendant | `BT_Shadowfire_Amulet500` | 8 | Placeholder stats |
 | `albion_church_epic_07_ring_of_rejuvenation` | Ring of Rejuvenation | `BT_Whispering_Vow289` | 8 | Placeholder stats |
 | `albion_church_epic_11_helm_of_the_observant` | Helm of the Observant | `BT_Arachnid_Veil693` | 12 | Placeholder stats |

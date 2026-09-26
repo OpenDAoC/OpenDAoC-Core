@@ -3470,12 +3470,17 @@ public sealed class QuestDirectorXmlLoaderTests
             "albion-academy-epic-30-legione-perso.quest.xml"));
 
         Assert.Equal("4e4bf2e9-896a-49c8-a530-1f16e8604908", definition.StartNpcId);
-        Assert.Contains(definition.OnAccept, action => action.Type == "give-item" && action.Value == "quest_lunaris_spell_components");
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "interact-npc" && objective.Target == "epic-albion-lunaris-primus-pilus");
+        QuestDirectorStep opening = definition.Steps.Single(step => step.Id == "find-lunaris");
+        Assert.Equal(2, opening.Objectives.Count);
+        Assert.Contains(opening.Objectives, objective => objective.Type == "whisper-npc" && objective.Target == definition.StartNpcId && objective.Phrase == "final target");
+        Assert.Contains(opening.Objectives, objective => objective.Type == "whisper-npc" && objective.Target == definition.StartNpcId && objective.Phrase == "put to rest");
+        Assert.Contains(opening.OnComplete, action => action.Type == "give-item" && action.Value == "quest_lunaris_spell_components");
+        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "epic-albion-lunaris-primus-pilus");
         QuestDirectorStep spell = definition.Steps.Single(step => step.Id == "speak-the-spell");
-        QuestDirectorObjective phrase = Assert.Single(spell.Objectives);
-        Assert.Equal("abeo decido animus exspecto terra", phrase.Phrase);
-        Assert.Contains(spell.NpcBehaviors.SelectMany(behavior => behavior.Events).SelectMany(@event => @event.Actions), action => action.Type == NpcDirectorActionType.SpawnNpcDirector && action.Value == "epic-albion-legione-perso-morgana" && action.Target == "self");
+        QuestDirectorObjective confrontation = Assert.Single(spell.Objectives);
+        Assert.Equal("kill", confrontation.Type);
+        Assert.Equal("epic-albion-lunaris-primus-pilus", confrontation.Target);
+        Assert.Empty(spell.NpcBehaviors);
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_academy_epic_30_glowing_adamantium_staff_fire_tempest" && reward.ClassName == "7");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_academy_epic_30_staff_of_compliance" && reward.ClassName == "8");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_academy_epic_30_shield_of_swirling_notes" && reward.ClassName == "4");
