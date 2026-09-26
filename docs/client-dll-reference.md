@@ -8,6 +8,8 @@ The installed binary changed during final verification; see the runtime chapter
 for the replacement hash and the boundary of these findings.
 The [UI loading chapter](client-ui-loading.md) subsequently revalidated UI paths
 against replacement hash `3dd78dbb8be06b0bcbcd55f96bce4c28d3d852b618de2d5310d4c43587d79833`.
+The [weather and lighting chapter](client-weather-and-lighting.md) uses that
+same replacement build for its native traces.
 
 | System | Chapter | Coverage |
 |---|---|---|
@@ -18,6 +20,7 @@ against replacement hash `3dd78dbb8be06b0bcbcd55f96bce4c28d3d852b618de2d5310d4c4
 | Process entry and bridge | [Runtime/networking](client-runtime-and-networking.md) | Patched entry, bridge lookup, application wrapper and message pump |
 | Transport | [Runtime/networking](client-runtime-and-networking.md) | TCP rings/partial sends, complete frames, UDP batching, sequence accounting, close state |
 | Packet routing | [Runtime/networking](client-runtime-and-networking.md) | Common dispatcher, state gate and extracted opcode tables |
+| Weather, sky and lighting | [Weather/lighting](client-weather-and-lighting.md) | Native packet handlers, moving storm equations, rain/snow density, time sync, sky selection/transitions, clear/storm light tables, fog-color output and local-light loading |
 | Renderer/culling | Loading guide gives scene context | Full render loop, device reset, culling and resource ownership unresolved |
 | Audio | Runtime evidence has imports/string candidates | Sound selection, spatialization, mixer setup and lifetime need tracing |
 | Input, camera, scheduling | Players/objects gives related context | Complete bindings, camera modes and animation scheduling unresolved |
@@ -33,6 +36,7 @@ from proven client handler mappings.
 - [Object research](research/client-objects-1127/README.md): lifecycle, source schemas and tables.
 - [Runtime research](research/client-runtime-1127/README.md): startup, transport, framing and dispatch.
 - [UI research](research/client-ui-1127/README.md): current-build UI paths and complete loose XML inventory.
+- [Weather research](research/client-weather-1127/README.md): current-build weather/lighting traces and all 25 installed sky DAT inventories.
 
 Use the exact binary hash when following addresses; older zone-creation guides
 may describe another snapshot. Preserve the distinction between instructions,
