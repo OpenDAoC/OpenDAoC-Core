@@ -213,8 +213,8 @@ function CategoryObjectives({
               {downlevelLevel > 0 && (
                 <div className="mt-[4px] text-[13px] text-amber-200">
                   {active.downlevelSecondsLeft
-                    ? `Everyone above level ${downlevelLevel} inside is held at level ${downlevelLevel} in ${Math.ceil(active.downlevelSecondsLeft / 60)} minutes.`
-                    : `Everyone above level ${downlevelLevel} inside is held at level ${downlevelLevel}.`}
+                    ? `Everyone above level ${downlevelLevel} inside is downleveled to level ${downlevelLevel} in ${Math.ceil(active.downlevelSecondsLeft / 60)} minutes.`
+                    : `Everyone above level ${downlevelLevel} inside is downleveled to level ${downlevelLevel}.`}
                 </div>
               )}
             </div>
@@ -308,8 +308,10 @@ function CategoryObjectives({
               <DAoCGold price={reward.money} />
               <span>
                 · {reward.experienceBubbles} bubbles of XP
-                {reward.itemChance > 0 ? " · a reward item" : ""}. Sworn +
-                {swornBonus}%.
+                {reward.itemChance > 0
+                  ? " · a chance at a common or rare pattern"
+                  : ""}
+                . Sworn +{swornBonus}%.
               </span>
             </>
           )}
@@ -329,7 +331,7 @@ function CategoryObjectives({
       {confirmStart && (
         <ConfirmOverlay
           title="Start Objective"
-          body={`Call your realm to ${confirmStart.name}? It starts at once and stands for ${status.durationHours ?? 12} hours${confirmStart.settlesAtExpiry ? "" : " or until it is won"}, and it cannot be taken back.${confirmStart.downlevelLevel > 0 ? ` Fifteen minutes after it starts, everyone of your realm in the dungeon above level ${confirmStart.downlevelLevel} is held at level ${confirmStart.downlevelLevel}.` : ""}`}
+          body={`Call your realm to ${confirmStart.name}? It starts at once and stands for ${status.durationHours ?? 12} hours${confirmStart.settlesAtExpiry ? "" : " or until it is won"}, and it cannot be taken back.${confirmStart.downlevelLevel > 0 ? ` Fifteen minutes after it starts, everyone of your realm in the dungeon above level ${confirmStart.downlevelLevel} is downleveled to level ${confirmStart.downlevelLevel}.` : ""}`}
           busy={isBusy}
           onCancel={() => setConfirmStart(null)}
           onConfirm={() => {
@@ -371,7 +373,7 @@ function ObjectiveRow({
       : !option.possible
         ? "Already held"
         : option.downlevelLevel > 0
-          ? `Holds lvl ${option.downlevelLevel}`
+          ? `Downlevel to ${option.downlevelLevel}`
           : "";
 
   return (

@@ -18,7 +18,26 @@ namespace DOL.GS
     /// </summary>
     public static class ObjectiveDownlevel
     {
-        public static readonly TimeSpan GracePeriod = TimeSpan.FromMinutes(15);
+        public static readonly TimeSpan DefaultGracePeriod = TimeSpan.FromMinutes(15);
+
+        private static long _gracePeriodTicks = DefaultGracePeriod.Ticks;
+        private static long _gracePeriodChangedAtTicks = DateTime.MinValue.Ticks;
+
+        /// <summary>
+        /// How long after a dungeon objective starts its downlevel takes hold. Staff may shorten it
+        /// for testing; the change lives in memory only, so a restart restores the default.
+        /// </summary>
+        public static TimeSpan GracePeriod => TimeSpan.FromTicks(Interlocked.Read(ref _gracePeriodTicks));
+
+        /// <summary>
+        /// Sets the grace period for every dungeon objective, the running ones included, measured
+        /// from when each started.
+        /// </summary>
+        public static void SetGracePeriod(TimeSpan gracePeriod)
+        {
+            Interlocked.Exchange(ref _gracePeriodTicks, Math.Max(0L, gracePeriod.Ticks));
+            Interlocked.Exchange(ref _gracePeriodChangedAtTicks, DateTime.UtcNow.Ticks);
+        }
 
         /// <summary>
         /// How long after the grace period ends its announcement may still go out. Past that, the
@@ -69,7 +88,7 @@ namespace DOL.GS
             if (level > 0 && player.Level > level)
                 Hold(player, level);
             else if (player.HeldDownLevel > 0)
-                Release(player, message: "You are no longer held at your realm's objective level.");
+                Release(player, message: "You are no longer downleveled by your realm's objective.");
         }
 
         /// <summary>Lets go of everyone the ended objective was holding, rather than waiting on the sweep.</summary>
@@ -95,7 +114,7 @@ namespace DOL.GS
                 return;
 
             for (int index = 0; index < released.Count; index++)
-                Release(released[index], message: "Your realm's objective has ended. You are no longer held at its level.");
+                Release(released[index], message: "Your realm's objective has ended. You are no longer downleveled.");
         }
 
         /// <summary>
@@ -125,7 +144,11 @@ namespace DOL.GS
 
                 lock (_lock)
                 {
-                    announce = _announcedObjectiveIds.Add(active.Row.Id) && now - enforcedAt <= AnnouncementWindow;
+                    // Shortening the grace period can bring the end of one already running into the
+                    // past, so the window also opens from the moment it was changed.
+                    DateTime changedAt = new(Interlocked.Read(ref _gracePeriodChangedAtTicks), DateTimeKind.Utc);
+                    DateTime announceFrom = enforcedAt > changedAt ? enforcedAt : changedAt;
+                    announce = _announcedObjectiveIds.Add(active.Row.Id) && now - announceFrom <= AnnouncementWindow;
                 }
 
                 if (announce)
@@ -166,7 +189,7 @@ namespace DOL.GS
                 if (player.ObjectState is not GameObject.eObjectState.Active)
                     Forget(player);
                 else
-                    Release(player, message: "You are no longer held at your realm's objective level.");
+                    Release(player, message: "You are no longer downleveled by your realm's objective.");
             }
         }
 
@@ -232,7 +255,7 @@ namespace DOL.GS
             if (newlyHeld)
             {
                 player.Out.SendMessage(
-                    $"Your realm's objective holds you at level {level} while you remain here. Leave to return to your own level.",
+                    $"Your realm's objective has downleveled you to level {level} while you remain here. Leave to return to your own level.",
                     eChatType.CT_Important,
                     eChatLoc.CL_SystemWindow);
             }
@@ -273,7 +296,7 @@ namespace DOL.GS
 
         private static void AnnounceEnforced(eRealm realm, PveObjective objective)
         {
-            string message = $"The grace period is over. Anyone of your realm in {objective.DungeonName} above level {objective.DownlevelLevel} is now held at level {objective.DownlevelLevel}.";
+            string message = $"The grace period is over. Anyone of your realm in {objective.DungeonName} above level {objective.DownlevelLevel} is now downleveled to level {objective.DownlevelLevel}.";
 
             foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRealm(realm))
                 player.Out.SendMessage(message, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);

@@ -149,11 +149,11 @@ public sealed class RealmObjectivePolicyTests
     [Theory]
     [Trait("Category", "Unit")]
     // Vendo Caverns has the fewest nameds and Varulvhamn the most, so they set the two ends.
-    [InlineData(3, 0.20)]
-    [InlineData(17, 0.60)]
-    [InlineData(10, 0.40)]
-    [InlineData(1, 0.20)]
-    [InlineData(20, 0.60)]
+    [InlineData(3, 0.33)]
+    [InlineData(17, 0.66)]
+    [InlineData(10, 0.495)]
+    [InlineData(1, 0.33)]
+    [InlineData(20, 0.66)]
     public void ALowLevelDungeonIsWorthMoreTheMoreNamedsItAsksFor(int namedCount, double expectedValue)
     {
         Assert.Equal(expectedValue, RealmObjectivePolicy.GetDungeonValue(namedCount, fewestNameds: 3, mostNameds: 17), precision: 6);
@@ -168,6 +168,96 @@ public sealed class RealmObjectivePolicyTests
     public void AMaskIsFullOnlyWhenEveryTargetIsMarked(long mask, int targetCount, bool expected)
     {
         Assert.Equal(expected, RealmObjectivePolicy.IsFullMask(mask, targetCount));
+    }
+
+    #endregion
+
+    #region PvE reward items
+
+    private static readonly RealmObjectiveItemPool Patterns = PveRewardPatterns.Pool;
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(eRealm.Albion, "common_crossbow_acceleration_pattern", "common_composite_bow_acceleration_pattern")]
+    [InlineData(eRealm.Midgard, "common_composite_bow_acceleration_pattern", "common_recurved_bow_acceleration_pattern")]
+    [InlineData(eRealm.Hibernia, "common_recurved_bow_acceleration_pattern", "common_crossbow_acceleration_pattern")]
+    public void ARealmsPoolHoldsTheSharedPatternsAndItsOwnButNoOtherRealms(eRealm realm, string own, string foreign)
+    {
+        IReadOnlyList<string> common = Patterns.GetPool(realm, rare: false);
+
+        Assert.Contains("common_healing_amplification_pattern", common);
+        Assert.Contains("common_shield_acceleration_pattern", common);
+        Assert.Contains(own, common);
+        Assert.DoesNotContain(foreign, common);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void EveryPoolIsOnlyAmplificationAccelerationAndDecelerationPatternsOfItsRarity()
+    {
+        foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
+        {
+            foreach (bool rare in new[] { false, true })
+            {
+                IReadOnlyList<string> pool = Patterns.GetPool(realm, rare);
+
+                Assert.NotEmpty(pool);
+                Assert.Equal(pool.Count, new HashSet<string>(pool).Count);
+
+                foreach (string id in pool)
+                {
+                    Assert.StartsWith(rare ? "rare_" : "common_", id);
+                    Assert.EndsWith("_pattern", id);
+                    Assert.DoesNotContain("_skin_", id);
+                    Assert.True(id.Contains("amplification") || id.Contains("acceleration") || id.Contains("deceleration"), id);
+                }
+            }
+        }
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // 25% rare, 35% for an account sworn to the realm.
+    [InlineData(0.20, false, true)]
+    [InlineData(0.30, false, false)]
+    [InlineData(0.30, true, true)]
+    [InlineData(0.34, true, true)]
+    [InlineData(0.36, true, false)]
+    public void TheRareChanceIsAQuarterOrMoreWhenSworn(double rarityRoll, bool sworn, bool expectRare)
+    {
+        string item = Patterns.Pick(realm: eRealm.Albion, sworn: sworn, rarityRoll: rarityRoll, pickRoll: 0.5);
+
+        Assert.StartsWith(expectRare ? "rare_" : "common_", item);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void EveryItemInAPoolCanBePicked()
+    {
+        IReadOnlyList<string> pool = Patterns.GetPool(eRealm.Midgard, rare: true);
+
+        Assert.Equal(pool[0], Patterns.Pick(eRealm.Midgard, sworn: false, rarityRoll: 0.0, pickRoll: 0.0));
+        Assert.Equal(pool[^1], Patterns.Pick(eRealm.Midgard, sworn: false, rarityRoll: 0.0, pickRoll: 0.999999));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AnItemTheDatabaseLacksIsLeftOutAndReportedOnce()
+    {
+        RealmObjectiveItemPool pool = new(
+            sharedCommon: new[] { "common_a_pattern", "common_missing_pattern" },
+            sharedRare: new[] { "rare_missing_pattern" },
+            realmCommon: new Dictionary<eRealm, string[]>(),
+            realmRare: new Dictionary<eRealm, string[]>());
+
+        List<string> reported = new();
+        RealmObjectiveItemPool resolved = pool.Resolve(exists: id => !id.Contains("missing"), onMissing: reported.Add);
+
+        Assert.Equal(new[] { "common_a_pattern" }, resolved.GetPool(eRealm.Hibernia, rare: false));
+        Assert.Equal(new[] { "common_missing_pattern", "rare_missing_pattern" }, reported);
+
+        // A rare roll with no rare left falls back to the common pool rather than paying nothing.
+        Assert.Equal("common_a_pattern", resolved.Pick(eRealm.Hibernia, sworn: true, rarityRoll: 0.0, pickRoll: 0.0));
     }
 
     #endregion
@@ -236,8 +326,8 @@ public sealed class RealmObjectivePolicyTests
     [Trait("Category", "Unit")]
     public void TheFewestAndMostNamedDungeonsSetTheEndsOfTheValueScale()
     {
-        Assert.Equal(0.20, Pve(ERealmObjectiveKind.ClearDungeon, 126).ValueFraction, precision: 6);
-        Assert.Equal(0.60, Pve(ERealmObjectiveKind.ClearDungeon, 127).ValueFraction, precision: 6);
+        Assert.Equal(0.33, Pve(ERealmObjectiveKind.ClearDungeon, 126).ValueFraction, precision: 6);
+        Assert.Equal(0.66, Pve(ERealmObjectiveKind.ClearDungeon, 127).ValueFraction, precision: 6);
     }
 
     [Theory]

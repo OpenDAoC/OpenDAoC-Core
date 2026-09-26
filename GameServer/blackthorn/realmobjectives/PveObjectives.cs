@@ -261,7 +261,7 @@ namespace DOL.GS
                     name: $"Clear {dungeon.Name}",
                     description: $"Share in killing all {targets.Length} nameds of {dungeon.Name}: {string.Join(", ", dungeon.Nameds)}. "
                         + $"Everyone of your realm who has, across any of their characters, is rewarded when the objective ends. "
-                        + $"Fifteen minutes after it begins, anyone of your realm in {dungeon.Name} above level {dungeon.Level} is held at level {dungeon.Level} until they leave.",
+                        + $"Fifteen minutes after it begins, anyone of your realm in {dungeon.Name} above level {dungeon.Level} is downleveled to level {dungeon.Level} until they leave.",
                     valueFraction: RealmObjectivePolicy.GetDungeonValue(targets.Length, fewest, most),
                     settlement: ERealmObjectiveSettlement.AtExpiry,
                     targets: targets,

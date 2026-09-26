@@ -965,7 +965,7 @@ namespace DOL.GS
 
             return $"Lets you choose your realm's PvE objective from the Objectives tab of this window, which stands for {pve.Duration.TotalHours:0.#} hours. "
                 + "A clear, of a low level dungeon, your realm's epic zone, Doden's Gruva, Hall of the Corrupt or Marfach Caverns, rewards everyone who shares in killing every named it lists, when its time runs out. "
-                + "A low level dungeon holds everyone of your realm inside at its level once a fifteen minute grace period has passed. "
+                + "A low level dungeon downlevels everyone of your realm inside to its level once a fifteen minute grace period has passed. "
                 + "A kill, of the Summoners, the High Lords, Beliathan, the Princes, Legion or your realm's dragon, rewards everyone who shares in any of its kills the moment the last one falls. "
                 + "When none is running you may start one at once. While one runs you may vote for what follows it, and only you can see your vote. "
                 + $"Rewards run up to {pve.Money / Money.GetMoney(0, 0, 1, 0, 0):N0} gold, {pve.ExperienceBubbles:0.#} bubbles of experience and a reward item depending on the objective, "

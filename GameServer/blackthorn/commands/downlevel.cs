@@ -149,7 +149,7 @@ namespace DOL.GS.Commands
 
             if (player.HeldDownLevel > 0)
             {
-                player.Out.SendMessage($"Your realm's objective holds you at level {player.HeldDownLevel} while you are here. Leave to change your level.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                player.Out.SendMessage($"Your realm's objective has downleveled you to level {player.HeldDownLevel} while you are here. Leave to change your level.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;
             }
 

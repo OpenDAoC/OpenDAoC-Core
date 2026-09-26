@@ -99,7 +99,7 @@ namespace DOL.GS
             long bountyPoints,
             long money,
             double experienceBubbles,
-            string[] rewardItemTemplateIds = null)
+            RealmObjectiveItemPool rewardItems = null)
         {
             Category = category;
             Bonus = bonus;
@@ -108,7 +108,7 @@ namespace DOL.GS
             BountyPoints = bountyPoints;
             Money = money;
             ExperienceBubbles = experienceBubbles;
-            RewardItemTemplateIds = rewardItemTemplateIds ?? Array.Empty<string>();
+            RewardItems = rewardItems;
         }
 
         public ERealmObjectiveCategory Category { get; }
@@ -126,9 +126,9 @@ namespace DOL.GS
 
         /// <summary>
         /// The items one of which a full value reward always carries. A reward worth less carries
-        /// one by chance, at the same share. Empty for a category that pays no item.
+        /// one by chance, at the same share. Null for a category that pays no item.
         /// </summary>
-        public string[] RewardItemTemplateIds { get; }
+        public RealmObjectiveItemPool RewardItems { get; }
     }
 
     /// <summary>
@@ -167,10 +167,6 @@ namespace DOL.GS
             money: Money.GetMoney(0, 0, 100, 0, 0),
             experienceBubbles: 1.5);
 
-        /// <summary>
-        /// The PvE reward item list is a placeholder until the real list is decided. Anything named
-        /// here must be an item template that exists.
-        /// </summary>
         public static readonly RealmObjectiveCategorySettings PvE = new(
             category: ERealmObjectiveCategory.PvE,
             bonus: EStandingBonus.PveObjective,
@@ -179,7 +175,7 @@ namespace DOL.GS
             bountyPoints: 0,
             money: Money.GetMoney(0, 0, 250, 0, 0),
             experienceBubbles: 1.5,
-            rewardItemTemplateIds: new[] { "respec_full", "respec_realm" });
+            rewardItems: PveRewardPatterns.Pool);
 
         public static RealmObjectiveCategorySettings GetSettings(ERealmObjectiveCategory category)
         {
@@ -225,17 +221,17 @@ namespace DOL.GS
                 BountyPoints: Scale(settings.BountyPoints, multiplier),
                 Money: Scale(settings.Money, multiplier),
                 ExperienceBubbles: settings.ExperienceBubbles * multiplier,
-                ItemChance: settings.RewardItemTemplateIds.Length == 0 ? 0.0 : Math.Min(1.0, multiplier));
+                ItemChance: settings.RewardItems == null ? 0.0 : Math.Min(1.0, multiplier));
         }
 
         /// <summary>
-        /// A low level dungeon's share of the full reward, from 20% for the fewest nameds to clear
-        /// to 60% for the most, in a straight line between.
+        /// A low level dungeon's share of the full reward, from 33% for the fewest nameds to clear
+        /// to 66% for the most, in a straight line between.
         /// </summary>
         public static double GetDungeonValue(int namedCount, int fewestNameds, int mostNameds)
         {
-            const double lowest = 0.20;
-            const double highest = 0.60;
+            const double lowest = 0.33;
+            const double highest = 0.66;
 
             if (mostNameds <= fewestNameds)
                 return lowest;

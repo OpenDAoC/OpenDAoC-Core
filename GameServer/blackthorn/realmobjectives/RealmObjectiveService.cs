@@ -42,6 +42,7 @@ namespace DOL.GS
         private static readonly int[] _activeCounts = new int[(int) ERealmObjectiveCategory.PvE + 1];
         private static readonly Dictionary<(eRealm realm, ERealmObjectiveCategory category), Dictionary<string, DBRealmObjectiveVote>> _votes = new();
         private static readonly HashSet<string> _charactersOwed = new(StringComparer.Ordinal);
+        private static readonly Dictionary<ERealmObjectiveCategory, RealmObjectiveItemPool> _resolvedItemPools = new();
         private static ECSGameTimer _timer;
 
         /// <summary>An objective a realm is pursuing right now.</summary>
@@ -511,7 +512,8 @@ namespace DOL.GS
                 // is paid as a sponsor if it sponsored, and not at all otherwise.
                 bool participated = active.Definition.IsQualified(participant);
                 bool sponsored = participant.SponsorCharacterId != null;
-                bool sworn = participated && RealmStandingService.GetState(participant.AccountName)?.IsSwornTo(active.Realm) == true;
+                bool swornToRealm = RealmStandingService.GetState(participant.AccountName)?.IsSwornTo(active.Realm) == true;
+                bool sworn = participated && swornToRealm;
 
                 RealmObjectiveReward reward = RealmObjectivePolicy.CalculateReward(
                     settings: active.Settings,
@@ -524,7 +526,7 @@ namespace DOL.GS
                     continue;
 
                 string characterId = participated ? participant.ContributorCharacterId : participant.SponsorCharacterId;
-                string itemTemplateId = RollItem(active.Settings, reward.ItemChance);
+                string itemTemplateId = RollItem(settings: active.Settings, realm: active.Realm, chance: reward.ItemChance, sworn: swornToRealm);
 
                 if (online.TryGetValue(characterId, out GamePlayer player) && IsInWorld(player))
                 {
@@ -553,16 +555,37 @@ namespace DOL.GS
 
         /// <summary>
         /// The item a reward carries, rolled once when it is settled so a reward waiting for its
-        /// character pays the same item it would have paid at once. Null when it carries none.
+        /// character pays the same item it would have paid at once. First whether it carries one at
+        /// all, on the reward's item chance, then which, from the realm's pool. Null when it carries
+        /// none. Called under the lock.
         /// </summary>
-        private static string RollItem(RealmObjectiveCategorySettings settings, double chance)
+        private static string RollItem(RealmObjectiveCategorySettings settings, eRealm realm, double chance, bool sworn)
         {
-            string[] templateIds = settings.RewardItemTemplateIds;
-
-            if (templateIds.Length == 0 || chance <= 0.0 || Util.RandomDouble() >= chance)
+            if (settings.RewardItems == null || chance <= 0.0 || Util.RandomDouble() >= chance)
                 return null;
 
-            return templateIds[Util.Random(templateIds.Length - 1)];
+            return GetResolvedPool(settings).Pick(realm: realm, sworn: sworn, rarityRoll: Util.RandomDouble(), pickRoll: Util.RandomDouble());
+        }
+
+        /// <summary>
+        /// The category's item pool with every item the database lacks taken out, worked out on first
+        /// use, once the item cache is loaded. Called under the lock.
+        /// </summary>
+        private static RealmObjectiveItemPool GetResolvedPool(RealmObjectiveCategorySettings settings)
+        {
+            if (_resolvedItemPools.TryGetValue(settings.Category, out RealmObjectiveItemPool pool))
+                return pool;
+
+            pool = settings.RewardItems.Resolve(
+                exists: static id => StartDbCache.GetItemTemplate(id) != null,
+                onMissing: id =>
+                {
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Realm objective reward item {id} is not in the database and is left out of the {settings.Category} reward pool.");
+                });
+
+            _resolvedItemPools[settings.Category] = pool;
+            return pool;
         }
 
         /// <summary>
@@ -832,7 +855,7 @@ namespace DOL.GS
                 bountyPoints = settings.BountyPoints,
                 money = settings.Money,
                 experienceBubbles = settings.ExperienceBubbles,
-                itemChance = settings.RewardItemTemplateIds.Length > 0 ? 1.0 : 0.0
+                itemChance = settings.RewardItems != null ? 1.0 : 0.0
             };
             status.swornMultiplier = RealmObjectivePolicy.SwornMultiplier;
             status.sponsorMultiplier = RealmObjectivePolicy.SponsorMultiplier;
