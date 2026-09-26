@@ -1,0 +1,7 @@
+{
+  "Tool": "D:\\Projects\\blackthorn\\zoneeditor\\tinympk\\bin\\Release\\net8.0\\mpk.dll",
+  "SHA256": "efefb1ff931a0d6a542644436c5ec38c95b310f5909849245e807022cbee7c82",
+  "Operation": "extract all; load validates CRCs and sizes",
+  "ToolSHA256": "7f27fce337de1d5174d25b58224477623aea259157410d64212d046b85f3997b",
+  "Archive": "C:\\games\\btnew\\zones\\sky\\sky.mpk"
+}

@@ -1,0 +1,183 @@
+{"path": "C:\\games\\btnew\\game1127.dll", "sha256": "3dd78dbb8be06b0bcbcd55f96bce4c28d3d852b618de2d5310d4c43587d79833", "size": 5910528, "image_base": "0x400000", "machine": "0x14c", "entry_point": "0x247c000", "characteristics": "0x12f", "sections": [{"name": ".text", "va": "0x401000", "virtual_size": 3779266, "raw_size": 3780608}, {"name": ".rdata", "va": "0x79c000", "virtual_size": 1976686, "raw_size": 1978368}, {"name": ".data", "va": "0x97f000", "virtual_size": 28288260, "raw_size": 131072}, {"name": "Shared", "va": "0x247a000", "virtual_size": 4, "raw_size": 4096}, {"name": ".rsrc", "va": "0x247b000", "virtual_size": 3344, "raw_size": 4096}, {"name": ".btui", "va": "0x247c000", "virtual_size": 290, "raw_size": 4096}, {"name": ".btrot", "va": "0x247d000", "virtual_size": 213, "raw_size": 4096}]}
+Linear slices: starts must be checked as instruction boundaries.
+
+SLICE 0041074e:00410772
+0041074e 8bf3                     mov      esi, ebx
+00410750 e8e3820100               call     0x428a38
+00410755 8bc3                     mov      eax, ebx
+00410757 e86f230000               call     0x412acb
+0041075c e9ab070000               jmp      0x410f0c
+00410761 8bf3                     mov      esi, ebx
+00410763 e8e5820100               call     0x428a4d
+00410768 e8d2230000               call     0x412b3f
+0041076d e99a070000               jmp      0x410f0c
+
+SLICE 00412acb:00412bfd
+00412acb 55                       push     ebp
+00412acc 8bec                     mov      ebp, esp
+00412ace 51                       push     ecx
+00412acf db00                     fild     dword ptr [eax]
+00412ad1 d80dc8749600             fmul     dword ptr [0x9674c8]
+00412ad7 d91d94949900             fstp     dword ptr [0x999494]
+00412add db4004                   fild     dword ptr [eax + 4]
+00412ae0 d91d98949900             fstp     dword ptr [0x999498]
+00412ae6 e89e500400               call     0x457b89
+00412aeb 69c0a8040000             imul     eax, eax, 0x4a8
+00412af1 8b8008c2ab00             mov      eax, dword ptr [eax + 0xabc208]
+00412af7 85c0                     test     eax, eax
+00412af9 8945fc                   mov      dword ptr [ebp - 4], eax
+00412afc 7409                     je       0x412b07
+00412afe db45fc                   fild     dword ptr [ebp - 4]
+00412b01 d91d94949900             fstp     dword ptr [0x999494]
+00412b07 a194949900               mov      eax, dword ptr [0x999494]
+00412b0c ff358442f900             push     dword ptr [0xf94284]
+00412b12 a390949900               mov      dword ptr [0x999490], eax
+00412b17 a1fca70401               mov      eax, dword ptr [0x104a7fc]
+00412b1c d94018                   fld      dword ptr [eax + 0x18]
+00412b1f 83ec0c                   sub      esp, 0xc
+00412b22 d95c2408                 fstp     dword ptr [esp + 8]
+00412b26 d90594949900             fld      dword ptr [0x999494]
+00412b2c d95c2404                 fstp     dword ptr [esp + 4]
+00412b30 d9ee                     fldz
+00412b32 d91c24                   fstp     dword ptr [esp]
+00412b35 e89a5d1700               call     0x5888d4
+00412b3a 83c410                   add      esp, 0x10
+00412b3d c9                       leave
+00412b3e c3                       ret
+00412b3f 55                       push     ebp
+00412b40 8bec                     mov      ebp, esp
+00412b42 83ec14                   sub      esp, 0x14
+00412b45 833df8b304011b           cmp      dword ptr [0x104b3f8], 0x1b
+00412b4c 0f84a9000000             je       0x412bfb
+00412b52 e84e500400               call     0x457ba5
+00412b57 8bc8                     mov      ecx, eax
+00412b59 e8cc660400               call     0x45922a
+00412b5e 85c0                     test     eax, eax
+00412b60 7402                     je       0x412b64
+00412b62 8bc8                     mov      ecx, eax
+00412b64 81f9d1000000             cmp      ecx, 0xd1
+00412b6a 0f848b000000             je       0x412bfb
+00412b70 8b06                     mov      eax, dword ptr [esi]
+00412b72 0fb74e0c                 movzx    ecx, word ptr [esi + 0xc]
+00412b76 8945ec                   mov      dword ptr [ebp - 0x14], eax
+00412b79 8b4604                   mov      eax, dword ptr [esi + 4]
+00412b7c 8945f0                   mov      dword ptr [ebp - 0x10], eax
+00412b7f 0fb74608                 movzx    eax, word ptr [esi + 8]
+00412b83 8945f8                   mov      dword ptr [ebp - 8], eax
+00412b86 0fb7460a                 movzx    eax, word ptr [esi + 0xa]
+00412b8a 83ec14                   sub      esp, 0x14
+00412b8d 85c0                     test     eax, eax
+00412b8f 8945f4                   mov      dword ptr [ebp - 0xc], eax
+00412b92 894dfc                   mov      dword ptr [ebp - 4], ecx
+00412b95 752e                     jne      0x412bc5
+00412b97 d9ee                     fldz
+00412b99 d95c2410                 fstp     dword ptr [esp + 0x10]
+00412b9d d9ee                     fldz
+00412b9f d95c240c                 fstp     dword ptr [esp + 0xc]
+00412ba3 d9ee                     fldz
+00412ba5 d95c2408                 fstp     dword ptr [esp + 8]
+00412ba9 d9ee                     fldz
+00412bab d95c2404                 fstp     dword ptr [esp + 4]
+00412baf d9ee                     fldz
+00412bb1 d91c24                   fstp     dword ptr [esp]
+00412bb4 e81e6a1700               call     0x5895d7
+00412bb9 83c414                   add      esp, 0x14
+00412bbc e8d06a1700               call     0x589691
+00412bc1 32c9                     xor      cl, cl
+00412bc3 eb31                     jmp      0x412bf6
+00412bc5 db45fc                   fild     dword ptr [ebp - 4]
+00412bc8 d95c2410                 fstp     dword ptr [esp + 0x10]
+00412bcc db45f8                   fild     dword ptr [ebp - 8]
+00412bcf d95c240c                 fstp     dword ptr [esp + 0xc]
+00412bd3 db45f4                   fild     dword ptr [ebp - 0xc]
+00412bd6 d95c2408                 fstp     dword ptr [esp + 8]
+00412bda db45f0                   fild     dword ptr [ebp - 0x10]
+00412bdd d95c2404                 fstp     dword ptr [esp + 4]
+00412be1 db45ec                   fild     dword ptr [ebp - 0x14]
+00412be4 d91c24                   fstp     dword ptr [esp]
+00412be7 e8eb691700               call     0x5895d7
+00412bec 83c414                   add      esp, 0x14
+00412bef e89d6a1700               call     0x589691
+00412bf4 b101                     mov      cl, 1
+00412bf6 e8656a1700               call     0x589660
+00412bfb c9                       leave
+00412bfc c3                       ret
+
+SLICE 00428a38:00428a92
+00428a38 ff36                     push     dword ptr [esi]
+00428a3a e871662b00               call     0x6df0b0
+00428a3f ff7604                   push     dword ptr [esi + 4]
+00428a42 8906                     mov      dword ptr [esi], eax
+00428a44 e867662b00               call     0x6df0b0
+00428a49 894604                   mov      dword ptr [esi + 4], eax
+00428a4c c3                       ret
+00428a4d ff36                     push     dword ptr [esi]
+00428a4f e85c662b00               call     0x6df0b0
+00428a54 ff7604                   push     dword ptr [esi + 4]
+00428a57 8906                     mov      dword ptr [esi], eax
+00428a59 e852662b00               call     0x6df0b0
+00428a5e 894604                   mov      dword ptr [esi + 4], eax
+00428a61 33c0                     xor      eax, eax
+00428a63 668b4608                 mov      ax, word ptr [esi + 8]
+00428a67 50                       push     eax
+00428a68 e849662b00               call     0x6df0b6
+00428a6d 66894608                 mov      word ptr [esi + 8], ax
+00428a71 33c0                     xor      eax, eax
+00428a73 668b460a                 mov      ax, word ptr [esi + 0xa]
+00428a77 50                       push     eax
+00428a78 e839662b00               call     0x6df0b6
+00428a7d 6689460a                 mov      word ptr [esi + 0xa], ax
+00428a81 33c0                     xor      eax, eax
+00428a83 668b460c                 mov      ax, word ptr [esi + 0xc]
+00428a87 50                       push     eax
+00428a88 e829662b00               call     0x6df0b6
+00428a8d 6689460c                 mov      word ptr [esi + 0xc], ax
+00428a91 c3                       ret
+
+SLICE 0048e5f2:0048e694
+0048e5f2 d905542b9200             fld      dword ptr [0x922b54]
+0048e5f8 d9c0                     fld      st(0)
+0048e5fa 59                       pop      ecx
+0048e5fb d90598949900             fld      dword ptr [0x999498]
+0048e601 59                       pop      ecx
+0048e602 dae9                     fucompp
+0048e604 dfe0                     fnstsw   ax
+0048e606 f6c444                   test     ah, 0x44
+0048e609 0f8b3a020000             jnp      0x48e849
+0048e60f 833d9c94990000           cmp      dword ptr [0x99949c], 0
+0048e616 0f842d020000             je       0x48e849
+0048e61c d90594949900             fld      dword ptr [0x999494]
+0048e622 d90594749600             fld      dword ptr [0x967494]
+0048e628 d8c9                     fmul     st(1)
+0048e62a d81518769600             fcom     dword ptr [0x967618]
+0048e630 dfe0                     fnstsw   ax
+0048e632 f6c441                   test     ah, 0x41
+0048e635 7b18                     jnp      0x48e64f
+0048e637 d81d14769600             fcomp    dword ptr [0x967614]
+0048e63d dfe0                     fnstsw   ax
+0048e63f f6c401                   test     ah, 1
+0048e642 740d                     je       0x48e651
+0048e644 d90598949900             fld      dword ptr [0x999498]
+0048e64a d84dfc                   fmul     dword ptr [ebp - 4]
+0048e64d eb11                     jmp      0x48e660
+0048e64f ddd8                     fstp     st(0)
+0048e651 d90598949900             fld      dword ptr [0x999498]
+0048e657 d84dfc                   fmul     dword ptr [ebp - 4]
+0048e65a d80d2c799600             fmul     dword ptr [0x96792c]
+0048e660 d8c1                     fadd     st(1)
+0048e662 d91d94949900             fstp     dword ptr [0x999494]
+0048e668 ddd8                     fstp     st(0)
+0048e66a d905d8799600             fld      dword ptr [0x9679d8]
+0048e670 d90594949900             fld      dword ptr [0x999494]
+0048e676 d8d1                     fcom     st(1)
+0048e678 dfe0                     fnstsw   ax
+0048e67a f6c401                   test     ah, 1
+0048e67d 7515                     jne      0x48e694
+0048e67f d9c0                     fld      st(0)
+0048e681 d8e2                     fsub     st(2)
+0048e683 ddd9                     fstp     st(1)
+0048e685 d8d1                     fcom     st(1)
+0048e687 dfe0                     fnstsw   ax
+0048e689 f6c401                   test     ah, 1
+0048e68c 74f1                     je       0x48e67f
+0048e68e d91594949900             fst      dword ptr [0x999494]

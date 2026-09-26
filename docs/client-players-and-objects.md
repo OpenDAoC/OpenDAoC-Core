@@ -1,5 +1,8 @@
 # Players and objects in the Blackthorn 1.127 client
 
+See the [DLL documentation map](client-dll-reference.md) and
+[runtime/networking](client-runtime-and-networking.md) for the transport-to-dispatch path.
+
 This is the player/object companion to the
 [client loading architecture](client-loading-architecture.md). It covers runtime
 identity, creation, appearance, movement, visibility, interaction, combat

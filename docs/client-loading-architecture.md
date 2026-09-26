@@ -1,5 +1,8 @@
 # Blackthorn client loading architecture: game1127.dll
 
+See the [DLL documentation map](client-dll-reference.md) for all chapters and
+[runtime/networking](client-runtime-and-networking.md) for startup and packet dispatch.
+
 This guide explains how the installed client finds assets, constructs outdoor
 zones and dungeons, loads NIF models and players, reads configuration, and builds
 its interface. It is based on **read-only static inspection on 24 September
@@ -571,6 +574,10 @@ the active resolution, and the panel's actual consumer. Complete per-key
 merge behavior, duplicate handling and all save triggers remain unresolved.
 
 ## 9. How the UI works
+
+For the expanded current-build trace, see [How the native client UI loads](client-ui-loading.md):
+skin selection, separate path roots, recursive fallback, all top-level parsers,
+font/texture loading, template-to-control construction, bindings and layout reapplication.
 
 ### Native XML interface
 

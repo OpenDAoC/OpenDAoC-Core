@@ -1,0 +1,1368 @@
+{"path": "C:\\games\\btnew\\game1127.dll", "sha256": "3dd78dbb8be06b0bcbcd55f96bce4c28d3d852b618de2d5310d4c43587d79833", "size": 5910528, "image_base": "0x400000", "machine": "0x14c", "entry_point": "0x247c000", "characteristics": "0x12f", "sections": [{"name": ".text", "va": "0x401000", "virtual_size": 3779266, "raw_size": 3780608}, {"name": ".rdata", "va": "0x79c000", "virtual_size": 1976686, "raw_size": 1978368}, {"name": ".data", "va": "0x97f000", "virtual_size": 28288260, "raw_size": 131072}, {"name": "Shared", "va": "0x247a000", "virtual_size": 4, "raw_size": 4096}, {"name": ".rsrc", "va": "0x247b000", "virtual_size": 3344, "raw_size": 4096}, {"name": ".btui", "va": "0x247c000", "virtual_size": 290, "raw_size": 4096}, {"name": ".btrot", "va": "0x247d000", "virtual_size": 213, "raw_size": 4096}]}
+Linear slices: starts must be checked as instruction boundaries.
+
+SLICE 0053e7f5:0053f6bd
+0053e7f5 b828577900               mov      eax, 0x795728
+0053e7fa e829792300               call     0x776128
+0053e7ff 83ec14                   sub      esp, 0x14
+0053e802 56                       push     esi
+0053e803 8b7508                   mov      esi, dword ptr [ebp + 8]
+0053e806 8b4650                   mov      eax, dword ptr [esi + 0x50]
+0053e809 85c0                     test     eax, eax
+0053e80b 7411                     je       0x53e81e
+0053e80d 837e5410                 cmp      dword ptr [esi + 0x54], 0x10
+0053e811 7205                     jb       0x53e818
+0053e813 8b4640                   mov      eax, dword ptr [esi + 0x40]
+0053e816 eb03                     jmp      0x53e81b
+0053e818 8d4640                   lea      eax, [esi + 0x40]
+0053e81b 50                       push     eax
+0053e81c eb05                     jmp      0x53e823
+0053e81e 68087c9300               push     0x937c08
+0053e823 8b4d0c                   mov      ecx, dword ptr [ebp + 0xc]
+0053e826 81c198000000             add      ecx, 0x98
+0053e82c e89565ecff               call     0x404dc6
+0053e831 8b7604                   mov      esi, dword ptr [esi + 4]
+0053e834 8b06                     mov      eax, dword ptr [esi]
+0053e836 3bf0                     cmp      esi, eax
+0053e838 8945e8                   mov      dword ptr [ebp - 0x18], eax
+0053e83b 0f846d0e0000             je       0x53f6ae
+0053e841 8b750c                   mov      esi, dword ptr [ebp + 0xc]
+0053e844 53                       push     ebx
+0053e845 57                       push     edi
+0053e846 8b45e8                   mov      eax, dword ptr [ebp - 0x18]
+0053e849 8b7808                   mov      edi, dword ptr [eax + 8]
+0053e84c 8b4704                   mov      eax, dword ptr [edi + 4]
+0053e84f 48                       dec      eax
+0053e850 83f824                   cmp      eax, 0x24
+0053e853 897dec                   mov      dword ptr [ebp - 0x14], edi
+0053e856 0f87270e0000             ja       0x53f683
+0053e85c ff2485bdf65300           jmp      dword ptr [eax*4 + 0x53f6bd]
+0053e863 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053e866 8b1e                     mov      ebx, dword ptr [esi]
+0053e868 8d4770                   lea      eax, [edi + 0x70]
+0053e86b 50                       push     eax
+0053e86c e8cd85f7ff               call     0x4b6e3e
+0053e871 8b1e                     mov      ebx, dword ptr [esi]
+0053e873 8945f0                   mov      dword ptr [ebp - 0x10], eax
+0053e876 8d8790000000             lea      eax, [edi + 0x90]
+0053e87c 50                       push     eax
+0053e87d e81386f7ff               call     0x4b6e95
+0053e882 50                       push     eax
+0053e883 ff75f0                   push     dword ptr [ebp - 0x10]
+0053e886 8d4740                   lea      eax, [edi + 0x40]
+0053e889 ff776c                   push     dword ptr [edi + 0x6c]
+0053e88c 8d5f20                   lea      ebx, [edi + 0x20]
+0053e88f ff7768                   push     dword ptr [edi + 0x68]
+0053e892 ff7714                   push     dword ptr [edi + 0x14]
+0053e895 ff750c                   push     dword ptr [ebp + 0xc]
+0053e898 50                       push     eax
+0053e899 8d470c                   lea      eax, [edi + 0xc]
+0053e89c 50                       push     eax
+0053e89d ff7708                   push     dword ptr [edi + 8]
+0053e8a0 53                       push     ebx
+0053e8a1 e8a445faff               call     0x4e2e4a
+0053e8a6 8bf0                     mov      esi, eax
+0053e8a8 85f6                     test     esi, esi
+0053e8aa 740c                     je       0x53e8b8
+0053e8ac 8b4760                   mov      eax, dword ptr [edi + 0x60]
+0053e8af 894640                   mov      dword ptr [esi + 0x40], eax
+0053e8b2 8b4764                   mov      eax, dword ptr [edi + 0x64]
+0053e8b5 894644                   mov      dword ptr [esi + 0x44], eax
+0053e8b8 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053e8bb 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053e8be 6a00                     push     0
+0053e8c0 8bce                     mov      ecx, esi
+0053e8c2 e8deefffff               call     0x53d8a5
+0053e8c7 85f6                     test     esi, esi
+0053e8c9 0f85bd0d0000             jne      0x53f68c
+0053e8cf 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053e8d2 ff7018                   push     dword ptr [eax + 0x18]
+0053e8d5 53                       push     ebx
+0053e8d6 68844d9500               push     0x954d84 ; "ERROR:  couldn't construct button '%s' for window %d!"
+0053e8db e93d0b0000               jmp      0x53f41d
+0053e8e0 ff7714                   push     dword ptr [edi + 0x14]
+0053e8e3 8b772c                   mov      esi, dword ptr [edi + 0x2c]
+0053e8e6 ff750c                   push     dword ptr [ebp + 0xc]
+0053e8e9 8d470c                   lea      eax, [edi + 0xc]
+0053e8ec ff7720                   push     dword ptr [edi + 0x20]
+0053e8ef 50                       push     eax
+0053e8f0 ff7708                   push     dword ptr [edi + 8]
+0053e8f3 8b7f28                   mov      edi, dword ptr [edi + 0x28]
+0053e8f6 e8c845faff               call     0x4e2ec3
+0053e8fb 8bf0                     mov      esi, eax
+0053e8fd 85f6                     test     esi, esi
+0053e8ff 7409                     je       0x53e90a
+0053e901 8b45ec                   mov      eax, dword ptr [ebp - 0x14]
+0053e904 8b4024                   mov      eax, dword ptr [eax + 0x24]
+0053e907 894644                   mov      dword ptr [esi + 0x44], eax
+0053e90a 8b45ec                   mov      eax, dword ptr [ebp - 0x14]
+0053e90d 8b401c                   mov      eax, dword ptr [eax + 0x1c]
+0053e910 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053e913 6a00                     push     0
+0053e915 8bce                     mov      ecx, esi
+0053e917 e889efffff               call     0x53d8a5
+0053e91c 85f6                     test     esi, esi
+0053e91e 0f85650d0000             jne      0x53f689
+0053e924 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053e927 ff7018                   push     dword ptr [eax + 0x18]
+0053e92a 68484d9500               push     0x954d48 ; "ERROR:  couldn't construct invisible button for window %d!"
+0053e92f e9e70b0000               jmp      0x53f51b
+0053e934 ff750c                   push     dword ptr [ebp + 0xc]
+0053e937 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053e93a 8d470c                   lea      eax, [edi + 0xc]
+0053e93d 50                       push     eax
+0053e93e ff7708                   push     dword ptr [edi + 8]
+0053e941 8d4720                   lea      eax, [edi + 0x20]
+0053e944 50                       push     eax
+0053e945 e8594afaff               call     0x4e33a3
+0053e94a 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053e94d 8bf0                     mov      esi, eax
+0053e94f 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053e952 6a00                     push     0
+0053e954 8bce                     mov      ecx, esi
+0053e956 e84aefffff               call     0x53d8a5
+0053e95b 85f6                     test     esi, esi
+0053e95d 0f85290d0000             jne      0x53f68c
+0053e963 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053e966 ff7018                   push     dword ptr [eax + 0x18]
+0053e969 680c4d9500               push     0x954d0c ; "ERROR:  couldn't construct expandable menu for window %d!"
+0053e96e e9a80b0000               jmp      0x53f51b
+0053e973 ff750c                   push     dword ptr [ebp + 0xc]
+0053e976 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053e979 8d470c                   lea      eax, [edi + 0xc]
+0053e97c 50                       push     eax
+0053e97d ff7708                   push     dword ptr [edi + 8]
+0053e980 8d4720                   lea      eax, [edi + 0x20]
+0053e983 50                       push     eax
+0053e984 e8824afaff               call     0x4e340b
+0053e989 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053e98c 8bf0                     mov      esi, eax
+0053e98e 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053e991 6a00                     push     0
+0053e993 8bce                     mov      ecx, esi
+0053e995 e80befffff               call     0x53d8a5
+0053e99a 85f6                     test     esi, esi
+0053e99c 0f85ea0c0000             jne      0x53f68c
+0053e9a2 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053e9a5 ff7018                   push     dword ptr [eax + 0x18]
+0053e9a8 68d84c9500               push     0x954cd8 ; "ERROR:  couldn't construct combobox for window %d!"
+0053e9ad e9690b0000               jmp      0x53f51b
+0053e9b2 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053e9b5 8b1e                     mov      ebx, dword ptr [esi]
+0053e9b7 8d4740                   lea      eax, [edi + 0x40]
+0053e9ba 50                       push     eax
+0053e9bb e82784f7ff               call     0x4b6de7
+0053e9c0 ffb798000000             push     dword ptr [edi + 0x98]
+0053e9c6 33c9                     xor      ecx, ecx
+0053e9c8 8a8f95000000             mov      cl, byte ptr [edi + 0x95]
+0053e9ce 8d5f20                   lea      ebx, [edi + 0x20]
+0053e9d1 51                       push     ecx
+0053e9d2 33c9                     xor      ecx, ecx
+0053e9d4 8a8f94000000             mov      cl, byte ptr [edi + 0x94]
+0053e9da 51                       push     ecx
+0053e9db ffb790000000             push     dword ptr [edi + 0x90]
+0053e9e1 8d4f60                   lea      ecx, [edi + 0x60]
+0053e9e4 ff7714                   push     dword ptr [edi + 0x14]
+0053e9e7 ff750c                   push     dword ptr [ebp + 0xc]
+0053e9ea 51                       push     ecx
+0053e9eb 50                       push     eax
+0053e9ec 8d470c                   lea      eax, [edi + 0xc]
+0053e9ef 50                       push     eax
+0053e9f0 ffb78c000000             push     dword ptr [edi + 0x8c]
+0053e9f6 ffb788000000             push     dword ptr [edi + 0x88]
+0053e9fc ff7708                   push     dword ptr [edi + 8]
+0053e9ff 53                       push     ebx
+0053ea00 e86e4afaff               call     0x4e3473
+0053ea05 8bf0                     mov      esi, eax
+0053ea07 85f6                     test     esi, esi
+0053ea09 7412                     je       0x53ea1d
+0053ea0b 8b879c000000             mov      eax, dword ptr [edi + 0x9c]
+0053ea11 894640                   mov      dword ptr [esi + 0x40], eax
+0053ea14 8b87a0000000             mov      eax, dword ptr [edi + 0xa0]
+0053ea1a 894644                   mov      dword ptr [esi + 0x44], eax
+0053ea1d 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053ea20 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053ea23 6a00                     push     0
+0053ea25 8bce                     mov      ecx, esi
+0053ea27 e879eeffff               call     0x53d8a5
+0053ea2c 85f6                     test     esi, esi
+0053ea2e 0f85580c0000             jne      0x53f68c
+0053ea34 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053ea37 ff7018                   push     dword ptr [eax + 0x18]
+0053ea3a 53                       push     ebx
+0053ea3b 68a04c9500               push     0x954ca0 ; "ERROR:  couldn't construct listbox '%s' for window %d!"
+0053ea40 e9d8090000               jmp      0x53f41d
+0053ea45 8d470c                   lea      eax, [edi + 0xc]
+0053ea48 50                       push     eax
+0053ea49 ff7708                   push     dword ptr [edi + 8]
+0053ea4c 8d5f20                   lea      ebx, [edi + 0x20]
+0053ea4f 53                       push     ebx
+0053ea50 ff7510                   push     dword ptr [ebp + 0x10]
+0053ea53 e80047faff               call     0x4e3158
+0053ea58 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053ea5b 8bf0                     mov      esi, eax
+0053ea5d 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053ea60 6a00                     push     0
+0053ea62 8bce                     mov      ecx, esi
+0053ea64 e83ceeffff               call     0x53d8a5
+0053ea69 85f6                     test     esi, esi
+0053ea6b 0f851b0c0000             jne      0x53f68c
+0053ea71 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053ea74 ff7018                   push     dword ptr [eax + 0x18]
+0053ea77 53                       push     ebx
+0053ea78 68504c9500               push     0x954c50 ; "ERROR:  couldn't construct static file image from canvas '%s' for window %d!"
+0053ea7d e99b090000               jmp      0x53f41d
+0053ea82 ff7714                   push     dword ptr [edi + 0x14]
+0053ea85 8b4d10                   mov      ecx, dword ptr [ebp + 0x10]
+0053ea88 ff7740                   push     dword ptr [edi + 0x40]
+0053ea8b 8d470c                   lea      eax, [edi + 0xc]
+0053ea8e ff7744                   push     dword ptr [edi + 0x44]
+0053ea91 8d5f20                   lea      ebx, [edi + 0x20]
+0053ea94 50                       push     eax
+0053ea95 ff7708                   push     dword ptr [edi + 8]
+0053ea98 8bfb                     mov      edi, ebx
+0053ea9a e80546faff               call     0x4e30a4
+0053ea9f 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053eaa2 8bf0                     mov      esi, eax
+0053eaa4 8b45ec                   mov      eax, dword ptr [ebp - 0x14]
+0053eaa7 8b401c                   mov      eax, dword ptr [eax + 0x1c]
+0053eaaa 6a00                     push     0
+0053eaac 8bce                     mov      ecx, esi
+0053eaae e8f2edffff               call     0x53d8a5
+0053eab3 85f6                     test     esi, esi
+0053eab5 0f85ce0b0000             jne      0x53f689
+0053eabb 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053eabe ff7018                   push     dword ptr [eax + 0x18]
+0053eac1 53                       push     ebx
+0053eac2 68084c9500               push     0x954c08 ; "ERROR:  couldn't construct full resize image '%s' for window %d!"
+0053eac7 e951090000               jmp      0x53f41d
+0053eacc ff750c                   push     dword ptr [ebp + 0xc]
+0053eacf 8b4d10                   mov      ecx, dword ptr [ebp + 0x10]
+0053ead2 ff7714                   push     dword ptr [edi + 0x14]
+0053ead5 8d470c                   lea      eax, [edi + 0xc]
+0053ead8 ff7740                   push     dword ptr [edi + 0x40]
+0053eadb 8d5f20                   lea      ebx, [edi + 0x20]
+0053eade 50                       push     eax
+0053eadf ff7708                   push     dword ptr [edi + 8]
+0053eae2 53                       push     ebx
+0053eae3 e82c45faff               call     0x4e3014
+0053eae8 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053eaeb 8bf0                     mov      esi, eax
+0053eaed 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053eaf0 6a00                     push     0
+0053eaf2 8bce                     mov      ecx, esi
+0053eaf4 e8acedffff               call     0x53d8a5
+0053eaf9 85f6                     test     esi, esi
+0053eafb 0f858b0b0000             jne      0x53f68c
+0053eb01 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053eb04 ff7018                   push     dword ptr [eax + 0x18]
+0053eb07 53                       push     ebx
+0053eb08 68c04b9500               push     0x954bc0 ; "ERROR:  couldn't construct horizontal resize image '%s' for window %d!"
+0053eb0d e90b090000               jmp      0x53f41d
+0053eb12 ff7714                   push     dword ptr [edi + 0x14]
+0053eb15 8b4d10                   mov      ecx, dword ptr [ebp + 0x10]
+0053eb18 ff7740                   push     dword ptr [edi + 0x40]
+0053eb1b 8d470c                   lea      eax, [edi + 0xc]
+0053eb1e 50                       push     eax
+0053eb1f ff7708                   push     dword ptr [edi + 8]
+0053eb22 8d5f20                   lea      ebx, [edi + 0x20]
+0053eb25 8bfb                     mov      edi, ebx
+0053eb27 e83844faff               call     0x4e2f64
+0053eb2c 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053eb2f 8bf0                     mov      esi, eax
+0053eb31 8b45ec                   mov      eax, dword ptr [ebp - 0x14]
+0053eb34 8b401c                   mov      eax, dword ptr [eax + 0x1c]
+0053eb37 6a00                     push     0
+0053eb39 8bce                     mov      ecx, esi
+0053eb3b e865edffff               call     0x53d8a5
+0053eb40 85f6                     test     esi, esi
+0053eb42 0f85410b0000             jne      0x53f689
+0053eb48 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053eb4b ff7018                   push     dword ptr [eax + 0x18]
+0053eb4e 53                       push     ebx
+0053eb4f 68784b9500               push     0x954b78 ; "ERROR:  couldn't construct vertical resize image '%s' for window %d!"
+0053eb54 e9c4080000               jmp      0x53f41d
+0053eb59 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053eb5c 8b1e                     mov      ebx, dword ptr [esi]
+0053eb5e 8d4740                   lea      eax, [edi + 0x40]
+0053eb61 50                       push     eax
+0053eb62 e82982f7ff               call     0x4b6d90
+0053eb67 ff7714                   push     dword ptr [edi + 0x14]
+0053eb6a 8d5f20                   lea      ebx, [edi + 0x20]
+0053eb6d 50                       push     eax
+0053eb6e 8d470c                   lea      eax, [edi + 0xc]
+0053eb71 50                       push     eax
+0053eb72 ff7760                   push     dword ptr [edi + 0x60]
+0053eb75 ff7708                   push     dword ptr [edi + 8]
+0053eb78 53                       push     ebx
+0053eb79 e8f349faff               call     0x4e3571
+0053eb7e 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053eb81 8bf0                     mov      esi, eax
+0053eb83 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053eb86 6a00                     push     0
+0053eb88 8bce                     mov      ecx, esi
+0053eb8a e816edffff               call     0x53d8a5
+0053eb8f 85f6                     test     esi, esi
+0053eb91 0f85f50a0000             jne      0x53f68c
+0053eb97 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053eb9a ff7018                   push     dword ptr [eax + 0x18]
+0053eb9d 53                       push     ebx
+0053eb9e 68384b9500               push     0x954b38 ; "ERROR:  couldn't construct status bar '%s' for window %d!"
+0053eba3 e975080000               jmp      0x53f41d
+0053eba8 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053ebab 8b1e                     mov      ebx, dword ptr [esi]
+0053ebad 8d4740                   lea      eax, [edi + 0x40]
+0053ebb0 50                       push     eax
+0053ebb1 e88882f7ff               call     0x4b6e3e
+0053ebb6 33c9                     xor      ecx, ecx
+0053ebb8 8a4f61                   mov      cl, byte ptr [edi + 0x61]
+0053ebbb 8d5f20                   lea      ebx, [edi + 0x20]
+0053ebbe 51                       push     ecx
+0053ebbf ff7714                   push     dword ptr [edi + 0x14]
+0053ebc2 50                       push     eax
+0053ebc3 ff750c                   push     dword ptr [ebp + 0xc]
+0053ebc6 33c0                     xor      eax, eax
+0053ebc8 8a4760                   mov      al, byte ptr [edi + 0x60]
+0053ebcb 50                       push     eax
+0053ebcc ff7764                   push     dword ptr [edi + 0x64]
+0053ebcf 8d470c                   lea      eax, [edi + 0xc]
+0053ebd2 50                       push     eax
+0053ebd3 ff776c                   push     dword ptr [edi + 0x6c]
+0053ebd6 ff7768                   push     dword ptr [edi + 0x68]
+0053ebd9 ff7708                   push     dword ptr [edi + 8]
+0053ebdc 53                       push     ebx
+0053ebdd e81349faff               call     0x4e34f5
+0053ebe2 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053ebe5 8bf0                     mov      esi, eax
+0053ebe7 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053ebea 6a00                     push     0
+0053ebec 8bce                     mov      ecx, esi
+0053ebee e8b2ecffff               call     0x53d8a5
+0053ebf3 85f6                     test     esi, esi
+0053ebf5 0f85910a0000             jne      0x53f68c
+0053ebfb 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053ebfe ff7018                   push     dword ptr [eax + 0x18]
+0053ec01 53                       push     ebx
+0053ec02 68fc4a9500               push     0x954afc ; "ERROR:  couldn't construct text area '%s' for window %d!"
+0053ec07 e911080000               jmp      0x53f41d
+0053ec0c 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053ec0f 8d4720                   lea      eax, [edi + 0x20]
+0053ec12 50                       push     eax
+0053ec13 8bc6                     mov      eax, esi
+0053ec15 e84d41faff               call     0x4e2d67
+0053ec1a 8b1e                     mov      ebx, dword ptr [esi]
+0053ec1c 8945ec                   mov      dword ptr [ebp - 0x14], eax
+0053ec1f 8d4740                   lea      eax, [edi + 0x40]
+0053ec22 50                       push     eax
+0053ec23 e81682f7ff               call     0x4b6e3e
+0053ec28 8b36                     mov      esi, dword ptr [esi]
+0053ec2a 8945f0                   mov      dword ptr [ebp - 0x10], eax
+0053ec2d 8d4760                   lea      eax, [edi + 0x60]
+0053ec30 50                       push     eax
+0053ec31 8bde                     mov      ebx, esi
+0053ec33 e85d82f7ff               call     0x4b6e95
+0053ec38 689c000000               push     0x9c
+0053ec3d 8bf0                     mov      esi, eax
+0053ec3f e8ecae2200               call     0x769b30
+0053ec44 59                       pop      ecx
+0053ec45 8945e4                   mov      dword ptr [ebp - 0x1c], eax
+0053ec48 8365fc00                 and      dword ptr [ebp - 4], 0
+0053ec4c 85c0                     test     eax, eax
+0053ec4e 7465                     je       0x53ecb5
+0053ec50 8d878c000000             lea      eax, [edi + 0x8c]
+0053ec56 83781810                 cmp      dword ptr [eax + 0x18], 0x10
+0053ec5a 7205                     jb       0x53ec61
+0053ec5c 8b4004                   mov      eax, dword ptr [eax + 4]
+0053ec5f eb03                     jmp      0x53ec64
+0053ec61 83c004                   add      eax, 4
+0053ec64 51                       push     ecx
+0053ec65 d9e8                     fld1
+0053ec67 d91c24                   fstp     dword ptr [esp]
+0053ec6a 33c9                     xor      ecx, ecx
+0053ec6c ff750c                   push     dword ptr [ebp + 0xc]
+0053ec6f 8a8fb9000000             mov      cl, byte ptr [edi + 0xb9]
+0053ec75 ff7714                   push     dword ptr [edi + 0x14]
+0053ec78 56                       push     esi
+0053ec79 ff75f0                   push     dword ptr [ebp - 0x10]
+0053ec7c 51                       push     ecx
+0053ec7d 33c9                     xor      ecx, ecx
+0053ec7f 8a8fb8000000             mov      cl, byte ptr [edi + 0xb8]
+0053ec85 51                       push     ecx
+0053ec86 ffb788000000             push     dword ptr [edi + 0x88]
+0053ec8c 8d4f0c                   lea      ecx, [edi + 0xc]
+0053ec8f 50                       push     eax
+0053ec90 8d87a8000000             lea      eax, [edi + 0xa8]
+0053ec96 50                       push     eax
+0053ec97 ff75ec                   push     dword ptr [ebp - 0x14]
+0053ec9a ffb784000000             push     dword ptr [edi + 0x84]
+0053eca0 ffb780000000             push     dword ptr [edi + 0x80]
+0053eca6 ff7708                   push     dword ptr [edi + 8]
+0053eca9 ff75e4                   push     dword ptr [ebp - 0x1c]
+0053ecac e83350fdff               call     0x513ce4
+0053ecb1 8bf0                     mov      esi, eax
+0053ecb3 eb02                     jmp      0x53ecb7
+0053ecb5 33f6                     xor      esi, esi
+0053ecb7 834dfcff                 or       dword ptr [ebp - 4], 0xffffffff
+0053ecbb 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053ecbe 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053ecc1 6a00                     push     0
+0053ecc3 8bce                     mov      ecx, esi
+0053ecc5 e8dbebffff               call     0x53d8a5
+0053ecca 85f6                     test     esi, esi
+0053eccc 0f85ba090000             jne      0x53f68c
+0053ecd2 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053ecd5 ff7018                   push     dword ptr [eax + 0x18]
+0053ecd8 68c84a9500               push     0x954ac8 ; "ERROR:  couldn't construct label for window %d!"
+0053ecdd e939080000               jmp      0x53f51b
+0053ece2 ff7714                   push     dword ptr [edi + 0x14]
+0053ece5 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053ece8 8d470c                   lea      eax, [edi + 0xc]
+0053eceb 50                       push     eax
+0053ecec ff7708                   push     dword ptr [edi + 8]
+0053ecef 8d5f20                   lea      ebx, [edi + 0x20]
+0053ecf2 53                       push     ebx
+0053ecf3 e8eb44faff               call     0x4e31e3
+0053ecf8 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053ecfb 8bf0                     mov      esi, eax
+0053ecfd 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053ed00 6a00                     push     0
+0053ed02 8bce                     mov      ecx, esi
+0053ed04 e89cebffff               call     0x53d8a5
+0053ed09 85f6                     test     esi, esi
+0053ed0b 0f857b090000             jne      0x53f68c
+0053ed11 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053ed14 ff7018                   push     dword ptr [eax + 0x18]
+0053ed17 53                       push     ebx
+0053ed18 688c4a9500               push     0x954a8c ; "ERROR:  couldn't construct image area '%s' for window %d!"
+0053ed1d e9fb060000               jmp      0x53f41d
+0053ed22 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053ed25 8b1e                     mov      ebx, dword ptr [esi]
+0053ed27 8d4740                   lea      eax, [edi + 0x40]
+0053ed2a 50                       push     eax
+0053ed2b e86080f7ff               call     0x4b6d90
+0053ed30 50                       push     eax
+0053ed31 8d470c                   lea      eax, [edi + 0xc]
+0053ed34 50                       push     eax
+0053ed35 ff7708                   push     dword ptr [edi + 8]
+0053ed38 8d5f20                   lea      ebx, [edi + 0x20]
+0053ed3b 53                       push     ebx
+0053ed3c e89e48faff               call     0x4e35df
+0053ed41 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053ed44 8bf0                     mov      esi, eax
+0053ed46 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053ed49 6a00                     push     0
+0053ed4b 8bce                     mov      ecx, esi
+0053ed4d e853ebffff               call     0x53d8a5
+0053ed52 85f6                     test     esi, esi
+0053ed54 0f8532090000             jne      0x53f68c
+0053ed5a 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053ed5d ff7018                   push     dword ptr [eax + 0x18]
+0053ed60 53                       push     ebx
+0053ed61 68504a9500               push     0x954a50 ; "ERROR:  couldn't construct status icon '%s' for window %d!"
+0053ed66 e9b2060000               jmp      0x53f41d
+0053ed6b 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053ed6e 8b1e                     mov      ebx, dword ptr [esi]
+0053ed70 8d4740                   lea      eax, [edi + 0x40]
+0053ed73 50                       push     eax
+0053ed74 e81780f7ff               call     0x4b6d90
+0053ed79 8b1e                     mov      ebx, dword ptr [esi]
+0053ed7b 8945ec                   mov      dword ptr [ebp - 0x14], eax
+0053ed7e 8d4760                   lea      eax, [edi + 0x60]
+0053ed81 50                       push     eax
+0053ed82 e8b780f7ff               call     0x4b6e3e
+0053ed87 8b1e                     mov      ebx, dword ptr [esi]
+0053ed89 8945f0                   mov      dword ptr [ebp - 0x10], eax
+0053ed8c 8d8780000000             lea      eax, [edi + 0x80]
+0053ed92 50                       push     eax
+0053ed93 e8f87ff7ff               call     0x4b6d90
+0053ed98 8d8fa0000000             lea      ecx, [edi + 0xa0]
+0053ed9e 83791810                 cmp      dword ptr [ecx + 0x18], 0x10
+0053eda2 7205                     jb       0x53eda9
+0053eda4 8b4904                   mov      ecx, dword ptr [ecx + 4]
+0053eda7 eb03                     jmp      0x53edac
+0053eda9 83c104                   add      ecx, 4
+0053edac ffb7bc000000             push     dword ptr [edi + 0xbc]
+0053edb2 33d2                     xor      edx, edx
+0053edb4 ff7714                   push     dword ptr [edi + 0x14]
+0053edb7 8a97c4000000             mov      dl, byte ptr [edi + 0xc4]
+0053edbd 8d5f20                   lea      ebx, [edi + 0x20]
+0053edc0 52                       push     edx
+0053edc1 50                       push     eax
+0053edc2 ff75f0                   push     dword ptr [ebp - 0x10]
+0053edc5 8d470c                   lea      eax, [edi + 0xc]
+0053edc8 ff75ec                   push     dword ptr [ebp - 0x14]
+0053edcb ff750c                   push     dword ptr [ebp + 0xc]
+0053edce 51                       push     ecx
+0053edcf ffb7c0000000             push     dword ptr [edi + 0xc0]
+0053edd5 50                       push     eax
+0053edd6 ff7708                   push     dword ptr [edi + 8]
+0053edd9 53                       push     ebx
+0053edda e86848faff               call     0x4e3647
+0053eddf 8bf0                     mov      esi, eax
+0053ede1 85f6                     test     esi, esi
+0053ede3 7406                     je       0x53edeb
+0053ede5 8b4718                   mov      eax, dword ptr [edi + 0x18]
+0053ede8 89464c                   mov      dword ptr [esi + 0x4c], eax
+0053edeb 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053edee 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053edf1 6a00                     push     0
+0053edf3 8bce                     mov      ecx, esi
+0053edf5 e8abeaffff               call     0x53d8a5
+0053edfa 85f6                     test     esi, esi
+0053edfc 0f858a080000             jne      0x53f68c
+0053ee02 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053ee05 ff7018                   push     dword ptr [eax + 0x18]
+0053ee08 53                       push     ebx
+0053ee09 68184a9500               push     0x954a18 ; "ERROR:  couldn't construct icon '%s' for window %d!"
+0053ee0e e90a060000               jmp      0x53f41d
+0053ee13 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053ee16 8b1e                     mov      ebx, dword ptr [esi]
+0053ee18 8d474c                   lea      eax, [edi + 0x4c]
+0053ee1b 50                       push     eax
+0053ee1c e8cb80f7ff               call     0x4b6eec
+0053ee21 ff7714                   push     dword ptr [edi + 0x14]
+0053ee24 8d5f20                   lea      ebx, [edi + 0x20]
+0053ee27 ff750c                   push     dword ptr [ebp + 0xc]
+0053ee2a 50                       push     eax
+0053ee2b 8d4744                   lea      eax, [edi + 0x44]
+0053ee2e 50                       push     eax
+0053ee2f ff7740                   push     dword ptr [edi + 0x40]
+0053ee32 8d470c                   lea      eax, [edi + 0xc]
+0053ee35 ff7770                   push     dword ptr [edi + 0x70]
+0053ee38 ff776c                   push     dword ptr [edi + 0x6c]
+0053ee3b 50                       push     eax
+0053ee3c ff7708                   push     dword ptr [edi + 8]
+0053ee3f 53                       push     ebx
+0053ee40 e88148faff               call     0x4e36c6
+0053ee45 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053ee48 8bf0                     mov      esi, eax
+0053ee4a 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053ee4d 6a00                     push     0
+0053ee4f 8bce                     mov      ecx, esi
+0053ee51 e84feaffff               call     0x53d8a5
+0053ee56 85f6                     test     esi, esi
+0053ee58 0f852e080000             jne      0x53f68c
+0053ee5e 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053ee61 ff7018                   push     dword ptr [eax + 0x18]
+0053ee64 53                       push     ebx
+0053ee65 68d8499500               push     0x9549d8 ; "ERROR:  couldn't construct chat control '%s' for window %d!"
+0053ee6a e9ae050000               jmp      0x53f41d
+0053ee6f 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053ee72 8b1e                     mov      ebx, dword ptr [esi]
+0053ee74 8d4740                   lea      eax, [edi + 0x40]
+0053ee77 50                       push     eax
+0053ee78 e8137ff7ff               call     0x4b6d90
+0053ee7d 8b1e                     mov      ebx, dword ptr [esi]
+0053ee7f 8945ec                   mov      dword ptr [ebp - 0x14], eax
+0053ee82 8d4760                   lea      eax, [edi + 0x60]
+0053ee85 50                       push     eax
+0053ee86 e8b37ff7ff               call     0x4b6e3e
+0053ee8b 8d8f80000000             lea      ecx, [edi + 0x80]
+0053ee91 83791810                 cmp      dword ptr [ecx + 0x18], 0x10
+0053ee95 7205                     jb       0x53ee9c
+0053ee97 8b4904                   mov      ecx, dword ptr [ecx + 4]
+0053ee9a eb03                     jmp      0x53ee9f
+0053ee9c 83c104                   add      ecx, 4
+0053ee9f ff7714                   push     dword ptr [edi + 0x14]
+0053eea2 8d5f20                   lea      ebx, [edi + 0x20]
+0053eea5 50                       push     eax
+0053eea6 ff75ec                   push     dword ptr [ebp - 0x14]
+0053eea9 8d470c                   lea      eax, [edi + 0xc]
+0053eeac ff750c                   push     dword ptr [ebp + 0xc]
+0053eeaf ffb79c000000             push     dword ptr [edi + 0x9c]
+0053eeb5 51                       push     ecx
+0053eeb6 50                       push     eax
+0053eeb7 ff7708                   push     dword ptr [edi + 8]
+0053eeba 53                       push     ebx
+0053eebb e82e40faff               call     0x4e2eee
+0053eec0 8bf0                     mov      esi, eax
+0053eec2 85f6                     test     esi, esi
+0053eec4 7412                     je       0x53eed8
+0053eec6 8b87a0000000             mov      eax, dword ptr [edi + 0xa0]
+0053eecc 894640                   mov      dword ptr [esi + 0x40], eax
+0053eecf 8b87a4000000             mov      eax, dword ptr [edi + 0xa4]
+0053eed5 894644                   mov      dword ptr [esi + 0x44], eax
+0053eed8 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053eedb 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053eede 6a00                     push     0
+0053eee0 8bce                     mov      ecx, esi
+0053eee2 e8bee9ffff               call     0x53d8a5
+0053eee7 85f6                     test     esi, esi
+0053eee9 0f859d070000             jne      0x53f68c
+0053eeef 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053eef2 ff7018                   push     dword ptr [eax + 0x18]
+0053eef5 53                       push     ebx
+0053eef6 689c499500               push     0x95499c ; "ERROR:  couldn't construct checkbox '%s' for window %d!"
+0053eefb e91d050000               jmp      0x53f41d
+0053ef00 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053ef03 8b1e                     mov      ebx, dword ptr [esi]
+0053ef05 8d4740                   lea      eax, [edi + 0x40]
+0053ef08 50                       push     eax
+0053ef09 e8827ef7ff               call     0x4b6d90
+0053ef0e 33c9                     xor      ecx, ecx
+0053ef10 8a4f65                   mov      cl, byte ptr [edi + 0x65]
+0053ef13 8d5f20                   lea      ebx, [edi + 0x20]
+0053ef16 51                       push     ecx
+0053ef17 ff7714                   push     dword ptr [edi + 0x14]
+0053ef1a 33c9                     xor      ecx, ecx
+0053ef1c 8a4f64                   mov      cl, byte ptr [edi + 0x64]
+0053ef1f 51                       push     ecx
+0053ef20 50                       push     eax
+0053ef21 8d470c                   lea      eax, [edi + 0xc]
+0053ef24 50                       push     eax
+0053ef25 ff7760                   push     dword ptr [edi + 0x60]
+0053ef28 ff7708                   push     dword ptr [edi + 8]
+0053ef2b 53                       push     ebx
+0053ef2c e80e48faff               call     0x4e373f
+0053ef31 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053ef34 8bf0                     mov      esi, eax
+0053ef36 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053ef39 6a00                     push     0
+0053ef3b 8bce                     mov      ecx, esi
+0053ef3d e863e9ffff               call     0x53d8a5
+0053ef42 85f6                     test     esi, esi
+0053ef44 0f8542070000             jne      0x53f68c
+0053ef4a 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053ef4d ff7018                   push     dword ptr [eax + 0x18]
+0053ef50 53                       push     ebx
+0053ef51 6858499500               push     0x954958 ; "ERROR:  couldn't construct vertical status bar '%s' for window %d!"
+0053ef56 e9c2040000               jmp      0x53f41d
+0053ef5b 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053ef5e 8b1e                     mov      ebx, dword ptr [esi]
+0053ef60 8d4740                   lea      eax, [edi + 0x40]
+0053ef63 50                       push     eax
+0053ef64 e8277ef7ff               call     0x4b6d90
+0053ef69 50                       push     eax
+0053ef6a 8d470c                   lea      eax, [edi + 0xc]
+0053ef6d 50                       push     eax
+0053ef6e ff7764                   push     dword ptr [edi + 0x64]
+0053ef71 8d5f20                   lea      ebx, [edi + 0x20]
+0053ef74 ff7760                   push     dword ptr [edi + 0x60]
+0053ef77 ff7714                   push     dword ptr [edi + 0x14]
+0053ef7a ff7708                   push     dword ptr [edi + 8]
+0053ef7d 53                       push     ebx
+0053ef7e e8e042faff               call     0x4e3263
+0053ef83 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053ef86 8bf0                     mov      esi, eax
+0053ef88 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053ef8b 6a00                     push     0
+0053ef8d 8bce                     mov      ecx, esi
+0053ef8f e811e9ffff               call     0x53d8a5
+0053ef94 85f6                     test     esi, esi
+0053ef96 0f85f0060000             jne      0x53f68c
+0053ef9c 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053ef9f ff7018                   push     dword ptr [eax + 0x18]
+0053efa2 53                       push     ebx
+0053efa3 6818499500               push     0x954918 ; "ERROR:  couldn't construct compass control '%s' for window %d!"
+0053efa8 e970040000               jmp      0x53f41d
+0053efad 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053efb0 8b1e                     mov      ebx, dword ptr [esi]
+0053efb2 8d4740                   lea      eax, [edi + 0x40]
+0053efb5 50                       push     eax
+0053efb6 e82c7ef7ff               call     0x4b6de7
+0053efbb ff7714                   push     dword ptr [edi + 0x14]
+0053efbe 8d5f20                   lea      ebx, [edi + 0x20]
+0053efc1 50                       push     eax
+0053efc2 ff750c                   push     dword ptr [ebp + 0xc]
+0053efc5 8d470c                   lea      eax, [edi + 0xc]
+0053efc8 ff7774                   push     dword ptr [edi + 0x74]
+0053efcb ff7770                   push     dword ptr [edi + 0x70]
+0053efce ff776c                   push     dword ptr [edi + 0x6c]
+0053efd1 ff7768                   push     dword ptr [edi + 0x68]
+0053efd4 50                       push     eax
+0053efd5 ff7764                   push     dword ptr [edi + 0x64]
+0053efd8 ff7760                   push     dword ptr [edi + 0x60]
+0053efdb ff7708                   push     dword ptr [edi + 8]
+0053efde 53                       push     ebx
+0053efdf e8cf47faff               call     0x4e37b3
+0053efe4 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053efe7 8bf0                     mov      esi, eax
+0053efe9 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053efec 6a00                     push     0
+0053efee 8bce                     mov      ecx, esi
+0053eff0 e8b0e8ffff               call     0x53d8a5
+0053eff5 85f6                     test     esi, esi
+0053eff7 0f858f060000             jne      0x53f68c
+0053effd 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053f000 ff7018                   push     dword ptr [eax + 0x18]
+0053f003 53                       push     ebx
+0053f004 68d4489500               push     0x9548d4 ; "ERROR:  couldn't construct tree control '%s' for window %d!"
+0053f009 e90f040000               jmp      0x53f41d
+0053f00e 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053f011 8b1e                     mov      ebx, dword ptr [esi]
+0053f013 8d4740                   lea      eax, [edi + 0x40]
+0053f016 50                       push     eax
+0053f017 e8747df7ff               call     0x4b6d90
+0053f01c 8b1e                     mov      ebx, dword ptr [esi]
+0053f01e 8945ec                   mov      dword ptr [ebp - 0x14], eax
+0053f021 8d4760                   lea      eax, [edi + 0x60]
+0053f024 50                       push     eax
+0053f025 e86b7ef7ff               call     0x4b6e95
+0053f02a 8bd8                     mov      ebx, eax
+0053f02c 8d4720                   lea      eax, [edi + 0x20]
+0053f02f 50                       push     eax
+0053f030 8bc6                     mov      eax, esi
+0053f032 e8303dfaff               call     0x4e2d67
+0053f037 68b4000000               push     0xb4
+0053f03c 8bf0                     mov      esi, eax
+0053f03e e8edaa2200               call     0x769b30
+0053f043 59                       pop      ecx
+0053f044 8945e4                   mov      dword ptr [ebp - 0x1c], eax
+0053f047 85c0                     test     eax, eax
+0053f049 c745fc01000000           mov      dword ptr [ebp - 4], 1
+0053f050 0f8481000000             je       0x53f0d7
+0053f056 8d87bc000000             lea      eax, [edi + 0xbc]
+0053f05c 83781810                 cmp      dword ptr [eax + 0x18], 0x10
+0053f060 7205                     jb       0x53f067
+0053f062 8b4804                   mov      ecx, dword ptr [eax + 4]
+0053f065 eb03                     jmp      0x53f06a
+0053f067 8d4804                   lea      ecx, [eax + 4]
+0053f06a 8d878c000000             lea      eax, [edi + 0x8c]
+0053f070 83781810                 cmp      dword ptr [eax + 0x18], 0x10
+0053f074 7205                     jb       0x53f07b
+0053f076 8b4004                   mov      eax, dword ptr [eax + 4]
+0053f079 eb03                     jmp      0x53f07e
+0053f07b 83c004                   add      eax, 4
+0053f07e 51                       push     ecx
+0053f07f 33c9                     xor      ecx, ecx
+0053f081 8a8fba000000             mov      cl, byte ptr [edi + 0xba]
+0053f087 51                       push     ecx
+0053f088 ff7714                   push     dword ptr [edi + 0x14]
+0053f08b 33c9                     xor      ecx, ecx
+0053f08d 8a8fb9000000             mov      cl, byte ptr [edi + 0xb9]
+0053f093 53                       push     ebx
+0053f094 ff75ec                   push     dword ptr [ebp - 0x14]
+0053f097 51                       push     ecx
+0053f098 33c9                     xor      ecx, ecx
+0053f09a 8a8fbb000000             mov      cl, byte ptr [edi + 0xbb]
+0053f0a0 51                       push     ecx
+0053f0a1 33c9                     xor      ecx, ecx
+0053f0a3 8a8fb8000000             mov      cl, byte ptr [edi + 0xb8]
+0053f0a9 51                       push     ecx
+0053f0aa ffb788000000             push     dword ptr [edi + 0x88]
+0053f0b0 8d4f0c                   lea      ecx, [edi + 0xc]
+0053f0b3 50                       push     eax
+0053f0b4 8d87a8000000             lea      eax, [edi + 0xa8]
+0053f0ba 50                       push     eax
+0053f0bb 56                       push     esi
+0053f0bc ffb784000000             push     dword ptr [edi + 0x84]
+0053f0c2 ffb780000000             push     dword ptr [edi + 0x80]
+0053f0c8 ff7708                   push     dword ptr [edi + 8]
+0053f0cb ff75e4                   push     dword ptr [ebp - 0x1c]
+0053f0ce e8cd7efdff               call     0x516fa0
+0053f0d3 8bc8                     mov      ecx, eax
+0053f0d5 eb02                     jmp      0x53f0d9
+0053f0d7 33c9                     xor      ecx, ecx
+0053f0d9 834dfcff                 or       dword ptr [ebp - 4], 0xffffffff
+0053f0dd 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053f0e0 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053f0e3 6a00                     push     0
+0053f0e5 8bf1                     mov      esi, ecx
+0053f0e7 e8b9e7ffff               call     0x53d8a5
+0053f0ec e992050000               jmp      0x53f683
+0053f0f1 ff7714                   push     dword ptr [edi + 0x14]
+0053f0f4 8b4d10                   mov      ecx, dword ptr [ebp + 0x10]
+0053f0f7 ff750c                   push     dword ptr [ebp + 0xc]
+0053f0fa 8d470c                   lea      eax, [edi + 0xc]
+0053f0fd 50                       push     eax
+0053f0fe ff7708                   push     dword ptr [edi + 8]
+0053f101 8d4720                   lea      eax, [edi + 0x20]
+0053f104 50                       push     eax
+0053f105 e89847faff               call     0x4e38a2
+0053f10a 8bf0                     mov      esi, eax
+0053f10c 85f6                     test     esi, esi
+0053f10e 7406                     je       0x53f116
+0053f110 8b4740                   mov      eax, dword ptr [edi + 0x40]
+0053f113 894640                   mov      dword ptr [esi + 0x40], eax
+0053f116 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053f119 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053f11c 6a00                     push     0
+0053f11e 8bce                     mov      ecx, esi
+0053f120 e880e7ffff               call     0x53d8a5
+0053f125 85f6                     test     esi, esi
+0053f127 0f855f050000             jne      0x53f68c
+0053f12d 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053f130 ff7018                   push     dword ptr [eax + 0x18]
+0053f133 ff7708                   push     dword ptr [edi + 8]
+0053f136 6898489500               push     0x954898 ; "ERROR:  couldn't construct dockable icon %d for window %d!"
+0053f13b e9dd020000               jmp      0x53f41d
+0053f140 ff7714                   push     dword ptr [edi + 0x14]
+0053f143 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053f146 ff750c                   push     dword ptr [ebp + 0xc]
+0053f149 8d4740                   lea      eax, [edi + 0x40]
+0053f14c ff7764                   push     dword ptr [edi + 0x64]
+0053f14f ff7760                   push     dword ptr [edi + 0x60]
+0053f152 50                       push     eax
+0053f153 8d470c                   lea      eax, [edi + 0xc]
+0053f156 50                       push     eax
+0053f157 ff7708                   push     dword ptr [edi + 8]
+0053f15a 8d4720                   lea      eax, [edi + 0x20]
+0053f15d 50                       push     eax
+0053f15e e8cf46faff               call     0x4e3832
+0053f163 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053f166 8bf0                     mov      esi, eax
+0053f168 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053f16b 6a00                     push     0
+0053f16d 8bce                     mov      ecx, esi
+0053f16f e831e7ffff               call     0x53d8a5
+0053f174 85f6                     test     esi, esi
+0053f176 0f8510050000             jne      0x53f68c
+0053f17c 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053f17f ff7018                   push     dword ptr [eax + 0x18]
+0053f182 ff7708                   push     dword ptr [edi + 8]
+0053f185 6860489500               push     0x954860 ; "ERROR:  couldn't construct icon set %d for window %d!"
+0053f18a e98e020000               jmp      0x53f41d
+0053f18f 837f3810                 cmp      dword ptr [edi + 0x38], 0x10
+0053f193 7205                     jb       0x53f19a
+0053f195 8b4724                   mov      eax, dword ptr [edi + 0x24]
+0053f198 eb03                     jmp      0x53f19d
+0053f19a 8d4724                   lea      eax, [edi + 0x24]
+0053f19d 8d4f44                   lea      ecx, [edi + 0x44]
+0053f1a0 51                       push     ecx
+0053f1a1 8d4f3c                   lea      ecx, [edi + 0x3c]
+0053f1a4 51                       push     ecx
+0053f1a5 ff7714                   push     dword ptr [edi + 0x14]
+0053f1a8 8d4f0c                   lea      ecx, [edi + 0xc]
+0053f1ab 51                       push     ecx
+0053f1ac ff7708                   push     dword ptr [edi + 8]
+0053f1af 50                       push     eax
+0053f1b0 ff7510                   push     dword ptr [ebp + 0x10]
+0053f1b3 e82f4bfaff               call     0x4e3ce7
+0053f1b8 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053f1bb 8bf0                     mov      esi, eax
+0053f1bd 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053f1c0 6a00                     push     0
+0053f1c2 8bce                     mov      ecx, esi
+0053f1c4 e8dce6ffff               call     0x53d8a5
+0053f1c9 85f6                     test     esi, esi
+0053f1cb 0f85bb040000             jne      0x53f68c
+0053f1d1 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053f1d4 ff7018                   push     dword ptr [eax + 0x18]
+0053f1d7 6828489500               push     0x954828 ; "ERROR:  couldn't create dynamic image for window %d!"
+0053f1dc e93a030000               jmp      0x53f51b
+0053f1e1 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053f1e4 8b1e                     mov      ebx, dword ptr [esi]
+0053f1e6 8d4740                   lea      eax, [edi + 0x40]
+0053f1e9 50                       push     eax
+0053f1ea 897de0                   mov      dword ptr [ebp - 0x20], edi
+0053f1ed e8517df7ff               call     0x4b6f43
+0053f1f2 8b1e                     mov      ebx, dword ptr [esi]
+0053f1f4 8945ec                   mov      dword ptr [ebp - 0x14], eax
+0053f1f7 8d4760                   lea      eax, [edi + 0x60]
+0053f1fa 50                       push     eax
+0053f1fb e8957cf7ff               call     0x4b6e95
+0053f200 50                       push     eax
+0053f201 ff7714                   push     dword ptr [edi + 0x14]
+0053f204 8d470c                   lea      eax, [edi + 0xc]
+0053f207 ff75ec                   push     dword ptr [ebp - 0x14]
+0053f20a 8d5f20                   lea      ebx, [edi + 0x20]
+0053f20d ff750c                   push     dword ptr [ebp + 0xc]
+0053f210 ffb780000000             push     dword ptr [edi + 0x80]
+0053f216 50                       push     eax
+0053f217 ffb788000000             push     dword ptr [edi + 0x88]
+0053f21d ffb784000000             push     dword ptr [edi + 0x84]
+0053f223 ff7708                   push     dword ptr [edi + 8]
+0053f226 53                       push     ebx
+0053f227 e8ed46faff               call     0x4e3919
+0053f22c 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053f22f 8bf0                     mov      esi, eax
+0053f231 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053f234 6a00                     push     0
+0053f236 8bce                     mov      ecx, esi
+0053f238 e868e6ffff               call     0x53d8a5
+0053f23d 85f6                     test     esi, esi
+0053f23f 0f8547040000             jne      0x53f68c
+0053f245 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053f248 ff7018                   push     dword ptr [eax + 0x18]
+0053f24b 53                       push     ebx
+0053f24c 68ec479500               push     0x9547ec ; "ERROR:  couldn't construct edit box '%s' for window %d!"
+0053f251 e9c7010000               jmp      0x53f41d
+0053f256 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053f259 8b1e                     mov      ebx, dword ptr [esi]
+0053f25b 8d4740                   lea      eax, [edi + 0x40]
+0053f25e 50                       push     eax
+0053f25f e8df7cf7ff               call     0x4b6f43
+0053f264 8b1e                     mov      ebx, dword ptr [esi]
+0053f266 8945ec                   mov      dword ptr [ebp - 0x14], eax
+0053f269 8d4760                   lea      eax, [edi + 0x60]
+0053f26c 50                       push     eax
+0053f26d e8237cf7ff               call     0x4b6e95
+0053f272 50                       push     eax
+0053f273 ff7714                   push     dword ptr [edi + 0x14]
+0053f276 8d470c                   lea      eax, [edi + 0xc]
+0053f279 ff75ec                   push     dword ptr [ebp - 0x14]
+0053f27c ff750c                   push     dword ptr [ebp + 0xc]
+0053f27f ffb780000000             push     dword ptr [edi + 0x80]
+0053f285 50                       push     eax
+0053f286 ffb788000000             push     dword ptr [edi + 0x88]
+0053f28c 8d4720                   lea      eax, [edi + 0x20]
+0053f28f ffb784000000             push     dword ptr [edi + 0x84]
+0053f295 ff7708                   push     dword ptr [edi + 8]
+0053f298 50                       push     eax
+0053f299 e8f446faff               call     0x4e3992
+0053f29e 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053f2a1 8bf0                     mov      esi, eax
+0053f2a3 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053f2a6 6a00                     push     0
+0053f2a8 8bce                     mov      ecx, esi
+0053f2aa e8f6e5ffff               call     0x53d8a5
+0053f2af 85f6                     test     esi, esi
+0053f2b1 0f85d5030000             jne      0x53f68c
+0053f2b7 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053f2ba ff7018                   push     dword ptr [eax + 0x18]
+0053f2bd 8b45e0                   mov      eax, dword ptr [ebp - 0x20]
+0053f2c0 83c020                   add      eax, 0x20
+0053f2c3 50                       push     eax
+0053f2c4 68a8479500               push     0x9547a8 ; "ERROR:  couldn't construct clickable edit box '%s' for window %d!"
+0053f2c9 e94f010000               jmp      0x53f41d
+0053f2ce 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053f2d1 8b1e                     mov      ebx, dword ptr [esi]
+0053f2d3 8d4740                   lea      eax, [edi + 0x40]
+0053f2d6 50                       push     eax
+0053f2d7 e8b47af7ff               call     0x4b6d90
+0053f2dc ff7764                   push     dword ptr [edi + 0x64]
+0053f2df 8d5f20                   lea      ebx, [edi + 0x20]
+0053f2e2 ff7714                   push     dword ptr [edi + 0x14]
+0053f2e5 50                       push     eax
+0053f2e6 ff750c                   push     dword ptr [ebp + 0xc]
+0053f2e9 8d470c                   lea      eax, [edi + 0xc]
+0053f2ec 50                       push     eax
+0053f2ed ff7760                   push     dword ptr [edi + 0x60]
+0053f2f0 ff7708                   push     dword ptr [edi + 8]
+0053f2f3 53                       push     ebx
+0053f2f4 e81247faff               call     0x4e3a0b
+0053f2f9 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053f2fc 8bf0                     mov      esi, eax
+0053f2fe 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053f301 6a00                     push     0
+0053f303 8bce                     mov      ecx, esi
+0053f305 e89be5ffff               call     0x53d8a5
+0053f30a 85f6                     test     esi, esi
+0053f30c 754e                     jne      0x53f35c
+0053f30e 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053f311 ff7018                   push     dword ptr [eax + 0x18]
+0053f314 53                       push     ebx
+0053f315 6860479500               push     0x954760 ; "ERROR:  couldn't construct horizontal slider '%s' for window %d!"
+0053f31a eb57                     jmp      0x53f373
+0053f31c 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053f31f 8b1e                     mov      ebx, dword ptr [esi]
+0053f321 8d4740                   lea      eax, [edi + 0x40]
+0053f324 50                       push     eax
+0053f325 e8667af7ff               call     0x4b6d90
+0053f32a ff7764                   push     dword ptr [edi + 0x64]
+0053f32d 8d5f20                   lea      ebx, [edi + 0x20]
+0053f330 ff7714                   push     dword ptr [edi + 0x14]
+0053f333 50                       push     eax
+0053f334 ff750c                   push     dword ptr [ebp + 0xc]
+0053f337 8d470c                   lea      eax, [edi + 0xc]
+0053f33a 50                       push     eax
+0053f33b ff7760                   push     dword ptr [edi + 0x60]
+0053f33e ff7708                   push     dword ptr [edi + 8]
+0053f341 53                       push     ebx
+0053f342 e83847faff               call     0x4e3a7f
+0053f347 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053f34a 8bf0                     mov      esi, eax
+0053f34c 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053f34f 6a00                     push     0
+0053f351 8bce                     mov      ecx, esi
+0053f353 e84de5ffff               call     0x53d8a5
+0053f358 85f6                     test     esi, esi
+0053f35a 740b                     je       0x53f367
+0053f35c 8b4768                   mov      eax, dword ptr [edi + 0x68]
+0053f35f 894640                   mov      dword ptr [esi + 0x40], eax
+0053f362 e91c030000               jmp      0x53f683
+0053f367 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053f36a ff7018                   push     dword ptr [eax + 0x18]
+0053f36d 53                       push     ebx
+0053f36e 6820479500               push     0x954720 ; "ERROR:  couldn't construct vertical slider '%s' for window %d!"
+0053f373 e8e5a4faff               call     0x4e985d
+0053f378 83c40c                   add      esp, 0xc
+0053f37b e903030000               jmp      0x53f683
+0053f380 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053f383 8d4740                   lea      eax, [edi + 0x40]
+0053f386 50                       push     eax
+0053f387 ff7714                   push     dword ptr [edi + 0x14]
+0053f38a 8d470c                   lea      eax, [edi + 0xc]
+0053f38d ff750c                   push     dword ptr [ebp + 0xc]
+0053f390 8d5f20                   lea      ebx, [edi + 0x20]
+0053f393 50                       push     eax
+0053f394 ff7708                   push     dword ptr [edi + 8]
+0053f397 53                       push     ebx
+0053f398 e85647faff               call     0x4e3af3
+0053f39d 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053f3a0 8bf0                     mov      esi, eax
+0053f3a2 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053f3a5 6a00                     push     0
+0053f3a7 8bce                     mov      ecx, esi
+0053f3a9 e8f7e4ffff               call     0x53d8a5
+0053f3ae 85f6                     test     esi, esi
+0053f3b0 0f85d6020000             jne      0x53f68c
+0053f3b6 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053f3b9 ff7018                   push     dword ptr [eax + 0x18]
+0053f3bc 53                       push     ebx
+0053f3bd 68dc469500               push     0x9546dc ; "ERROR:  couldn't construct image picker '%s' for window %d!"
+0053f3c2 eb59                     jmp      0x53f41d
+0053f3c4 ff7714                   push     dword ptr [edi + 0x14]
+0053f3c7 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053f3ca 8d4754                   lea      eax, [edi + 0x54]
+0053f3cd 50                       push     eax
+0053f3ce 8d4748                   lea      eax, [edi + 0x48]
+0053f3d1 50                       push     eax
+0053f3d2 ff7744                   push     dword ptr [edi + 0x44]
+0053f3d5 8d470c                   lea      eax, [edi + 0xc]
+0053f3d8 ff7740                   push     dword ptr [edi + 0x40]
+0053f3db 8d5f20                   lea      ebx, [edi + 0x20]
+0053f3de 50                       push     eax
+0053f3df ff7708                   push     dword ptr [edi + 8]
+0053f3e2 53                       push     ebx
+0053f3e3 e87947faff               call     0x4e3b61
+0053f3e8 8bf0                     mov      esi, eax
+0053f3ea 85f6                     test     esi, esi
+0053f3ec 740c                     je       0x53f3fa
+0053f3ee 8b4760                   mov      eax, dword ptr [edi + 0x60]
+0053f3f1 894640                   mov      dword ptr [esi + 0x40], eax
+0053f3f4 8b4764                   mov      eax, dword ptr [edi + 0x64]
+0053f3f7 894644                   mov      dword ptr [esi + 0x44], eax
+0053f3fa 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053f3fd 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053f400 6a00                     push     0
+0053f402 8bce                     mov      ecx, esi
+0053f404 e89ce4ffff               call     0x53d8a5
+0053f409 85f6                     test     esi, esi
+0053f40b 0f857b020000             jne      0x53f68c
+0053f411 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053f414 ff7018                   push     dword ptr [eax + 0x18]
+0053f417 53                       push     ebx
+0053f418 68a4469500               push     0x9546a4 ; "ERROR:  couldn't construct tabs '%s' for window %d!"
+0053f41d e83ba4faff               call     0x4e985d
+0053f422 83c40c                   add      esp, 0xc
+0053f425 e96e020000               jmp      0x53f698
+0053f42a 837f3810                 cmp      dword ptr [edi + 0x38], 0x10
+0053f42e 7205                     jb       0x53f435
+0053f430 8b4724                   mov      eax, dword ptr [edi + 0x24]
+0053f433 eb03                     jmp      0x53f438
+0053f435 8d4724                   lea      eax, [edi + 0x24]
+0053f438 8d4f48                   lea      ecx, [edi + 0x48]
+0053f43b 51                       push     ecx
+0053f43c 6a00                     push     0
+0053f43e ff7744                   push     dword ptr [edi + 0x44]
+0053f441 8d4f0c                   lea      ecx, [edi + 0xc]
+0053f444 ff7714                   push     dword ptr [edi + 0x14]
+0053f447 ff7740                   push     dword ptr [edi + 0x40]
+0053f44a ff773c                   push     dword ptr [edi + 0x3c]
+0053f44d 51                       push     ecx
+0053f44e ff7708                   push     dword ptr [edi + 8]
+0053f451 50                       push     eax
+0053f452 ff7510                   push     dword ptr [ebp + 0x10]
+0053f455 e8db48faff               call     0x4e3d35
+0053f45a 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053f45d 8bf0                     mov      esi, eax
+0053f45f 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053f462 6a00                     push     0
+0053f464 8bce                     mov      ecx, esi
+0053f466 e83ae4ffff               call     0x53d8a5
+0053f46b 85f6                     test     esi, esi
+0053f46d 0f8519020000             jne      0x53f68c
+0053f473 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053f476 ff7018                   push     dword ptr [eax + 0x18]
+0053f479 6860469500               push     0x954660 ; "ERROR:  couldn't construct frame animation control for window %d!"
+0053f47e e998000000               jmp      0x53f51b
+0053f483 837f3810                 cmp      dword ptr [edi + 0x38], 0x10
+0053f487 7205                     jb       0x53f48e
+0053f489 8b4724                   mov      eax, dword ptr [edi + 0x24]
+0053f48c eb03                     jmp      0x53f491
+0053f48e 8d4724                   lea      eax, [edi + 0x24]
+0053f491 8d4f4c                   lea      ecx, [edi + 0x4c]
+0053f494 d9ee                     fldz
+0053f496 51                       push     ecx
+0053f497 33c9                     xor      ecx, ecx
+0053f499 8a4f48                   mov      cl, byte ptr [edi + 0x48]
+0053f49c 51                       push     ecx
+0053f49d 51                       push     ecx
+0053f49e d91c24                   fstp     dword ptr [esp]
+0053f4a1 ff7744                   push     dword ptr [edi + 0x44]
+0053f4a4 8d4f0c                   lea      ecx, [edi + 0xc]
+0053f4a7 ff7714                   push     dword ptr [edi + 0x14]
+0053f4aa ff7740                   push     dword ptr [edi + 0x40]
+0053f4ad ff773c                   push     dword ptr [edi + 0x3c]
+0053f4b0 51                       push     ecx
+0053f4b1 ff7708                   push     dword ptr [edi + 8]
+0053f4b4 50                       push     eax
+0053f4b5 ff7510                   push     dword ptr [ebp + 0x10]
+0053f4b8 e8cf48faff               call     0x4e3d8c
+0053f4bd eb9b                     jmp      0x53f45a
+0053f4bf ff7714                   push     dword ptr [edi + 0x14]
+0053f4c2 8d470c                   lea      eax, [edi + 0xc]
+0053f4c5 ff7730                   push     dword ptr [edi + 0x30]
+0053f4c8 ff772c                   push     dword ptr [edi + 0x2c]
+0053f4cb 50                       push     eax
+0053f4cc ff7708                   push     dword ptr [edi + 8]
+0053f4cf e81349faff               call     0x4e3de7
+0053f4d4 8b5d0c                   mov      ebx, dword ptr [ebp + 0xc]
+0053f4d7 8bf0                     mov      esi, eax
+0053f4d9 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053f4dc 6a00                     push     0
+0053f4de 8bce                     mov      ecx, esi
+0053f4e0 8bd3                     mov      edx, ebx
+0053f4e2 e8bee3ffff               call     0x53d8a5
+0053f4e7 85f6                     test     esi, esi
+0053f4e9 7428                     je       0x53f513
+0053f4eb 8b4724                   mov      eax, dword ptr [edi + 0x24]
+0053f4ee 8b18                     mov      ebx, dword ptr [eax]
+0053f4f0 3bd8                     cmp      ebx, eax
+0053f4f2 8945e4                   mov      dword ptr [ebp - 0x1c], eax
+0053f4f5 0f8491010000             je       0x53f68c
+0053f4fb ff730c                   push     dword ptr [ebx + 0xc]
+0053f4fe ff7308                   push     dword ptr [ebx + 8]
+0053f501 56                       push     esi
+0053f502 e8c63efdff               call     0x5133cd
+0053f507 8b1b                     mov      ebx, dword ptr [ebx]
+0053f509 3b5de4                   cmp      ebx, dword ptr [ebp - 0x1c]
+0053f50c 75ed                     jne      0x53f4fb
+0053f50e e979010000               jmp      0x53f68c
+0053f513 ff7318                   push     dword ptr [ebx + 0x18]
+0053f516 681c469500               push     0x95461c ; "ERROR:  couldn't construct icon group control for window %d!"
+0053f51b e83da3faff               call     0x4e985d
+0053f520 59                       pop      ecx
+0053f521 59                       pop      ecx
+0053f522 e971010000               jmp      0x53f698
+0053f527 ff7740                   push     dword ptr [edi + 0x40]
+0053f52a 8d472c                   lea      eax, [edi + 0x2c]
+0053f52d ff773c                   push     dword ptr [edi + 0x3c]
+0053f530 50                       push     eax
+0053f531 33c0                     xor      eax, eax
+0053f533 8a4729                   mov      al, byte ptr [edi + 0x29]
+0053f536 50                       push     eax
+0053f537 33c0                     xor      eax, eax
+0053f539 8a4728                   mov      al, byte ptr [edi + 0x28]
+0053f53c 50                       push     eax
+0053f53d ff750c                   push     dword ptr [ebp + 0xc]
+0053f540 8d4720                   lea      eax, [edi + 0x20]
+0053f543 50                       push     eax
+0053f544 ff7714                   push     dword ptr [edi + 0x14]
+0053f547 8d470c                   lea      eax, [edi + 0xc]
+0053f54a 50                       push     eax
+0053f54b ff7708                   push     dword ptr [edi + 8]
+0053f54e e8dc48faff               call     0x4e3e2f
+0053f553 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053f556 8bf0                     mov      esi, eax
+0053f558 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053f55b 6a00                     push     0
+0053f55d 8bce                     mov      ecx, esi
+0053f55f e841e3ffff               call     0x53d8a5
+0053f564 85f6                     test     esi, esi
+0053f566 0f8520010000             jne      0x53f68c
+0053f56c 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053f56f ff7018                   push     dword ptr [eax + 0x18]
+0053f572 68dc459500               push     0x9545dc ; "ERROR:  couldn't construct render area control for window %d!"
+0053f577 eba2                     jmp      0x53f51b
+0053f579 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053f57c 8b1e                     mov      ebx, dword ptr [esi]
+0053f57e 8d4774                   lea      eax, [edi + 0x74]
+0053f581 50                       push     eax
+0053f582 e8b778f7ff               call     0x4b6e3e
+0053f587 8b1e                     mov      ebx, dword ptr [esi]
+0053f589 8945f0                   mov      dword ptr [ebp - 0x10], eax
+0053f58c 8d8794000000             lea      eax, [edi + 0x94]
+0053f592 50                       push     eax
+0053f593 e8fd78f7ff               call     0x4b6e95
+0053f598 50                       push     eax
+0053f599 ff75f0                   push     dword ptr [ebp - 0x10]
+0053f59c 8d4740                   lea      eax, [edi + 0x40]
+0053f59f ff7760                   push     dword ptr [edi + 0x60]
+0053f5a2 ff7770                   push     dword ptr [edi + 0x70]
+0053f5a5 ff7714                   push     dword ptr [edi + 0x14]
+0053f5a8 ff750c                   push     dword ptr [ebp + 0xc]
+0053f5ab 50                       push     eax
+0053f5ac ff7764                   push     dword ptr [edi + 0x64]
+0053f5af 8d470c                   lea      eax, [edi + 0xc]
+0053f5b2 50                       push     eax
+0053f5b3 ff7708                   push     dword ptr [edi + 8]
+0053f5b6 8d4720                   lea      eax, [edi + 0x20]
+0053f5b9 50                       push     eax
+0053f5ba e81546faff               call     0x4e3bd4
+0053f5bf 8bf0                     mov      esi, eax
+0053f5c1 85f6                     test     esi, esi
+0053f5c3 740c                     je       0x53f5d1
+0053f5c5 8b4768                   mov      eax, dword ptr [edi + 0x68]
+0053f5c8 894640                   mov      dword ptr [esi + 0x40], eax
+0053f5cb 8b476c                   mov      eax, dword ptr [edi + 0x6c]
+0053f5ce 894644                   mov      dword ptr [esi + 0x44], eax
+0053f5d1 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053f5d4 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053f5d7 6a00                     push     0
+0053f5d9 8bce                     mov      ecx, esi
+0053f5db e8c5e2ffff               call     0x53d8a5
+0053f5e0 85f6                     test     esi, esi
+0053f5e2 0f85a4000000             jne      0x53f68c
+0053f5e8 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053f5eb ff7018                   push     dword ptr [eax + 0x18]
+0053f5ee 6890459500               push     0x954590 ; "ERROR:  couldn't construct horizontal resize button control for window %d!"
+0053f5f3 e923ffffff               jmp      0x53f51b
+0053f5f8 8b7510                   mov      esi, dword ptr [ebp + 0x10]
+0053f5fb 8b1e                     mov      ebx, dword ptr [esi]
+0053f5fd 8d4774                   lea      eax, [edi + 0x74]
+0053f600 50                       push     eax
+0053f601 e83878f7ff               call     0x4b6e3e
+0053f606 8b1e                     mov      ebx, dword ptr [esi]
+0053f608 8945f0                   mov      dword ptr [ebp - 0x10], eax
+0053f60b 8d8794000000             lea      eax, [edi + 0x94]
+0053f611 50                       push     eax
+0053f612 e87e78f7ff               call     0x4b6e95
+0053f617 50                       push     eax
+0053f618 ff75f0                   push     dword ptr [ebp - 0x10]
+0053f61b 8d4740                   lea      eax, [edi + 0x40]
+0053f61e ff7760                   push     dword ptr [edi + 0x60]
+0053f621 ff7770                   push     dword ptr [edi + 0x70]
+0053f624 ff7714                   push     dword ptr [edi + 0x14]
+0053f627 ff750c                   push     dword ptr [ebp + 0xc]
+0053f62a 50                       push     eax
+0053f62b 8d87d4000000             lea      eax, [edi + 0xd4]
+0053f631 50                       push     eax
+0053f632 ff7764                   push     dword ptr [edi + 0x64]
+0053f635 8d470c                   lea      eax, [edi + 0xc]
+0053f638 50                       push     eax
+0053f639 ff7708                   push     dword ptr [edi + 8]
+0053f63c 8d4720                   lea      eax, [edi + 0x20]
+0053f63f 50                       push     eax
+0053f640 8d87b4000000             lea      eax, [edi + 0xb4]
+0053f646 50                       push     eax
+0053f647 e80146faff               call     0x4e3c4d
+0053f64c 8bf0                     mov      esi, eax
+0053f64e 85f6                     test     esi, esi
+0053f650 740c                     je       0x53f65e
+0053f652 8b4768                   mov      eax, dword ptr [edi + 0x68]
+0053f655 894640                   mov      dword ptr [esi + 0x40], eax
+0053f658 8b476c                   mov      eax, dword ptr [edi + 0x6c]
+0053f65b 894644                   mov      dword ptr [esi + 0x44], eax
+0053f65e 8b471c                   mov      eax, dword ptr [edi + 0x1c]
+0053f661 8b550c                   mov      edx, dword ptr [ebp + 0xc]
+0053f664 6a00                     push     0
+0053f666 8bce                     mov      ecx, esi
+0053f668 e838e2ffff               call     0x53d8a5
+0053f66d 85f6                     test     esi, esi
+0053f66f 751b                     jne      0x53f68c
+0053f671 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053f674 ff7018                   push     dword ptr [eax + 0x18]
+0053f677 6838459500               push     0x954538 ; "ERROR:  couldn't construct horizontal resize image button control for window %d!"
+0053f67c e8dca1faff               call     0x4e985d
+0053f681 59                       pop      ecx
+0053f682 59                       pop      ecx
+0053f683 85f6                     test     esi, esi
+0053f685 7411                     je       0x53f698
+0053f687 eb03                     jmp      0x53f68c
+0053f689 8b7dec                   mov      edi, dword ptr [ebp - 0x14]
+0053f68c 8b450c                   mov      eax, dword ptr [ebp + 0xc]
+0053f68f 894654                   mov      dword ptr [esi + 0x54], eax
+0053f692 8b4718                   mov      eax, dword ptr [edi + 0x18]
+0053f695 89464c                   mov      dword ptr [esi + 0x4c], eax
+0053f698 8b45e8                   mov      eax, dword ptr [ebp - 0x18]
+0053f69b 8b00                     mov      eax, dword ptr [eax]
+0053f69d 8b4d08                   mov      ecx, dword ptr [ebp + 8]
+0053f6a0 394104                   cmp      dword ptr [ecx + 4], eax
+0053f6a3 8945e8                   mov      dword ptr [ebp - 0x18], eax
+0053f6a6 0f859af1ffff             jne      0x53e846
+0053f6ac 5f                       pop      edi
+0053f6ad 5b                       pop      ebx
+0053f6ae 8b4df4                   mov      ecx, dword ptr [ebp - 0xc]
+0053f6b1 5e                       pop      esi
+0053f6b2 64890d00000000           mov      dword ptr fs:[0], ecx
+0053f6b9 c9                       leave
+0053f6ba c20c00                   ret      0xc
+
+SLICE 0053f95b:0053fa88
+0053f95b b800587900               mov      eax, 0x795800
+0053f960 e8c3672300               call     0x776128
+0053f965 51                       push     ecx
+0053f966 51                       push     ecx
+0053f967 8b5760                   mov      edx, dword ptr [edi + 0x60]
+0053f96a 8b8788000000             mov      eax, dword ptr [edi + 0x88]
+0053f970 53                       push     ebx
+0053f971 56                       push     esi
+0053f972 8b7508                   mov      esi, dword ptr [ebp + 8]
+0053f975 8bd9                     mov      ebx, ecx
+0053f977 8b4f64                   mov      ecx, dword ptr [edi + 0x64]
+0053f97a 51                       push     ecx
+0053f97b 52                       push     edx
+0053f97c e8ebddffff               call     0x53d76c
+0053f981 8365fc00                 and      dword ptr [ebp - 4], 0
+0053f985 53                       push     ebx
+0053f986 56                       push     esi
+0053f987 57                       push     edi
+0053f988 c706f02b9500             mov      dword ptr [esi], 0x952bf0
+0053f98e 899eb4000000             mov      dword ptr [esi + 0xb4], ebx
+0053f994 89beb8000000             mov      dword ptr [esi + 0xb8], edi
+0053f99a e856eeffff               call     0x53e7f5
+0053f99f 8b475c                   mov      eax, dword ptr [edi + 0x5c]
+0053f9a2 33db                     xor      ebx, ebx
+0053f9a4 3bc3                     cmp      eax, ebx
+0053f9a6 7e13                     jle      0x53f9bb
+0053f9a8 8b4f58                   mov      ecx, dword ptr [edi + 0x58]
+0053f9ab 3bcb                     cmp      ecx, ebx
+0053f9ad 7e0c                     jle      0x53f9bb
+0053f9af 895e6c                   mov      dword ptr [esi + 0x6c], ebx
+0053f9b2 895e70                   mov      dword ptr [esi + 0x70], ebx
+0053f9b5 894e78                   mov      dword ptr [esi + 0x78], ecx
+0053f9b8 894674                   mov      dword ptr [esi + 0x74], eax
+0053f9bb 8b4768                   mov      eax, dword ptr [edi + 0x68]
+0053f9be 3bc3                     cmp      eax, ebx
+0053f9c0 7e06                     jle      0x53f9c8
+0053f9c2 56                       push     esi
+0053f9c3 e8d0dbffff               call     0x53d598
+0053f9c8 8b476c                   mov      eax, dword ptr [edi + 0x6c]
+0053f9cb 3bc3                     cmp      eax, ebx
+0053f9cd 7e06                     jle      0x53f9d5
+0053f9cf 56                       push     esi
+0053f9d0 e828dbffff               call     0x53d4fd
+0053f9d5 395f74                   cmp      dword ptr [edi + 0x74], ebx
+0053f9d8 7e11                     jle      0x53f9eb
+0053f9da 395f70                   cmp      dword ptr [edi + 0x70], ebx
+0053f9dd 7e0c                     jle      0x53f9eb
+0053f9df ff776c                   push     dword ptr [edi + 0x6c]
+0053f9e2 ff7768                   push     dword ptr [edi + 0x68]
+0053f9e5 56                       push     esi
+0053f9e6 e848dcffff               call     0x53d633
+0053f9eb 807f7800                 cmp      byte ptr [edi + 0x78], 0
+0053f9ef 741b                     je       0x53fa0c
+0053f9f1 8d8f94000000             lea      ecx, [edi + 0x94]
+0053f9f7 8b5104                   mov      edx, dword ptr [ecx + 4]
+0053f9fa 8b01                     mov      eax, dword ptr [ecx]
+0053f9fc 8bca                     mov      ecx, edx
+0053f9fe 52                       push     edx
+0053f9ff 8bde                     mov      ebx, esi
+0053fa01 8945ec                   mov      dword ptr [ebp - 0x14], eax
+0053fa04 894df0                   mov      dword ptr [ebp - 0x10], ecx
+0053fa07 e8dffdffff               call     0x53f7eb
+0053fa0c 807f7900                 cmp      byte ptr [edi + 0x79], 0
+0053fa10 7407                     je       0x53fa19
+0053fa12 8bde                     mov      ebx, esi
+0053fa14 e87cfdffff               call     0x53f795
+0053fa19 807f7a00                 cmp      byte ptr [edi + 0x7a], 0
+0053fa1d 7413                     je       0x53fa32
+0053fa1f ffb784000000             push     dword ptr [edi + 0x84]
+0053fa25 8b8780000000             mov      eax, dword ptr [edi + 0x80]
+0053fa2b 8bde                     mov      ebx, esi
+0053fa2d e815feffff               call     0x53f847
+0053fa32 807f7b00                 cmp      byte ptr [edi + 0x7b], 0
+0053fa36 7413                     je       0x53fa4b
+0053fa38 ffb784000000             push     dword ptr [edi + 0x84]
+0053fa3e 8b8780000000             mov      eax, dword ptr [edi + 0x80]
+0053fa44 8bde                     mov      ebx, esi
+0053fa46 e858feffff               call     0x53f8a3
+0053fa4b 807f7c00                 cmp      byte ptr [edi + 0x7c], 0
+0053fa4f 7413                     je       0x53fa64
+0053fa51 ffb784000000             push     dword ptr [edi + 0x84]
+0053fa57 8b8780000000             mov      eax, dword ptr [edi + 0x80]
+0053fa5d 8bde                     mov      ebx, esi
+0053fa5f e89bfeffff               call     0x53f8ff
+0053fa64 8b8790000000             mov      eax, dword ptr [edi + 0x90]
+0053fa6a 8b8f8c000000             mov      ecx, dword ptr [edi + 0x8c]
+0053fa70 89464c                   mov      dword ptr [esi + 0x4c], eax
+0053fa73 894e50                   mov      dword ptr [esi + 0x50], ecx
+0053fa76 8b4df4                   mov      ecx, dword ptr [ebp - 0xc]
+0053fa79 8bc6                     mov      eax, esi
+0053fa7b 5e                       pop      esi
+0053fa7c 5b                       pop      ebx
+0053fa7d 64890d00000000           mov      dword ptr fs:[0], ecx
+0053fa84 c9                       leave
+0053fa85 c20400                   ret      4

@@ -1,0 +1,2098 @@
+{
+  "path": "C:\\games\\btnew\\game1127.dll",
+  "sha256": "3dd78dbb8be06b0bcbcd55f96bce4c28d3d852b618de2d5310d4c43587d79833",
+  "size": 5910528,
+  "image_base": "0x400000",
+  "machine": "0x14c",
+  "entry_point": "0x247c000",
+  "characteristics": "0x12f",
+  "sections": [
+    {
+      "name": ".text",
+      "va": "0x401000",
+      "virtual_size": 3779266,
+      "raw_size": 3780608
+    },
+    {
+      "name": ".rdata",
+      "va": "0x79c000",
+      "virtual_size": 1976686,
+      "raw_size": 1978368
+    },
+    {
+      "name": ".data",
+      "va": "0x97f000",
+      "virtual_size": 28288260,
+      "raw_size": 131072
+    },
+    {
+      "name": "Shared",
+      "va": "0x247a000",
+      "virtual_size": 4,
+      "raw_size": 4096
+    },
+    {
+      "name": ".rsrc",
+      "va": "0x247b000",
+      "virtual_size": 3344,
+      "raw_size": 4096
+    },
+    {
+      "name": ".btui",
+      "va": "0x247c000",
+      "virtual_size": 290,
+      "raw_size": 4096
+    },
+    {
+      "name": ".btrot",
+      "va": "0x247d000",
+      "virtual_size": 213,
+      "raw_size": 4096
+    }
+  ],
+  "imports": {
+    "0x79c430": "iphlpapi.dll!GetAdaptersInfo",
+    "0x79c434": "iphlpapi.dll!GetNumberOfInterfaces",
+    "0x79c43c": "libxml2.dll!xmlCleanupParser",
+    "0x79c440": "libxml2.dll!xmlStrlen",
+    "0x79c444": "libxml2.dll!xmlFree",
+    "0x79c448": "libxml2.dll!UTF8Toisolat1",
+    "0x79c44c": "libxml2.dll!xmlStrcasecmp",
+    "0x79c450": "libxml2.dll!xmlParseFile",
+    "0x79c454": "libxml2.dll!xmlDocGetRootElement",
+    "0x79c458": "libxml2.dll!xmlFreeDoc",
+    "0x79c45c": "libxml2.dll!xmlNodeGetContent",
+    "0x79c02c": "DINPUT.dll!DirectInputCreateEx",
+    "0x79c464": "mss32.dll!_AIL_set_preference@8",
+    "0x79c468": "mss32.dll!_AIL_close_stream@4",
+    "0x79c46c": "mss32.dll!_AIL_pause_stream@8",
+    "0x79c470": "mss32.dll!_AIL_start_stream@4",
+    "0x79c474": "mss32.dll!_AIL_set_stream_loop_count@8",
+    "0x79c478": "mss32.dll!_AIL_set_stream_volume_levels@12",
+    "0x79c47c": "mss32.dll!_AIL_service_stream@8",
+    "0x79c480": "mss32.dll!_AIL_stream_playback_rate@4",
+    "0x79c484": "mss32.dll!_AIL_open_stream@12",
+    "0x79c488": "mss32.dll!_AIL_stream_status@4",
+    "0x79c48c": "mss32.dll!_AIL_set_sample_reverb_levels@12",
+    "0x79c490": "mss32.dll!_AIL_digital_configuration@16",
+    "0x79c494": "mss32.dll!_AIL_mem_free_lock@4",
+    "0x79c498": "mss32.dll!_AIL_file_size@4",
+    "0x79c49c": "mss32.dll!_AIL_file_read@8",
+    "0x79c4a0": "mss32.dll!_AIL_end_sample@4",
+    "0x79c4a4": "mss32.dll!_AIL_set_digital_master_volume_level@8",
+    "0x79c4a8": "mss32.dll!_AIL_sample_status@4",
+    "0x79c4ac": "mss32.dll!_AIL_shutdown@0",
+    "0x79c4b0": "mss32.dll!_AIL_release_sample_handle@4",
+    "0x79c4b4": "mss32.dll!_AIL_allocate_sample_handle@4",
+    "0x79c4b8": "mss32.dll!_AIL_startup@0",
+    "0x79c4bc": "mss32.dll!_AIL_set_redist_directory@4",
+    "0x79c4c0": "mss32.dll!_AIL_get_preference@4",
+    "0x79c4c4": "mss32.dll!_AIL_waveOutClose@4",
+    "0x79c4c8": "mss32.dll!_AIL_init_sample@4",
+    "0x79c4cc": "mss32.dll!_AIL_set_named_sample_file@20",
+    "0x79c4d0": "mss32.dll!_AIL_set_sample_playback_rate@8",
+    "0x79c4d4": "mss32.dll!_AIL_sample_playback_rate@4",
+    "0x79c4d8": "mss32.dll!_AIL_set_sample_loop_count@8",
+    "0x79c4dc": "mss32.dll!_AIL_start_sample@4",
+    "0x79c4e0": "mss32.dll!_AIL_set_sample_volume_pan@12",
+    "0x79c4e4": "mss32.dll!_AIL_set_digital_master_reverb@16",
+    "0x79c4e8": "mss32.dll!_AIL_register_EOB_callback@8",
+    "0x79c4ec": "mss32.dll!_AIL_waveOutOpen@16",
+    "0x79c3d4": "WSOCK32.dll!recv",
+    "0x79c3d8": "WSOCK32.dll!send",
+    "0x79c3dc": "WSOCK32.dll!connect",
+    "0x79c3e0": "WSOCK32.dll!recvfrom",
+    "0x79c3e4": "WSOCK32.dll!sendto",
+    "0x79c3e8": "WSOCK32.dll!inet_ntoa",
+    "0x79c3ec": "WSOCK32.dll!getsockname",
+    "0x79c3f0": "WSOCK32.dll!WSAAsyncSelect",
+    "0x79c3f4": "WSOCK32.dll!bind",
+    "0x79c3f8": "WSOCK32.dll!inet_addr",
+    "0x79c3fc": "WSOCK32.dll!gethostbyname",
+    "0x79c400": "WSOCK32.dll!gethostname",
+    "0x79c404": "WSOCK32.dll!ioctlsocket",
+    "0x79c408": "WSOCK32.dll!setsockopt",
+    "0x79c40c": "WSOCK32.dll!socket",
+    "0x79c410": "WSOCK32.dll!WSAGetLastError",
+    "0x79c414": "WSOCK32.dll!WSAStartup",
+    "0x79c418": "WSOCK32.dll!closesocket",
+    "0x79c41c": "WSOCK32.dll!htonl",
+    "0x79c420": "WSOCK32.dll!htons",
+    "0x79c424": "WSOCK32.dll!ntohs",
+    "0x79c428": "WSOCK32.dll!ntohl",
+    "0x79c024": "DDRAW.dll!DirectDrawCreateEx",
+    "0x79c3cc": "WINMM.dll!timeGetTime",
+    "0x79c08c": "IMM32.dll!ImmGetCompositionStringA",
+    "0x79c090": "IMM32.dll!ImmGetCompositionStringW",
+    "0x79c094": "IMM32.dll!ImmAssociateContext",
+    "0x79c098": "IMM32.dll!ImmSetCompositionStringA",
+    "0x79c09c": "IMM32.dll!ImmReleaseContext",
+    "0x79c0a0": "IMM32.dll!ImmCreateContext",
+    "0x79c0a4": "IMM32.dll!ImmSetCompositionWindow",
+    "0x79c0a8": "IMM32.dll!ImmGetCandidateListW",
+    "0x79c2bc": "SHLWAPI.dll!PathAppendA",
+    "0x79c2b4": "SHFOLDER.dll!SHGetFolderPathA",
+    "0x79c0b0": "KERNEL32.dll!RtlUnwind",
+    "0x79c0b4": "KERNEL32.dll!GetCommandLineA",
+    "0x79c0b8": "KERNEL32.dll!GetStartupInfoA",
+    "0x79c0bc": "KERNEL32.dll!GetDateFormatA",
+    "0x79c0c0": "KERNEL32.dll!GetTimeFormatA",
+    "0x79c0c4": "KERNEL32.dll!GetTimeZoneInformation",
+    "0x79c0c8": "KERNEL32.dll!SetCurrentDirectoryA",
+    "0x79c0cc": "KERNEL32.dll!SetEnvironmentVariableA",
+    "0x79c0d0": "KERNEL32.dll!TerminateProcess",
+    "0x79c0d4": "KERNEL32.dll!ExitProcess",
+    "0x79c0d8": "KERNEL32.dll!GetFileAttributesA",
+    "0x79c0dc": "KERNEL32.dll!GetCurrentDirectoryA",
+    "0x79c0e0": "KERNEL32.dll!GetDriveTypeA",
+    "0x79c0e4": "KERNEL32.dll!SetEvent",
+    "0x79c0e8": "KERNEL32.dll!CreateEventA",
+    "0x79c0ec": "KERNEL32.dll!GetCurrentProcessId",
+    "0x79c0f0": "KERNEL32.dll!VirtualQueryEx",
+    "0x79c0f4": "KERNEL32.dll!OpenProcess",
+    "0x79c0f8": "KERNEL32.dll!ReleaseMutex",
+    "0x79c0fc": "KERNEL32.dll!OpenFileMappingA",
+    "0x79c100": "KERNEL32.dll!MapViewOfFileEx",
+    "0x79c104": "KERNEL32.dll!OpenMutexA",
+    "0x79c108": "KERNEL32.dll!IsBadCodePtr",
+    "0x79c10c": "KERNEL32.dll!VirtualLock",
+    "0x79c110": "KERNEL32.dll!TlsFree",
+    "0x79c114": "KERNEL32.dll!TlsSetValue",
+    "0x79c118": "KERNEL32.dll!TlsGetValue",
+    "0x79c11c": "KERNEL32.dll!VirtualProtect",
+    "0x79c120": "KERNEL32.dll!LCMapStringA",
+    "0x79c124": "KERNEL32.dll!LCMapStringW",
+    "0x79c128": "KERNEL32.dll!RaiseException",
+    "0x79c12c": "KERNEL32.dll!DeleteFileA",
+    "0x79c130": "KERNEL32.dll!GetFileType",
+    "0x79c134": "KERNEL32.dll!FlushFileBuffers",
+    "0x79c138": "KERNEL32.dll!TlsAlloc",
+    "0x79c13c": "KERNEL32.dll!SetLastError",
+    "0x79c140": "KERNEL32.dll!GetVersion",
+    "0x79c144": "KERNEL32.dll!GetACP",
+    "0x79c148": "KERNEL32.dll!GetCPInfo",
+    "0x79c14c": "KERNEL32.dll!SetHandleCount",
+    "0x79c150": "KERNEL32.dll!GetStdHandle",
+    "0x79c154": "KERNEL32.dll!CopyFileA",
+    "0x79c158": "KERNEL32.dll!QueryPerformanceCounter",
+    "0x79c15c": "KERNEL32.dll!QueryPerformanceFrequency",
+    "0x79c160": "KERNEL32.dll!UnhandledExceptionFilter",
+    "0x79c164": "KERNEL32.dll!Sleep",
+    "0x79c168": "KERNEL32.dll!IsValidCodePage",
+    "0x79c16c": "KERNEL32.dll!GetOEMCP",
+    "0x79c170": "KERNEL32.dll!MultiByteToWideChar",
+    "0x79c174": "KERNEL32.dll!WideCharToMultiByte",
+    "0x79c178": "KERNEL32.dll!CreateDirectoryA",
+    "0x79c17c": "KERNEL32.dll!GetLastError",
+    "0x79c180": "KERNEL32.dll!VirtualQuery",
+    "0x79c184": "KERNEL32.dll!GetModuleFileNameA",
+    "0x79c188": "KERNEL32.dll!SetUnhandledExceptionFilter",
+    "0x79c18c": "KERNEL32.dll!InterlockedDecrement",
+    "0x79c190": "KERNEL32.dll!EnterCriticalSection",
+    "0x79c194": "KERNEL32.dll!LeaveCriticalSection",
+    "0x79c198": "KERNEL32.dll!GetCurrentThreadId",
+    "0x79c19c": "KERNEL32.dll!GetVersionExA",
+    "0x79c1a0": "KERNEL32.dll!GetTickCount",
+    "0x79c1a4": "KERNEL32.dll!OutputDebugStringA",
+    "0x79c1a8": "KERNEL32.dll!CreateFileA",
+    "0x79c1ac": "KERNEL32.dll!GlobalLock",
+    "0x79c1b0": "KERNEL32.dll!WriteFile",
+    "0x79c1b4": "KERNEL32.dll!GlobalAlloc",
+    "0x79c1b8": "KERNEL32.dll!GlobalUnlock",
+    "0x79c1bc": "KERNEL32.dll!GlobalFree",
+    "0x79c1c0": "KERNEL32.dll!GlobalHandle",
+    "0x79c1c4": "KERNEL32.dll!CloseHandle",
+    "0x79c1c8": "KERNEL32.dll!lstrlenA",
+    "0x79c1cc": "KERNEL32.dll!FileTimeToLocalFileTime",
+    "0x79c1d0": "KERNEL32.dll!FileTimeToDosDateTime",
+    "0x79c1d4": "KERNEL32.dll!GetFileSize",
+    "0x79c1d8": "KERNEL32.dll!GetFileTime",
+    "0x79c1dc": "KERNEL32.dll!GetSystemInfo",
+    "0x79c1e0": "KERNEL32.dll!GetSystemTimeAsFileTime",
+    "0x79c1e4": "KERNEL32.dll!lstrcpyA",
+    "0x79c1e8": "KERNEL32.dll!GlobalMemoryStatus",
+    "0x79c1ec": "KERNEL32.dll!SetFilePointer",
+    "0x79c1f0": "KERNEL32.dll!CreateMutexA",
+    "0x79c1f4": "KERNEL32.dll!GetSystemTime",
+    "0x79c1f8": "KERNEL32.dll!IsProcessorFeaturePresent",
+    "0x79c1fc": "KERNEL32.dll!LoadLibraryA",
+    "0x79c200": "KERNEL32.dll!GetProcAddress",
+    "0x79c204": "KERNEL32.dll!MapViewOfFile",
+    "0x79c208": "KERNEL32.dll!CreateFileMappingA",
+    "0x79c20c": "KERNEL32.dll!CreateFileW",
+    "0x79c210": "KERNEL32.dll!UnmapViewOfFile",
+    "0x79c214": "KERNEL32.dll!InterlockedExchange",
+    "0x79c218": "KERNEL32.dll!InitializeCriticalSection",
+    "0x79c21c": "KERNEL32.dll!InterlockedCompareExchange",
+    "0x79c220": "KERNEL32.dll!DeleteCriticalSection",
+    "0x79c224": "KERNEL32.dll!GetFullPathNameA",
+    "0x79c228": "KERNEL32.dll!lstrcmpiA",
+    "0x79c22c": "KERNEL32.dll!HeapAlloc",
+    "0x79c230": "KERNEL32.dll!GetProcessHeap",
+    "0x79c234": "KERNEL32.dll!HeapFree",
+    "0x79c238": "KERNEL32.dll!VirtualFree",
+    "0x79c23c": "KERNEL32.dll!VirtualAlloc",
+    "0x79c240": "KERNEL32.dll!FreeLibrary",
+    "0x79c244": "KERNEL32.dll!SuspendThread",
+    "0x79c248": "KERNEL32.dll!WaitForSingleObject",
+    "0x79c24c": "KERNEL32.dll!ReadFile",
+    "0x79c250": "KERNEL32.dll!GetCurrentProcess",
+    "0x79c254": "KERNEL32.dll!GetFileInformationByHandle",
+    "0x79c258": "KERNEL32.dll!IsDebuggerPresent",
+    "0x79c25c": "KERNEL32.dll!FreeEnvironmentStringsA",
+    "0x79c260": "KERNEL32.dll!GetEnvironmentStrings",
+    "0x79c264": "KERNEL32.dll!FreeEnvironmentStringsW",
+    "0x79c268": "KERNEL32.dll!GetEnvironmentStringsW",
+    "0x79c26c": "KERNEL32.dll!HeapDestroy",
+    "0x79c270": "KERNEL32.dll!HeapCreate",
+    "0x79c274": "KERNEL32.dll!GetUserDefaultLCID",
+    "0x79c278": "KERNEL32.dll!GetLocaleInfoA",
+    "0x79c27c": "KERNEL32.dll!EnumSystemLocalesA",
+    "0x79c280": "KERNEL32.dll!IsValidLocale",
+    "0x79c284": "KERNEL32.dll!GetStringTypeA",
+    "0x79c288": "KERNEL32.dll!GetStringTypeW",
+    "0x79c28c": "KERNEL32.dll!SetStdHandle",
+    "0x79c290": "KERNEL32.dll!SetEndOfFile",
+    "0x79c294": "KERNEL32.dll!IsBadWritePtr",
+    "0x79c298": "KERNEL32.dll!IsBadReadPtr",
+    "0x79c29c": "KERNEL32.dll!CompareStringA",
+    "0x79c2a0": "KERNEL32.dll!CompareStringW",
+    "0x79c2a4": "KERNEL32.dll!GetLocaleInfoW",
+    "0x79c2a8": "KERNEL32.dll!InterlockedIncrement",
+    "0x79c2ac": "KERNEL32.dll!GetModuleHandleA",
+    "0x79c2c4": "USER32.dll!EnumDisplayMonitors",
+    "0x79c2c8": "USER32.dll!GetClientRect",
+    "0x79c2cc": "USER32.dll!SetCursor",
+    "0x79c2d0": "USER32.dll!SetClassLongA",
+    "0x79c2d4": "USER32.dll!LoadIconA",
+    "0x79c2d8": "USER32.dll!RegisterClassA",
+    "0x79c2dc": "USER32.dll!LoadImageA",
+    "0x79c2e0": "USER32.dll!CreateWindowExA",
+    "0x79c2e4": "USER32.dll!RegisterRawInputDevices",
+    "0x79c2e8": "USER32.dll!SystemParametersInfoA",
+    "0x79c2ec": "USER32.dll!DestroyCursor",
+    "0x79c2f0": "USER32.dll!DestroyWindow",
+    "0x79c2f4": "USER32.dll!PostQuitMessage",
+    "0x79c2f8": "USER32.dll!DefWindowProcA",
+    "0x79c2fc": "USER32.dll!GetMessageTime",
+    "0x79c300": "USER32.dll!GetRawInputData",
+    "0x79c304": "USER32.dll!GetSystemMetrics",
+    "0x79c308": "USER32.dll!PeekMessageA",
+    "0x79c30c": "USER32.dll!GetMessageA",
+    "0x79c310": "USER32.dll!TranslateMessage",
+    "0x79c314": "USER32.dll!DispatchMessageA",
+    "0x79c318": "USER32.dll!wvsprintfA",
+    "0x79c31c": "USER32.dll!wsprintfA",
+    "0x79c320": "USER32.dll!GetDC",
+    "0x79c324": "USER32.dll!FillRect",
+    "0x79c328": "USER32.dll!CloseClipboard",
+    "0x79c32c": "USER32.dll!SetClipboardData",
+    "0x79c330": "USER32.dll!EmptyClipboard",
+    "0x79c334": "USER32.dll!OpenClipboard",
+    "0x79c338": "USER32.dll!MonitorFromRect",
+    "0x79c33c": "USER32.dll!BeginPaint",
+    "0x79c340": "USER32.dll!RegisterClassExA",
+    "0x79c344": "USER32.dll!GetSysColorBrush",
+    "0x79c348": "USER32.dll!LoadCursorA",
+    "0x79c34c": "USER32.dll!UnregisterClassA",
+    "0x79c350": "USER32.dll!SendMessageA",
+    "0x79c354": "USER32.dll!SetWindowTextA",
+    "0x79c358": "USER32.dll!EnableWindow",
+    "0x79c35c": "USER32.dll!InvalidateRect",
+    "0x79c360": "USER32.dll!ShowWindow",
+    "0x79c364": "USER32.dll!SetWindowPos",
+    "0x79c368": "USER32.dll!SetWindowLongA",
+    "0x79c36c": "USER32.dll!AdjustWindowRect",
+    "0x79c370": "USER32.dll!GetClassInfoExA",
+    "0x79c374": "USER32.dll!MessageBoxA",
+    "0x79c378": "USER32.dll!ClipCursor",
+    "0x79c37c": "USER32.dll!ShowCursor",
+    "0x79c380": "USER32.dll!ScreenToClient",
+    "0x79c384": "USER32.dll!GetWindowRect",
+    "0x79c388": "USER32.dll!GetCursorPos",
+    "0x79c38c": "USER32.dll!KillTimer",
+    "0x79c390": "USER32.dll!SetTimer",
+    "0x79c394": "USER32.dll!GetKeyNameTextA",
+    "0x79c398": "USER32.dll!MapVirtualKeyExA",
+    "0x79c39c": "USER32.dll!GetKeyboardLayout",
+    "0x79c3a0": "USER32.dll!MapVirtualKeyA",
+    "0x79c3a4": "USER32.dll!GetAsyncKeyState",
+    "0x79c3a8": "USER32.dll!SetKeyboardState",
+    "0x79c3ac": "USER32.dll!GetKeyboardState",
+    "0x79c3b0": "USER32.dll!MessageBeep",
+    "0x79c3b4": "USER32.dll!GetMonitorInfoA",
+    "0x79c3b8": "USER32.dll!PostMessageA",
+    "0x79c3bc": "USER32.dll!EndPaint",
+    "0x79c3c0": "USER32.dll!UpdateWindow",
+    "0x79c3c4": "USER32.dll!GetKeyState",
+    "0x79c034": "GDI32.dll!CreateDIBSection",
+    "0x79c038": "GDI32.dll!GetDIBits",
+    "0x79c03c": "GDI32.dll!AddFontResourceA",
+    "0x79c040": "GDI32.dll!SetTextAlign",
+    "0x79c044": "GDI32.dll!SetTextColor",
+    "0x79c048": "GDI32.dll!DeleteDC",
+    "0x79c04c": "GDI32.dll!RemoveFontResourceA",
+    "0x79c050": "GDI32.dll!GetCharABCWidthsW",
+    "0x79c054": "GDI32.dll!GetTextExtentPoint32W",
+    "0x79c058": "GDI32.dll!TextOutA",
+    "0x79c05c": "GDI32.dll!GetStockObject",
+    "0x79c060": "GDI32.dll!SetBkMode",
+    "0x79c064": "GDI32.dll!DeleteObject",
+    "0x79c068": "GDI32.dll!CreateCompatibleBitmap",
+    "0x79c06c": "GDI32.dll!GetTextMetricsA",
+    "0x79c070": "GDI32.dll!SelectObject",
+    "0x79c074": "GDI32.dll!CreateFontA",
+    "0x79c078": "GDI32.dll!GetTextExtentPoint32A",
+    "0x79c07c": "GDI32.dll!TextOutW",
+    "0x79c080": "GDI32.dll!CreateCompatibleDC",
+    "0x79c084": "GDI32.dll!SetBkColor",
+    "0x79c000": "ADVAPI32.dll!RegOpenKeyA",
+    "0x79c004": "ADVAPI32.dll!CryptAcquireContextA",
+    "0x79c008": "ADVAPI32.dll!CryptGenRandom",
+    "0x79c00c": "ADVAPI32.dll!CryptReleaseContext",
+    "0x79c010": "ADVAPI32.dll!GetUserNameA",
+    "0x79c014": "ADVAPI32.dll!RegCloseKey",
+    "0x79c018": "ADVAPI32.dll!RegQueryValueExA",
+    "0x79c01c": "ADVAPI32.dll!RegOpenKeyExA"
+  },
+  "strings": [
+    {
+      "va": "0x7a3d54",
+      "text": "oFog",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x7add9c",
+      "text": "FOG must be a scalar",
+      "candidate_operand_locations": [
+        "0x63e936"
+      ]
+    },
+    {
+      "va": "0x7b16b0",
+      "text": "internal error: non-vectorized pool violated port constraints",
+      "candidate_operand_locations": [
+        "0x64e2aa"
+      ]
+    },
+    {
+      "va": "0x7b16f0",
+      "text": "internal error: result violated port constraints",
+      "candidate_operand_locations": [
+        "0x64e2a1"
+      ]
+    },
+    {
+      "va": "0x7b1e74",
+      "text": "%s = FOG_Z_LINEAR",
+      "candidate_operand_locations": [
+        "0x659c50"
+      ]
+    },
+    {
+      "va": "0x7b1e88",
+      "text": "%s = FOG_RANGE_SQ",
+      "candidate_operand_locations": [
+        "0x659c3c"
+      ]
+    },
+    {
+      "va": "0x7b1e9c",
+      "text": "%s = FOG_VERTEX_ALPHA",
+      "candidate_operand_locations": [
+        "0x659c28"
+      ]
+    },
+    {
+      "va": "0x7b1eb4",
+      "text": "NiFogProperty",
+      "candidate_operand_locations": [
+        "0x6a1102",
+        "0x6a1500",
+        "0x798936"
+      ]
+    },
+    {
+      "va": "0x7b4168",
+      "text": "NiAmbientLight",
+      "candidate_operand_locations": [
+        "0x6a0fee",
+        "0x6a1449",
+        "0x798f26"
+      ]
+    },
+    {
+      "va": "0x7b41bc",
+      "text": "%s = FOG_MAP",
+      "candidate_operand_locations": [
+        "0x680dc5"
+      ]
+    },
+    {
+      "va": "0x7b4f64",
+      "text": "MaterialAmbient",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ad30",
+      "text": "Zones\\Sky",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90ad48",
+      "text": "Zones\\TerrainTex",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x90c08a",
+      "text": "SKyu",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x922594",
+      "text": "SunMonTueWedThuFriSat",
+      "candidate_operand_locations": [
+        "0x77255b"
+      ]
+    },
+    {
+      "va": "0x922764",
+      "text": "Sunday",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92a1ec",
+      "text": "$fogParams",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92a2cc",
+      "text": "$sunlight_Ambient",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92a2de",
+      "text": "$sunlight_Diffuse",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92a2f0",
+      "text": "$sunlight_Direction",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92abb8",
+      "text": "$fogParams",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92ac98",
+      "text": "$sunlight_Ambient",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92acaa",
+      "text": "$sunlight_Diffuse",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92acbc",
+      "text": "$sunlight_Direction",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92b594",
+      "text": "$fogParams",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92b674",
+      "text": "$sunlight_Ambient",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92b686",
+      "text": "$sunlight_Diffuse",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92b698",
+      "text": "$sunlight_Direction",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92c2ac",
+      "text": "$fogParams",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92c3b0",
+      "text": "$sunlight_Ambient",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92c3c2",
+      "text": "$sunlight_Diffuse",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92c3d4",
+      "text": "$sunlight_Direction",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92cd10",
+      "text": "$fogParams",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92ce14",
+      "text": "$sunlight_Ambient",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92ce26",
+      "text": "$sunlight_Diffuse",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92ce38",
+      "text": "$sunlight_Direction",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92d784",
+      "text": "$fogParams",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92d888",
+      "text": "$sunlight_Ambient",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92d89a",
+      "text": "$sunlight_Diffuse",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92d8ac",
+      "text": "$sunlight_Direction",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92e1fe",
+      "text": "$vAmbientColor",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x92e22f",
+      "text": "$vFogParams",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x931074",
+      "text": "$fogParams",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x931178",
+      "text": "$sunlight_Ambient",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93118a",
+      "text": "$sunlight_Diffuse",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93119c",
+      "text": "$sunlight_Direction",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x931a94",
+      "text": "$fogParams",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x931b98",
+      "text": "$sunlight_Ambient",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x931baa",
+      "text": "$sunlight_Diffuse",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x931bbc",
+      "text": "$sunlight_Direction",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93256c",
+      "text": "$fogParams",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x932670",
+      "text": "$sunlight_Ambient",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x932682",
+      "text": "$sunlight_Diffuse",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x932694",
+      "text": "$sunlight_Direction",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x932fac",
+      "text": "$fogParams",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9330b0",
+      "text": "$sunlight_Ambient",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9330c2",
+      "text": "$sunlight_Diffuse",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9330d4",
+      "text": "$sunlight_Direction",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9393c0",
+      "text": "Classic Terrain",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9393d0",
+      "text": "Atlantis Terrain",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93941c",
+      "text": "Ambient Music: Off",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939430",
+      "text": "Ambient Music: 1",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939444",
+      "text": "Ambient Music: 2",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939458",
+      "text": "Ambient Music: 3",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93946c",
+      "text": "Ambient Music: 4",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939480",
+      "text": "Ambient Music: 5",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939494",
+      "text": "Ambient Music: 6",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9394a8",
+      "text": "Ambient Music: 7",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9394bc",
+      "text": "Ambient Music: 8",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9394d0",
+      "text": "Ambient Music: 9",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9394e4",
+      "text": "Ambient Music: Full",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9394f8",
+      "text": "Ambient Sounds: Off",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93950c",
+      "text": "Ambient Sounds: 1",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939520",
+      "text": "Ambient Sounds: 2",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939534",
+      "text": "Ambient Sounds: 3",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939548",
+      "text": "Ambient Sounds: 4",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93955c",
+      "text": "Ambient Sounds: 5",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939570",
+      "text": "Ambient Sounds: 6",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939584",
+      "text": "Ambient Sounds: 7",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x939598",
+      "text": "Ambient Sounds: 8",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9395ac",
+      "text": "Ambient Sounds: 9",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9395c0",
+      "text": "Ambient Sounds: Full",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x93c950",
+      "text": "Train Points: %d",
+      "candidate_operand_locations": [
+        "0x43ce01"
+      ]
+    },
+    {
+      "va": "0x93ddd0",
+      "text": "Support: Terrain = %d",
+      "candidate_operand_locations": [
+        "0x442d3f"
+      ]
+    },
+    {
+      "va": "0x93dde8",
+      "text": "PerfOpt: OldTerrainFlag = %d",
+      "candidate_operand_locations": [
+        "0x442d28"
+      ]
+    },
+    {
+      "va": "0x93e480",
+      "text": "Stat Drain",
+      "candidate_operand_locations": [
+        "0x4482fe"
+      ]
+    },
+    {
+      "va": "0x93e640",
+      "text": "Omni-Lifedrain",
+      "candidate_operand_locations": [
+        "0x447da2"
+      ]
+    },
+    {
+      "va": "0x93e710",
+      "text": "Lifedrain",
+      "candidate_operand_locations": [
+        "0x447b8b"
+      ]
+    },
+    {
+      "va": "0x93e878",
+      "text": "Endurance Drain",
+      "candidate_operand_locations": [
+        "0x4477e8"
+      ]
+    },
+    {
+      "va": "0x93f2d0",
+      "text": "&train",
+      "candidate_operand_locations": [
+        "0x44d69e"
+      ]
+    },
+    {
+      "va": "0x9419fc",
+      "text": "terrain",
+      "candidate_operand_locations": [
+        "0x4559e9"
+      ]
+    },
+    {
+      "va": "0x941a64",
+      "text": "terrain.pcx",
+      "candidate_operand_locations": [
+        "0x455848"
+      ]
+    },
+    {
+      "va": "0x941b04",
+      "text": "temperature",
+      "candidate_operand_locations": [
+        "0x455507"
+      ]
+    },
+    {
+      "va": "0x94255c",
+      "text": "terrainmesh",
+      "candidate_operand_locations": [
+        "0x467073"
+      ]
+    },
+    {
+      "va": "0x9425e4",
+      "text": "skytree",
+      "candidate_operand_locations": [
+        "0x4647f9"
+      ]
+    },
+    {
+      "va": "0x9428a4",
+      "text": "Failed to Load SkyCity: %s",
+      "candidate_operand_locations": [
+        "0x46b008"
+      ]
+    },
+    {
+      "va": "0x9428dc",
+      "text": "DungeonSky",
+      "candidate_operand_locations": [
+        "0x469ca1",
+        "0x46adf0"
+      ]
+    },
+    {
+      "va": "0x943700",
+      "text": "NSnowbase.tga",
+      "candidate_operand_locations": [
+        "0x484a20"
+      ]
+    },
+    {
+      "va": "0x943710",
+      "text": "NSnowpatch.tga",
+      "candidate_operand_locations": [
+        "0x484a0c"
+      ]
+    },
+    {
+      "va": "0x9437fc",
+      "text": "goodPCloud0",
+      "candidate_operand_locations": [
+        "0x48450e"
+      ]
+    },
+    {
+      "va": "0x943808",
+      "text": "PCloud",
+      "candidate_operand_locations": [
+        "0x4844ce"
+      ]
+    },
+    {
+      "va": "0x943cc8",
+      "text": "SkylineShader.FogLevel",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x943e78",
+      "text": "terrain/zonejump.csv",
+      "candidate_operand_locations": [
+        "0x496975"
+      ]
+    },
+    {
+      "va": "0x943e90",
+      "text": "lights.csv",
+      "candidate_operand_locations": [
+        "0x4967ee"
+      ]
+    },
+    {
+      "va": "0x943ec4",
+      "text": "terrain/lights.csv",
+      "candidate_operand_locations": [
+        "0x4965fe"
+      ]
+    },
+    {
+      "va": "0x94410c",
+      "text": "terrain/bound.csv",
+      "candidate_operand_locations": [
+        "0x4958bb"
+      ]
+    },
+    {
+      "va": "0x944120",
+      "text": "terrain/sector.dat",
+      "candidate_operand_locations": [
+        "0x495727"
+      ]
+    },
+    {
+      "va": "0x944244",
+      "text": "TerrainNif [%s][%d]: x=%d y=%d z=%d r=%d",
+      "candidate_operand_locations": [
+        "0x494a38"
+      ]
+    },
+    {
+      "va": "0x9448e0",
+      "text": "Time to NDLCreateTerrainWorld: %d msecs",
+      "candidate_operand_locations": [
+        "0x4917b5"
+      ]
+    },
+    {
+      "va": "0x94490c",
+      "text": "After NDLCreateSkyCityWorld",
+      "candidate_operand_locations": [
+        "0x4915ae"
+      ]
+    },
+    {
+      "va": "0x94492c",
+      "text": "Before NDLCreateSkyCityWorld",
+      "candidate_operand_locations": [
+        "0x491587"
+      ]
+    },
+    {
+      "va": "0x9449c4",
+      "text": "After NDLCreateTerrainWorld",
+      "candidate_operand_locations": [
+        "0x49177c"
+      ]
+    },
+    {
+      "va": "0x9449e4",
+      "text": "Before NDLCreateTerrainWorld",
+      "candidate_operand_locations": [
+        "0x491721"
+      ]
+    },
+    {
+      "va": "0x945230",
+      "text": "SpeedTreeAmbient",
+      "candidate_operand_locations": [
+        "0x4a00e7",
+        "0x4a078d"
+      ]
+    },
+    {
+      "va": "0x9477dc",
+      "text": "Train",
+      "candidate_operand_locations": [
+        "0x4c7f50",
+        "0x4ea3a9",
+        "0x4eaac6"
+      ]
+    },
+    {
+      "va": "0x948444",
+      "text": "Train=%d,%d,%d,%d,%d",
+      "candidate_operand_locations": [
+        "0x4c2149"
+      ]
+    },
+    {
+      "va": "0x948c90",
+      "text": "training_window",
+      "candidate_operand_locations": [
+        "0x4bcace"
+      ]
+    },
+    {
+      "va": "0x9498f0",
+      "text": "InterfaceDataStore::SetTrainData",
+      "candidate_operand_locations": [
+        "0x4dda6c"
+      ]
+    },
+    {
+      "va": "0x94a934",
+      "text": "train_min_level_color",
+      "candidate_operand_locations": [
+        "0x4db3b2"
+      ]
+    },
+    {
+      "va": "0x94a94c",
+      "text": "train_min_level",
+      "candidate_operand_locations": [
+        "0x4db3a6"
+      ]
+    },
+    {
+      "va": "0x94a95c",
+      "text": "training_realm_color",
+      "candidate_operand_locations": [
+        "0x4db37d"
+      ]
+    },
+    {
+      "va": "0x94a974",
+      "text": "training_realm_remaining",
+      "candidate_operand_locations": [
+        "0x4db371"
+      ]
+    },
+    {
+      "va": "0x94a990",
+      "text": "training_realm_needed",
+      "candidate_operand_locations": [
+        "0x4db34e"
+      ]
+    },
+    {
+      "va": "0x94a9a8",
+      "text": "training_realm_avail",
+      "candidate_operand_locations": [
+        "0x4db32b"
+      ]
+    },
+    {
+      "va": "0x94a9c0",
+      "text": "training_spec_color",
+      "candidate_operand_locations": [
+        "0x4db302"
+      ]
+    },
+    {
+      "va": "0x94a9d4",
+      "text": "training_spec_remaining",
+      "candidate_operand_locations": [
+        "0x4db2f6"
+      ]
+    },
+    {
+      "va": "0x94a9ec",
+      "text": "training_spec_needed",
+      "candidate_operand_locations": [
+        "0x4db2d3"
+      ]
+    },
+    {
+      "va": "0x94aa04",
+      "text": "training_spec_avail",
+      "candidate_operand_locations": [
+        "0x4db2b0"
+      ]
+    },
+    {
+      "va": "0x94aa18",
+      "text": "train_realm_skill_points",
+      "candidate_operand_locations": [
+        "0x4db287"
+      ]
+    },
+    {
+      "va": "0x94aa34",
+      "text": "train_skill_points",
+      "candidate_operand_locations": [
+        "0x4db275"
+      ]
+    },
+    {
+      "va": "0x94aa48",
+      "text": "train_realm",
+      "candidate_operand_locations": [
+        "0x4db24b"
+      ]
+    },
+    {
+      "va": "0x94aa54",
+      "text": "train_skills",
+      "candidate_operand_locations": [
+        "0x4db21e"
+      ]
+    },
+    {
+      "va": "0x94e1e8",
+      "text": "NewTrainRealmInfo",
+      "candidate_operand_locations": [
+        "0x4eab22"
+      ]
+    },
+    {
+      "va": "0x94e1fc",
+      "text": "NewTrainInfo",
+      "candidate_operand_locations": [
+        "0x4eab0b"
+      ]
+    },
+    {
+      "va": "0x94e20c",
+      "text": "NewTrain",
+      "candidate_operand_locations": [
+        "0x4eaaf4"
+      ]
+    },
+    {
+      "va": "0x94e218",
+      "text": "TrainInfo",
+      "candidate_operand_locations": [
+        "0x4eaadd"
+      ]
+    },
+    {
+      "va": "0x94f704",
+      "text": "training.bmp",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x953e50",
+      "text": "Snowdonia Fortress",
+      "candidate_operand_locations": [
+        "0x5359c5"
+      ]
+    },
+    {
+      "va": "0x95521c",
+      "text": "%s/TERRAIN/adjacency.csv",
+      "candidate_operand_locations": [
+        "0x548fc6"
+      ]
+    },
+    {
+      "va": "0x955250",
+      "text": "%s/TERRAIN/CITY.CSV",
+      "candidate_operand_locations": [
+        "0x548d53"
+      ]
+    },
+    {
+      "va": "0x955264",
+      "text": "skytree%03d",
+      "candidate_operand_locations": [
+        "0x5488a3",
+        "0x5503fc"
+      ]
+    },
+    {
+      "va": "0x955370",
+      "text": "skynif",
+      "candidate_operand_locations": [
+        "0x54e57a",
+        "0x550d47"
+      ]
+    },
+    {
+      "va": "0x955460",
+      "text": "terrain/",
+      "candidate_operand_locations": [
+        "0x54e38d"
+      ]
+    },
+    {
+      "va": "0x95546c",
+      "text": "%s\\terrain\\portals.csv",
+      "candidate_operand_locations": [
+        "0x54e2d7"
+      ]
+    },
+    {
+      "va": "0x955484",
+      "text": "%s\\terrain\\dungeon.water.csv",
+      "candidate_operand_locations": [
+        "0x54e2c4"
+      ]
+    },
+    {
+      "va": "0x9554a4",
+      "text": "%s\\terrain\\dungeon.water",
+      "candidate_operand_locations": [
+        "0x54e2ae"
+      ]
+    },
+    {
+      "va": "0x9554c0",
+      "text": "%s\\terrain\\dungeon.prop",
+      "candidate_operand_locations": [
+        "0x54e29b"
+      ]
+    },
+    {
+      "va": "0x9554d8",
+      "text": "%s\\terrain\\dungeon.place",
+      "candidate_operand_locations": [
+        "0x54e288"
+      ]
+    },
+    {
+      "va": "0x9554f4",
+      "text": "%s\\terrain\\dungeon.chunk",
+      "candidate_operand_locations": [
+        "0x54e260"
+      ]
+    },
+    {
+      "va": "0x955830",
+      "text": "SKYPROP %s %03d",
+      "candidate_operand_locations": [
+        "0x552581"
+      ]
+    },
+    {
+      "va": "0x9558c0",
+      "text": "noskyflag",
+      "candidate_operand_locations": [
+        "0x550d29"
+      ]
+    },
+    {
+      "va": "0x9558cc",
+      "text": "skycity.prop",
+      "candidate_operand_locations": [
+        "0x550cc8"
+      ]
+    },
+    {
+      "va": "0x9558dc",
+      "text": "skycity.place",
+      "candidate_operand_locations": [
+        "0x550c98"
+      ]
+    },
+    {
+      "va": "0x9558ec",
+      "text": "skycity.chunk",
+      "candidate_operand_locations": [
+        "0x550c81"
+      ]
+    },
+    {
+      "va": "0x956688",
+      "text": "This mode should be used only if you are experiencing graphical problems with the world turning all one color (or 'fogged'), or if Mythic Technical Support asks you to enable this.",
+      "candidate_operand_locations": [
+        "0x55de23"
+      ]
+    },
+    {
+      "va": "0x95673e",
+      "text": "With this mode enabled, you may see rendering errors with water in Atlantis zones, such as the water surface becoming foggy underneath you, but it will not affect gameplay in any way.",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x9569e0",
+      "text": "If checked, the terrain will be drawn using new higher resolution textures.",
+      "candidate_operand_locations": [
+        "0x55ddf3"
+      ]
+    },
+    {
+      "va": "0x956f24",
+      "text": "Ambient Sound Volume",
+      "candidate_operand_locations": [
+        "0x55d757"
+      ]
+    },
+    {
+      "va": "0x956f3c",
+      "text": "Ambient Music Volume",
+      "candidate_operand_locations": [
+        "0x55d732"
+      ]
+    },
+    {
+      "va": "0x957204",
+      "text": "(Atlantis Terrain not available)",
+      "candidate_operand_locations": [
+        "0x55d0a0"
+      ]
+    },
+    {
+      "va": "0x957228",
+      "text": "Use Atlantis Terrain",
+      "candidate_operand_locations": [
+        "0x55d073"
+      ]
+    },
+    {
+      "va": "0x9574d0",
+      "text": "Skymap",
+      "candidate_operand_locations": [
+        "0x56212c"
+      ]
+    },
+    {
+      "va": "0x95864b",
+      "text": "mad oFog, -r1.z, c[8].y, c[8].x",
+      "candidate_operand_locations": []
+    },
+    {
+      "va": "0x958d08",
+      "text": "terrain/snowmap.tga",
+      "candidate_operand_locations": [
+        "0x403a6b",
+        "0x48de2a",
+        "0x57c98a",
+        "0x730b10"
+      ]
+    },
+    {
+      "va": "0x958d1c",
+      "text": "snowmap.tga",
+      "candidate_operand_locations": [
+        "0x57c8db"
+      ]
+    },
+    {
+      "va": "0x958eec",
+      "text": "gspTerrain",
+      "candidate_operand_locations": [
+        "0x57a872"
+      ]
+    },
+    {
+      "va": "0x958f04",
+      "text": "gspSky",
+      "candidate_operand_locations": [
+        "0x57a7cf"
+      ]
+    },
+    {
+      "va": "0x958f28",
+      "text": "NDLAddTerrainTextureChannel: Cannot allocate texture coordinate array!",
+      "candidate_operand_locations": [
+        "0x57a692"
+      ]
+    },
+    {
+      "va": "0x958f70",
+      "text": "NDLAddTerrainTextureChannel: Maximum number of texture sets exceeded!",
+      "candidate_operand_locations": [
+        "0x57a622"
+      ]
+    },
+    {
+      "va": "0x959010",
+      "text": "terrain/textures.csv",
+      "candidate_operand_locations": [
+        "0x57a3b4"
+      ]
+    },
+    {
+      "va": "0x9590cc",
+      "text": "TerrainLayer",
+      "candidate_operand_locations": [
+        "0x79857a"
+      ]
+    },
+    {
+      "va": "0x959244",
+      "text": "Terrain Error: Could not find TerrainManager texture [%s]",
+      "candidate_operand_locations": [
+        "0x5844e3",
+        "0x584898"
+      ]
+    },
+    {
+      "va": "0x959288",
+      "text": "tutorial/zones/TerrainTex/%s%s",
+      "candidate_operand_locations": [
+        "0x58439a"
+      ]
+    },
+    {
+      "va": "0x9592a8",
+      "text": "phousing/zones/TerrainTex/%s%s",
+      "candidate_operand_locations": [
+        "0x584370",
+        "0x58462a",
+        "0x584738"
+      ]
+    },
+    {
+      "va": "0x9592c8",
+      "text": "frontiers/zones/TerrainTex/%s%s",
+      "candidate_operand_locations": [
+        "0x584342",
+        "0x5845fe",
+        "0x58470e"
+      ]
+    },
+    {
+      "va": "0x9592ec",
+      "text": "zones/TerrainTex/",
+      "candidate_operand_locations": [
+        "0x584301"
+      ]
+    },
+    {
+      "va": "0x959730",
+      "text": "skyline",
+      "candidate_operand_locations": [
+        "0x58b124"
+      ]
+    },
+    {
+      "va": "0x959748",
+      "text": "skydome",
+      "candidate_operand_locations": [
+        "0x58afde"
+      ]
+    },
+    {
+      "va": "0x959750",
+      "text": "sky_default.dat",
+      "candidate_operand_locations": [
+        "0x58afd5"
+      ]
+    },
+    {
+      "va": "0x959768",
+      "text": "%s/rainsplash.tga",
+      "candidate_operand_locations": [
+        "0x58a952"
+      ]
+    },
+    {
+      "va": "0x95977c",
+      "text": "zones//sky//%s",
+      "candidate_operand_locations": [
+        "0x587de1"
+      ]
+    },
+    {
+      "va": "0x95978c",
+      "text": "sky.mpk",
+      "candidate_operand_locations": [
+        "0x587aa8",
+        "0x587d94",
+        "0x58898c"
+      ]
+    },
+    {
+      "va": "0x9597ec",
+      "text": "rain",
+      "candidate_operand_locations": [
+        "0x58c52a"
+      ]
+    },
+    {
+      "va": "0x9597f4",
+      "text": "moonglow_texture",
+      "candidate_operand_locations": [
+        "0x59234c"
+      ]
+    },
+    {
+      "va": "0x959808",
+      "text": "moonback_texture",
+      "candidate_operand_locations": [
+        "0x5922f4"
+      ]
+    },
+    {
+      "va": "0x95981c",
+      "text": "moon_distance",
+      "candidate_operand_locations": [
+        "0x592280"
+      ]
+    },
+    {
+      "va": "0x95982c",
+      "text": "moon_scale",
+      "candidate_operand_locations": [
+        "0x592266"
+      ]
+    },
+    {
+      "va": "0x959838",
+      "text": "moonglow_scale",
+      "candidate_operand_locations": [
+        "0x59224f",
+        "0x5b7fe4",
+        "0x5b7ffd",
+        "0x5b8015",
+        "0x5bb14d",
+        "0x5bb16b",
+        "0x5bb182",
+        "0x5bb18a"
+      ]
+    },
+    {
+      "va": "0x959848",
+      "text": "moonglow_midnight",
+      "candidate_operand_locations": [
+        "0x59220b"
+      ]
+    },
+    {
+      "va": "0x95985c",
+      "text": "moonglow_color",
+      "candidate_operand_locations": [
+        "0x5921c5"
+      ]
+    },
+    {
+      "va": "0x95986c",
+      "text": "moonback_color",
+      "candidate_operand_locations": [
+        "0x59219c"
+      ]
+    },
+    {
+      "va": "0x95987c",
+      "text": "moon_color",
+      "candidate_operand_locations": [
+        "0x592176"
+      ]
+    },
+    {
+      "va": "0x959888",
+      "text": "sun_distance",
+      "candidate_operand_locations": [
+        "0x5920d7"
+      ]
+    },
+    {
+      "va": "0x959898",
+      "text": "sunglow_scale",
+      "candidate_operand_locations": [
+        "0x5920be"
+      ]
+    },
+    {
+      "va": "0x9598a8",
+      "text": "sunflare_scale",
+      "candidate_operand_locations": [
+        "0x5920a8"
+      ]
+    },
+    {
+      "va": "0x9598b8",
+      "text": "sun_scale",
+      "candidate_operand_locations": [
+        "0x592092"
+      ]
+    },
+    {
+      "va": "0x9598c4",
+      "text": "sunglow_color_noon_storm",
+      "candidate_operand_locations": [
+        "0x592052"
+      ]
+    },
+    {
+      "va": "0x9598e0",
+      "text": "sunglow_color_noon",
+      "candidate_operand_locations": [
+        "0x59200e"
+      ]
+    },
+    {
+      "va": "0x9598f4",
+      "text": "sunglow_color_storm",
+      "candidate_operand_locations": [
+        "0x591fcf"
+      ]
+    },
+    {
+      "va": "0x959908",
+      "text": "sunglow_color",
+      "candidate_operand_locations": [
+        "0x591fa5"
+      ]
+    },
+    {
+      "va": "0x959918",
+      "text": "sunflare_color_noon_storm",
+      "candidate_operand_locations": [
+        "0x591f60"
+      ]
+    },
+    {
+      "va": "0x959934",
+      "text": "sunflare_color_noon",
+      "candidate_operand_locations": [
+        "0x591f1b"
+      ]
+    },
+    {
+      "va": "0x959948",
+      "text": "sunflare_color_storm",
+      "candidate_operand_locations": [
+        "0x591edc"
+      ]
+    },
+    {
+      "va": "0x959960",
+      "text": "sunflare_color",
+      "candidate_operand_locations": [
+        "0x591eb2"
+      ]
+    },
+    {
+      "va": "0x959970",
+      "text": "sundisk_color_noon_storm",
+      "candidate_operand_locations": [
+        "0x591e6d"
+      ]
+    },
+    {
+      "va": "0x95998c",
+      "text": "sundisk_color_noon",
+      "candidate_operand_locations": [
+        "0x591e23"
+      ]
+    },
+    {
+      "va": "0x9599a0",
+      "text": "sundisk_color_storm",
+      "candidate_operand_locations": [
+        "0x591de4"
+      ]
+    },
+    {
+      "va": "0x9599b4",
+      "text": "sundisk_color",
+      "candidate_operand_locations": [
+        "0x591dbd"
+      ]
+    },
+    {
+      "va": "0x9599c4",
+      "text": "sunglow_texture",
+      "candidate_operand_locations": [
+        "0x591d65",
+        "0x592367"
+      ]
+    },
+    {
+      "va": "0x9599d4",
+      "text": "sunflare_texture",
+      "candidate_operand_locations": [
+        "0x591d0d"
+      ]
+    },
+    {
+      "va": "0x959a04",
+      "text": "render_after_clouds",
+      "candidate_operand_locations": [
+        "0x591979"
+      ]
+    },
+    {
+      "va": "0x959b04",
+      "text": "moon_texture",
+      "candidate_operand_locations": [
+        "0x5914a9",
+        "0x59229c"
+      ]
+    },
+    {
+      "va": "0x959b14",
+      "text": "sun_texture",
+      "candidate_operand_locations": [
+        "0x59145f",
+        "0x591cb5"
+      ]
+    },
+    {
+      "va": "0x959b44",
+      "text": "debug_storm_percent",
+      "candidate_operand_locations": [
+        "0x591094"
+      ]
+    },
+    {
+      "va": "0x959b80",
+      "text": "cloud_bot_tile2",
+      "candidate_operand_locations": [
+        "0x59101e"
+      ]
+    },
+    {
+      "va": "0x959b90",
+      "text": "cloud_bot_tile",
+      "candidate_operand_locations": [
+        "0x591001"
+      ]
+    },
+    {
+      "va": "0x959ba0",
+      "text": "cloud_top_tile2",
+      "candidate_operand_locations": [
+        "0x590fe4"
+      ]
+    },
+    {
+      "va": "0x959bb0",
+      "text": "cloud_top_tile",
+      "candidate_operand_locations": [
+        "0x590fc7"
+      ]
+    },
+    {
+      "va": "0x959bc0",
+      "text": "cloud_bot_speed2",
+      "candidate_operand_locations": [
+        "0x590faa"
+      ]
+    },
+    {
+      "va": "0x959bd4",
+      "text": "cloud_bot_speed",
+      "candidate_operand_locations": [
+        "0x590f90"
+      ]
+    },
+    {
+      "va": "0x959be4",
+      "text": "cloud_top_speed2",
+      "candidate_operand_locations": [
+        "0x590f76"
+      ]
+    },
+    {
+      "va": "0x959bf8",
+      "text": "cloud_top_speed",
+      "candidate_operand_locations": [
+        "0x590f5c"
+      ]
+    },
+    {
+      "va": "0x959c2c",
+      "text": "cloud_bot_texture2",
+      "candidate_operand_locations": [
+        "0x590cc9"
+      ]
+    },
+    {
+      "va": "0x959c40",
+      "text": "cloud_bot_texture",
+      "candidate_operand_locations": [
+        "0x590c70"
+      ]
+    },
+    {
+      "va": "0x959c54",
+      "text": "cloud_top_texture2",
+      "candidate_operand_locations": [
+        "0x590c17"
+      ]
+    },
+    {
+      "va": "0x959c68",
+      "text": "cloud_top_texture",
+      "candidate_operand_locations": [
+        "0x590bbe"
+      ]
+    },
+    {
+      "va": "0x959c98",
+      "text": "night_ambient_light_amount",
+      "candidate_operand_locations": [
+        "0x590a6b"
+      ]
+    },
+    {
+      "va": "0x959cb4",
+      "text": "night_distance_fog",
+      "candidate_operand_locations": [
+        "0x5909da"
+      ]
+    },
+    {
+      "va": "0x959cdc",
+      "text": "night_ambient_light",
+      "candidate_operand_locations": [
+        "0x5908f8"
+      ]
+    },
+    {
+      "va": "0x959d0c",
+      "text": "dusk_ambient_light_amount",
+      "candidate_operand_locations": [
+        "0x590887"
+      ]
+    },
+    {
+      "va": "0x959d28",
+      "text": "dusk_distance_fog",
+      "candidate_operand_locations": [
+        "0x5907f6"
+      ]
+    },
+    {
+      "va": "0x959d50",
+      "text": "dusk_ambient_light",
+      "candidate_operand_locations": [
+        "0x590714"
+      ]
+    },
+    {
+      "va": "0x959d80",
+      "text": "day_ambient_light_amount",
+      "candidate_operand_locations": [
+        "0x5906a3"
+      ]
+    },
+    {
+      "va": "0x959d9c",
+      "text": "day_distance_fog",
+      "candidate_operand_locations": [
+        "0x590612"
+      ]
+    },
+    {
+      "va": "0x959dc4",
+      "text": "day_ambient_light",
+      "candidate_operand_locations": [
+        "0x590530"
+      ]
+    },
+    {
+      "va": "0x959df4",
+      "text": "dawn_ambient_light_amount",
+      "candidate_operand_locations": [
+        "0x5904b2"
+      ]
+    },
+    {
+      "va": "0x959e10",
+      "text": "dawn_distance_fog",
+      "candidate_operand_locations": [
+        "0x590421"
+      ]
+    },
+    {
+      "va": "0x959e38",
+      "text": "dawn_ambient_light",
+      "candidate_operand_locations": [
+        "0x59033f"
+      ]
+    },
+    {
+      "va": "0x959e4c",
+      "text": "lights_and_fog_stormy",
+      "candidate_operand_locations": [
+        "0x590323"
+      ]
+    },
+    {
+      "va": "0x959e64",
+      "text": "lights_and_fog_clear",
+      "candidate_operand_locations": [
+        "0x59031c"
+      ]
+    },
+    {
+      "va": "0x959e7c",
+      "text": "cloud_color_stormy",
+      "candidate_operand_locations": [
+        "0x58fe56"
+      ]
+    },
+    {
+      "va": "0x959e90",
+      "text": "cloud_color_clear",
+      "candidate_operand_locations": [
+        "0x58fe4f"
+      ]
+    },
+    {
+      "va": "0x959f70",
+      "text": "canopy_color_stormy",
+      "candidate_operand_locations": [
+        "0x58f980"
+      ]
+    },
+    {
+      "va": "0x95a074",
+      "text": "%s_color_apex_storm",
+      "candidate_operand_locations": [
+        "0x58d567"
+      ]
+    },
+    {
+      "va": "0x95a098",
+      "text": "%s_color_storm",
+      "candidate_operand_locations": [
+        "0x58d4b2"
+      ]
+    },
+    {
+      "va": "0x95a0ec",
+      "text": "snow",
+      "candidate_operand_locations": [
+        "0x597ce0"
+      ]
+    },
+    {
+      "va": "0x95a164",
+      "text": "SkylineShader",
+      "candidate_operand_locations": [
+        "0x5983ec"
+      ]
+    },
+    {
+      "va": "0x95a174",
+      "text": "CSkylineShader",
+      "candidate_operand_locations": [
+        "0x79871a"
+      ]
+    },
+    {
+      "va": "0x95a2ec",
+      "text": "halfogre",
+      "candidate_operand_locations": [
+        "0x59fdbe"
+      ]
+    },
+    {
+      "va": "0x95d808",
+      "text": "Valkyries are trained to fight using both melee and magic to damage their enemies. They can use swords, shields, and spears, and they have unique combat styles available in each line. Their magic line, Odin's Will, primarily uses cone area of effect spells.",
+      "candidate_operand_locations": [
+        "0x5b2a06"
+      ]
+    },
+    {
+      "va": "0x95f1a8",
+      "text": "HalfOgre",
+      "candidate_operand_locations": [
+        "0x5b0d55"
+      ]
+    },
+    {
+      "va": "0x960d30",
+      "text": "Increases your movement speed by 50% of your base movement while your endurance lasts. Drains 10 endurance per second while active.",
+      "candidate_operand_locations": [
+        "0x5b8302"
+      ]
+    },
+    {
+      "va": "0x960db8",
+      "text": "Increases your movement speed by 30% of your base movement while your endurance lasts. Drains 5 endurance per second while active.",
+      "candidate_operand_locations": [
+        "0x5b8247"
+      ]
+    },
+    {
+      "va": "0x960edc",
+      "text": "TrainingCost_1",
+      "candidate_operand_locations": [
+        "0x5bfdf6"
+      ]
+    },
+    {
+      "va": "0x9628d0",
+      "text": "storm",
+      "candidate_operand_locations": [
+        "0x5d1167"
+      ]
+    },
+    {
+      "va": "0x962a3c",
+      "text": "powerdrain",
+      "candidate_operand_locations": [
+        "0x5d0a83"
+      ]
+    },
+    {
+      "va": "0x962a60",
+      "text": "plifedrain",
+      "candidate_operand_locations": [
+        "0x5d09f0"
+      ]
+    },
+    {
+      "va": "0x962a8c",
+      "text": "olife_drain",
+      "candidate_operand_locations": [
+        "0x5d092c"
+      ]
+    },
+    {
+      "va": "0x962ae8",
+      "text": "nstatdrain",
+      "candidate_operand_locations": [
+        "0x5d07a4"
+      ]
+    },
+    {
+      "va": "0x962be8",
+      "text": "lifedrain",
+      "candidate_operand_locations": [
+        "0x5d02aa"
+      ]
+    },
+    {
+      "va": "0x962c38",
+      "text": "hold_storm",
+      "candidate_operand_locations": [
+        "0x5d0122"
+      ]
+    },
+    {
+      "va": "0x962ce0",
+      "text": "end_drain",
+      "candidate_operand_locations": [
+        "0x5cfde1"
+      ]
+    },
+    {
+      "va": "0x965ad0",
+      "text": "Cloud spell:",
+      "candidate_operand_locations": [
+        "0x5c5a3d"
+      ]
+    },
+    {
+      "va": "0x965ae0",
+      "text": "This is a cascading storm that will take ",
+      "candidate_operand_locations": [
+        "0x5c5a06"
+      ]
+    },
+    {
+      "va": "0x965b2c",
+      "text": "Creates a cloud that affects everyone in the area.",
+      "candidate_operand_locations": [
+        "0x5c59e2"
+      ]
+    },
+    {
+      "va": "0x9985a0",
+      "text": "Stormcalling",
+      "candidate_operand_locations": []
+    }
+  ]
+}
