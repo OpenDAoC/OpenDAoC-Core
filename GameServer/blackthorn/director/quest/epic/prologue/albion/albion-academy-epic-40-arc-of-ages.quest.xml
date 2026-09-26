@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-academy-epic-40-arc-of-ages"
-       version="6"
+       version="7"
        name="Epic - Arc of Ages"
        startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"
        minLevel="40"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="albion-academy-epic-43-symbol-of-the-broken-i">
-    <summary>Carry Vismer's scroll to Nimue, recover the Staff of Enlightenment, and awaken it beneath the Arc of Ages.</summary>
-    <story>Master Vismer has traced an Academy mystery through Lady Nimue and the tomb of a forgotten emperor to a fallen Roman aqueduct in Hadrian's Wall.</story>
-    <notes>Sources: Allakhazam quest 199 and linked reward records; supplied Academy level-40 DOCX, version 1.60 charge patch notes, and live log; legacy TW_ArcOfAges implementation. Production verified: Master Vismer, all three Academy trainers, Lady Nimue, and Forgotten Emperor. The active route uses the named Lethantis North Platform, Ancient Teleport Platform, and Arc of Ages controllers from the legacy implementation; those custom controllers are not represented as stable production area rows. The source log records 190,245,590 XP during the ritual; the later tester grant is not a quest reward. The eight reward definitions explicitly preserve the documented weapon, focus, class, charge, and reuse values rather than inheriting the unrelated production base-template stats.</notes>
+    <summary>Speak with your class trainer and Vismer, carry his scroll to Nimue, recover the Staff of Enlightenment, and awaken it at the Arc of Ages.</summary>
+    <story>Master Vismer has traced an Academy mystery through Lady Nimue and the tomb of a forgotten emperor to the Arc of Ages in Hadrian's Wall. Your class trainer will begin the handoff, but the road will test whether you can carry the Academy's trust across Albion and return with the answer.</story>
+    <notes>Sources: Allakhazam quest 199 and linked reward records; supplied Academy level-40 DOCX, version 1.60 charge patch notes, and live log; legacy TW_ArcOfAges implementation. Live MariaDB verification on 2026-09-27 confirms Master Dubri (class 4, Mob_ID 9fb00784-644e-4773-924d-be327e04bdb7), Magess Cormac (class 8, Mob_ID e0a4ea3f-d279-47ee-becf-d4e0db87256a), Master Grundelth (class 7, Mob_ID 78ca1b9f-e4af-4ad9-a998-f7bc0983b78b), and Master Vismer (Mob_ID 4e4bf2e9-896a-49c8-a530-1f16e8604908) in City of Camelot, realm 1, region 10. Lady Nimue (Mob_ID 99992215) is level 95, realm 1, region 239, zone Camelot Hills; the Forgotten Emperor (Mob_ID b692c138-9d49-4596-aede-4911fd9988c7) is the single live name match, level 35, neutral, region and zone Catacombs of Cardova. The class-trainer opening and shared Vismer handoff now follow the archived route while preserving the existing field-step IDs for active runtimes. The Lethantis North Platform, Ancient Teleport Platform, and Arc of Ages are code-created quest-visible controllers at the verified legacy coordinates; the live area table has no rows for those names, so the XML deliberately uses description-backed area references. The source route treats the five centurions as the ritual result of the five-second survival rather than a player kill objective; the current area controller does not create a separate centurion kill step. The source log records 190,245,590 XP during the ritual; the later tester grant is not a quest reward. The eight reward definitions explicitly preserve the documented weapon, focus, class, charge, and reuse values rather than inheriting unrelated production base-template stats. Live base templates Tribunus_Staff_of_the_Damned and dbe_435536, plus proc spells 32116, 32117, and 32118, were rechecked; XML stat overrides remain intentional.</notes>
     <offer-npcs>
-        <npc npcId="4adf6bdb-420f-49d3-b43a-32c7b3ec5fd0"
+        <npc npcId="9fb00784-644e-4773-924d-be327e04bdb7"
              class="4" />
         <npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a"
              class="8" />
@@ -292,9 +292,7 @@
         <quest-completed questId="albion-academy-epic-30-legione-perso" />
     </eligibility>
     <on-accept>
-        <give-item itemId="albion_academy_epic_40_vismers_scroll"
-                   count="1" />
-        <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Your trainer was right to send you. This scroll bears a question the Academy cannot safely ask within Camelot, for its subject reaches backward through the oldest bargains of Albion. Carry it to Lady Nimue in Camelot Hills and place the scroll in her hands. She knows the road hidden inside these words, and only she can tell you which dead emperor still guards the instrument we require. Do not lose the scroll or mistake this errand for ceremony; what follows will test whether the Academy may trust you with its deepest work.</say>
+        <message>Your class trainer has entrusted you with the Academy's next chapter. Speak with Master Vismer in Camelot before you leave the city.</message>
     </on-accept>
     <on-abandon>
         <remove-item itemId="albion_academy_epic_40_vismers_scroll"
@@ -305,10 +303,95 @@
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="00-trainer-minstrel"
+              optional="true">
+            <title>Class Trainer's Charge</title>
+            <description>Begin the Arc of Ages chapter with Master Dubri, your Minstrel trainer in Camelot. He will send you to Master Vismer before the field route begins.</description>
+            <goal>Speak with Master Dubri, your Minstrel trainer, in Camelot.</goal>
+            <conditions>
+                <class value="4" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="9fb00784-644e-4773-924d-be327e04bdb7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Dubri studies you with the patient attention of a teacher who has already heard the question behind your request. The Academy is reopening a dangerous line of inquiry, he explains, and the work requires a Minstrel's memory as much as a warrior's courage. Master Vismer has followed a fragment of old knowledge through several hands, but he will not release the next part of the story until you have shown that you understand the trust being placed in you. Go to Vismer in Camelot and listen before you accept anything to carry. The road will eventually leave the city's safety, and the scroll he gives you will connect Lady Nimue, a dead emperor, and an awakened staff. Do not hurry past the first conversation; a careful bearer preserves meaning when fear and distance would otherwise turn it into rumor.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="9fb00784-644e-4773-924d-be327e04bdb7" />
+            </objectives>
+        </step>
+        <step id="00-trainer-sorcerer"
+              optional="true">
+            <title>Class Trainer's Charge</title>
+            <description>Begin the Arc of Ages chapter with Magess Cormac, your Sorcerer trainer in Camelot. She will send you to Master Vismer before the field route begins.</description>
+            <goal>Speak with Magess Cormac, your Sorcerer trainer, in Camelot.</goal>
+            <conditions>
+                <class value="8" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Magess Cormac's expression makes clear that this is not a routine Academy errand. A fragment of knowledge has survived because earlier keepers understood that power without discipline destroys the very answer it seeks, and Master Vismer now needs a Sorcerer's judgment before he entrusts the matter to a traveler. Go to Vismer in Camelot and hear the whole beginning from him. The next chapter will pass through Lady Nimue and a forgotten emperor before a staff answers the hand that bears it. You may be asked to travel farther than the Academy's usual lessons, but distance is part of the test: keep the story whole, resist the temptation to treat each revelation as an isolated trick, and return to Vismer only after the awakened instrument has shown you the road ahead.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" />
+            </objectives>
+        </step>
+        <step id="00-trainer-wizard"
+              optional="true">
+            <title>Class Trainer's Charge</title>
+            <description>Begin the Arc of Ages chapter with Master Grundelth, your Wizard trainer in Camelot. He will send you to Master Vismer before the field route begins.</description>
+            <goal>Speak with Master Grundelth, your Wizard trainer, in Camelot.</goal>
+            <conditions>
+                <class value="7" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Grundelth tells you that the Academy's oldest lessons are often the ones that demand the longest patience. Master Vismer has discovered a thread leading from Lady Nimue to a forgotten emperor and the Staff of Enlightenment, yet the discovery is too dangerous to hand to someone who sees only the destination and not the cost of reaching it. Go to Vismer in Camelot, listen to his account, and accept the scroll only when you understand that it is a promise as well as a message. The staff will not simply reward force; it will reveal a road through Lethantis and Forest Sauvage toward the Arc of Ages, where survival and restraint matter more than a display of power. Carry every part of the lesson with you, because the final answer will depend on remembering how the first question was asked.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b" />
+            </objectives>
+        </step>
+        <step id="00-vismer">
+            <title>Master Vismer's Scroll</title>
+            <description>Return to Master Vismer in Camelot after your class trainer's charge. Hear the beginning of the investigation and receive the scroll that opens the road to Lady Nimue.</description>
+            <goal>Speak with Master Vismer in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Vismer receives the report from your trainer without surprise, though the weight in his voice suggests that he hoped the day would never come when this work needed another bearer. The scroll he places in your care carries a question the Academy can no longer keep within Camelot: Lady Nimue may know why the Staff of Enlightenment was entrusted to a ruler who has outlived his empire, and the answer may determine whether the Arc of Ages can be approached safely. Take the scroll to Nimue in Camelot Hills and give it to her directly. Do not treat the handoff as a simple delivery, because she will name the next danger only after she knows the Academy has chosen someone capable of carrying a story through fear, distance, and uncertainty. Return to the road when her answer has changed the question.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="albion_academy_epic_40_vismers_scroll"
+                           count="1" />
+                <message>Master Vismer gives you the scroll. Carry it to Lady Nimue in Camelot Hills.</message>
+            </on-complete>
+        </step>
         <step id="01-nimue">
             <title>Lady Nimue</title>
             <description>Find Lady Nimue in Camelot Hills and place Vismer's Scroll in her hands. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Vismer's Scroll to Lady Nimue in Hadrian's Wall.</goal>
+            <goal>Give Vismer's Scroll to Lady Nimue in Camelot Hills.</goal>
             <npc-behaviors>
                 <npc npcId="99992215">
                     <on-receive-item itemId="albion_academy_epic_40_vismers_scroll">
@@ -330,8 +413,8 @@
         </step>
         <step id="02-emperor">
             <title>The Forgotten Emperor</title>
-            <description>Descend into the Catacombs in Cornwall and find the emperor near the source location 25069, 27129. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat the Forgotten Emperor and recover his staff in Hadrian's Wall.</goal>
+            <description>Descend into the Catacombs of Cardova and find the Forgotten Emperor. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat the Forgotten Emperor in Catacombs of Cardova.</goal>
             <objectives>
                 <kill mobId="b692c138-9d49-4596-aede-4911fd9988c7" />
             </objectives>
@@ -344,7 +427,7 @@
         <step id="03-awaken-staff">
             <title>Wield the Staff</title>
             <description>The recovered Staff of Enlightenment must be wielded before it reveals the next road. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Wield the Staff of Enlightenment in Hadrian's Wall.</goal>
+            <goal>Wield the Staff of Enlightenment to reveal the next road.</goal>
             <objectives>
                 <equip-item itemId="albion_academy_epic_40_staff_of_enlightenment" />
             </objectives>
@@ -355,7 +438,7 @@
         <step id="04-lethantis">
             <title>Lethantis North Platform</title>
             <description>Return to Lethantis and stand on the north platform while wielding the Staff of Enlightenment. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Enter the Lethantis North Platform in Hadrian's Wall.</goal>
+            <goal>Enter Lethantis North Platform in Campacorentin Forest.</goal>
             <objectives>
                 <enter-area areaId="description:Lethantis North Platform" />
             </objectives>
@@ -366,18 +449,18 @@
         <step id="05-forest-sauvage">
             <title>Forest Sauvage Teleport Platform</title>
             <description>Travel to the ancient teleport platform in Forest Sauvage and let the Staff reveal the final route. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Enter the Ancient Teleport Platform in Hadrian's Wall.</goal>
+            <goal>Enter Ancient Teleport Platform in Forest Sauvage.</goal>
             <objectives>
                 <enter-area areaId="description:Ancient Teleport Platform" />
             </objectives>
             <on-complete>
-                <message>The Staff reveals that the Arc of Ages lies in Hadrian's Wall beneath the fallen aqueduct, guarded by undead Roman Centurions.</message>
+                <message>The Staff reveals that the Arc of Ages lies ahead in Hadrian's Wall, guarded by undead Roman Centurions.</message>
             </on-complete>
         </step>
         <!-- Keep the legacy ID 04-arc: active players persist step IDs, and this ID must not be renamed when route steps are inserted before it. -->
         <step id="04-arc">
             <title>The Arc of Ages</title>
-            <description>Travel to the fallen aqueduct in Hadrian's Wall and stand beneath the perfect arc. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <description>Travel to the Arc of Ages in Hadrian's Wall and stand within the ancient area where the Staff has directed you. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
             <goal>Enter the Arc of Ages area in Hadrian's Wall.</goal>
             <objectives>
                 <enter-area areaId="description:Arc of Ages" />
@@ -385,13 +468,12 @@
             <on-complete>
                 <start-timer target="arc-survival"
                              value="00:00:05" />
-                <message>Five undead Roman centurions stir around the Arc. Survive beneath it while the Staff completes its count.</message>
             </on-complete>
         </step>
         <step id="05-survive">
             <title>Five Counts Beneath the Arc</title>
             <description>The classic account says the centurions need not be fought; surviving beneath the Arc for five seconds destroys them.</description>
-            <goal>Remain beneath the Arc of Ages for five seconds in Hadrian's Wall.</goal>
+            <goal>Remain in the Arc of Ages area for five seconds.</goal>
             <objectives>
                 <timer target="arc-survival"
                        duration="00:00:05" />
@@ -408,7 +490,7 @@
         <step id="06-vismer">
             <title>The Tome of Summoning</title>
             <description>Master Vismer is waiting in Camelot for the awakened Tome. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the Tome of Summoning to Master Vismer in Hadrian's Wall.</goal>
+            <goal>Give the Tome of Summoning to Master Vismer in Camelot City.</goal>
             <npc-behaviors>
                 <npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">
                     <on-receive-item itemId="albion_academy_epic_40_tome_of_summoning">
