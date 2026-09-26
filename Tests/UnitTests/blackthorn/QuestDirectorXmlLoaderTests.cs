@@ -2992,26 +2992,136 @@ public sealed class QuestDirectorXmlLoaderTests
             directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion",
             "albion-academy-epic-07-stones-of-power.quest.xml"));
 
-        Assert.Equal("e0a4ea3f-d279-47ee-becf-d4e0db87256a", definition.StartNpcId); // Sorcerer trainer
-        Assert.Contains(definition.OfferNpcs, npc => npc.ClassName == "4");
-        Assert.Contains(definition.OfferNpcs, npc => npc.ClassName == "7");
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective =>
-            objective.Type == "interact-npc" && objective.Target == "f6994910-bfcd-4be7-9c66-6e8df1b6d46a"); // Production Lundeg Tranyth
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective =>
-            objective.Type == "kill" && objective.Target == "giant spider" && objective.Match == "name");
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective =>
-            objective.Type == "deliver-item" && objective.Target == "f6994910-bfcd-4be7-9c66-6e8df1b6d46a" && objective.ItemId == "quest_hidden_eye");
-        Assert.Contains(definition.Items, item => item.Id == "quest_hidden_eye" && item.Model == 110); // Quest-state gem/eye icon, not an armor icon
-        Assert.Contains(definition.Items, item => item.Id == "albion_academy_epic_07_hidden_eye_reward" && item.Model == 114); // Jewel reward icon
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_academy_epic_07_svelte_armor_leggings" && reward.ClassName == "4");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_academy_epic_07_hidden_eye_reward" && reward.ClassName == "8");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_academy_epic_07_hidden_eye_reward" && reward.ClassName == "7");
-        Assert.True(definition.Rewards.Experience >= 32580);
+        Assert.Equal("albion-academy-epic-07-stones-of-power", definition.Id);
+        Assert.Equal("Epic - Traveler's Way - Stones of Power", definition.Name);
+        Assert.Equal(7, definition.MinLevel);
+        Assert.Equal(50, definition.MaxLevel);
+        Assert.Equal(1, definition.RepeatLimit);
+        Assert.Equal("e0a4ea3f-d279-47ee-becf-d4e0db87256a", definition.StartNpcId); // Magess Cormac, Sorcerer trainer
+        Assert.Equal("albion-academy-epic-11-wisdom", definition.NextQuestId);
+        QuestDirectorDefinition nextQuest = QuestDirectorXmlLoader.LoadFile(Path.Combine(
+            directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion",
+            "albion-academy-epic-11-wisdom.quest.xml"));
+        Assert.Equal("e0a4ea3f-d279-47ee-becf-d4e0db87256a", nextQuest.StartNpcId);
+        Assert.Equal(11, nextQuest.MinLevel);
+        Assert.Equal(new[] { "4", "8", "7" }, definition.OfferNpcs.Select(npc => npc.ClassName));
+        Assert.Equal(new[]
+        {
+            "9fb00784-644e-4773-924d-be327e04bdb7",
+            "e0a4ea3f-d279-47ee-becf-d4e0db87256a",
+            "78ca1b9f-e4af-4ad9-a998-f7bc0983b78b"
+        }, definition.OfferNpcs.Select(npc => npc.NpcId));
+
+        Assert.Equal(6, definition.Steps.Count);
+        Assert.Equal(
+            new[] { "speak-with-minstrel-trainer", "speak-with-sorcerer-trainer", "speak-with-wizard-trainer" },
+            definition.Steps.Take(3).Select(step => step.Id));
+        Assert.Equal("Speak with Master Dubri, your Minstrel trainer, in Camelot.", definition.Steps[0].Goal);
+        Assert.Equal("Speak with Magess Cormac, your Sorcerer trainer, in Camelot.", definition.Steps[1].Goal);
+        Assert.Equal("Speak with Master Grundelth, your Wizard trainer, in Camelot.", definition.Steps[2].Goal);
+        Assert.All(definition.Steps.Take(3), step => Assert.True(step.Optional));
+        Assert.Equal(new[] { "4", "8", "7" }, definition.Steps.Take(3).Select(step => step.Conditions.Single().Value));
+        Assert.Equal(new[]
+        {
+            "9fb00784-644e-4773-924d-be327e04bdb7",
+            "e0a4ea3f-d279-47ee-becf-d4e0db87256a",
+            "78ca1b9f-e4af-4ad9-a998-f7bc0983b78b"
+        }, definition.Steps.Take(3).Select(step => step.Objectives.Single().Target));
+
+        QuestDirectorStep speak = definition.Steps.Single(step => step.Id == "speak-with-lundeg");
+        QuestDirectorStep recover = definition.Steps.Single(step => step.Id == "recover-the-hidden-eye");
+        QuestDirectorStep returnStep = definition.Steps.Single(step => step.Id == "return-the-eye");
+        Assert.Equal("f6994910-bfcd-4be7-9c66-6e8df1b6d46a", speak.Objectives.Single().Target); // Lundeg Tranyth
+        Assert.Equal("f6994910-bfcd-4be7-9c66-6e8df1b6d46a", returnStep.Objectives.Single().Target);
+        Assert.Equal("quest_hidden_eye", returnStep.Objectives.Single().ItemId);
+        Assert.Equal(1, recover.RequiredObjectives);
+        QuestDirectorObjective spider = Assert.Single(recover.Objectives);
+        Assert.Equal("kill", spider.Type);
+        Assert.Equal("giant spider", spider.Target);
+        Assert.Equal("name", spider.Match);
+        Assert.Contains("Defeat", recover.Goal, StringComparison.Ordinal);
+        Assert.DoesNotContain(recover.Description, "boar", StringComparison.OrdinalIgnoreCase);
+
+        QuestDirectorItemDefinition carriedEye = definition.Items.Single(item => item.Id == "quest_hidden_eye");
+        Assert.Equal(110, carriedEye.Model);
+        Assert.Single(recover.OnComplete, action => action.Type == "give-item" && action.Value == "quest_hidden_eye" && action.Amount == 1);
+        Assert.Single(definition.OnAbandon, action => action.Type == "remove-item" && action.Value == "quest_hidden_eye" && action.Amount == 1);
+        Assert.DoesNotContain(returnStep.OnComplete, action => action.Type == "remove-item");
+
+        QuestDirectorItemDefinition svelte = definition.Items.Single(item => item.Id == "albion_academy_epic_07_svelte_armor_leggings");
+        QuestDirectorItemDefinition eyeReward = definition.Items.Single(item => item.Id == "albion_academy_epic_07_hidden_eye_reward");
+        Assert.Equal(32, svelte.Model);
+        Assert.Equal(114, eyeReward.Model);
+        Assert.Single(svelte.Stats.AllowedClasses.Split(','));
+        Assert.Equal("4", svelte.Stats.AllowedClasses);
+        Assert.Equal("7,8", eyeReward.Stats.AllowedClasses);
+        Assert.Equal(18, svelte.Stats.DpsAf);
+        Assert.Equal(10, svelte.Stats.SpeedAbs);
+        Assert.Equal(49, svelte.Stats.Bonus1Type);
+        Assert.Equal(8, svelte.Stats.Bonus4Type);
+        Assert.Equal(196, eyeReward.Stats.Bonus1Type);
+        Assert.Equal(5, eyeReward.Stats.Bonus3Type);
+        Assert.Equal(32580, definition.Rewards.Experience);
+        Assert.Equal(500, definition.Rewards.Money);
+        Assert.Equal(0, definition.Rewards.RealmPoints);
+        Assert.Equal(0, definition.Rewards.BountyPoints);
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == svelte.Id && reward.ClassName == "4");
+        Assert.Equal(2, definition.Rewards.Items.Count(reward => reward.ItemId == eyeReward.Id));
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == eyeReward.Id && reward.ClassName == "8");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == eyeReward.Id && reward.ClassName == "7");
         Assert.Contains(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "say" && action.Text.Contains("heard a tale", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "say" && action.Text.Contains("glory of Avalon", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain("Bline Tengit", definition.Story, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Archivist Elowen", definition.Story, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Sephucoth", definition.Story, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("4", "speak-with-minstrel-trainer", "9fb00784-644e-4773-924d-be327e04bdb7")]
+    [InlineData("8", "speak-with-sorcerer-trainer", "e0a4ea3f-d279-47ee-becf-d4e0db87256a")]
+    [InlineData("7", "speak-with-wizard-trainer", "78ca1b9f-e4af-4ad9-a998-f7bc0983b78b")]
+    public void StonesOfPowerStartsWithTheMatchingClassTrainer(string classId, string trainerStepId, string trainerNpcId)
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-academy-epic-07-stones-of-power.quest.xml")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(
+            directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion",
+            "albion-academy-epic-07-stones-of-power.quest.xml"));
+        QuestDirectorRuntimeState runtime = new(definition, conditionEvaluator: condition =>
+            condition.Type.Equals("class", StringComparison.OrdinalIgnoreCase) && condition.Value == classId);
+
+        Assert.Equal(trainerStepId, runtime.CurrentStepId);
+        QuestDirectorProgressResult result = runtime.ApplyObjectiveSignal(new("interact-npc", trainerNpcId));
+
+        Assert.True(result.StepCompleted);
+        Assert.Equal("speak-with-lundeg", runtime.CurrentStepId);
+    }
+
+    [Fact]
+    public void StonesOfPowerUsesNaturalPlayerTextAndSubstantialLundegDialogue()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-academy-epic-07-stones-of-power.quest.xml")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        string path = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-academy-epic-07-stones-of-power.quest.xml");
+        XDocument xml = XDocument.Load(path);
+        Assert.DoesNotContain(QuestDirectorEpicStructureValidator.Validate(xml.Root!),
+            issue => issue.Severity == QuestDirectorStructureSeverity.Error);
+
+        foreach (XElement element in xml.Root!.DescendantsAndSelf().Where(element => element.Name.LocalName is "title" or "description" or "goal" or "summary" or "story" or "notes" or "message" or "complete-quest"))
+        {
+            Assert.DoesNotContain('[', element.Value);
+            Assert.DoesNotContain(']', element.Value);
+            Assert.DoesNotContain("whisper", element.Value, StringComparison.OrdinalIgnoreCase);
+        }
+
+        XElement[] dialogue = xml.Descendants("say").ToArray();
+        Assert.Equal(4, dialogue.Length);
+        Assert.All(dialogue, line => Assert.True(line.Value.Length >= 400, $"Dialogue was {line.Value.Length} characters."));
     }
 
     [Fact]
