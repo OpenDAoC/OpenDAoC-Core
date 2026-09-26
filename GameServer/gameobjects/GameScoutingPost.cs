@@ -282,17 +282,12 @@ namespace DOL.GS
 			}
 		}
 
-		private static void ApplyCaptureSpeed(GamePlayer player)
+		private static void ApplyCaptureSpeed(GameScoutingPost post, GamePlayer player)
 		{
 			Spell speedSpell = CaptureSpeedSpell;
 			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells);
 
 			if (speedSpell == null || spellLine == null)
-				return;
-
-			// Create a custom spell handler that applies to all group members and their pets
-			ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, speedSpell, spellLine);
-			if (spellHandler == null)
 				return;
 
 			// Build list of targets: player's group members + all their pets/subpets (following SpeedGemHandler pattern)
@@ -317,7 +312,7 @@ namespace DOL.GS
 
 				// Add group member's main pet (if they have one) - following AddPetsInRange pattern
 				IControlledBrain controlledBrain = member.ControlledBrain;
-				if (controlledBrain != null && player.IsWithinRadius(controlledBrain.Body, RANGE))
+				if (controlledBrain != null && post.IsWithinRadius(controlledBrain.Body, RANGE))
 				{
 					targets.Add(controlledBrain.Body);
 
@@ -327,17 +322,21 @@ namespace DOL.GS
 					{
 						foreach (IControlledBrain subControlledBrain in subControlledBrains)
 						{
-							if (subControlledBrain != null && player.IsWithinRadius(subControlledBrain.Body, RANGE))
+							if (subControlledBrain != null && post.IsWithinRadius(subControlledBrain.Body, RANGE))
 								targets.Add(subControlledBrain.Body);
 						}
 					}
 				}
 			}
 
-			// Apply the spell to all targets
+			// Apply the spell to all targets - create a fresh handler for each target
 			foreach (GameLiving target in targets)
 			{
-				spellHandler.StartSpell(target);
+				ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, speedSpell, spellLine);
+				if (spellHandler != null)
+				{
+					spellHandler.StartSpell(target);
+				}
 			}
 		}
 
@@ -487,7 +486,7 @@ namespace DOL.GS
 		{
 			foreach (GamePlayer player in participants)
 			{
-				ApplyCaptureSpeed(player);
+				ApplyCaptureSpeed(this, player);
 			}
 		}
 
