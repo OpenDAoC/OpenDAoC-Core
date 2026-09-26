@@ -3439,7 +3439,8 @@ public sealed class QuestDirectorXmlLoaderTests
             "albion-academy-epic-25-animare-il-morti.quest.xml"));
 
         Assert.Equal("4e4bf2e9-896a-49c8-a530-1f16e8604908", definition.StartNpcId);
-        Assert.Contains(definition.OnAccept, action => action.Type == "give-item" && action.Value == "quest_summoning_spell_components");
+        QuestDirectorStep briefing = Assert.Single(definition.Steps, step => step.Id == "consult-master-vismer");
+        Assert.Contains(briefing.OnComplete, action => action.Type == "give-item" && action.Value == "quest_summoning_spell_components");
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "epic-albion-centurion-favius");
         QuestDirectorStep ritual = definition.Steps.Single(step => step.Id == "speak-the-five-words");
         QuestDirectorObjective phrase = Assert.Single(ritual.Objectives);
