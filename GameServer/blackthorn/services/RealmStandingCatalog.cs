@@ -24,7 +24,8 @@ namespace DOL.GS
         RvrObjective = 13,
         /// <summary>Lets the player start and vote for the realm's PvE objective.</summary>
         PveObjective = 25,
-        ExtractionCrafter = 29,     // not implemented
+        /// <summary>Lets the player build a repertoire of skins and glows at a keep and apply them to items reforging there.</summary>
+        ExtractionCrafter = 29,
 
         // Rank 7
         /// <summary>Unlocks buying from the realm standing merchants for Veil Dust.</summary>
@@ -726,7 +727,8 @@ namespace DOL.GS
                 or EStandingBonus.Bannerlord
                 or EStandingBonus.MarkEnemy
                 or EStandingBonus.RvrObjective
-                or EStandingBonus.PveObjective;
+                or EStandingBonus.PveObjective
+                or EStandingBonus.ExtractionCrafter;
         }
 
         /// <summary>
@@ -935,7 +937,7 @@ namespace DOL.GS
                 EStandingBonus.SkinGlowExtraction => "Lets you cut the appearance off an item into a pattern anyone of its realm and class can trade for and use, or the glow off a weapon or shield into one anyone can use. The item must first be primed at a keep and worn in battle until it is fully charged. An appearance needs 1000 in the craft that makes the item, a glow 1000 in Spellcrafting or Alchemy.",
                 EStandingBonus.RestedIncrease => "Doubles the rested buffer you can hold, so a full pool is worth twice as much. It fills at the same rate, so filling it takes two weeks away rather than one.",
                 EStandingBonus.SummonNpc => "Unlocks a Realm Standing spell line carrying three summons: a merchant, a vault keeper and an account vault keeper. Each one answers for five minutes, none of them can be called while you are in combat, and all three share a one hour timer.",
-                EStandingBonus.StandingMerchant => $"Lets you zone tomes, tinderboxes, respec stones and more for Veil Dust from the standing merchants.",
+                EStandingBonus.StandingMerchant => "Lets you buy zone tomes, tinderboxes, respec stones and more for Veil Dust from the standing merchants.",
                 EStandingBonus.DoubleDailies => "Lets you complete each of your daily quests twice in a day rather than once. Both the solo daily and the group daily can be taken again from the same giver once you have turned the first one in, and the second run pays exactly what the first did. The allowance goes back to one of each at the daily rotation.",
                 EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach.",
                 EStandingBonus.RealmPointSharing => $"Unlocks /rpshare, which names one of your own characters of this realm to share with. Every character on the account playing this realm then keeps {RealmPointSharingPolicy.KeptShare * 100.0:0.#}% of the realm points an enemy player kill pays them, sets {RealmPointSharingPolicy.TargetShare * 100.0:0.#}% aside for the character you named, and loses the last {RealmPointSharingPolicy.CostShare * 100.0:0.#}% as the price of sharing. Only realm points from enemy player kills are shared: keeps, siege, quests and everything else pay you in full, as do the kills of the character you are sharing with. What is set aside is collected the next time you play that character.",
@@ -944,7 +946,8 @@ namespace DOL.GS
                 EStandingBonus.MarkEnemy => $"Unlocks /mark, which reports the enemy player you have targeted to your realm when their group is larger than yours: everyone of your realm in the zone is told where it was sighted, and the whole realm sees which polygon the group was in on the map for {MarkEnemyPolicy.DurationMinutes} minutes.  Neither group may be in combat. When any of your realm next earns realm points killing one of that group, everyone who marked it collects {MarkEnemyPolicy.RealmPointReward} realm points. Should another realm make that kill first, the mark is lost.",
                 EStandingBonus.RvrObjective => DescribeRvrObjective(),
                 EStandingBonus.PveObjective => DescribePveObjective(),
-                _ => $"Unlocks {GetBonusName(bonus)}."
+                EStandingBonus.ExtractionCrafter => $"Lets you hand any skin or glow pattern to a keep lord of your realm, where it stays for good in your repertoire at that keep for every character of this account in this realm. While an item reforges there, you may work a look from that repertoire into it for {KeepReforgeAppearanceService.ApplicationResourceCost} of each frontier resource and {KeepReforgeAppearanceService.ApplicationResourceCost} {KeepReforgeService.VeilDustName}, once for a skin and once for a glow: into your own item whenever you like, and into another player's only when they have asked for it and named you. A glow pattern opens its whole family of glows. Should you give up your oath your repertoire is kept, but closed to you until you hold this bonus in this realm again.",
+                _ =>$"Unlocks {GetBonusName(bonus)}."
             };
         }
 
@@ -1048,7 +1051,8 @@ namespace DOL.GS
                 or EStandingBonus.Bannerlord
                 or EStandingBonus.MarkEnemy
                 or EStandingBonus.RvrObjective
-                or EStandingBonus.PveObjective;
+                or EStandingBonus.PveObjective
+                or EStandingBonus.ExtractionCrafter;
         }
     }
 }

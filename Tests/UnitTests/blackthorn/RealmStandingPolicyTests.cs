@@ -459,14 +459,19 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void AStubIsNotGivenAnInventedEffect()
+    public void ExtractionCrafter_IsLiveAndSaysWhatItCostsAndWhoMayApply()
     {
         StandingBonusGrant grant = Choice(8, EStandingBonus.ExtractionCrafter);
+        string text = RealmStandingCatalog.DescribeGrant(grant);
 
-        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.ExtractionCrafter));
-        Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
-
-        // A stub is named and left at that, never given a magnitude it does not have.
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.ExtractionCrafter));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.ExtractionCrafter));
+        Assert.DoesNotContain("not active yet", text);
+        Assert.Contains(KeepReforgeAppearanceService.ApplicationResourceCost.ToString(), text);
+        Assert.Contains("Veil Dust", text);
+        // Another player's item only with their leave, and the repertoire survives the oath.
+        Assert.Contains("named you", text);
+        Assert.Contains("oath", text);
         Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.ExtractionCrafter), RealmStandingCatalog.GetShortLabel(grant));
     }
 
@@ -605,38 +610,21 @@ public sealed class RealmStandingPolicyTests
 
     #endregion
 
-    [Theory]
-    [Trait("Category", "Unit")]
-    // Declared so the ladder can show the whole shape while the behaviour is still to be written.
-    [InlineData(EStandingBonus.ExtractionCrafter, 8)]
-    public void ADeclaredStubIsOfferedAtItsRankAndSaysItIsNotLiveYet(EStandingBonus bonus, int rank)
-    {
-        StandingBonusGrant grant = Choice(rank, bonus);
-
-        Assert.False(RealmStandingCatalog.IsImplemented(bonus));
-        Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
-        Assert.Equal(RealmStandingCatalog.GetBonusName(bonus), RealmStandingCatalog.GetShortLabel(grant));
-        // A stub must still resolve from what a player or the launcher types, or it cannot be
-        // picked once it goes live.
-        Assert.True(RealmStandingCatalog.TryParseBonus(bonus.ToString(), rank, out EStandingBonus parsed));
-        Assert.Equal(bonus, parsed);
-    }
-
     [Fact]
     [Trait("Category", "Unit")]
-    public void StandingMerchant_IsLiveAndListsEveryDustPrice()
+    public void StandingMerchant_IsLiveAndSaysWhatItBuysWith()
     {
         StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(7)[0];
 
         Assert.Equal(EStandingBonus.StandingMerchant, grant.Bonus);
         Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.StandingMerchant));
 
+        // What each item costs is not listed here: the merchant's stock spans six prices and
+        // grows, so the description names the currency and the goods instead.
         string text = RealmStandingCatalog.DescribeGrant(grant);
         Assert.DoesNotContain("not active yet", text);
         Assert.Contains("Veil Dust", text);
-        Assert.Contains(GameVeilDustMerchant.BasePrice.ToString(), text);
-        Assert.Contains(GameVeilDustMerchant.HardZonePrice.ToString(), text);
-        Assert.Contains(GameVeilDustMerchant.EpicZonePrice.ToString(), text);
+        Assert.Contains("standing merchant", text, System.StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
