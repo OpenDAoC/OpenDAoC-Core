@@ -122,28 +122,28 @@ namespace DOL.GS
         private readonly Dictionary<RealmObjectiveOption, IRealmObjectiveDefinition> _byOption;
         private readonly Dictionary<string, List<(PveObjective objective, int index)>> _targetsByName = new(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>A low level dungeon: its realm, zone, the level it holds players at, and its nameds.</summary>
-        private readonly record struct Dungeon(eRealm Realm, ushort ZoneId, string Name, byte Level, string[] Nameds);
+        /// <summary>A low level dungeon: its realm, zone and region, the level it holds players at, and its nameds.</summary>
+        private readonly record struct Dungeon(eRealm Realm, ushort ZoneId, ushort RegionId, string Name, byte Level, string[] Nameds);
 
         private static readonly Dungeon[] Dungeons =
         {
-            new(eRealm.Hibernia, 221, "Muire Tomb", 17, new[] { "Alsandair Muire", "Beare Muire", "Conaire Muire", "Frang", "Hellhag", "Kacey Muire", "Quillan Muire", "Scorpionida Regina", "Shyena Muire" }),
-            new(eRealm.Hibernia, 223, "Koalinth Caverns", 20, new[] { "Horned Cave Toad", "Koalinth Castellan", "Koalinth Elder", "Master of Ceremonies", "Pelagian Alliant" }),
-            new(eRealm.Hibernia, 222, "Spraggon Den", 23, new[] { "Dramacus", "Eraliwyr", "Ghost of Tabor", "Ick", "Ruckus", "Spriggit", "Tabor", "Yadda" }),
-            new(eRealm.Hibernia, 224, "Treibh Caillte", 36, new[] { "Ceracor", "Dreaded Ursine", "Driff Tinel", "Helminth", "Hursk the Alchemist", "King Vian", "Lair Overseer", "Pericolias the Dreaded", "Scurry", "Thorg", "Webweaver" }),
-            new(eRealm.Hibernia, 220, "Coruscating Mine", 39, new[] { "Allyn", "Atur", "Duga", "Frat", "Frit", "Lobigan", "Overman Regnal", "Overseer of the Silver Hand", "Scratch", "Underviewer Treeal", "Viewer Etol" }),
+            new(eRealm.Hibernia, 221, 221, "Muire Tomb", 17, new[] { "Alsandair Muire", "Beare Muire", "Conaire Muire", "Frang", "Hellhag", "Kacey Muire", "Quillan Muire", "Scorpionida Regina", "Shyena Muire" }),
+            new(eRealm.Hibernia, 223, 223, "Koalinth Caverns", 20, new[] { "Horned Cave Toad", "Koalinth Castellan", "Koalinth Elder", "Master of Ceremonies", "Pelagian Alliant" }),
+            new(eRealm.Hibernia, 222, 222, "Spraggon Den", 23, new[] { "Dramacus", "Eraliwyr", "Ghost of Tabor", "Ick", "Ruckus", "Spriggit", "Tabor", "Yadda" }),
+            new(eRealm.Hibernia, 224, 224, "Treibh Caillte", 36, new[] { "Ceracor", "Dreaded Ursine", "Driff Tinel", "Helminth", "Hursk the Alchemist", "King Vian", "Lair Overseer", "Pericolias the Dreaded", "Scurry", "Thorg", "Webweaver" }),
+            new(eRealm.Hibernia, 220, 220, "Coruscating Mine", 39, new[] { "Allyn", "Atur", "Duga", "Frat", "Frit", "Lobigan", "Overman Regnal", "Overseer of the Silver Hand", "Scratch", "Underviewer Treeal", "Viewer Etol" }),
 
-            new(eRealm.Albion, 21, "Tomb of Mithra", 11, new[] { "Acolyte Nascita", "Anilius", "Erisus", "Favonius Facilis", "Virilis" }),
-            new(eRealm.Albion, 22, "Keltoi Fogou", 19, new[] { "Archdruid Cadwallen", "Beven", "Dai", "Fane", "Gwern", "Meurig" }),
-            new(eRealm.Albion, 24, "Tepok's Mine", 28, new[] { "Director Botok", "Emissary Sebian", "Morvel Glyne", "Overseer Tepok", "Sarel Sebian", "Savant", "Tuder Glyne", "Whisperer" }),
-            new(eRealm.Albion, 23, "Catacombs of Cardova", 29, new[] { "Amminus pilus", "Caesar", "Crotus princeps praetorii", "Decurion", "Forgotten Emperor", "Olivarius princeps praetorii", "Pilus'Fury", "Skull Eater", "Taras princeps praetorii" }),
-            new(eRealm.Albion, 19, "Stonehenge Barrows", 40, new[] { "Albino Grugner", "Celtic sepulchre Chieftain", "Decayed Barbarian Chieftain", "High Priestess Ywera", "King's Wight", "Lifeblighter", "Mikolas", "Shade of Ambrosius Aurelianus", "Shade of Uther Pendragon", "Templar Avenger", "Wizard Lichas" }),
+            new(eRealm.Albion, 21, 21, "Tomb of Mithra", 11, new[] { "Acolyte Nascita", "Anilius", "Erisus", "Favonius Facilis", "Virilis" }),
+            new(eRealm.Albion, 22, 22, "Keltoi Fogou", 19, new[] { "Archdruid Cadwallen", "Beven", "Dai", "Fane", "Gwern", "Meurig" }),
+            new(eRealm.Albion, 24, 24, "Tepok's Mine", 28, new[] { "Director Botok", "Emissary Sebian", "Morvel Glyne", "Overseer Tepok", "Sarel Sebian", "Savant", "Tuder Glyne", "Whisperer" }),
+            new(eRealm.Albion, 23, 23, "Catacombs of Cardova", 29, new[] { "Amminus pilus", "Caesar", "Crotus princeps praetorii", "Decurion", "Forgotten Emperor", "Olivarius princeps praetorii", "Pilus'Fury", "Skull Eater", "Taras princeps praetorii" }),
+            new(eRealm.Albion, 19, 20, "Stonehenge Barrows", 40, new[] { "Albino Grugner", "Celtic sepulchre Chieftain", "Decayed Barbarian Chieftain", "High Priestess Ywera", "King's Wight", "Lifeblighter", "Mikolas", "Shade of Ambrosius Aurelianus", "Shade of Uther Pendragon", "Templar Avenger", "Wizard Lichas" }),
 
-            new(eRealm.Midgard, 129, "Nisse's Lair", 15, new[] { "Callilepis Nocturna", "Executioner", "Hnaki", "Nioll", "Nisse", "Ripp", "Rygnol", "Skirr" }),
-            new(eRealm.Midgard, 128, "Cursed Tomb", 19, new[] { "Bevard", "Draugr Commander", "Dread Lichess", "Haggert", "Rotting corpse", "Tomb Priestess", "Troika", "Way Keeper" }),
-            new(eRealm.Midgard, 126, "Vendo Caverns", 24, new[] { "Grjotgard", "Vendo Savager", "Vendo Snake Charmer" }),
-            new(eRealm.Midgard, 127, "Varulvhamn", 37, new[] { "Faz", "High Lord Athulf", "High Lord Modolfr", "High Lord Tarnkappe", "Hresvelgr", "King Hresvelgr", "Lord Bete", "Lord Brumma", "Lord Gifttand", "Lord Grym", "Lord Huggtand", "Lord Ungar", "Lord Vild", "Manstrale", "Ridder", "Ritter", "Thelod" }),
-            new(eRealm.Midgard, 125, "Spindelhalla", 40, new[] { "Danin", "Fas", "Igo", "Ond", "Scavenger Argo", "Smarta", "Te'Bui", "Vixitr", "Yleg" })
+            new(eRealm.Midgard, 129, 129, "Nisse's Lair", 15, new[] { "Callilepis Nocturna", "Executioner", "Hnaki", "Nioll", "Nisse", "Ripp", "Rygnol", "Skirr" }),
+            new(eRealm.Midgard, 128, 128, "Cursed Tomb", 19, new[] { "Bevard", "Draugr Commander", "Dread Lichess", "Haggert", "Rotting corpse", "Tomb Priestess", "Troika", "Way Keeper" }),
+            new(eRealm.Midgard, 126, 126, "Vendo Caverns", 24, new[] { "Grjotgard", "Vendo Savager", "Vendo Snake Charmer" }),
+            new(eRealm.Midgard, 127, 127, "Varulvhamn", 37, new[] { "Faz", "High Lord Athulf", "High Lord Modolfr", "High Lord Tarnkappe", "Hresvelgr", "King Hresvelgr", "Lord Bete", "Lord Brumma", "Lord Gifttand", "Lord Grym", "Lord Huggtand", "Lord Ungar", "Lord Vild", "Manstrale", "Ridder", "Ritter", "Thelod" }),
+            new(eRealm.Midgard, 125, 125, "Spindelhalla", 40, new[] { "Danin", "Fas", "Igo", "Ond", "Scavenger Argo", "Smarta", "Te'Bui", "Vixitr", "Yleg" })
         };
 
         // Declared after the dungeons it is built from: static fields initialise in the order they
@@ -267,7 +267,7 @@ namespace DOL.GS
                     targets: targets,
                     realm: dungeon.Realm,
                     downlevelLevel: dungeon.Level,
-                    dungeonRegionId: dungeon.ZoneId,
+                    dungeonRegionId: dungeon.RegionId,
                     dungeonName: dungeon.Name));
             }
         }

@@ -4342,7 +4342,7 @@ namespace DOL.GS
                     {
                         Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int)(zoneBonus * ServerProperties.Properties.RP_RATE), ZoneBonusType.Rp),
                             eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        GainRealmPoints((long)(zoneBonus * ServerProperties.Properties.RP_RATE), false, false, false, options);
+                        GainRealmPoints((long)(zoneBonus * ServerProperties.Properties.RP_RATE), false, false, false, options & ~ERealmPointGainOptions.ShareEligible);
                     }
                 }
 

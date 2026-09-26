@@ -26,9 +26,53 @@ import {
 
 const mutedText = "text-neutral-400";
 
+const HOW_TO_TAB = "howto";
+
+type ObjectivesTab = RealmObjectiveCategory | typeof HOW_TO_TAB;
+
 const CATEGORY_TABS = [
   { value: "rvr", label: "RvR" },
   { value: "pve", label: "PvE" },
+  { value: HOW_TO_TAB, label: "How To" },
+];
+
+const HOW_TO_SECTIONS: { title: string; lines: string[] }[] = [
+  {
+    title: "Choosing an objective",
+    lines: [
+      "Each realm runs one RvR objective and one PvE objective at a time, each for up to 12 hours.",
+      "Only players who chose the RvR Objective or PvE Objective bonus at realm standing rank 8 may choose them, in their respective category.",
+      "When none are running, a player can start one at once. While one runs, players can vote for what follows it. Only you can see your vote, and you can change it until the objective changes.",
+      "When an objective ends, the objective with the most votes that is still possible starts and every vote is cleared. If nothing was voted for, the slot waits for a player to start one.",
+    ],
+  },
+  {
+    title: "Rewards",
+    lines: [
+      "Anyone of your realm who takes part is rewarded. You don't need to accept anything.",
+      "Each objective pays a share of the full reward, shown beside it. Being sworn to the realm adds 25%.",
+      "Whoever started or voted for the objective earns 10% more for taking part, or 25% of its value without taking part.",
+      "Each account is rewarded once per objective, on the first of its characters to take part. A character that is offline collects the reward the next time they enter the world.",
+    ],
+  },
+  {
+    title: "RvR objectives",
+    lines: [
+      "Take a keep, retake every keep of your homeland, win Darkness Falls, capture an enemy relic, or bring home one of your own.",
+      "You take part by being near the lord when your realm takes a keep that counts, or near the relic when it is mounted.",
+      "An RvR objective is won the moment its goal is met, and pays realm points, bounty points, gold and experience.",
+      "An objective your realm has already achieved can't be started, and is passed over when votes are counted.",
+    ],
+  },
+  {
+    title: "PvE objectives",
+    lines: [
+      "A clear asks you to share in killing every named of a dungeon or epic zone. Your kills count across all of your characters. Everyone who finishes the list is rewarded when the 12 hours run out.",
+      "A kill asks your realm to slay a set of bosses, such as the Princes or Legion. Sharing in any one of those kills is enough, and the objectives ends when the last boss is killed by your realm.",
+      "PvE objectives pay gold, experience and a chance at an amplification, acceleration or deceleration pattern for your realm. The chance equals the objective's share of the full reward, and the pattern is rare 25% of the time, or 35% while sworn.",
+      "A low level dungeon objective gives those inside 15 minutes' grace. After that, everyone in the dungeon's level is downleveled to it until they leave or the objective ends, and they cannot change their level while inside.",
+    ],
+  },
 ];
 
 const CATEGORY_LABEL: Record<RealmObjectiveCategory, string> = {
@@ -52,18 +96,49 @@ const fmtTimeLeft = (seconds: number) => {
  * realm of the character being played, which the server reads off the login.
  */
 export default function ObjectivesPanel() {
-  const [category, setCategory] = useState<RealmObjectiveCategory>("rvr");
+  const [tab, setTab] = useState<ObjectivesTab>("rvr");
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-[6px] pb-[4px] text-left">
       <BTTabsN
         bare
         className="standing-realm-tabs shrink-0"
-        value={category}
-        onValueChange={(value) => setCategory(value as RealmObjectiveCategory)}
+        value={tab}
+        onValueChange={(value) => setTab(value as ObjectivesTab)}
         tabs={CATEGORY_TABS}
       />
-      <CategoryObjectives key={category} category={category} />
+      {tab === HOW_TO_TAB ? (
+        <ObjectivesHowTo />
+      ) : (
+        <CategoryObjectives key={tab} category={tab} />
+      )}
+    </div>
+  );
+}
+
+function ObjectivesHowTo() {
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pr-[2px]">
+      <div className="flex flex-col gap-[6px] px-[2px] text-[13px]">
+        {HOW_TO_SECTIONS.map((section) => (
+          <BTContentWell
+            key={section.title}
+            surface="embedded"
+            className="px-[9px] py-[6px]"
+          >
+            <div className="ysabeauBold text-sm text-neutral-100">
+              {section.title}
+            </div>
+            <ul className="mt-[3px] list-disc pl-[16px]">
+              {section.lines.map((line) => (
+                <li key={line} className={`py-[1px] ${mutedText}`}>
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </BTContentWell>
+        ))}
+      </div>
     </div>
   );
 }

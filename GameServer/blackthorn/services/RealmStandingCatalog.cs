@@ -913,7 +913,7 @@ namespace DOL.GS
             return bonus switch
             {
                 EStandingBonus.ResourceCarryCap => "The base limit is 5. Veil Dust is not limited.",
-                EStandingBonus.HomeTurf => "It also lets you log out instantly in any of them, where others wait out the timer, and the realm's teleporters carry you for nothing to anywhere you have already unlocked.",
+                EStandingBonus.HomeTurf => "It also lets you log out instantly in any of them, where others wait out the timer, and realm teleporters are free.",
                 EStandingBonus.SiegeMaster => $"Each repair also pays {SiegeMasterPolicy.RepairContributionPoints} contribution point, on top of what the repair earns anyway. Only the growth per rank and a second contribution point need an oath: unsworn it stays at what it is worth here.",
                 EStandingBonus.GroupExperienceGain => $"It applies whether you are solo or grouped, and if several people sharing a kill have it, only the strongest applies. A shared kill pays a further {RealmStandingBonusMgr.NewcomerExperienceBonus * 100.0:0.#}% when anyone sharing it has yet to bring a character to level 50 on any realm.",
                 EStandingBonus.RvRFirstKill => $"The first time you kill a particular enemy it pays a First Kill bonus instead: the experience a monster of their level would pay, and {(RvRFirstKillPolicy.FirstKillRealmPointMultiplier - 1.0) * 100.0:0.#}% more realm points, sworn or not. Realm points from every other source are unaffected.",
