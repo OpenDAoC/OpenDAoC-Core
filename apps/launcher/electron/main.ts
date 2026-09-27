@@ -1124,6 +1124,7 @@ async function registerServiceCommands(): Promise<void> {
       Number(args.previousSpecSwapId),
       Number(args.newSpecSwapId),
       typeof args.directory === "string" ? args.directory : undefined,
+      typeof args.swapId === "string" ? args.swapId : undefined,
     ),
   );
   registerCommand("list_panel_snapshots", () => handlers.listPanelSnapshots());

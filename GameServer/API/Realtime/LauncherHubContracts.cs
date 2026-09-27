@@ -213,6 +213,9 @@ namespace DOL.GS.API.Realtime
 
     public sealed class SpecSwapUpdateMessage
     {
+        // Identify a notification, not a destination slot. Players can return
+        // to the same spec after a missed event or a failed launcher operation.
+        public string SwapId { get; set; } = System.Guid.NewGuid().ToString("N");
         public string CharacterName { get; set; }
         public int PreviousSpecSwapId { get; set; }
         public int NewSpecSwapId { get; set; }
