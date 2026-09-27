@@ -17,60 +17,6 @@
         <item id="albion_academy_epic_48_jeweled_ritual_dagger"
               name="Jeweled Ritual Dagger"
               model="2" />
-        <item id="academy50minstrel-arms"
-              name="Sleeves of Coruscating Harmony"
-              templateId="MinstrelEpicArms" />
-        <item id="academy50minstrel-boots"
-              name="Boots of Coruscating Harmony"
-              templateId="MinstrelEpicBoots" />
-        <item id="academy50minstrel-gloves"
-              name="Gauntlets of Coruscating Harmony"
-              templateId="MinstrelEpicGloves" />
-        <item id="academy50minstrel-helm"
-              name="Coif of Coruscating Harmony"
-              templateId="MinstrelEpicHelm" />
-        <item id="academy50minstrel-legs"
-              name="Chaussess of Coruscating Harmony"
-              templateId="MinstrelEpicLegs" />
-        <item id="academy50minstrel-vest"
-              name="Habergeon of Coruscating Harmony"
-              templateId="MinstrelEpicVest" />
-        <item id="academy50sorcerer-arms"
-              name="Sleeves of Mental Acuity"
-              templateId="SorcerorEpicArms" />
-        <item id="academy50sorcerer-boots"
-              name="Boots of Mental Acuity"
-              templateId="SorcerorEpicBoots" />
-        <item id="academy50sorcerer-gloves"
-              name="Gloves of Mental Acuity"
-              templateId="SorcerorEpicGloves" />
-        <item id="academy50sorcerer-helm"
-              name="Cap of Mental Acuity"
-              templateId="SorcerorEpicHelm" />
-        <item id="academy50sorcerer-legs"
-              name="Pants of Mental Acuity"
-              templateId="SorcerorEpicLegs" />
-        <item id="academy50sorcerer-vest"
-              name="Robe of Mental Acuity"
-              templateId="SorcerorEpicVest" />
-        <item id="academy50wizard-arms"
-              name="Bernor's Numinous Sleeves"
-              templateId="WizardEpicArms" />
-        <item id="academy50wizard-boots"
-              name="Bernor's Numinous Boots"
-              templateId="WizardEpicBoots" />
-        <item id="academy50wizard-gloves"
-              name="Bernor's Numinous Gloves"
-              templateId="WizardEpicGloves" />
-        <item id="academy50wizard-helm"
-              name="Bernor's Numinous Cap"
-              templateId="WizardEpicHelm" />
-        <item id="academy50wizard-legs"
-              name="Bernor's Numinous Pants"
-              templateId="WizardEpicLegs" />
-        <item id="academy50wizard-vest"
-              name="Bernor's Numinous Robes"
-              templateId="WizardEpicVest" />
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -238,45 +184,6 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="0"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="academy50minstrel-arms"
-              class="4" />
-        <item itemId="academy50minstrel-boots"
-              class="4" />
-        <item itemId="academy50minstrel-gloves"
-              class="4" />
-        <item itemId="academy50minstrel-helm"
-              class="4" />
-        <item itemId="academy50minstrel-legs"
-              class="4" />
-        <item itemId="academy50minstrel-vest"
-              class="4" />
-        <item itemId="academy50sorcerer-arms"
-              class="8" />
-        <item itemId="academy50sorcerer-boots"
-              class="8" />
-        <item itemId="academy50sorcerer-gloves"
-              class="8" />
-        <item itemId="academy50sorcerer-helm"
-              class="8" />
-        <item itemId="academy50sorcerer-legs"
-              class="8" />
-        <item itemId="academy50sorcerer-vest"
-              class="8" />
-        <item itemId="academy50wizard-arms"
-              class="7" />
-        <item itemId="academy50wizard-boots"
-              class="7" />
-        <item itemId="academy50wizard-gloves"
-              class="7" />
-        <item itemId="academy50wizard-helm"
-              class="7" />
-        <item itemId="academy50wizard-legs"
-              class="7" />
-        <item itemId="academy50wizard-vest"
-              class="7" />
+        <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
     </rewards>
 </quest>
