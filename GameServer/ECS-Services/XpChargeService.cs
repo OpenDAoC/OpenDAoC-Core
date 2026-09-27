@@ -1,6 +1,5 @@
 using Blackthorn.GS.Experience;
 using DOL.AI.Brain;
-using DOL.Events;
 using DOL.GS.Keeps;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
@@ -19,25 +18,17 @@ namespace DOL.GS
         private readonly Dictionary<GameNPC, XpChargeMemberRuntime> _memberByNpc = new();
         private readonly List<XpChargeCampRuntime> _camps = new();
         private readonly List<XpChargeCampRuntime> _activeCamps = new();
-        private bool _initialized;
+        private volatile bool _initialized;
         private XpChargeRegenerationSettings _regenerationSettings;
         private long _lastRegenerationTick;
         private long _nextTick;
 
         public static XpChargeService Instance { get; } = new();
 
-        [GameServerStartedEvent]
-        public static void OnServerStarted(DOLEvent e, object sender, EventArgs args)
-        {
-            Instance.Initialize();
-        }
-
         public bool TryConsumeCharge(GameNPC killedNpc)
         {
-            if (!Properties.XP_CHARGES_ENABLED || killedNpc == null)
+            if (!Properties.XP_CHARGES_ENABLED || killedNpc == null || !_initialized)
                 return false;
-
-            EnsureInitialized();
 
             lock (_lock)
             {
@@ -57,7 +48,8 @@ namespace DOL.GS
             if (npc == null)
                 return "XP charges: unavailable.";
 
-            EnsureInitialized();
+            if (!_initialized)
+                return "XP charges: waiting for world initialization.";
 
             lock (_lock)
             {
@@ -106,7 +98,10 @@ namespace DOL.GS
                 return;
 
             _nextTick = GameLoop.GameLoopTime + TickIntervalMilliseconds;
-            EnsureInitialized();
+            // ZoneService runs earlier in the tick and populates the spatial NPC lists.
+            // Server-start callbacks and reward/examine calls must not discover camps early.
+            if (!_initialized)
+                Initialize();
 
             long now = GameLoop.GameLoopTime;
             long elapsedMilliseconds = _lastRegenerationTick <= 0 ? 0 : now - _lastRegenerationTick;
@@ -133,14 +128,6 @@ namespace DOL.GS
                 if (log.IsErrorEnabled)
                     log.Error($"{ServiceName}.{nameof(Tick)} failed.", exception);
             }
-        }
-
-        private void EnsureInitialized()
-        {
-            if (_initialized)
-                return;
-
-            Initialize();
         }
 
         private void Initialize()
@@ -252,9 +239,6 @@ namespace DOL.GS
             if (camp.State.Charges >= camp.State.MaximumCharges)
                 return "full";
 
-            if (camp.AliveMembers == camp.MemberCount)
-                return "paused until a member dies";
-
             if (camp.AliveMembers == 0)
                 return "paused while camp is empty";
 
@@ -283,7 +267,7 @@ namespace DOL.GS
 
         private void UpdateActiveState(XpChargeCampRuntime camp)
         {
-            bool shouldBeActive = camp.State.Charges < camp.State.MaximumCharges && camp.AliveMembers > 0 && camp.AliveMembers < camp.MemberCount;
+            bool shouldBeActive = camp.State.Charges < camp.State.MaximumCharges && camp.AliveMembers > 0;
 
             if (shouldBeActive == (camp.ActiveIndex >= 0))
                 return;
