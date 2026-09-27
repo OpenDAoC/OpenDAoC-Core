@@ -1,19 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-academy-epic-50-symbol-of-the-broken-iv"
-       version="2"
+       version="7"
        name="Epic - Symbol of the Broken (Level 50)"
        startNpcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7"
        minLevel="50"
        maxLevel="50"
        repeatLimit="1">
-    <summary>Break Morgana's hold on the ruined tower after defeating Bechard, Silcharde, and their demonic minions.</summary>
-    <story>The jeweled ritual dagger is ready. Esmond directs you to the tower in Lyonesse, where Morgana watches over two demonic twins and the creatures bound to them.</story>
-    <notes>Sources: Allakhazam quest 648; supplied level-50 DOCX; Academy live log; existing Morgana encounter implementation. Production verified: Veteran Guardsman Esmond, Morgana, Morgana's Tower Ruins area controller, the Bechard and Silcharde NPC templates, and all eighteen Minstrel, Sorcerer, and Cabalist/Wizard epic-armor templates. Their deaths spawn demonic minions through MorganaBechardSilcharde.cs. The source records 1,937,768,448 XP at Master Ferowl; Allakhazam marks coin as not granted. Master Ferowl is absent from production, so Master Vismer carries his completion report.</notes>
+    <summary>Return to Esmond, break Morgana's tower in Lyonesse, and claim the final armor of your calling.</summary>
+    <story>The level-48 chapter ends when you give the awakened ritual dagger to Esmond for safekeeping. At level 50, return to Cornwall Station and receive the blade back before carrying it to Morgana's fallen tower, where Bechard and Silcharde guard the necromantic ties that must be severed.</story>
+    <notes>Archive source: Allakhazam quest 648, including the supplied walkthrough and its encounter messages. The canonical route is Esmond at Cornwall Station at level 50, the dagger return if it was handed over at the end of level 48, the fallen tower in Lyonesse, the two named demons, the demonic minion waves, the exact tower-clear and calm messages, Master Ferowl in Cotswold, then the player's verified class trainer in Camelot. Live MariaDB verification on 2026-09-27: Veteran Guardsman Esmond is level 43, realm 1, region 239 Albion, at 409270/652295/4944 in Cornwall Station. Cotswold Village is a live Area row in region 239 at 560368/511740/2280 with radius 2500; Master Ferowl is the live NPC Director definition epic-albion-master-ferowl at 559461/510653/2712 inside that verified area, with no static Mob row. Lyonesse is region 239 zone 10. Morgana's Tower Ruins is Area_ID 7547efd5-83c9-41a5-8cc6-d69e85cd9f74 at 305855/670064/2804 with radius 408; live Morgana is neutral level 90 at 306181/670146/2834. The Morgana class creates Bechard and Silcharde at runtime from NpcTemplate rows 700000009/700000008, so this quest matches those spawned bosses by their live names rather than obsolete NPC Director IDs. The class creates ten-plus-four-to-six minions for each twin, all named demonic minion and level 30-33, and announces the tower-clear message during the encounter; this XML deliberately does not invent a fixed minion total. Its other live message is Morgana's full warning before she leaves; the quest's tower timer sends the exact archive calm message 'A sense of calm settles about you!'. Master Vismer is not used by this chapter. Master Dubri (Minstrel, level 50), Magess Cormac (Sorcerer, level 50), and Master Grundelth (Wizard, level 51) are verified realm 1 NPCs in region 10 Camelot City, zone 26 City of Camelot, at 35023/29415/8256, 33686/31077/7952, and 33855/31166/7967. All eighteen Minstrel, Sorceror, and Wizard reward templates exist at level 50 and are class-mapped below. The archive awards 1,937,768,448 experience at Ferowl, no coin, realm points, or bounty points. The live SorcerorEpicVest template is named Vest of Mental Acuity while the archive display is Robe of Mental Acuity; the archive display name is preserved.</notes>
     <offer-npcs>
         <npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7" />
     </offer-npcs>
     <items>
+        <item id="albion_academy_epic_48_jeweled_ritual_dagger"
+              name="Jeweled Ritual Dagger"
+              model="2" />
         <item id="academy50minstrel-arms"
               name="Sleeves of Coruscating Harmony"
               templateId="MinstrelEpicArms" />
@@ -73,23 +76,22 @@
         <realm value="Albion" />
         <class-any value="4, 8, 7" />
         <quest-completed questId="albion-academy-epic-48-symbol-of-the-broken-iii" />
-        <has-item itemId="albion_academy_epic_48_jeweled_ritual_dagger"
-                  count="1" />
     </eligibility>
-    <on-abandon>
-        <remove-item itemId="albion_academy_epic_48_jeweled_ritual_dagger"
-                     count="1" />
-    </on-abandon>
     <steps>
-        <step id="01-esmond">
-            <title>The Fallen Tower</title>
-            <description>Esmond knows which of Lyonesse's towers the Academy seeks. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Veteran Guardsman Esmond in Lyonesse.</goal>
+        <step id="01-esmond-return-dagger"
+              optional="true">
+            <title>Take Back the Ritual Dagger</title>
+            <description>The level-48 chapter ended when you handed the awakened dagger to Esmond for safekeeping. At level 50, return to Veteran Guardsman Esmond at Cornwall Station and accept the blade back before taking the road to Lyonesse.</description>
+            <goal>Receive the ritual dagger from Veteran Guardsman Esmond in Cornwall Station.</goal>
+            <conditions>
+                <has-item itemId="albion_academy_epic_48_jeweled_ritual_dagger"
+                          not="true" />
+            </conditions>
             <npc-behaviors>
                 <npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have returned with the jeweled dagger and reached the season when this can no longer be postponed. Follow the Telamon road into Lyonesse beyond most of the danaoin farmers. The fallen tower short of the greater telamon is the ruin you seek. Two powerful demons, Bechard and Silcharde, guard it while Morgana watches from above. Do not attack Morgana. Bring allies, isolate one twin while fighting the other, then destroy every demonic minion their deaths release before attempting the cleansing.</say-to-player>
+                            <say-to-player target="event-player">You have reached level 50, and the time has come to return the blade I kept for you. I ask whether you want the jeweled ritual dagger back; you accept, because the next task cannot begin without it. Follow the Telamon road into Lyonesse past most of the danaoin farmers until you find the fallen tower. Bechard and Silcharde stand below Morgana. Do not attack her. Bring a tank, a healer, and a root or mez caster; control one twin while the tanks hold the other, defeat the engaged demon, destroy the tiny demons it releases, and repeat the work for the second twin. Clear the demonic waves until the encounter announces “You sense the tower is clear of necromantic ties!” Morgana will proclaim her return before leaving. Stand beside the tower until the dagger disappears, and wait for “A sense of calm settles about you!” before reporting to Master Ferowl.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -97,49 +99,39 @@
             <objectives>
                 <interact-npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7" />
             </objectives>
+            <on-complete>
+                <give-item itemId="albion_academy_epic_48_jeweled_ritual_dagger"
+                           count="1" />
+                <message>Esmond returns the Jeweled Ritual Dagger to you.</message>
+            </on-complete>
         </step>
         <step id="02-twins">
             <title>The Demonic Twins</title>
-            <description>Bechard and Silcharde guard Morgana's tower near the source location in Lyonesse. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <description>Find the fallen tower in Lyonesse. Leave Morgana alone, control one twin, defeat the other, clear its tiny demons, then defeat the remaining twin and its second wave.</description>
             <goal>Defeat Bechard and Silcharde in Lyonesse.</goal>
             <objectives>
-                <kill mobId="epic-albion-bechard" />
-                <kill mobId="epic-albion-silcharde" />
+                <kill mobId="Bechard"
+                      match="name" />
+                <kill mobId="Silcharde"
+                      match="name" />
             </objectives>
-            <on-complete>
-                <message>Both named demons fall, releasing swarms of demonic minions around the tower.</message>
-            </on-complete>
         </step>
-        <step id="03-minions">
-            <title>Sever the Living Ties</title>
-            <description>Each twin releases ten required demonic minions through the live encounter. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat twenty demonic minions in Lyonesse.</goal>
-            <objectives>
-                <kill mobId="demonic minion"
-                      match="name"
-                      count="20" />
-            </objectives>
-            <on-complete>
-                <message>Morgana denounces your victory and departs. The tower is clear of living necromantic ties.</message>
-            </on-complete>
-        </step>
-        <step id="04-tower">
-            <title>The Jeweled Dagger</title>
-            <description>Enter Morgana's Tower Ruins with the jeweled ritual dagger. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Enter the ruined tower's ritual area in Lyonesse.</goal>
+        <step id="03-tower">
+            <title>The Tower Is Clear</title>
+            <description>After the two waves are gone, stand next to Morgana's Tower Ruins. The encounter's message will tell you that the tower is clear of necromantic ties.</description>
+            <goal>Stand next to Morgana's Tower Ruins in Lyonesse.</goal>
             <objectives>
                 <enter-area areaId="7547efd5-83c9-41a5-8cc6-d69e85cd9f74" />
             </objectives>
             <on-complete>
                 <start-timer target="tower-cleansing"
                              value="00:00:05" />
-                <message>The jeweled ritual dagger begins its five-count. Remain within the tower's bounds.</message>
             </on-complete>
         </step>
-        <step id="05-cleansing">
-            <title>Render the Tower Useless</title>
-            <description>Remain at the tower until the dagger completes the cleansing. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Complete the tower's five-count in Lyonesse.</goal>
+        <step id="04-cleansing">
+            <title>A Sense of Calm</title>
+            <description>Remain beside the cleared tower while the dagger completes its work. The blade disappears, then the calm message confirms that the cleansing is complete.</description>
+            <goal>Remain beside the tower for the cleansing.</goal>
             <objectives>
                 <timer target="tower-cleansing"
                        duration="00:00:05" />
@@ -148,31 +140,105 @@
                 <remove-item itemId="albion_academy_epic_48_jeweled_ritual_dagger"
                              count="1" />
                 <play-effect effectId="7011" />
-                <message>The dagger disintegrates. A sense of calm settles over the ruined tower.</message>
+                <message>A sense of calm settles about you!</message>
             </on-complete>
         </step>
-        <step id="06-vismer">
-            <title>Morgana's Plan Broken</title>
-            <description>Master Vismer receives Master Ferowl's reports for the Academy. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Report the victory to Master Vismer in Lyonesse.</goal>
+        <step id="05-ferowl">
+            <title>Master Ferowl's Congratulations</title>
+            <description>Report the successful cleansing to Master Ferowl in the verified Cotswold Village area.</description>
+            <goal>Report to Master Ferowl in Cotswold Village.</goal>
             <npc-behaviors>
-                <npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">
+                <npc npcId="epic-albion-master-ferowl">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The tower has been rendered useless and Morgana driven from the field; that is the news Master Ferowl hoped to hear before age and weakness prevented him from meeting you himself. The Academy chose well. Morgana may grow reckless after this defeat, and in that carelessness lies Albion's chance to end her designs completely. You faced Bechard, Silcharde, and the host released from their broken bond, then performed the ritual under Morgana's own gaze. Your trainers will know that the honor of this victory belongs to you.</say-to-player>
+                            <say-to-player target="event-player">You have done precisely what the Academy needed. Bechard and Silcharde are defeated, the tiny demons released by their deaths are gone, Morgana has fled after proclaiming that she will return, and the message from the tower confirmed that its necromantic ties were severed. I congratulate you on a victory won through discipline rather than reckless force. I will record the report and grant the experience due for this final labor. Now go to your own trainer in Camelot: Master Dubri for a Minstrel, Magess Cormac for a Sorcerer, or Master Grundelth for a Wizard. Your trainer will offer the epic armor of your calling and give the Academy's final congratulations.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
+                <interact-npc npcId="epic-albion-master-ferowl" />
             </objectives>
             <on-complete>
-                <complete-quest>You complete Symbol of the Broken and break Morgana's necromantic tower.</complete-quest>
+                <grant-experience amount="1937768448" />
+                <message>Master Ferowl congratulates you and sends you to your class trainer in Camelot for the epic armor.</message>
+            </on-complete>
+            <transitions>
+                <transition to="06-trainer-minstrel">
+                    <conditions>
+                        <class value="4" />
+                    </conditions>
+                </transition>
+                <transition to="06-trainer-sorcerer">
+                    <conditions>
+                        <class value="8" />
+                    </conditions>
+                </transition>
+                <transition to="06-trainer-wizard" />
+            </transitions>
+        </step>
+        <step id="06-trainer-minstrel">
+            <title>The Coruscating Harmony</title>
+            <description>Master Dubri records Ferowl's congratulations and awards the six pieces of Minstrel epic armor in Camelot.</description>
+            <goal>Report to Master Dubri, your Minstrel trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="9fb00784-644e-4773-924d-be327e04bdb7">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Ferowl's report has reached me, and I know the final road was no ceremonial march. You stood before Morgana's ruined tower, brought down Bechard and Silcharde, endured both waves of tiny demons, and remained beside the ritual ground until the jeweled dagger consumed itself. Those deeds complete the Academy's charge to our singers. Take the Sleeves, Boots, Gauntlets, Coif, Chaussess, and Habergeon of Coruscating Harmony as proof of your discipline. Wear them in service to Albion, and remember that harmony is strongest when courage gives every voice room to endure.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="9fb00784-644e-4773-924d-be327e04bdb7" />
+            </objectives>
+            <on-complete>
+                <complete-quest>You receive the six pieces of Coruscating Harmony and complete Symbol of the Broken.</complete-quest>
+            </on-complete>
+        </step>
+        <step id="06-trainer-sorcerer">
+            <title>Mental Acuity</title>
+            <description>Magess Cormac records Ferowl's congratulations and awards the six pieces of Sorcerer epic armor in Camelot.</description>
+            <goal>Report to Magess Cormac, your Sorcerer trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Magess Cormac has received Master Ferowl's report and has no doubt that it describes your deed: the two named demons are fallen, both waves of living ties around Morgana's tower were severed, and the jeweled ritual dagger vanished only after you held the ground through its cleansing count. Such work demands more than raw power; it demands a mind able to measure danger while the battlefield changes around you. Accept the Sleeves, Boots, Gloves, Cap, Pants, and Robe of Mental Acuity. These vestments are not decoration for surviving one night; they are a reminder that clear thought can turn an enemy's design against itself, and disciplined power must protect the lives it serves.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" />
+            </objectives>
+            <on-complete>
+                <complete-quest>You receive the six pieces of Mental Acuity and complete Symbol of the Broken.</complete-quest>
+            </on-complete>
+        </step>
+        <step id="06-trainer-wizard">
+            <title>Bernor's Numinous Legacy</title>
+            <description>Master Grundelth records Ferowl's congratulations and awards the six pieces of Wizard epic armor in Camelot.</description>
+            <goal>Report to Master Grundelth, your Wizard trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Grundelth has studied Master Ferowl's report, and its meaning is plain. You crossed into Lyonesse with the jeweled dagger, overcame Bechard and Silcharde without yielding to Morgana's presence, destroyed both waves of tiny demons, and completed the cleansing at the ruined tower. That is the final proof of your training. Receive the Sleeves, Boots, Gloves, Cap, Pants, and Robes of Bernor's Numinous Legacy, then carry their name with humility. Knowledge is not measured by the darkness it can command, but by the lives it chooses to protect when that darkness rises.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b" />
+            </objectives>
+            <on-complete>
+                <complete-quest>You receive the six pieces of Bernor's Numinous armor and complete Symbol of the Broken.</complete-quest>
             </on-complete>
         </step>
     </steps>
-    <rewards experience="1937768448"
+    <rewards experience="0"
              money="0"
              realmPoints="0"
              bountyPoints="0">
