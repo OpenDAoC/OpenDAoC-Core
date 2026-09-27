@@ -359,9 +359,9 @@ namespace DOL.GS
 			foreach (GameLiving target in targets)
 			{
 				ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, speedSpell, spellLine);
-				if (spellHandler != null)
+				if (spellHandler is SpellHandler handler)
 				{
-					spellHandler.StartSpell(target);
+					handler.ApplyEffectOnTarget(target);
 				}
 			}
 		}
