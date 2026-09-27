@@ -87,6 +87,20 @@ namespace DOL.Database
         [DataElement(AllowDbNull = true)]
         public string RealmPointShareTarget { get; set; }
 
+        /// <summary>
+        /// When any character of the account last earned realm points fighting for each realm, to
+        /// keep an account from helping one realm's RvR objective straight after fighting for
+        /// another. See <see cref="RvrObjectiveRealmLockout"/>.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public DateTime LastRealmPointsAlbion { get; set; }
+
+        [DataElement(AllowDbNull = true)]
+        public DateTime LastRealmPointsMidgard { get; set; }
+
+        [DataElement(AllowDbNull = true)]
+        public DateTime LastRealmPointsHibernia { get; set; }
+
         [DataElement(AllowDbNull = false)]
         public DateTime CreatedAt
         {

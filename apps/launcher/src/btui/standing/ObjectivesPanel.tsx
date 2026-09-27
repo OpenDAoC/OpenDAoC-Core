@@ -62,6 +62,7 @@ const HOW_TO_SECTIONS: { title: string; lines: string[] }[] = [
       "You take part by being near the lord when your realm takes a keep that counts, or near the relic when it is mounted.",
       "An RvR objective is won the moment its goal is met, and pays realm points, bounty points, gold and experience.",
       "An objective your realm has already achieved can't be started, and is passed over when votes are counted.",
+      "If any character on your account earned realm points for another realm in the last 12 hours, your help doesn't count towards this realm's RvR objective until those 12 hours have passed. You are told how long is left.",
     ],
   },
   {

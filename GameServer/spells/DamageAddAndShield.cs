@@ -203,7 +203,7 @@ namespace DOL.GS.Spells
         {
             double duration = Spell.Duration;
             duration *= 1.0 + m_caster.GetModified(eProperty.SpellDuration) * 0.01;
-            return (int) duration;
+            return ApplyPotionDurationBonus((int) duration);
         }
 
         public override void OnEffectStart(GameSpellEffect effect)
