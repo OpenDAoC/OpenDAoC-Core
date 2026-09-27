@@ -3070,14 +3070,27 @@ namespace DOL.GS
 
 			if (line != null)
 			{
-				List<Spell> spells = GetSpellList(line.KeyName);
-				foreach (Spell lineSpell in spells)
+				m_syncLockUpdates.EnterReadLock();
+				try
 				{
-					if (lineSpell.ID == spellID)
+					if (m_lineSpells.TryGetValue(line.KeyName, out List<Spell> spells))
 					{
-						spell = lineSpell;
-						break;
+						// Preserve the first line occurrence and its required level, but
+						// clone only the result instead of every spell in the line.
+						for (int i = 0; i < spells.Count; i++)
+						{
+							Spell lineSpell = spells[i];
+							if (lineSpell.ID == spellID)
+							{
+								spell = (Spell)lineSpell.Clone();
+								break;
+							}
+						}
 					}
+				}
+				finally
+				{
+					m_syncLockUpdates.ExitReadLock();
 				}
 			}
 
