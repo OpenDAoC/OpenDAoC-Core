@@ -210,7 +210,7 @@
         </step>
         <step id="02-saelonna">
             <title>The Book of Arawn</title>
-            <description>Shaman Saelonna has been seen in Snowdonia. Her visions may contain the only warning of what Morgana seeks, but the shaman has been driven beyond reason and will not surrender the Book of Arawn willingly.</description>
+            <description>Shaman Saelonna has been seen north west of Caslte Sauvage in Snowdonia. Her visions may contain the only warning of what Morgana seeks, but the shaman has been driven beyond reason and will not surrender the Book of Arawn willingly.</description>
             <goal>Defeat Shaman Saelonna in Snowdonia and recover her book.</goal>
             <objectives>
                 <kill mobId="2f60bba8-363b-451d-8d64-a9833f87cd3d" />
