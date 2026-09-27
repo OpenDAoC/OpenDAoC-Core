@@ -13972,18 +13972,34 @@ namespace DOL.GS
         {
             lock (_questListLock)
             {
-                foreach (PlayerRewardQuestProgress quest in _questList.Keys.OfType<PlayerRewardQuestProgress>())
+                foreach (AbstractQuest activeQuest in _questList.Keys)
                 {
-                    if (quest.CurrentGoal == null || quest is AreaQuest)
+                    if (activeQuest is not PlayerRewardQuestProgress quest || quest.CurrentGoal == null || quest is AreaQuest)
                         continue;
 
                     if (quest.CheckGoalsCompleted() && quest.FinisherInternalIDs.Contains(npc.InternalID))
                         return true;
 
-                    List<DQRQuestGoal> allGoals = quest.Goals.OrderBy(goal => goal.GoalIndex).ToList();
-                    int currentGoalIndex = allGoals.FindIndex(goal => goal.ID == quest.CurrentGoal.ID);
+                    List<DQRQuestGoal> goals = quest.Goals;
+                    if (goals.Count == 0)
+                        continue;
 
-                    if (currentGoalIndex >= 0 && currentGoalIndex == allGoals.Count - 1 && quest.CanFinishQuestAtNPC(npc, this))
+                    int currentGoalId = quest.CurrentGoal.ID;
+                    int matchingGoalCount = 0;
+                    DQRQuestGoal lastGoal = goals[0];
+                    for (int i = 0; i < goals.Count; i++)
+                    {
+                        DQRQuestGoal goal = goals[i];
+                        // OrderBy is stable, so the later list entry wins equal indexes.
+                        if (goal.GoalIndex >= lastGoal.GoalIndex)
+                            lastGoal = goal;
+
+                        if (goal.ID == currentGoalId)
+                            matchingGoalCount++;
+                    }
+
+                    // FindIndex in the sorted list can be last only if this ID occurs once.
+                    if (matchingGoalCount == 1 && lastGoal.ID == currentGoalId && quest.CanFinishQuestAtNPC(npc, this))
                         return true;
                 }
             }
