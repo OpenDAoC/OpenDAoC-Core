@@ -942,7 +942,7 @@ namespace DOL.GS
                 EStandingBonus.MarkEnemy => $"Unlocks /mark, which reports the enemy player you have targeted to your realm when their group is larger than yours: everyone of your realm in the zone is told where it was sighted, and the whole realm sees which polygon the group was in on the map for {MarkEnemyPolicy.DurationMinutes} minutes.  Neither group may be in combat. When any of your realm next earns realm points killing one of that group, everyone who marked it collects {MarkEnemyPolicy.RealmPointReward} realm points. Should another realm make that kill first, the mark is lost.",
                 EStandingBonus.RvrObjective => DescribeRvrObjective(),
                 EStandingBonus.PveObjective => DescribePveObjective(),
-                EStandingBonus.ExtractionCrafter => $"Lets you hand any extracted skin, or any glow pattern, to a keep lord of your realm, where it stays for good in your repertoire at that keep for every character of this account in this realm. While an item reforges there, you may work a look from that repertoire into it for {KeepReforgeAppearanceService.ApplicationResourceCost} of each frontier resource and {KeepReforgeAppearanceService.ApplicationResourceCost} {KeepReforgeService.VeilDustName}, once for a skin and once for a glow: into your own item whenever you like, and into another player's only when they have asked for it and named you. A glow pattern opens its whole family of glows. Should you give up your oath your repertoire is kept, but closed to you until you hold this bonus in this realm again.",
+                EStandingBonus.ExtractionCrafter => $"Lets you hand any extracted skin or any glow pattern to a keep lord of your realm where it is stored forever. While an item reforges at that keep, you may apply a look from that those patterns onto it for {KeepReforgeAppearanceService.ApplicationResourceCost} of each frontier resource and {KeepReforgeAppearanceService.ApplicationResourceCost} {KeepReforgeService.VeilDustName}, once for a skin and once for a glow. You can do this on your own items, or onto another player's when they have asked for it and named you. A glow pattern opens its whole family of glows.",
                 _ =>$"Unlocks {GetBonusName(bonus)}."
             };
         }
@@ -955,7 +955,8 @@ namespace DOL.GS
                 + "When none is running you may start one at once. While one runs you may vote for what follows it, and only you can see your vote. "
                 + $"Everyone of your realm who takes part is rewarded if it is won, with up to {rvr.RealmPoints:N0} realm points, {rvr.BountyPoints:N0} bounty points, {rvr.Money / Money.GetMoney(0, 0, 1, 0, 0):N0} gold and {rvr.ExperienceBubbles:0.#} bubbles of experience depending on the objective, "
                 + $"{(RealmObjectivePolicy.SwornMultiplier - 1.0) * 100.0:0.#}% more while sworn. Whoever called for or voted for it earns {(RealmObjectivePolicy.SponsorMultiplier - 1.0) * 100.0:0.#}% more for taking part, "
-                + $"or {RealmObjectivePolicy.AbsentSponsorShare * 100.0:0.#}% of its value without. Each account is rewarded once per objective, on the first of its characters to take part.";
+                + $"or {RealmObjectivePolicy.AbsentSponsorShare * 100.0:0.#}% of its value without. Each account is rewarded once per objective, on the first of its characters to take part, "
+                + $"and an account that earned realm points for another realm in the last {RvrObjectiveRealmLockout.Window.TotalHours:0} hours cannot take part until those hours have passed.";
         }
 
         private static string DescribePveObjective()

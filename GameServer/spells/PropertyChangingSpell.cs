@@ -85,7 +85,7 @@ namespace DOL.GS.Spells
 				else if (duration > (Spell.Duration * 4))
 					duration = Spell.Duration * 4;
 
-				return (int) duration;
+				return ApplyPotionDurationBonus((int) duration);
 			}
 
 			return base.CalculateEffectDuration(target);

@@ -469,9 +469,13 @@ public sealed class RealmStandingPolicyTests
         Assert.DoesNotContain("not active yet", text);
         Assert.Contains(KeepReforgeAppearanceService.ApplicationResourceCost.ToString(), text);
         Assert.Contains("Veil Dust", text);
-        // Another player's item only with their leave, and the repertoire survives the oath.
+        // Another player's item only with their leave, and a pattern handed in is kept for good.
         Assert.Contains("named you", text);
-        Assert.Contains("oath", text);
+        Assert.Contains("keep lord", text);
+        Assert.Contains("forever", text);
+        // One skin and one glow per reforge, and a glow opens its whole family.
+        Assert.Contains("once for a skin and once for a glow", text);
+        Assert.Contains("whole family", text);
         Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.ExtractionCrafter), RealmStandingCatalog.GetShortLabel(grant));
     }
 

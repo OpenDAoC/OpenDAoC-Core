@@ -99,7 +99,7 @@ describe("SingleZoneMap connected zone labels", () => {
       name: "Campacorentin Forest",
     });
     expect(label).toHaveClass("whitespace-nowrap");
-    expect(label).toHaveStyle({
+    expect(label.firstElementChild).toHaveStyle({
       writingMode: "vertical-rl",
       transform: "rotate(180deg)",
     });
@@ -117,7 +117,7 @@ describe("SingleZoneMap connected zone labels", () => {
       name: "Camelot Hills",
     });
     expect(label).toHaveClass("whitespace-nowrap");
-    expect(label).toHaveStyle({ writingMode: "vertical-rl" });
+    expect(label.firstElementChild).toHaveStyle({ writingMode: "vertical-rl" });
   });
 });
 

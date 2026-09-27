@@ -4404,6 +4404,7 @@ namespace DOL.GS
             if (finalAmount > 0 && this is BTPlayer btPlayer)
             {
                 btPlayer.WebSocket?.SendFloatingUiEvent(API.Realtime.FloatingUiEventType.RealmPointsGained, finalAmount);
+                RvrObjectiveRealmLockout.RecordRealmPoints(btPlayer);
             }
 
             RealmPoints += finalAmount;
@@ -5210,6 +5211,7 @@ namespace DOL.GS
             double restedXpPercent = 0;
             double zoneXpPercent = 0;
             double relicXpPercent = 0;
+            double standingXpPercent = 0;
 
             // Release and other bookkeeping paths can submit zero XP. XP-off must prevent
             // those calls from leveling a character whose bar is already full.
@@ -5250,6 +5252,7 @@ namespace DOL.GS
                 {
                     expTotal = (long)(expTotal * standingBonus);
                     appliedXpChargeBonus = (long)(appliedXpChargeBonus * standingBonus);
+                    standingXpPercent = standingBonus - 1.0;
                 }
             }
 
@@ -5340,6 +5343,7 @@ namespace DOL.GS
                 string expRestedBonusStr = string.Empty;
                 string expZoneBonusStr = string.Empty;
                 string expRelicBonusStr = string.Empty;
+                string expStandingBonusStr = string.Empty;
                 string expDownlevelPenaltyStr = string.Empty;
                 string expXpChargeBonusStr = string.Empty;
                 string expBaseStr = $"{arguments.ExpBase.ToString("N0", format)} base XP";
@@ -5376,10 +5380,12 @@ namespace DOL.GS
                     expZoneBonusStr = $" + {zoneXpPercent:P0} zone bonus";
                 if (relicXpPercent > 0)
                     expRelicBonusStr = $" + {relicXpPercent:P0} relic bonus";
+                if (standingXpPercent > 0)
+                    expStandingBonusStr = $" + {standingXpPercent:P0} realm standing bonus";
                 //expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
 
                 //string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr + expRestedBonusStr;
-                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expXpChargeBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr} )";
+                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expXpChargeBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr}{expStandingBonusStr} )";
 
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }

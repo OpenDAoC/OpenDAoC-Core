@@ -230,6 +230,18 @@ const descriptors: Record<string, WindowDescriptor> = {
     width: 670,
     height: 470,
   },
+  Standing: {
+    route: "/btui/standing",
+    label: "standing",
+    width: 840,
+    height: 572,
+  },
+  RealmStanding: {
+    route: "/btui/standing",
+    label: "standing",
+    width: 840,
+    height: 572,
+  },
   Tips: { route: "/btui/tips", label: "tips", width: 563, height: 203 },
   FloatingUI: {
     route: "/btui/floating-ui",
@@ -346,6 +358,7 @@ const toggleNames = new Set([
   "BTMenu",
   "RealmHonor",
   "Loyalty",
+  "Standing",
   "Tips",
   "FloatingUI",
 ]);

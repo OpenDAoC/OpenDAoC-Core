@@ -252,12 +252,16 @@ namespace DOL.GS
 
         /// <summary>
         /// Credits the players with taking part. Only the first character of each account counts,
-        /// and only players of the objective's realm.
+        /// and only players of the objective's realm. For an RvR objective, a player whose account
+        /// fought for another realm within <see cref="RvrObjectiveRealmLockout.Window"/> is passed
+        /// over and told when they can take part again.
         /// </summary>
         public static void Credit(ActiveObjective active, IEnumerable<GamePlayer> players)
         {
             List<GamePlayer> newlyCredited = null;
+            List<(GamePlayer player, string message)> lockedOut = null;
             DateTime now = DateTime.UtcNow;
+            bool rvr = active.Category is ERealmObjectiveCategory.RvR;
 
             lock (_lock)
             {
@@ -266,6 +270,17 @@ namespace DOL.GS
 
                 foreach (GamePlayer player in players)
                 {
+                    if (rvr
+                        && player is BTPlayer btPlayer
+                        && player.Realm == active.Realm
+                        && RvrObjectiveRealmLockout.IsLockedOut(btPlayer, active.Realm, out eRealm lockingRealm, out TimeSpan remaining))
+                    {
+                        (lockedOut ??= new List<(GamePlayer, string)>()).Add((player,
+                            $"Your account fought for {GlobalConstants.RealmToName(lockingRealm)} too recently to help {GlobalConstants.RealmToName(active.Realm)}'s objective, {active.Definition.Name}. "
+                            + $"You can take part again in {RvrObjectiveRealmLockout.DescribeRemaining(remaining)}."));
+                        continue;
+                    }
+
                     if (StakeContributor(active, player, now, out bool newlyContributing) != null
                         && newlyContributing
                         && active.Definition.ParticipationMessage != null)
@@ -276,6 +291,12 @@ namespace DOL.GS
             }
 
             SendToEach(newlyCredited, active.Definition.ParticipationMessage);
+
+            if (lockedOut != null)
+            {
+                for (int index = 0; index < lockedOut.Count; index++)
+                    lockedOut[index].player.Out.SendMessage(lockedOut[index].message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
         }
 
         /// <summary>
