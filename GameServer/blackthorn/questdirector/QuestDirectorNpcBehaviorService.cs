@@ -454,6 +454,8 @@ public static class QuestDirectorNpcBehaviorService
                 if (!result.Changed) continue;
                 if (deferIntermediatePersistence && !result.ObjectiveCompleted)
                 {
+                    if (result.Actions.Count > 0)
+                        QuestDirectorActionExecutor.Execute(player, runtime, RouteProgressDialogue(signal, result.Actions), false, deliveredItem: deliveredItem);
                     bindings.DirtyRuntimes.Add(runtime);
                     QuestDirectorJournalService.Refresh(player, runtime, result);
                     continue;
@@ -462,9 +464,10 @@ public static class QuestDirectorNpcBehaviorService
                 QuestDirectorPersistenceService.Save(player, runtime);
                 QuestDirectorJournalService.Refresh(player, runtime, result);
                 if (result.StepCompleted) PruneNpcRuntimes(bindings, runtime, false);
+                if (result.Actions.Count > 0)
+                    QuestDirectorActionExecutor.Execute(player, runtime, RouteProgressDialogue(signal, result.Actions), false, deliveredItem: deliveredItem);
                 if (result.ObjectiveCompleted)
                 {
-                    QuestDirectorActionExecutor.Execute(player, runtime, RouteProgressDialogue(signal, result.Actions), false, deliveredItem: deliveredItem);
                     if (runtime.Status == QuestDirectorRuntimeStatus.Abandoned)
                     {
                         runtime.ApplyAbandonCleanup();
@@ -488,15 +491,24 @@ public static class QuestDirectorNpcBehaviorService
         QuestDirectorObjectiveSignal signal,
         IReadOnlyList<QuestDirectorAction> actions)
     {
-        if (signal == null || !signal.Type.Equals("kill", StringComparison.OrdinalIgnoreCase) || actions == null ||
-            !actions.Any(action => action.Type.Equals("dialogue", StringComparison.OrdinalIgnoreCase)))
+        if (signal == null || !signal.Type.Equals("kill", StringComparison.OrdinalIgnoreCase) || actions == null)
             return actions ?? Array.Empty<QuestDirectorAction>();
 
-        return actions
-            .Select(action => action.Type.Equals("dialogue", StringComparison.OrdinalIgnoreCase)
-                ? action with { Type = "message" }
-                : action)
-            .ToArray();
+        bool hasDialogue = false;
+        for (int i = 0; i < actions.Count; i++)
+        {
+            if (!actions[i].Type.Equals("dialogue", StringComparison.OrdinalIgnoreCase)) continue;
+            hasDialogue = true;
+            break;
+        }
+        if (!hasDialogue) return actions;
+
+        QuestDirectorAction[] routed = new QuestDirectorAction[actions.Count];
+        for (int i = 0; i < actions.Count; i++)
+            routed[i] = actions[i].Type.Equals("dialogue", StringComparison.OrdinalIgnoreCase)
+                ? actions[i] with { Type = "message" }
+                : actions[i];
+        return routed;
     }
 
     public static bool ChooseReward(GamePlayer player, string questId, string itemId, out string message)

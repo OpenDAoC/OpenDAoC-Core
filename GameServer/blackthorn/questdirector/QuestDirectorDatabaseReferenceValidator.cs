@@ -60,6 +60,7 @@ public sealed class QuestDirectorReferenceRequirements
                         result.KillObjectives.Add(new QuestDirectorKillReference(quest.Id, step.Id, objective.Target, objective.Match));
                 }
                 CollectActions(result, step.OnStart);
+                CollectActions(result, step.OnProgress);
                 CollectActions(result, step.OnComplete);
                 foreach (QuestDirectorTransition transition in step.Transitions)
                     CollectConditions(result, transition.Conditions);
