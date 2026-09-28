@@ -219,6 +219,27 @@ public static class QuestDirectorActionExecutor
                     npc.Die(null);
                 break;
             }
+            case "start-attack":
+            {
+                GameNPC actor = WorldMgr.GetNPCByInternalID(action.Value);
+                GameLiving target = string.IsNullOrWhiteSpace(action.Target) ||
+                    action.Target.Equals("event-player", StringComparison.OrdinalIgnoreCase) ||
+                    action.Target.Equals("self", StringComparison.OrdinalIgnoreCase)
+                    ? player
+                    : WorldMgr.GetNPCByInternalID(action.Target);
+                if (actor == null || actor.ObjectState != GameObject.eObjectState.Active ||
+                    !actor.IsAlive || actor.Brain is not StandardMobBrain brain || target == null || !target.IsAlive)
+                {
+                    Log.Warn($"Quest Director could not start attack actor '{action.Value}' against '{action.Target}': actor or target is unavailable.");
+                    break;
+                }
+
+                using var actorOwnership = DirectorExecutionGate.For(actor).Enter();
+                brain.AddToAggroList(target, 100, true);
+                actor.TargetObject = target;
+                actor.attackComponent.RequestStartAttack(target);
+                break;
+            }
             case "despawn-summons":
                 QuestDirectorNpcBehaviorService.DespawnSummons(player, runtime, action.Target);
                 break;

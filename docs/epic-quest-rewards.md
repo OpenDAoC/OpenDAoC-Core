@@ -227,7 +227,8 @@ Each base ID below was read from production MariaDB on 2026-09-12. `templateId` 
 | `midgard_viking_epic_25_the_red_dagger_iii_reward_24` | Viking Exemplar's Necklace (Skald) | `dbe_615057` | 26 | Missing class payout |
 | `midgard_viking_epic_25_the_red_dagger_iii_reward_21` | Viking Exemplar's Necklace (Thane) | `dbe_615057` | 26 | Missing class payout |
 | `midgard_viking_epic_25_the_red_dagger_iii_reward_32` | Viking Exemplar's Necklace (Savage) | `dbe_615057` | 26 | Missing class payout |
-| `albion_church_epic_20_vambraces_of_the_defender` | Vambraces of the Defender | `Incorporeal_Sleeves` | 21 | Cleric chain armor |
+| `albion_church_epic_20_vest_of_the_valiant` | Vest of the Valiant | `dbe_367664` | 22 | Cleric chain armor; archive statistics overridden in quest XML |
+| `albion_church_epic_20_vambraces_of_the_defender` | Vambraces of the Defender | `dbe_651830` | 22 | Paladin plate armor; archive statistics overridden in quest XML |
 | `albion_defenders_epic_07_dwarf_raid_usable_5` | Cap of the Quickthinker | `BT_Whispering_Grove183` | 8 | Correct level restriction |
 | `albion_defenders_epic_07_dwarf_raid_usable_3` | Ring of Flight | `BT_Whispering_Vow289` | 8 | Correct realm restriction |
 | `albion_shadows_epic_07_supply_run_usable_11` | Sleeves of Might | `BT_Arachnid_Grasp809` | 8 | Correct realm restriction |

@@ -122,6 +122,12 @@ public sealed class QuestDirectorReferenceRequirements
                 case "die-npc": Add(result.Npcs, action.Target); break;
                 case "despawn-summons": Add(result.Npcs, action.Target); break;
                 case "spawn-npc-director": Add(result.Npcs, action.Target); break;
+                case "start-attack":
+                    Add(result.Mobs, action.Value);
+                    if (!string.Equals(action.Target, "event-player", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(action.Target, "self", StringComparison.OrdinalIgnoreCase))
+                        Add(result.Npcs, action.Target);
+                    break;
                 case "start-quest": Add(result.Quests, action.Target); break;
             }
         }

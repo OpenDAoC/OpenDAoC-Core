@@ -27,7 +27,7 @@ public static class QuestDirectorXmlLoader
 {
     private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "interact-object", "whisper-npc", "kill", "collect-item", "use-item", "equip-item", "use-command", "deliver-item", "enter-area", "timer", "quest-completed" };
     private static readonly HashSet<string> Conditions = new(StringComparer.OrdinalIgnoreCase) { "level", "realm", "class", "class-any", "quest-completed", "quest-completed-any", "quest-active", "quest-step", "has-item", "state-is", "in-area", "near-npc" };
-    private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "grant-experience", "grant-money", "set-state", "clear-state", "start-timer", "start-quest", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path", "die-npc", "despawn-summons", "play-effect", "spawn-npc-director" };
+    private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "grant-experience", "grant-money", "set-state", "clear-state", "start-timer", "start-quest", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path", "die-npc", "despawn-summons", "play-effect", "spawn-npc-director", "start-attack" };
     private static readonly HashSet<string> RawMovement = new(StringComparer.OrdinalIgnoreCase) { "x", "y", "z", "heading", "destinationX", "destinationY", "destinationZ" };
 
     public static QuestDirectorDefinition LoadFile(string path) { using FileStream s = File.OpenRead(path); return Parse(XDocument.Load(s, LoadOptions.SetLineInfo), path); }
@@ -368,7 +368,7 @@ public static class QuestDirectorXmlLoader
             if (element.Name.LocalName == "follow-db-path" && string.IsNullOrWhiteSpace(Optional(element, "pathId", null)))
                 throw Error(path, element, "follow-db-path requires pathId.");
             string target = Optional(element, "target", Optional(element, "npcId", string.Empty)).Trim();
-            string value = Optional(element, "value", Optional(element, "itemId", Optional(element, "pathId", Optional(element, "effectId", string.Empty)))).Trim();
+            string value = Optional(element, "value", Optional(element, "itemId", Optional(element, "pathId", Optional(element, "effectId", Optional(element, "actorNpcId", string.Empty))))).Trim();
             switch (element.Name.LocalName)
             {
                 case "say": RequireValue(target, element, path, "<say> requires npcId."); break;
@@ -386,6 +386,10 @@ public static class QuestDirectorXmlLoader
                 case "follow-db-path": RequireValue(target, element, path, "<follow-db-path> requires npcId."); break;
                 case "die-npc": RequireValue(target, element, path, "<die-npc> requires npcId."); break;
                 case "despawn-summons": RequireValue(target, element, path, "<despawn-summons> requires npcId."); break;
+                case "start-attack":
+                    RequireValue(target, element, path, "<start-attack> requires target.");
+                    RequireValue(value, element, path, "<start-attack> requires actorNpcId.");
+                    break;
                 case "spawn-npc-director":
                     target = Optional(element, "definitionId", target).Trim();
                     RequireValue(target, element, path, "<spawn-npc-director> requires definitionId.");
