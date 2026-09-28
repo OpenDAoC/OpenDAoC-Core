@@ -93,7 +93,6 @@
             </on-complete>
         </step>
     </steps>
-                <rewards experience="4706009088" money="0" realmPoints="0" bountyPoints="0">
-            <item itemId="focus47jewel" count="1" class="50" />
-        </rewards>
+                                <rewards experience="4706009088" money="0" realmPoints="0" bountyPoints="0">
+                </rewards>
 </quest>
