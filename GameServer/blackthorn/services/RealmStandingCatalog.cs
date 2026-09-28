@@ -899,7 +899,7 @@ namespace DOL.GS
                 EStandingBonus.ReforgeDuration => "Reduces the time a keep reforge takes by {0}",
                 EStandingBonus.TinderboxDuration => "Makes the campfire rest buff last {0} minutes longer after you leave the fire",
                 EStandingBonus.CraftingSpeed => "Increases your crafting speed by {0}",
-                EStandingBonus.SiegeMaster => "Makes a siege ram swing and a keep structure repair {0} quicker",
+                EStandingBonus.SiegeMaster => "Increases siege ram swing speed and keep structure repair speed by {0}",
                 EStandingBonus.HomeTurf => "Fills your rested pool {0} faster for time spent logged out in one of your realm's towns or its capital",
                 EStandingBonus.GroupExperienceGain => "Increases kill experience for you and everyone sharing the kill by {0}",
                 EStandingBonus.DropChance => "Increases the chance a monster drops gear, seals, alchemy ingredients or remains by {0} (multiplicatively)",
@@ -914,7 +914,7 @@ namespace DOL.GS
             {
                 EStandingBonus.ResourceCarryCap => "The base limit is 5. Veil Dust is not limited.",
                 EStandingBonus.HomeTurf => "It also lets you log out instantly in any of them, where others wait out the timer, and realm teleporters are free.",
-                EStandingBonus.SiegeMaster => $"Each repair also pays {SiegeMasterPolicy.RepairContributionPoints} contribution point, on top of what the repair earns anyway. Only the growth per rank and a second contribution point need an oath: unsworn it stays at what it is worth here.",
+                EStandingBonus.SiegeMaster => $"Each repair also gives you {SiegeMasterPolicy.RepairContributionPoints} additional contribution point.",
                 EStandingBonus.GroupExperienceGain => $"It applies whether you are solo or grouped, and if several people sharing a kill have it, only the strongest applies. A shared kill pays a further {RealmStandingBonusMgr.NewcomerExperienceBonus * 100.0:0.#}% when anyone sharing it has yet to bring a character to level 50 on any realm.",
                 EStandingBonus.RvRFirstKill => $"The first time you kill a particular enemy it pays a First Kill bonus instead: the experience a monster of their level would pay, and {(RvRFirstKillPolicy.FirstKillRealmPointMultiplier - 1.0) * 100.0:0.#}% more realm points, sworn or not. Realm points from every other source are unaffected.",
                 EStandingBonus.DropChance => $"It is a share of the chance the drop already had, so a rare drop gains as much proportionally as a common one. A seal, alchemy ingredient or remains trophy is never carried past {DropChancePolicy.MaximumBoostedChance:0.#}%, and one already likelier than that is unaffected. Gear drops are not raised on monsters of level 5 and below, and a named monster whose drop is already certain gains nothing. If several people who share the kill have it, only the strongest applies.",

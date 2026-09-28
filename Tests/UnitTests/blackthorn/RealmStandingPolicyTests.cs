@@ -1907,7 +1907,6 @@ public sealed class RealmStandingPolicyTests
         Assert.Contains("5% per additional rank", text);
         Assert.Contains("up to 50%", text);
         Assert.Contains("contribution point", text);
-        Assert.Contains("oath", text);
     }
 
     #endregion Siege master
