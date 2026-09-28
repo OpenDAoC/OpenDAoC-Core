@@ -1177,10 +1177,12 @@ namespace DOL.GS
                 _onQuitTimerEnd = onQuitTimerEnd;
 
                 // Players can only quit instantaneously if they aren't in combat.
-                // Don't bother starting the timer if we can quit instantaneously.
+                // Don't bother starting the timer if we can quit instantaneously. A capital used to
+                // carry this for everyone; it is the Home Turf realm standing bonus that carries it
+                // now, in a town as well as a capital.
                 if (_owner.Client.Account.PrivLevel > 1 ||
                     (ServerProperties.Properties.DISABLE_QUIT_TIMER && !_owner.Client.Player.InCombat) ||
-                    (_owner.CurrentRegion.IsCapitalCity && !_owner.Client.Player.InCombat))
+                    (HomeTurfPolicy.AllowsInstantQuit(_owner) && !_owner.Client.Player.InCombat))
                 {
                     Quit();
                     return;
@@ -1972,6 +1974,11 @@ namespace DOL.GS
                 // Check for NF or battleground (RvR release).
                 if (CurrentRegionID is 163)
                     releaseCommand = eReleaseType.NewFrontiers;
+                // The old frontiers are their own regions rather than 163, so a death in one has
+                // always fallen through to bind. Frontier Mobility is what carries a holder to the
+                // strongpoint their realm keeps there instead.
+                else if (FrontierMobilityPolicy.GetEnemyFrontierStrongpoint(this) != null)
+                    releaseCommand = eReleaseType.NewFrontiers;
                 else
                 {
                     DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentZone?.ID == 299 ? (ushort)299 : CurrentRegionID);
@@ -2110,6 +2117,20 @@ namespace DOL.GS
                 }
                 case eReleaseType.NewFrontiers:
                 {
+                    // Frontier Mobility falls back to the realm's own strongpoint in the frontier
+                    // that was being fought over, rather than all the way home.
+                    GameLocation strongpoint = FrontierMobilityPolicy.GetEnemyFrontierStrongpoint(this);
+
+                    if (strongpoint != null)
+                    {
+                        relRegion = (ushort) strongpoint.RegionID;
+                        relX = strongpoint.X;
+                        relY = strongpoint.Y;
+                        relZ = strongpoint.Z;
+                        relHeading = (ushort) strongpoint.Heading;
+                        break;
+                    }
+
                     // `GetBorderKeepLocation` works with NF only.
                     if (GameServer.KeepManager.GetBorderKeepLocation((byte) Realm * 2 - 1, out relX, out relY, out relZ, out relHeading))
                     {
@@ -4292,6 +4313,19 @@ namespace DOL.GS
         /// <param name="notify"></param>
         public virtual void GainRealmPoints(long amount, bool modify, bool sendMessage, bool notify)
         {
+            GainRealmPoints(amount, modify, sendMessage, notify, ERealmPointGainOptions.None);
+        }
+
+        /// <summary>
+        /// Called when this player gains realm points
+        /// </summary>
+        /// <param name="amount">The amount of realm points gained</param>
+        /// <param name="modify">Should we apply the rp modifer</param>
+        /// <param name="sendMessage">Wether to send a message like "You have gained N realmpoints"</param>
+        /// <param name="notify"></param>
+        /// <param name="options">How the award is treated beyond what <paramref name="modify"/> decides.</param>
+        public virtual void GainRealmPoints(long amount, bool modify, bool sendMessage, bool notify, ERealmPointGainOptions options)
+        {
             if (!GainRP)
                 return;
 
@@ -4308,7 +4342,7 @@ namespace DOL.GS
                     {
                         Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int)(zoneBonus * ServerProperties.Properties.RP_RATE), ZoneBonusType.Rp),
                             eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        GainRealmPoints((long)(zoneBonus * ServerProperties.Properties.RP_RATE), false, false, false);
+                        GainRealmPoints((long)(zoneBonus * ServerProperties.Properties.RP_RATE), false, false, false, options & ~ERealmPointGainOptions.ShareEligible);
                     }
                 }
 
@@ -4319,12 +4353,14 @@ namespace DOL.GS
                 }
             }
 
-            int relicBonus = RelicMgr.GetRealmEconomyBonusPercent(Realm);
+            bool isFlat = (options & ERealmPointGainOptions.Flat) != 0;
+
+            int relicBonus = isFlat ? 0 : RelicMgr.GetRealmEconomyBonusPercent(Realm);
             if (amount > 0 && relicBonus > 0)
                 amount += (amount * relicBonus) / 100;
 
             long bonusRP = 0;
-            if (RestedExperience.RestedBuffer > 0 && amount > 0)
+            if (!isFlat && RestedExperience.RestedBuffer > 0 && amount > 0)
             {
                 bonusRP = amount / 2; // 50% bonus
                 long drain = RestedExperienceUtil.CalculateRPDrain(bonusRP);
@@ -4345,12 +4381,30 @@ namespace DOL.GS
             
             long finalAmount = amount + bonusRP;
 
+            // Realm Point Sharing takes its cut of what the kill finally paid, after every bonus
+            // above. The rested buffer is drained against the whole award on purpose, so sharing
+            // costs rested at the rate the full kill would have.
+            RealmPointSharingPolicy.ShareResult share = (options & ERealmPointGainOptions.ShareEligible) != 0
+                ? RealmPointSharingPolicy.OnRealmPointsEarned(this, finalAmount)
+                : default;
+
+            if (share.Diverted > 0)
+            {
+                finalAmount -= share.Diverted;
+
+                // The messages below report what was earned rather than what was credited, so both
+                // halves of the award are cut back to the share that was actually kept.
+                amount = (long) (amount * RealmPointSharingPolicy.KeptShare);
+                bonusRP = (long) (bonusRP * RealmPointSharingPolicy.KeptShare);
+            }
+
             if (notify)
                 base.GainRealmPoints(finalAmount);
 
             if (finalAmount > 0 && this is BTPlayer btPlayer)
             {
                 btPlayer.WebSocket?.SendFloatingUiEvent(API.Realtime.FloatingUiEventType.RealmPointsGained, finalAmount);
+                RvrObjectiveRealmLockout.RecordRealmPoints(btPlayer);
             }
 
             RealmPoints += finalAmount;
@@ -4375,6 +4429,9 @@ namespace DOL.GS
                     Out.SendMessage("Your rested realm point bonus has been depleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
             }
+
+            if (sendMessage)
+                share.SendMessage(this);
 
             while (RealmPoints >= CalculateRPsFromRealmLevel(RealmLevel + 1) && RealmLevel < (REALMPOINTS_FOR_LEVEL.Length - 1))
             {
@@ -4513,36 +4570,6 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// The strongest realm standing group experience bonus held by anyone in this player's
-        /// group, or 1.0 when nobody has one. Only the highest applies, so two holders in the same
-        /// group do not compound.
-        /// </summary>
-        private double GetHighestGroupExperienceStanding()
-        {
-            Group group = Group;
-
-            if (group == null)
-                return RealmStandingBonusMgr.NoBonus;
-
-            double highest = RealmStandingBonusMgr.NoBonus;
-
-            foreach (GamePlayer member in group.GetPlayersInTheGroup())
-            {
-                if (member == null)
-                    continue;
-
-                if (RealmStandingBonusMgr.IsEligibleFor(player: member, bonus: EStandingBonus.GroupExperienceGain, value: out double memberBonus)
-                    && memberBonus > highest)
-                {
-                    highest = memberBonus;
-                }
-            }
-
-            return highest;
-        }
-
-
-        /// <summary>
         /// Called when player gains bounty points
         /// </summary>
         /// <param name="amount">The amount of bounty points gained</param>
@@ -4572,9 +4599,6 @@ namespace DOL.GS
                 {
                     amount += (amount * bpBonus) / 100;
                 }
-
-                if (RealmStandingBonusMgr.IsEligibleFor(player: this, bonus: EStandingBonus.BountyPointGain, value: out double standingBpBonus))
-                    amount = (long)(amount * standingBpBonus);
             }
 
             int relicBonus = RelicMgr.GetRealmEconomyBonusPercent(Realm);
@@ -5187,6 +5211,7 @@ namespace DOL.GS
             double restedXpPercent = 0;
             double zoneXpPercent = 0;
             double relicXpPercent = 0;
+            double standingXpPercent = 0;
 
             // Release and other bookkeeping paths can submit zero XP. XP-off must prevent
             // those calls from leveling a character whose bar is already full.
@@ -5217,16 +5242,17 @@ namespace DOL.GS
                 appliedXpChargeBonus = (long)(appliedXpChargeBonus * 0.10);
             }
 
-            // Realm standing group experience. Only kill experience, only while grouped, and only
-            // the strongest holder in the group counts, so stacking the choice gains nothing.
-            if (arguments.XPSource == eXPSource.NPC && Group != null)
+            // Realm standing kill experience. Only kill experience, and only the strongest holder
+            // among those the kill rewards counts, so stacking the choice gains nothing.
+            if (arguments.XPSource == eXPSource.NPC)
             {
-                double groupStandingBonus = GetHighestGroupExperienceStanding();
+                double standingBonus = RealmStandingBonusMgr.GetKillExperienceMultiplier(this, arguments.Source as GameNPC);
 
-                if (groupStandingBonus > 1.0)
+                if (standingBonus > 1.0)
                 {
-                    expTotal = (long)(expTotal * groupStandingBonus);
-                    appliedXpChargeBonus = (long)(appliedXpChargeBonus * groupStandingBonus);
+                    expTotal = (long)(expTotal * standingBonus);
+                    appliedXpChargeBonus = (long)(appliedXpChargeBonus * standingBonus);
+                    standingXpPercent = standingBonus - 1.0;
                 }
             }
 
@@ -5317,6 +5343,7 @@ namespace DOL.GS
                 string expRestedBonusStr = string.Empty;
                 string expZoneBonusStr = string.Empty;
                 string expRelicBonusStr = string.Empty;
+                string expStandingBonusStr = string.Empty;
                 string expDownlevelPenaltyStr = string.Empty;
                 string expXpChargeBonusStr = string.Empty;
                 string expBaseStr = $"{arguments.ExpBase.ToString("N0", format)} base XP";
@@ -5353,10 +5380,12 @@ namespace DOL.GS
                     expZoneBonusStr = $" + {zoneXpPercent:P0} zone bonus";
                 if (relicXpPercent > 0)
                     expRelicBonusStr = $" + {relicXpPercent:P0} relic bonus";
+                if (standingXpPercent > 0)
+                    expStandingBonusStr = $" + {standingXpPercent:P0} realm standing bonus";
                 //expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
 
                 //string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr + expRestedBonusStr;
-                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expXpChargeBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr} )";
+                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expXpChargeBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr}{expStandingBonusStr} )";
 
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
@@ -8067,7 +8096,7 @@ namespace DOL.GS
                                             else if ((StatBuffChargeIDs.Contains(spell.ID) || SecondaryBuffChargeIDs.Contains(spell.ID) || ShardSkinIDArray.Contains(spell.ID)) && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) != null)
                                             {
                                                 DrinkPotion(useItem, spell);
-                                                RefreshPotion(effectListComponent, spell.Duration, spell.ID);
+                                                RefreshPotion(effectListComponent, spell.Duration, spell.ID, potionEffectLine);
                                                 DecrementPotionCharge(useItem);
                                             }
                                             else if ((spell.ID is 31051 or 310510) && HasSubsistenceActive) // special handling for subsistence
@@ -8078,7 +8107,7 @@ namespace DOL.GS
                                                 {
                                                     foreach (var subsistencebuff in AllStatsBarrel.BuffList)
                                                     {
-                                                        RefreshPotion(effectListComponent, spell.Duration, subsistencebuff);
+                                                        RefreshPotion(effectListComponent, spell.Duration, subsistencebuff, potionEffectLine);
                                                     }
 
                                                     // Also handle necromancer pet buffs if one exists
@@ -8088,7 +8117,7 @@ namespace DOL.GS
                                                 {
                                                     foreach (var subsistencebuff in AllStatsBarrelWeak.BuffList)
                                                     {
-                                                        RefreshPotion(effectListComponent, spell.Duration, subsistencebuff);
+                                                        RefreshPotion(effectListComponent, spell.Duration, subsistencebuff, potionEffectLine);
                                                     }
 
                                                     // Also handle necromancer pet buffs if one exists
@@ -8261,7 +8290,7 @@ namespace DOL.GS
         }
 
         // Refresh the potion effect on the player if it already exists.
-        private void RefreshPotion(EffectListComponent effectListComponent, int spellDuration, int spellId)
+        private void RefreshPotion(EffectListComponent effectListComponent, int spellDuration, int spellId, SpellLine spellLine)
         {
             if (effectListComponent == null)
             {
@@ -8274,7 +8303,11 @@ namespace DOL.GS
                 return;
             }
 
-            existingEffect.Duration = Math.Min(spellDuration + existingEffect.GetRemainingTimeForClient(), Properties.POTION_STACKING_DURATION_CAP); // 30 minute cap
+            bool isPotionLine = spellLine?.KeyName == GlobalSpellsLines.Potions_Effects;
+            int duration = isPotionLine ? NeverWasteADropPolicy.ExtendPotionDuration(player: this, durationMs: spellDuration) : spellDuration;
+            int cap = isPotionLine ? NeverWasteADropPolicy.GetStackingDurationCap(this) : Properties.POTION_STACKING_DURATION_CAP;
+
+            existingEffect.Duration = Math.Min(duration + existingEffect.GetRemainingTimeForClient(), cap);
             existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
             existingEffect.NeedsClientUpdate = true;
             effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Icons);
@@ -8306,7 +8339,7 @@ namespace DOL.GS
                         // Pet has buffs, refresh them
                         foreach (var subsistencebuff in buffList)
                         {
-                            RefreshPotion(pet.effectListComponent, spellDuration, subsistencebuff);
+                            RefreshPotion(pet.effectListComponent, spellDuration, subsistencebuff, potionEffectLine);
                         }
                     }
                 }
@@ -13256,58 +13289,6 @@ namespace DOL.GS
         /// </summary>
         /// <param name="player">GamePlayer that is examining this object</param>
         /// <returns>list with string messages</returns>
-        /// <summary>How close a group member must be to this player to be counted by enemy examine.</summary>
-        private const int StandingExamineGroupRange = 3000;
-
-        /// <summary>
-        /// The extra sentence the enemy examine step unlock adds for an examiner who holds it. The
-        /// first step reports how large this player's group is, and the second names their class as
-        /// well. Null when the examiner does not hold the bonus.
-        /// </summary>
-        private string GetStandingExamineSentence(GamePlayer examiner)
-        {
-            int tier = RealmStandingBonusMgr.GetBonusTier(examiner, EStandingBonus.EnemyExamine);
-
-            if (tier <= 0)
-                return null;
-
-            int groupSize = CountNearbyGroupMembers();
-
-            if (tier >= 2)
-            {
-                return groupSize > 1
-                    ? $"They are a {CharacterClass.Name} in a group of {groupSize} nearby."
-                    : $"They are a {CharacterClass.Name} and are not in a group.";
-            }
-
-            return groupSize > 1 ? $"They are in a group of {groupSize} nearby." : "They are not in a group.";
-        }
-
-        /// <summary>
-        /// Group members close enough to this player to be fighting beside them, this player
-        /// included. The count starts from the group's own roster rather than from the world, so it
-        /// is at most one squared distance compare per member, and a member left behind in another
-        /// region or another part of the frontier is not counted.
-        /// </summary>
-        private int CountNearbyGroupMembers()
-        {
-            Group group = Group;
-
-            if (group == null)
-                return 0;
-
-            List<GamePlayer> members = group.GetPlayersInTheGroup();
-            int count = 0;
-
-            for (int index = 0; index < members.Count; index++)
-            {
-                if (IsWithinRadius(members[index], StandingExamineGroupRange))
-                    count++;
-            }
-
-            return count;
-        }
-
         public override IList GetExamineMessages(GamePlayer player)
         {
             // TODO: PvP & PvE messages
@@ -13337,10 +13318,6 @@ namespace DOL.GS
                     else
                     {
                         message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.GetExamineMessages.EnemyRealmMember", player.GetName(this), GetPronoun(Client, 0, true));
-                        string standingSentence = GetStandingExamineSentence(player);
-
-                        if (standingSentence != null)
-                            message += " " + standingSentence;
                     }
 
                     break;
@@ -14001,18 +13978,34 @@ namespace DOL.GS
         {
             lock (_questListLock)
             {
-                foreach (PlayerRewardQuestProgress quest in _questList.Keys.OfType<PlayerRewardQuestProgress>())
+                foreach (AbstractQuest activeQuest in _questList.Keys)
                 {
-                    if (quest.CurrentGoal == null || quest is AreaQuest)
+                    if (activeQuest is not PlayerRewardQuestProgress quest || quest.CurrentGoal == null || quest is AreaQuest)
                         continue;
 
                     if (quest.CheckGoalsCompleted() && quest.FinisherInternalIDs.Contains(npc.InternalID))
                         return true;
 
-                    List<DQRQuestGoal> allGoals = quest.Goals.OrderBy(goal => goal.GoalIndex).ToList();
-                    int currentGoalIndex = allGoals.FindIndex(goal => goal.ID == quest.CurrentGoal.ID);
+                    List<DQRQuestGoal> goals = quest.Goals;
+                    if (goals.Count == 0)
+                        continue;
 
-                    if (currentGoalIndex >= 0 && currentGoalIndex == allGoals.Count - 1 && quest.CanFinishQuestAtNPC(npc, this))
+                    int currentGoalId = quest.CurrentGoal.ID;
+                    int matchingGoalCount = 0;
+                    DQRQuestGoal lastGoal = goals[0];
+                    for (int i = 0; i < goals.Count; i++)
+                    {
+                        DQRQuestGoal goal = goals[i];
+                        // OrderBy is stable, so the later list entry wins equal indexes.
+                        if (goal.GoalIndex >= lastGoal.GoalIndex)
+                            lastGoal = goal;
+
+                        if (goal.ID == currentGoalId)
+                            matchingGoalCount++;
+                    }
+
+                    // FindIndex in the sorted list can be last only if this ID occurs once.
+                    if (matchingGoalCount == 1 && lastGoal.ID == currentGoalId && quest.CanFinishQuestAtNPC(npc, this))
                         return true;
                 }
             }
@@ -14436,12 +14429,6 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// UTC instant this character last completed any quest belonging to the given daily rotation
-        /// category, or DateTime.MinValue when none was ever completed. Completing one quest in a
-        /// category consumes that category for the rest of the rotation window, whichever quest in it
-        /// the player happened to be carrying.
-        /// </summary>
-        /// <summary>
         /// True when this character is currently carrying a quest from the given daily rotation
         /// category. A category holds one quest at a time, so the newly rotated-in quest is only
         /// offered once the carried one is dropped or turned in.
@@ -14464,27 +14451,28 @@ namespace DOL.GS
             return false;
         }
 
-        internal DateTime GetLastDailyRotationCompletionUtc(string category)
+        /// <summary>
+        /// How many quests belonging to the given daily rotation category this character completed
+        /// inside the window starting at <paramref name="windowStartUtc"/>. Every quest in a category
+        /// draws on the same allowance, whichever of them the player happened to be carrying, and a
+        /// player holding Double Dailies may spend that allowance twice.
+        /// </summary>
+        internal int GetDailyRotationCompletionCount(string category, DateTime windowStartUtc)
         {
             if (string.IsNullOrEmpty(category))
-                return DateTime.MinValue;
+                return 0;
 
             lock (_questListFinishedLock)
             {
                 if (!_finishedRewardQuestsByDailyCategory.TryGetValue(category, out List<PlayerRewardQuestProgress> finishedQuests))
-                    return DateTime.MinValue;
+                    return 0;
 
-                DateTime lastCompletedUtc = DateTime.MinValue;
+                int completions = 0;
 
                 foreach (PlayerRewardQuestProgress finishedQuest in finishedQuests)
-                {
-                    DbCharacterXRewardQuest charQuest = finishedQuest.CharDataQuest;
+                    completions += DailyQuestRotationManager.GetWindowCompletions(finishedQuest.CharDataQuest, windowStartUtc);
 
-                    if (charQuest != null && charQuest.LastCompletedUtc > lastCompletedUtc)
-                        lastCompletedUtc = charQuest.LastCompletedUtc;
-                }
-
-                return lastCompletedUtc;
+                return completions;
             }
         }
 

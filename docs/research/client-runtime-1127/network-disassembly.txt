@@ -1,0 +1,691 @@
+{"path": "C:\\games\\btnew\\game1127.dll", "sha256": "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb", "size": 5906432, "image_base": "0x400000", "machine": "0x14c", "entry_point": "0x247c000", "characteristics": "0x12f", "sections": [{"name": ".text", "va": "0x401000", "virtual_size": 3779266, "raw_size": 3780608}, {"name": ".rdata", "va": "0x79c000", "virtual_size": 1976686, "raw_size": 1978368}, {"name": ".data", "va": "0x97f000", "virtual_size": 28288260, "raw_size": 131072}, {"name": "Shared", "va": "0x247a000", "virtual_size": 4, "raw_size": 4096}, {"name": ".rsrc", "va": "0x247b000", "virtual_size": 3344, "raw_size": 4096}, {"name": ".btui", "va": "0x247c000", "virtual_size": 290, "raw_size": 4096}]}
+Linear slices: starts must be checked as instruction boundaries.
+
+SLICE 0044dae1:0044dd60
+0044dae1 55                       push     ebp
+0044dae2 8bec                     mov      ebp, esp
+0044dae4 51                       push     ecx
+0044dae5 51                       push     ecx
+0044dae6 8d4628                   lea      eax, [esi + 0x28]
+0044dae9 50                       push     eax
+0044daea 6801010000               push     0x101
+0044daef e8da152900               call     0x6df0ce
+0044daf4 85c0                     test     eax, eax
+0044daf6 7416                     je       0x44db0e
+0044daf8 e8d7152900               call     0x6df0d4
+0044dafd 50                       push     eax
+0044dafe 68b0069400               push     0x9406b0 ; 'WSAStartup returned error: %d'
+0044db03 e8570a0000               call     0x44e55f
+0044db08 59                       pop      ecx
+0044db09 59                       pop      ecx
+0044db0a 33c0                     xor      eax, eax
+0044db0c c9                       leave
+0044db0d c3                       ret
+0044db0e 53                       push     ebx
+0044db0f 6a00                     push     0
+0044db11 33db                     xor      ebx, ebx
+0044db13 43                       inc      ebx
+0044db14 53                       push     ebx
+0044db15 6a02                     push     2
+0044db17 e8be152900               call     0x6df0da
+0044db1c 83f8ff                   cmp      eax, -1
+0044db1f 8906                     mov      dword ptr [esi], eax
+0044db21 7519                     jne      0x44db3c
+0044db23 e8ac152900               call     0x6df0d4
+0044db28 50                       push     eax
+0044db29 6894069400               push     0x940694 ; 'socket returned error: %d'
+0044db2e e82c0a0000               call     0x44e55f
+0044db33 59                       pop      ecx
+0044db34 59                       pop      ecx
+0044db35 33c0                     xor      eax, eax
+0044db37 e9b1000000               jmp      0x44dbed
+0044db3c 57                       push     edi
+0044db3d 687c069400               push     0x94067c ; 'Stream socket created.'
+0044db42 e8180a0000               call     0x44e55f
+0044db47 59                       pop      ecx
+0044db48 8d45fc                   lea      eax, [ebp - 4]
+0044db4b 50                       push     eax
+0044db4c 687e660480               push     0x8004667e
+0044db51 ff36                     push     dword ptr [esi]
+0044db53 895dfc                   mov      dword ptr [ebp - 4], ebx
+0044db56 e88b152900               call     0x6df0e6
+0044db5b 834df8ff                 or       dword ptr [ebp - 8], 0xffffffff
+0044db5f 6a04                     push     4
+0044db61 8d45f8                   lea      eax, [ebp - 8]
+0044db64 50                       push     eax
+0044db65 53                       push     ebx
+0044db66 6a06                     push     6
+0044db68 ff36                     push     dword ptr [esi]
+0044db6a e871152900               call     0x6df0e0
+0044db6f 33c0                     xor      eax, eax
+0044db71 66a110a70401             mov      ax, word ptr [0x104a710]
+0044db77 8d7e04                   lea      edi, [esi + 4]
+0044db7a 66c7070200               mov      word ptr [edi], 2
+0044db7f 50                       push     eax
+0044db80 e837152900               call     0x6df0bc
+0044db85 68e8a60401               push     0x104a6e8
+0044db8a 66894606                 mov      word ptr [esi + 6], ax
+0044db8e e865152900               call     0x6df0f8
+0044db93 53                       push     ebx
+0044db94 6802040000               push     0x402
+0044db99 894608                   mov      dword ptr [esi + 8], eax
+0044db9c 894624                   mov      dword ptr [esi + 0x24], eax
+0044db9f ff35705aaa00             push     dword ptr [0xaa5a70]
+0044dba5 ff36                     push     dword ptr [esi]
+0044dba7 e858152900               call     0x6df104
+0044dbac 83f8ff                   cmp      eax, -1
+0044dbaf 7516                     jne      0x44dbc7
+0044dbb1 e81e152900               call     0x6df0d4
+0044dbb6 50                       push     eax
+0044dbb7 6858069400               push     0x940658 ; 'WSAAsyncSelect returned error: %d'
+0044dbbc e89e090000               call     0x44e55f
+0044dbc1 59                       pop      ecx
+0044dbc2 59                       pop      ecx
+0044dbc3 33c0                     xor      eax, eax
+0044dbc5 eb25                     jmp      0x44dbec
+0044dbc7 6a10                     push     0x10
+0044dbc9 57                       push     edi
+0044dbca ff36                     push     dword ptr [esi]
+0044dbcc e851152900               call     0x6df122
+0044dbd1 83f8ff                   cmp      eax, -1
+0044dbd4 7514                     jne      0x44dbea
+0044dbd6 e8f9142900               call     0x6df0d4
+0044dbdb 3d33270000               cmp      eax, 0x2733
+0044dbe0 7408                     je       0x44dbea
+0044dbe2 50                       push     eax
+0044dbe3 683c069400               push     0x94063c ; 'connect returned error: %d'
+0044dbe8 ebd2                     jmp      0x44dbbc
+0044dbea 8bc3                     mov      eax, ebx
+0044dbec 5f                       pop      edi
+0044dbed 5b                       pop      ebx
+0044dbee c9                       leave
+0044dbef c3                       ret
+0044dbf0 56                       push     esi
+0044dbf1 8bf0                     mov      esi, eax
+0044dbf3 8b16                     mov      edx, dword ptr [esi]
+0044dbf5 83faff                   cmp      edx, -1
+0044dbf8 7504                     jne      0x44dbfe
+0044dbfa 33c0                     xor      eax, eax
+0044dbfc 5e                       pop      esi
+0044dbfd c3                       ret
+0044dbfe a174770401               mov      eax, dword ptr [0x1047774]
+0044dc03 8b0d70770401             mov      ecx, dword ptr [0x1047770]
+0044dc09 3bc1                     cmp      eax, ecx
+0044dc0b 53                       push     ebx
+0044dc0c 57                       push     edi
+0044dc0d 7479                     je       0x44dc88
+0044dc0f 2bc8                     sub      ecx, eax
+0044dc11 bf00000200               mov      edi, 0x20000
+0044dc16 7904                     jns      0x44dc1c
+0044dc18 8bcf                     mov      ecx, edi
+0044dc1a 2bc8                     sub      ecx, eax
+0044dc1c bb007d0000               mov      ebx, 0x7d00
+0044dc21 3bcb                     cmp      ecx, ebx
+0044dc23 7e02                     jle      0x44dc27
+0044dc25 8bcb                     mov      ecx, ebx
+0044dc27 6a00                     push     0
+0044dc29 51                       push     ecx
+0044dc2a 8d8068770201             lea      eax, [eax + 0x1027768]
+0044dc30 50                       push     eax
+0044dc31 52                       push     edx
+0044dc32 e8f1142900               call     0x6df128
+0044dc37 83f8ff                   cmp      eax, -1
+0044dc3a 7538                     jne      0x44dc74
+0044dc3c e893142900               call     0x6df0d4
+0044dc41 8bd8                     mov      ebx, eax
+0044dc43 81fb33270000             cmp      ebx, 0x2733
+0044dc49 7425                     je       0x44dc70
+0044dc4b 53                       push     ebx
+0044dc4c 6814069400               push     0x940614 ; 'Connection broken (send error: %d).'
+0044dc51 6800010000               push     0x100
+0044dc56 bfd8b10401               mov      edi, 0x104b1d8
+0044dc5b 57                       push     edi
+0044dc5c e86c403200               call     0x771ccd
+0044dc61 57                       push     edi
+0044dc62 e8f8080000               call     0x44e55f
+0044dc67 83c414                   add      esp, 0x14
+0044dc6a 53                       push     ebx
+0044dc6b e8cd000000               call     0x44dd3d
+0044dc70 33c0                     xor      eax, eax
+0044dc72 eb17                     jmp      0x44dc8b
+0044dc74 010574770401             add      dword ptr [0x1047774], eax
+0044dc7a 393d74770401             cmp      dword ptr [0x1047774], edi
+0044dc80 7c06                     jl       0x44dc88
+0044dc82 293d74770401             sub      dword ptr [0x1047774], edi
+0044dc88 33c0                     xor      eax, eax
+0044dc8a 40                       inc      eax
+0044dc8b 5f                       pop      edi
+0044dc8c 5b                       pop      ebx
+0044dc8d 5e                       pop      esi
+0044dc8e c3                       ret
+0044dc8f 53                       push     ebx
+0044dc90 56                       push     esi
+0044dc91 8bf0                     mov      esi, eax
+0044dc93 8b06                     mov      eax, dword ptr [esi]
+0044dc95 83f8ff                   cmp      eax, -1
+0044dc98 0f849c000000             je       0x44dd3a
+0044dc9e 6a00                     push     0
+0044dca0 680c080000               push     0x80c
+0044dca5 68c8a90401               push     0x104a9c8
+0044dcaa 50                       push     eax
+0044dcab e87e142900               call     0x6df12e
+0044dcb0 83f8ff                   cmp      eax, -1
+0044dcb3 7538                     jne      0x44dced
+0044dcb5 e81a142900               call     0x6df0d4
+0044dcba 8bd8                     mov      ebx, eax
+0044dcbc 81fb33270000             cmp      ebx, 0x2733
+0044dcc2 7476                     je       0x44dd3a
+0044dcc4 57                       push     edi
+0044dcc5 53                       push     ebx
+0044dcc6 68ec059400               push     0x9405ec ; 'Connection broken (recv error: %d).'
+0044dccb 6800010000               push     0x100
+0044dcd0 bfd8b10401               mov      edi, 0x104b1d8
+0044dcd5 57                       push     edi
+0044dcd6 e8f23f3200               call     0x771ccd
+0044dcdb 57                       push     edi
+0044dcdc e87e080000               call     0x44e55f
+0044dce1 83c414                   add      esp, 0x14
+0044dce4 53                       push     ebx
+0044dce5 e853000000               call     0x44dd3d
+0044dcea 5f                       pop      edi
+0044dceb eb4d                     jmp      0x44dd3a
+0044dced 85c0                     test     eax, eax
+0044dcef 7e35                     jle      0x44dd26
+0044dcf1 33c9                     xor      ecx, ecx
+0044dcf3 85c0                     test     eax, eax
+0044dcf5 7e43                     jle      0x44dd3a
+0044dcf7 8b3568770401             mov      esi, dword ptr [0x1047768]
+0044dcfd 8a91c8a90401             mov      dl, byte ptr [ecx + 0x104a9c8]
+0044dd03 889668770001             mov      byte ptr [esi + 0x1007768], dl
+0044dd09 46                       inc      esi
+0044dd0a 81fe00000200             cmp      esi, 0x20000
+0044dd10 893568770401             mov      dword ptr [0x1047768], esi
+0044dd16 7507                     jne      0x44dd1f
+0044dd18 83256877040100           and      dword ptr [0x1047768], 0
+0044dd1f 41                       inc      ecx
+0044dd20 3bc8                     cmp      ecx, eax
+0044dd22 7cd3                     jl       0x44dcf7
+0044dd24 eb14                     jmp      0x44dd3a
+0044dd26 7512                     jne      0x44dd3a
+0044dd28 68c8059400               push     0x9405c8 ; 'Stream socket closed by server.'
+0044dd2d e82d080000               call     0x44e55f
+0044dd32 59                       pop      ecx
+0044dd33 6a02                     push     2
+0044dd35 e803000000               call     0x44dd3d
+0044dd3a 5e                       pop      esi
+0044dd3b 5b                       pop      ebx
+0044dd3c c3                       ret
+0044dd3d 8b06                     mov      eax, dword ptr [esi]
+0044dd3f 83f8ff                   cmp      eax, -1
+0044dd42 7419                     je       0x44dd5d
+0044dd44 50                       push     eax
+0044dd45 e87e132900               call     0x6df0c8
+0044dd4a 8b442404                 mov      eax, dword ptr [esp + 4]
+0044dd4e 830eff                   or       dword ptr [esi], 0xffffffff
+0044dd51 a30ca80401               mov      dword ptr [0x104a80c], eax
+0044dd56 c6059ca7040100           mov      byte ptr [0x104a79c], 0
+0044dd5d c20400                   ret      4
+
+SLICE 00443bf2:00443f68
+00443bf2 55                       push     ebp
+00443bf3 8d6c2488                 lea      ebp, [esp - 0x78]
+00443bf7 81ecac020000             sub      esp, 0x2ac
+00443bfd 56                       push     esi
+00443bfe 57                       push     edi
+00443bff 6a02                     push     2
+00443c01 5e                       pop      esi
+00443c02 6a20                     push     0x20
+00443c04 33c0                     xor      eax, eax
+00443c06 3805484baa00             cmp      byte ptr [0xaa4b48], al
+00443c0c 59                       pop      ecx
+00443c0d 8d7dec                   lea      edi, [ebp - 0x14]
+00443c10 f3ab                     rep stosd dword ptr es:[edi], eax
+00443c12 8b0decc00401             mov      ecx, dword ptr [0x104c0ec]
+00443c18 893594a70401             mov      dword ptr [0x104a794], esi
+00443c1e 7423                     je       0x443c43
+00443c20 68494baa00               push     0xaa4b49
+00443c25 68dd010000               push     0x1dd
+00443c2a 6864db9300               push     0x93db64 ; 'Establishing Communications with %s'
+00443c2f e8c7c72e00               call     0x7303fb
+00443c34 50                       push     eax
+00443c35 8d45ec                   lea      eax, [ebp - 0x14]
+00443c38 50                       push     eax
+00443c39 e889d93200               call     0x7715c7
+00443c3e 83c40c                   add      esp, 0xc
+00443c41 eb1c                     jmp      0x443c5f
+00443c43 68de010000               push     0x1de
+00443c48 6844db9300               push     0x93db44 ; 'Establishing Communications...'
+00443c4d e8a9c72e00               call     0x7303fb
+00443c52 8d55ec                   lea      edx, [ebp - 0x14]
+00443c55 8a08                     mov      cl, byte ptr [eax]
+00443c57 40                       inc      eax
+00443c58 880a                     mov      byte ptr [edx], cl
+00443c5a 42                       inc      edx
+00443c5b 84c9                     test     cl, cl
+00443c5d 75f6                     jne      0x443c55
+00443c5f 8d45ec                   lea      eax, [ebp - 0x14]
+00443c62 50                       push     eax
+00443c63 bf40db9300               mov      edi, 0x93db40
+00443c68 57                       push     edi
+00443c69 ff35d8c00401             push     dword ptr [0x104c0d8]
+00443c6f e870d03200               call     0x770ce4
+00443c74 ff35d8c00401             push     dword ptr [0x104c0d8]
+00443c7a e823d23200               call     0x770ea2
+00443c7f 6a54                     push     0x54
+00443c81 66c7054850aa005400       mov      word ptr [0xaa5048], 0x54
+00443c8a e858d60000               call     0x4512e7
+00443c8f 893500829900             mov      dword ptr [0x998200], esi
+00443c95 83c414                   add      esp, 0x14
+00443c98 be10e39900               mov      esi, 0x99e310
+00443c9d c6059ca7040100           mov      byte ptr [0x104a79c], 0
+00443ca4 e8389e0000               call     0x44dae1
+00443ca9 85c0                     test     eax, eax
+00443cab a3a0a70401               mov      dword ptr [0x104a7a0], eax
+00443cb0 7507                     jne      0x443cb9
+00443cb2 32c0                     xor      al, al
+00443cb4 e9ad020000               jmp      0x443f66
+00443cb9 53                       push     ebx
+00443cba 68f4010000               push     0x1f4
+00443cbf ff1564c17900             call     dword ptr [0x79c164] ; KERNEL32.dll!Sleep
+00443cc5 6a57                     push     0x57
+00443cc7 66c7054850aa005700       mov      word ptr [0xaa5048], 0x57
+00443cd0 e812d60000               call     0x4512e7
+00443cd5 8b0decc00401             mov      ecx, dword ptr [0x104c0ec]
+00443cdb c70424df010000           mov      dword ptr [esp], 0x1df
+00443ce2 6828db9300               push     0x93db28 ; 'Stream Socket Opened'
+00443ce7 e80fc72e00               call     0x7303fb
+00443cec 50                       push     eax
+00443ced 57                       push     edi
+00443cee ff35d8c00401             push     dword ptr [0x104c0d8]
+00443cf4 e8ebcf3200               call     0x770ce4
+00443cf9 ff35d8c00401             push     dword ptr [0x104c0d8]
+00443cff e89ed13200               call     0x770ea2
+00443d04 83c410                   add      esp, 0x10
+00443d07 8d4576                   lea      eax, [ebp + 0x76]
+00443d0a 50                       push     eax
+00443d0b 8d856cffffff             lea      eax, [ebp - 0x94]
+00443d11 50                       push     eax
+00443d12 8bc6                     mov      eax, esi
+00443d14 e8b89c0000               call     0x44d9d1
+00443d19 8d856cffffff             lea      eax, [ebp - 0x94]
+00443d1f 50                       push     eax
+00443d20 bb50e19900               mov      ebx, 0x99e150
+00443d25 e8999a0000               call     0x44d7c3
+00443d2a 83f801                   cmp      eax, 1
+00443d2d 8b0decc00401             mov      ecx, dword ptr [0x104c0ec]
+00443d33 750c                     jne      0x443d41
+00443d35 68e0010000               push     0x1e0
+00443d3a 6810db9300               push     0x93db10 ; 'Datagram Socket Opened'
+00443d3f eb0a                     jmp      0x443d4b
+00443d41 68e1010000               push     0x1e1
+00443d46 68f0da9300               push     0x93daf0 ; 'Could not open Datagram Socket'
+00443d4b e8abc62e00               call     0x7303fb
+00443d50 50                       push     eax
+00443d51 57                       push     edi
+00443d52 ff35d8c00401             push     dword ptr [0x104c0d8]
+00443d58 e887cf3200               call     0x770ce4
+00443d5d ff35d8c00401             push     dword ptr [0x104c0d8]
+00443d63 e83ad13200               call     0x770ea2
+00443d68 83c410                   add      esp, 0x10
+00443d6b 6a5a                     push     0x5a
+00443d6d 66c7054850aa005a00       mov      word ptr [0xaa5048], 0x5a
+00443d76 e86cd50000               call     0x4512e7
+00443d7b 33c0                     xor      eax, eax
+00443d7d 59                       pop      ecx
+00443d7e a368770401               mov      dword ptr [0x1047768], eax
+00443d83 a36c770401               mov      dword ptr [0x104776c], eax
+00443d88 a370770401               mov      dword ptr [0x1047770], eax
+00443d8d a374770401               mov      dword ptr [0x1047774], eax
+00443d92 e83c060000               call     0x4443d3
+00443d97 e888020100               call     0x454024
+00443d9c 803d9ca7040100           cmp      byte ptr [0x104a79c], 0
+00443da3 7460                     je       0x443e05
+00443da5 8b0decc00401             mov      ecx, dword ptr [0x104c0ec]
+00443dab 68e2010000               push     0x1e2
+00443db0 68d8da9300               push     0x93dad8 ; 'Connected to Service.'
+00443db5 e841c62e00               call     0x7303fb
+00443dba 50                       push     eax
+00443dbb 57                       push     edi
+00443dbc ff35d8c00401             push     dword ptr [0x104c0d8]
+00443dc2 e81dcf3200               call     0x770ce4
+00443dc7 ff35d8c00401             push     dword ptr [0x104c0d8]
+00443dcd e8d0d03200               call     0x770ea2
+00443dd2 6a64                     push     0x64
+00443dd4 66c7054850aa006400       mov      word ptr [0xaa5048], 0x64
+00443ddd e805d50000               call     0x4512e7
+00443de2 83c414                   add      esp, 0x14
+00443de5 803d9ca7040100           cmp      byte ptr [0x104a79c], 0
+00443dec 7417                     je       0x443e05
+00443dee 833d84a7040102           cmp      dword ptr [0x104a784], 2
+00443df5 740e                     je       0x443e05
+00443df7 c7856cfeffff01000000     mov      dword ptr [ebp - 0x194], 1
+00443e01 33ff                     xor      edi, edi
+00443e03 eb33                     jmp      0x443e38
+00443e05 8b0decc00401             mov      ecx, dword ptr [0x104c0ec]
+00443e0b 68e7010000               push     0x1e7
+00443e10 68c0da9300               push     0x93dac0 ; 'Hit ESC to exit game.'
+00443e15 e8e1c52e00               call     0x7303fb
+00443e1a 50                       push     eax
+00443e1b e871d50000               call     0x451391
+00443e20 33c0                     xor      eax, eax
+00443e22 66a14850aa00             mov      ax, word ptr [0xaa5048]
+00443e28 50                       push     eax
+00443e29 e8b9d40000               call     0x4512e7
+00443e2e 59                       pop      ecx
+00443e2f 33ff                     xor      edi, edi
+00443e31 59                       pop      ecx
+00443e32 89bd6cfeffff             mov      dword ptr [ebp - 0x194], edi
+00443e38 e82b97fcff               call     0x40d568
+00443e3d e8e2010100               call     0x454024
+00443e42 393da0a70401             cmp      dword ptr [0x104a7a0], edi
+00443e48 7445                     je       0x443e8f
+00443e4a 803d9ca7040100           cmp      byte ptr [0x104a79c], 0
+00443e51 743c                     je       0x443e8f
+00443e53 8b3590c37900             mov      esi, dword ptr [0x79c390] ; USER32.dll!SetTimer
+00443e59 57                       push     edi
+00443e5a 6888130000               push     0x1388
+00443e5f 6a0a                     push     0xa
+00443e61 ff35705aaa00             push     dword ptr [0xaa5a70]
+00443e67 ffd6                     call     esi
+00443e69 57                       push     edi
+00443e6a 68e8030000               push     0x3e8
+00443e6f 6a0f                     push     0xf
+00443e71 ff35705aaa00             push     dword ptr [0xaa5a70]
+00443e77 ffd6                     call     esi
+00443e79 57                       push     edi
+00443e7a 6633c0                   xor      ax, ax
+00443e7d e85661feff               call     0x429fd8
+00443e82 59                       pop      ecx
+00443e83 c7050082990002000000     mov      dword ptr [0x998200], 2
+00443e8d eb17                     jmp      0x443ea6
+00443e8f 8bc3                     mov      eax, ebx
+00443e91 e80e9c0000               call     0x44daa4
+00443e96 57                       push     edi
+00443e97 e8a19e0000               call     0x44dd3d
+00443e9c c7050082990001000000     mov      dword ptr [0x998200], 1
+00443ea6 e877d32e00               call     0x731222
+00443eab 8bd8                     mov      ebx, eax
+00443ead 895570                   mov      dword ptr [ebp + 0x70], edx
+00443eb0 e986000000               jmp      0x443f3b
+00443eb5 e88b5cfdff               call     0x419b45
+00443eba 393d68ce6101             cmp      dword ptr [0x161ce68], edi
+00443ec0 a3a83cf900               mov      dword ptr [0xf93ca8], eax
+00443ec5 750d                     jne      0x443ed4
+00443ec7 8db5ccfdffff             lea      esi, [ebp - 0x234]
+00443ecd e88c69fcff               call     0x40a85e
+00443ed2 eb05                     jmp      0x443ed9
+00443ed4 e83925fdff               call     0x416412
+00443ed9 e844d32e00               call     0x731222
+00443ede 8bc8                     mov      ecx, eax
+00443ee0 2bc3                     sub      eax, ebx
+00443ee2 8bf2                     mov      esi, edx
+00443ee4 1b7570                   sbb      esi, dword ptr [ebp + 0x70]
+00443ee7 a3404caa00               mov      dword ptr [0xaa4c40], eax
+00443eec 8935444caa00             mov      dword ptr [0xaa4c44], esi
+00443ef2 7845                     js       0x443f39
+00443ef4 7f05                     jg       0x443efb
+00443ef6 83f828                   cmp      eax, 0x28
+00443ef9 723e                     jb       0x443f39
+00443efb a124829900               mov      eax, dword ptr [0x998224]
+00443f00 df2d404caa00             fild     qword ptr [0xaa4c40]
+00443f06 85c0                     test     eax, eax
+00443f08 db0524829900             fild     dword ptr [0x998224]
+00443f0e 7d06                     jge      0x443f16
+00443f10 d805b8749600             fadd     dword ptr [0x9674b8]
+00443f16 d83d3c759600             fdivr    dword ptr [0x96753c]
+00443f1c ded9                     fcompp
+00443f1e dfe0                     fnstsw   ax
+00443f20 f6c441                   test     ah, 0x41
+00443f23 7414                     je       0x443f39
+00443f25 33c0                     xor      eax, eax
+00443f27 66a14850aa00             mov      ax, word ptr [0xaa5048]
+00443f2d 8bd9                     mov      ebx, ecx
+00443f2f 895570                   mov      dword ptr [ebp + 0x70], edx
+00443f32 50                       push     eax
+00443f33 e8afd30000               call     0x4512e7
+00443f38 59                       pop      ecx
+00443f39 33ff                     xor      edi, edi
+00443f3b 39bd6cfeffff             cmp      dword ptr [ebp - 0x194], edi
+00443f41 0f846effffff             je       0x443eb5
+00443f47 803d9ca7040100           cmp      byte ptr [0x104a79c], 0
+00443f4e 5b                       pop      ebx
+00443f4f 7510                     jne      0x443f61
+00443f51 68e8030000               push     0x3e8
+00443f56 ff1564c17900             call     dword ptr [0x79c164] ; KERNEL32.dll!Sleep
+00443f5c e8c3000100               call     0x454024
+00443f61 a09ca70401               mov      al, byte ptr [0x104a79c]
+00443f66 5f                       pop      edi
+00443f67 5e                       pop      esi
+
+SLICE 004443d3:00444707
+004443d3 55                       push     ebp
+004443d4 8bec                     mov      ebp, esp
+004443d6 81ec80000000             sub      esp, 0x80
+004443dc 53                       push     ebx
+004443dd 33db                     xor      ebx, ebx
+004443df 391da0a70401             cmp      dword ptr [0x104a7a0], ebx
+004443e5 881d9ca70401             mov      byte ptr [0x104a79c], bl
+004443eb 881d9da70401             mov      byte ptr [0x104a79d], bl
+004443f1 0f840f030000             je       0x444706
+004443f7 8b0decc00401             mov      ecx, dword ptr [0x104c0ec]
+004443fd 56                       push     esi
+004443fe 68e8010000               push     0x1e8
+00444403 68dcd99300               push     0x93d9dc ; 'Connecting to Service...'
+00444408 e8eebf2e00               call     0x7303fb
+0044440d 50                       push     eax
+0044440e 6840db9300               push     0x93db40
+00444413 ff35d8c00401             push     dword ptr [0x104c0d8]
+00444419 e8c6c83200               call     0x770ce4
+0044441e ff35d8c00401             push     dword ptr [0x104c0d8]
+00444424 e879ca3200               call     0x770ea2
+00444429 6a5a                     push     0x5a
+0044442b 66c7054850aa005a00       mov      word ptr [0xaa5048], 0x5a
+00444434 e8aece0000               call     0x4512e7
+00444439 83c414                   add      esp, 0x14
+0044443c e8e3fb0000               call     0x454024
+00444441 e8ca75feff               call     0x42ba10
+00444446 be10270000               mov      esi, 0x2710
+0044444b 56                       push     esi
+0044444c e8791afdff               call     0x415eca
+00444451 84c0                     test     al, al
+00444453 59                       pop      ecx
+00444454 7433                     je       0x444489
+00444456 33c0                     xor      eax, eax
+00444458 66a14850aa00             mov      ax, word ptr [0xaa5048]
+0044445e 50                       push     eax
+0044445f e883ce0000               call     0x4512e7
+00444464 6a08                     push     8
+00444466 6820a80401               push     0x104a820
+0044446b e8b076feff               call     0x42bb20
+00444470 56                       push     esi
+00444471 e8f819fdff               call     0x415e6e
+00444476 83c410                   add      esp, 0x10
+00444479 84c0                     test     al, al
+0044447b 740c                     je       0x444489
+0044447d c6059ca7040101           mov      byte ptr [0x104a79c], 1
+00444484 e97c020000               jmp      0x444705
+00444489 57                       push     edi
+0044448a 6a20                     push     0x20
+0044448c 33c0                     xor      eax, eax
+0044448e 59                       pop      ecx
+0044448f 8d7d80                   lea      edi, [ebp - 0x80]
+00444492 f3ab                     rep stosd dword ptr es:[edi], eax
+00444494 a09da70401               mov      al, byte ptr [0x104a79d]
+00444499 3c05                     cmp      al, 5
+0044449b 0f84e0010000             je       0x444681
+004444a1 381d9ea70401             cmp      byte ptr [0x104a79e], bl
+004444a7 0f85d4010000             jne      0x444681
+004444ad 3ac3                     cmp      al, bl
+004444af 0f844f020000             je       0x444704
+004444b5 0fb6c0                   movzx    eax, al
+004444b8 48                       dec      eax
+004444b9 83f819                   cmp      eax, 0x19
+004444bc 0f8768010000             ja       0x44462a
+004444c2 ff24850b474400           jmp      dword ptr [eax*4 + 0x44470b]
+004444c9 6880000000               push     0x80
+004444ce 68ea010000               push     0x1ea
+004444d3 6880d99300               push     0x93d980 ; 'Your password is incorrect.'
+004444d8 e95c010000               jmp      0x444639
+004444dd 6880000000               push     0x80
+004444e2 68eb010000               push     0x1eb
+004444e7 6864d99300               push     0x93d964 ; 'Your account is invalid.'
+004444ec e948010000               jmp      0x444639
+004444f1 6880000000               push     0x80
+004444f6 68ec010000               push     0x1ec
+004444fb 6838d99300               push     0x93d938 ; 'The authorization server is unavailable!'
+00444500 e934010000               jmp      0x444639
+00444505 6880000000               push     0x80
+0044450a 68ef010000               push     0x1ef
+0044450f 6818d99300               push     0x93d918 ; 'Error accessing user account.'
+00444514 e920010000               jmp      0x444639
+00444519 6880000000               push     0x80
+0044451e 68f0010000               push     0x1f0
+00444523 68fcd89300               push     0x93d8fc ; 'No record for user found.'
+00444528 e90c010000               jmp      0x444639
+0044452d 6880000000               push     0x80
+00444532 68f1010000               push     0x1f1
+00444537 68d0d89300               push     0x93d8d0 ; 'Your account has no access to any games.'
+0044453c e9f8000000               jmp      0x444639
+00444541 6880000000               push     0x80
+00444546 68f2010000               push     0x1f2
+0044454b 68a4d89300               push     0x93d8a4 ; 'Your account has no access to this game.'
+00444550 e9e4000000               jmp      0x444639
+00444555 6880000000               push     0x80
+0044455a 68f3010000               push     0x1f3
+0044455f 6884d89300               push     0x93d884 ; 'Your account has been closed.'
+00444564 e9d0000000               jmp      0x444639
+00444569 6880000000               push     0x80
+0044456e 68f4010000               push     0x1f4
+00444573 6860d89300               push     0x93d860 ; 'Your account is already logged in.'
+00444578 e9bc000000               jmp      0x444639
+0044457d 6880000000               push     0x80
+00444582 682cd89300               push     0x93d82c ; 'The server is at max population. Please try later.'
+00444587 e9b9000000               jmp      0x444645
+0044458c 6880000000               push     0x80
+00444591 68f6010000               push     0x1f6
+00444596 68fcd79300               push     0x93d7fc ; 'The game is currently closed. Please try later.'
+0044459b e999000000               jmp      0x444639
+004445a0 6880000000               push     0x80
+004445a5 68f7010000               push     0x1f7
+004445aa 68c0d79300               push     0x93d7c0 ; 'Your account is already logged in to a different server.'
+004445af e985000000               jmp      0x444639
+004445b4 6880000000               push     0x80
+004445b9 68f8010000               push     0x1f8
+004445be 6888d79300               push     0x93d788 ; 'Your account is being logged out. Try back in 1 minute.'
+004445c3 eb74                     jmp      0x444639
+004445c5 6880000000               push     0x80
+004445ca 6840d79300               push     0x93d740 ; 'The server is at max population for free accounts. Please try later.'
+004445cf eb74                     jmp      0x444645
+004445d1 6880000000               push     0x80
+004445d6 6810d79300               push     0x93d710 ; 'Your account needs an invite for this server.'
+004445db eb68                     jmp      0x444645
+004445dd 6880000000               push     0x80
+004445e2 68f0d69300               push     0x93d6f0 ; 'Your account has been banned.'
+004445e7 eb5c                     jmp      0x444645
+004445e9 6880000000               push     0x80
+004445ee 68e0d69300               push     0x93d6e0 ; 'Unknown error.'
+004445f3 eb50                     jmp      0x444645
+004445f5 6880000000               push     0x80
+004445fa 68d1080000               push     0x8d1
+004445ff 68a8d69300               push     0x93d6a8 ; 'You are not authorized to use the expansion version.'
+00444604 eb33                     jmp      0x444639
+00444606 6880000000               push     0x80
+0044460b 687cd69300               push     0x93d67c ; 'Only one free account per PC is allowed.'
+00444610 eb33                     jmp      0x444645
+00444612 6880000000               push     0x80
+00444617 685cd69300               push     0x93d65c ; "Requested server wasn't found."
+0044461c eb27                     jmp      0x444645
+0044461e 6880000000               push     0x80
+00444623 6818d69300               push     0x93d618 ; 'Endless Conquest accounts are not currently allowed on this server.'
+00444628 eb1b                     jmp      0x444645
+0044462a 6880000000               push     0x80
+0044462f 68f9010000               push     0x1f9
+00444634 68fcd59300               push     0x93d5fc ; 'Service not available.'
+00444639 8b0decc00401             mov      ecx, dword ptr [0x104c0ec]
+0044463f e8b7bd2e00               call     0x7303fb
+00444644 50                       push     eax
+00444645 8d4580                   lea      eax, [ebp - 0x80]
+00444648 50                       push     eax
+00444649 e872c53200               call     0x770bc0
+0044464e 83c40c                   add      esp, 0xc
+00444651 6a12                     push     0x12
+00444653 53                       push     ebx
+00444654 53                       push     ebx
+00444655 68087c9300               push     0x937c08
+0044465a 6afe                     push     -2
+0044465c 5a                       pop      edx
+0044465d e81e21fdff               call     0x416780
+00444662 8d4580                   lea      eax, [ebp - 0x80]
+00444665 50                       push     eax
+00444666 e826cd0000               call     0x451391
+0044466b 33c0                     xor      eax, eax
+0044466d 66a14850aa00             mov      ax, word ptr [0xaa5048]
+00444673 50                       push     eax
+00444674 e86ecc0000               call     0x4512e7
+00444679 83c418                   add      esp, 0x18
+0044467c e983000000               jmp      0x444704
+00444681 be087c9300               mov      esi, 0x937c08
+00444686 56                       push     esi
+00444687 881d9ca70401             mov      byte ptr [0x104a79c], bl
+0044468d e8ffcc0000               call     0x451391
+00444692 59                       pop      ecx
+00444693 8b0decc00401             mov      ecx, dword ptr [0x104c0ec]
+00444699 bf80000000               mov      edi, 0x80
+0044469e 57                       push     edi
+0044469f 68e3010000               push     0x1e3
+004446a4 68b8d99300               push     0x93d9b8 ; 'Incorrect Camelot client version.'
+004446a9 e84dbd2e00               call     0x7303fb
+004446ae 50                       push     eax
+004446af 8d4580                   lea      eax, [ebp - 0x80]
+004446b2 50                       push     eax
+004446b3 e808c53200               call     0x770bc0
+004446b8 8d4580                   lea      eax, [ebp - 0x80]
+004446bb 50                       push     eax
+004446bc e8d0cc0000               call     0x451391
+004446c1 56                       push     esi
+004446c2 e8cacc0000               call     0x451391
+004446c7 8b0decc00401             mov      ecx, dword ptr [0x104c0ec]
+004446cd 83c414                   add      esp, 0x14
+004446d0 57                       push     edi
+004446d1 68e6010000               push     0x1e6
+004446d6 689cd99300               push     0x93d99c ; 'Please try patching again.'
+004446db e81bbd2e00               call     0x7303fb
+004446e0 50                       push     eax
+004446e1 8d4580                   lea      eax, [ebp - 0x80]
+004446e4 50                       push     eax
+004446e5 e8d6c43200               call     0x770bc0
+004446ea 8d4580                   lea      eax, [ebp - 0x80]
+004446ed 50                       push     eax
+004446ee e89ecc0000               call     0x451391
+004446f3 33c0                     xor      eax, eax
+004446f5 66a14850aa00             mov      ax, word ptr [0xaa5048]
+004446fb 50                       push     eax
+004446fc e8e6cb0000               call     0x4512e7
+00444701 83c414                   add      esp, 0x14
+00444704 5f                       pop      edi
+00444705 5e                       pop      esi
+00444706 5b                       pop      ebx
+
+SLICE 006df0b0:006df134
+006df0b0 ff2528c47900             jmp      dword ptr [0x79c428] ; WSOCK32.dll!ntohl
+006df0b6 ff2524c47900             jmp      dword ptr [0x79c424] ; WSOCK32.dll!ntohs
+006df0bc ff2520c47900             jmp      dword ptr [0x79c420] ; WSOCK32.dll!htons
+006df0c2 ff251cc47900             jmp      dword ptr [0x79c41c] ; WSOCK32.dll!htonl
+006df0c8 ff2518c47900             jmp      dword ptr [0x79c418] ; WSOCK32.dll!closesocket
+006df0ce ff2514c47900             jmp      dword ptr [0x79c414] ; WSOCK32.dll!WSAStartup
+006df0d4 ff2510c47900             jmp      dword ptr [0x79c410] ; WSOCK32.dll!WSAGetLastError
+006df0da ff250cc47900             jmp      dword ptr [0x79c40c] ; WSOCK32.dll!socket
+006df0e0 ff2508c47900             jmp      dword ptr [0x79c408] ; WSOCK32.dll!setsockopt
+006df0e6 ff2504c47900             jmp      dword ptr [0x79c404] ; WSOCK32.dll!ioctlsocket
+006df0ec ff2500c47900             jmp      dword ptr [0x79c400] ; WSOCK32.dll!gethostname
+006df0f2 ff25fcc37900             jmp      dword ptr [0x79c3fc] ; WSOCK32.dll!gethostbyname
+006df0f8 ff25f8c37900             jmp      dword ptr [0x79c3f8] ; WSOCK32.dll!inet_addr
+006df0fe ff25f4c37900             jmp      dword ptr [0x79c3f4] ; WSOCK32.dll!bind
+006df104 ff25f0c37900             jmp      dword ptr [0x79c3f0] ; WSOCK32.dll!WSAAsyncSelect
+006df10a ff25ecc37900             jmp      dword ptr [0x79c3ec] ; WSOCK32.dll!getsockname
+006df110 ff25e8c37900             jmp      dword ptr [0x79c3e8] ; WSOCK32.dll!inet_ntoa
+006df116 ff25e4c37900             jmp      dword ptr [0x79c3e4] ; WSOCK32.dll!sendto
+006df11c ff25e0c37900             jmp      dword ptr [0x79c3e0] ; WSOCK32.dll!recvfrom
+006df122 ff25dcc37900             jmp      dword ptr [0x79c3dc] ; WSOCK32.dll!connect
+006df128 ff25d8c37900             jmp      dword ptr [0x79c3d8] ; WSOCK32.dll!send
+006df12e ff25d4c37900             jmp      dword ptr [0x79c3d4] ; WSOCK32.dll!recv

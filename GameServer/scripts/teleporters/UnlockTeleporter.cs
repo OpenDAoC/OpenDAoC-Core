@@ -497,61 +497,61 @@ namespace DOL.GS.Scripts
                 "Housing" => "[Housing]",
 
                 //alb
-                "Castle Sauvage"           => $"[Castle Sauvage] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Snowdonia Fortress"       => $"[Snowdonia Fortress] in Snowdonia ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Castle Sauvage"           => $"[Castle Sauvage] in Camelot Hills ({GetFormattedCost(btplayer, location)})",
+                "Snowdonia Fortress"       => $"[Snowdonia Fortress] in Snowdonia ({GetFormattedCost(btplayer, location)})",
                 "Camelot"                  => $"[Camelot] our glorious capital ({GetFormattedCost(btplayer, location)})",
-                "Cotswold Village"         => $"[Cotswold Village] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Prydwen Keep"             => $"[Prydwen Keep] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Ludlow Village"           => $"[Ludlow Village] in Black Mountains South ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Humberton"                => $"[Humberton] in Black Mountains South ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Adribard's Retreat"       => $"[Adribard's Retreat] in Avalon Marsh ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Campacorentin Station"    => $"[Campacorentin Station] in Campacorentin Forest ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Swanton Keep"             => $"[Swanton Keep] in Black Mountains North ({GetSilverCostForLocation(btplayer, location)}s)",
-                "West Downs"               => $"[West Downs] in Salisbury Plains ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Caer Ulfwych"             => $"[Caer Ulfwych] in Campacorentin Forest ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Avalon Marsh"             => $"[Avalon Marsh] wharf ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Caer Witrin"              => $"[Caer Witrin] in Avalon Marsh ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Cornwall Station"         => $"[Cornwall Station] in Cornwall ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Yarley's Farm"            => $"[Yarley's Farm] in Cornwall ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Llyn Barfog Encampment"   => $"[Llyn Barfog Encampment] in Llyn Barfog ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Cotswold Village"         => $"[Cotswold Village] in Camelot Hills ({GetFormattedCost(btplayer, location)})",
+                "Prydwen Keep"             => $"[Prydwen Keep] in Camelot Hills ({GetFormattedCost(btplayer, location)})",
+                "Ludlow Village"           => $"[Ludlow Village] in Black Mountains South ({GetFormattedCost(btplayer, location)})",
+                "Humberton"                => $"[Humberton] in Black Mountains South ({GetFormattedCost(btplayer, location)})",
+                "Adribard's Retreat"       => $"[Adribard's Retreat] in Avalon Marsh ({GetFormattedCost(btplayer, location)})",
+                "Campacorentin Station"    => $"[Campacorentin Station] in Campacorentin Forest ({GetFormattedCost(btplayer, location)})",
+                "Swanton Keep"             => $"[Swanton Keep] in Black Mountains North ({GetFormattedCost(btplayer, location)})",
+                "West Downs"               => $"[West Downs] in Salisbury Plains ({GetFormattedCost(btplayer, location)})",
+                "Caer Ulfwych"             => $"[Caer Ulfwych] in Campacorentin Forest ({GetFormattedCost(btplayer, location)})",
+                "Avalon Marsh"             => $"[Avalon Marsh] wharf ({GetFormattedCost(btplayer, location)})",
+                "Caer Witrin"              => $"[Caer Witrin] in Avalon Marsh ({GetFormattedCost(btplayer, location)})",
+                "Cornwall Station"         => $"[Cornwall Station] in Cornwall ({GetFormattedCost(btplayer, location)})",
+                "Yarley's Farm"            => $"[Yarley's Farm] in Cornwall ({GetFormattedCost(btplayer, location)})",
+                "Llyn Barfog Encampment"   => $"[Llyn Barfog Encampment] in Llyn Barfog ({GetFormattedCost(btplayer, location)})",
 
                 //mid
-                "Svasud Faste"             => $"[Svasud Faste] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Vindsaul Faste"           => $"[Vindsaul Faste] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Svasud Faste"             => $"[Svasud Faste] in Vale of Mularn ({GetFormattedCost(btplayer, location)})",
+                "Vindsaul Faste"           => $"[Vindsaul Faste] in West Svealand ({GetFormattedCost(btplayer, location)})",
                 "Jordheim"                 => $"[Jordheim] our glorious city ({GetFormattedCost(btplayer, location)})",
-                "Mularn"                   => $"[Mularn] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Vasudheim"                => $"[Vasudheim] in East Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Fort Atla"                => $"[Fort Atla] in Gotar ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Galplen"                  => $"[Galplen] in Myrkwood Forest ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Haggerfel"                => $"[Haggerfel] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Fort Veldon"              => $"[Fort Veldon] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Audliten"                 => $"[Audliten] in East Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Raumarik Encampment"      => $"[Raumarik Encampment] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Huginfel"                 => $"[Huginfel] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Nalliten"                 => $"[Nalliten] in Gotar ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Gna Faste"                => $"[Gna Faste] in Myrkwood Forest ({GetSilverCostForLocation(btplayer, location)}s)",
-                "West Skona"               => $"[West Skona] in Skona Ravine ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Vanern Swamp Encampment"  => $"[Vanern Swamp Encampment] in Vanern Swamp ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Mularn"                   => $"[Mularn] in Vale of Mularn ({GetFormattedCost(btplayer, location)})",
+                "Vasudheim"                => $"[Vasudheim] in East Svealand ({GetFormattedCost(btplayer, location)})",
+                "Fort Atla"                => $"[Fort Atla] in Gotar ({GetFormattedCost(btplayer, location)})",
+                "Galplen"                  => $"[Galplen] in Myrkwood Forest ({GetFormattedCost(btplayer, location)})",
+                "Haggerfel"                => $"[Haggerfel] in Vale of Mularn ({GetFormattedCost(btplayer, location)})",
+                "Fort Veldon"              => $"[Fort Veldon] in Vale of Mularn ({GetFormattedCost(btplayer, location)})",
+                "Audliten"                 => $"[Audliten] in East Svealand ({GetFormattedCost(btplayer, location)})",
+                "Raumarik Encampment"      => $"[Raumarik Encampment] in West Svealand ({GetFormattedCost(btplayer, location)})",
+                "Huginfel"                 => $"[Huginfel] in West Svealand ({GetFormattedCost(btplayer, location)})",
+                "Nalliten"                 => $"[Nalliten] in Gotar ({GetFormattedCost(btplayer, location)})",
+                "Gna Faste"                => $"[Gna Faste] in Myrkwood Forest ({GetFormattedCost(btplayer, location)})",
+                "West Skona"               => $"[West Skona] in Skona Ravine ({GetFormattedCost(btplayer, location)})",
+                "Vanern Swamp Encampment"  => $"[Vanern Swamp Encampment] in Vanern Swamp ({GetFormattedCost(btplayer, location)})",
 
                 //hib
-                "Druim Ligen"              => $"[Druim Ligen] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Druim Cain"               => $"[Druim Cain] in Valley of Bri Leith ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Druim Ligen"              => $"[Druim Ligen] in Connacht ({GetFormattedCost(btplayer, location)})",
+                "Druim Cain"               => $"[Druim Cain] in Valley of Bri Leith ({GetFormattedCost(btplayer, location)})",
                 "Tir na Nog"               => $"[Tir na Nog] our glorious capital ({GetFormattedCost(btplayer, location)})",
-                "Mag Mell"                 => $"[Mag Mell] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Ardee"                    => $"[Ardee] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Howth"                    => $"[Howth] in Silvermine Mountains ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Connla"                   => $"[Connla] in Shannon Estuary ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Shannon Estuary"          => $"[Shannon Estuary] watchtower ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Basar"                    => $"[Basar] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Tir Urphost"              => $"[Tir Urphost] in Cliffs of Moher ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Tir na mBeo"              => $"[Tir na mBeo] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Mardagh"                  => $"[Mardagh] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Ardagh"                   => $"[Ardagh] in Silvermine Mountains ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Brynach"                  => $"[Brynach] in Valley of Bri Leith ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Cursed Forest Encampment" => $"[Cursed Forest Encampment] in Valley of Bri Leith ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Innis Carthaig"           => $"[Innis Carthaig] in Lough Gur ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Culraid"                  => $"[Culraid] in Lough Gur ({GetSilverCostForLocation(btplayer, location)}s)",
-                "Siopa"                    => $"[Siopa] in Bog of Cullen ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Mag Mell"                 => $"[Mag Mell] in Lough Derg ({GetFormattedCost(btplayer, location)})",
+                "Ardee"                    => $"[Ardee] in Connacht ({GetFormattedCost(btplayer, location)})",
+                "Howth"                    => $"[Howth] in Silvermine Mountains ({GetFormattedCost(btplayer, location)})",
+                "Connla"                   => $"[Connla] in Shannon Estuary ({GetFormattedCost(btplayer, location)})",
+                "Shannon Estuary"          => $"[Shannon Estuary] watchtower ({GetFormattedCost(btplayer, location)})",
+                "Basar"                    => $"[Basar] in Connacht ({GetFormattedCost(btplayer, location)})",
+                "Tir Urphost"              => $"[Tir Urphost] in Cliffs of Moher ({GetFormattedCost(btplayer, location)})",
+                "Tir na mBeo"              => $"[Tir na mBeo] in Lough Derg ({GetFormattedCost(btplayer, location)})",
+                "Mardagh"                  => $"[Mardagh] in Lough Derg ({GetFormattedCost(btplayer, location)})",
+                "Ardagh"                   => $"[Ardagh] in Silvermine Mountains ({GetFormattedCost(btplayer, location)})",
+                "Brynach"                  => $"[Brynach] in Valley of Bri Leith ({GetFormattedCost(btplayer, location)})",
+                "Cursed Forest Encampment" => $"[Cursed Forest Encampment] in Valley of Bri Leith ({GetFormattedCost(btplayer, location)})",
+                "Innis Carthaig"           => $"[Innis Carthaig] in Lough Gur ({GetFormattedCost(btplayer, location)})",
+                "Culraid"                  => $"[Culraid] in Lough Gur ({GetFormattedCost(btplayer, location)})",
+                "Siopa"                    => $"[Siopa] in Bog of Cullen ({GetFormattedCost(btplayer, location)})",
 
                 _ => $"[{location}]"
             };
@@ -1397,6 +1397,10 @@ namespace DOL.GS.Scripts
 
         public static int GetSilverCostForLocation(BTPlayer player, string location)
         {
+            // The realm carries a Home Turf holder wherever they have already unlocked.
+            if (HomeTurfPolicy.HasFreeTeleports(player))
+                return 0;
+
             if (IsMainCity(location))
             {
                 // Check if first time teleport has been used
@@ -1462,6 +1466,12 @@ namespace DOL.GS.Scripts
                     if (btp.Client.Account.PrivLevel > 1)
                     {
                         // Admins are never charged for teleports
+                    }
+                    else if (HomeTurfPolicy.HasFreeTeleports(btp))
+                    {
+                        // A capital's own first free teleport is left unspent, so giving the bonus
+                        // up hands it back rather than finding it already used.
+                        btp.Out.SendMessage("Your standing carries you there at no cost.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     }
                     else if (IsMainCity(destination.TeleportID))
                     {
@@ -1550,17 +1560,14 @@ namespace DOL.GS.Scripts
         /// <summary>
         /// Returns formatted cost string for display in teleport list
         /// </summary>
+        /// <summary>
+        /// What a destination costs, worded for the player. Nothing to pay reads as free, whether
+        /// that is a first visit to a capital or the Home Turf realm standing bonus.
+        /// </summary>
         private static string GetFormattedCost(BTPlayer player, string location)
         {
-            var cost = GetSilverCostForLocation(player, location);
-            if (cost == 0 && IsMainCity(location))
-            {
-                string key = $"FirstFreeTeleport_{location}";
-                // Check permanent storage first, then temp properties
-                if (!player.ExploreList.Contains(key) && !player.TempProperties.GetProperty<bool>(key, false))
-                    return "free";
-            }
-            return $"{cost}s";
+            int cost = GetSilverCostForLocation(player, location);
+            return cost == 0 ? "free" : $"{cost}s";
         }
     }
 }

@@ -146,6 +146,9 @@ export interface PlayerBaseStatsInfo {
   canAfford: boolean;
   inCapitalCity: boolean;
   maxSpendablePoints: number;
+  /** The race's stats before any creation points were spent: the floor. */
+  startingStats?: PlayerBaseStats;
+  /** The character's current distribution: the floor plus spent points. */
   baseStats?: PlayerBaseStats;
   error?: string;
 }

@@ -28,6 +28,7 @@ const getFrontierMarkerTypes = new Set<MapMarkerType>([
   MapMarkerType.Keep,
   MapMarkerType.SupplyCamp,
   MapMarkerType.ScoutCamp,
+  MapMarkerType.EnemyMark,
   MapMarkerType.MainPlayer,
   MapMarkerType.GroupMember,
   MapMarkerType.Gravestone,

@@ -5,8 +5,33 @@ using System.Collections.Generic;
 
 namespace Blackthorn.UnitTests;
 
+[CollectionDefinition("XP charges", DisableParallelization = true)]
+public sealed class XpChargesTestCollection { }
+
+[Collection("XP charges")]
 public sealed class XpChargesTests
 {
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void EarlyRewardAndExamineCallsDoNotInitializeCamps()
+    {
+        bool wasEnabled = DOL.GS.ServerProperties.Properties.XP_CHARGES_ENABLED;
+        try
+        {
+            DOL.GS.ServerProperties.Properties.XP_CHARGES_ENABLED = true;
+            XpChargeService service = new();
+            GameNPC npc = new();
+
+            Assert.False(service.TryConsumeCharge(npc));
+            Assert.Equal("XP charges: waiting for world initialization.", service.GetExamineDiagnostic(npc));
+            Assert.Equal("XP charges: waiting for world initialization.", service.GetExamineDiagnostic(npc));
+        }
+        finally
+        {
+            DOL.GS.ServerProperties.Properties.XP_CHARGES_ENABLED = wasEnabled;
+        }
+    }
+
     [Fact]
     [Trait("Category", "Unit")]
     public void CampClusteringRequiresMinimumSizeAndPairwiseProximity()
@@ -65,14 +90,27 @@ public sealed class XpChargesTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void ChargeRegenerationRequiresAtLeastOneLivingAndOneDeadMember()
+    public void EmptyCampDoesNotRegenerate()
     {
         XpChargeState state = DepletedState(memberCount: 10);
         XpChargeRegenerationSettings settings = new(30, 60, 120, 300);
 
-        Assert.Equal(0, state.Advance(300, aliveMembers: 10, settings));
         Assert.Equal(0, state.Advance(300, aliveMembers: 0, settings));
         Assert.Equal(0, state.Charges);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void FullyRespawnedCampContinuesRegeneratingToMaximum()
+    {
+        XpChargeState state = DepletedState(memberCount: 10);
+        XpChargeRegenerationSettings settings = new(30, 60, 120, 300);
+
+        Assert.Equal(0, state.Advance(15, aliveMembers: 9, settings));
+        Assert.Equal(1, state.Advance(15, aliveMembers: 10, settings));
+        Assert.Equal(4, state.Advance(120, aliveMembers: 10, settings));
+        Assert.Equal(5, state.Charges);
+        Assert.Equal(0, state.Advance(300, aliveMembers: 10, settings));
     }
 
     [Fact]

@@ -1083,14 +1083,22 @@ public sealed class PatternCompatibilityTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void JewelleryAndCloaksHaveNoGoverningCraftSoCannotBeExtractedFrom()
+    // A cloak and a ring are both Magical items, so only the slot says which of them a tailor made.
+    public void ACloakIsTailoredWhileJewelleryHasNoGoverningCraft()
     {
         var cloak = CreateEquippableItem();
         cloak.Object_Type = (int)eObjectType.Magical;
         cloak.Item_Type = (int)eInventorySlot.Cloak;
 
-        Assert.Equal(eCraftingSkill.NoCrafting, ItemExtractionService.GetGoverningCraft(cloak));
-        Assert.False(ItemExtractionService.IsExtractableItem(cloak));
+        Assert.Equal(eCraftingSkill.Tailoring, ItemExtractionService.GetGoverningCraft(cloak));
+        Assert.True(ItemExtractionService.IsExtractableItem(cloak));
+
+        var ring = CreateEquippableItem();
+        ring.Object_Type = (int)eObjectType.Magical;
+        ring.Item_Type = (int)eInventorySlot.LeftRing;
+
+        Assert.Equal(eCraftingSkill.NoCrafting, ItemExtractionService.GetGoverningCraft(ring));
+        Assert.False(ItemExtractionService.IsExtractableItem(ring));
 
         var sword = CreateEquippableItem();
 

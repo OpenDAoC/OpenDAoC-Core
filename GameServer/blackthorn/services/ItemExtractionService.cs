@@ -56,14 +56,19 @@ namespace DOL.GS
         #region Eligibility
 
         /// <summary>
-        /// The craft whose skill governs this item, or <see cref="eCraftingSkill.NoCrafting"/> for an
-        /// item no craft makes. Jewellery and cloaks fall in the latter group and cannot be worked
-        /// on at all, which is why this is the first gate every other check is built on.
+        /// The craft whose skill governs this item's appearance, or <see cref="eCraftingSkill.NoCrafting"/>
+        /// for an item no craft makes. Jewellery falls in the latter group and cannot be worked on
+        /// at all, which is why this is the first gate every other check is built on.
         /// </summary>
         public static eCraftingSkill GetGoverningCraft(DbInventoryItem item)
         {
             if (item == null)
                 return eCraftingSkill.NoCrafting;
+
+            // A cloak is a Magical item, the same object type as jewellery, so nothing but the slot
+            // says a tailor made it.
+            if (item.Object_Type == (int) eObjectType.Magical)
+                return item.Item_Type == (int) eInventorySlot.Cloak ? eCraftingSkill.Tailoring : eCraftingSkill.NoCrafting;
 
             eCraftingSkill skill = CraftingMgr.GetCraftingSkill(item.Object_Type);
 
@@ -73,6 +78,13 @@ namespace DOL.GS
                 _ => eCraftingSkill.NoCrafting
             };
         }
+
+        /// <summary>
+        /// The crafts that can cut a glow out. A glow is enchantment rather than construction, so it
+        /// answers to these whatever made the item it sits on, and either one at
+        /// <see cref="RequiredCraftingSkill"/> opens it.
+        /// </summary>
+        private static readonly eCraftingSkill[] GlowCrafts = { eCraftingSkill.SpellCrafting, eCraftingSkill.Alchemy };
 
         /// <summary>Whether the item is the sort of thing extraction works on at all.</summary>
         public static bool IsExtractableItem(DbInventoryItem item)
@@ -87,19 +99,12 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Whether the player holds either extraction bonus. Priming happens before the kind is
-        /// chosen, so either one opens it and the specific bonus is checked at the extraction.
+        /// Whether the player holds the extraction bonus, which covers both kinds, so priming and
+        /// either extraction ask the same question.
         /// </summary>
-        public static bool HasAnyExtractionBonus(GamePlayer player)
+        public static bool HasExtractionBonus(GamePlayer player)
         {
-            return RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.SkinExtraction, value: out _)
-                || RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.GlowExtraction, value: out _);
-        }
-
-        public static bool HasExtractionBonus(GamePlayer player, EExtractionKind kind)
-        {
-            EStandingBonus bonus = kind is EExtractionKind.Glow ? EStandingBonus.GlowExtraction : EStandingBonus.SkinExtraction;
-            return RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: bonus, value: out _);
+            return RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.SkinGlowExtraction, value: out _);
         }
 
         /// <summary>
@@ -148,7 +153,7 @@ namespace DOL.GS
             return true;
         }
 
-        private static bool MeetsCraftRequirement(GamePlayer player, DbInventoryItem item, out string failureReason)
+        private static bool MeetsSkinCraftRequirement(GamePlayer player, DbInventoryItem item, out string failureReason)
         {
             failureReason = null;
             eCraftingSkill craft = GetGoverningCraft(item);
@@ -161,11 +166,49 @@ namespace DOL.GS
 
             if (player.GetCraftingSkillValue(craft) < RequiredCraftingSkill)
             {
-                failureReason = $"You need {RequiredCraftingSkill} {CraftingMgr.getSkillbyEnum(craft)?.Name ?? craft.ToString()} to work on this item.";
+                failureReason = $"You need {RequiredCraftingSkill} {GetCraftName(craft)} to work on this item's appearance.";
                 return false;
             }
 
             return true;
+        }
+
+        private static bool MeetsGlowCraftRequirement(GamePlayer player, out string failureReason)
+        {
+            failureReason = null;
+
+            for (int index = 0; index < GlowCrafts.Length; index++)
+            {
+                if (player.GetCraftingSkillValue(GlowCrafts[index]) >= RequiredCraftingSkill)
+                    return true;
+            }
+
+            failureReason = $"You need {RequiredCraftingSkill} {GetCraftName(GlowCrafts[0])} or {GetCraftName(GlowCrafts[1])} to work on a glow.";
+            return false;
+        }
+
+        /// <summary>
+        /// Whether the player could extract anything at all from this item once it is primed. The
+        /// kind is chosen after priming, so either way in opens it and the extraction itself asks
+        /// for the craft the kind being cut answers to.
+        /// </summary>
+        private static bool MeetsAnyExtractionCraftRequirement(GamePlayer player, DbInventoryItem item, out string failureReason)
+        {
+            if (MeetsSkinCraftRequirement(player, item, out failureReason))
+                return true;
+
+            if (HasExtractableGlow(item) && MeetsGlowCraftRequirement(player, out _))
+            {
+                failureReason = null;
+                return true;
+            }
+
+            return false;
+        }
+
+        private static string GetCraftName(eCraftingSkill craft)
+        {
+            return CraftingMgr.getSkillbyEnum(craft)?.Name ?? craft.ToString();
         }
 
         #endregion
@@ -235,13 +278,13 @@ namespace DOL.GS
                 return false;
             }
 
-            if (!HasAnyExtractionBonus(player))
+            if (!HasExtractionBonus(player))
             {
                 failureReason = "You do not have the realm standing to prime items.";
                 return false;
             }
 
-            if (!MeetsCraftRequirement(player, item, out failureReason))
+            if (!MeetsAnyExtractionCraftRequirement(player, item, out failureReason))
                 return false;
 
             if (!keepState.AtKeep)
@@ -381,6 +424,13 @@ namespace DOL.GS
             return item?.Effect ?? 0;
         }
 
+        /// <summary>Whether the item carries a glow a pattern can be cut from.</summary>
+        private static bool HasExtractableGlow(DbInventoryItem item)
+        {
+            int glow = GetCapturedGlow(item);
+            return glow > 0 && GlowPatternCatalog.FindPatternForGlow(glow) != null;
+        }
+
         public static bool CanExtract(GamePlayer player, DbInventoryItem item, EExtractionKind kind, out string failureReason)
         {
             return CanExtract(player, item, kind, KeepState.Resolve(player), out failureReason);
@@ -420,16 +470,11 @@ namespace DOL.GS
                 return false;
             }
 
-            if (!HasExtractionBonus(player, kind))
+            if (!HasExtractionBonus(player))
             {
-                failureReason = kind is EExtractionKind.Glow
-                    ? "You do not have the Glow Extraction realm standing bonus."
-                    : "You do not have the Skin Extraction realm standing bonus.";
+                failureReason = "You do not have the Skin and Glow Extraction realm standing bonus.";
                 return false;
             }
-
-            if (!MeetsCraftRequirement(player, item, out failureReason))
-                return false;
 
             if (kind is EExtractionKind.Glow)
             {
@@ -444,11 +489,20 @@ namespace DOL.GS
                     failureReason = "This glow cannot be captured in a pattern.";
                     return false;
                 }
+
+                if (!MeetsGlowCraftRequirement(player, out failureReason))
+                    return false;
             }
-            else if (GetCapturedModel(item) <= 0)
+            else
             {
-                failureReason = "This item has no appearance to extract.";
-                return false;
+                if (GetCapturedModel(item) <= 0)
+                {
+                    failureReason = "This item has no appearance to extract.";
+                    return false;
+                }
+
+                if (!MeetsSkinCraftRequirement(player, item, out failureReason))
+                    return false;
             }
 
             if (!keepState.AtKeep)

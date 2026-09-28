@@ -172,7 +172,7 @@ namespace Blackthorn.GS.Experience
 
             aliveMembers = Math.Clamp(aliveMembers, 0, MemberCount);
 
-            if (aliveMembers == 0 || aliveMembers == MemberCount)
+            if (aliveMembers == 0)
                 return 0;
 
             double alivePercent = aliveMembers * 100.0 / MemberCount;

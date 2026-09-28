@@ -371,14 +371,14 @@ namespace DOL.GS
             }
 
             // ── Try account vault (slots 2500–2699) ──────────────────────────
-            int? freeVaultSlot = FindFreeSlot(vaultOwnerId, AccountVaultFirstSlot, vaultLastSlot);
+            int? freeVaultSlot = AccountVaultDelivery.FindFreeSlot(vaultOwnerId, AccountVaultFirstSlot, vaultLastSlot);
             if (freeVaultSlot.HasValue)
             {
-                if (!PlaceItemInSlot(item, vaultOwnerId, freeVaultSlot.Value))
+                if (!AccountVaultDelivery.PlaceItemInSlot(item, vaultOwnerId, freeVaultSlot.Value))
                     return false;
 
                 if (onlineOrderer != null)
-                    RefreshOnlineVaultDelivery(onlineOrderer, item);
+                    AccountVaultDelivery.RefreshOnlineVaultDelivery(onlineOrderer, item);
 
                 deliveryLocation = "account vault";
                 return true;
@@ -399,9 +399,9 @@ namespace DOL.GS
             }
             else
             {
-                int? freeBackpackSlot = FindFreeSlot(offlineBackpackOwnerId, BackpackFirstSlot, BackpackLastSlot);
+                int? freeBackpackSlot = AccountVaultDelivery.FindFreeSlot(offlineBackpackOwnerId, BackpackFirstSlot, BackpackLastSlot);
 
-                if (freeBackpackSlot.HasValue && PlaceItemInSlot(item, offlineBackpackOwnerId, freeBackpackSlot.Value))
+                if (freeBackpackSlot.HasValue && AccountVaultDelivery.PlaceItemInSlot(item, offlineBackpackOwnerId, freeBackpackSlot.Value))
                 {
                     deliveryLocation = "backpack";
                     return true;
@@ -608,11 +608,11 @@ namespace DOL.GS
 
             for (int i = 0; i < freeVaultSlots.Count && deliveredCount < items.Count; i++)
             {
-                if (!PlaceItemInSlot(items[deliveredCount], vaultOwnerId, freeVaultSlots[i]))
+                if (!AccountVaultDelivery.PlaceItemInSlot(items[deliveredCount], vaultOwnerId, freeVaultSlots[i]))
                     return false;
 
                 if (onlineOrderer != null)
-                    RefreshOnlineVaultDelivery(onlineOrderer, items[deliveredCount]);
+                    AccountVaultDelivery.RefreshOnlineVaultDelivery(onlineOrderer, items[deliveredCount]);
 
                 deliveredCount++;
                 usedVault = true;
@@ -641,7 +641,7 @@ namespace DOL.GS
             {
                 for (int i = 0; deliveredCount < items.Count; i++, deliveredCount++)
                 {
-                    if (!PlaceItemInSlot(items[deliveredCount], offlineBackpackOwnerId, freeBackpackSlots[i]))
+                    if (!AccountVaultDelivery.PlaceItemInSlot(items[deliveredCount], offlineBackpackOwnerId, freeBackpackSlots[i]))
                         return false;
 
                     usedBackpack = true;
@@ -679,74 +679,6 @@ namespace DOL.GS
         private static long PackGemKey(int bonusType, int bonusValue)
         {
             return ((long)bonusType << 32) | (uint)bonusValue;
-        }
-
-        private static int? FindFreeSlot(string ownerId, int firstSlot, int lastSlot)
-        {
-            var occupied = GameServer.Database.SelectObjects<DbInventoryItem>(
-                DB.Column("OwnerID").IsEqualTo(ownerId)
-                .And(DB.Column("SlotPosition").IsGreaterOrEqualTo(firstSlot))
-                .And(DB.Column("SlotPosition").IsLessOrEqualTo(lastSlot))
-            );
-
-            var occupiedSet = new HashSet<int>(occupied.Select(i => i.SlotPosition));
-
-            for (int slot = firstSlot; slot <= lastSlot; slot++)
-            {
-                if (!occupiedSet.Contains(slot))
-                    return slot;
-            }
-
-            return null;
-        }
-
-        /// <summary>
-        /// Updates the item's owner and slot, then persists it to the database.
-        /// Uses AddObject (INSERT) when the item has not yet been written (IsPersisted == false),
-        /// otherwise SaveObject (UPDATE). Returns false if the database operation fails.
-        /// </summary>
-        private static bool PlaceItemInSlot(DbInventoryItem item, string ownerId, int slot)
-        {
-            item.OwnerID      = ownerId;
-            item.SlotPosition = slot;
-            item.OwnerLot     = 0;
-            item.Dirty        = true;
-
-            return item.IsPersisted
-                ? GameServer.Database.SaveObject(item)
-                : GameServer.Database.AddObject(item);
-        }
-
-        /// <summary>
-        /// Invalidates the vault cache for the delivered slot so it reloads from DB on next access,
-        /// then sends a live packet if the orderer is currently viewing that vault page.
-        /// </summary>
-        private static void RefreshOnlineVaultDelivery(GamePlayer ordererPlayer, DbInventoryItem item)
-        {
-            int pageIndex = (item.SlotPosition - AccountVaultFirstSlot) / 100;
-            if (pageIndex is < 0 or > 1)
-                return;
-
-            // Invalidate the cache so it reloads from DB on next access.
-            // OnAddItem cannot be used here because PlaceItemInSlot already persisted the item —
-            // ValidateCacheInternal would load it during cache rebuild, then TryAdd would fail
-            // on the duplicate slot.
-            int pageFirstDbSlot = AccountVaultFirstSlot + pageIndex * 100;
-            string cacheOwnerId = ordererPlayer.AccountVault.GetOwner(null);
-            VaultItemCacheManager.GetCache(new VaultItemCacheManager.VaultItemCacheKey(cacheOwnerId, pageFirstDbSlot))?.TryInjectItem(item);
-
-            // Push a live refresh if the player is currently viewing this vault page.
-            if (ordererPlayer.ActiveInventoryObject is GameVault activeVault
-                && item.SlotPosition >= activeVault.FirstDbSlot
-                && item.SlotPosition <= activeVault.LastDbSlot)
-            {
-                ordererPlayer.Out.SendInventoryItemsUpdate(activeVault.GetClientInventory(ordererPlayer), eInventoryWindowType.HouseVault);
-            }
-
-            // Push a BTUI account vault update. This path bypasses the vault's OnAddItem hook (see above),
-            // so notify the web client here instead so the vault panel stays in sync.
-            if (ordererPlayer is BTPlayer btp)
-                btp.WebSocket.SendAccountVaultUpdate(AccountVault.ForPage(ordererPlayer, pageIndex), new[] { item.SlotPosition });
         }
 
         public sealed class CraftOrderFulfillDto

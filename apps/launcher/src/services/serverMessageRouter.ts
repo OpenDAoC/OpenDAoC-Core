@@ -375,10 +375,14 @@ export function handleServerMessage(
       break;
     }
     case MessageType.SpecSwap:
+      // CEF receives a relay of the launcher's event. Desktop companion
+      // windows can instead be the server's direct recipient for this token.
+      if (isCefInGame && options.executeGlobalActions === false) break;
       invoke("handle_spec_swap_ini", {
         characterName: message.Data.characterName,
         previousSpecSwapId: message.Data.previousSpecSwapId,
         newSpecSwapId: message.Data.newSpecSwapId,
+        swapId: message.Data.swapId,
       })
         .then((result) => {
           console.log("[Realtime] SpecSwap INI handling result:", result);

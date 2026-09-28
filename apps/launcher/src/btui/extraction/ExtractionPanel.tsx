@@ -41,9 +41,9 @@ type ExtractionTab = "items" | "help";
 const HELP_STEPS = [
   "You need Skin Extraction or Glow Extraction from realm standing, and 1000 in the tradeskill that makes the item.",
   "Stand at an Exposed keep held by your realm. Both priming and extraction happen there.",
-  "Prime an item from the Your Items tab. Priming costs 1 of each frontier resource.",
+  "Prime an item from the Your Items tab. Priming costs 1 of each frontier resource and 1 Veil Dust.",
   "Wear the primed item and kill things. It charges the way a quality assessment does.",
-  "At 100%, return to a keep and extract either its appearance or its glow for 5 of each frontier resource.",
+  "At 100%, return to a keep and extract either its appearance or its glow for 5 of each frontier resource and 5 Veil Dust",
   "The item is unprimed and keeps its appearance. Each further extraction from it takes proportionally longer to charge.",
   "An extracted skin can only be used by the realm and class the original item was restricted to. Patterns are otherwise freely tradeable.",
 ];

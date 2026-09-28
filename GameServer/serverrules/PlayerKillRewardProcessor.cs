@@ -63,6 +63,10 @@ namespace DOL.GS
             {
                 int entityCount = _entityStats.Count;
 
+                // Answered before anything is paid and recorded after, so both rewards see the same
+                // answer and a kill worth nothing never spends the enemy.
+                bool isFirstKill = RvRFirstKillPolicy.IsFirstKill(_playerToAward, _killedPlayer);
+
                 // Calculate base rewards.
                 ProcessBlackthornKillHooks();
 
@@ -108,10 +112,13 @@ namespace DOL.GS
                 baseMoneyReward = Math.Min(baseMoneyReward, CalculateMoneyCap());
 
                 // Reward player.
-                realmPointsEarned = RewardRealmPoints(baseRpReward, damagePercent);
+                realmPointsEarned = RewardRealmPoints(baseRpReward, damagePercent, isFirstKill);
                 RewardBountyPoints(baseBpReward, damagePercent);
-                RewardExperience(baseXpReward, damagePercent);
+                RewardExperience(baseXpReward, damagePercent, isFirstKill);
                 RewardMoney(baseMoneyReward, damagePercent);
+
+                if (isFirstKill)
+                    RvRFirstKillPolicy.RecordKill(_playerToAward, _killedPlayer);
             }
             else
                 SendNotWorthRewardMessage();
@@ -161,7 +168,7 @@ namespace DOL.GS
             return _playerToAward.MoneyValue * 2;
         }
 
-        private int RewardRealmPoints(int baseRpReward, double damagePercent)
+        private int RewardRealmPoints(int baseRpReward, double damagePercent, bool isFirstKill)
         {
             int realmPoints = (int) (baseRpReward * damagePercent);
             DbBattleground battleground = GameServer.KeepManager.GetBattleground(_playerToAward.CurrentRegionID);
@@ -174,11 +181,14 @@ namespace DOL.GS
 
             // Realm standing can add to realm points earned from player kills only, so it is applied
             // here rather than in GainRealmPoints where every other source would pick it up too.
-            if (RealmStandingBonusMgr.IsEligibleFor(player: _playerToAward, bonus: EStandingBonus.PlayerKillRealmPoints, value: out double standingRpBonus))
-                realmPoints = (int) (realmPoints * standingRpBonus);
+            // It lands after the damage share and the group bonus, so it lifts what this player is
+            // actually paid rather than the pot everyone divides.
+            realmPoints = (int) (realmPoints * RvRFirstKillPolicy.GetRealmPointMultiplier(_playerToAward, isFirstKill));
 
+            // Flagged share eligible so Realm Point Sharing can divert part of it. Only an enemy
+            // player kill is ever shared, and this is the one place one is paid.
             if (realmPoints > 0)
-                _playerToAward.GainRealmPoints(realmPoints, true);
+                _playerToAward.GainRealmPoints(amount: realmPoints, modify: true, sendMessage: true, notify: true, options: ERealmPointGainOptions.ShareEligible);
 
             return realmPoints;
         }
@@ -211,13 +221,27 @@ namespace DOL.GS
             return 0;
         }
 
-        private void RewardExperience(long baseXpReward, double damagePercent)
+        private void RewardExperience(long baseXpReward, double damagePercent, bool isFirstKill)
         {
             long experience = (long) (baseXpReward * damagePercent);
             experience += AbstractServerRules.CalculateOutpostExperienceBonus(_playerToAward, baseXpReward, out _);
 
             if (experience > 0)
                 _playerToAward.GainExperience(eXPSource.Player, experience);
+
+            // The enemy counts as an unnamed monster of their own level, and the bonus is worked out
+            // from this player's own share of the kill rather than the whole pot.
+            if (isFirstKill)
+            {
+                FirstKillRewards.Award(
+                    _playerToAward,
+                    _killedPlayer,
+                    FirstKillRewards.GetExperienceBonus(
+                        player: _playerToAward,
+                        experienceEarned: experience,
+                        isNamed: false,
+                        victimLevel: _killedPlayer.Level));
+            }
         }
 
         private void RewardMoney(long baseMoneyReward, double damagePercent)

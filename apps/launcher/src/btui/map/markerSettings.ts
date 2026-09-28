@@ -32,6 +32,7 @@ export const markerTypeLabels: Partial<Record<MapMarkerType, string>> = {
   [MapMarkerType.SupplyCamp]: "Supply Camps",
   [MapMarkerType.ScoutCamp]: "Scout Camps",
   [MapMarkerType.MapPing]: "Map Pings",
+  [MapMarkerType.EnemyMark]: "Marked Enemies",
 };
 
 export const configurableMarkerTypes: MapMarkerType[] = [
@@ -62,6 +63,7 @@ export const configurableMarkerTypes: MapMarkerType[] = [
   MapMarkerType.SupplyCamp,
   MapMarkerType.ScoutCamp,
   MapMarkerType.MapPing,
+  MapMarkerType.EnemyMark,
 ];
 
 export const defaultMarkerVisibility: MarkerVisibilitySettings =

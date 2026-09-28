@@ -185,6 +185,22 @@ namespace DOL.GS.Commands
 		}
 
 
+		private static readonly string[] StandingRankNumerals = { string.Empty, "I", "II", "III", "IV", "V", "VI", "VII", "VIII" };
+
+		private static void AppendStandingRank(StringBuilder result, GamePlayer player)
+		{
+			if (!RealmStandingService.IsEnabled || player is not BTPlayer { RealmStanding: RealmStandingState standing })
+				return;
+
+			int rank = standing.GetRank((int)player.Realm);
+			if (rank <= 0 || rank >= StandingRankNumerals.Length)
+				return;
+
+			result.Append(" (");
+			result.Append(StandingRankNumerals[rank]);
+			result.Append(')');
+		}
+
 		// make /who line using GamePlayer
 		private string FormatLine(GamePlayer player, uint PrivLevel, GameClient source, HashSet<string> activeLfgCharacterIds)
 		{
@@ -232,6 +248,8 @@ namespace DOL.GS.Commands
 					if (log.IsErrorEnabled)
 						log.Error("no character class spec in who commandhandler for player " + player.Name);
 				}
+
+				AppendStandingRank(result: result, player: player);
 			}
 
 			bool hideZone = source.Account.PrivLevel == (uint)ePrivLevel.Player && player.HidesLocationFrom(source.Player);

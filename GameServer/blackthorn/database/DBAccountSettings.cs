@@ -79,6 +79,28 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)]
         public bool QuestRumorsDisabled { get; set; }
 
+        /// <summary>
+        /// The character this account shares realm points with, as a character id, or null when
+        /// nothing is set. Held per account rather than per character because the Realm Point
+        /// Sharing bonus applies to whichever character of the realm is being played.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string RealmPointShareTarget { get; set; }
+
+        /// <summary>
+        /// When any character of the account last earned realm points fighting for each realm, to
+        /// keep an account from helping one realm's RvR objective straight after fighting for
+        /// another. See <see cref="RvrObjectiveRealmLockout"/>.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public DateTime LastRealmPointsAlbion { get; set; }
+
+        [DataElement(AllowDbNull = true)]
+        public DateTime LastRealmPointsMidgard { get; set; }
+
+        [DataElement(AllowDbNull = true)]
+        public DateTime LastRealmPointsHibernia { get; set; }
+
         [DataElement(AllowDbNull = false)]
         public DateTime CreatedAt
         {

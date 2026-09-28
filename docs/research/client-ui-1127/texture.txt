@@ -1,0 +1,64 @@
+{"path": "C:\\games\\btnew\\game1127.dll", "sha256": "3dd78dbb8be06b0bcbcd55f96bce4c28d3d852b618de2d5310d4c43587d79833", "size": 5910528, "image_base": "0x400000", "machine": "0x14c", "entry_point": "0x247c000", "characteristics": "0x12f", "sections": [{"name": ".text", "va": "0x401000", "virtual_size": 3779266, "raw_size": 3780608}, {"name": ".rdata", "va": "0x79c000", "virtual_size": 1976686, "raw_size": 1978368}, {"name": ".data", "va": "0x97f000", "virtual_size": 28288260, "raw_size": 131072}, {"name": "Shared", "va": "0x247a000", "virtual_size": 4, "raw_size": 4096}, {"name": ".rsrc", "va": "0x247b000", "virtual_size": 3344, "raw_size": 4096}, {"name": ".btui", "va": "0x247c000", "virtual_size": 290, "raw_size": 4096}, {"name": ".btrot", "va": "0x247d000", "virtual_size": 213, "raw_size": 4096}]}
+Linear slices: starts must be checked as instruction boundaries.
+
+SLICE 00576848:005768e2
+00576848 b84a8c7800               mov      eax, 0x788c4a
+0057684d e8d6f81f00               call     0x776128
+00576852 83ec10                   sub      esp, 0x10
+00576855 8365ec00                 and      dword ptr [ebp - 0x14], 0
+00576859 56                       push     esi
+0057685a 57                       push     edi
+0057685b 68acb69800               push     0x98b6ac
+00576860 ff750c                   push     dword ptr [ebp + 0xc]
+00576863 e8c80a1000               call     0x677330
+00576868 8bf0                     mov      esi, eax
+0057686a 85f6                     test     esi, esi
+0057686c 59                       pop      ecx
+0057686d 59                       pop      ecx
+0057686e 8975e8                   mov      dword ptr [ebp - 0x18], esi
+00576871 7403                     je       0x576876
+00576873 ff4604                   inc      dword ptr [esi + 4]
+00576876 33ff                     xor      edi, edi
+00576878 47                       inc      edi
+00576879 85f6                     test     esi, esi
+0057687b 897dfc                   mov      dword ptr [ebp - 4], edi
+0057687e 744e                     je       0x5768ce
+00576880 6a10                     push     0x10
+00576882 e8a9321f00               call     0x769b30
+00576887 59                       pop      ecx
+00576888 8945f0                   mov      dword ptr [ebp - 0x10], eax
+0057688b 85c0                     test     eax, eax
+0057688d c645fc02                 mov      byte ptr [ebp - 4], 2
+00576891 7415                     je       0x5768a8
+00576893 51                       push     ecx
+00576894 8bc4                     mov      eax, esp
+00576896 8965e4                   mov      dword ptr [ebp - 0x1c], esp
+00576899 ff75f0                   push     dword ptr [ebp - 0x10]
+0057689c 8930                     mov      dword ptr [eax], esi
+0057689e ff4604                   inc      dword ptr [esi + 4]
+005768a1 e831010000               call     0x5769d7
+005768a6 eb02                     jmp      0x5768aa
+005768a8 33c0                     xor      eax, eax
+005768aa 85c0                     test     eax, eax
+005768ac 8b4d08                   mov      ecx, dword ptr [ebp + 8]
+005768af 8901                     mov      dword ptr [ecx], eax
+005768b1 7403                     je       0x5768b6
+005768b3 ff4004                   inc      dword ptr [eax + 4]
+005768b6 c645fc00                 mov      byte ptr [ebp - 4], 0
+005768ba ff4e04                   dec      dword ptr [esi + 4]
+005768bd 897dec                   mov      dword ptr [ebp - 0x14], edi
+005768c0 7507                     jne      0x5768c9
+005768c2 8b06                     mov      eax, dword ptr [esi]
+005768c4 57                       push     edi
+005768c5 8bce                     mov      ecx, esi
+005768c7 ff10                     call     dword ptr [eax]
+005768c9 8b4508                   mov      eax, dword ptr [ebp + 8]
+005768cc eb06                     jmp      0x5768d4
+005768ce 8b4508                   mov      eax, dword ptr [ebp + 8]
+005768d1 832000                   and      dword ptr [eax], 0
+005768d4 8b4df4                   mov      ecx, dword ptr [ebp - 0xc]
+005768d7 5f                       pop      edi
+005768d8 64890d00000000           mov      dword ptr fs:[0], ecx
+005768df 5e                       pop      esi
+005768e0 c9                       leave
+005768e1 c3                       ret

@@ -116,7 +116,7 @@ namespace DOL.GS
 
 			
 
-			int craftingTime = GetCraftingTime(player, recipe);
+			int craftingTime = GetCraftingTime(player, recipe, out int craftingTimeForExperience);
             if (!Properties.GM_CRAFTING_LOGS && player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
             {
 				craftingTime = 1;
@@ -132,7 +132,7 @@ namespace DOL.GS
 			}
 
 			//StartCraftingTimerAndSetCallBackMethod(player, recipe, craftingTime);
-			player.craftComponent.StartCraft(recipe, this, craftingTime);
+			player.craftComponent.StartCraft(recipe, this, craftingTime, craftingTimeForExperience);
 		}
 
 		protected virtual void StartCraftingTimerAndSetCallBackMethod(GamePlayer player, Recipe recipe, int craftingTime)
@@ -783,6 +783,15 @@ namespace DOL.GS
 
 		public virtual int GetCraftingTime(GamePlayer player, Recipe recipe)
 		{
+			return GetCraftingTime(player: player, recipe: recipe, craftingTimeForExperience: out _);
+		}
+
+		/// <summary>
+		/// Crafting time in seconds, along with the time the craft would have taken without the
+		/// realm standing crafting speed bonus, so faster crafting does not reduce crafting experience.
+		/// </summary>
+		public virtual int GetCraftingTime(GamePlayer player, Recipe recipe, out int craftingTimeForExperience)
+		{
 			bool isGm = (ePrivLevel) player.Client.Account.PrivLevel >= ePrivLevel.GM;
 			bool trace = isGm && Properties.GM_CRAFTING_LOGS;
 			void Trace(string step, int before, double factor, int after)
@@ -796,7 +805,12 @@ namespace DOL.GS
 			}
 
 			if (isGm && !Properties.GM_CRAFTING_LOGS)
+			{
+				craftingTimeForExperience = 1;
 				return 1;
+			}
+
+			double standingCraftSpeedFactor = 1.0;
 
             // the crafting time before any modification
             int craftingTime = GetBaseCraftingTime(player, recipe, out var unused);
@@ -820,8 +834,9 @@ namespace DOL.GS
 			Trace(step: "Relic bonus", before: previous, factor: relicMultiplier, after: craftingTime);
 			previous = craftingTime;
 
-			if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.CraftingSpeed, value: out double standingCraftSpeed))
+			if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.CraftingSpeed, value: out double standingCraftSpeed) && standingCraftSpeed > 0)
 			{
+				standingCraftSpeedFactor = standingCraftSpeed;
 				craftingTime = (int)(craftingTime / standingCraftSpeed);
 				Trace(step: "Realm standing CraftingSpeed", before: previous, factor: standingCraftSpeed, after: craftingTime);
 				previous = craftingTime;
@@ -874,15 +889,25 @@ namespace DOL.GS
 
 			var maxCraftingTime = Properties.MAX_CRAFT_TIME;
 
-			if (craftingTime < 1)
+			int Clamp(int seconds)
 			{
-				craftingTime = 1;
-				Trace(step: "Clamp min 1s", before: previous, factor: 1.0, after: craftingTime);
+				if (seconds < 1)
+					return 1;
+
+				if (maxCraftingTime > 0 && seconds > maxCraftingTime)
+					return maxCraftingTime;
+
+				return seconds;
 			}
-			else if (maxCraftingTime > 0 && craftingTime > maxCraftingTime)
+
+			craftingTimeForExperience = Clamp((int)(craftingTime * standingCraftSpeedFactor));
+
+			int clamped = Clamp(craftingTime);
+
+			if (clamped != craftingTime)
 			{
-				craftingTime = maxCraftingTime;
-				Trace(step: $"Clamp MAX_CRAFT_TIME {maxCraftingTime}s", before: previous, factor: 1.0, after: craftingTime);
+				craftingTime = clamped;
+				Trace(step: craftingTime == 1 ? "Clamp min 1s" : $"Clamp MAX_CRAFT_TIME {maxCraftingTime}s", before: previous, factor: 1.0, after: craftingTime);
 			}
 
 			Trace(step: "Final", before: previous, factor: 1.0, after: craftingTime);

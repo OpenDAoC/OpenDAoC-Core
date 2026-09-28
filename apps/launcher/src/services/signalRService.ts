@@ -1044,6 +1044,7 @@ export class SignalRService {
         CharacterName: string;
         PreviousSpecSwapId: number;
         NewSpecSwapId: number;
+        SwapId?: string;
       }) => {
         handleServerMessage({
           Type: MessageType.SpecSwap,
@@ -1051,6 +1052,7 @@ export class SignalRService {
             characterName: message.CharacterName,
             previousSpecSwapId: message.PreviousSpecSwapId,
             newSpecSwapId: message.NewSpecSwapId,
+            swapId: message.SwapId,
           },
         });
       },

@@ -3074,6 +3074,10 @@ namespace DOL.GS.Quests
             m_charQuest.Step = 0;
             m_charQuest.Count++;
             m_charQuest.LastCompletedUtc = completedUtc;
+
+            if (IsDailyRotationQuest)
+                DailyQuestRotationManager.RecordCompletion(m_charQuest);
+
             ClearDQCustomProperties();
 
             if (Name != "Treasure Chest")
@@ -3103,7 +3107,10 @@ namespace DOL.GS.Quests
                     addq = false;
 
                     if (IsDailyRotationQuest)
+                    {
+                        DailyQuestRotationManager.RecordCompletion(rewardQuest.CharDataQuest);
                         rewardQuest.SaveIntoDatabase();
+                    }
 
                     break;
                 }
@@ -3116,6 +3123,11 @@ namespace DOL.GS.Quests
                 if (IsDailyRotationQuest)
                     SaveIntoDatabase();
             }
+
+            // A player holding Double Dailies may take this one again in the same window, which is
+            // worth saying while they are still standing at the giver.
+            if (IsDailyRotationQuest && DailyQuestRotationManager.GetRemainingCompletions(m_questPlayer, Category) > 0)
+                m_questPlayer.Out.SendMessage($"Double Dailies: you may complete {Name} once more before the next rotation.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
 
             List<int> questIdsToHide = m_questPlayer.TempProperties.GetProperty<List<int>>("QUEST_IDS_TO_HIDE");

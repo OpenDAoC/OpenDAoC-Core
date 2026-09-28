@@ -14,7 +14,7 @@
     <spawn regionId="241"
            x="496000"
            y="500000"
-           z="5000"
+           z="5318"
            heading="2048" />
     <behaviors>
         <aggressive aggroLevel="0"

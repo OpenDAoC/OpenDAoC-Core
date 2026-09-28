@@ -1,6 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-albion-spirit-unspoken" version="3" name="Spirit of the Unspoken" model="822" level="18" size="50" realm="0" speed="0" respawnInterval="5m" guild="">
-  <spawn regionId="239" x="391920" y="685577" z="5521" heading="2048" />
-  <behaviors><passive /></behaviors>
-  <on-interact><actions><say-to-player target="event-player">The spirit is present but does not yet acknowledge you. The words that called it still hang in the air: [proximare spiritus nonorare].</say-to-player></actions></on-interact>
+<npc visibility="live"
+     id="epic-albion-spirit-unspoken"
+     version="5"
+     classType="DOL.GS.NightSpawn"
+     name="Spirit of the Unspoken"
+     model="822"
+     level="11"
+     size="50"
+     realm="0"
+     speed="0"
+     respawnInterval="5m">
+    <spawn regionId="239"
+           x="391920"
+           y="685577"
+           z="5521"
+           heading="2048" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <say-to-player target="event-player">The Spirit of the Unspoken is present at the Lost Tower after nightfall, but its attention remains turned toward the silence that holds it. The words that can reach it are [proximare spiritus nonorare], and they must be spoken with purpose rather than tossed into the darkness as a casual greeting. Olorustos sent you because the spirit remembers the names Master Vismer seeks, yet it will not release them until you accept the question that guards the list. Gather your resolve, wait for night, speak the summons exactly, and listen for the answer that follows.</say-to-player>
+        </actions>
+    </on-interact>
 </npc>

@@ -23,16 +23,18 @@ namespace DOL.GS
         private Recipe _recipe;
         private AbstractCraftingSkill _skill;
         private int _craftTime;
+        private int _craftTimeForExperience;
         private long _startTick;
         private bool _finishedCraft;
 
         private long EndTime => _startTick + _craftTime;
 
-        public CraftAction(GamePlayer owner, int CraftingTime, Recipe recipe, AbstractCraftingSkill skill)
+        public CraftAction(GamePlayer owner, int CraftingTime, int craftingTimeForExperience, Recipe recipe, AbstractCraftingSkill skill)
         {
             _owner = owner;
             _startTick = GameLoop.GameLoopTime;
             _craftTime = CraftingTime * 1000;
+            _craftTimeForExperience = craftingTimeForExperience;
             _recipe = recipe;
             _skill = skill;
             owner.craftComponent.CraftState = true;
@@ -136,7 +138,7 @@ namespace DOL.GS
                 long xp = 0;
                 if (CraftingMgr.WillGainCraftingExperience(player, recipe, skill))
                 {
-                    xp = CraftingMgr.GetXPGainForRecipe(player, recipe, skill, _craftTime / 1000);
+                    xp = CraftingMgr.GetXPGainForRecipe(player, recipe, skill, _craftTimeForExperience);
                 }
 
                 if (xp > 0 && player.Level < GamePlayer.MAX_LEVEL)
@@ -199,7 +201,9 @@ namespace DOL.GS
                 if (skill.CheckRawMaterials(_owner, recipe))
                 {
                     _startTick = GameLoop.GameLoopTime;
-                    _owner.Out.SendTimerWindow(LanguageMgr.GetTranslation(_owner.Client.Account.Language, "AbstractCraftingSkill.CraftItem.CurrentlyMaking", recipe.Product.Name), skill.GetCraftingTime(_owner, recipe));
+                    int craftingTime = skill.GetCraftingTime(_owner, recipe, out _craftTimeForExperience);
+                    _craftTime = craftingTime * 1000;
+                    _owner.Out.SendTimerWindow(LanguageMgr.GetTranslation(_owner.Client.Account.Language, "AbstractCraftingSkill.CraftItem.CurrentlyMaking", recipe.Product.Name), craftingTime);
                     _finishedCraft = false;
                     _owner.craftComponent.AddRecipe(recipe);
                 }

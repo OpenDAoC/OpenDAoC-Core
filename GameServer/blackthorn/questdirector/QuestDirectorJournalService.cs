@@ -304,7 +304,10 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
             .GetProperty<PlayerRewardQuestProgress>(QUEST_ID_PROPERTY_KEY);
         if (selectedQuest?.ID != ID) return;
 
-        if (rewardArgs.CountChosen == 0 && OptionalRewards.Count == 0)
+        // The native client can report a selected final-reward slot even though
+        // final rewards are not optional choices. Fixed-reward epics must finish
+        // based on the absence of optional rewards, not on CountChosen.
+        if (OptionalRewards.Count == 0)
         {
             QuestDirectorNpcBehaviorService.CompleteRewardWithoutChoice(
                 m_questPlayer,

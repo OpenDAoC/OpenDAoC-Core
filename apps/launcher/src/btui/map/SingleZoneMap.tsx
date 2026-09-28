@@ -517,13 +517,17 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
                   >
                     <button
                       className="pointer-events-auto whitespace-nowrap text-base text-white mapShadow hover:bg-white/10 transition-colors py-1"
-                      style={{
-                        writingMode: "vertical-rl",
-                        transform: "rotate(180deg)",
-                      }}
                       onClick={() => onSelectMap(z)}
                     >
-                      {z.ZoneName}
+                      <span
+                        className="block"
+                        style={{
+                          writingMode: "vertical-rl",
+                          transform: "rotate(180deg)",
+                        }}
+                      >
+                        {z.ZoneName}
+                      </span>
                     </button>
                   </BTTooltip>
                 ))}
@@ -539,10 +543,14 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
                   >
                     <button
                       className="pointer-events-auto whitespace-nowrap text-base text-white mapShadow hover:bg-white/10 transition-colors py-1"
-                      style={{ writingMode: "vertical-rl" }}
                       onClick={() => onSelectMap(z)}
                     >
-                      {z.ZoneName}
+                      <span
+                        className="block"
+                        style={{ writingMode: "vertical-rl" }}
+                      >
+                        {z.ZoneName}
+                      </span>
                     </button>
                   </BTTooltip>
                 ))}

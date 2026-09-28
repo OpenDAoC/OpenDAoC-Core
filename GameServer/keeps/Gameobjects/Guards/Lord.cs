@@ -98,6 +98,16 @@ namespace DOL.GS.Keeps
         public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
         {
             if (KeepReforgeService.IsEnabled
+                && source is BTPlayer depositPlayer
+                && KeepReforgeAppearanceService.GetDepositKind(item) is not EExtractionKind.None
+                && Component?.Keep != null)
+            {
+                KeepReforgeAppearanceService.TryDeposit(depositPlayer, Component.Keep, item, out string depositMessage);
+                SayTo(depositPlayer, depositMessage);
+                return true;
+            }
+
+            if (KeepReforgeService.IsEnabled
                 && source is BTPlayer reforgePlayer
                 && item is GameInventoryItem reforgeItem
                 && item.Template != null
@@ -340,6 +350,8 @@ namespace DOL.GS.Keeps
                 if (paysRealmStanding)
                     RealmStandingService.AwardSource(player, EStandingSource.KeepCapture);
             }
+
+            RvrObjectives.OnKeepCaptured(keep: keep, capturingRealm: killer.Realm, players: alliedPlayersInRange);
         }
 
         /// <summary>
@@ -387,6 +399,10 @@ namespace DOL.GS.Keeps
                         message += "\n\n";
 
                     message += "You can open the [Keep Reforge] board to place an item, deposit materials, or start a public order.";
+
+                    if (KeepReforgeAppearanceService.HasBonus(player))
+                        message += " Hand me an extracted skin or a glow pattern and this keep's forge will keep it for your repertoire.";
+
                     hasOptions = true;
                 }
 

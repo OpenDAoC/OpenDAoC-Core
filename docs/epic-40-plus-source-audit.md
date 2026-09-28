@@ -28,7 +28,7 @@ The index defines the classic roster and explicitly folds in Shrouded Isles foll
 
 - *Arc of Ages* now follows the scroll, Lady Nimue, Forgotten Emperor, Staff of Enlightenment, Lethantis north platform, Forest Sauvage teleport platform, Hadrian's Wall fallen-aqueduct Arc, five-second survival, Tome of Summoning, and class-specific weapon-choice sequence. The three route areas are the named legacy controllers at the source coordinates; the live DB read-only check for those code-backed areas was unavailable during this repair, so no guessed database UUID was added. The 190,245,590 XP recorded during the ritual is granted there; the unrelated tester NPC grant at the end of the supplied log is excluded.
 - *Symbol of the Broken* levels 43 through 50 now use the documented Saelonna, Treefall, Dathmul, Shade of Uther, Cirfans, King's Wight, Lidmann Halsey, Veteran Guardsman Esmond, Bechard, Silcharde, demonic-minion, and Morgana's Tower sequence.
-- Master Ferowl is absent from production. Where the source requires his report, Master Vismer receives it rather than inventing or silently substituting a nonexistent NPC.
+- Master Ferowl is absent from the production database, but the source-required NPC is restored through the existing NPC Director definition at the verified Cotswold Village anchor; quests use that Director actor rather than substituting Master Vismer.
 - The Morgana encounter now keys its spawn condition to the active Director level-50 quest instead of the removed legacy `Academy_50` quest type.
 
 ## Source defects and unavailable detail pages

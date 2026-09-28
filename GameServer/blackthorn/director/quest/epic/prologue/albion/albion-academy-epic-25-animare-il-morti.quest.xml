@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-academy-epic-25-animare-il-morti"
-       version="10"
+       version="13"
        name="Epic - Animare Il Morti"
        startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"
        minLevel="25"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="albion-academy-epic-30-legione-perso">
-    <summary>Take Master Vismer's Summoning Spell Components to Cornwall, slay Centurion Favius, return to the Lost Tower, and speak the five words that call forth a Roman Burning Knight.</summary>
-    <story>Master Vismer's work on the Roman undead continues. He gives you Summoning Spell Components and sends you against Centurion Favius at the Roman camp in Cornwall. Once Favius has fallen, return to Cornwall's Lost Tower, where the Spirit of the Unspoken appeared during Scura Tragedia, and speak the five words taught by Master Ferowl: abeo decido animus exspecto terra.</story>
+    <summary>Take Master Vismer's Summoning Spell Components to Cornwall, slay Centurion Favius, carry them back to Cornwall's Lost Tower, and speak the five words that call forth a Roman Burning Knight.</summary>
+    <story>Master Vismer's work on the Roman undead continues. He gives you Summoning Spell Components and sends you against Centurion Favius at the old Roman camp in Cornwall. Once Favius has fallen, carry the components back to Cornwall's Lost Tower, where the Spirit of the Unspoken appeared during Scura Tragedia, and speak the five words taught by Master Ferowl: abeo decido animus exspecto terra.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=176, linked reward pages citem=2214, citem=2908, and citem=4755, and the period source https://www.chadwickgjohnson.com/data/20130711110205/index.html already cited in docs/research/epic-quest-source-matrix.md. The archive confirms Albion, Wizard, Sorcerer, and Minstrel, levels 25 through 50, Master Vismer at the Academy in Camelot as sole start and completion NPC (no class-trainer opening), a Centurion Favius kill, a summoning-circle whisper using "abeo decido animus exspecto terra", and the three class rewards. The Allakhazam walkthrough and its 2002-2005 comments describe patch 1.75's Favius, in Salisbury Plains ("next to the Fallen Tower", "the summoning circle West of Fauvius"); live MariaDB confirms exactly one modern Centurion Favius there (Mob_ID 4e312a61-29c8-4e22-b836-91fe7851ffa4, level 20, realm 0, region 239, Salisbury Plains, 606038/600102/1949). This route intentionally keeps the pre-1.75 placement instead, per the source matrix's existing research note ("Patch 1.75 moved Centurion Favius from Cornwall to Salisbury Plains, so the 1.65 version restores him beside the production-grounded old Roman camp near Arisus princeps") and the "Restore faithful Animare Il Morti epic" commit (583bab145) and its accompanying NpcDirectorXmlLoaderTests/QuestDirectorXmlLoaderTests regression coverage, all already in this repository. Live MariaDB re-verification on 2026-09-26 supports that choice: Master Vismer is Mob_ID 4e4bf2e9-896a-49c8-a530-1f16e8604908, level 48, realm Albion, region 10, City of Camelot, 34252/30827/8194; and "Arisus princeps" is a real live mob (Mob_ID cdb4baf0-970c-49fc-a33c-0fad6593614e, level 24, realm 0, region 239, Cornwall, 406018/681631/5096) roughly 830 units from the NPC Director Favius spawn (406700/682100/5096) and sharing his level 24, with "Castrum Arisus Princeps" (region 239, 406005/681439/5096) marking the same camp; no such anchor exists near the modern Salisbury Plains Favius. The Spirit of the Unspoken and Cornwall's Lost Tower are unchanged: Scura Tragedia's own 2026-09-26 audit already established that although the archive's patch 1.75 note relocates the summoning circle to Salisbury Plains, the live NPC Director encounter (level 18, neutral, class DOL.GS.NightSpawn, region 239, 391920/685577/5521) and the following Academy chain quests keep the classic Cornwall Lost Tower placement, so this quest's Favius and its Lost Tower stay in the same zone rather than splitting the chapter across two. A coordinate reference ("around loc 40,000 / 54,000") was removed from step text per the no-coordinates rule; no other epic in this chain exposes raw loc numbers to players. Reward items were verified against their archive pages: Thought Threaded Cloak (Sorcerer) and Fire Threaded Cloak (Wizard) are level 25 back-slot cloaks with +9 Dexterity, +4% Power Pool, a +3 spec bonus (Mind Twisting for the Sorcerer cloak, Path of Fire for the Wizard cloak), quality 100, weight 1.5, utility 21.00, and bonus level 17; the Fire Threaded Cloak's page does not itself list a bonus level, so 17 is carried over by symmetry with the mirrored Thought Threaded Cloak page, which does state it, and that inference is recorded here rather than left silent. Chain Shirt of Comfort (Minstrel) is level 25 chain torso armor with +9 Strength, +9 Constitution, +10 Charisma, +24 Hits, Armor Factor 54, Armor Absorption 27%, quality 100, weight 3.5, and utility 24.70; its archive page lists no bonus level, so bonusLevel is left at 0 rather than invented. The live Glimmering_Mantle and BT_Druidic_Tunic182 base templates (retained only for model/appearance) carry unrelated modern stat values, so every bonus above is an explicit XML override. Experience (10597216) and coin (10000) are unchanged: they match the codebase's own established level-25 epic convention, used identically by midgard-rogue-epic-25, midgard-seer-epic-25, and midgard-viking-epic-25; a 2002 archive comment cites 2,600,800 XP from an earlier, pre-convention era and is not used, consistent with how this same chain's level-20 and level-30 entries already treat their own archived figures.</notes>
     <eligibility>
         <realm value="Albion" />
         <class-any value="4, 8, 7" />
@@ -23,29 +24,108 @@
         <item id="albion_academy_epic_25_thought_threaded_cloak"
               name="Thought Threaded Cloak"
               model="57"
-              templateId="Glimmering_Mantle" />
+              templateId="Glimmering_Mantle">
+            <stats level="25"
+                   quality="100"
+                   objectType="41"
+                   itemType="26"
+                   weight="15"
+                   bonus="15"
+                   bonus1="3"
+                   bonus1Type="38"
+                   bonus2="9"
+                   bonus2Type="2"
+                   bonus3="4"
+                   bonus3Type="196"
+                   bonus4="0"
+                   bonus4Type="0"
+                   bonusLevel="17"
+                   levelRequirement="25"
+                   realm="1"
+                   utility="21.00"
+                   allowedClasses="8" />
+        </item>
         <item id="albion_academy_epic_25_fire_threaded_cloak"
               name="Fire Threaded Cloak"
               model="57"
-              templateId="Glimmering_Mantle" />
+              templateId="Glimmering_Mantle">
+            <stats level="25"
+                   quality="100"
+                   objectType="41"
+                   itemType="26"
+                   weight="15"
+                   bonus="15"
+                   bonus1="3"
+                   bonus1Type="32"
+                   bonus2="9"
+                   bonus2Type="2"
+                   bonus3="4"
+                   bonus3Type="196"
+                   bonus4="0"
+                   bonus4Type="0"
+                   bonusLevel="17"
+                   levelRequirement="25"
+                   realm="1"
+                   utility="21.00"
+                   allowedClasses="7" />
+        </item>
         <item id="albion_academy_epic_25_chain_shirt_of_comfort"
               name="Chain Shirt of Comfort"
               model="41"
-              templateId="BT_Druidic_Tunic182" />
+              templateId="BT_Druidic_Tunic182">
+            <stats level="25"
+                   quality="100"
+                   dpsAf="54"
+                   speedAbs="27"
+                   objectType="35"
+                   itemType="25"
+                   weight="35"
+                   bonus="15"
+                   bonus1="9"
+                   bonus1Type="1"
+                   bonus2="9"
+                   bonus2Type="3"
+                   bonus3="10"
+                   bonus3Type="8"
+                   bonus4="24"
+                   bonus4Type="10"
+                   bonusLevel="0"
+                   levelRequirement="25"
+                   realm="1"
+                   utility="24.70"
+                   allowedClasses="4" />
+        </item>
     </items>
-    <on-accept>
-        <give-item itemId="quest_summoning_spell_components"
-                   count="1" />
-        <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Take these Summoning Spell Components to the old Roman camp in Cornwall. Slay Centurion Favius, then return to Cornwall's Lost Tower, where the Spirit of the Unspoken appeared. The wider story begins here: Master Vismer's work on the Roman undead continues. The immediate scene is this: Take Master Vismer's Summoning Spell Components to Cornwall, slay Centurion Favius, return to the Lost Tower, and speak the five words that…. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
-    </on-accept>
     <on-abandon>
         <remove-item itemId="quest_summoning_spell_components"
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="consult-master-vismer">
+            <title>Vismer's Next Experiment</title>
+            <description>Speak with Master Vismer in the Academy at Camelot before leaving for the old Roman camp in Cornwall.</description>
+            <goal>Speak with Master Vismer in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Vismer's expression hardens when you return to the Academy. The Roman Skeleton Dust and Druid Eye you carried through the last investigation proved that the dead are not merely rising; something is teaching them to retain duty after death. The next answer is tied to Centurion Favius, a Roman officer whose service ended centuries ago but whose will still clings to the old camp in Cornwall. I have placed the Summoning Spell Components in your keeping because the spell must be tested against a will that remembers command. Seek Favius and defeat him. When his second death is certain, carry the components to Cornwall's Lost Tower and speak the five words Master Ferowl taught you. If a Roman warrior answers, we will know the power behind the undead is preserving purpose, not merely animating flesh—and that discovery may tell us how much danger waits beyond this small experiment.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="quest_summoning_spell_components"
+                           count="1" />
+                <message>Master Vismer gives you the Summoning Spell Components. Take them to Centurion Favius in Cornwall.</message>
+            </on-complete>
+        </step>
         <step id="slay-centurion-favius">
             <title>Centurion Favius</title>
-            <description>Travel to the old Roman camp in Cornwall and slay Centurion Favius. Any creature named Centurion Favius will satisfy the objective.</description>
+            <description>Travel to the old Roman camp in Cornwall and put an end to Centurion Favius, who still stands sentinel there. Any creature named Centurion Favius will satisfy the objective.</description>
             <goal>Defeat Centurion Favius in Cornwall.</goal>
             <objectives>
                 <kill mobId="epic-albion-centurion-favius" />
@@ -56,13 +136,13 @@
         </step>
         <step id="speak-the-five-words">
             <title>The Five Words</title>
-            <description>Centurion Favius falls. Carry the Summoning Spell Components back to Cornwall's Lost Tower, around loc 40,000 / 54,000.</description>
-            <goal>Speak with Spirit of the Unspoken at Cornwall's Lost Tower in Cornwall's Lost Tower.</goal>
+            <description>Carry the Summoning Spell Components to Cornwall's Lost Tower and speak Master Ferowl's five words to the Spirit of the Unspoken after nightfall.</description>
+            <goal>Speak with Spirit of the Unspoken at Cornwall's Lost Tower.</goal>
             <npc-behaviors>
                 <npc npcId="epic-albion-spirit-unspoken">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The components grow warm inside Cornwall's Lost Tower. Master Ferowl's five words were [abeo decido animus exspecto terra]. The wider story begins here: Master Vismer's work on the Roman undead continues. The immediate scene is this: Centurion Favius falls. Carry the Summoning Spell Components back to Cornwall's Lost Tower, around loc 40,000 / 54,000. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The components in your pack grow warm beneath Cornwall's Lost Tower, as though they remember the night the Spirit of the Unspoken first answered Master Vismer's investigation. The spirit waits on the five words Master Ferowl taught you in Cotswold Village. Favius's long watch over the old Roman camp is already ended, and Vismer believes those words, spoken here with the components intact, will show whether a slain officer's will can be summoned whole. Speak [abeo decido animus exspecto terra] when ready, and be prepared for whatever rises.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="abeo decido animus exspecto terra">
@@ -82,23 +162,23 @@
             <objectives>
                 <whisper-npc npcId="epic-albion-spirit-unspoken"
                              phrase="abeo decido animus exspecto terra"
-                             prompt="The components answer Master Ferowl's five words: [abeo decido animus exspecto terra]. The wider story begins here: Master Vismer's work on the Roman undead continues. The immediate scene is this: Centurion Favius falls. Carry the Summoning Spell Components back to Cornwall's Lost Tower, around loc 40,000 / 54,000. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Master Ferowl's five words wait on your tongue: [abeo decido animus exspecto terra]. Master Vismer sent you to Cornwall's Lost Tower carrying the Summoning Spell Components because the Spirit of the Unspoken bound to this place shares whatever power first raised the restless Roman dead across Albion. Favius fell at the old camp so his stubborn will could be summoned properly rather than left to wander it forever, and these five words are the final step. Speaking them here will show Vismer exactly what force answers his call, for better or for worse." />
             </objectives>
             <on-complete>
                 <remove-item itemId="quest_summoning_spell_components"
                              count="1" />
-                <message>The Summoning Spell Components are consumed. A Roman Burning Knight appears; return to Master Vismer.</message>
+                <message>The Summoning Spell Components are spent. A Roman Burning Knight rises. Return to Master Vismer in Camelot.</message>
             </on-complete>
         </step>
         <step id="return-to-master-vismer">
             <title>Animare Il Morti</title>
-            <description>The Summoning Spell Components are consumed. A Roman Burning Knight appears; return to Master Vismer.</description>
+            <description>Return to Master Vismer in Camelot and tell him a Roman Burning Knight answered the summons.</description>
             <goal>Speak with Master Vismer in Camelot.</goal>
             <objectives>
                 <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
             </objectives>
             <on-complete>
-                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Favius is defeated and the five words awakened the circle. You have completed Animare Il Morti. The wider story begins here: Master Vismer's work on the Roman undead continues. The immediate scene is this: The Summoning Spell Components are consumed. A Roman Burning Knight appears; return to Master Vismer. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">A Roman Burning Knight, conjured from a slain centurion's stubborn will, is more than Vismer hoped for and more than he feared. Favius stood his post at the old Roman camp in Cornwall for a century after his first death, fell a second time to your blade, and now answers a summons at Cornwall's Lost Tower as though death were only a pause between orders. You have proven his spell can call the Roman dead back with purpose, which means whoever first raised the restless legionnaires we studied meant to do the same on a far larger scale. Rest, grow stronger, and return, for the Academy will need you again.</say>
                 <complete-quest>You report the appearance of the Roman Burning Knight and complete Animare Il Morti.</complete-quest>
             </on-complete>
         </step>

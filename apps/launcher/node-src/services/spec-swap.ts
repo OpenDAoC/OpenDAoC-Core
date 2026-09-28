@@ -1,4 +1,5 @@
-import { copyFile, rm, stat } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Environment, Platform } from "./types.ts";
 
@@ -16,21 +17,64 @@ export interface SpecSwapResult {
   newSlotIni?: string;
 }
 
-type SlotState =
-  | { kind: "active"; slot: number }
-  | { kind: "switching"; from: number; to: number };
-
-const slotStates = new Map<string, SlotState>();
+// Serialize requests from launcher windows by file, not by reported game PID.
+const inFlight = new Map<
+  string,
+  { id: string; promise: Promise<SpecSwapResult> }
+>();
+const completed = new Map<string, SpecSwapResult>();
+const legacyCompleted = new Map<
+  string,
+  { id: string; stamp: string; result: SpecSwapResult }
+>();
+const MAX_COMPLETED_SWAPS = 256;
 
 export function resetSpecSwapStateForTests(): void {
-  slotStates.clear();
+  inFlight.clear();
+  completed.clear();
+  legacyCompleted.clear();
 }
 
-async function exists(file: string): Promise<boolean> {
-  return stat(file).then(
-    (value) => value.isFile(),
-    () => false,
-  );
+function isMissing(error: unknown): boolean {
+  return (error as NodeJS.ErrnoException).code === "ENOENT";
+}
+
+async function fileStamp(file: string): Promise<string> {
+  try {
+    const value = await stat(file, { bigint: true });
+    return `${value.ino}:${value.size}:${value.mtimeNs}:${value.ctimeNs}`;
+  } catch (error) {
+    if (isMissing(error)) return "missing";
+    throw error;
+  }
+}
+
+async function readOptionalIni(file: string): Promise<Buffer | undefined> {
+  try {
+    // Some platforms allow reading a directory. Reject it explicitly.
+    if (!(await stat(file)).isFile())
+      throw new Error(`INI is not a file: ${file}`);
+    return await readFile(file);
+  } catch (error) {
+    if (isMissing(error)) return undefined;
+    throw error;
+  }
+}
+
+async function replaceIni(file: string, contents: Buffer): Promise<void> {
+  const temporary = `${file}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporary, contents, { flag: "wx" });
+    await rename(temporary, file);
+  } finally {
+    // Cleanup must not turn a committed replacement into a reported failure.
+    await rm(temporary, { force: true }).catch(() => {});
+  }
+}
+
+function remember<T>(map: Map<string, T>, key: string, value: T): void {
+  map.set(key, value);
+  if (map.size > MAX_COMPLETED_SWAPS) map.delete(map.keys().next().value!);
 }
 
 export function resolveSpecSwapDirectory(options: {
@@ -111,125 +155,118 @@ export async function waitForRecentStableFile(
   );
 }
 
-export async function handleSpecSwapIni(options: {
+export interface SpecSwapOptions {
   directory: string;
   characterName: string;
   previousSpecSwapId: number;
   newSpecSwapId: number;
+  swapId?: string;
   waitForStable?: typeof waitForRecentStableFile;
   processId?: number;
-  saveActiveIni?: (characterName: string) => Promise<void>;
-  reloadActiveIni?: (characterName: string) => Promise<void>;
-}): Promise<SpecSwapResult> {
+}
+
+export async function handleSpecSwapIni(
+  options: SpecSwapOptions,
+): Promise<SpecSwapResult> {
   if (!/^[^<>:"/\\|?*\x00-\x1f]+$/.test(options.characterName))
     throw new Error("Character name is invalid for an INI filename.");
-  for (const [name, value] of [
-    ["previous_spec_swap_id", options.previousSpecSwapId],
-    ["new_spec_swap_id", options.newSpecSwapId],
-  ] as const) {
+  for (const value of [options.previousSpecSwapId, options.newSpecSwapId]) {
     if (!Number.isInteger(value) || value < 1 || value > 5)
-      throw new Error(`Invalid ${name} ${value}; expected 1-5`);
+      throw new Error("Invalid spec swap ID " + value + "; expected 1-5");
   }
   if (options.previousSpecSwapId === options.newSpecSwapId)
     throw new Error("Previous and new spec swap IDs must be different.");
   if (
-    !(await stat(options.directory).then(
-      (value) => value.isDirectory(),
-      () => false,
-    ))
+    options.swapId !== undefined &&
+    (!options.swapId.trim() || options.swapId.length > 128)
   )
-    throw new Error(
-      `Blackthorn directory does not exist: ${options.directory}`,
-    );
-  const currentIni = path.join(
+    throw new Error("Invalid spec swap notification ID.");
+
+  const currentIni = path.resolve(
     options.directory,
-    `${options.characterName}-5.ini`,
+    options.characterName + "-5.ini",
   );
-  const key = `${options.processId ?? 0}:${options.characterName.toLowerCase()}`;
-  const tracked = slotStates.get(key);
-  if (tracked?.kind === "active" && tracked.slot === options.newSpecSwapId) {
-    return {
-      ok: true,
-      firstTime: false,
-      ignoredDuplicate: true,
-      ...(options.processId ? { processId: options.processId } : {}),
-      characterName: options.characterName,
-      previousSpecSwapId: tracked.slot,
-      reportedPreviousSpecSwapId: options.previousSpecSwapId,
-      newSpecSwapId: options.newSpecSwapId,
-      currentIni,
-      previousSlotIni: path.join(
-        options.directory,
-        `${options.characterName}-5-${tracked.slot}.ini`,
-      ),
-    };
-  }
-  if (tracked?.kind === "switching") {
-    if (tracked.to === options.newSpecSwapId)
-      return {
-        ok: true,
-        firstTime: false,
-        ignoredDuplicate: true,
-        ...(options.processId ? { processId: options.processId } : {}),
-        characterName: options.characterName,
-        previousSpecSwapId: tracked.from,
-        reportedPreviousSpecSwapId: options.previousSpecSwapId,
-        newSpecSwapId: options.newSpecSwapId,
-        currentIni,
-        previousSlotIni: path.join(
-          options.directory,
-          `${options.characterName}-5-${tracked.from}.ini`,
-        ),
-      };
-    throw new Error(
-      `Another INI spec swap is already running for ${options.characterName}: ${tracked.from}->${tracked.to}`,
-    );
-  }
-  const previousSpecSwapId =
-    tracked?.kind === "active" ? tracked.slot : options.previousSpecSwapId;
-  slotStates.set(key, {
-    kind: "switching",
-    from: previousSpecSwapId,
-    to: options.newSpecSwapId,
-  });
+  const key =
+    process.platform === "win32" ? currentIni.toLowerCase() : currentIni;
+  const id =
+    options.swapId ??
+    "legacy:" + options.previousSpecSwapId + ">" + options.newSpecSwapId;
+  const previous = inFlight.get(key);
+  if (previous?.id === id) return previous.promise;
+
+  // Different swaps serialize too; duplicate callers share the actual outcome.
+  // A failed attempt never installs a fictitious active-spec cache entry.
+  const promise = (previous?.promise.catch(() => {}) ?? Promise.resolve()).then(
+    () => rotateAfterLogout(options, currentIni, key, id),
+  );
+  inFlight.set(key, { id, promise });
   try {
-    if (options.saveActiveIni)
-      await options.saveActiveIni(options.characterName);
-    else await (options.waitForStable ?? waitForRecentStableFile)(currentIni);
-    if (!(await exists(currentIni)))
-      throw new Error(
-        `Live client save did not create the active INI: ${currentIni}`,
-      );
-    const previousSlotIni = path.join(
-      options.directory,
-      `${options.characterName}-5-${previousSpecSwapId}.ini`,
-    );
-    const newSlotIni = path.join(
-      options.directory,
-      `${options.characterName}-5-${options.newSpecSwapId}.ini`,
-    );
-    const firstTime = !(await exists(newSlotIni));
-    await rm(previousSlotIni, { force: true });
-    await copyFile(currentIni, previousSlotIni);
-    if (firstTime) await rm(currentIni);
-    else await copyFile(newSlotIni, currentIni);
-    if (options.reloadActiveIni)
-      await options.reloadActiveIni(options.characterName);
-    slotStates.set(key, { kind: "active", slot: options.newSpecSwapId });
-    return {
-      ok: true,
-      firstTime,
-      characterName: options.characterName,
-      ...(options.processId ? { processId: options.processId } : {}),
-      previousSpecSwapId,
-      reportedPreviousSpecSwapId: options.previousSpecSwapId,
-      newSpecSwapId: options.newSpecSwapId,
-      currentIni,
-      previousSlotIni,
-      ...(firstTime ? {} : { newSlotIni }),
-    };
-  } catch (error) {
-    slotStates.set(key, { kind: "active", slot: previousSpecSwapId });
-    throw error;
+    return await promise;
+  } finally {
+    if (inFlight.get(key)?.promise === promise) inFlight.delete(key);
   }
+}
+
+async function rotateAfterLogout(
+  options: SpecSwapOptions,
+  currentIni: string,
+  key: string,
+  id: string,
+): Promise<SpecSwapResult> {
+  const eventKey = JSON.stringify([key, id]);
+  const prior = options.swapId ? completed.get(eventKey) : undefined;
+  if (prior) return { ...prior, ignoredDuplicate: true };
+
+  if (!(await stat(options.directory)).isDirectory())
+    throw new Error(`Blackthorn path is not a directory: ${options.directory}`);
+
+  // Compatibility with older servers: only suppress the same transition while
+  // the active file is untouched. A new logout write must be processed.
+  const legacy = !options.swapId ? legacyCompleted.get(key) : undefined;
+  if (legacy?.id === id && legacy.stamp === (await fileStamp(currentIni)))
+    return { ...legacy.result, ignoredDuplicate: true };
+
+  const previousSlotIni = path.join(
+    options.directory,
+    options.characterName + "-5-" + options.previousSpecSwapId + ".ini",
+  );
+  const newSlotIni = path.join(
+    options.directory,
+    options.characterName + "-5-" + options.newSpecSwapId + ".ini",
+  );
+
+  // The server sends this event on logout. Saving or reloading the live UI here
+  // races its normal teardown/save and depends on chat windows that no longer
+  // exist. Let the next character login load the destination INI normally.
+  await (options.waitForStable ?? waitForRecentStableFile)(currentIni);
+  // Read the destination before modifying either file. Only ENOENT means this
+  // is the first visit; access errors must not delete the active layout.
+  const incoming = await readOptionalIni(newSlotIni);
+  const outgoing = await readFile(currentIni);
+  await replaceIni(previousSlotIni, outgoing);
+  // Commit last, atomically. If this fails, the active INI still contains the
+  // outgoing layout and retrying cannot copy the destination into its backup.
+  if (incoming === undefined) await rm(currentIni);
+  else await replaceIni(currentIni, incoming);
+
+  const result: SpecSwapResult = {
+    ok: true,
+    firstTime: incoming === undefined,
+    characterName: options.characterName,
+    ...(options.processId ? { processId: options.processId } : {}),
+    previousSpecSwapId: options.previousSpecSwapId,
+    reportedPreviousSpecSwapId: options.previousSpecSwapId,
+    newSpecSwapId: options.newSpecSwapId,
+    currentIni,
+    previousSlotIni,
+    ...(incoming === undefined ? {} : { newSlotIni }),
+  };
+  if (options.swapId) remember(completed, eventKey, result);
+  else {
+    // Failure to inspect a committed file must not roll the operation back.
+    const stamp = await fileStamp(currentIni).catch(() => undefined);
+    if (stamp !== undefined)
+      remember(legacyCompleted, key, { id, stamp, result });
+  }
+  return result;
 }

@@ -117,6 +117,17 @@ namespace DOL.Database
             set;
         }
 
+        /// <summary>
+        /// Realm points set aside for this character by Realm Point Sharing and not yet collected.
+        /// Paid out and cleared the next time the character enters the world.
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public long PendingSharedRealmPoints
+        {
+            get;
+            set;
+        }
+
         [DataElement(AllowDbNull = false)]
         public long PersonalBountyPool
         {

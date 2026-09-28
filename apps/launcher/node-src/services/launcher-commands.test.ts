@@ -82,7 +82,7 @@ test("spec swap preserves outgoing slot and handles first-time and returning lay
   );
 });
 
-test("live spec swap saves and reloads through the game bridge and ignores duplicates", async () => {
+test("logout spec swap waits for the INI and ignores unchanged legacy duplicates", async () => {
   resetSpecSwapStateForTests();
   const directory = await mkdtemp(path.join(os.tmpdir(), "bt-spec-live-"));
   const calls: string[] = [];
@@ -94,15 +94,12 @@ test("live spec swap saves and reloads through the game bridge and ignores dupli
     previousSpecSwapId: 1,
     newSpecSwapId: 2,
     processId: 42,
-    saveActiveIni: async (name: string) => {
-      calls.push(`save:${name}`);
-    },
-    reloadActiveIni: async (name: string) => {
-      calls.push(`reload:${name}`);
+    waitForStable: async () => {
+      calls.push("logout-save");
     },
   };
   const result = await handleSpecSwapIni(options);
-  assert.deepEqual(calls, ["save:Hero", "reload:Hero"]);
+  assert.deepEqual(calls, ["logout-save"]);
   assert.equal(result.processId, 42);
   assert.equal(
     await readFile(path.join(directory, "Hero-5.ini"), "utf8"),
@@ -110,7 +107,7 @@ test("live spec swap saves and reloads through the game bridge and ignores dupli
   );
   const duplicate = await handleSpecSwapIni(options);
   assert.equal(duplicate.ignoredDuplicate, true);
-  assert.deepEqual(calls, ["save:Hero", "reload:Hero"]);
+  assert.deepEqual(calls, ["logout-save"]);
 });
 
 test("spec swap resolves Linux character INIs inside the selected Wine prefix", () => {

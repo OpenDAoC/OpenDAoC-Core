@@ -364,28 +364,6 @@ namespace DOL.GS
             Out.SendMessage(msg, eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
         }
 
-        /// <summary>
-        /// Realm standing pays percentage points on top of an item's own proc chance, one set for
-        /// weapons and another for armor. For a weapon this raises the base chance, which the
-        /// weapon's speed then scales as usual.
-        /// </summary>
-        public override double GetProcChanceBonusPercent(DbInventoryItem item)
-        {
-            if (item == null)
-                return 0.0;
-
-            EStandingBonus bonus;
-
-            if (GlobalConstants.IsWeapon(item.Object_Type))
-                bonus = EStandingBonus.WeaponProcChance;
-            else if (GlobalConstants.IsArmor(item.Object_Type))
-                bonus = EStandingBonus.ArmorProcChance;
-            else
-                return 0.0;
-
-            return RealmStandingBonusMgr.IsEligibleFor(player: this, bonus: bonus, value: out double points) ? points : 0.0;
-        }
-
         public override bool IsWithinRadius(GameObject obj, int radius)
         {
             if (this.TempProperties.GetProperty<bool>("IGNORE_IS_WITHIN_RADIUS"))
@@ -1271,6 +1249,25 @@ namespace DOL.GS
         {
             base.Notify(e, sender, args);
 
+            if (e == GamePlayerEvent.GameEntered)
+            {
+                // Not held here: saved effects are restored just after this, and a downlevel started
+                // first would meet the one restored. The objective sweep holds them moments later.
+                RealmPointSharingPolicy.PayPending(this);
+                RealmObjectiveService.PayPending(this);
+            }
+            else if (e == GamePlayerEvent.RegionChanged)
+            {
+                // An objective won while this player was between regions could not pay them there
+                // and then, so what it banked for them is collected as they arrive.
+                RealmObjectiveService.PayPending(this);
+                ObjectiveDownlevel.Refresh(this);
+            }
+            else if (e == GamePlayerEvent.LevelUp)
+            {
+                ObjectiveDownlevel.Refresh(this);
+            }
+
             if (e == GamePlayerEvent.GameEntered && CharacterModeRules.IsI50(this))
             {
                 bool statsAreCorrect = CharacterStatValidator.ValidateCurrentStats(this, out int distributedPoints);
@@ -1656,6 +1653,13 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// The level a low level dungeon objective holds this player at, or 0 while nothing does.
+        /// While it is set the player cannot change their downlevel and group level sync passes
+        /// them by. Owned by <see cref="ObjectiveDownlevel"/>.
+        /// </summary>
+        public byte HeldDownLevel { get; set; }
+
         public void StartDownLevelEffect()
         {
             ECSGameEffect downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
@@ -1867,6 +1871,23 @@ namespace DOL.GS
             {
                 m_accountSettings = value;
             }
+        }
+
+        private RealmPointSharingPolicy.ShareTarget m_realmPointShareTarget;
+
+        /// <summary>
+        /// The character this player's realm point shares go to, resolved once per login so a kill
+        /// costs no lookup. Read through <see cref="RealmPointSharingPolicy.GetTarget(GamePlayer)"/>.
+        /// </summary>
+        public RealmPointSharingPolicy.ShareTarget RealmPointShareTarget => m_realmPointShareTarget;
+
+        /// <summary>Whether the share target has been resolved yet, since "nothing set" is a real answer.</summary>
+        public bool RealmPointShareTargetResolved { get; private set; }
+
+        public void SetRealmPointShareTarget(RealmPointSharingPolicy.ShareTarget target)
+        {
+            m_realmPointShareTarget = target;
+            RealmPointShareTargetResolved = true;
         }
 
         private IList<DBPlayerEntityInfluence> m_entityInfluences;
@@ -2456,31 +2477,13 @@ namespace DOL.GS
                     // receive half of the normal bonus to avoid overwhelming early progression.
                     if (GainXP)
                     {
-                        long expMult = 1;
-                        if (npc.IsNamed) {
-                            expMult = 4;
-                        }
-                        if (npc.Level >= 35) {
-                            expMult *= 2;
-                        }
+                        long experienceValue = FirstKillRewards.GetExperienceBonus(
+                            player: this,
+                            experienceEarned: Math.Max(0, arguments.ExpTotal - arguments.ExpXpChargeBonus),
+                            isNamed: npc.IsNamed,
+                            victimLevel: npc.Level);
 
-                        // Realm standing adds flat multiples after the named and level multipliers,
-                        // so the bonus is the same size whatever was killed.
-                        if (RealmStandingBonusMgr.IsEligibleFor(player: this, bonus: EStandingBonus.FirstKillBonus, value: out double standingFirstKill))
-                            expMult += (long) standingFirstKill;
-
-
-                        long experienceValue = Math.Max(0, arguments.ExpTotal - arguments.ExpXpChargeBonus) * expMult;
-                        if (Level < 5)
-                        {
-                            experienceValue /= 2;
-                        }
-
-                        Out.SendMessage($"First Kill! You gain an extra {experienceValue:N0} XP.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                        Out.SendMessage($"First Kill! You gain an extra {experienceValue:N0} XP.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-
-                        //   GainExperience(eXPSource.Other, experienceValue, false,
-                        GainExperience(new(arguments.Source, experienceValue, 0, 0, 0, 0, 0, false, false, eXPSource.FirstKill));
+                        FirstKillRewards.Award(this, arguments.Source, experienceValue);
                     }
                 }
 
@@ -3021,7 +3024,10 @@ namespace DOL.GS
         public List<DBMacro> Macros = new List<DBMacro>();
         public List<Spell> SpellMacros = new List<Spell>();
         public MacroSpecialization MacroSpecialization = new("Sequence", "Sequence", 1);
-        public StandingSummonSpecialization StandingSummonSpecialization = new();
+        public RealmStandingSpecialization RealmStandingSpecialization = new();
+
+        /// <summary>The scout post capture this Bannerlord may still read a report from afar for, if any.</summary>
+        public BannerlordPolicy.ScoutClaim BannerlordScoutClaim;
 
         public bool IsRecording { get; private set; }
         private readonly List<string> _recordedSteps = new();
@@ -3389,8 +3395,8 @@ namespace DOL.GS
             var basebase = base.GetSpecList();
             if (MacroSpecialization != null)
                 basebase.Add(MacroSpecialization);
-            if (StandingSummonSpecialization != null)
-                basebase.Add(StandingSummonSpecialization);
+            if (RealmStandingSpecialization != null)
+                basebase.Add(RealmStandingSpecialization);
             return basebase;
         }
         public virtual void OnChangeRegion(ushort newRegionId)

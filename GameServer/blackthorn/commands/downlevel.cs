@@ -147,6 +147,12 @@ namespace DOL.GS.Commands
                 return;
             }
 
+            if (player.HeldDownLevel > 0)
+            {
+                player.Out.SendMessage($"Your realm's objective has downleveled you to level {player.HeldDownLevel} while you are here. Leave to change your level.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return;
+            }
+
             if (args.Length >= 2 && args[1].Equals("stop", StringComparison.OrdinalIgnoreCase))
             {
                 if (player.Group?.LevelSyncEnabled == true)

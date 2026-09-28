@@ -63,14 +63,15 @@ namespace DOL.GS
         /// <summary>
         /// Buffer earned by one offline stretch. The rate per hour is fixed, so a player whose pool
         /// is larger keeps earning past the week that fills the base pool rather than filling at
-        /// twice the speed.
+        /// twice the speed. <paramref name="fillRate"/> is the one thing that moves the rate itself,
+        /// where 1.0 is the ordinary pace.
         /// </summary>
-        public static long CalculateBufferToAdd(double timeInHours, long maxBuffer)
+        public static long CalculateBufferToAdd(double timeInHours, long maxBuffer, double fillRate = 1.0)
         {
             if (timeInHours <= 0)
                 return 0;
 
-            double earned = MAX_RESTED_BUFFER * (timeInHours / HOURS_FOR_FULL_RESTED_BUFFER);
+            double earned = MAX_RESTED_BUFFER * (timeInHours / HOURS_FOR_FULL_RESTED_BUFFER) * fillRate;
             return (long) Math.Min(maxBuffer, earned);
         }
 
@@ -93,7 +94,10 @@ namespace DOL.GS
 
             TimeSpan offlineDuration = DateTime.Now - player.RestedExperience.LastLogoutTime;
             long maxBuffer = GetMaxRestedBuffer(player);
-            long bufferToAdd = CalculateBufferToAdd(offlineDuration.TotalHours, maxBuffer);
+
+            // The player is standing where they logged out, so asking here is asking where the time
+            // was spent.
+            long bufferToAdd = CalculateBufferToAdd(offlineDuration.TotalHours, maxBuffer, HomeTurfPolicy.GetRestedFillRate(player));
 
             if (bufferToAdd > 0)
             {
