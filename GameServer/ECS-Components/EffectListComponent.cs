@@ -798,6 +798,26 @@ namespace DOL.GS
                                     effectsToDisable.Add(existingEffect);
                                 }
                             }
+                            else if (IsMovementSpeedPulseOverridingTimedBuff(effect, existingEffect))
+                            {
+                                // Special case: a pulse speed buff cannot override a timed speed buff.
+                                // The timed buff stays active and blocks the pulse buff entirely.
+                                // This lets the player choose to manually remove the timed buff if they want to use the pulse buff.
+                                return AddEffectResult.Failed;
+                            }
+                            else if (IsMovementSpeedTimedOverridingPulseBuff(effect, existingEffect))
+                            {
+                                // A higher-value timed speed buff CAN override a lower-value pulse buff.
+                                // This gives players control - they can remove the timed buff later to use pulse if desired.
+                                effectsToStop ??= GameLoop.GetListForTick<ECSGameEffect>();
+                                effectsToStop.Add(existingEffect);
+                            }
+                            else if (IsMovementSpeedPulseOverridingPulseBuff(effect, existingEffect))
+                            {
+                                // A higher-value pulse speed buff CAN override a lower-value pulse buff.
+                                effectsToStop ??= GameLoop.GetListForTick<ECSGameEffect>();
+                                effectsToStop.Add(existingEffect);
+                            }
                             else if (existingEffect.AppliedImmunityType is not ECSGameEffect.ImmunityType.Player)
                             {
                                 // This is relevant for most debuffs, but also for snare effects (hard CCs are pre-filtered in their spell handlers),
@@ -890,6 +910,45 @@ namespace DOL.GS
                 return effectA.SpellHandler.Caster != effectB.SpellHandler.Caster ||
                     effectA.SpellHandler.SpellLine.KeyName is GlobalSpellsLines.Potions_Effects or GlobalSpellsLines.Item_Effects ||
                     effectB.SpellHandler.SpellLine.KeyName is GlobalSpellsLines.Potions_Effects or GlobalSpellsLines.Item_Effects;
+            }
+
+            static bool IsMovementSpeedPulseOverridingTimedBuff(ECSGameEffect newEffect, ECSGameEffect existingEffect)
+            {
+                // Check if this is a pulse speed buff trying to override a timed speed buff
+                if (newEffect.EffectType != eEffect.MovementSpeedBuff || existingEffect.EffectType != eEffect.MovementSpeedBuff)
+                    return false;
+
+                bool newIsPulse = newEffect.SpellHandler.Spell.Pulse != 0;
+                bool existingIsPulse = existingEffect.SpellHandler.Spell.Pulse != 0;
+
+                // Only apply this rule when a pulse is trying to override a timed buff
+                return newIsPulse && !existingIsPulse;
+            }
+
+            static bool IsMovementSpeedTimedOverridingPulseBuff(ECSGameEffect newEffect, ECSGameEffect existingEffect)
+            {
+                // Check if this is a timed speed buff trying to override a pulse speed buff
+                if (newEffect.EffectType != eEffect.MovementSpeedBuff || existingEffect.EffectType != eEffect.MovementSpeedBuff)
+                    return false;
+
+                bool newIsPulse = newEffect.SpellHandler.Spell.Pulse != 0;
+                bool existingIsPulse = existingEffect.SpellHandler.Spell.Pulse != 0;
+
+                // Only apply this rule when a timed is trying to override a pulse buff
+                return !newIsPulse && existingIsPulse;
+            }
+
+            static bool IsMovementSpeedPulseOverridingPulseBuff(ECSGameEffect newEffect, ECSGameEffect existingEffect)
+            {
+                // Check if this is a pulse speed buff trying to override another pulse speed buff
+                if (newEffect.EffectType != eEffect.MovementSpeedBuff || existingEffect.EffectType != eEffect.MovementSpeedBuff)
+                    return false;
+
+                bool newIsPulse = newEffect.SpellHandler.Spell.Pulse != 0;
+                bool existingIsPulse = existingEffect.SpellHandler.Spell.Pulse != 0;
+
+                // Only apply this rule when a pulse is trying to override another pulse buff
+                return newIsPulse && existingIsPulse;
             }
 
             static bool HandleConcentration(ECSGameSpellEffect spellEffect)
