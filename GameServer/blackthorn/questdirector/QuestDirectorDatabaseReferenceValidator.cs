@@ -43,7 +43,10 @@ public sealed class QuestDirectorReferenceRequirements
                     switch (objective.Type)
                     {
                         case "interact-npc":
-                        case "whisper-npc": Add(result.Npcs, objective.Target); break;
+                        case "whisper-npc":
+                            if (objective.Match.Equals("name", StringComparison.OrdinalIgnoreCase)) Add(result.MobNames, objective.Target);
+                            else Add(result.Npcs, objective.Target);
+                            break;
                         case "kill" when objective.Match.Equals("name", StringComparison.OrdinalIgnoreCase): Add(result.MobNames, objective.Target); break;
                         case "kill": Add(result.Mobs, objective.Target); break;
                         case "collect-item":
@@ -66,7 +69,8 @@ public sealed class QuestDirectorReferenceRequirements
                     CollectConditions(result, transition.Conditions);
                 foreach (QuestDirectorNpcBehavior behavior in step.NpcBehaviors)
                 {
-                    Add(result.Npcs, behavior.NpcId);
+                    if (behavior.Match.Equals("name", StringComparison.OrdinalIgnoreCase)) Add(result.MobNames, behavior.NpcId);
+                    else Add(result.Npcs, behavior.NpcId);
                     CollectNpcEvents(result, behavior.Events);
                 }
             }
@@ -317,9 +321,11 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsol
             for (int behaviorIndex = 0; behaviorIndex < behaviors.Count; behaviorIndex++)
             {
                 QuestDirectorNpcBehavior behavior = behaviors[behaviorIndex];
-                bool targetMatches = reference.Match.Equals("name", StringComparison.OrdinalIgnoreCase)
-                    ? MatchesDatabaseMobName(behavior.NpcId, reference.Target, databaseMobs)
-                    : string.Equals(behavior.NpcId, reference.Target, StringComparison.OrdinalIgnoreCase);
+                bool targetMatches = behavior.Match.Equals("name", StringComparison.OrdinalIgnoreCase)
+                    ? string.Equals(behavior.NpcId, reference.Target, StringComparison.OrdinalIgnoreCase)
+                    : reference.Match.Equals("name", StringComparison.OrdinalIgnoreCase)
+                        ? MatchesDatabaseMobName(behavior.NpcId, reference.Target, databaseMobs)
+                        : string.Equals(behavior.NpcId, reference.Target, StringComparison.OrdinalIgnoreCase);
                 if (!targetMatches) continue;
 
                 for (int eventIndex = 0; eventIndex < behavior.Events.Count; eventIndex++)

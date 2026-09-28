@@ -187,7 +187,7 @@ public static class QuestDirectorNpcBehaviorService
             () => QuestDirectorOfferService.TryOffer(player, npc),
             () => TryAnnounceNextQuestReminder(player, npc),
             () => Dispatch(player, npc, null, false),
-            () => ProgressNpcObjective(player, npc, new("interact-npc", npc?.InternalID)),
+            () => ProgressNpcObjective(player, npc, new("interact-npc", npc?.InternalID, TargetName: npc?.Name)),
             () => TryPromptCurrentWhisper(player, npc));
     }
 
@@ -254,7 +254,7 @@ public static class QuestDirectorNpcBehaviorService
         // The response belongs to the current step. Dispatch it before the
         // objective advances, otherwise the new step replaces its behavior.
         bool dispatched = Dispatch(player, npc, phrase, true);
-        ProgressNpcObjective(player, npc, new("whisper-npc", npc?.InternalID, Phrase: phrase));
+        ProgressNpcObjective(player, npc, new("whisper-npc", npc?.InternalID, Phrase: phrase, TargetName: npc?.Name));
         return dispatched;
     }
 
@@ -290,6 +290,7 @@ public static class QuestDirectorNpcBehaviorService
         if (player == null || npc == null || !Bindings.TryGetValue(player, out PlayerBindings bindings)) return false;
         HashSet<string> npcIds = new(StringComparer.OrdinalIgnoreCase);
         if (!string.IsNullOrWhiteSpace(npc.InternalID)) npcIds.Add(npc.InternalID);
+        if (!string.IsNullOrWhiteSpace(npc.Name)) npcIds.Add(npc.Name);
         if (npc.Brain is NpcDirectorBrain director && !string.IsNullOrWhiteSpace(director.DefinitionId))
             npcIds.Add(director.DefinitionId);
 
@@ -957,14 +958,18 @@ public static class QuestDirectorNpcBehaviorService
                     if (step == null) continue;
                     QuestDirectorCompiledDefinition.Step compiled = QuestDirectorCompiledDefinition.For(quest.BoundDefinition).Steps[quest.CurrentStepIndex];
                     int[] npcCandidates = npc.InternalID != null && compiled.BehaviorsByNpc.TryGetValue(npc.InternalID, out int[] byNpc) ? byNpc : Array.Empty<int>();
+                    int[] nameCandidates = !string.IsNullOrWhiteSpace(npc.Name) && compiled.BehaviorsByName.TryGetValue(npc.Name, out int[] byName) ? byName : Array.Empty<int>();
                     int[] directorCandidates = npc.Brain is NpcDirectorBrain director && compiled.BehaviorsByDirector.TryGetValue(director.DefinitionId, out int[] byDirector) ? byDirector : Array.Empty<int>();
-                    int npcIndex = 0, directorIndex = 0;
-                    while (npcIndex < npcCandidates.Length || directorIndex < directorCandidates.Length)
+                    int npcIndex = 0, nameIndex = 0, directorIndex = 0;
+                    while (npcIndex < npcCandidates.Length || nameIndex < nameCandidates.Length || directorIndex < directorCandidates.Length)
                     {
-                        // Merge the two ordered indexes without allocating or dispatching a dual match twice.
-                        int j = Math.Min(npcIndex < npcCandidates.Length ? npcCandidates[npcIndex] : int.MaxValue,
+                        // Merge the three ordered indexes without allocating or dispatching a dual match twice.
+                        int j = Math.Min(
+                            Math.Min(npcIndex < npcCandidates.Length ? npcCandidates[npcIndex] : int.MaxValue,
+                                nameIndex < nameCandidates.Length ? nameCandidates[nameIndex] : int.MaxValue),
                             directorIndex < directorCandidates.Length ? directorCandidates[directorIndex] : int.MaxValue);
                         if (npcIndex < npcCandidates.Length && npcCandidates[npcIndex] == j) npcIndex++;
+                        if (nameIndex < nameCandidates.Length && nameCandidates[nameIndex] == j) nameIndex++;
                         if (directorIndex < directorCandidates.Length && directorCandidates[directorIndex] == j) directorIndex++;
                         QuestDirectorNpcBehavior behavior = step.NpcBehaviors[j];
                         NpcDirectorRuntime runtime = GetRuntime(bindings, quest, step, behavior, npc, j);
@@ -992,7 +997,9 @@ public static class QuestDirectorNpcBehaviorService
                 for (int j = 0; j < step.NpcBehaviors.Count; j++)
                 {
                     QuestDirectorNpcBehavior behavior = step.NpcBehaviors[j];
-                    bool matchesNpc = string.Equals(behavior.NpcId, npc.InternalID, StringComparison.OrdinalIgnoreCase);
+                    bool matchesNpc = behavior.Match.Equals("name", StringComparison.OrdinalIgnoreCase)
+                        ? string.Equals(behavior.NpcId, npc.Name, StringComparison.OrdinalIgnoreCase)
+                        : string.Equals(behavior.NpcId, npc.InternalID, StringComparison.OrdinalIgnoreCase);
                     bool matchesDirector = npc.Brain is NpcDirectorBrain attachedDirector
                         && !string.IsNullOrWhiteSpace(behavior.DirectorId)
                         && string.Equals(behavior.DirectorId, attachedDirector.DefinitionId, StringComparison.OrdinalIgnoreCase);

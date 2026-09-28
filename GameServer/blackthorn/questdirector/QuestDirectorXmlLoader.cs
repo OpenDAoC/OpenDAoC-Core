@@ -198,7 +198,7 @@ public static class QuestDirectorXmlLoader
                 case "timer" when durationMs <= 0: throw Error(path, element, "<timer> requires a positive duration.");
             }
             if (match is not "id" and not "name") throw Error(path, element, $"<{type}> match must be 'id' or 'name'.");
-            if (match == "name" && type is not ("kill" or "interact-object")) throw Error(path, element, "match='name' is currently supported only by <kill> and <interact-object> objectives.");
+            if (match == "name" && type is not ("kill" or "interact-npc" or "interact-object")) throw Error(path, element, "match='name' is currently supported only by <kill>, <interact-npc>, and <interact-object> objectives.");
             if (type == "whisper-npc" && !string.IsNullOrWhiteSpace(prompt) &&
                 prompt.IndexOf($"[{phrase}]", StringComparison.OrdinalIgnoreCase) < 0)
                 throw Error(path, element, $"<whisper-npc> prompt must contain its clickable phrase '[{phrase}]'.");
@@ -275,10 +275,15 @@ public static class QuestDirectorXmlLoader
             if (npc.Name.LocalName != "npc") throw Error(path, npc, "Only <npc> is valid inside <npc-behaviors>.");
             string npcId = Required(npc, "npcId", path);
             string directorId = Optional(npc, "directorId", string.Empty).Trim();
-            if (string.IsNullOrWhiteSpace(directorId) && NpcDirectorRegistry.TryGetById(npcId, out _))
+            string match = Optional(npc, "match", "id").Trim().ToLowerInvariant();
+            if (match is not ("id" or "name"))
+                throw Error(path, npc, "<npc> match must be 'id' or 'name'.");
+            if (match == "name" && !string.IsNullOrWhiteSpace(directorId))
+                throw Error(path, npc, "<npc match='name'> cannot specify directorId.");
+            if (match == "id" && string.IsNullOrWhiteSpace(directorId) && NpcDirectorRegistry.TryGetById(npcId, out _))
                 directorId = npcId;
             if (!npcIds.Add(npcId)) throw Error(path, npc, $"NPC '{npcId}' is declared more than once in this step.");
-            try { result.Add(new(npcId, directorId, NpcDirectorXmlLoader.ParseQuestEvents(npc, path, !string.IsNullOrWhiteSpace(directorId)))); }
+            try { result.Add(new(npcId, directorId, NpcDirectorXmlLoader.ParseQuestEvents(npc, path, !string.IsNullOrWhiteSpace(directorId)), match)); }
             catch (NpcDirectorLoadException ex) { throw Error(path, npc, ex.Message); }
         }
         return result;

@@ -49,7 +49,7 @@ public sealed record QuestDirectorStep(
     public IReadOnlyList<QuestDirectorAction> OnProgress { get; init; } = Array.Empty<QuestDirectorAction>();
 }
 
-public sealed record QuestDirectorNpcBehavior(string NpcId, string DirectorId, IReadOnlyList<NpcDirectorEventDefinition> Events);
+public sealed record QuestDirectorNpcBehavior(string NpcId, string DirectorId, IReadOnlyList<NpcDirectorEventDefinition> Events, string Match = "id");
 public sealed record QuestDirectorTransition(string To, IReadOnlyList<QuestDirectorCondition> Conditions);
 
 public sealed record QuestDirectorCondition(string Type, string Name, string Value, int Count, int Radius, bool Negate);
@@ -664,7 +664,8 @@ public sealed class QuestDirectorRuntimeState
     {
         if (!string.Equals(objective.Type, signal.Type, StringComparison.OrdinalIgnoreCase)) return false;
         string actualTarget = (objective.Type.Equals("kill", StringComparison.OrdinalIgnoreCase) ||
-            objective.Type.Equals("interact-object", StringComparison.OrdinalIgnoreCase)) &&
+            objective.Type.Equals("interact-object", StringComparison.OrdinalIgnoreCase) ||
+            objective.Type.Equals("interact-npc", StringComparison.OrdinalIgnoreCase)) &&
             objective.Match.Equals("name", StringComparison.OrdinalIgnoreCase)
                 ? signal.TargetName
                 : signal.Target;
