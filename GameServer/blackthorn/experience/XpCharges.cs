@@ -21,14 +21,16 @@ namespace Blackthorn.GS.Experience
 
             Array.Sort(sortedIndexes, (left, right) => Compare(spawns[left], spawns[right]));
             long radiusSquared = (long)radius * radius;
-            Dictionary<GridCell, List<int>> campIndexesByAnchorCell = new();
+            // A camp is a connected component of nearby, level-compatible spawns.
+            // Index every spawn, rather than only camp anchors, so chains and bridges work.
+            Dictionary<GridCell, List<int>> indexesByCell = new();
+            int[] parents = new int[spawns.Count];
 
             for (int sortedIndex = 0; sortedIndex < sortedIndexes.Length; sortedIndex++)
             {
                 int candidateIndex = sortedIndexes[sortedIndex];
                 XpCampSpawn candidate = spawns[candidateIndex];
-                int selectedCampIndex = -1;
-                long selectedDistance = long.MaxValue;
+                parents[candidateIndex] = candidateIndex;
                 GridCell candidateCell = GridCell.For(candidate, radius);
 
                 for (int deltaX = -1; deltaX <= 1; deltaX++)
@@ -39,45 +41,45 @@ namespace Blackthorn.GS.Experience
                         {
                             GridCell neighboringCell = new(candidate.ZoneId, candidateCell.X + deltaX, candidateCell.Y + deltaY, candidateCell.Z + deltaZ);
 
-                            if (!campIndexesByAnchorCell.TryGetValue(neighboringCell, out List<int> nearbyCampIndexes))
+                            if (!indexesByCell.TryGetValue(neighboringCell, out List<int> nearbyIndexes))
                                 continue;
 
-                            for (int nearbyIndex = 0; nearbyIndex < nearbyCampIndexes.Count; nearbyIndex++)
+                            for (int nearbyIndex = 0; nearbyIndex < nearbyIndexes.Count; nearbyIndex++)
                             {
-                                int campIndex = nearbyCampIndexes[nearbyIndex];
-                                List<int> camp = camps[campIndex];
+                                int memberIndex = nearbyIndexes[nearbyIndex];
+                                XpCampSpawn member = spawns[memberIndex];
 
-                                if (!CanJoin(camp, candidate, spawns, radiusSquared, levelTolerance))
-                                    continue;
-
-                                long distance = DistanceSquared(candidate, spawns[camp[0]]);
-
-                                if (distance < selectedDistance)
-                                {
-                                    selectedCampIndex = campIndex;
-                                    selectedDistance = distance;
-                                }
+                                if (Math.Abs(member.Level - candidate.Level) <= levelTolerance && DistanceSquared(member, candidate) <= radiusSquared)
+                                    Union(parents, memberIndex, candidateIndex);
                             }
                         }
                     }
                 }
 
-                if (selectedCampIndex < 0)
+                if (!indexesByCell.TryGetValue(candidateCell, out List<int> cellIndexes))
                 {
-                    List<int> selectedCamp = new();
-                    camps.Add(selectedCamp);
-                    selectedCampIndex = camps.Count - 1;
-
-                    if (!campIndexesByAnchorCell.TryGetValue(candidateCell, out List<int> anchoredCampIndexes))
-                    {
-                        anchoredCampIndexes = new List<int>();
-                        campIndexesByAnchorCell.Add(candidateCell, anchoredCampIndexes);
-                    }
-
-                    anchoredCampIndexes.Add(selectedCampIndex);
+                    cellIndexes = new List<int>();
+                    indexesByCell.Add(candidateCell, cellIndexes);
                 }
 
-                camps[selectedCampIndex].Add(candidateIndex);
+                cellIndexes.Add(candidateIndex);
+            }
+
+            Dictionary<int, List<int>> campsByRoot = new();
+
+            for (int sortedIndex = 0; sortedIndex < sortedIndexes.Length; sortedIndex++)
+            {
+                int spawnIndex = sortedIndexes[sortedIndex];
+                int root = FindRoot(parents, spawnIndex);
+
+                if (!campsByRoot.TryGetValue(root, out List<int> camp))
+                {
+                    camp = new List<int>();
+                    campsByRoot.Add(root, camp);
+                    camps.Add(camp);
+                }
+
+                camp.Add(spawnIndex);
             }
 
             for (int i = camps.Count - 1; i >= 0; i--)
@@ -89,17 +91,24 @@ namespace Blackthorn.GS.Experience
             return camps;
         }
 
-        private static bool CanJoin(List<int> camp, XpCampSpawn candidate, IReadOnlyList<XpCampSpawn> spawns, long radiusSquared, int levelTolerance)
+        private static int FindRoot(int[] parents, int index)
         {
-            for (int i = 0; i < camp.Count; i++)
+            while (parents[index] != index)
             {
-                XpCampSpawn member = spawns[camp[i]];
-
-                if (member.ZoneId != candidate.ZoneId || Math.Abs(member.Level - candidate.Level) > levelTolerance || DistanceSquared(member, candidate) > radiusSquared)
-                    return false;
+                parents[index] = parents[parents[index]];
+                index = parents[index];
             }
 
-            return true;
+            return index;
+        }
+
+        private static void Union(int[] parents, int left, int right)
+        {
+            int leftRoot = FindRoot(parents, left);
+            int rightRoot = FindRoot(parents, right);
+
+            if (leftRoot != rightRoot)
+                parents[rightRoot] = leftRoot;
         }
 
         private static long DistanceSquared(XpCampSpawn left, XpCampSpawn right)
