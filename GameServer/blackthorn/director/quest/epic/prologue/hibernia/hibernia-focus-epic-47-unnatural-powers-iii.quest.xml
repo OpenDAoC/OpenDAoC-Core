@@ -18,9 +18,6 @@
         <item id="focus47horn"
               name="Cronicorn Horn"
               model="540" />
-        <item id="focus47jewel"
-              name="Ranger's Jewel"
-              templateId="dbe_385270" />
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -96,12 +93,6 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="4706009088"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="focus47jewel"
-              count="1"
-              class="50" />
+        <rewards experience="4706009088" money="0" realmPoints="0" bountyPoints="0">
     </rewards>
 </quest>
