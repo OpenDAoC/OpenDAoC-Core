@@ -460,7 +460,7 @@
         <!-- Keep the legacy ID 04-arc: active players persist step IDs, and this ID must not be renamed when route steps are inserted before it. -->
         <step id="04-arc">
             <title>The Arc of Ages</title>
-            <description>Travel to the Arc of Ages in Hadrian's Wall and stand within the ancient area where the Staff has directed you. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <description>Travel to Hadrian's Wall and follow the old road toward the broken aqueduct; one fallen span rises in a perfect arch, matching the shape the Staff has been guiding you toward. Stand within the ancient area beyond it and hold your ground before the trail goes cold.</description>
             <goal>Enter the Arc of Ages area in Hadrian's Wall.</goal>
             <objectives>
                 <enter-area areaId="description:Arc of Ages" />
