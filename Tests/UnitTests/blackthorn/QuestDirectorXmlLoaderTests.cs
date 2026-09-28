@@ -3713,7 +3713,7 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
-    public void AbolishmentOfSacrificePreservesBelefTowerGuardHarishShadeAndTitheRoute()
+    public void AbolishmentOfSacrificePreservesBelefTowerGuardHarishSpawnWithoutShadeObjectiveAndTitheRoute()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-church-epic-15-abolishment-of-sacrifice.quest.xml")))
@@ -3723,7 +3723,7 @@ public sealed class QuestDirectorXmlLoaderTests
 
         Assert.Equal("albion-church-epic-15-abolishment-of-sacrifice", definition.Id);
         Assert.Equal("Epic - Abolishment of Sacrifice", definition.Name);
-        Assert.Equal(9, definition.Version);
+        Assert.Equal(10, definition.Version);
         Assert.Equal(15, definition.MinLevel);
         Assert.Equal(50, definition.MaxLevel);
         Assert.Equal(1, definition.RepeatLimit);
@@ -3740,7 +3740,7 @@ public sealed class QuestDirectorXmlLoaderTests
         QuestDirectorStep harish = definition.Steps.Single(step => step.Id == "defeat-sacrificer-harish");
         Assert.Contains(harish.Objectives, objective => objective.Type == "kill" && objective.Target == "8936a73c-c65f-4252-bd10-60d24ca0ce6d");
         Assert.Contains(harish.NpcBehaviors.SelectMany(behavior => behavior.Events).Where(@event => @event.Type == NpcDirectorEventType.Death).SelectMany(@event => @event.Actions), action => action.Type == NpcDirectorActionType.SpawnNpcDirector && action.Value == "epic-albion-shade-of-harish");
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "epic-albion-shade-of-harish");
+        Assert.DoesNotContain(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "epic-albion-shade-of-harish");
         Assert.Contains(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "give-item" && action.Value == "quest_humberton_tithe");
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.ItemId == "quest_humberton_tithe");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_church_epic_15_redoubled_leggings" && reward.ClassName == "1");
@@ -3760,7 +3760,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal(2, definition.Steps.SelectMany(step => step.Objectives).Count(objective => objective.Type == "deliver-item" && objective.ItemId == "quest_humberton_tithe"));
         Assert.Equal("d72edf22-b0b0-4026-858e-2a9aef82b4d5", definition.Steps.Single(step => step.Id == "return-the-tithe-paladin").Objectives.Single().Target);
         Assert.Equal("f7732987-a055-4f00-a88e-7996baaba927", definition.Steps.Single(step => step.Id == "return-the-tithe").Objectives.Single().Target);
-        Assert.DoesNotContain("Castle Humberton", definition.Steps.Single(step => step.Id == "defeat-the-shade").Goal, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(definition.Steps, step => step.Id == "defeat-the-shade");
         QuestDirectorDefinition nextQuest = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-church-epic-20-deserter-amano.quest.xml"));
         Assert.Equal(20, nextQuest.MinLevel);
         Assert.Equal("f7732987-a055-4f00-a88e-7996baaba927", nextQuest.StartNpcId);
@@ -3820,8 +3820,10 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("speak-with-belef", runtime.ApplyObjectiveSignal(new("interact-npc", "d72edf22-b0b0-4026-858e-2a9aef82b4d5")).CurrentStepId);
         Assert.Equal("ask-the-tower-guard", runtime.ApplyObjectiveSignal(new("interact-npc", "6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5")).CurrentStepId);
         Assert.Equal("defeat-sacrificer-harish", runtime.ApplyObjectiveSignal(new("whisper-npc", "epic-albion-humberton-tower-guard", Phrase: "Harish")).CurrentStepId);
-        Assert.Equal("defeat-the-shade", runtime.ApplyObjectiveSignal(new("kill", "8936a73c-c65f-4252-bd10-60d24ca0ce6d")).CurrentStepId);
-        Assert.Equal("return-to-belef", runtime.ApplyObjectiveSignal(new("kill", "epic-albion-shade-of-harish")).CurrentStepId);
+        Assert.Equal("return-to-belef", runtime.ApplyObjectiveSignal(new("kill", "8936a73c-c65f-4252-bd10-60d24ca0ce6d")).CurrentStepId);
+        QuestDirectorProgressResult optionalShade = runtime.ApplyObjectiveSignal(new("kill", "epic-albion-shade-of-harish"));
+        Assert.False(optionalShade.Matched);
+        Assert.Equal("return-to-belef", optionalShade.CurrentStepId);
         QuestDirectorProgressResult tithe = runtime.ApplyObjectiveSignal(new("interact-npc", "6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5"));
         Assert.Equal("return-the-tithe-paladin", tithe.CurrentStepId);
         Assert.Contains(tithe.Actions, action => action.Type == "give-item" && action.Value == "quest_humberton_tithe");
