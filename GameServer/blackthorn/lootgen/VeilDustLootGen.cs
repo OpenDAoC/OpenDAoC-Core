@@ -46,17 +46,15 @@ namespace DOL.GS
         public static int GetDropChancePercent(int mobLevel, bool isNamed)
         {
             if (mobLevel <= 10)
-                return isNamed ? 15 : 5;
+                return isNamed ? 50 : 10;
             if (mobLevel <= 20)
-                return isNamed ? 10 : 3;
+                return isNamed ? 25 : 5;
             if (mobLevel <= 30)
-                return isNamed ? 5 : 1;
-            if (!isNamed)
-                return 0;
+                return isNamed ? 10 : 3;
             if (mobLevel <= 40)
-                return 3;
+                return isNamed ? 5 : 1;
             if (mobLevel <= 50)
-                return 1;
+                return isNamed ? 3 : 0;
 
             return 0;
         }
