@@ -1,11 +1,7 @@
 import { httpGet, httpPost } from "../../http/http";
 
 export type GuildActivityType =
-  | "level-up"
-  | "realm-rank"
-  | "new-member"
-  | "event"
-  | "achievement";
+  "level-up" | "realm-rank" | "new-member" | "event" | "achievement";
 
 export interface GuildMemberSummary {
   id: string;
@@ -19,6 +15,13 @@ export interface GuildMemberSummary {
   rankTitle?: string;
   permissions?: string[];
   canChangeRank?: boolean;
+  /** Minutes since the member was last online. Absent or 0 when online. */
+  lastOnlineMinutes?: number;
+  zone?: string;
+  race?: string;
+  officerNote?: string;
+  joinedAt?: string;
+  bountyContributed?: number;
 }
 
 export interface GuildRankInfo {
@@ -67,6 +70,11 @@ export interface GuildWindowSnapshot {
     treasury?: string;
     keepClaim?: string;
     allianceName?: string;
+    bountyPoints?: number;
+    meritPoints?: number;
+    info?: string;
+    motdSetBy?: string;
+    motdSetAt?: string;
   };
   viewer?: {
     characterId?: string;
