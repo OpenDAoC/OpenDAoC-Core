@@ -252,8 +252,6 @@ namespace DOL.GS
                     AddRandomPattern(loot, ePatternLootRarity.Rare, killer.Realm);
                     if (Util.Chance(35)) AddRandomPattern(loot, ePatternLootRarity.Rare, killer.Realm);
                     if (Util.Chance(10)) AddRandomPattern(loot, ePatternLootRarity.Rare, killer.Realm);
-                    if (Util.Chance(1)) loot.AddFixed(GetRandomPattern(ePatternLootRarity.Common, "glow", killer.Realm), 1);
-                    
                 }
                 else
                 {
@@ -265,20 +263,15 @@ namespace DOL.GS
 
         /*
          * Dragon:
-            Common Pattern chance: 15%
             Rare Pattern chance: 5%
-            Exceptional Pattern chance: 1%
-        One roll per player who participated in the kill. Odds are summed for a total chance of 21% for any pattern
+            Common Pattern chance: 15%
+        One roll per player who participated in the kill. Odds are summed for a total chance of 20% for any pattern
          */
         private void GenerateDragonLoot(GameNPC mob, GameObject killer, LootList loot)
         {
             int roll = Util.Random(1, 100);
 
-            if (roll == 1) 
-            {
-                AddRandomPattern(loot, ePatternLootRarity.Exceptional, killer.Realm);
-            }
-            else if (roll >= 2 && roll <= 6) 
+            if (roll >= 2 && roll <= 6) 
             {
                 AddRandomPattern(loot, ePatternLootRarity.Rare, killer.Realm);
             }
@@ -338,28 +331,12 @@ namespace DOL.GS
         }
 
         /*
-         * 1% Exceptional Pattern chance from Legion, Grand Summoner and the Green Knight, Glacial Giant and Evern
+         * Special named mobs: No exceptional or glow patterns
          */
         private void GenerateSpecialNamedLoot(GameNPC mob, GameObject killer, LootList loot)
         {
-            if (mob is Legion or GrandSummonerGovannon or OFGreenKnight or GlacierGiant or Evern)
-            {
-                if (Util.Chance(1))
-                {
-                    AddRandomPattern(loot, ePatternLootRarity.Exceptional, killer.Realm);
-                }
-            }
-
-            if (mob is Legion or AlbGolestandt or MidGjalpinulva or HibCuuldurach)
-            {
-                if (Util.Chance(3)) loot.AddFixed(GetRandomPattern(ePatternLootRarity.Common, "glow", killer.Realm), 1);
-            }
-
-            if (mob is GrandSummonerGovannon or Evern or GlacierGiant or OFGreenKnight)
-            {
-                if (Util.Chance(2)) loot.AddFixed(GetRandomPattern(ePatternLootRarity.Common, "glow", killer.Realm), 1);
-            }
         }
+
     }
 
     public enum ePatternLootRarity
