@@ -34,7 +34,7 @@ public sealed class XpChargesTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void CampClusteringRequiresMinimumSizeAndPairwiseProximity()
+    public void CampClusteringRequiresMinimumSizeAndNearbyMember()
     {
         List<XpCampSpawn> spawns =
         [
@@ -52,7 +52,7 @@ public sealed class XpChargesTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void CampClusteringDoesNotMergeAProximityChainIntoOneHugeCamp()
+    public void CampClusteringMergesAProximityChain()
     {
         List<XpCampSpawn> spawns =
         [
@@ -64,7 +64,38 @@ public sealed class XpChargesTests
         List<List<int>> camps = XpCampClusterer.BuildCamps(spawns, 1500, 3, 2);
 
         Assert.Single(camps);
-        Assert.Equal(2, camps[0].Count);
+        Assert.Equal(3, camps[0].Count);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void BridgeJoinsTwoPreviouslySeparateCamps()
+    {
+        List<XpCampSpawn> spawns =
+        [
+            new("a", 1, 0, 0, 0, 30),
+            new("b", 1, 2800, 0, 0, 30),
+            new("bridge", 1, 1400, 0, 0, 30)
+        ];
+
+        List<List<int>> camps = XpCampClusterer.BuildCamps(spawns, 1500, 3, 3);
+
+        Assert.Single(camps);
+        Assert.Equal(3, camps[0].Count);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void NearbySpawnsInOtherZonesOrOutsideLevelToleranceStaySeparate()
+    {
+        List<XpCampSpawn> spawns =
+        [
+            new("a", 1, 0, 0, 0, 30),
+            new("other-zone", 2, 100, 0, 0, 30),
+            new("other-level", 1, 200, 0, 0, 35)
+        ];
+
+        Assert.Empty(XpCampClusterer.BuildCamps(spawns, 1500, 3, 2));
     }
 
     [Fact]
