@@ -22,16 +22,16 @@
     <items>
         <item id="albion_academy_epic_48_cirfans_heart"
               name="Cirfans' Heart"
-              model="500" />
+              model="595" />
         <item id="albion_academy_epic_48_kings_wight_skull"
               name="King's Wight Skull"
-              model="536" />
+              model="540" />
         <item id="albion_academy_epic_48_unawakened_ritual_dagger"
               name="Unawakened Jeweled Ritual Dagger"
-              model="2" />
+              model="3" />
         <item id="albion_academy_epic_48_jeweled_ritual_dagger"
               name="Jeweled Ritual Dagger"
-              model="2" />
+              model="3" />
     </items>
     <eligibility>
         <realm value="Albion" />
