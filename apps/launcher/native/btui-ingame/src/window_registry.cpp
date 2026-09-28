@@ -360,7 +360,10 @@ std::uint32_t SharedWindowRegistry::RequestProfileIni(
     if (!IsOpen() || character_name.empty() ||
         character_name.size() >= protocol::kCharacterNameBytes ||
         (operation != protocol::ProfileIniOperation::Save &&
-            operation != protocol::ProfileIniOperation::Reload))
+            operation != protocol::ProfileIniOperation::Reload &&
+            operation != protocol::ProfileIniOperation::SaveSpec &&
+            operation != protocol::ProfileIniOperation::ReloadSpec &&
+            operation != protocol::ProfileIniOperation::RestoreSpec))
         return 0U;
     auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
     std::memset(header.profile_ini_character, 0,

@@ -998,8 +998,21 @@ export class CefLifecycle {
     );
   }
 
-  async requestProfileIni(
-    operation: "save" | "reload",
+  private profileIniQueue: Promise<void> = Promise.resolve();
+
+  requestProfileIni(
+    operation: "save" | "reload" | "save-spec" | "reload-spec" | "restore-spec",
+    characterName: string,
+  ): Promise<void> {
+    const result = this.profileIniQueue
+      .catch(() => {})
+      .then(() => this.applyProfileIni(operation, characterName));
+    this.profileIniQueue = result;
+    return result;
+  }
+
+  private async applyProfileIni(
+    operation: "save" | "reload" | "save-spec" | "reload-spec" | "restore-spec",
     characterName: string,
   ): Promise<void> {
     if (!this.runtime || !this.session)

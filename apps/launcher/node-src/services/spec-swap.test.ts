@@ -251,11 +251,30 @@ test("production handler rotates at character select without a CEF lifecycle", a
 test("legacy server notifications process a new logout write after a missed swap", async (t) => {
   const { file, options } = await fixture(t);
   const request = { ...options, swapId: undefined };
-  await handleSpecSwapIni(request);
-  await writeFile(file(), ONE);
-  const result = await handleSpecSwapIni(request);
-  assert.notEqual(result.ignoredDuplicate, true);
-  assert.equal(await readFile(file(), "utf8"), TWO);
+  // Make the timestamp collision deterministic on Windows and Linux: the
+  // same-size rewrite must be detected even when metadata looks unchanged.
+  const frozen = await fs.stat(file(), { bigint: true });
+  const original = fs.stat;
+  const statMock = t.mock.method(
+    fs,
+    "stat",
+    async (...args: Parameters<typeof fs.stat>) => {
+      const [target, flags] = args;
+      if (target === file() && flags?.bigint) return frozen;
+      return original(target, flags);
+    },
+  );
+  syncBuiltinESMExports();
+  try {
+    await handleSpecSwapIni(request);
+    await writeFile(file(), ONE);
+    const result = await handleSpecSwapIni(request);
+    assert.notEqual(result.ignoredDuplicate, true);
+    assert.equal(await readFile(file(), "utf8"), TWO);
+  } finally {
+    statMock.mock.restore();
+    syncBuiltinESMExports();
+  }
 });
 
 test("a failed backup replacement preserves both the active layout and existing backup", async (t) => {

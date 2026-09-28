@@ -185,13 +185,19 @@ describe("ClientUpdateProgressTracker", () => {
             stage: expectedStage,
           },
         }),
-      ).toMatchObject({ stage: expectedStage, percent: expectedStartedPercent });
+      ).toMatchObject({
+        stage: expectedStage,
+        percent: expectedStartedPercent,
+      });
       expect(
         tracker.handle({
           event: "progress",
           data: { file: "repair.bin", downloaded: 50, contentLength: 100 },
         }),
-      ).toMatchObject({ stage: expectedStage, percent: expectedProgressPercent });
+      ).toMatchObject({
+        stage: expectedStage,
+        percent: expectedProgressPercent,
+      });
     },
   );
 

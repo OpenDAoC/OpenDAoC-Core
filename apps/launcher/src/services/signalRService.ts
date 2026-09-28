@@ -1,3 +1,4 @@
+import { runLiveSpecSwap, type LiveSpecSwapMessage } from "./liveSpecSwap";
 import {
   HubConnection,
   HubConnectionBuilder,
@@ -101,6 +102,50 @@ function readRevisions(message: Record<string, unknown>): {
 }
 
 export class SignalRService {
+  private pendingSpecSwaps = new Map<string, LiveSpecSwapMessage>();
+  private runningSpecSwaps = new Set<string>();
+
+  private async applyLiveSpecSwap(message: LiveSpecSwapMessage): Promise<void> {
+    if (this.runningSpecSwaps.has(message.SwapId)) return;
+    for (const [id, pending] of this.pendingSpecSwaps) {
+      if (
+        pending.CharacterName === message.CharacterName &&
+        id !== message.SwapId
+      )
+        this.pendingSpecSwaps.delete(id);
+    }
+    this.pendingSpecSwaps.set(message.SwapId, message);
+    this.runningSpecSwaps.add(message.SwapId);
+    try {
+      await runLiveSpecSwap(
+        (phase) =>
+          invoke("handle_live_spec_swap", {
+            phase,
+            characterName: message.CharacterName,
+            swapId: message.SwapId,
+            previousSpecSwapId: message.PreviousSpecSwapId,
+            newSpecSwapId: message.NewSpecSwapId,
+          }),
+        async (phase) => {
+          if (!this.connection) throw new Error("Launcher is disconnected.");
+          return this.connection.invoke(
+            "AcknowledgeLiveSpecSwap",
+            message.SwapId,
+            phase,
+          );
+        },
+      );
+      this.pendingSpecSwaps.delete(message.SwapId);
+    } catch (error) {
+      console.error(
+        "[SignalR] Live spec swap pending; reconnect or repeat /spec swap to retry",
+        error,
+      );
+    } finally {
+      this.runningSpecSwaps.delete(message.SwapId);
+    }
+  }
+
   private connection: HubConnection | null = null;
   private connectPromise: Promise<void> | null = null;
   private openWindows = new Set<string>();
@@ -987,6 +1032,8 @@ export class SignalRService {
     });
 
     connection.onreconnected((connectionId) => {
+      for (const message of this.pendingSpecSwaps.values())
+        void this.applyLiveSpecSwap(message);
       console.info("[SignalR] reconnected", {
         connectionId,
         openWindows: [...this.openWindows],
@@ -1036,6 +1083,10 @@ export class SignalRService {
           state: clientState,
         },
       });
+    });
+
+    connection.on("LiveSpecSwapRequested", (message: LiveSpecSwapMessage) => {
+      void this.applyLiveSpecSwap(message);
     });
 
     connection.on(

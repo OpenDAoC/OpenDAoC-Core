@@ -1,3 +1,7 @@
+import {
+  handleLiveSpecSwap,
+  type LiveSpecSwapRequest,
+} from "./services/live-spec-swap.ts";
 import type { ChildProcess } from "node:child_process";
 import { watch } from "node:fs";
 import path from "node:path";
@@ -141,6 +145,24 @@ export interface CefHandlerOptions {
 const DEFERRED_SECTIONS = new Set(["Panels", "Chat", "NameOptions"]);
 const _deferredWatchers = new Map<string, () => void>();
 
+// One bridge/profile writer serves all companion windows. Hold this queue for
+// the entire file + native operation, not just individual bridge commands.
+let profileIniTransaction: Promise<unknown> = Promise.resolve();
+function serializeProfileOperation<Args extends unknown[], Result>(
+  operation: (...args: Args) => Promise<Result>,
+): (...args: Args) => Promise<Result> {
+  return (...args) => {
+    const result = profileIniTransaction
+      .catch(() => {})
+      .then(() => operation(...args));
+    profileIniTransaction = result;
+    return result;
+  };
+}
+
+const applyDeferredPanelSnapshot =
+  serializeProfileOperation(applyPanelSnapshot);
+
 function scheduleDeferredApply(job: {
   characterName: string;
   snapshotName: string;
@@ -161,7 +183,7 @@ function scheduleDeferredApply(job: {
     if (debounce) clearTimeout(debounce);
     debounce = setTimeout(() => {
       if (cancelled) return;
-      void applyPanelSnapshot({
+      void applyDeferredPanelSnapshot({
         iniDirectory: job.iniDirectory,
         snapshotDirectory: job.snapshotDirectory,
         characterName: job.characterName,
@@ -210,7 +232,7 @@ export function createLauncherServiceHandlers(
     return process.pid;
   };
 
-  return {
+  const handlers = {
     getLinuxRuntimeStatus: async () => {
       const config = await context.config.load();
       return getLinuxRuntimeStatus(
@@ -415,6 +437,29 @@ export function createLauncherServiceHandlers(
     loadZoneBoundsFile: (file: string) => context.zones.loadFile(file),
     getZoneBounds: (zoneId: number) => context.zones.get(zoneId),
     getAllZoneBounds: () => context.zones.all(),
+    handleLiveSpecSwap: async (
+      request: LiveSpecSwapRequest,
+      phase: "prepare" | "reload" | "abort",
+    ) => {
+      if (!options.cefLifecycle)
+        throw new Error(
+          "Live spec swaps require the updated BTUI bridge with CEF enabled.",
+        );
+      const processId = await activeDaocProcessId();
+      const config = await context.config.load();
+      await handleLiveSpecSwap({
+        ...request,
+        phase,
+        processId,
+        directory: resolveSpecSwapDirectory({
+          platform: context.platform,
+          environment: context.environment,
+          winePrefix: config.uiOptions.linuxWinePrefix,
+        }),
+        native: (operation, character) =>
+          options.cefLifecycle!.requestProfileIni(operation, character),
+      });
+    },
     handleSpecSwapIni: (
       characterName: string,
       previousSpecSwapId: number,
@@ -726,6 +771,25 @@ export function createLauncherServiceHandlers(
     getNameplatePatchPlan: (monsterRange?: number) =>
       buildNameplatePatchPlan(monsterRange),
     shouldApplyNameplateForClientState,
+  };
+
+  return {
+    ...handlers,
+    handleLiveSpecSwap: serializeProfileOperation(handlers.handleLiveSpecSwap),
+    handleSpecSwapIni: serializeProfileOperation(handlers.handleSpecSwapIni),
+    listCharacterIniSections: serializeProfileOperation(
+      handlers.listCharacterIniSections,
+    ),
+    snapshotCharacterPanels: serializeProfileOperation(
+      handlers.snapshotCharacterPanels,
+    ),
+    saveNewCharacterPanelDefault: serializeProfileOperation(
+      handlers.saveNewCharacterPanelDefault,
+    ),
+    applyPanelSnapshot: serializeProfileOperation(handlers.applyPanelSnapshot),
+    applyPanelSnapshotToAllCharacters: serializeProfileOperation(
+      handlers.applyPanelSnapshotToAllCharacters,
+    ),
   };
 }
 

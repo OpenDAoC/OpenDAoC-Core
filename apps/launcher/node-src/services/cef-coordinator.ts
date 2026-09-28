@@ -516,7 +516,7 @@ export function buildCefProfileIniCommand(options: {
   runtime: string;
   target: CefRuntimeTarget;
   session: CefSessionPaths;
-  operation: "save" | "reload";
+  operation: "save" | "reload" | "save-spec" | "reload-spec" | "restore-spec";
   characterName: string;
 }): CommandSpec {
   if (!/^[\x20-\x7e]{1,63}$/u.test(options.characterName))

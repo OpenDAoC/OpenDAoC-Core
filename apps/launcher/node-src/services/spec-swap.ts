@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Environment, Platform } from "./types.ts";
@@ -42,14 +42,21 @@ function isMissing(error: unknown): boolean {
 async function fileStamp(file: string): Promise<string> {
   try {
     const value = await stat(file, { bigint: true });
-    return `${value.ino}:${value.size}:${value.mtimeNs}:${value.ctimeNs}`;
+    // A rapid same-size write can retain all these values on filesystems with
+    // coarse timestamps. It is still a new layout, not a duplicate event.
+    const digest = createHash("sha256")
+      .update(await readFile(file))
+      .digest("hex");
+    return `${value.ino}:${value.size}:${value.mtimeNs}:${value.ctimeNs}:${digest}`;
   } catch (error) {
     if (isMissing(error)) return "missing";
     throw error;
   }
 }
 
-async function readOptionalIni(file: string): Promise<Buffer | undefined> {
+export async function readOptionalIni(
+  file: string,
+): Promise<Buffer | undefined> {
   try {
     // Some platforms allow reading a directory. Reject it explicitly.
     if (!(await stat(file)).isFile())
@@ -61,7 +68,10 @@ async function readOptionalIni(file: string): Promise<Buffer | undefined> {
   }
 }
 
-async function replaceIni(file: string, contents: Buffer): Promise<void> {
+export async function replaceIni(
+  file: string,
+  contents: Buffer,
+): Promise<void> {
   const temporary = `${file}.${randomUUID()}.tmp`;
   try {
     await writeFile(temporary, contents, { flag: "wx" });

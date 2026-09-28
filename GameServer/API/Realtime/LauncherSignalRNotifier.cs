@@ -121,6 +121,10 @@ namespace DOL.GS.API.Realtime
                 static (client, value) => client.FloatingUiEventReceived(value));
         }
 
+        public static Task<bool> NotifyLiveSpecSwapAsync(string token, SpecSwapUpdateMessage message) =>
+            SendToTokenConnections(token, "LiveSpecSwapRequested", message,
+                static (client, value) => client.LiveSpecSwapRequested(value));
+
         public static Task<bool> NotifySpecSwapAsync(string token, string characterName, int previousSpecSwapId, int newSpecSwapId)
         {
             return SendToTokenConnections(

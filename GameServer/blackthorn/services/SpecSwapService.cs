@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
@@ -65,6 +66,9 @@ namespace DOL.GS
         {
             message = null;
 
+            if (!TryValidateLiveSwapState(player, out message))
+                return false;
+
             if (player?.DBCharacter == null)
             {
                 message = "You do not have a character loaded.";
@@ -106,7 +110,26 @@ namespace DOL.GS
 
         public static string BuildSwapPrompt(int targetSpecId)
         {
-            return $"WARNING: This will bring you back to Character Screen. Are you sure you want to change to spec swap #{targetSpecId}?";
+            return $"Switch immediately to spec #{targetSpecId}? Your pet will be released and your buffs and concentration effects will end. Debuffs and cooldowns remain.";
+        }
+
+        public static bool TryValidateLiveSwapState(GamePlayer player, out string message)
+        {
+            message = null;
+            if (player?.DBCharacter == null || player.ObjectState != GameObject.eObjectState.Active ||
+                player.Client?.ClientState != GameClient.eClientState.Playing)
+                message = "You must be in the world to switch specs.";
+            else if (!player.IsAlive)
+                message = "You cannot switch specs while dead.";
+            else if (player.InCombat || player.attackComponent.AttackState || player.IsCrowdControlled)
+                message = "You cannot switch specs while in combat or crowd controlled.";
+            else if (player.IsCasting || player.IsCastingRealmAbility)
+                message = "Finish casting before switching specs.";
+            else if (player.IsMoving || player.Steed != null || player.IsOnHorse)
+                message = "Stand still and dismount before switching specs.";
+            else if (player.CraftTimer?.IsAlive == true)
+                message = "Finish crafting before switching specs.";
+            return message == null;
         }
 
         public static void EnsureUnlockedSpecRows(BTPlayer player)

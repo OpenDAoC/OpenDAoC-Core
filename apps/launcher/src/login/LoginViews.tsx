@@ -272,7 +272,10 @@ export function LoginForm({
   const [resetBusy, setResetBusy] = React.useState(false);
   const [resetCooldown, setResetCooldown] = React.useState(0);
   const verificationFailure = clientVerificationError ? (
-    <div role="alert" className="flex w-full max-w-[440px] flex-col items-center gap-3">
+    <div
+      role="alert"
+      className="flex w-full max-w-[440px] flex-col items-center gap-3"
+    >
       <textarea
         className="li-verification-error"
         aria-label="Game file verification error details"
@@ -2906,9 +2909,7 @@ export function SettingsPanel({
                             onChange={(event) =>
                               setLocalWinePrefix(event.target.value)
                             }
-                            onBlur={() =>
-                              setLinuxWinePrefix(localWinePrefix)
-                            }
+                            onBlur={() => setLinuxWinePrefix(localWinePrefix)}
                             placeholder="Optional; blank uses Wine's default prefix"
                             spellCheck={false}
                           />

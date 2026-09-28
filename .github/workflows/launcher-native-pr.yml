@@ -1,0 +1,24 @@
+name: Launcher native bridge
+on:
+  pull_request:
+    paths:
+      - "apps/launcher/native/btui-ingame/**"
+      - ".github/workflows/launcher-native-pr.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: blacksmith-4vcpu-windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/launcher
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure x86 bridge and tests
+        run: cmake -S native/btui-ingame -B build/native-pr -A Win32 -DBTUI_BUILD_BRIDGE=ON -DBTUI_BUILD_CEF_HOST=OFF -DBUILD_TESTING=ON
+      - name: Compile
+        run: cmake --build build/native-pr --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build/native-pr -C Release --output-on-failure
