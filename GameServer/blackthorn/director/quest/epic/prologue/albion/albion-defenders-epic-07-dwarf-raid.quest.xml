@@ -1,145 +1,277 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-defenders-epic-07-dwarf-raid"
-       version="7"
-       name="Epic - Dwarf Raid"
-       startNpcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924"
+       version="8"
+       name="Epic - Traveler's Way - Dwarf Raid"
+       startNpcId="72e7471e-7230-4822-a39d-b03310062461"
        minLevel="7"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="albion-defenders-epic-11-fortune-of-few">
-    <summary>Answer Lieutenant Jursen's call at the guard tower, repel two dwarf raiders, and carry his recommendation to Captain Ryder in Humberton.</summary>
-    <story>A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. Lieutenant Jursen has too few soldiers to hold the road alone. Report to him in the name of the Defenders of Albion, stand fast when the raiders charge, and prove that Humberton's roads remain under Camelot's protection.</story>
+    <summary>Answer Captain Alphin, Lieutenant Kaherdin, Brother Ethelbald, or Master Cear, stand with Lieutenant Jursen against two dwarf raiders, and carry his recommendation to Captain Ryder in Humberton Village.</summary>
+    <story>The Defenders of Albion have found a threat gathering in Black Mtns. South. Captain Alphin, Lieutenant Kaherdin, Brother Ethelbald, or Master Cear sends you to Lieutenant Jursen, whose post is about to be tested by dwarf raiders. Stand with Jursen, defeat two raiders, return for his recommendation, and deliver it to Captain Ryder in Humberton Village so the defenders can record what happened.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=327, Traveler's Way -- Dwarf Raid, last updated 2006-09-14. The archive identifies an Albion regular quest beginning with a generic Trainer in Camelot for Armsman, Scout, Friar, and Theurgist characters at levels 7 through 50, with XP and coin, and no repeat/prerequisite field. Its walkthrough route is Lieutenant Jursen in South Black Mountains, defeat two dwarf raiders, return to Jursen for a recommendation, then deliver the recommendation to Captain Ryder in Humberton. The archive comments contain historical variants: a Theurgist reports Mistress Welss as an alternate Camelot trainer, while the primary walkthrough makes Jursen the field contact; this definition implements the canonical metadata route as class-specific Camelot trainer branches followed by Jursen. Archive legacy class codes are 7/9/11/14; live server class IDs are 2 Armsman, 3 Scout, 10 Friar, and 5 Theurgist. Live MariaDB verification on 2026-09-29 through /home/codex/BT-Live.cnf: Captain Alphin is Mob_ID 72e7471e-7230-4822-a39d-b03310062461, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 31231 y 31725 z 8016, NPCTemplateID 60158898, DOL.GS.Trainer.ArmsmanTrainer; Lieutenant Kaherdin is Mob_ID accb6cb9-44a2-480d-a01a-fdcbda3a2706, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 32095 y 30451 z 8000, NPCTemplateID 60163285, DOL.GS.Trainer.ScoutTrainer; Brother Ethelbald is Mob_ID 1b1b6822-448f-4ee2-ba48-af83b46ba5fd, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 30480 y 29921 z 8032, NPCTemplateID 60158755, DOL.GS.Trainer.FriarTrainer; Master Cear is Mob_ID 8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 32051 y 29784 z 8000, NPCTemplateID 60163756, DOL.GS.Trainer.TheurgistTrainer. All four are inside the verified Camelot Bind Area, Area_ID 06307389-7762-4d8e-a3c3-4aeee1683df6, centered x 35564 y 27157 z 8448 with radius 15000. Lieutenant Jursen is Mob_ID d46fbeb5-b5cd-4289-b7b1-494f4401c924, level 22, realm 1, region 239 Albion, zone 2 Black Mtns. South, x 488460 y 493424 z 1047, NPCTemplateID 60163284, DOL.GS.GameNPC. Captain Ryder is Mob_ID 6698c218-a664-4151-8975-8c9537d344ed, level 20, realm 1, region 239 Albion, zone 2 Black Mtns. South, x 508391 y 477258 z 2284, NPCTemplateID 60158924, DOL.GS.GameNPC, and is inside the verified Humberton Village area, Area_ID a9728bf6-e7c0-4e2e-a4c4-33bf7260c552, centered x 508440 y 477188 z 2372 with radius 2000. The live mob population query returned 16 exact dwarf raider rows, all realm 0, region 239, zone 2, NPCTemplateID 12156, DOL.GS.GameNPC, levels 5-6, with representative coordinates 487597/490358/1199, 489018/488581/990, 492396/484783/1266, 493516/492867/875, 494196/492791/917, and 495014/492422/1006. The objective therefore remains one normal name-matched target, dwarf raider, count 2; it intentionally does not enumerate transient spawn UUIDs. No named Area row or worldobject row exists for Jursen's archive-described guard-tower location, so player-facing text uses the verified Black Mtns. South zone and named NPC rather than inventing a landmark. The archive's numeric reward pages were queried: Girdle of Stalwart Spirit (Friar, magic level 8, Staff 1, Dexterity 3, Piety 4, Hits 8, default bonus 5, quality 100, weight 0.70, utility 11.70, use 7-15); Ring of Flight (Scout, magic level 9, Dexterity 6, Quickness 3, Crush Resist 1, All Archery Skills 1, default bonus 0, quality 100, weight 0.30, utility 13.00, bonus level 5, use 7-15); Armsman Sleeves (Armsman, chain, AF 18, absorption 27, Shield 1, Strength 6, Thrust Resist 1, Hits 8, default bonus 5, quality 100, weight 1.00, utility 13.00, bonus level 4, use 7-12); Cap of the Quickthinker (Theurgist, cloth, AF 9, Path of Air 1, Intelligence 6, Slash Resist 1, Power 2, default bonus 0, quality 100, weight 0.80, utility 15.00, use 7-14). Live production reward rows dbe_730883, dbe_529361, dbe_163, and dbe_473449 exist, but their current stats include wrong realm, names, weight, or bonuses for several archive rewards. The synchronized quest templates are BT_Whispering_Grove183 for the cap (live model 822), BT_Whispering_Vow289 for the ring (live model 103), dbe_730883 for the girdle (live model 597), and dbe_163 for the sleeves (live model 410); explicit overrides preserve every verified archive stat and the live base appearance. The archive confirms XP and coin but not numeric amounts; 200 copper is awarded when Jursen sends the player into the raid, while final rewards intentionally pay 0 additional copper. Realm points and bounty points remain zero. The next related chapter is albion-defenders-epic-11-fortune-of-few, minimum level 11, offered by Master Graent in Prydwen Keep; this is the verified nextQuestId linkage. The archive's post-1.79 character-creation restriction has no Quest Director condition and remains a runtime limitation requiring manual confirmation if exact historical eligibility is required.</notes>
+    <offer-npcs>
+        <npc npcId="72e7471e-7230-4822-a39d-b03310062461"
+             class="2" />
+        <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706"
+             class="3" />
+        <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd"
+             class="10" />
+        <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f"
+             class="5" />
+    </offer-npcs>
     <eligibility>
         <realm value="Albion" />
-        <class-any value="2, 10, 3, 5" />
+        <class-any value="2, 3, 10, 5" />
     </eligibility>
     <items>
         <item id="albion_defenders_epic_07_recommendation"
               name="Recommendation"
               model="498"
               description="THIS ITEM IS PART OF THE DWARF RAID EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="dbe_473449"
-              name="Cap of the Quickthinker"
-              model="823" />
-        <item id="dbe_529361"
-              name="Ring of Flight"
-              model="103" />
-        <item id="dbe_730883"
-              name="Girdle of Stalwart Spirit"
-              model="597" />
-        <item id="dbe_163"
-              name="Armsman Sleeves"
-              model="410" />
         <item id="albion_defenders_epic_07_dwarf_raid_usable_5"
               name="Cap of the Quickthinker"
               model="822"
-              templateId="BT_Whispering_Grove183" />
+              templateId="BT_Whispering_Grove183">
+            <stats level="8"
+                   quality="100"
+                   dpsAf="9"
+                   speedAbs="0"
+                   objectType="32"
+                   itemType="21"
+                   weight="8"
+                   bonus="0"
+                   bonus1="1"
+                   bonus1Type="51"
+                   bonus2="6"
+                   bonus2Type="5"
+                   bonus3="1"
+                   bonus3Type="17"
+                   bonus4="2"
+                   bonus4Type="9"
+                   bonusLevel="0"
+                   levelRequirement="7"
+                   realm="1"
+                   utility="15"
+                   allowedClasses="5" />
+        </item>
         <item id="albion_defenders_epic_07_dwarf_raid_usable_3"
               name="Ring of Flight"
               model="103"
-              templateId="BT_Whispering_Vow289" />
+              templateId="BT_Whispering_Vow289">
+            <stats level="9"
+                   quality="100"
+                   objectType="41"
+                   itemType="35"
+                   weight="3"
+                   bonus="0"
+                   bonus1="6"
+                   bonus1Type="2"
+                   bonus2="3"
+                   bonus2Type="4"
+                   bonus3="1"
+                   bonus3Type="13"
+                   bonus4="1"
+                   bonus4Type="168"
+                   bonusLevel="5"
+                   levelRequirement="7"
+                   realm="1"
+                   utility="13"
+                   allowedClasses="3" />
+        </item>
+        <item id="dbe_730883"
+              name="Girdle of Stalwart Spirit"
+              model="597"
+              templateId="dbe_730883">
+            <stats level="8"
+                   quality="100"
+                   objectType="41"
+                   itemType="32"
+                   weight="7"
+                   bonus="5"
+                   bonus1="1"
+                   bonus1Type="48"
+                   bonus2="3"
+                   bonus2Type="2"
+                   bonus3="4"
+                   bonus3Type="6"
+                   bonus4="8"
+                   bonus4Type="10"
+                   bonusLevel="0"
+                   levelRequirement="7"
+                   realm="1"
+                   utility="11.70"
+                   allowedClasses="10" />
+        </item>
+        <item id="dbe_163"
+              name="Armsman Sleeves"
+              model="410"
+              templateId="dbe_163">
+            <stats level="9"
+                   quality="100"
+                   dpsAf="18"
+                   speedAbs="27"
+                   objectType="35"
+                   itemType="28"
+                   weight="10"
+                   bonus="5"
+                   bonus1="1"
+                   bonus1Type="43"
+                   bonus2="6"
+                   bonus2Type="1"
+                   bonus3="1"
+                   bonus3Type="19"
+                   bonus4="8"
+                   bonus4Type="10"
+                   bonusLevel="4"
+                   levelRequirement="7"
+                   realm="1"
+                   utility="13"
+                   allowedClasses="2" />
+        </item>
     </items>
     <on-abandon>
         <remove-item itemId="albion_defenders_epic_07_recommendation"
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="00-armsman-trainer"
+              optional="true">
+            <title>Captain Alphin's Commission</title>
+            <description>Begin with Captain Alphin, your Armsman trainer, in Camelot. His order sends you from the city to Lieutenant Jursen's threatened post in Black Mtns. South.</description>
+            <goal>Speak with Captain Alphin, your Armsman trainer, in Camelot.</goal>
+            <conditions>
+                <class value="2" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="72e7471e-7230-4822-a39d-b03310062461" />
+            </objectives>
+            <on-complete>
+                <say npcId="72e7471e-7230-4822-a39d-b03310062461">Captain Alphin measures your readiness by the steadiness of your answer rather than the shine of your armor. Lieutenant Jursen is holding a dangerous post in Black Mtns. South, where dwarf raiders have begun to gather beyond the settled road. You are being sent because an Armsman must know when a small defense becomes the first wall between ordinary travelers and a greater disaster. Find Jursen, stand with him when the raiders come, and return after two have fallen. He will write the recommendation that carries your service to Captain Ryder in Humberton Village.</say>
+                <message>Captain Alphin sends you to Lieutenant Jursen in Black Mtns. South.</message>
+            </on-complete>
+        </step>
+        <step id="00-scout-trainer"
+              optional="true">
+            <title>Lieutenant Kaherdin's Commission</title>
+            <description>Begin with Lieutenant Kaherdin, your Scout trainer, in Camelot. His order sends you from the city to Lieutenant Jursen's threatened post in Black Mtns. South.</description>
+            <goal>Speak with Lieutenant Kaherdin, your Scout trainer, in Camelot.</goal>
+            <conditions>
+                <class value="3" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706" />
+            </objectives>
+            <on-complete>
+                <say npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706">Lieutenant Kaherdin gives you the kind of assignment that tests a Scout before any enemy comes into view. Lieutenant Jursen needs a reliable defender in Black Mtns. South, where dwarf raiders are gathering and the next attack may come before a warning can cross the distance. You are involved because a Scout sees the danger early and still chooses to meet it instead of merely reporting it. Reach Jursen, help defeat two raiders, then return for the recommendation he will send with you to Captain Ryder in Humberton Village.</say>
+                <message>Lieutenant Kaherdin sends you to Lieutenant Jursen in Black Mtns. South.</message>
+            </on-complete>
+        </step>
+        <step id="00-friar-trainer"
+              optional="true">
+            <title>Brother Ethelbald's Commission</title>
+            <description>Begin with Brother Ethelbald, your Friar trainer, in Camelot. His order sends you from the city to Lieutenant Jursen's threatened post in Black Mtns. South.</description>
+            <goal>Speak with Brother Ethelbald, your Friar trainer, in Camelot.</goal>
+            <conditions>
+                <class value="10" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd" />
+            </objectives>
+            <on-complete>
+                <say npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd">Brother Ethelbald tells you that mercy does not mean leaving the helpless to the mercy of raiders. Lieutenant Jursen's post in Black Mtns. South is under pressure from dwarf raiders, and the defenders there need someone willing to bring discipline into a sudden fight. Your part is to reach Jursen, help him survive the assault, and defeat two of the raiders threatening the settlement's road. When the danger has passed, Jursen will give you a recommendation for Captain Ryder in Humberton Village, where your service will be entered into the defenders' account.</say>
+                <message>Brother Ethelbald sends you to Lieutenant Jursen in Black Mtns. South.</message>
+            </on-complete>
+        </step>
+        <step id="00-theurgist-trainer"
+              optional="true">
+            <title>Master Cear's Commission</title>
+            <description>Begin with Master Cear, your Theurgist trainer, in Camelot. His order sends you from the city to Lieutenant Jursen's threatened post in Black Mtns. South.</description>
+            <goal>Speak with Master Cear, your Theurgist trainer, in Camelot.</goal>
+            <conditions>
+                <class value="5" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f" />
+            </objectives>
+            <on-complete>
+                <say npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f">Master Cear warns you that a Theurgist's power is measured by what it protects, not by how loudly it answers an enemy. Lieutenant Jursen is facing dwarf raiders in Black Mtns. South, and the defenders need your help before the attack becomes a story told by survivors. Go to Jursen, stand with him, and defeat two raiders. Afterward, return to him for a recommendation addressed to Captain Ryder in Humberton Village; that handoff will carry your work from a local defense into the wider service of Albion.</say>
+                <message>Master Cear sends you to Lieutenant Jursen in Black Mtns. South.</message>
+            </on-complete>
+        </step>
         <step id="answer-lieutenant-jursen">
-            <title>The Defenders of Albion</title>
-            <description>Lieutenant Jursen is waiting to learn whether the Defenders of Albion truly sent you to his post. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Lieutenant Jursen in Black Mountains South about Defenders of Albion.</goal>
-            <npc-behaviors>
-                <npc npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">Hail! Were you sent to me from the [Defenders of Albion]? The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. The immediate scene is this: Lieutenant Jursen is waiting to learn whether the Defenders of Albion truly sent you to his post. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-interact>
-                    <on-whisper phrase="Defenders of Albion">
-                        <actions>
-                            <say-to-player target="event-player">Prepare yourself! We are about to be attacked! The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. The immediate scene is this: Lieutenant Jursen is waiting to learn whether the Defenders of Albion truly sent you to his post. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
-                            <broadcast radius="1200">Lieutenant Jursen says, "Hold steady people, there, on the hill! Charge them!"</broadcast>
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <whisper-npc npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924"
-                             phrase="Defenders of Albion"
-                             prompt="Lieutenant Jursen asks if the [Defenders of Albion] sent you. The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. The immediate scene is this: Lieutenant Jursen is waiting to learn whether the Defenders of Albion truly sent you to his post. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
-            </objectives>
-            <on-complete>
-                <grant-money amount="200" />
-                <message>Dwarf raiders charge down the hill toward Lieutenant Jursen's guard tower!</message>
-            </on-complete>
-        </step>
-        <step id="repel-the-dwarf-raiders">
-            <title>Hold the Guard Tower</title>
-            <description>Dwarf raiders charge down the hill toward Lieutenant Jursen's guard tower! The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat two dwarf raiders in Black Mountains South.</goal>
-            <objectives>
-                <kill target="dwarf raider"
-                      match="name"
-                      count="2" />
-            </objectives>
-            <on-complete>
-                <message>Two dwarf raiders have fallen. Report back to Lieutenant Jursen at the guard tower.</message>
-            </on-complete>
-        </step>
-        <step id="report-to-lieutenant-jursen">
-            <title>Jursen's Recommendation</title>
-            <description>Two dwarf raiders have fallen. Report back to Lieutenant Jursen at the guard tower. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Lieutenant Jursen in Black Mountains South.</goal>
+            <title>Jursen's Call</title>
+            <description>Lieutenant Jursen is waiting for the class-trained defender sent from Camelot. Speak with him in Black Mtns. South before the dwarf raiders reach his post.</description>
+            <goal>Speak with Lieutenant Jursen in Black Mtns. South.</goal>
             <objectives>
                 <interact-npc npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924" />
             </objectives>
             <on-complete>
-                <say npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924">Well done! You have assisted Humberton this day! Take this recommendation to Captain Ryder. He will see you rewarded for your deeds! The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. The immediate scene is this: Two dwarf raiders have fallen. Report back to Lieutenant Jursen at the guard tower. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <grant-money amount="200" />
+                <say npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924">You have come at the hour when a report must become a deed. I am Lieutenant Jursen, and dwarf raiders are gathering around this post in Black Mtns. South. I cannot let them choose the moment of the attack while the people who depend on this road remain unprotected, so I need you beside the defenders now. When the raiders press forward, defeat any two of them; their names are enough for the account, and you need not chase a single marked leader. Return to me after two victories, and I will prepare a recommendation for Captain Ryder in Humberton Village. He can carry the record of this defense into the next chapter of your service.</say>
+                <message>Lieutenant Jursen gives you two silver and orders you to defeat two dwarf raiders in Black Mtns. South.</message>
+            </on-complete>
+        </step>
+        <step id="repel-the-dwarf-raiders">
+            <title>Hold Jursen's Post</title>
+            <description>Dwarf raiders are attacking Lieutenant Jursen's post in Black Mtns. South. Defeat two of the live raiders, then return to Jursen for his recommendation.</description>
+            <goal>Defeat two dwarf raiders in Black Mtns. South.</goal>
+            <objectives>
+                <kill mobId="dwarf raider"
+                      match="name"
+                      count="2" />
+            </objectives>
+            <on-complete>
+                <message>Two dwarf raiders have fallen. Return to Lieutenant Jursen in Black Mtns. South.</message>
+            </on-complete>
+        </step>
+        <step id="report-to-lieutenant-jursen">
+            <title>Jursen's Recommendation</title>
+            <description>Two dwarf raiders have fallen. Return to Lieutenant Jursen in Black Mtns. South so he can give you the recommendation for Captain Ryder.</description>
+            <goal>Speak with Lieutenant Jursen in Black Mtns. South.</goal>
+            <objectives>
+                <interact-npc npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924" />
+            </objectives>
+            <on-complete>
+                <say npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924">The attack has broken against the courage you brought to this post. Two dwarf raiders are down, and that is the proof I needed that the defense did not depend on a lucky pause in the assault. I am writing a recommendation for Captain Ryder in Humberton Village, who keeps the wider record of service for this part of Albion. Carry it directly to him and tell him that you answered when the post was threatened. Once Ryder accepts the report, this first field trial will be complete and the next Defenders chapter will be open to you when you reach its level.</say>
                 <give-item itemId="albion_defenders_epic_07_recommendation"
                            count="1" />
+                <message>Lieutenant Jursen gives you a Recommendation for Captain Ryder.</message>
             </on-complete>
         </step>
         <step id="deliver-recommendation-to-captain-ryder">
-            <title>A Credit to Camelot</title>
-            <description>What you carry now bears the weight of A Credit to Camelot. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Recommendation to Captain Ryder in Black Mountains South.</goal>
-            <npc-behaviors>
-                <npc npcId="6698c218-a664-4151-8975-8c9537d344ed">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">Has Lieutenant Jursen resolved the problem with the Dwarven raiders yet? Have you a message from him? The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. The immediate scene is this: What you carry now bears the weight of A Credit to Camelot. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-            </npc-behaviors>
+            <title>A Credit to Albion</title>
+            <description>Carry Lieutenant Jursen's Recommendation to Captain Ryder in Humberton Village. Ryder will record the defense and close this chapter.</description>
+            <goal>Deliver Recommendation to Captain Ryder in Humberton Village.</goal>
             <objectives>
                 <deliver-item npcId="6698c218-a664-4151-8975-8c9537d344ed"
                               itemId="albion_defenders_epic_07_recommendation"
                               count="1" />
             </objectives>
             <on-complete>
-                <message>Captain Ryder mulls over the recommendation from Lieutenant Jursen.</message>
-                <say npcId="6698c218-a664-4151-8975-8c9537d344ed">Well done then! I am proud of you. You are a credit to Camelot and to the Defenders of Albion. The immediate scene is this: Wear this with honor! The wider story begins here: A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. The immediate scene is this: What you carry now bears the weight of A Credit to Camelot. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
-                <complete-quest>You deliver Lieutenant Jursen's recommendation and complete Dwarf Raid. Your next Defenders of Albion epic begins at level 11.</complete-quest>
+                <remove-item itemId="albion_defenders_epic_07_recommendation"
+                             count="1" />
+                <say npcId="6698c218-a664-4151-8975-8c9537d344ed">Captain Ryder receives Jursen's recommendation and reads the account with the quiet attention given to a report that could have ended very differently. You stood where the defense was needed, defeated two dwarf raiders, and returned with the officer's word rather than leaving the event as an unverified rumor. That record makes you a credit to Albion and earns the reward assigned to your discipline. The Defenders' next chapter is Fortune of Few, which begins at level 11 with Master Graent in Prydwen Keep.</say>
+                <complete-quest>You deliver the Recommendation to Captain Ryder and complete Dwarf Raid. Fortune of Few begins at level 11.</complete-quest>
             </on-complete>
         </step>
     </steps>
     <rewards experience="4600"
-             money="300"
+             money="0"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="albion_defenders_epic_07_dwarf_raid_usable_5"
+        <item itemId="dbe_163"
               count="1"
-              class="5" />
+              class="2" />
         <item itemId="albion_defenders_epic_07_dwarf_raid_usable_3"
               count="1"
               class="3" />
         <item itemId="dbe_730883"
               count="1"
               class="10" />
-        <item itemId="dbe_163"
+        <item itemId="albion_defenders_epic_07_dwarf_raid_usable_5"
               count="1"
-              class="2" />
+              class="5" />
     </rewards>
 </quest>
