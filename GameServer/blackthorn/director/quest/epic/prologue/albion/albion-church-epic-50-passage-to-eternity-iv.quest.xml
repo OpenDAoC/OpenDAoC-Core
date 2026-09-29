@@ -153,6 +153,18 @@
             </on-complete>
         </step>
     </steps>
-        <rewards experience="1700000000" money="0" realmPoints="0" bountyPoints="0">
-    </rewards>
+                <rewards experience="1700000000" money="0" realmPoints="0" bountyPoints="0">
+            <item itemId="ClericEpicBoots" count="1" class="6" />
+            <item itemId="ClericEpicLegs" count="1" class="6" />
+            <item itemId="ClericEpicHelm" count="1" class="6" />
+            <item itemId="ClericEpicGloves" count="1" class="6" />
+            <item itemId="ClericEpicVest" count="1" class="6" />
+            <item itemId="ClericEpicArms" count="1" class="6" />
+            <item itemId="PaladinEpicVest" count="1" class="1" />
+            <item itemId="PaladinEpicGloves" count="1" class="1" />
+            <item itemId="PaladinEpicLegs" count="1" class="1" />
+            <item itemId="PaladinEpicHelm" count="1" class="1" />
+            <item itemId="PaladinEpicBoots" count="1" class="1" />
+            <item itemId="PaladinEpicArms" count="1" class="1" />
+        </rewards>
 </quest>
