@@ -649,7 +649,7 @@ namespace DOL.GS
 
             // Weapon hits and their damage adds are reported as one number by
             // WeaponAction once every add has fired.
-            if (_pendingDamageSource is FloatingUiDamageSource.Weapon or FloatingUiDamageSource.DamageAdd)
+            if (_pendingDamageSource is FloatingUiDamageSource.Weapon or FloatingUiDamageSource.OffHandWeapon or FloatingUiDamageSource.DamageAdd)
                 return;
 
             long totalDamage = (long)damageAmount + criticalAmount;

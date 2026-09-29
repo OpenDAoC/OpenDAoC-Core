@@ -8,7 +8,7 @@ namespace DOL.GS
 {
 	public class Caithor : GameEpicNPC
 	{
-		public Caithor() : base() { }
+		public Caithor() : base() { IsNamed = true; }
 
 		[ScriptLoadedEvent]
 		public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)

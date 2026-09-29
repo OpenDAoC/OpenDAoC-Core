@@ -93,7 +93,7 @@ namespace DOL.GS
 
 	public class SwirlDirt : GameNPC
 	{
-		public SwirlDirt() : base() { }
+		public SwirlDirt() : base() { IsNamed = true; }
 
 		public override bool AddToWorld()
 		{
