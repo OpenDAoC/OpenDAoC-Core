@@ -975,7 +975,13 @@ public static class QuestDirectorNpcBehaviorService
                         NpcDirectorRuntime runtime = GetRuntime(bindings, quest, step, behavior, npc, j);
                         if (runtime == null) continue;
                         if (receiveItem) handled |= runtime.OnReceiveItem(player, phrase);
-                        else { if (whisper) runtime.OnWhisper(player, phrase); else handled |= runtime.OnInteract(player); }
+                        else if (whisper)
+                        {
+                            IReadOnlyList<string> questStarts = runtime.OnWhisper(player, phrase);
+                            for (int questIndex = 0; questIndex < questStarts.Count; questIndex++)
+                                QuestDirectorActionExecutor.TryStartQuest(player, questStarts[questIndex]);
+                        }
+                        else handled |= runtime.OnInteract(player);
                         ArmNpcActions(player, bindings, quest, npc, j);
                     }
                 }

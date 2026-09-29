@@ -290,7 +290,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.IsType<QuestDirectorRewardQuestTemplate>(offer);
         Assert.DoesNotContain("Blackthorn adaptation", offer.Story, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Lieutenant Jursen", offer.Story);
-        Assert.Contains("guard tower", offer.Story, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Black Mtns. South", offer.Story, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective =>
             objective.Type == "kill" && objective.Target == "dwarf raider" && objective.Match == "name" && objective.Count == 2);
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective =>
@@ -325,7 +325,14 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.NotNull(directory);
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-defenders-epic-11-fortune-of-few.quest.xml"));
 
-        Assert.Equal("deecddf1-2306-4194-a3e8-bab803d450fa", definition.StartNpcId);
+        Assert.Equal("72e7471e-7230-4822-a39d-b03310062461", definition.StartNpcId);
+        Assert.Equal(11, definition.MinLevel);
+        Assert.Equal(16, definition.MaxLevel);
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "72e7471e-7230-4822-a39d-b03310062461" && npc.ClassName == "2");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "1b1b6822-448f-4ee2-ba48-af83b46ba5fd" && npc.ClassName == "10");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "accb6cb9-44a2-480d-a01a-fdcbda3a2706" && npc.ClassName == "3");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "f0c93477-a419-43da-8df3-ff391db29f72" && npc.ClassName == "5");
+        Assert.DoesNotContain(definition.Items, item => item.Id == "bronze_war_mattock");
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "collect-item" && objective.ItemId == "bronze_war_mattock" && objective.Count == 5);
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "deecddf1-2306-4194-a3e8-bab803d450fa" && objective.ItemId == "bronze_war_mattock" && objective.Count == 5);
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "ccc5bd7f-b596-4a15-92b3-c7b5f720911a");
@@ -357,12 +364,13 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.DoesNotContain("Caer Ulfwych", XDocument.Parse(reason).Root!.Element("story")!.Value);
 
         string fortune = ReadQuest(prologue, "albion", "albion-defenders-epic-11-fortune-of-few.quest.xml");
-        Assert.Contains("Camelot Hills side of the bridge", fortune);
+        Assert.Contains("Cotswold Village", fortune);
+        Assert.DoesNotContain("Camelot Hills side of the bridge", fortune);
         Assert.DoesNotContain("Salisbury Plains side of the bridge", fortune);
 
         string legend = ReadQuest(prologue, "albion", "albion-defenders-epic-15-legend-of-the-lake-i.quest.xml");
         Assert.Contains("Archibald Oakheart in Campacorentin Forest", legend);
-        Assert.Contains("Erstal Furlan in Llyn Barfog", legend);
+        Assert.Contains("Erstal Furlan at West Downs in Salisbury Plains", legend);
 
         string subquests = Path.Combine(prologue, "albion", "subquests");
         string wizard = ReadQuest(subquests, "albion-defenders-epic-15-wizard-lost.quest.xml");
@@ -370,12 +378,12 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.DoesNotContain("Green Witch at night in Salisbury Plains", wizard);
 
         string forged = ReadQuest(subquests, "albion-defenders-epic-15-forged-excellence.quest.xml");
-        Assert.Contains("Return to Erstal Furlan in Llyn Barfog", forged);
-        Assert.Contains("south of Caer Witrin in Avalon Marsh", forged);
-        Assert.DoesNotContain("along the river in Salisbury Plains", forged);
+        Assert.Contains("Give the Shard of Sequence to Erstal Furlan at West Downs", forged);
+        Assert.Contains("Dooben in Salisbury Plains", forged);
+        Assert.Contains("southeast of the bandit camp near the river", forged);
 
         string lisreen = ReadQuest(subquests, "albion-defenders-epic-15-lisreens-plight.quest.xml");
-        Assert.Contains("northeast of here, across the border in Salisbury Plains", lisreen);
+        Assert.Contains("Northwest Tower", lisreen);
 
         string townsfolk = ReadQuest(prologue, "hibernia", "hibernia-focus-epic-40-lost-townsfolk-of-bran-llyr.quest.xml");
         Assert.Contains("Clodagh in the Bog of Cullen", townsfolk);
@@ -450,10 +458,10 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal(4, branches.Objectives.Count);
         Assert.All(branches.Objectives, objective => Assert.Equal("quest-completed", objective.Type));
         Assert.True(parent.Rewards.Experience >= 2780400);
-        Assert.Contains(parent.Rewards.Items, reward => reward.ItemId == "dbe_805372" && reward.ClassName == "10");
-        Assert.Contains(parent.Rewards.Items, reward => reward.ItemId == "dbe_862008" && reward.ClassName == "2");
-        Assert.Contains(parent.Rewards.Items, reward => reward.ItemId == "dbe_959215" && reward.ClassName == "5");
-        Assert.Contains(parent.Rewards.Items, reward => reward.ItemId == "dbe_944094" && reward.ClassName == "3");
+        Assert.Contains(parent.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_15_soft_leather_travelers_leggings" && reward.ClassName == "10");
+        Assert.Contains(parent.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_15_sleeves_of_the_stoic" && reward.ClassName == "2");
+        Assert.Contains(parent.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_15_necklace_elemental_influence" && reward.ClassName == "5");
+        Assert.Contains(parent.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_15_gauntlets_of_archery" && reward.ClassName == "3");
         Assert.Equal(4, parent.Rewards.Items.Count);
         Assert.All(parent.Rewards.Items, reward => Assert.True(reward.Choice));
 
@@ -463,19 +471,47 @@ public sealed class QuestDirectorXmlLoaderTests
         QuestDirectorDefinition lisreen = QuestDirectorXmlLoader.LoadFile(Path.Combine(subquests, "albion-defenders-epic-15-lisreens-plight.quest.xml"));
         QuestDirectorDefinition forged = QuestDirectorXmlLoader.LoadFile(Path.Combine(subquests, "albion-defenders-epic-15-forged-excellence.quest.xml"));
 
-        Assert.Contains(wizard.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "f53c6408-1b8c-43d2-8e9d-432bce61baa7");
+        Assert.Contains(wizard.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "Green Witch" && objective.Match == "name");
         Assert.Contains(barbaric.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "32b59208-a0c6-4be6-b1a3-ca9e6fc17461");
         Assert.Contains(barbaric.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "f78934ae-5fee-4a58-9679-143440c516be");
         Assert.Contains(lisreen.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "druid seer" && objective.Match == "name");
         Assert.Contains(lisreen.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "use-command" && objective.Target == "search");
         Assert.Contains(forged.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "00700e0c-a57a-47f9-a3ba-5ed3c5226dd9");
         Assert.Contains(forged.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "f5acfa30-1779-4219-9233-b3680926e3f8");
-        Assert.Contains(forged.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "interact-object" && objective.Target == "forge" && objective.Match == "name");
+        Assert.Contains(forged.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "interact-object" && objective.Target == "d228eab0-0118-4beb-8760-be5501956bbb");
         Assert.Contains(forged.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_15_forged_excellence_usable_2");
 
         string allPlayerText = string.Join(" ", new[] { parent, wizard, barbaric, lisreen, forged }.Select(definition => $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}"));
         Assert.DoesNotContain("Granddaddy Longlegs", allPlayerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("silver thread", allPlayerText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("2", "answer-your-trainer", "72e7471e-7230-4822-a39d-b03310062461", "Captain Alphin")]
+    [InlineData("10", "answer-your-trainer-friar", "1b1b6822-448f-4ee2-ba48-af83b46ba5fd", "Brother Ethelbald")]
+    [InlineData("3", "answer-your-trainer-scout", "accb6cb9-44a2-480d-a01a-fdcbda3a2706", "Lieutenant Kaherdin")]
+    [InlineData("5", "answer-your-trainer-theurgist", "f0c93477-a419-43da-8df3-ff391db29f72", "Mistress Welss")]
+    public void LegendOfTheLakeOneRoutesEachClassToItsOwnTrainer(string classId, string stepId, string trainerNpcId, string trainerName)
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-defenders-epic-15-legend-of-the-lake-i.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        string questPath = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-defenders-epic-15-legend-of-the-lake-i.quest.xml");
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(questPath);
+        QuestDirectorStep trainerStep = definition.Steps.Single(step => step.Id == stepId);
+
+        Assert.Contains(trainerName, trainerStep.Goal, StringComparison.Ordinal);
+        Assert.Equal(trainerNpcId, Assert.Single(trainerStep.Objectives).Target);
+        Assert.Equal(trainerNpcId, Assert.Single(trainerStep.NpcBehaviors).NpcId);
+        Assert.Empty(trainerStep.Transitions);
+
+        QuestDirectorRuntimeState runtime = new(definition, conditionEvaluator: condition =>
+            condition.Type.Equals("class", StringComparison.OrdinalIgnoreCase) && condition.Value == classId);
+        Assert.Equal(stepId, runtime.CurrentStepId);
+        Assert.True(runtime.ApplyObjectiveSignal(new("whisper-npc", trainerNpcId, Phrase: "ready to assist")).StepCompleted);
+        Assert.Equal("find-lady-nimue", runtime.CurrentStepId);
     }
 
     [Fact]

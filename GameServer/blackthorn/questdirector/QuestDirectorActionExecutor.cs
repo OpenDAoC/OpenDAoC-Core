@@ -145,13 +145,7 @@ public static class QuestDirectorActionExecutor
                     Log.Error("Quest Director start-quest requires an active parent runtime and a quest ID.");
                     break;
                 }
-                if (!QuestDirectorRegistry.CanStart(action.Target, player, out string startError))
-                {
-                    Log.Warn($"Quest Director could not auto-start child quest '{action.Target}': {startError}");
-                    break;
-                }
-                try { QuestDirectorRegistry.CreateRuntime(action.Target, player); }
-                catch (Exception ex) { Log.Error($"Quest Director could not auto-start child quest '{action.Target}'.", ex); }
+                TryStartQuest(player, action.Target);
                 break;
             // State and terminal actions are applied atomically by QuestDirectorRuntimeState.
             case "set-state": case "clear-state": case "complete-quest": case "fail-quest": case "abandon-quest":
@@ -303,6 +297,26 @@ public static class QuestDirectorActionExecutor
             default:
                 Log.Warn($"Quest Director action '{action.Type}' has no world executor.");
                 break;
+        }
+    }
+
+    internal static bool TryStartQuest(GamePlayer player, string questId)
+    {
+        if (player == null || string.IsNullOrWhiteSpace(questId)) return false;
+        if (!QuestDirectorRegistry.CanStart(questId, player, out string startError))
+        {
+            Log.Warn($"Quest Director could not auto-start child quest '{questId}': {startError}");
+            return false;
+        }
+        try
+        {
+            QuestDirectorRegistry.CreateRuntime(questId, player);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Quest Director could not auto-start child quest '{questId}'.", ex);
+            return false;
         }
     }
 

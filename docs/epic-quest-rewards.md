@@ -50,7 +50,7 @@ The amounts below exclude intermediate payouts. An item count includes all class
 | [albion-shadows-epic-30-regal-nobility-ii](../GameServer/blackthorn/director/quest/epic/prologue/albion/albion-shadows-epic-30-regal-nobility-ii.quest.xml) | 30 | 136,925,760 | 20,000 | 6 |
 | [albion-defenders-epic-15-barbaric-tales](../GameServer/blackthorn/director/quest/epic/prologue/albion/subquests/albion-defenders-epic-15-barbaric-tales.quest.xml) (nested) | 15 | 91,920 | 300 | 0 |
 | [albion-defenders-epic-15-forged-excellence](../GameServer/blackthorn/director/quest/epic/prologue/albion/subquests/albion-defenders-epic-15-forged-excellence.quest.xml) (nested) | 15 | 91,920 | 300 | 1 |
-| [albion-defenders-epic-15-lisreens-plight](../GameServer/blackthorn/director/quest/epic/prologue/albion/subquests/albion-defenders-epic-15-lisreens-plight.quest.xml) (nested) | 15 | 91,920 | 300 | 0 |
+| [albion-defenders-epic-15-lisreens-plight](../GameServer/blackthorn/director/quest/epic/prologue/albion/subquests/albion-defenders-epic-15-lisreens-plight.quest.xml) (nested) | 15 | 91,920 | 300 | 1 |
 | [albion-defenders-epic-15-wizard-lost](../GameServer/blackthorn/director/quest/epic/prologue/albion/subquests/albion-defenders-epic-15-wizard-lost.quest.xml) (nested) | 15 | 91,920 | 300 | 0 |
 | [hibernia-essence-epic-07-strange-matters-indeed](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-essence-epic-07-strange-matters-indeed.quest.xml) | 7 | 9,600 | 0 | 4 |
 | [hibernia-essence-epic-11-roane-skin](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-essence-epic-11-roane-skin.quest.xml) | 11 | 76,000 | 1,500 | 4 |

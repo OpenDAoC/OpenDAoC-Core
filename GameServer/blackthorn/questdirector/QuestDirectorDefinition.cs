@@ -26,6 +26,8 @@ public sealed record QuestDirectorDefinition(
     public string Notes { get; init; } = string.Empty;
     public string NextQuestId { get; init; } = string.Empty;
     public IReadOnlyList<QuestDirectorOfferNpc> OfferNpcs { get; init; } = Array.Empty<QuestDirectorOfferNpc>();
+    /// <summary>When false, the quest may only be started by an authored quest action or event.</summary>
+    public bool NativeOffer { get; init; } = true;
 }
 
 public sealed record QuestDirectorOfferNpc(string NpcId, string ClassName);
@@ -319,6 +321,9 @@ public sealed class QuestDirectorRuntimeState
 
             QuestDirectorCompiledDefinition.Step compiledStep = _compiled.Steps[CurrentStepIndex];
             HydrateCompletedQuestObjectives(step, compiledStep);
+            int hydratedObjectives = CountCompletedObjectives(compiledStep);
+            if (hydratedObjectives >= step.RequiredObjectives)
+                return CompleteCurrentStep(step, hydratedObjectives, step.RequiredObjectives);
             if (signal.Type == null || !compiledStep.ObjectivesByType.TryGetValue(signal.Type, out int[] candidates))
                 return QuestDirectorProgressResult.NoMatch(step.Id);
             for (int candidateIndex = 0; candidateIndex < candidates.Length; candidateIndex++)
@@ -344,13 +349,7 @@ public sealed class QuestDirectorRuntimeState
                     return new(true, false, false, false, step.Id, step.Id, current, required, progressActions);
                 }
 
-                int completedObjectives = 0;
-                for (int objectiveIndex = 0; objectiveIndex < step.Objectives.Count; objectiveIndex++)
-                {
-                    int candidateRequired = compiledStep.Required[objectiveIndex];
-                    if (ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[objectiveIndex], out int candidateProgress) && candidateProgress >= candidateRequired)
-                        completedObjectives++;
-                }
+                int completedObjectives = CountCompletedObjectives(compiledStep);
                 if (completedObjectives < step.RequiredObjectives)
                 {
                     ApplyInternalActions(progressActions);
@@ -383,6 +382,15 @@ public sealed class QuestDirectorRuntimeState
             QuestDirectorCondition completed = new("quest-completed", string.Empty, objective.Target, 1, 0, false);
             if (_conditionEvaluator(completed)) ObjectiveProgress[compiledStep.ProgressKeys[i]] = compiledStep.Required[i];
         }
+    }
+
+    private int CountCompletedObjectives(QuestDirectorCompiledDefinition.Step compiledStep)
+    {
+        int completed = 0;
+        for (int i = 0; i < compiledStep.Required.Length; i++)
+            if (ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[i], out int progress) && progress >= compiledStep.Required[i])
+                completed++;
+        return completed;
     }
 
     /// <summary>

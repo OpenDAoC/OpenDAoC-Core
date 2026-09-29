@@ -90,6 +90,7 @@ public sealed class QuestDirectorReferenceRequirements
                 if (action.Type == NpcDirectorActionType.FollowDbPath) Add(result.Paths, action.Value);
                 else if (action.Type == NpcDirectorActionType.Cast && int.TryParse(action.Value, out int spellId)) result.Spells.Add(spellId);
                 else if (action.Type == NpcDirectorActionType.SpawnNpcTemplate && int.TryParse(action.Value, out int templateId)) result.NpcTemplates.Add(templateId);
+                else if (action.Type == NpcDirectorActionType.StartQuest) Add(result.Quests, action.Value);
             }
         }
     }

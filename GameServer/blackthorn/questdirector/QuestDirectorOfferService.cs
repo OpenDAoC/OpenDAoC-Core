@@ -226,6 +226,7 @@ public static class QuestDirectorOfferService
     /// </summary>
     internal static IReadOnlyList<string> ResolveGiverIds(GamePlayer player, QuestDirectorDefinition offer)
     {
+        if (offer == null || !offer.NativeOffer) return Array.Empty<string>();
         List<string> ids = new();
         HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
         if (offer.OfferNpcs.Count > 0)
@@ -375,6 +376,7 @@ public static class QuestDirectorOfferService
 
     private static bool CanOfferFrom(QuestDirectorDefinition definition, string giverId, GamePlayer player)
     {
+        if (!definition.NativeOffer) return false;
         QuestDirectorOfferNpc configured = definition.OfferNpcs.FirstOrDefault(offer => string.Equals(offer.NpcId, giverId, StringComparison.OrdinalIgnoreCase));
         if (configured != null)
             return string.IsNullOrWhiteSpace(configured.ClassName) || QuestDirectorConditionEvaluator.MatchesClass(player, configured.ClassName);

@@ -2237,6 +2237,21 @@
       "Type_Damage": 1
     },
     {
+      "Id_nb": "dbe_97258",
+      "Name": "Sequence Ring",
+      "Level": 15,
+      "Realm": 3,
+      "AllowedClasses": "",
+      "Object_Type": 41,
+      "Item_Type": 35,
+      "LevelRequirement": 0,
+      "BonusLevel": 25,
+      "Quality": 100,
+      "DPS_AF": 0,
+      "SPD_ABS": 0,
+      "Type_Damage": 0
+    },
+    {
       "Id_nb": "Ring_of_the_Maddened",
       "Name": "Ring of the Maddened",
       "Level": 15,

@@ -280,7 +280,7 @@ public static class NpcDirectorXmlLoader
         return id;
     }
 
-    private static NpcDirectorEventDefinition ParseEvent(XElement element, NpcDirectorEventType type, string sourcePath)
+    private static NpcDirectorEventDefinition ParseEvent(XElement element, NpcDirectorEventType type, string sourcePath, bool allowQuestActions = false)
     {
         return new NpcDirectorEventDefinition
         {
@@ -288,7 +288,7 @@ public static class NpcDirectorXmlLoader
             Phrase = type == NpcDirectorEventType.Whisper ? Required(element, "phrase", sourcePath) : null,
             ItemId = type == NpcDirectorEventType.ReceiveItem ? Required(element, "itemId", sourcePath) : null,
             Conditions = ParseConditions(element.Element("conditions"), sourcePath),
-            Actions = ParseActions(element.Element("actions") ?? element, sourcePath)
+            Actions = ParseActions(element.Element("actions") ?? element, sourcePath, allowQuestActions)
         };
     }
 
@@ -352,7 +352,7 @@ public static class NpcDirectorXmlLoader
         return result;
     }
 
-    private static IReadOnlyList<NpcDirectorActionDefinition> ParseActions(XElement parent, string sourcePath)
+    private static IReadOnlyList<NpcDirectorActionDefinition> ParseActions(XElement parent, string sourcePath, bool allowQuestActions = false)
     {
         List<NpcDirectorActionDefinition> result = new();
         foreach (XElement element in parent.Elements())
@@ -391,6 +391,7 @@ public static class NpcDirectorXmlLoader
                 "spawn-npc-director" => new() { Type = NpcDirectorActionType.SpawnNpcDirector, Value = Required(element, "definitionId", sourcePath), Target = Optional(element, "target", "current-target"), Number = OptionalInt(element, "count", 1, sourcePath, 1, 50), SecondaryNumber = OptionalInt(element, "radius", 200, sourcePath, 0, 5000), Spawn = ParseActionSpawn(element, sourcePath) },
                 "despawn-summons" => new() { Type = NpcDirectorActionType.DespawnSummons },
                 "reset-encounter" => new() { Type = NpcDirectorActionType.ResetEncounter },
+                "start-quest" when allowQuestActions => new() { Type = NpcDirectorActionType.StartQuest, Value = Required(element, "questId", sourcePath) },
                 _ => throw Error(sourcePath, element, $"Unknown action <{element.Name.LocalName}>.")
             };
             result.Add(action);
@@ -415,8 +416,10 @@ public static class NpcDirectorXmlLoader
         {
             switch (child.Name.LocalName)
             {
+                // Child-quest selection is a player whisper flow. Other event types do not
+                // return pending quest starts to the Quest Director dispatcher.
                 case "on-interact": events.Add(ParseEvent(child, NpcDirectorEventType.Interact, sourcePath)); break;
-                case "on-whisper": events.Add(ParseEvent(child, NpcDirectorEventType.Whisper, sourcePath)); break;
+                case "on-whisper": events.Add(ParseEvent(child, NpcDirectorEventType.Whisper, sourcePath, allowQuestActions: true)); break;
                 case "on-receive-item": events.Add(ParseEvent(child, NpcDirectorEventType.ReceiveItem, sourcePath)); break;
                 case "on-death": events.Add(ParseEvent(child, NpcDirectorEventType.Death, sourcePath)); break;
                 default: throw Error(sourcePath, child, $"Quest-scoped NPC behavior only supports <on-interact>, <on-whisper>, <on-receive-item>, and <on-death>, not <{child.Name.LocalName}>.");

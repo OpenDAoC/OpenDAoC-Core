@@ -97,7 +97,8 @@ public static class QuestDirectorXmlLoader
             Category = Optional(root, "category", "Epic").Trim(),
             Notes = Text(root.Element("notes")),
             NextQuestId = Optional(root, "nextQuestId", string.Empty).Trim(),
-            OfferNpcs = ParseOfferNpcs(root.Element("offer-npcs"), path)
+            OfferNpcs = ParseOfferNpcs(root.Element("offer-npcs"), path),
+            NativeOffer = Bool(root, "nativeOffer", true, path)
         };
     }
 
@@ -212,17 +213,20 @@ public static class QuestDirectorXmlLoader
         List<QuestDirectorTransition> result = new();
         if (parent == null) return result;
         bool sawFallback = false;
-        HashSet<string> targets = new(StringComparer.OrdinalIgnoreCase);
         foreach (XElement transition in parent.Elements())
         {
             if (transition.Name.LocalName != "transition") throw Error(path, transition, "Only <transition> is valid inside <transitions>.");
             OnlyChildren(transition, path, "conditions");
             AtMostOneEach(transition, path, "conditions");
             string to = Required(transition, "to", path);
-            if (!targets.Add(to)) throw Error(path, transition, $"Transition target '{to}' is declared more than once on this step.");
             List<QuestDirectorCondition> conditions = ParseConditions(transition.Element("conditions"), path);
             if (sawFallback) throw Error(path, transition, "An unconditional transition must be the final transition.");
-            if (conditions.Count == 0) sawFallback = true;
+            if (conditions.Count == 0)
+            {
+                if (result.Any(existing => existing.To.Equals(to, StringComparison.OrdinalIgnoreCase)))
+                    throw Error(path, transition, $"Transition fallback target '{to}' is declared more than once on this step.");
+                sawFallback = true;
+            }
             result.Add(new(to, conditions));
         }
         if (result.Count > 0 && !sawFallback)
