@@ -292,8 +292,6 @@ const queueSnapshotAllowsGameLogin = (
   return Boolean(snapshot.grantExpiresAtUtc) && !queueGrantIsExpired(snapshot);
 };
 
-
-
 const safeLogValue = (value: unknown) => {
   try {
     return JSON.stringify(value);

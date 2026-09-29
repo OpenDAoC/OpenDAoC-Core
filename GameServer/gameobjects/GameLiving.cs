@@ -3762,6 +3762,11 @@ namespace DOL.GS
 		/// <returns></returns>
 		public virtual bool RemoveAbility(string abilityKeyName)
 		{
+			return RemoveAbility(abilityKeyName, true);
+		}
+
+		public virtual bool RemoveAbility(string abilityKeyName, bool sendUpdates)
+		{
 			Ability ability = null;
 			lock (_abilitiesLock)
 			{
@@ -3770,11 +3775,11 @@ namespace DOL.GS
 				if (ability == null)
 					return false;
 				
-				ability.Deactivate(this, true);
+				ability.Deactivate(this, sendUpdates);
 				m_abilities.Remove(ability.KeyName);
 			}
 			
-			if (this is GamePlayer)
+			if (sendUpdates && this is GamePlayer)
 				(this as GamePlayer).Out.SendMessage(LanguageMgr.GetTranslation((this as GamePlayer).Client.Account.Language, "GamePlayer.RemoveAbility.YouLose", ability.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			return true;
 		}

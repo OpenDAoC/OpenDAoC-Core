@@ -19,7 +19,6 @@ import {
   validateLauncherUsername,
 } from "../login/usernameValidation";
 
-
 interface UseLoginAuthParams {
   config: Config;
   version: string;

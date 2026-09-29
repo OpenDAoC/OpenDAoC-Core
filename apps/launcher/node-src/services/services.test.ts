@@ -514,7 +514,10 @@ test("config migration copies legacy com.blackthorn config to bt-launcher", asyn
   const legacyDir = path.join(xdgConfig, "com.blackthorn");
   const newDir = path.join(xdgConfig, "bt-launcher");
   await mkdir(legacyDir, { recursive: true });
-  await writeFile(path.join(legacyDir, "config.json"), '{"gamePath":"C:/DAoC/game.dll"}');
+  await writeFile(
+    path.join(legacyDir, "config.json"),
+    '{"gamePath":"C:/DAoC/game.dll"}',
+  );
   const context = await createLauncherServiceContext({
     executableDirectory: path.join(directory, "appimage"),
     platform: "linux",

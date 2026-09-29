@@ -1,3 +1,4 @@
+#include "btui/spec_swap.h"
 #include "btui/shared_surface.h"
 #include "btui/clipboard_paste_policy.h"
 #include "btui/keyboard_capture_policy.h"
@@ -898,6 +899,105 @@ bool ApplyLiveChatLayouts(
     return found_layout && any_applied;
 }
 
+// The game TCP dispatch hook provides an ordering barrier after skill packets.
+// Keep all profile work on the game window thread; this hook only observes a marker.
+using GameDispatchFn = void(__cdecl*)(std::uint32_t, std::uint32_t, std::uint32_t,
+    const std::uint8_t*, std::uint32_t, void*);
+GameDispatchFn g_original_game_dispatch{};
+std::atomic<bool> g_spec_dispatch_installed{false};
+std::mutex g_spec_barrier_mutex;
+btui::SpecSwapBarrier g_spec_barrier;
+
+void __cdecl SpecGameDispatch(std::uint32_t opcode, std::uint32_t first,
+    std::uint32_t second, const std::uint8_t* payload, std::uint32_t length, void* context)
+{
+    // 1.127 message payload: chat type byte, UTF-8 text, trailing NUL.
+    if (opcode == 0xafU && payload != nullptr && length >= 2U && length <= 128U &&
+        payload[length - 1] == 0U)
+    {
+        std::scoped_lock lock(g_spec_barrier_mutex);
+        if (g_spec_barrier.Observe(std::string_view(
+                reinterpret_cast<const char*>(payload + 1), length - 2)))
+            return;
+    }
+    g_original_game_dispatch(opcode, first, second, payload, length, context);
+}
+
+bool SpecProfileReady(const std::string& value)
+{
+    std::string name, id;
+    if (!btui::ParseSpecProfile(value, name, id)) return true; // reject malformed requests on game thread
+    std::scoped_lock lock(g_spec_barrier_mutex);
+    return g_spec_barrier.Ready(id);
+}
+
+bool IsCurrentSpecCharacter(const std::string& name)
+{
+    // Native save wrapper 0x493fb4 obtains the current character from this
+    // pointer and decodes alternating nibbles through 0x4adf9f. Read locally
+    // rather than calling its shared scratch-buffer decoder.
+    const auto pointer_address = GameAddress(0x0104a7f8U);
+    std::uintptr_t encoded{};
+    SIZE_T count{};
+    if (!pointer_address || !ReadProcessMemory(GetCurrentProcess(),
+            reinterpret_cast<void*>(pointer_address), &encoded, sizeof(encoded), &count) ||
+        count != sizeof(encoded) || !encoded) return false;
+    for (std::size_t i = 0; i <= name.size(); ++i)
+    {
+        unsigned char value{};
+        if (!ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<void*>(encoded + i),
+                &value, 1, &count) || count != 1) return false;
+        if (i == name.size()) return value == 0;
+        value = btui::DecodeSpecCharacterByte(value, i);
+        const auto lower = [](unsigned char c) {
+            return c >= 'A' && c <= 'Z' ? static_cast<unsigned char>(c + ('a' - 'A')) : c;
+        };
+        if (lower(value) != lower(static_cast<unsigned char>(name[i]))) return false;
+    }
+    return false;
+}
+
+bool ApplySpecProfile(const PendingProfileIniRequest& request,
+    std::uintptr_t save_address, std::uintptr_t reload_address, void* ui_manager)
+{
+    std::string name, id;
+    if (!g_spec_dispatch_installed.load() || ui_manager == nullptr ||
+        !btui::ParseSpecProfile(request.character_name, name, id) ||
+        !IsCurrentSpecCharacter(name)) return false;
+    const auto state_address = GameAddress(0x00998200U);
+    const auto world_address = GameAddress(0x0104a794U);
+    if (!state_address || !world_address ||
+        *reinterpret_cast<const std::uint32_t*>(state_address) != 2U ||
+        *reinterpret_cast<const std::uint32_t*>(world_address) != 1U) return false;
+    if (request.operation == btui::protocol::ProfileIniOperation::SaveSpec)
+    {
+        {
+            std::scoped_lock lock(g_spec_barrier_mutex);
+            if (g_spec_barrier.Matches(id)) return true;
+        }
+        using SaveFn = void(__stdcall*)(void*, const char*);
+        reinterpret_cast<SaveFn>(save_address)(ui_manager, name.c_str());
+        std::scoped_lock lock(g_spec_barrier_mutex);
+        g_spec_barrier.Arm(id);
+        return true;
+    }
+    {
+        std::scoped_lock lock(g_spec_barrier_mutex);
+        if (request.operation == btui::protocol::ProfileIniOperation::RestoreSpec)
+        {
+            // Recovery uses the server's still-active build during preparation.
+            // It is forbidden once the marker for this transaction has arrived.
+            if (!g_spec_barrier.Matches(id) || g_spec_barrier.Ready(id)) return false;
+        }
+        else if (!g_spec_barrier.Ready(id)) return false;
+    }
+    using ReloadFn = void(__cdecl*)(const char*);
+    reinterpret_cast<ReloadFn>(reload_address)(name.c_str());
+    // The native loader has already restored quickbars. The optional chat-tab
+    // cache is unrelated and must not turn a successful quickbar load into failure.
+    return true;
+}
+
 bool ApplyProfileIniRequest(const PendingProfileIniRequest& request)
 {
     const std::uintptr_t save_address = GameAddress(kSaveCharacterIniVa);
@@ -927,6 +1027,12 @@ bool ApplyProfileIniRequest(const PendingProfileIniRequest& request)
         chat_vtable[0] != chat_destructor_address)
         return false;
 
+    if (request.operation == btui::protocol::ProfileIniOperation::SaveSpec ||
+        request.operation == btui::protocol::ProfileIniOperation::ReloadSpec ||
+        request.operation == btui::protocol::ProfileIniOperation::RestoreSpec)
+        return ApplySpecProfile(request, save_address, reload_address,
+            *reinterpret_cast<void**>(singleton_address));
+
     if (request.operation == btui::protocol::ProfileIniOperation::Save)
     {
         void* ui_manager = *reinterpret_cast<void**>(singleton_address);
@@ -954,11 +1060,14 @@ void RefreshProfileIniRequest()
     if (!g_registry || !g_registry->IsOpen() || g_game_window == nullptr) return;
     const btui::ProfileIniRequestState request = g_registry->GetProfileIniRequest();
     if (request.request_sequence == 0U ||
-        request.request_sequence == g_profile_ini_request_sequence)
+        request.request_sequence == g_profile_ini_request_sequence ||
+        request.request_sequence == request.applied_sequence)
         return;
     if (request.operation == btui::protocol::ProfileIniOperation::Reload &&
         !LiveChatCacheReady())
         return;
+    if (request.operation == btui::protocol::ProfileIniOperation::ReloadSpec &&
+        !SpecProfileReady(request.character_name)) return;
     g_profile_ini_request_sequence = request.request_sequence;
     {
         std::scoped_lock lock(g_profile_ini_mutex);
@@ -3028,6 +3137,9 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         }
         if (request && g_registry)
         {
+            const auto current = g_registry->GetProfileIniRequest();
+            if (current.request_sequence != request->sequence ||
+                current.applied_sequence == request->sequence) return 0;
             const bool success = ApplyProfileIniRequest(*request);
             g_registry->CompleteProfileIniRequest(request->sequence, success);
         }
@@ -4365,6 +4477,17 @@ bool InstallHooks()
         DebugMessage(L"Could not enable D3D9 hooks.");
         return false;
     }
+    const auto dispatch = GameAddress(0x00410556U);
+    const auto* dispatch_prefix = reinterpret_cast<const std::uint8_t*>(dispatch);
+    if (dispatch && dispatch_prefix[0] == 0xb8U && dispatch_prefix[5] == 0xe8U &&
+        *reinterpret_cast<const std::uint32_t*>(dispatch_prefix + 1) == GameAddress(0x0079693cU) &&
+        MH_CreateHook(reinterpret_cast<void*>(dispatch),
+            reinterpret_cast<void*>(&SpecGameDispatch),
+            reinterpret_cast<void**>(&g_original_game_dispatch)) == MH_OK &&
+        MH_EnableHook(reinterpret_cast<void*>(dispatch)) == MH_OK)
+        g_spec_dispatch_installed.store(true);
+    else
+        DebugMessage(L"Live spec swap packet barrier unavailable; swaps will be refused.");
     DebugMessage(L"D3D9 BTUI hooks installed.");
     // The bridge owns native DAoC chat paste on both Windows and Wine. Keeping
     // the hook here gives both platforms the same chat-state and input path.

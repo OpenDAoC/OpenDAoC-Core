@@ -242,6 +242,28 @@ namespace DOL.GS.API.Realtime
             return Task.CompletedTask;
         }
 
+        public Task<LiveSpecSwapReply> AcknowledgeLiveSpecSwap(string swapId, string phase)
+        {
+            string token = ResolveToken();
+            if (!BlackthornWebSocket.TryGetCurrentTokenClaims(token, out var claims))
+                throw new HubException("Your launcher session has expired.");
+            var result = new TaskCompletionSource<LiveSpecSwapReply>(TaskCreationOptions.RunContinuationsAsynchronously);
+            GameLoopService.Instance.Post(_ =>
+            {
+                try
+                {
+                    if (!BlackthornWebSocket.TokenXPlayer.TryGetValue(token, out BTPlayer player) ||
+                        player?.Client?.ClientState != GameClient.eClientState.Playing ||
+                        player.ObjectState != GameObject.eObjectState.Active || player.Client.Player != player ||
+                        !string.Equals(player.Client.Account.Name, claims.AccountName, StringComparison.OrdinalIgnoreCase))
+                        throw new HubException("The character is no longer in game.");
+                    result.SetResult(LiveSpecSwapService.Acknowledge(player, swapId, phase));
+                }
+                catch (Exception exception) { result.SetException(exception); }
+            }, 0);
+            return result.Task;
+        }
+
         private string ResolveToken()
         {
             var httpContext = Context.GetHttpContext();

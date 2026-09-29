@@ -19,6 +19,7 @@ namespace DOL.GS.API.Realtime
         Task StatusEffectsChanged(StatusEffectsChangeMessage message);
         Task FloatingUiEventReceived(FloatingUiEventMessage message);
         Task SpecSwapUpdated(SpecSwapUpdateMessage message);
+        Task LiveSpecSwapRequested(SpecSwapUpdateMessage message);
         Task RefetchQuests();
         Task RefetchExplorationPolygons(RefetchExplorationPolygonsMessage message);
         Task AccountHomeUpdated();

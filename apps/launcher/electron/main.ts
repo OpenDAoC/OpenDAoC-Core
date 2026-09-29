@@ -1118,6 +1118,17 @@ async function registerServiceCommands(): Promise<void> {
     handlers.getZoneBounds(Number(args.zoneId)),
   );
   registerCommand("get_all_zone_bounds", () => handlers.getAllZoneBounds());
+  registerCommand("handle_live_spec_swap", (args) =>
+    handlers.handleLiveSpecSwap(
+      {
+        characterName: String(args.characterName),
+        previousSpecSwapId: Number(args.previousSpecSwapId),
+        newSpecSwapId: Number(args.newSpecSwapId),
+        swapId: String(args.swapId),
+      },
+      args.phase as "prepare" | "reload" | "abort",
+    ),
+  );
   registerCommand("handle_spec_swap_ini", (args) =>
     handlers.handleSpecSwapIni(
       typeof args.characterName === "string" ? args.characterName : "",

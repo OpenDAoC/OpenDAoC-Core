@@ -1,0 +1,4 @@
+# The launcher is checked and packaged on Linux as well as Windows.
+# Do not inherit the server source tree's CRLF policy.
+[*]
+end_of_line = lf
