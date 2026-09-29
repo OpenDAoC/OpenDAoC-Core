@@ -311,6 +311,9 @@ export function handleServerMessage(
     case MessageType.LootRollUpdate:
       emit("lootrollupdate", message.Data);
       break;
+    case MessageType.ScoutReportUpdate:
+      emit("scoutreportupdate", message.Data);
+      break;
     case MessageType.ClientState:
       console.debug(
         `[Realtime] client state update ${JSON.stringify(message)}`,

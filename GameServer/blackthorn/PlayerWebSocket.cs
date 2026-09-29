@@ -614,29 +614,17 @@ namespace DOL.GS
                 try
                 {
                     string token = BlackthornWebSocket.GetPlayerToken(player);
-                    log.Info($"[LootChestDebug] PlayerWebSocket.OpenWindow requested player='{player?.Name}' window='{window}' tokenEmpty={string.IsNullOrEmpty(token)} extraDataNull={extraData == null}.");
-                    player?.Out.SendMessage($"[LootChestDebug] PlayerWebSocket.OpenWindow('{window}') tokenEmpty={string.IsNullOrEmpty(token)} extraDataNull={extraData == null}", DOL.GS.PacketHandler.eChatType.CT_System, DOL.GS.PacketHandler.eChatLoc.CL_SystemWindow);
                     if (string.IsNullOrEmpty(token))
-                    {
-                        log.Warn($"[LootChestDebug] PlayerWebSocket.OpenWindow aborting because token is empty for player='{player?.Name}' window='{window}'.");
-                        player?.Out.SendMessage("[LootChestDebug] OpenWindow aborted: player token is empty.", DOL.GS.PacketHandler.eChatType.CT_System, DOL.GS.PacketHandler.eChatLoc.CL_SystemWindow);
                         return;
-                    }
-                    WebSocketMessageDto_OpenWindow iii = new WebSocketMessageDto_OpenWindow()
-                    {
-                        WindowName = window
-                    };
 
-                    bool hasLauncherConnection = BlackthornWebSocket.HasActiveLauncherConnection(token);
-                    log.Info($"[LootChestDebug] PlayerWebSocket.OpenWindow pushing SignalR OpenWindow player='{player?.Name}' window='{window}' hasLauncherConnection={hasLauncherConnection}.");
-                    player?.Out.SendMessage($"[LootChestDebug] Pushing OpenWindow to launcher. hasLauncherConnection={hasLauncherConnection}", DOL.GS.PacketHandler.eChatType.CT_System, DOL.GS.PacketHandler.eChatLoc.CL_SystemWindow);
-                    BlackthornWebSocket.PushOpenWindow(token, iii, extraData);
+                    BlackthornWebSocket.PushOpenWindow(
+                        token: token,
+                        dto: new WebSocketMessageDto_OpenWindow { WindowName = window },
+                        extraData: extraData);
                 }
                 catch (Exception ex)
                 {
-                    player?.Out.SendMessage($"[LootChestDebug] WebSocket.OpenWindow failed: {ex.Message}", DOL.GS.PacketHandler.eChatType.CT_System, DOL.GS.PacketHandler.eChatLoc.CL_SystemWindow);
-                    log.Error("WebSocket update failed", ex);
-
+                    log.Error($"OpenWindow '{window}' failed for {player?.Name}", ex);
                 }
             });
         }

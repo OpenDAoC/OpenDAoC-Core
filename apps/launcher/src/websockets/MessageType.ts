@@ -41,6 +41,7 @@ export enum MessageType {
   QueueStateUpdate = 22,
   LootRollUpdate = 23,
   PlayerMoneyWeight = 25,
+  ScoutReportUpdate = 26,
   GroupJoinRequest = 50,
 
   /**

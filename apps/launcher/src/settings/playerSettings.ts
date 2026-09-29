@@ -19,7 +19,10 @@ import {
 export type PlayerSettingPatch = Partial<
   Pick<
     PlayerInfo,
-    "isTipsEnabled" | "isBtuiMenuEnabled" | "isHidingClientEffects"
+    | "isTipsEnabled"
+    | "isBtuiMenuEnabled"
+    | "isHidingClientEffects"
+    | "isScoutWindowAutoOpen"
   >
 >;
 

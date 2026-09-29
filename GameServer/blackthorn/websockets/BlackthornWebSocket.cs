@@ -471,6 +471,7 @@ namespace BlackthornLauncher
         NameplateDistancePatch = 22,
         LootRollUpdate = 23,
         PlayerMoneyWeight = 25,
+        ScoutReportUpdate = 26,
         // 1-999 belongs to this enum. The launcher allocates its own client-side synthetic types
         // (built from named SignalR channels, wrapped in this envelope so one switch dispatches
         // everything) at 1001 and up, so nothing below 1000 can collide with them. Avoid 99: it is

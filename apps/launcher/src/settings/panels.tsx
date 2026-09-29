@@ -21,6 +21,7 @@ import {
 import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 import { toggleTips } from "../btui/api/tips";
 import { toggleBtuiMenuOnLogin } from "../btui/api/btuiMenu";
+import { toggleScoutWindowAutoOpen } from "../btui/api/scoutReport";
 import { toggleGameEffectIcons } from "../btui/api/statusEffects";
 import {
   EFFECTS_SCALE_STEP,
@@ -403,6 +404,23 @@ function InterfacePanel({ config, onConfigChange }: ConfigPanelProps) {
     );
   };
 
+  const [scoutWindowAutoOpen, setScoutWindowAutoOpen] = useState(
+    () => playerInfo?.isScoutWindowAutoOpen ?? true,
+  );
+  useEffect(() => {
+    if (playerInfo?.isScoutWindowAutoOpen !== undefined) {
+      setScoutWindowAutoOpen(playerInfo.isScoutWindowAutoOpen);
+    }
+  }, [playerInfo?.isScoutWindowAutoOpen]);
+
+  const onToggleScoutWindow = (next: boolean) => {
+    setScoutWindowAutoOpen(next);
+    writePlayerSetting({ isScoutWindowAutoOpen: next });
+    void toggleScoutWindowAutoOpen(next).catch((err) =>
+      console.warn("[Settings] Failed to toggle scout window auto-open", err),
+    );
+  };
+
   const autoOpen = normalizeAutoOpenOverrides(
     config.uiOptions.btuiAutoOpenWindows,
   );
@@ -446,6 +464,17 @@ function InterfacePanel({ config, onConfigChange }: ConfigPanelProps) {
             checked={tipsEnabled}
             ariaLabel="Show tips on login"
             onChange={onToggleTips}
+          />
+        }
+      />
+      <SettingRow
+        title="Open Scout Window automatically"
+        description="Open the scouting report window whenever you receive new intel. When off, reports only go to chat; /scout still opens the window."
+        control={
+          <SettingToggle
+            checked={scoutWindowAutoOpen}
+            ariaLabel="Open Scout Window automatically"
+            onChange={onToggleScoutWindow}
           />
         }
       />
