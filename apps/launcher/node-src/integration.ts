@@ -76,6 +76,7 @@ export async function createLauncherServiceContext(options: {
   processes?: ProcessAdapter;
   logger?: Logger;
   resourcesRoot?: string;
+  realmwarXmlDirectory?: string;
   patchBaseUrl?: string;
   fetch?: typeof globalThis.fetch;
 }): Promise<LauncherServiceContext> {
@@ -124,6 +125,7 @@ export async function createLauncherServiceContext(options: {
             options.executableDirectory,
             "client-cache",
           ),
+          realmwarXmlDirectory: options.realmwarXmlDirectory,
           patchBaseUrl: options.patchBaseUrl,
           fetch: options.fetch,
           platform,

@@ -1,5 +1,86 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+
+const REALMWAR_FILES = [
+  "realmwar_alb.xml",
+  "realmwar_hib.xml",
+  "realmwar_mid.xml",
+] as const;
+
+const BLACKTHORN_REGION_PATCHES = [
+  {
+    comments: ["; [BT] Custom", "; Dodens Gruva"],
+    lines: [
+      "[region246]",
+      "zone_count=1",
+      "zone_width=256",
+      "zone_height=256",
+      "zone0_number=246",
+      "zone0_left=0",
+      "zone0_top=0",
+      "zone0_offsetx=18452",
+      "zone0_offsety=16125",
+      "zone0_width=21707",
+      "zone0_height=21707",
+      "zone0_desc=",
+    ],
+    blankBefore: false,
+  },
+  {
+    comments: ["; Summoner's Hall"],
+    lines: [
+      "[region248]",
+      "zone_count=1",
+      "zone_width=256",
+      "zone_height=256",
+      "zone0_number=248",
+      "zone0_left=0",
+      "zone0_top=0",
+      "zone0_offsetx=12000",
+      "zone0_offsety=17000",
+      "zone0_width=25000",
+      "zone0_height=25000",
+      "zone0_desc=",
+    ],
+    blankBefore: true,
+  },
+  {
+    comments: ["; Marfach Caverns"],
+    lines: [
+      "[region276]",
+      "zone_count=1",
+      "zone_width=256",
+      "zone_height=256",
+      "zone0_number=276",
+      "zone0_left=0",
+      "zone0_top=0",
+      "zone0_offsetx=13000",
+      "zone0_offsety=18000",
+      "zone0_width=20000",
+      "zone0_height=20000",
+      "zone0_desc=",
+    ],
+    blankBefore: true,
+  },
+  {
+    comments: ["; Hall of the Corrupt"],
+    lines: [
+      "[region277]",
+      "zone_count=1",
+      "zone_width=256",
+      "zone_height=256",
+      "zone0_number=277",
+      "zone0_left=0",
+      "zone0_top=0",
+      "zone0_offsetx=15000",
+      "zone0_offsety=21500",
+      "zone0_width=13000",
+      "zone0_height=13000",
+      "zone0_desc=",
+    ],
+    blankBefore: true,
+  },
+] as const;
 
 const REGION_REMAPS = new Map([
   [1, 239],
@@ -98,7 +179,137 @@ function replaceRegionHeader(value: string, regionId: number): string {
   return `${match[1]}[region${String(regionId).padStart(3, "0")}]${match[2]}${newline}`;
 }
 
-function patchRegionsText(value: string): { text: string; changed: boolean } {
+function lineEnding(value: string): string {
+  if (value.includes("\r\n")) return "\r\n";
+  if (value.includes("\n")) return "\n";
+  return "\r\n";
+}
+
+function isSectionHeader(value: string): boolean {
+  const trimmed = lineContent(value).trim();
+  return trimmed.startsWith("[") && trimmed.endsWith("]");
+}
+
+function normalizedRegionHeader(value: string): string {
+  return lineContent(value).trim().replace(/\s+/g, "").toLowerCase();
+}
+
+function renderLines(lines: readonly string[], ending: string): string {
+  return lines.map((line) => `${line}${ending}`).join("");
+}
+
+function ensureBlankLineBeforeAppend(value: string, ending: string): string {
+  if (!value) return value;
+  let result = value;
+  if (result.length > 0 && !result.endsWith("\n")) result += ending;
+  if (!result.endsWith(`${ending}${ending}`)) result += ending;
+  return result;
+}
+
+function ensureRegionComments(
+  value: string,
+  patch: (typeof BLACKTHORN_REGION_PATCHES)[number],
+  ending: string,
+): { text: string; changed: boolean } {
+  const lines = splitLines(value);
+  const header = normalizedRegionHeader(patch.lines[0]);
+  const headerIndex = lines.findIndex(
+    (line) => normalizedRegionHeader(line) === header,
+  );
+  if (headerIndex < 0) return { text: value, changed: false };
+
+  let commentStart = headerIndex;
+  while (
+    commentStart > 0 &&
+    lineContent(lines[commentStart - 1])
+      .trimStart()
+      .startsWith(";")
+  ) {
+    commentStart--;
+  }
+
+  const expected = renderLines(patch.comments, ending);
+  const current = lines.slice(commentStart, headerIndex).join("");
+  if (current !== expected) {
+    let replacement = "";
+    if (
+      patch.blankBefore &&
+      commentStart > 0 &&
+      lineContent(lines[commentStart - 1]).trim()
+    ) {
+      replacement += ending;
+    }
+    replacement += expected;
+    lines.splice(
+      commentStart,
+      headerIndex - commentStart,
+      ...splitLines(replacement),
+    );
+    return { text: lines.join(""), changed: true };
+  }
+
+  if (
+    patch.blankBefore &&
+    commentStart > 0 &&
+    lineContent(lines[commentStart - 1]).trim()
+  ) {
+    lines.splice(commentStart, 0, ending);
+    return { text: lines.join(""), changed: true };
+  }
+
+  return { text: value, changed: false };
+}
+
+function applyBlackthornRegionPatch(
+  value: string,
+  patch: (typeof BLACKTHORN_REGION_PATCHES)[number],
+  ending: string,
+): { text: string; changed: boolean } {
+  const lines = splitLines(value);
+  const header = normalizedRegionHeader(patch.lines[0]);
+  const headerIndex = lines.findIndex(
+    (line) => normalizedRegionHeader(line) === header,
+  );
+  const rendered = splitLines(renderLines(patch.lines, ending));
+
+  if (headerIndex < 0) {
+    return {
+      text: `${ensureBlankLineBeforeAppend(value, ending)}${renderLines(
+        patch.comments,
+        ending,
+      )}${renderLines(patch.lines, ending)}`,
+      changed: true,
+    };
+  }
+
+  let sectionEnd = lines.length;
+  for (let index = headerIndex + 1; index < lines.length; index++) {
+    if (isSectionHeader(lines[index])) {
+      sectionEnd = index;
+      break;
+    }
+  }
+
+  let dataEnd = headerIndex;
+  for (let index = sectionEnd - 1; index >= headerIndex; index--) {
+    const trimmed = lineContent(lines[index]).trim();
+    if (trimmed && !trimmed.startsWith(";")) {
+      dataEnd = index;
+      break;
+    }
+  }
+
+  const current = lines.slice(headerIndex, dataEnd + 1).join("");
+  const expected = rendered.join("");
+  if (current === expected) return { text: value, changed: false };
+  lines.splice(headerIndex, dataEnd - headerIndex + 1, ...rendered);
+  return { text: lines.join(""), changed: true };
+}
+
+function patchRegionsText(
+  value: string,
+  includeBlackthornRegions = false,
+): { text: string; changed: boolean } {
   const lines = splitLines(value);
   const sections = findSections(lines);
   const commentLineIndexes = new Set<number>();
@@ -145,7 +356,30 @@ function patchRegionsText(value: string): { text: string; changed: boolean } {
     return line;
   });
 
-  return { text: patched.join(""), changed };
+  let text = patched.join("");
+  if (includeBlackthornRegions) {
+    const ending = lineEnding(text);
+    for (const regionPatch of BLACKTHORN_REGION_PATCHES) {
+      const comments = ensureRegionComments(text, regionPatch, ending);
+      text = comments.text;
+      changed ||= comments.changed;
+      const region = applyBlackthornRegionPatch(text, regionPatch, ending);
+      text = region.text;
+      changed ||= region.changed;
+    }
+  }
+
+  return { text, changed };
+}
+
+export interface RegionsDatPatchResult {
+  scanned: string[];
+  changed: string[];
+}
+
+export interface CustomUiPatchOptions {
+  /** Bundled realm-war XML directory used by BobsUI. */
+  realmwarXmlDirectory?: string;
 }
 
 async function collectRegionsDatFiles(
@@ -174,24 +408,90 @@ async function collectRegionsDatFiles(
   return files;
 }
 
-export interface RegionsDatPatchResult {
-  scanned: string[];
-  changed: string[];
+async function isFile(file: string): Promise<boolean> {
+  return stat(file).then(
+    (value) => value.isFile(),
+    () => false,
+  );
 }
 
-/** Patch every custom UI regions.dat without depending on UI branding. */
+async function isDirectory(directory: string): Promise<boolean> {
+  return stat(directory).then(
+    (value) => value.isDirectory(),
+    () => false,
+  );
+}
+
+async function syncRealmwarFiles(
+  sourceDirectory: string,
+  destinationDirectory: string,
+  signal?: AbortSignal,
+  sourceLabel = "realm-war bundle",
+): Promise<void> {
+  await mkdir(destinationDirectory, { recursive: true });
+  for (const fileName of REALMWAR_FILES) {
+    signal?.throwIfAborted();
+    const source = path.join(sourceDirectory, fileName);
+    const destination = path.join(destinationDirectory, fileName);
+    const contents = await readFile(source).catch(() => {
+      throw new Error(`Required ${sourceLabel} file '${source}' is missing.`);
+    });
+    const existing = await readFile(destination).catch(() => undefined);
+    if (existing && Buffer.compare(existing, contents) === 0) continue;
+    await writeFile(destination, contents);
+  }
+}
+
+/**
+ * Patch every custom UI regions.dat independently of branding. Realm War XML
+ * files use the UI-specific source selected below.
+ */
 export async function patchCustomUiRegions(
   gamePath: string,
   signal?: AbortSignal,
+  options: CustomUiPatchOptions = {},
 ): Promise<RegionsDatPatchResult> {
   const customUiPath = path.join(gamePath, "ui", "custom");
+  const bysanUiDetected = await isFile(path.join(customUiPath, "bysanUI.exe"));
+  const bobsUiDetected = await isDirectory(
+    path.join(customUiPath, "Options", "- Bobs UI -"),
+  );
+
+  if (!(await isDirectory(customUiPath))) return { scanned: [], changed: [] };
+
+  const isBysanOrUnbranded = bysanUiDetected || !bobsUiDetected;
+  if (isBysanOrUnbranded) {
+    await syncRealmwarFiles(
+      path.join(gamePath, "ui", "atlantis"),
+      customUiPath,
+      signal,
+      "Atlantis UI",
+    );
+  } else {
+    if (!options.realmwarXmlDirectory) {
+      throw new Error(
+        "Bundled realm-war XML files are unavailable for BobsUI patching.",
+      );
+    }
+    await syncRealmwarFiles(
+      options.realmwarXmlDirectory,
+      customUiPath,
+      signal,
+      "bundled BobsUI",
+    );
+  }
+
   const files = await collectRegionsDatFiles(customUiPath, signal);
+  const canonicalRegionsPath = path.join(customUiPath, "Maps", "regions.dat");
   const changed: string[] = [];
 
   for (const file of files) {
     signal?.throwIfAborted();
     const original = await readFile(file);
-    const result = patchRegionsText(original.toString("latin1"));
+    const result = patchRegionsText(
+      original.toString("latin1"),
+      (bysanUiDetected || bobsUiDetected) && file === canonicalRegionsPath,
+    );
     if (!result.changed) continue;
     await writeFile(file, Buffer.from(result.text, "latin1"));
     changed.push(file);

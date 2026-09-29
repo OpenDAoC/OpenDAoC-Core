@@ -80,6 +80,15 @@ test("client operations compose bootstrap install, patch launch, update progress
   await mkdir(game, { recursive: true });
   await writeFile(path.join(game, "btui_game_bridge.dll"), "development");
   await writeFile(path.join(game, "obsolete.dat"), "obsolete");
+  const atlantisUiPath = path.join(game, "ui", "atlantis");
+  await mkdir(atlantisUiPath, { recursive: true });
+  for (const fileName of [
+    "realmwar_alb.xml",
+    "realmwar_hib.xml",
+    "realmwar_mid.xml",
+  ]) {
+    await writeFile(path.join(atlantisUiPath, fileName), fileName);
+  }
   const customRegionsPath = path.join(
     game,
     "ui",
