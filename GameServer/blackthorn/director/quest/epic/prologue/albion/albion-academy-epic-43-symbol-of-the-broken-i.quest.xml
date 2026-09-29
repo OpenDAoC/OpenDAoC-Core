@@ -266,7 +266,7 @@
               requiredObjectives="2">
             <title>The Necromantic Tower</title>
             <description>Deliver the dead Grimwood bark to Caelin Finan at Castle Sauvage, then tell him the bark was taken from a beast named Treefall. His examination may reveal what Morgana hopes to raise from the ancient tower.</description>
-            <goal>Speak with Caelin Finan about Treefall's bark.</goal>
+            <goal>Give Caelin Finan the Dead Grimwood Bark and tell him it came from Treefall.</goal>
             <npc-behaviors>
                 <npc npcId="7cfdce19-7740-45a9-abc8-679fc4b8b273">
                     <on-whisper phrase="Treefall">
