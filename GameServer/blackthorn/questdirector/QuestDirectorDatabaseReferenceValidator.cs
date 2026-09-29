@@ -153,7 +153,8 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsol
     // arbitrary missing name targets would turn the reference validator into a no-op for typos.
     private static readonly HashSet<string> ScriptedMobNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        "demonic minion"
+        "demonic minion",
+        "Sister Blythe"
     };
 
     public void ValidateBatch(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions)

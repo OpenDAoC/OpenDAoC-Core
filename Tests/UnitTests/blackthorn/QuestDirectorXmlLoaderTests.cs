@@ -5199,6 +5199,7 @@ public sealed class QuestDirectorXmlLoaderTests
     {
         Assert.True(QuestDirectorDatabaseReferenceValidator.IsKnownScriptedMobName("demonic minion"));
         Assert.True(QuestDirectorDatabaseReferenceValidator.IsKnownScriptedMobName("DEMONIC MINION"));
+        Assert.True(QuestDirectorDatabaseReferenceValidator.IsKnownScriptedMobName("Sister Blythe"));
         Assert.False(QuestDirectorDatabaseReferenceValidator.IsKnownScriptedMobName("misspelled minion"));
     }
 
