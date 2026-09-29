@@ -383,7 +383,7 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
-    public void PassageToEternityThreeAcceptsBothProductionMasterEadberthRows()
+    public void PassageToEternityThreeUsesTheRemainingProductionMasterEadberthRow()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-church-epic-48-passage-to-eternity-iii.quest.xml")))
@@ -392,14 +392,11 @@ public sealed class QuestDirectorXmlLoaderTests
 
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-church-epic-48-passage-to-eternity-iii.quest.xml"));
         QuestDirectorStep eadberth = definition.Steps.Single(step => step.Id == "12-eadberth");
-        string first = "4fbc7d92-332d-4f56-9f4a-7b57312af933";
-        string duplicate = "7f17f1cd-4adf-46d3-b6d4-fc9da1311ddc";
+        string remaining = "1fed240f-6d39-446e-923a-d2376f266e67";
 
         Assert.Equal(1, eadberth.RequiredObjectives);
-        Assert.Contains(eadberth.Objectives, objective => objective.Type == "interact-npc" && objective.Target == first);
-        Assert.Contains(eadberth.Objectives, objective => objective.Type == "interact-npc" && objective.Target == duplicate);
-        Assert.Contains(eadberth.NpcBehaviors, behavior => behavior.NpcId == first);
-        Assert.Contains(eadberth.NpcBehaviors, behavior => behavior.NpcId == duplicate);
+        Assert.Single(eadberth.Objectives, objective => objective.Type == "interact-npc" && objective.Target == remaining);
+        Assert.Single(eadberth.NpcBehaviors, behavior => behavior.NpcId == remaining);
     }
 
     [Theory]
