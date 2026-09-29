@@ -1,4 +1,5 @@
 #include <windows.h>
+#include "draw_distance_patch_win.h"
 
 #include <algorithm>
 #include <array>
@@ -724,6 +725,11 @@ bool patch_realmwar_relic_map(HANDLE process) {
 }
 
 bool patch_runtime(HANDLE process) {
+    if (environment_value(L"BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH") != L"1" &&
+        !bt_draw_distance::apply_startup(process)) {
+        std::wcerr << L"Draw-distance runtime patch failed. Restore a compatible client without the old draw-distance DLL patch.\n";
+        return false;
+    }
     if (!apply_checked_patch(process, kCameraDistanceDefault,
                              {0x00, 0x00, 0xfa, 0x43},
                              {0x00, 0x00, 0x16, 0x44}))
