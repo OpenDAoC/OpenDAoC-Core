@@ -5,6 +5,12 @@ import path from "node:path";
 import test from "node:test";
 import { patchCustomUiRegions } from "./regions-dat-patcher.ts";
 
+const realmwarFiles = [
+  "realmwar_alb.xml",
+  "realmwar_hib.xml",
+  "realmwar_mid.xml",
+] as const;
+
 const sampleRegions = [
   "; custom UI can call this anything\r\n",
   "[REGION001]\r\n",
@@ -46,6 +52,7 @@ const sampleRegions = [
 
 test("patches every nested custom UI regions.dat by numeric sections", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "bt-regions-patch-"));
+  const atlantisUi = path.join(root, "ui", "atlantis");
   const regionsPath = path.join(
     root,
     "ui",
@@ -55,7 +62,10 @@ test("patches every nested custom UI regions.dat by numeric sections", async () 
     "regions.DAT",
   );
   await mkdir(path.dirname(regionsPath), { recursive: true });
+  await mkdir(atlantisUi, { recursive: true });
   await writeFile(regionsPath, Buffer.from(sampleRegions, "latin1"));
+  for (const fileName of realmwarFiles)
+    await writeFile(path.join(atlantisUi, fileName), `Atlantis ${fileName}`);
 
   const first = await patchCustomUiRegions(root);
   assert.deepEqual(first.scanned, [regionsPath]);
@@ -83,6 +93,11 @@ test("patches every nested custom UI regions.dat by numeric sections", async () 
   assert.deepEqual(second.scanned, [regionsPath]);
   assert.deepEqual(second.changed, []);
   assert.equal(await readFile(regionsPath, "latin1"), patched);
+  for (const fileName of realmwarFiles)
+    assert.equal(
+      await readFile(path.join(root, "ui", "custom", fileName), "utf8"),
+      `Atlantis ${fileName}`,
+    );
 });
 
 test("does nothing when no custom UI directory exists", async () => {
@@ -91,4 +106,64 @@ test("does nothing when no custom UI directory exists", async () => {
     scanned: [],
     changed: [],
   });
+});
+
+test("patches BYSAN UI regions and synchronizes realm-war files from Atlantis", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-bysan-patch-"));
+  const customUi = path.join(root, "ui", "custom");
+  const atlantisUi = path.join(root, "ui", "atlantis");
+  const regions = path.join(customUi, "Maps", "regions.dat");
+  await mkdir(path.dirname(regions), { recursive: true });
+  await mkdir(atlantisUi, { recursive: true });
+  await writeFile(path.join(customUi, "bysanUI.exe"), "BYSAN");
+  await writeFile(
+    regions,
+    "[region001]\r\nzone_count=1\r\nzone0_number=1\r\n[region239]\r\nzone_count=1\r\nzone0_number=239\r\n",
+  );
+  for (const fileName of realmwarFiles)
+    await writeFile(path.join(atlantisUi, fileName), `Atlantis ${fileName}`);
+
+  const first = await patchCustomUiRegions(root);
+  assert.deepEqual(first.scanned, [regions]);
+  assert.deepEqual(first.changed, [regions]);
+  assert.match(await readFile(regions, "utf8"), /\[region239\]/);
+  assert.match(await readFile(regions, "utf8"), /\[region246\]/);
+  assert.match(await readFile(regions, "utf8"), /\[region248\]/);
+  assert.match(await readFile(regions, "utf8"), /\[region276\]/);
+  assert.match(await readFile(regions, "utf8"), /\[region277\]/);
+  for (const fileName of realmwarFiles)
+    assert.equal(
+      await readFile(path.join(customUi, fileName), "utf8"),
+      `Atlantis ${fileName}`,
+    );
+
+  const second = await patchCustomUiRegions(root);
+  assert.deepEqual(second, { scanned: [regions], changed: [] });
+});
+
+test("patches Bobs UI regions and installs bundled realm-war files", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-bobs-patch-"));
+  const bundle = path.join(root, "realmwar-bundle");
+  const customUi = path.join(root, "ui", "custom");
+  const regions = path.join(customUi, "Maps", "regions.dat");
+  await mkdir(path.join(customUi, "Options", "- Bobs UI -"), {
+    recursive: true,
+  });
+  await mkdir(bundle, { recursive: true });
+  await mkdir(path.dirname(regions), { recursive: true });
+  await writeFile(regions, "[region246]\r\n");
+  for (const fileName of realmwarFiles)
+    await writeFile(path.join(bundle, fileName), `Bundled ${fileName}`);
+
+  const result = await patchCustomUiRegions(root, undefined, {
+    realmwarXmlDirectory: bundle,
+  });
+  assert.deepEqual(result.scanned, [regions]);
+  assert.deepEqual(result.changed, [regions]);
+  for (const fileName of realmwarFiles)
+    assert.equal(
+      await readFile(path.join(customUi, fileName), "utf8"),
+      `Bundled ${fileName}`,
+    );
+  assert.match(await readFile(regions, "utf8"), /\[region277\]/);
 });
