@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { useZoneMapImage } from "./useZoneMapImage";
 
 interface LazyZoneImageProps {
+  zoneId?: number;
   zoneImageUrl: string;
   zoneName: string;
   className?: string;
@@ -13,13 +15,18 @@ interface LazyZoneImageProps {
 // observer never fires. Instead, start loading immediately and show a dark
 // placeholder until the network response arrives.
 const LazyZoneImage: React.FC<LazyZoneImageProps> = ({
-  zoneImageUrl,
+  zoneImageUrl: fallbackUrl,
+  zoneId,
   className,
   style,
 }) => {
+  const selectedUrl = useZoneMapImage(zoneId);
+  const zoneImageUrl = zoneId === undefined ? fallbackUrl : selectedUrl;
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
+    setIsLoaded(false);
+    if (!zoneImageUrl) return;
     let cancelled = false;
     const img = new Image();
     img.onload = () => {
@@ -39,7 +46,8 @@ const LazyZoneImage: React.FC<LazyZoneImageProps> = ({
       className={className}
       style={{
         ...style,
-        backgroundImage: isLoaded ? `url('${zoneImageUrl}')` : "none",
+        backgroundImage:
+          isLoaded && zoneImageUrl ? `url('${zoneImageUrl}')` : "none",
         backgroundColor: isLoaded ? "transparent" : "#1a1a1a",
       }}
     />
