@@ -725,6 +725,16 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Gets or sets whether the scouting report window stays closed when new intel arrives
+        /// (delegate to property on the account)
+        /// </summary>
+        public bool HideScoutReportWindow
+        {
+            get { return Client?.Account != null && Client.Account.HideScoutReportWindow; }
+            set { if (Client?.Account != null) Client.Account.HideScoutReportWindow = value; }
+        }
+
+        /// <summary>
         /// Gets or sets the gain XP flag for this player
         /// (delegate to property in DBCharacter)
         /// </summary>

@@ -555,6 +555,7 @@ namespace DOL.GS
                 isTipsEnabled = !HideTips,
                 isBtuiMenuEnabled = !HideBtuiMenu,
                 isHidingClientEffects = HideGameEffectIcons,
+                isScoutWindowAutoOpen = !HideScoutReportWindow,
                 playerMoney = GetCurrentMoney(),
                 inventoryWeight = Inventory.InventoryWeight,
                 inventoryWeightMax = MaxCarryingCapacity,
@@ -921,6 +922,11 @@ namespace DOL.GS
         /// See <see cref="GroupSizeCache.GetEffectiveSize"/> for full documentation.
         /// </summary>
         public int GetScoutingEffectiveGroupSize() => GroupSizeCache.GetEffectiveSize(this);
+
+        /// <summary>
+        /// The most recent scouting report this player received, reshown by /scout.
+        /// </summary>
+        public ScoutReport LastScoutReport { get; set; }
 
         private Zone _lastZone;
 

@@ -43,6 +43,7 @@ namespace DOL.Database
 		private bool m_hideTips;
 		private bool m_hideBtuiMenu;
 		private bool m_hideGameEffectIcons;
+		private bool m_hideScoutReportWindow;
 
         // Lock for thread-safe access to achievement and badge arrays.
         private readonly Lock m_achievementsLock = new();
@@ -428,6 +429,17 @@ namespace DOL.Database
 		{
 			get { return m_hideGameEffectIcons; }
 			set { Dirty = true; m_hideGameEffectIcons = value; }
+		}
+
+		/// <summary>
+		/// Whether the scouting report window stays closed when new intel arrives for this account.
+		/// Stored inverted so the SQL column's forced DEFAULT 0 means the window opens automatically.
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public bool HideScoutReportWindow
+		{
+			get { return m_hideScoutReportWindow; }
+			set { Dirty = true; m_hideScoutReportWindow = value; }
 		}
 
 [Relation(LocalField = "Name", RemoteField = "AccountName", AutoLoad = true, AutoDelete = true)]

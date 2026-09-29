@@ -6,11 +6,13 @@ namespace DOL.GS.Commands
 {
 	[CmdAttribute(
 		"&scout",
-		ePrivLevel.GM,
-		"GM scouting post management",
+		ePrivLevel.Player,
+		"Show your last scouting report, or manage scouting posts (GM)",
+		"/scout - Open the window with the last scouting report you received",
 		"/scout create <name> <realm> - Create post at your location",
 		"/scout list - List all posts in region",
 		"/scout report - Show intel from all friendly posts in your region",
+		"/scout fake - Send yourself a fake 10-group report (temporary, for testing the window)",
 		"/scout delete <postID> - Delete a scouting post",
 		"/scout setrealm <postID> <realm> - Change post realm",
 		"/scout reset <postID> - Reset post to original realm",
@@ -22,9 +24,9 @@ namespace DOL.GS.Commands
 	{
 		public void OnCommand(GameClient client, string[] args)
 		{
-			if (args.Length < 2)
+			if (args.Length < 2 || client.Account.PrivLevel == (uint)ePrivLevel.Player)
 			{
-				DisplaySyntax(client);
+				OpenReportWindow(client);
 				return;
 			}
 
@@ -42,6 +44,10 @@ namespace DOL.GS.Commands
 
 				case "report":
 					ShowScoutReport(player);
+					break;
+
+				case "fake":
+					ScoutingPostService.Instance.DisplayFakeScoutReport(player);
 					break;
 
 				case "delete":
@@ -76,6 +82,15 @@ namespace DOL.GS.Commands
 					DisplaySyntax(client);
 					break;
 			}
+		}
+
+		private void OpenReportWindow(GameClient client)
+		{
+			if (client.Player is not BTPlayer player || IsSpammingCommand(player, "scoutwindow", 500))
+				return;
+
+			if (!ScoutingPostService.OpenScoutReportWindow(player))
+				DisplayMessage(client, "Please reconnect using the Blackthorn Launcher to see your scouting report window.");
 		}
 
 		private static eRealm ParseRealm(string realmStr)

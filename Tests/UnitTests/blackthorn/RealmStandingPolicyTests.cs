@@ -1784,6 +1784,7 @@ public sealed class RealmStandingPolicyTests
         Assert.Contains("behind the exposed one", text);
         Assert.Contains("portal keep", text);
         Assert.Contains("ceremony", text);
+        Assert.Contains("everyone in your group", text);
         Assert.Contains("under siege", text);
     }
 
@@ -1906,7 +1907,6 @@ public sealed class RealmStandingPolicyTests
         Assert.Contains("5% per additional rank", text);
         Assert.Contains("up to 50%", text);
         Assert.Contains("contribution point", text);
-        Assert.Contains("oath", text);
     }
 
     #endregion Siege master

@@ -205,11 +205,11 @@ namespace DOL.GS.Keeps
 		{
 			get
 			{
-				if (!InCombat)
-					return false;
+				if (InCombat)
+					return true;
 
-				if (_combatGuardKills < SIEGE_GUARD_KILL_THRESHOLD)
-					return false;
+				if (_combatGuardKills >= SIEGE_GUARD_KILL_THRESHOLD)
+					return true;
 
 				foreach (GameKeepComponent component in this.KeepComponents)
 				{

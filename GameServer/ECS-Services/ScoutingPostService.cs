@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
+using Newtonsoft.Json;
 
 namespace DOL.GS
 {
@@ -239,66 +241,212 @@ namespace DOL.GS
 		/// </summary>
 		public void DisplayScoutReport(GamePlayer player)
 		{
-			var reports = GetIntelForPlayer(player);
+			ScoutReport report = BuildScoutReport(player);
 
-			if (reports.Count == 0)
+			if (report == null)
 			{
 				player.Out.SendMessage("No friendly scouting posts in this region.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
-			int observerGroupSize = player is BTPlayer btPlayer
-				? btPlayer.GetScoutingEffectiveGroupSize()
-				: (player.Group?.MemberCount ?? 1);
+			DeliverScoutReport(player, report);
+		}
 
-			var allSightings = reports
-				.SelectMany(r => r.Sightings.Select(s => new { Sighting = s, PostName = r.PostName }))
-				.OrderBy(x => x.Sighting.DistanceUnits)
-				.ToList();
-
-			player.Out.SendMessage("=== Scouting Report ===", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage($"Detecting enemy groups of {observerGroupSize} or more players", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-			var nearestPost = reports
-				.Select(r => new { Report = r, Post = GetFriendlyPostsInRegion(player).FirstOrDefault(p => p.PostName == r.PostName) })
-				.Where(x => x.Post != null)
-				.OrderBy(x => player.GetDistanceTo(x.Post))
-				.FirstOrDefault();
-
-			if (nearestPost?.Post != null)
+		// TEMPORARY: fake report for testing the scout window. Remove along with /scout fake.
+		public void DisplayFakeScoutReport(GamePlayer player)
+		{
+			(int size, string direction, double distance, string landmark, eRealm realm, string post)[] fakes =
 			{
-				double distToPost = player.GetDistanceTo(nearestPost.Post);
-				ushort headingToPlayer = nearestPost.Post.GetHeading(player);
-				headingToPlayer = (ushort)((headingToPlayer + 2048) % 4096); // Invert to get direction from post to player
-				string playerDirection = GetCardinalDirection(headingToPlayer);
-				string playerDistance = GetRoughDistance(distToPost);
-				player.Out.SendMessage($"You are currently {playerDistance} to the {playerDirection} of {nearestPost.Post.PostName}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				(1, "north", 400, "very close to Midgard keep", eRealm.Midgard, "Hadrian's Watch"),
+				(2, "northeast", 1200, string.Empty, eRealm.Hibernia, "Hadrian's Watch"),
+				(3, "east", 2000, "near Hibernia keep", eRealm.Hibernia, "Stonehenge Barrows"),
+				(4, "southeast", 2600, string.Empty, eRealm.Midgard, "Stonehenge Barrows"),
+				(5, "south", 3400, "approaching Albion territory", eRealm.Midgard, "Hadrian's Watch"),
+				(6, "southwest", 4200, string.Empty, eRealm.Hibernia, "Pennine Outpost"),
+				(7, "west", 5500, "near Midgard keep", eRealm.Midgard, "Pennine Outpost"),
+				(8, "northwest", 6800, string.Empty, eRealm.Hibernia, "Stonehenge Barrows"),
+				(8, "north", 8200, "approaching Albion territory", eRealm.Midgard, "Pennine Outpost"),
+				(2, "east", 11000, string.Empty, eRealm.Hibernia, "Hadrian's Watch")
+			};
+
+			List<EnemySighting> sightings = new(fakes.Length);
+
+			foreach (var fake in fakes)
+			{
+				sightings.Add(new EnemySighting
+				{
+					GroupSize = fake.size,
+					GroupSizeDescription = GetGroupSizeDescription(fake.size),
+					Direction = fake.direction,
+					Distance = GetRoughDistance(fake.distance),
+					DistanceUnits = (int)fake.distance,
+					Landmark = fake.landmark,
+					EnemyRealm = fake.realm,
+					PostName = fake.post
+				});
 			}
 
+			DeliverScoutReport(player, new ScoutReport
+			{
+				ReceivedAtUtc = DateTime.UtcNow,
+				ObserverGroupSize = 1,
+				NearestPostName = "Hadrian's Watch",
+				PlayerDistance = GetRoughDistance(900),
+				PlayerDirection = "south",
+				Sightings = sightings
+			});
+		}
+
+		private void DeliverScoutReport(GamePlayer player, ScoutReport report)
+		{
+			SendScoutReportToChat(player, report);
+
+			if (player is BTPlayer btPlayer)
+			{
+				btPlayer.LastScoutReport = report;
+
+				if (btPlayer.HideScoutReportWindow)
+					SendScoutReportUpdate(btPlayer);
+				else
+					OpenScoutReportWindow(btPlayer);
+			}
+		}
+
+		/// <summary>
+		/// Refreshes the scouting report window in place, without raising it, for a player who has
+		/// turned off opening it automatically.
+		/// </summary>
+		private static void SendScoutReportUpdate(BTPlayer player)
+		{
+			string token = BlackthornWebSocket.GetPlayerToken(player);
+
+			if (string.IsNullOrEmpty(token))
+				return;
+
+			string message = JsonConvert.SerializeObject(new
+			{
+				Type = BTWebSocketMessageType.ScoutReportUpdate,
+				Data = player.LastScoutReport
+			});
+			_ = BlackthornWebSocket.SendToLauncherAsync(token, message);
+		}
+
+		/// <summary>
+		/// Sets whether the scouting report window opens by itself when new intel arrives. The report is
+		/// always written to chat, and /scout opens the window either way.
+		/// </summary>
+		public static bool TrySetScoutWindowAutoOpen(string accountName, bool autoOpen, out string error)
+		{
+			error = string.Empty;
+			string normalizedAccountName = accountName?.Trim();
+
+			if (string.IsNullOrWhiteSpace(normalizedAccountName))
+			{
+				error = "Account not found.";
+				return false;
+			}
+
+			GameClient client = ClientService.Instance.GetClientFromAccountName(normalizedAccountName);
+			DbAccount account = client?.Account ?? GameServer.Database.FindObjectByKey<DbAccount>(normalizedAccountName);
+
+			if (account == null)
+			{
+				error = "Account not found.";
+				return false;
+			}
+
+			account.HideScoutReportWindow = !autoOpen;
+			GameServer.Database.SaveObject(account);
+			return true;
+		}
+
+		/// <summary>
+		/// Shows the player's most recent scouting report in the launcher window without gathering new intel.
+		/// Returns false when the player has no launcher connection to show it on.
+		/// </summary>
+		public static bool OpenScoutReportWindow(BTPlayer player)
+		{
+			string token = BlackthornWebSocket.GetPlayerToken(player);
+
+			if (string.IsNullOrEmpty(token))
+				return false;
+
+			// The payload is never empty, so the launcher always raises the window rather than toggling it away.
+			BlackthornWebSocket.PushOpenWindow(
+				token: token,
+				dto: new WebSocketMessageDto_OpenWindow { WindowName = "ScoutReport" },
+				extraData: player.LastScoutReport ?? ScoutReport.None);
+			return true;
+		}
+
+		private ScoutReport BuildScoutReport(GamePlayer player)
+		{
+			List<ScoutingIntelReport> reports = GetIntelForPlayer(player);
+
+			if (reports.Count == 0)
+				return null;
+
+			List<EnemySighting> sightings = new();
+			GameScoutingPost nearestPost = null;
+			double nearestDistance = double.MaxValue;
+
+			foreach (ScoutingIntelReport intel in reports)
+			{
+				sightings.AddRange(intel.Sightings);
+
+				double distance = player.GetDistanceTo(intel.Post);
+
+				if (distance < nearestDistance)
+				{
+					nearestDistance = distance;
+					nearestPost = intel.Post;
+				}
+			}
+
+			sightings.Sort((a, b) => a.DistanceUnits.CompareTo(b.DistanceUnits));
+
+			// Invert to get direction from post to player
+			ushort headingToPlayer = (ushort)((nearestPost.GetHeading(player) + 2048) % 4096);
+
+			return new ScoutReport
+			{
+				ReceivedAtUtc = DateTime.UtcNow,
+				ObserverGroupSize = player is BTPlayer btPlayer
+					? btPlayer.GetScoutingEffectiveGroupSize()
+					: (player.Group?.MemberCount ?? 1),
+				NearestPostName = nearestPost.PostName,
+				PlayerDistance = GetRoughDistance(nearestDistance),
+				PlayerDirection = GetCardinalDirection(headingToPlayer),
+				Sightings = sightings
+			};
+		}
+
+		private static void SendScoutReportToChat(GamePlayer player, ScoutReport report)
+		{
+			player.Out.SendMessage("=== Scouting Report ===", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Detecting enemy groups of {report.ObserverGroupSize} or more players", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"You are currently {report.PlayerDistance} to the {report.PlayerDirection} of {report.NearestPostName}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-			if (allSightings.Count == 0)
+			if (report.Sightings.Count == 0)
 			{
 				player.Out.SendMessage("No threats detected", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 			else
 			{
-				foreach (var item in allSightings)
+				foreach (EnemySighting sighting in report.Sightings)
 				{
-					var sighting = item.Sighting;
-					string message = $"- {sighting.GroupSizeDescription}, {sighting.Distance} to the {sighting.Direction} of {item.PostName}";
+					string message = $"- {sighting.GroupSizeDescription}, {sighting.Distance} to the {sighting.Direction} of {sighting.PostName}";
 
 					if (!string.IsNullOrEmpty(sighting.Landmark))
-					{
 						message += $" ({sighting.Landmark})";
-					}
 
 					player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				}
 			}
 
 			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage($"Total: {allSightings.Count} enemy group(s) detected", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Total: {report.Sightings.Count} enemy group(s) detected", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 		}
 
 		/// <summary>
@@ -395,6 +543,7 @@ namespace DOL.GS
 			{
 				var postReport = new ScoutingIntelReport
 				{
+					Post = post,
 					PostName = post.PostName,
 					PostRealm = post.Realm,
 					Sightings = sightingsByPost[post]
@@ -420,7 +569,8 @@ namespace DOL.GS
 				Distance = GetRoughDistance(distance),
 				DistanceUnits = (int)distance,
 				Landmark = GetProximityToLandmarks(enemy),
-				EnemyRealm = enemy.Realm
+				EnemyRealm = enemy.Realm,
+				PostName = post.PostName
 			};
 		}
 
@@ -515,23 +665,47 @@ namespace DOL.GS
 	/// </summary>
 	public class ScoutingIntelReport
 	{
+		public GameScoutingPost Post { get; set; }
 		public string PostName { get; set; }
 		public eRealm PostRealm { get; set; }
 		public List<EnemySighting> Sightings { get; set; }
 	}
 
 	/// <summary>
-	/// A single enemy group sighting
+	/// A single enemy group sighting. Exact size and distance stay on the server; the launcher
+	/// only receives the same rough descriptions the chat report gives.
 	/// </summary>
 	public class EnemySighting
 	{
+		[JsonIgnore]
 		public int GroupSize { get; set; }
 		public string GroupSizeDescription { get; set; }
 		public string Direction { get; set; }
 		public string Distance { get; set; }
+		[JsonIgnore]
 		public int DistanceUnits { get; set; }
 		public string Landmark { get; set; }
 		public eRealm EnemyRealm { get; set; }
+		public string PostName { get; set; }
+	}
+
+	/// <summary>
+	/// A player's consolidated scouting report, kept as the last one they received and shown in the
+	/// launcher's ScoutReport window.
+	/// </summary>
+	public class ScoutReport
+	{
+		/// <summary>
+		/// Sent when the player has not received a report yet this session.
+		/// </summary>
+		public static readonly ScoutReport None = new();
+
+		public DateTime ReceivedAtUtc { get; set; }
+		public int ObserverGroupSize { get; set; }
+		public string NearestPostName { get; set; }
+		public string PlayerDistance { get; set; }
+		public string PlayerDirection { get; set; }
+		public List<EnemySighting> Sightings { get; set; }
 	}
 
 	#endregion
