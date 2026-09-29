@@ -54,6 +54,7 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Merchant: { path: "/btui/merchant" },
   LootChest: { path: "/btui/lootchest" },
   LootRoll: { path: "/btui/lootroll" },
+  ScoutReport: { path: "/btui/scoutreport" },
   Craft: { path: "/btui/craft", tab: "Craft" },
   Enhance: { path: "/btui/craft", tab: "Enhance" },
   // The template builder and keep forge are craft window tabs; older servers

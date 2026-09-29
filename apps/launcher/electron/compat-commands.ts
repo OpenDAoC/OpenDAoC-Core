@@ -243,6 +243,12 @@ const descriptors: Record<string, WindowDescriptor> = {
     height: 572,
   },
   Tips: { route: "/btui/tips", label: "tips", width: 563, height: 203 },
+  ScoutReport: {
+    route: "/btui/scoutreport",
+    label: "scoutreport",
+    width: 320,
+    height: 320,
+  },
   FloatingUI: {
     route: "/btui/floating-ui",
     label: "floatingui",

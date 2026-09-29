@@ -54,6 +54,7 @@ export class PlayerInfo {
   isTipsEnabled?: boolean;
   isBtuiMenuEnabled?: boolean;
   isHidingClientEffects?: boolean;
+  isScoutWindowAutoOpen?: boolean;
   playerMoney?: number;
   inventoryWeight?: number;
   inventoryWeightMax?: number;
