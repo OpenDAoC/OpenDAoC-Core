@@ -4365,10 +4365,6 @@ namespace DOL.GS
 
             bool isFlat = (options & ERealmPointGainOptions.Flat) != 0;
 
-            int relicBonus = isFlat ? 0 : RelicMgr.GetRealmEconomyBonusPercent(Realm);
-            if (amount > 0 && relicBonus > 0)
-                amount += (amount * relicBonus) / 100;
-
             long bonusRP = 0;
             if (!isFlat && RestedExperience.RestedBuffer > 0 && amount > 0)
             {
@@ -4404,8 +4400,8 @@ namespace DOL.GS
 
                 // The messages below report what was earned rather than what was credited, so both
                 // halves of the award are cut back to the share that was actually kept.
-                amount = (long) (amount * RealmPointSharingPolicy.KeptShare);
-                bonusRP = (long) (bonusRP * RealmPointSharingPolicy.KeptShare);
+                amount = (long) (amount * share.KeptShare);
+                bonusRP = (long) (bonusRP * share.KeptShare);
             }
 
             if (notify)
@@ -4610,10 +4606,6 @@ namespace DOL.GS
                     amount += (amount * bpBonus) / 100;
                 }
             }
-
-            int relicBonus = RelicMgr.GetRealmEconomyBonusPercent(Realm);
-            if (amount > 0 && relicBonus > 0)
-                amount += (amount * relicBonus) / 100;
 
             long bonusBP = 0;
             if (RestedExperience.RestedBuffer > 0 && amount > 0)
@@ -5220,7 +5212,6 @@ namespace DOL.GS
             long bonusXP = 0;
             double restedXpPercent = 0;
             double zoneXpPercent = 0;
-            double relicXpPercent = 0;
             double standingXpPercent = 0;
 
             // Release and other bookkeeping paths can submit zero XP. XP-off must prevent
@@ -5284,15 +5275,6 @@ namespace DOL.GS
 
             if (expTotal > 0)
             {
-                int relicBonus = RelicMgr.GetRealmEconomyBonusPercent(Realm);
-                if (relicBonus > 0)
-                {
-                    long relicXP = expTotal * relicBonus / 100;
-                    expTotal += relicXP;
-                    appliedXpChargeBonus += appliedXpChargeBonus * relicBonus / 100;
-                    relicXpPercent = relicBonus * 0.01;
-                }
-
                 int xpPointsBonus = GetModified(eProperty.XpPoints);
                 if (xpPointsBonus > 0)
                 {
@@ -5352,7 +5334,6 @@ namespace DOL.GS
                 string expOutpostBonusStr = string.Empty;
                 string expRestedBonusStr = string.Empty;
                 string expZoneBonusStr = string.Empty;
-                string expRelicBonusStr = string.Empty;
                 string expStandingBonusStr = string.Empty;
                 string expDownlevelPenaltyStr = string.Empty;
                 string expXpChargeBonusStr = string.Empty;
@@ -5388,14 +5369,12 @@ namespace DOL.GS
                     expXpChargeBonusStr = $" + {arguments.AppliedXpChargeBonus.ToString("N0", format)} XP charge bonus";
                 if (zoneXpPercent > 0)
                     expZoneBonusStr = $" + {zoneXpPercent:P0} zone bonus";
-                if (relicXpPercent > 0)
-                    expRelicBonusStr = $" + {relicXpPercent:P0} relic bonus";
                 if (standingXpPercent > 0)
                     expStandingBonusStr = $" + {standingXpPercent:P0} realm standing bonus";
                 //expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
 
                 //string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr + expRestedBonusStr;
-                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expXpChargeBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr}{expStandingBonusStr} )";
+                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expXpChargeBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expStandingBonusStr} )";
 
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
@@ -7669,10 +7648,8 @@ namespace DOL.GS
         /// <param name="cl">message chat location</param>
         public virtual void AddMoney(EMoneySource source, object sourceData, long money, string messageFormat, eChatType ct, eChatLoc cl)
         {
-            if (money > 0 && ShouldApplyRelicGoldBonus(source))
+            if (money > 0 && ShouldApplyGoldBonus(source))
             {
-                money = (long)(money * RelicMgr.GetRealmRewardMultiplier(Realm));
-
                 int goldBonus = GetModified(eProperty.MythicalCoin);
 
                 if (goldBonus > 0)
@@ -7698,7 +7675,7 @@ namespace DOL.GS
                 btp.WebSocket.SendPlayerMoneyWeight();
         }
 
-        private static bool ShouldApplyRelicGoldBonus(EMoneySource source)
+        private static bool ShouldApplyGoldBonus(EMoneySource source)
         {
             return source is EMoneySource.MobKill
                 or EMoneySource.PlayerKill

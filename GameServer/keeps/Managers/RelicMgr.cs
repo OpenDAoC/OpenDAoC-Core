@@ -13,11 +13,7 @@ namespace DOL.GS
     public class RelicMgr
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-        public const int AnyRelicEconomyBonusPercent = 5;
-        public const int AnyRelicCraftSpeedBonusPercent = 10;
-        public const int EnemyRelicPowerBonusPercent = 5;
-        public const int EnemyRelicDailyDecayPercent = 1;
-        public const int KeepReforgeRelicRadius = 4500;
+        public const int RelicPadKeepRadius = 4500;
         public const int RelicTempleLordLinkRadius = 3000;
         private const long RelicTempleLordLinkRadiusSquared = (long) RelicTempleLordLinkRadius * RelicTempleLordLinkRadius;
 
@@ -144,86 +140,110 @@ namespace DOL.GS
             return !pad.IsTemplePad || relic.RelicType == pad.PadType;
         }
 
-        public static int GetDaysSinceCapture(GameRelic relic)
+        /// <summary>
+        /// Where a realm stands on relics right now. There are only ever six relics, so this walks
+        /// them every time rather than caching a count that every mount and pickup path would have
+        /// to remember to refresh.
+        /// </summary>
+        public static RealmRelicState GetRealmState(eRealm realm)
         {
-            TimeSpan daysPassed = DateTime.Now.Subtract(relic.LastCaptureDate);
-            return daysPassed.Days;
-        }
+            if (realm is eRealm.None)
+                return default;
 
-        public static int GetDecayedEnemyRelicBonusPercent(GameRelic relic)
-        {
-            if (relic == null || !relic.IsMounted || relic.Realm == relic.OriginalRealm)
-                return 0;
-
-            return Math.Max(0, EnemyRelicPowerBonusPercent - GetDaysSinceCapture(relic) * EnemyRelicDailyDecayPercent);
-        }
-
-        public static int GetRealmEconomyBonusPercent(eRealm realm)
-        {
-            return RealmHoldsEnemyMountedRelic(realm) ? AnyRelicEconomyBonusPercent : 0;
-        }
-
-        public static int GetRealmCraftSpeedBonusPercent(eRealm realm)
-        {
-            return RealmHoldsEnemyMountedRelic(realm) ? AnyRelicCraftSpeedBonusPercent : 0;
-        }
-
-        public static double GetRealmRewardMultiplier(eRealm realm)
-        {
-            return 1.0 + GetRealmEconomyBonusPercent(realm) * 0.01;
-        }
-
-        public static double GetRealmCraftSpeedMultiplier(eRealm realm)
-        {
-            return 1.0 + GetRealmCraftSpeedBonusPercent(realm) * 0.01;
-        }
-
-        public static int GetEnemyRelicBonusPercent(eRealm realm, eRelicType type)
-        {
-            int bonus = 0;
+            int enemyStrength = 0;
+            int enemyMagic = 0;
+            int homeLost = 0;
             GameRelic[] snapshot = _relicsArray;
 
             for (int i = 0; i < snapshot.Length; i++)
             {
                 GameRelic relic = snapshot[i];
 
-                if (relic.Realm == realm && relic.RelicType == type && relic.IsMounted && relic.Realm != relic.OriginalRealm)
-                    bonus = Math.Max(bonus, GetDecayedEnemyRelicBonusPercent(relic));
-            }
-
-            return bonus;
-        }
-
-        public static double GetKeepReforgeSpeedMultiplier(AbstractGameKeep keep)
-        {
-            return KeepHoldsEnemyRelic(keep) ? 2.0 : 1.0;
-        }
-
-        public static bool KeepHoldsEnemyRelic(AbstractGameKeep keep)
-        {
-            if (keep == null)
-                return false;
-
-            GameRelic[] snapshot = _relicsArray;
-
-            for (int i = 0; i < snapshot.Length; i++)
-            {
-                GameRelic relic = snapshot[i];
-
-                if (!relic.IsMounted || relic.Realm == relic.OriginalRealm || relic.Realm != keep.Realm)
+                if (!relic.IsMounted)
                     continue;
 
-                if (relic.CurrentRegionID != keep.DBKeep.Region)
-                    continue;
+                if (relic.Realm == realm)
+                {
+                    if (relic.OriginalRealm == realm)
+                        continue;
 
-                long xdiff = relic.X - keep.DBKeep.X;
-                long ydiff = relic.Y - keep.DBKeep.Y;
-
-                if (xdiff * xdiff + ydiff * ydiff <= KeepReforgeRelicRadius * KeepReforgeRelicRadius)
-                    return true;
+                    if (relic.RelicType is eRelicType.Strength)
+                        enemyStrength++;
+                    else
+                        enemyMagic++;
+                }
+                else if (relic.OriginalRealm == realm && relic.Realm is not eRealm.None)
+                    homeLost++;
             }
 
-            return false;
+            return new RealmRelicState(enemyStrengthRelics: enemyStrength, enemyMagicRelics: enemyMagic, homeRelicsLost: homeLost);
+        }
+
+        /// <summary>What the realm's relics make every relic scaled standing bonus worth, where 1.0 is unchanged.</summary>
+        public static double GetStandingFactor(eRealm realm)
+        {
+            return GetRealmState(realm).StandingFactor;
+        }
+
+        /// <summary>
+        /// What relics multiply one hit by. A guard of a realm holding enemy relics hits harder at
+        /// anything. Otherwise only a player or their pet gains: at a structure, from any enemy
+        /// relic, and at any other creature that is not a player's pet, from the enemy relics of
+        /// the type that matches the attack. Nothing changes against a player or a pet.
+        /// </summary>
+        public static double GetDamageMultiplier(GameLiving attacker, GameObject target, eRelicType type)
+        {
+            if (attacker == null || target == null)
+                return 1.0;
+
+            if (IsRealmGuard(attacker))
+                return RelicBonusPolicy.GetGuardMultiplier(GetRealmState(attacker.Realm));
+
+            if (!attacker.BenefitsFromRelics)
+                return 1.0;
+
+            if (IsStructure(target))
+                return RelicBonusPolicy.GetStructureDamageMultiplier(GetRealmState(attacker.Realm));
+
+            if (target is GameNPC npc && !IsPlayerPet(npc))
+                return RelicBonusPolicy.GetMonsterDamageMultiplier(GetRealmState(attacker.Realm), type);
+
+            return 1.0;
+        }
+
+        /// <summary>
+        /// What relics multiply a siege weapon's shot by: the structure bonus of the realm firing it,
+        /// against anything that is not a player or a player's pet.
+        /// </summary>
+        public static double GetSiegeDamageMultiplier(eRealm siegeRealm, GameLiving target)
+        {
+            if (target == null || target is GamePlayer || (target is GameNPC npc && !IsStructure(npc) && IsPlayerPet(npc)))
+                return 1.0;
+
+            return RelicBonusPolicy.GetStructureDamageMultiplier(GetRealmState(siegeRealm));
+        }
+
+        /// <summary>How much more health a realm guard has for the enemy relics its realm holds, or 1.0 for anything else.</summary>
+        public static double GetGuardHealthMultiplier(GameLiving living)
+        {
+            return IsRealmGuard(living) ? RelicBonusPolicy.GetGuardMultiplier(GetRealmState(living.Realm)) : 1.0;
+        }
+
+        /// <summary>The keep and tower guards, keep lords included, and the guardians of the relic temples.</summary>
+        public static bool IsRealmGuard(GameLiving living)
+        {
+            return living is GameKeepGuard or RelicTempleFighter or RelicTempleCaster or RelicTempleHealer or RelicTempleLord;
+        }
+
+        /// <summary>Keep walls and towers, doors and relic gates, and siege weapons.</summary>
+        public static bool IsStructure(GameObject target)
+        {
+            return target is GameKeepComponent or GameDoorBase or GameSiegeWeapon;
+        }
+
+        private static bool IsPlayerPet(GameNPC npc)
+        {
+            return npc.Brain is AI.Brain.IControlledBrain brain && brain.GetPlayerOwner() != null;
         }
 
         public static bool IsInOriginalFrontier(GameRelic relic)
@@ -247,12 +267,8 @@ namespace DOL.GS
 
             string owner = relic.Realm == eRealm.None ? "No realm" : GlobalConstants.RealmToName(relic.Realm);
             string location = relic.IsMounted ? "mounted" : "loose";
-            int enemyBonus = GetDecayedEnemyRelicBonusPercent(relic);
-            string bonus = enemyBonus > 0
-                ? $"Enemy {relic.RelicType} bonus: +{enemyBonus}% ({GetDaysSinceCapture(relic)}d since capture)"
-                : "No enemy power bonus";
 
-            return $"{relic.Name}: {owner}, {location}. {bonus}.";
+            return $"{relic.Name}: {owner}, {location}.";
         }
 
         public static void AddRelicPad(GameRelicPad pad)
@@ -449,32 +465,6 @@ namespace DOL.GS
         public static GameRelic[] GetRelics()
         {
             return _relicsArray;
-        }
-
-        public static double GetRelicBonusModifier(GameLiving living, eRelicType type)
-        {
-            if (!living.BenefitsFromRelics)
-                return 1.0;
-
-            return 1.0 + GetEnemyRelicBonusPercent(living.Realm, type) * 0.01;
-        }
-
-        public static bool RealmHoldsEnemyMountedRelic(eRealm realm)
-        {
-            if (realm is eRealm.None)
-                return false;
-
-            GameRelic[] snapshot = _relicsArray;
-
-            for (int i = 0; i < snapshot.Length; i++)
-            {
-                GameRelic relic = snapshot[i];
-
-                if (relic.Realm == realm && relic.IsMounted && relic.OriginalRealm != realm)
-                    return true;
-            }
-
-            return false;
         }
 
         public static bool CanPickupRelicFromShrine(GamePlayer player, GameRelic relic)

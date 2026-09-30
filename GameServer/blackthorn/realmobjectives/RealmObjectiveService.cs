@@ -527,6 +527,10 @@ namespace DOL.GS
             List<Payment> payments = new();
             DateTime now = DateTime.UtcNow;
 
+            // Read once as the objective settles, so a reward written down for a character to
+            // collect later pays exactly what it would have paid in person.
+            double relicFactor = RelicMgr.GetStandingFactor(active.Realm);
+
             foreach (DBRealmObjectiveParticipant participant in active.Participants.Values)
             {
                 // A clear asks for the whole roster, so an account that shared in only part of it
@@ -541,7 +545,8 @@ namespace DOL.GS
                     valueFraction: active.Definition.ValueFraction,
                     participated: participated,
                     sponsored: sponsored,
-                    sworn: sworn);
+                    sworn: sworn,
+                    relicFactor: relicFactor);
 
                 if (reward.IsEmpty)
                     continue;

@@ -429,7 +429,7 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AnAmountGrowthClauseNamesItsUnit()
     {
-        string text = RealmStandingCatalog.DescribeGrantAtRank(Choice(2, EStandingBonus.TinderboxDuration), grantRank: 2, currentRank: 5);
+        string text = RealmStandingCatalog.DescribeGrantAtRank(Choice(2, EStandingBonus.TinderboxDuration), grantRank: 2, currentRank: 5, relicFactor: 1.0);
 
         Assert.Contains("16 minutes longer", text);
         Assert.Contains("3 minutes per rank", text);
@@ -441,8 +441,8 @@ public sealed class RealmStandingPolicyTests
     {
         StandingBonusGrant grant = Choice(1, EStandingBonus.CraftingSpeed);
 
-        Assert.Contains("grows", RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank: 1, currentRank: 5));
-        Assert.DoesNotContain("grows", RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank: 1, currentRank: 8));
+        Assert.Contains("grows", RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank: 1, currentRank: 5, relicFactor: 1.0));
+        Assert.DoesNotContain("grows", RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank: 1, currentRank: 8, relicFactor: 1.0));
     }
 
     [Fact]
@@ -574,7 +574,7 @@ public sealed class RealmStandingPolicyTests
     [InlineData(-500, 0, 0)]
     public void AKillIsSplitAQuarterToTheTargetAndAQuarterToTheCost(long finalAmount, long expectedShared, long expectedCost)
     {
-        RealmPointSharingPolicy.GetSplit(finalAmount, out long shared, out long cost);
+        RealmPointSharingPolicy.GetSplit(finalAmount, relicFactor: 1.0, out long shared, out long cost);
 
         Assert.Equal(expectedShared, shared);
         Assert.Equal(expectedCost, cost);
@@ -588,7 +588,7 @@ public sealed class RealmStandingPolicyTests
     [InlineData(1)]
     public void TheEarnerKeepsAtLeastHalfOfWhatTheKillPaid(long finalAmount)
     {
-        RealmPointSharingPolicy.GetSplit(finalAmount, out long shared, out long cost);
+        RealmPointSharingPolicy.GetSplit(finalAmount, relicFactor: 1.0, out long shared, out long cost);
         long kept = finalAmount - shared - cost;
 
         // Rounding is never allowed to pay out more than the kill was worth, and what it does
@@ -1873,7 +1873,7 @@ public sealed class RealmStandingPolicyTests
     // Without an oath the bonus is whatever rank 1 grants, however far up the ladder the holder is.
     public void SiegeMaster_UnswornIsHeldAtTheRankItWasGranted()
     {
-        Assert.Equal(0.15, SiegeMasterPolicy.GetUnswornSpeedBonus(), 6);
+        Assert.Equal(0.15, SiegeMasterPolicy.GetUnswornSpeedBonus(relicFactor: 1.0), 6);
     }
 
     [Theory]

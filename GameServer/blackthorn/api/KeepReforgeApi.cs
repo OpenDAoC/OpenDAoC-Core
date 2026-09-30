@@ -232,7 +232,7 @@ namespace DOL.GS
                 maxLines = KeepReforgeService.MaxLines,
                 reforgeHours = KeepReforgeService.ActiveReforgeHours,
                 inactiveReforgeHours = KeepReforgeService.InactiveReforgeHours,
-                currentReforgeHours = keep == null ? KeepReforgeService.ActiveReforgeHours : KeepReforgeService.GetReforgeDurationHours(keep, player.Realm, player),
+                currentReforgeHours = keep == null ? KeepReforgeService.ActiveReforgeHours : KeepReforgeService.GetReforgeDurationHours(keep: keep, crafter: player),
                 initiationSeconds = KeepReforgeService.InitiationSeconds,
                 frontierResourceCarryCap = KeepReforgeService.GetFrontierResourceCarryCap(player),
                 crafterBountyReward = KeepReforgeService.CrafterBountyReward,

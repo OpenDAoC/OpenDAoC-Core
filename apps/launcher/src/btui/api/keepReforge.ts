@@ -133,8 +133,6 @@ export interface KeepReforgeIntel {
   capturedCount: number;
   completionSoonCount: number;
   nextCompletionSeconds: number;
-  enemyRelicEmpowered?: boolean;
-  speedMultiplier?: number;
 }
 
 export interface KeepReforgeState {

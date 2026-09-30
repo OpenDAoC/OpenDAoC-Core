@@ -72,11 +72,13 @@ namespace DOL.GS.Commands
                 ? $"You are sharing your realm points with {target.Name}."
                 : "You are not sharing your realm points with anyone.");
 
-            int cost = (int) (RealmPointSharingPolicy.CostShare * 100.0);
-            int shared = (int) (RealmPointSharingPolicy.TargetShare * 100.0);
-            int kept = (int) (RealmPointSharingPolicy.KeptShare * 100.0);
+            double relicFactor = RelicMgr.GetStandingFactor(player.Realm);
+            double cost = RealmPointSharingPolicy.GetCostShare(relicFactor) * 100.0;
+            double shared = RealmPointSharingPolicy.TargetShare * 100.0;
+            double kept = RealmPointSharingPolicy.GetKeptShare(relicFactor) * 100.0;
 
-            Send(client, $"When you RPs from killing another player, you keep {kept}%, {shared}% is set aside for the character you name, and {cost}% is the price of sharing and is lost. RPs from other sources aren't applied.");
+            Send(client, $"When you RPs from killing another player, you keep {kept:0.#}%, {shared:0.#}% is set aside for the character you name, and {cost:0.#}% is the price of sharing and is lost. RPs from other sources aren't applied.");
+            Send(client, "Your realm's relics change the price of sharing: each enemy relic your realm holds lowers it, and each of your realm's relics an enemy holds raises it.");
             Send(client, "Whatever is set aside is collected the next time you play that character.");
             Send(client, "/rpshare <name> - share with that character of yours, of this realm");
             Send(client, "/rpshare clear - stop sharing");

@@ -14,7 +14,8 @@ public sealed class RealmObjectivePolicyTests
             valueFraction: valueFraction,
             participated: participated,
             sponsored: sponsored,
-            sworn: sworn);
+            sworn: sworn,
+            relicFactor: 1.0);
 
     private static RealmObjectiveOption Keep(int keepId) => new(ERealmObjectiveKind.TakeKeep, keepId);
 
@@ -110,7 +111,8 @@ public sealed class RealmObjectivePolicyTests
             valueFraction: valueFraction,
             participated: participated,
             sponsored: sponsored,
-            sworn: sworn);
+            sworn: sworn,
+            relicFactor: 1.0);
 
     [Fact]
     [Trait("Category", "Unit")]

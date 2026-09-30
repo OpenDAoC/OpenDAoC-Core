@@ -379,11 +379,16 @@ namespace DOL.GS
             info.Add(" ");
             info.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerBonusesListRequestHandler.HandlePacket.Relic"));
 
-            int meleeRelicBonus = (int) Math.Round((RelicMgr.GetRelicBonusModifier(player, eRelicType.Strength) - 1.0) * 100);
-            int magicRelicBonus = (int) Math.Round((RelicMgr.GetRelicBonusModifier(player, eRelicType.Magic) - 1.0) * 100);
+            RealmRelicState relicState = RelicMgr.GetRealmState(player.Realm);
+            int meleeRelicBonus = (int) Math.Round((RelicBonusPolicy.GetMonsterDamageMultiplier(relicState, eRelicType.Strength) - 1.0) * 100);
+            int magicRelicBonus = (int) Math.Round((RelicBonusPolicy.GetMonsterDamageMultiplier(relicState, eRelicType.Magic) - 1.0) * 100);
+            int structureRelicBonus = (int) Math.Round((RelicBonusPolicy.GetStructureDamageMultiplier(relicState) - 1.0) * 100);
+            int standingRelicBonus = (int) Math.Round((relicState.StandingFactor - 1.0) * 100);
 
-            info.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerBonusesListRequestHandler.HandlePacket.Melee", meleeRelicBonus));
-            info.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerBonusesListRequestHandler.HandlePacket.Magic", magicRelicBonus));
+            info.Add($" Weapon damage to monsters: {meleeRelicBonus}%");
+            info.Add($" Spell damage to monsters: {magicRelicBonus}%");
+            info.Add($" Damage to structures: {structureRelicBonus}%");
+            info.Add($" Realm standing bonuses: {standingRelicBonus}%");
 
             // info.Add(" ");
             // info.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerBonusesListRequestHandler.HandlePacket.Outpost"));

@@ -3302,6 +3302,12 @@ namespace DOL.GS.Spells
 			return damage;
 		}
 
+		/// <summary>
+		/// Which enemy relics add to this spell's damage against monsters. Spells take the Power
+		/// relics; archery, which is a weapon shot however it is cast, takes the Strength relics.
+		/// </summary>
+		protected virtual eRelicType RelicDamageType => eRelicType.Magic;
+
 		public virtual AttackData CalculateDamageToTarget(GameLiving target)
 		{
 			AttackData ad = new()
@@ -3321,7 +3327,7 @@ namespace DOL.GS.Spells
 
 			// Relic bonus is applied to damage directly instead of effectiveness (does not increase cap)
 			// This applies to bleeds. Is that intended?
-			spellDamage *= RelicMgr.GetRelicBonusModifier(Caster, eRelicType.Magic);
+			spellDamage *= RelicMgr.GetDamageMultiplier(attacker: Caster, target: target, type: RelicDamageType);
 			spellDamage *= effectiveness;
 
 			if (DistanceFallOff > 0)
