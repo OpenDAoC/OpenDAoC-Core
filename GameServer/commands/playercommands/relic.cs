@@ -1,4 +1,4 @@
-﻿/*
+/*
 * DAWN OF LIGHT - The first free open source DAoC server emulator
 *
 * This program is free software; you can redistribute it and/or
@@ -124,12 +124,11 @@ namespace DOL.GS.Commands
             relicInfo.Add("");
             relicInfo.Add("");
             relicInfo.Add("Blackthorn Relic Rules:");
-            relicInfo.Add("- Holding both of your own relics is the normal state. Only enemy relics your realm has mounted, and your own relics an enemy has mounted, change anything.");
-            relicInfo.Add($"- Each enemy Strength relic: +{RelicBonusPolicy.MonsterDamagePerEnemyRelic * 100.0:0.#}% weapon damage, archery included, to monsters and guards.");
+            relicInfo.Add($"- Each enemy Strength relic: +{RelicBonusPolicy.MonsterDamagePerEnemyRelic * 100.0:0.#}% weapon damage to monsters and guards.");
             relicInfo.Add($"- Each enemy Power relic: +{RelicBonusPolicy.MonsterDamagePerEnemyRelic * 100.0:0.#}% spell damage to monsters and guards.");
             relicInfo.Add($"- Each enemy relic: +{RelicBonusPolicy.StructureDamagePerEnemyRelic * 100.0:0.#}% damage to structures and siege from any source, and +{RelicBonusPolicy.GuardBonusPerEnemyRelic * 100.0:0.#}% damage and health for your realm's guards.");
-            relicInfo.Add($"- Each enemy relic: realm standing bonuses are worth {RelicBonusPolicy.StandingGainPerEnemyRelic * 100.0:0.#}% more and the daily standing cap rises by {RelicBonusPolicy.DailyCapPerRelic}.");
-            relicInfo.Add($"- Each of your relics an enemy holds: realm standing bonuses are worth {RelicBonusPolicy.StandingLossPerHomeRelicLost * 100.0:0.#}% less and the daily standing cap falls by {RelicBonusPolicy.DailyCapPerRelic}.");
+            relicInfo.Add($"- Each enemy relic: realm standing bonuses are worth {RelicBonusPolicy.StandingGainPerEnemyRelic * 100.0:0.#}% more and the daily standing cap rises by a little.");
+            relicInfo.Add($"- Each of your relics an enemy holds: realm standing bonuses are worth {RelicBonusPolicy.StandingLossPerHomeRelicLost * 100.0:0.#}% less and the daily standing cap falls by a little.");
             relicInfo.Add("- Enemy relics are meant to be defended inside captured keeps in their own frontier.");
             relicInfo.Add("");
             relicInfo.Add("");
@@ -153,7 +152,6 @@ namespace DOL.GS.Commands
             relicInfo.Add($"- Damage to structures: {FormatPercent(RelicBonusPolicy.GetStructureDamageMultiplier(state))}");
             relicInfo.Add($"- Guard damage and health: {FormatPercent(RelicBonusPolicy.GetGuardMultiplier(state))}");
             relicInfo.Add($"- Realm standing bonuses: {FormatPercent(state.StandingFactor)}");
-            relicInfo.Add($"- Daily standing cap: {RealmStandingService.GetSettingsForRealm(realm).DailyCap}");
             relicInfo.Add("");
             relicInfo.Add("");
             relicInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.UseRealmCommand"));

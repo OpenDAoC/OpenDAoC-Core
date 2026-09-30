@@ -685,7 +685,7 @@ namespace DOL.GS
                 EStandingBonus.HorseRouteSpeed => "Horse Route Speed",
                 EStandingBonus.ReforgeDuration => "Reforge Duration",
                 EStandingBonus.CraftBuyDistance => "Craft Buy Distance",
-                EStandingBonus.TinderboxDuration => "Campfire Duration",
+                EStandingBonus.TinderboxDuration => "Campfire Buff",
                 EStandingBonus.UnlockSpecSwap => "Spec Swap Unlock",
                 EStandingBonus.UnlockStatRespec => "Stat Respec",
                 EStandingBonus.CraftingSpeed => "Crafting Speed",
