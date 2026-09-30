@@ -11,7 +11,7 @@ public sealed class LisreensPlightQuestTests
 {
     private const string QuestId = "albion-defenders-epic-15-lisreens-plight";
     private const string Nimue = "99992215";
-    private const string ContinuationNimue = "99dc6eb7-3b3d-4177-b518-aa156d93dc29";
+    private const string ContinuationNimue = "99992215";
     private const string Archibald = "90d43f9e-a9b0-43bb-92a4-bd0ec354f46a";
     private const string SlaverLands = "589cd8c1-7500-464f-acda-9ea8d4911c91";
     private const string Heart = "albion_defenders_epic_15_fellwood_heart";

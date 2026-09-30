@@ -10,7 +10,10 @@ namespace Blackthorn.UnitTests;
 public sealed class LegendOfTheLakeQuestTests
 {
     private const string Nimue = "99992215";
+    private const string Aslis = "5eeb884c-4237-4f1f-8f69-a1c9b0ed0321";
+    private const string Collar = "dbe_483289";
     private const string Verin = "6e89201e-efe8-4d86-91b3-5cdbd67ddd2d";
+    private const string Islia = "8a0815d6-51a2-4320-b2df-a6b5670720a8";
     private const string Erstal = "868b7a51-f91f-4602-8798-6f886e464f05";
     private const string Archibald = "90d43f9e-a9b0-43bb-92a4-bd0ec354f46a";
     private const string Trainer = "72e7471e-7230-4822-a39d-b03310062461";
@@ -109,9 +112,104 @@ public sealed class LegendOfTheLakeQuestTests
         Assert.Equal("return-to-lady-nimue", runtime.CurrentStepId);
     }
 
+    [Fact]
+    public void LevelTwentyChapterFollowsTheVerifiedArchiveRouteAndPreservesTheCollarHandoff()
+    {
+        QuestDirectorDefinition definition = LoadLevelTwenty();
+
+        Assert.Equal("albion-defenders-epic-20-legend-of-the-lake-ii", definition.Id);
+        Assert.Equal("Epic - Legend of the Lake II", definition.Name);
+        Assert.Equal(9, definition.Version);
+        Assert.Equal(Nimue, definition.StartNpcId);
+        Assert.Equal("albion-defenders-epic-25-legend-of-the-lake-iii", definition.NextQuestId);
+        Assert.Empty(definition.OfferNpcs);
+        Assert.Equal(new[]
+        {
+            "ask-about-those-long-dead", "ask-about-ways-to-speak", "accept-fates-road",
+            "challenge-shaman-aslis", "slay-shaman-aslis", "return-to-lady-nimue"
+        }, definition.Steps.Select(step => step.Id));
+
+        QuestDirectorObjective aslisWhisper = Assert.Single(definition.Steps[3].Objectives);
+        Assert.Equal("whisper-npc", aslisWhisper.Type);
+        Assert.Equal(Aslis, aslisWhisper.Target);
+        Assert.Equal("collar", aslisWhisper.Phrase);
+        QuestDirectorObjective aslisKill = Assert.Single(definition.Steps[4].Objectives);
+        Assert.Equal("kill", aslisKill.Type);
+        Assert.Equal(Aslis, aslisKill.Target);
+        Assert.Equal("id", aslisKill.Match);
+        Assert.Contains(definition.Steps[4].OnComplete, action => action.Type == "give-item" && action.Value == Collar);
+        Assert.Equal(new[] { Collar }, definition.OnAbandon.Where(action => action.Type == "remove-item").Select(action => action.Value));
+        Assert.DoesNotContain(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "remove-item");
+    }
+
+    [Fact]
+    public void LevelTwentyChapterCanCompleteThroughThePublishedObjectiveSequence()
+    {
+        QuestDirectorRuntimeState runtime = new(LoadLevelTwenty());
+
+        Assert.True(runtime.ApplyObjectiveSignal(new("whisper-npc", Nimue, Phrase: "those long dead")).StepCompleted);
+        Assert.True(runtime.ApplyObjectiveSignal(new("whisper-npc", Nimue, Phrase: "ways to speak")).StepCompleted);
+        Assert.True(runtime.ApplyObjectiveSignal(new("whisper-npc", Nimue, Phrase: "fate")).StepCompleted);
+        Assert.True(runtime.ApplyObjectiveSignal(new("whisper-npc", Aslis, Phrase: "collar")).StepCompleted);
+        Assert.Equal("slay-shaman-aslis", runtime.CurrentStepId);
+
+        QuestDirectorProgressResult defeated = runtime.ApplyObjectiveSignal(new("kill", Aslis));
+        Assert.True(defeated.StepCompleted);
+        Assert.Contains(defeated.Actions, action => action.Type == "give-item" && action.Value == Collar);
+        Assert.Equal("return-to-lady-nimue", runtime.CurrentStepId);
+
+        QuestDirectorProgressResult returned = runtime.ApplyObjectiveSignal(new("interact-npc", Nimue));
+        Assert.True(returned.StepCompleted);
+        Assert.Equal(QuestDirectorRuntimeStatus.AwaitingRewardChoice, runtime.Status);
+        Assert.Contains(returned.Actions, action => action.Type == "complete-quest");
+    }
+
+    [Fact]
+    public void LevelTwentyFiveChapterUsesTheArchiveOrderAndPreservesRelicsOnCompletion()
+    {
+        QuestDirectorDefinition definition = LoadLevelTwentyFive();
+        QuestDirectorRuntimeState runtime = new(definition);
+
+        Assert.Equal("follow-fates-path", runtime.CurrentStepId);
+        Assert.True(runtime.ApplyObjectiveSignal(new("interact-npc", Nimue)).StepCompleted);
+        Assert.Equal("recover-tome-of-the-dead", runtime.CurrentStepId);
+        Assert.True(runtime.ApplyObjectiveSignal(new("interact-npc", Verin)).StepCompleted);
+        Assert.Equal("recover-scrolls-of-fate", runtime.CurrentStepId);
+        Assert.True(runtime.ApplyObjectiveSignal(new("interact-npc", Islia)).StepCompleted);
+        Assert.Equal("return-the-three-relics", runtime.CurrentStepId);
+
+        QuestDirectorProgressResult final = runtime.ApplyObjectiveSignal(new("interact-npc", Nimue));
+        Assert.True(final.StepCompleted);
+        Assert.Equal(QuestDirectorRuntimeStatus.AwaitingRewardChoice, runtime.Status);
+        Assert.Contains(final.Actions, action => action.Type == "complete-quest");
+        Assert.DoesNotContain(final.Actions, action => action.Type == "remove-item");
+    }
+
+    [Fact]
+    public void LevelTwentyFiveChapterOnlyCleansUpItsOwnWrittenRelicsOnAbandon()
+    {
+        QuestDirectorDefinition definition = LoadLevelTwentyFive();
+
+        Assert.Equal(new[]
+        {
+            "albion_defenders_epic_25_scrolls_of_fate",
+            "albion_defenders_epic_25_tome_of_the_dead"
+        }, definition.OnAbandon.Select(action => action.Value));
+        Assert.DoesNotContain(definition.OnAbandon, action => action.Value == "dbe_483289");
+        Assert.DoesNotContain(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "remove-item");
+    }
+
     private static QuestDirectorDefinition LoadParent() => QuestDirectorXmlLoader.LoadFile(PathFor(
         "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion",
         "albion-defenders-epic-15-legend-of-the-lake-i.quest.xml"));
+
+    private static QuestDirectorDefinition LoadLevelTwenty() => QuestDirectorXmlLoader.LoadFile(PathFor(
+        "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion",
+        "albion-defenders-epic-20-legend-of-the-lake-ii.quest.xml"));
+
+    private static QuestDirectorDefinition LoadLevelTwentyFive() => QuestDirectorXmlLoader.LoadFile(PathFor(
+        "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion",
+        "albion-defenders-epic-25-legend-of-the-lake-iii.quest.xml"));
 
     private static QuestDirectorDefinition LoadChild(string questId)
     {

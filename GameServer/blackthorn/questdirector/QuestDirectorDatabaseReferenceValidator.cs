@@ -58,6 +58,7 @@ public sealed class QuestDirectorReferenceRequirements
                                 Add(result.Areas, objective.AreaId);
                             break;
                         case "quest-completed": Add(result.Quests, objective.Target); break;
+                        case "encounter": Add(result.Npcs, objective.Target); break;
                     }
                     if (objective.Type.Equals("kill", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(objective.Target))
                         result.KillObjectives.Add(new QuestDirectorKillReference(quest.Id, step.Id, objective.Target, objective.Match));

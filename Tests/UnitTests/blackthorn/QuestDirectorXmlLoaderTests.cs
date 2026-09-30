@@ -3102,7 +3102,7 @@ public sealed class QuestDirectorXmlLoaderTests
             directory!.FullName,
             "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion",
             "albion-defenders-epic-20-legend-of-the-lake-ii.quest.xml"));
-        Assert.Equal("99dc6eb7-3b3d-4177-b518-aa156d93dc29", definition.StartNpcId);
+        Assert.Equal("99992215", definition.StartNpcId);
         Assert.Equal(["those long dead", "ways to speak", "fate"], definition.Steps.Take(3).SelectMany(step => step.Objectives).Select(objective => objective.Phrase));
 
         QuestDirectorStep ritual = definition.Steps.Single(step => step.Id == "challenge-shaman-aslis");
@@ -3120,10 +3120,29 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "5eeb884c-4237-4f1f-8f69-a1c9b0ed0321");
         Assert.DoesNotContain(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "summoned skeleton");
         Assert.True(definition.Rewards.Experience >= 5055954);
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_791394" && reward.ClassName == "5");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_169653" && reward.ClassName == "10");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_39115" && reward.ClassName == "3");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_274037" && reward.ClassName == "2");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_20_elemental_staff_of_wonders" && reward.ClassName == "5");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_20_soft_drake_hide_sleeves" && reward.ClassName == "10");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_20_necklace_of_fortitude" && reward.ClassName == "3");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_20_hardened_leggings" && reward.ClassName == "2");
+
+        QuestDirectorItemDefinition staff = Assert.Single(definition.Items, item => item.Id == "albion_defenders_epic_20_elemental_staff_of_wonders");
+        Assert.Equal("dbe_791394", staff.TemplateId);
+        Assert.Equal(127, staff.Stats!.Bonus1Type);
+        Assert.Equal(196, staff.Stats.Bonus4Type);
+        Assert.Equal(20, staff.Stats.LevelRequirement);
+        Assert.Equal("5", staff.Stats.AllowedClasses);
+        QuestDirectorItemDefinition sleeves = Assert.Single(definition.Items, item => item.Id == "albion_defenders_epic_20_soft_drake_hide_sleeves");
+        Assert.Equal(44, sleeves.Stats!.DpsAf);
+        Assert.Equal(13, sleeves.Stats.BonusLevel);
+        Assert.Equal("10", sleeves.Stats.AllowedClasses);
+        QuestDirectorItemDefinition necklace = Assert.Single(definition.Items, item => item.Id == "albion_defenders_epic_20_necklace_of_fortitude");
+        Assert.Equal(19, necklace.Stats!.Bonus2Type);
+        Assert.Equal(24, necklace.Stats.Bonus3);
+        Assert.Equal("3", necklace.Stats.AllowedClasses);
+        QuestDirectorItemDefinition leggings = Assert.Single(definition.Items, item => item.Id == "albion_defenders_epic_20_hardened_leggings");
+        Assert.Equal(13, leggings.Stats!.Bonus2Type);
+        Assert.Equal(20, leggings.Stats.LevelRequirement);
+        Assert.Equal("2,6", leggings.Stats.AllowedClasses);
     }
 
     [Fact]
@@ -3138,20 +3157,65 @@ public sealed class QuestDirectorXmlLoaderTests
             directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion",
             "albion-defenders-epic-25-legend-of-the-lake-iii.quest.xml"));
 
-        Assert.Equal("99dc6eb7-3b3d-4177-b518-aa156d93dc29", definition.StartNpcId);
-        Assert.Equal(["path", "break the spell", "contents"], definition.Steps.Take(3).SelectMany(step => step.Objectives).Select(objective => objective.Phrase));
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "8a0815d6-51a2-4320-b2df-a6b5670720a8" && objective.Phrase == "break the spell");
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" && objective.Phrase == "contents");
+        Assert.Equal("albion-defenders-epic-25-legend-of-the-lake-iii", definition.Id);
+        Assert.Equal("Epic - Legend of the Lake III", definition.Name);
+        Assert.Equal(10, definition.Version);
+        Assert.Equal("99992215", definition.StartNpcId);
+        Assert.Equal(25, definition.MinLevel);
+        Assert.Equal(50, definition.MaxLevel);
+        Assert.Equal("albion-defenders-epic-30-hands-of-fate", definition.NextQuestId);
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "realm" && condition.Value == "Albion");
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "class-any" && condition.Value == "2, 10, 3, 5");
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "quest-completed" && condition.Value == "albion-defenders-epic-20-legend-of-the-lake-ii");
+
+        Assert.Equal(new[] { "follow-fates-path", "recover-tome-of-the-dead", "recover-scrolls-of-fate", "return-the-three-relics" },
+            definition.Steps.Select(step => step.Id));
+        Assert.Equal(new[] { "99992215", "6e89201e-efe8-4d86-91b3-5cdbd67ddd2d", "8a0815d6-51a2-4320-b2df-a6b5670720a8", "99992215" },
+            definition.Steps.SelectMany(step => step.Objectives).Select(objective => objective.Target));
+        Assert.All(definition.Steps.SelectMany(step => step.Objectives), objective => Assert.Equal("interact-npc", objective.Type));
+        Assert.DoesNotContain(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type is "whisper-npc" or "kill");
         Assert.Contains(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "give-item" && action.Value == "albion_defenders_epic_25_scrolls_of_fate");
         Assert.Contains(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "give-item" && action.Value == "albion_defenders_epic_25_tome_of_the_dead");
-        Assert.DoesNotContain(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "remove-item" && action.Value == "dbe_483289");
+        Assert.Equal(new[] { "albion_defenders_epic_25_scrolls_of_fate", "albion_defenders_epic_25_tome_of_the_dead" },
+            definition.OnAbandon.Where(action => action.Type == "remove-item").Select(action => action.Value));
+        Assert.DoesNotContain(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "remove-item");
         Assert.True(definition.Rewards.Experience >= 17976711);
-        Assert.True(definition.Rewards.Money >= 7600);
+        Assert.Equal(10000, definition.Rewards.Money);
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_25_zealots_staff_of_the_pious" && reward.ClassName == "10");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_25_wind_threaded_cloak" && reward.ClassName == "5");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_25_shadow_oak_longbow" && reward.ClassName == "3");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_25_master_of_arms_platemail" && reward.ClassName == "2");
-        Assert.Contains("Loremaster Alain", definition.Steps.Last().OnComplete.Single(action => action.Type == "complete-quest").Text);
+
+        QuestDirectorItemDefinition staff = Assert.Single(definition.Items, item => item.Id == "albion_defenders_epic_25_zealots_staff_of_the_pious");
+        Assert.Equal("dbe_435536", staff.TemplateId);
+        Assert.Equal(92, staff.Stats!.DpsAf);
+        Assert.Equal(31.70, staff.Stats.Utility);
+        Assert.Equal("10", staff.Stats.AllowedClasses);
+        QuestDirectorItemDefinition cloak = Assert.Single(definition.Items, item => item.Id == "albion_defenders_epic_25_wind_threaded_cloak");
+        Assert.Equal(51, cloak.Stats!.Bonus1Type);
+        Assert.Equal(196, cloak.Stats.Bonus3Type);
+        Assert.Equal(26, cloak.Stats.LevelRequirement);
+        QuestDirectorItemDefinition bow = Assert.Single(definition.Items, item => item.Id == "albion_defenders_epic_25_shadow_oak_longbow");
+        Assert.Equal(168, bow.Stats!.Bonus3Type);
+        Assert.Equal(25, bow.Stats.LevelRequirement);
+        QuestDirectorItemDefinition platemail = Assert.Single(definition.Items, item => item.Id == "albion_defenders_epic_25_master_of_arms_platemail");
+        Assert.Equal(13, platemail.Stats!.Bonus3Type);
+        Assert.Equal(28, platemail.Stats.Bonus4);
+
+        XElement quest = XDocument.Load(Path.Combine(
+            directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion",
+            "albion-defenders-epic-25-legend-of-the-lake-iii.quest.xml")).Root!;
+        foreach (XElement dialogue in quest.Descendants("say-to-player").Concat(quest.Descendants("say")).Concat(quest.Descendants("dialogue")))
+            Assert.True(dialogue.Value.Trim().Length >= 400, $"Dialogue is too short: {dialogue.Value}");
+        foreach (XElement playerText in quest.Descendants().Where(element =>
+                     element.Name.LocalName is "title" or "summary" or "story" or "description" or "goal" or "message" or "complete-quest"))
+        {
+            Assert.DoesNotContain("[", playerText.Value);
+            Assert.DoesNotContain("]", playerText.Value);
+            Assert.DoesNotContain("uuid", playerText.Value, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("template", playerText.Value, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("coordinate", playerText.Value, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     [Fact]
