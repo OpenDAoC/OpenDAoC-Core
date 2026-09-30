@@ -1,15 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-defenders-epic-20-legend-of-the-lake-ii"
-       version="8"
+       version="9"
        name="Epic - Legend of the Lake II"
-       startNpcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"
+       startNpcId="99992215"
        minLevel="20"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="albion-defenders-epic-25-legend-of-the-lake-iii">
-    <summary>Follow Lady Nimue's search for a way to speak with the dead, confront Shaman Aslis in Black Mountains South, and keep her Ebony Collar for the fate still ahead.</summary>
-    <story>Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. To learn what happened to Excalibur, you must question those long dead. Shaman Aslis, held among the dwarves of Black Mountains South, claims she alone can cross the boundary between death and life. Learn her secret - but expect her to defend it with the dead themselves.</story>
+    <summary>Follow Lady Nimue's search for a way to speak with the dead, confront Shaman Aslis in Black Mtns. South, and keep her Ebony Collar for the fate still ahead.</summary>
+    <story>Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. To learn what happened to Excalibur, you must question those long dead. Shaman Aslis, a verified named shaman in Black Mtns. South, claims she alone can cross the boundary between death and life. Learn her secret - but expect her to defend it with the dead themselves.</story>
+    <notes>
+        Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=185, whose page title is "Legend of the Lake (level 20)" and whose last update is 2006-10-26. The requested archive filename and the existing XML name "Epic - Legend of the Lake II" are intentionally preserved. The archived route begins with Lady Nimue, sends the eligible Armsman, Scout, Friar, or Theurgist to Shaman Aslis in Black Mountains South, has Aslis summon undead defenders, requires Aslis to be defeated, and returns the player to Nimue with the Ebony Collar. It does not describe a class-trainer opening, so no trainer branch is invented here. The archive confirms experience and coin rewards but does not publish numeric values; the existing server adaptation of 5055954 experience and 6000 copper is retained and is not claimed as archive-exact.
+
+        Live MariaDB verification on 2026-09-30 through /home/codex/BT-Live.cnf: Lady Nimue is Mob_ID 99992215, level 95, realm 1, region 239 Albion, zone 0 Camelot Hills, x 574097 y 498308 z 2427. The former start ID 99dc6eb7-3b3d-4177-b518-aa156d93dc29 has no live mob row. Shaman Aslis is Mob_ID 5eeb884c-4237-4f1f-8f69-a1c9b0ed0321, a unique named level-18 neutral NPC in region 239 Albion, zone 2 Black Mtns. South, x 537289 y 451395 z 2999. No nearby named area row was returned for either anchor, so the player-facing route uses only the verified zone names. The four normal class rewards use quest-local definitions backed by their verified live ItemTemplate rows; explicit stats preserve the archive-linked item properties without mutating shared templates. The carried collar remains dbe_483289 because the linked level-25 chapter consumes that existing quest item. The archive names Giant Skeletons and a Skeletal Centurion among the summoned defenders, while live population verification found normal generic mobs and the repository already provides Quest Director summon definitions; these adds are retained as combat flavor, not authored as kill objectives. Aslis remains a UUID target because she is the verified unique named NPC; no normal-mob UUID objective is introduced.
+    </notes>
     <eligibility>
         <realm value="Albion" />
         <class-any value="2, 10, 3, 5" />
@@ -20,18 +25,126 @@
               name="Ebony Collar of the Dead"
               model="103"
               description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="dbe_791394"
+        <item id="albion_defenders_epic_20_elemental_staff_of_wonders"
               name="Elemental Staff of Wonders"
-              model="442" />
-        <item id="dbe_169653"
+              model="442"
+              templateId="dbe_791394">
+            <stats level="18"
+                   quality="100"
+                   dpsAf="78"
+                   speedAbs="44"
+                   hand="1"
+                   damageType="1"
+                   objectType="8"
+                   itemType="12"
+                   weight="45"
+                   bonus="5"
+                   bonus1="18"
+                   bonus1Type="127"
+                   bonus2="18"
+                   bonus2Type="126"
+                   bonus3="22"
+                   bonus3Type="125"
+                   bonus4="8"
+                   bonus4Type="196"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   bonusLevel="17"
+                   levelRequirement="20"
+                   realm="1"
+                   utility="16.00"
+                   allowedClasses="5" />
+        </item>
+        <item id="albion_defenders_epic_20_soft_drake_hide_sleeves"
               name="Soft Drake Hide Sleeves"
-              model="136" />
-        <item id="dbe_39115"
+              model="136"
+              templateId="dbe_169653">
+            <stats level="20"
+                   quality="100"
+                   dpsAf="44"
+                   speedAbs="10"
+                   objectType="33"
+                   itemType="28"
+                   weight="30"
+                   bonus="10"
+                   bonus1="6"
+                   bonus1Type="1"
+                   bonus2="7"
+                   bonus2Type="2"
+                   bonus3="9"
+                   bonus3Type="4"
+                   bonus4="7"
+                   bonus4Type="6"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   bonusLevel="13"
+                   levelRequirement="20"
+                   realm="1"
+                   utility="19.30"
+                   allowedClasses="10" />
+        </item>
+        <item id="albion_defenders_epic_20_necklace_of_fortitude"
               name="Necklace of Fortitude"
-              model="101" />
-        <item id="dbe_274037"
+              model="101"
+              templateId="dbe_39115">
+            <stats level="22"
+                   quality="100"
+                   objectType="41"
+                   itemType="29"
+                   weight="3"
+                   bonus="10"
+                   bonus1="10"
+                   bonus1Type="1"
+                   bonus2="4"
+                   bonus2Type="19"
+                   bonus3="24"
+                   bonus3Type="10"
+                   bonus4="0"
+                   bonus4Type="0"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   bonusLevel="0"
+                   levelRequirement="20"
+                   realm="1"
+                   utility="20.70"
+                   allowedClasses="3" />
+        </item>
+        <item id="albion_defenders_epic_20_hardened_leggings"
               name="Hardened Leggings"
-              model="1273" />
+              model="1273"
+              templateId="dbe_274037">
+            <stats level="20"
+                   quality="100"
+                   dpsAf="40"
+                   speedAbs="34"
+                   objectType="36"
+                   itemType="27"
+                   weight="0"
+                   bonus="10"
+                   bonus1="13"
+                   bonus1Type="3"
+                   bonus2="6"
+                   bonus2Type="13"
+                   bonus3="0"
+                   bonus3Type="0"
+                   bonus4="0"
+                   bonus4Type="0"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   bonusLevel="0"
+                   levelRequirement="20"
+                   realm="1"
+                   utility="20.70"
+                   allowedClasses="2,6" />
+        </item>
     </items>
     <on-abandon>
         <remove-item itemId="dbe_483289"
@@ -41,9 +154,9 @@
         <step id="ask-about-those-long-dead">
             <title>Those Long Dead</title>
             <description>Lady Nimue warns that time is short and that your skill will soon be tested against a darkness growing within Albion.</description>
-            <goal>Speak with Lady Nimue in Campacorentin Forest about those long dead.</goal>
+            <goal>Speak with Lady Nimue in Camelot Hills about those long dead.</goal>
             <npc-behaviors>
-                <npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29">
+                <npc npcId="99992215">
                     <on-interact>
                         <actions>
                             <say-to-player target="event-player">Time is short! Your skill will soon be needed to challenge the darkness that grows within our land. You must seek out and learn from [those long dead] in order to understand the evil that brews within the heart of Albion! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue warns that time is short and that your skill will soon be tested against a darkness growing within Albion.</say-to-player>
@@ -51,13 +164,15 @@
                     </on-interact>
                     <on-whisper phrase="those long dead">
                         <actions>
-                            <say-to-player target="event-player">Before darkness blanketed the realm, one would search the documents of history for the tales of old. We have not the time. To my knowledge there exist [ways to speak] to those who have risen and now walk our lands as undead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue warns that time is short and that your skill will soon be tested against a darkness growing within Albion.</say-to-player>
+                            <say-to-player target="event-player">
+                                Before darkness blanketed the realm, one would search the documents of history for the tales of old. We have not the time. To my knowledge there exist ways to speak to those who have risen and now walk our lands as undead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue warns that time is short and that your skill will soon be tested against a darkness growing within Albion. Hold this knowledge close, because the next answer will not be found in a library; it will be won by taking a dangerous road and speaking to someone who has made death answer her.
+                            </say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"
+                <whisper-npc npcId="99992215"
                              phrase="those long dead"
                              prompt="Lady Nimue says you must learn from [those long dead]. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue warns that time is short and that your skill will soon be tested against a darkness growing within Albion. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
@@ -65,9 +180,9 @@
         <step id="ask-about-ways-to-speak">
             <title>Ways to Speak</title>
             <description>Lady Nimue knows rites by which the living may speak with those who have risen to walk Albion as undead.</description>
-            <goal>Speak with Lady Nimue in Campacorentin Forest about ways to speak.</goal>
+            <goal>Speak with Lady Nimue in Camelot Hills about ways to speak.</goal>
             <npc-behaviors>
-                <npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29">
+                <npc npcId="99992215">
                     <on-interact>
                         <actions>
                             <say-to-player target="event-player">There exist [ways to speak] to those who have risen and walk our lands as undead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue knows rites by which the living may speak with those who have risen to walk Albion as undead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
@@ -75,13 +190,15 @@
                     </on-interact>
                     <on-whisper phrase="ways to speak">
                         <actions>
-                            <say-to-player target="event-player">I know not these ways, but I know who can glean such details from the dead. If you are truly interested in unlocking the key to master your own [fate], then speak and I shall prepare the way. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue knows rites by which the living may speak with those who have risen to walk Albion as undead.</say-to-player>
+                            <say-to-player target="event-player">
+                                I know not these ways, but I know who can glean such details from the dead. If you are truly interested in unlocking the key to master your own fate, then speak and I shall prepare the way. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue knows rites by which the living may speak with those who have risen to walk Albion as undead. The answer is held by Shaman Aslis in Black Mtns. South, and that answer has a price: you must approach a hostile keeper of forbidden knowledge without mistaking curiosity for courage. What you learn there will decide whether the collar can be carried back to me.
+                            </say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"
+                <whisper-npc npcId="99992215"
                              phrase="ways to speak"
                              prompt="Lady Nimue knows of [ways to speak] with the dead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue knows rites by which the living may speak with those who have risen to walk Albion as undead. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
@@ -89,23 +206,27 @@
         <step id="accept-fates-road">
             <title>The Hand of Fate</title>
             <description>If you are truly interested in unlocking the key to master your own fate, then speak. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Lady Nimue in Campacorentin Forest about the fate.</goal>
+            <goal>Speak with Lady Nimue in Camelot Hills about the fate.</goal>
             <npc-behaviors>
-                <npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29">
+                <npc npcId="99992215">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">If you are truly interested in unlocking the key to master your own [fate], then speak. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: If you are truly interested in unlocking the key to master your own fate, then speak. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">
+                                If you are truly interested in unlocking the key to master your own [fate], then speak. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: If you are truly interested in unlocking the key to master your own fate, then speak. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Lady Nimue is asking you to choose a road whose end is not certain: seek Shaman Aslis in Black Mtns. South, learn why the dead obey her voice, and return only after you have faced the danger that guards the Ebony Collar.
+                            </say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="fate">
                         <actions>
-                            <say-to-player target="event-player">You have chosen! Your path lies in Black Mountains South. Seek Shaman Aslis, who once traveled the barbaric lands of the north. She alone can speak to the dead and tell you how to perform the unholy act. Do not return before you have learned all that is required! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: If you are truly interested in unlocking the key to master your own fate, then speak.</say-to-player>
+                            <say-to-player target="event-player">
+                                You have chosen! Your path lies in Black Mtns. South. Seek Shaman Aslis, who once traveled the barbaric lands of the north. She alone can speak to the dead and tell you how to perform the unholy act. Do not return before you have learned all that is required! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: If you are truly interested in unlocking the key to master your own fate, then speak. The journey has purpose, for Aslis is the verified keeper of the answer and the Ebony Collar is the prize that must survive the confrontation.
+                            </say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"
+                <whisper-npc npcId="99992215"
                              phrase="fate"
                              prompt="Lady Nimue asks whether you will unlock your [fate]. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: If you are truly interested in unlocking the key to master your own fate, then speak. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
@@ -113,39 +234,33 @@
         <step id="challenge-shaman-aslis">
             <title>The Collar of the Dead</title>
             <description>You seek something you cannot have! Your kind is too weak for the power of the dead. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Shaman Aslis in Black Mountains South about the collar.</goal>
+            <goal>Speak with Shaman Aslis in Black Mtns. South about the collar.</goal>
             <npc-behaviors>
                 <npc npcId="5eeb884c-4237-4f1f-8f69-a1c9b0ed0321">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You seek something you cannot have! Your kind is [too weak] for the power of the dead. Leave me and seek this path no more! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: You seek something you cannot have! Your kind is too weak for the power of the dead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">
+                                You seek something you cannot have! Your kind is too weak for the power of the dead. Leave me and seek this path no more! Yet you have crossed the road from Lady Nimue and carried your question into the shadow of my dwelling, so perhaps the dead have already marked you. If it is the Ebony Collar you came to understand, speak its name and hear what answer the spirits choose to give. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Shaman Aslis guards the knowledge that can open the next chapter, and she will not yield it without making the seeker pay for the question.
+                            </say-to-player>
                         </actions>
                     </on-interact>
-                    <on-whisper phrase="too weak">
-                        <actions>
-                            <say-to-player target="event-player">We shamans are the link from death to life. It is a link learned from birth that none other can [embrace]. Your talk angers the spirits! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: You seek something you cannot have! Your kind is too weak for the power of the dead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                    <on-whisper phrase="embrace">
-                        <actions>
-                            <say-to-player target="event-player">The [collar] I possess is a symbol to the dead that I have learned their ways. So long as I wear it, they understand my words, and I understand their own. Leave me now! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: You seek something you cannot have! Your kind is too weak for the power of the dead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-whisper>
                     <on-whisper phrase="collar">
                         <actions>
-                            <say-to-player target="event-player">No! Your kind is all the same! Your lack of understanding will be your undoing. If it is the dead you seek, you shall join them and speak their language for eternity! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: You seek something you cannot have! Your kind is too weak for the power of the dead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">
+                                No! Your kind is all the same! Your lack of understanding will be your undoing. If it is the dead you seek, you shall join them and speak their language for eternity! The Ebony Collar I possess is a sign that the dead recognize my authority, and you would steal that authority without knowing the cost. I will show you what the collar commands, but the spirits will not distinguish between my enemy and the one who challenged me. When the dead rise, survive the assault and defeat me; only then can the collar pass into your hands. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history, and your return with this prize will decide whether that forgotten history can be carried into the next chapter.
+                            </say-to-player>
                             <spawn-npc-director definitionId="epic-albion-aslis-summoned-skeleton"
                                                 target="event-player"
                                                 count="2"
-                                                radius="130" />
+                                                radius="250" />
                             <spawn-npc-director definitionId="epic-albion-aslis-summoned-spirit"
                                                 target="event-player"
                                                 count="1"
-                                                radius="130" />
+                                                radius="250" />
                             <spawn-npc-director definitionId="epic-albion-aslis-summoned-centurion"
                                                 target="event-player"
                                                 count="1"
-                                                radius="130" />
+                                                radius="250" />
                             <start-attack target="event-player" />
                         </actions>
                     </on-whisper>
@@ -166,7 +281,7 @@
         <step id="slay-shaman-aslis">
             <title>Aslis's Undead Ambush</title>
             <description>Her summoned dead will disappear when she falls; only Aslis is required. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat Shaman Aslis in Black Mountains South.</goal>
+            <goal>Defeat Shaman Aslis in Black Mtns. South.</goal>
             <objectives>
                 <kill mobId="5eeb884c-4237-4f1f-8f69-a1c9b0ed0321" />
             </objectives>
@@ -179,9 +294,9 @@
         <step id="return-to-lady-nimue">
             <title>The Shaman's Prize</title>
             <description>You receive the Ebony Collar of the Dead. Keep it safe: Lady Nimue says it will unlock your fate in the next chapter.</description>
-            <goal>Speak with Lady Nimue in Campacorentin Forest.</goal>
+            <goal>Speak with Lady Nimue in Camelot Hills.</goal>
             <objectives>
-                <interact-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" />
+                <interact-npc npcId="99992215" />
             </objectives>
             <on-complete>
                 <dialogue>Lady Nimue says, "It soon shall be time for you to continue your journey alone. Those you have helped will in time help you as well. They shall deliver unto you the tools required to unlock your fate. Return when you have reached level 25. Until that time, keep your shaman prize safe and do not lose it!" The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history.</dialogue>
@@ -193,16 +308,16 @@
              money="6000"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="dbe_791394"
+        <item itemId="albion_defenders_epic_20_elemental_staff_of_wonders"
               count="1"
               class="5" />
-        <item itemId="dbe_169653"
+        <item itemId="albion_defenders_epic_20_soft_drake_hide_sleeves"
               count="1"
               class="10" />
-        <item itemId="dbe_39115"
+        <item itemId="albion_defenders_epic_20_necklace_of_fortitude"
               count="1"
               class="3" />
-        <item itemId="dbe_274037"
+        <item itemId="albion_defenders_epic_20_hardened_leggings"
               count="1"
               class="2" />
     </rewards>
