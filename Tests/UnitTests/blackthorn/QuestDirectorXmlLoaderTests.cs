@@ -2964,7 +2964,7 @@ public sealed class QuestDirectorXmlLoaderTests
 
         Assert.Equal("albion-academy-epic-11-wisdom", definition.Id);
         Assert.Equal("Epic - Wisdom", definition.Name);
-        Assert.Equal(9, definition.Version);
+        Assert.Equal(10, definition.Version);
         Assert.Equal(11, definition.MinLevel);
         Assert.Equal(50, definition.MaxLevel);
         Assert.Equal("e0a4ea3f-d279-47ee-becf-d4e0db87256a", definition.StartNpcId);
@@ -3027,8 +3027,19 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("whisper-npc", answer.Type);
         Assert.Equal("books", answer.Phrase);
         Assert.Contains("[books]", answer.Prompt, StringComparison.Ordinal);
+        Assert.Contains("/whisper books", answer.Prompt, StringComparison.Ordinal);
         Assert.True(answer.Prompt.Length >= 400);
         Assert.Single(riddle.NpcBehaviors.Single().Events);
+
+        Assert.Empty(xml.Root!.Descendants("step").Single(step => (string?)step.Attribute("id") == "sage-nelson")
+            .Element("on-complete")!.Elements("say"));
+        Assert.Empty(xml.Root.Descendants("step").Single(step => (string?)step.Attribute("id") == "sage-lissa")
+            .Element("on-complete")!.Elements("say"));
+        string crystalHandoff = xml.Root.Descendants("step").Single(step => (string?)step.Attribute("id") == "sage-crystal")
+            .Element("on-complete")!.Element("say")!.Value;
+        Assert.Contains("I have studied", crystalHandoff, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sage Crystal studies", crystalHandoff, StringComparison.Ordinal);
+        Assert.DoesNotContain("[books]", crystalHandoff, StringComparison.Ordinal);
 
         Assert.DoesNotContain(QuestDirectorEpicStructureValidator.Validate(xml.Root!), issue => issue.Severity == QuestDirectorStructureSeverity.Error);
         Assert.Empty(xml.Descendants("message"));
