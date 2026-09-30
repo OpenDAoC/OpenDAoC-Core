@@ -58,6 +58,17 @@ namespace DOL.GS.Spells
 
 		public EnchanterUnderhillPet(INpcTemplate template) : base(template)
 		{
+			InitializeRaceFromModel();
+		}
+
+		private void InitializeRaceFromModel()
+		{
+			// The template contains eight visual variants for each race:
+			// models 318-333 are Lurikeen and models 334-349 are Elf.
+			if (Model is >= 318 and <= 333)
+				Race = (short)eRace.Lurikeen;
+			else if (Model is >= 334 and <= 349)
+				Race = (short)eRace.Elf;
 		}
 
 		private static string GetRaceTranslationKey(eRace race)
