@@ -197,6 +197,7 @@ namespace DOL.GS.API.Realtime
         DamageShield = 5,
         Proc = 6,
         Siege = 7,
+        OffHandWeapon = 8,
     }
 
     public sealed class FloatingUiEventMessage

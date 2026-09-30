@@ -1072,11 +1072,23 @@ async function registerServiceCommands(): Promise<void> {
     handlers.getLauncherConfigPath(),
   );
   registerCommand("get_config", () => handlers.getConfig());
+  registerCommand("get_client_map_image", (args) =>
+    handlers.getClientMapImage(Number(args.zoneId)),
+  );
   registerCommand("bt_store_get", () => btStore.getSnapshot());
   registerCommand("bt_store_apply", (args) => btStore.apply(args.patches));
   registerCommand("set_config", async (args) => {
     const result = await handlers.setConfig(args.val as never);
     const activeConfig = await handlers.getConfig();
+    if (activeConfig.uiOptions.mapSettings) {
+      btStore.apply([
+        {
+          op: "add",
+          path: ["mapSettings"],
+          value: activeConfig.uiOptions.mapSettings,
+        },
+      ]);
+    }
     sendRuntimeEvent(
       "btui-config-changed",
       args.val && typeof args.val === "object" && !Array.isArray(args.val)

@@ -261,6 +261,7 @@ namespace DOL.GS
 
             if (newlyHeld)
             {
+                player.Out.SendMessage($"Realm dungeon objective - Downlevel in effect: level {level}", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage(
                     $"Your realm's objective has downleveled you to level {level} while you remain here. Leave to return to your own level.",
                     eChatType.CT_Important,

@@ -26,9 +26,11 @@ import TownClusterBadge from "./TownClusterBadge";
 import {
   addMapImagePrefetchLinks,
   getAdjacentZoneMapUrls,
-  getZoneMapUrl,
 } from "./mapImageLoading";
 import { BTTooltip } from "../design-system";
+import { useZoneMapImage } from "./useZoneMapImage";
+import { useWindowSettings } from "../hooks/useWindowSettings";
+import { DEFAULT_MAP_SETTINGS } from "./mapSettings";
 
 const isLauncherControlledCef =
   isCefInGame &&
@@ -121,6 +123,11 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   innerTransformRef,
   onResetZoom,
 }) => {
+  const zoneImageUrl = useZoneMapImage(currentMap?.ZoneID);
+  const [imageSettings] = useWindowSettings(
+    "mapSettings",
+    DEFAULT_MAP_SETTINGS,
+  );
   const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
   const cursorLocFrameRef = useRef<number | null>(null);
   const pendingCursorLocRef = useRef<CursorLoc | null>(null);
@@ -215,7 +222,12 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!mayPreloadZoneMaps || adjacentZoneMapUrls.length === 0) return;
+    if (
+      imageSettings.useClientMapImages ||
+      !mayPreloadZoneMaps ||
+      adjacentZoneMapUrls.length === 0
+    )
+      return;
 
     const prefetchAdjacentMaps = () =>
       addMapImagePrefetchLinks(adjacentZoneMapUrls);
@@ -232,7 +244,11 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
 
     const timeoutId = globalThis.setTimeout(prefetchAdjacentMaps, 250);
     return () => globalThis.clearTimeout(timeoutId);
-  }, [adjacentZoneMapUrls, mayPreloadZoneMaps]);
+  }, [
+    adjacentZoneMapUrls,
+    mayPreloadZoneMaps,
+    imageSettings.useClientMapImages,
+  ]);
 
   const getMarkerWidth = (marker: MapMarker) => {
     if (marker.type === MapMarkerType.MainPlayer) {
@@ -346,9 +362,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
           isDragging ? "cursor-grabbing" : "cursor-grab"
         }`}
         style={{
-          backgroundImage: currentMap
-            ? `url('${getZoneMapUrl(currentMap.ZoneID)}')`
-            : undefined,
+          backgroundImage: zoneImageUrl ? `url('${zoneImageUrl}')` : undefined,
           backgroundSize: "cover",
           transform: innerTransformRef
             ? undefined

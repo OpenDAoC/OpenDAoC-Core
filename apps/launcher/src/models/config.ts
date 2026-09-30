@@ -137,6 +137,8 @@ export interface CompassWindowOptions {
 /** The map window's toggles. Its own view state — which zone it is showing,
  *  where it is scrolled, what is selected — is per-session and stays out. */
 export interface MapWindowSettings {
+  /** Use the selected game client's ui/maps/zNNN.dds images in BTMap. */
+  useClientMapImages?: boolean;
   showAreaRegions?: boolean;
   showAreaLabels?: boolean;
   /** Per-marker-type visibility, keyed by `MapMarkerType`. */

@@ -216,7 +216,7 @@ namespace DOL.GS
 {
 	public class Bechard : GameEpicNPC
 	{
-		public Bechard() : base() { }
+		public Bechard() : base() { IsNamed = true; }
 		public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
 		{
 			if (source is GamePlayer || source is GameSummonedPet)
@@ -401,7 +401,7 @@ namespace DOL.GS
 {
 	public class Silcharde : GameEpicNPC
 	{
-		public Silcharde() : base() { }
+		public Silcharde() : base() { IsNamed = true; }
 		public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
 		{
 			if (source is GamePlayer || source is GameSummonedPet)

@@ -2662,6 +2662,43 @@ export function SettingsPanel({
                   <div className="settings-section-label">File Patching</div>
                   <button
                     className="settings-toggle-row"
+                    aria-pressed={
+                      config.uiOptions?.mapSettings?.useClientMapImages ?? false
+                    }
+                    onClick={() =>
+                      commitConfig({
+                        ...config,
+                        uiOptions: {
+                          ...config.uiOptions,
+                          mapSettings: {
+                            ...config.uiOptions?.mapSettings,
+                            useClientMapImages:
+                              !config.uiOptions?.mapSettings
+                                ?.useClientMapImages,
+                          },
+                        },
+                      })
+                    }
+                  >
+                    <span className="settings-toggle-copy">
+                      <span className="settings-toggle-title">
+                        Use client map images in BTMap
+                      </span>
+                      <span className="settings-toggle-desc">
+                        Use map images from your selected game folder’s ui/maps.
+                        Missing or unsupported maps use Blackthorn images.
+                        Enable Disable patching maps below to preserve custom
+                        client maps.
+                      </span>
+                    </span>
+                    <span
+                      className={`settings-toggle ${config.uiOptions?.mapSettings?.useClientMapImages ? "settings-toggle-on" : ""}`}
+                    >
+                      <span className="settings-toggle-knob" />
+                    </span>
+                  </button>
+                  <button
+                    className="settings-toggle-row"
                     onClick={() => setDisableMapPatching(!disableMapPatching)}
                   >
                     <span className="settings-toggle-copy">
