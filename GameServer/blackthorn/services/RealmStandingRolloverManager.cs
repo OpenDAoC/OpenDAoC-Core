@@ -160,7 +160,6 @@ namespace DOL.GS
                 return 0;
 
             days.Sort(static (left, right) => left.EarnDay.CompareTo(right.EarnDay));
-            StandingRolloverSettings settings = RealmStandingService.Settings;
 
             lock (state.SyncRoot)
             {
@@ -173,7 +172,7 @@ namespace DOL.GS
                         && day.Points > 0;
 
                     if (applicable)
-                        ApplyDay(state, day, settings, forced);
+                        ApplyDay(state, day, forced);
 
                     if (forced)
                     {
@@ -196,7 +195,7 @@ namespace DOL.GS
             return days.Count;
         }
 
-        private static void ApplyDay(RealmStandingState state, DBRealmStandingDaily day, in StandingRolloverSettings settings, bool forced)
+        private static void ApplyDay(RealmStandingState state, DBRealmStandingDaily day, bool forced)
         {
             DBRealmStanding row = RealmStandingService.GetOrCreateRowForRollover(state, day.Realm);
 
@@ -220,6 +219,8 @@ namespace DOL.GS
                 PendingDecision = row.PendingDecision
             };
 
+            // The cap is the one the realm's relics set as the day is banked, not as it was earned.
+            StandingRolloverSettings settings = RealmStandingService.GetSettingsForRealm((eRealm)day.Realm);
             RealmStandingPolicy.ApplyEarnDay(ref account, ref realmRow, day.Realm, day.Points, settings);
 
             state.Account.OverflowPoints = account.OverflowPoints;

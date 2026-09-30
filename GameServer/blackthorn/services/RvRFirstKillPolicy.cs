@@ -20,8 +20,14 @@ namespace DOL.GS
     /// </summary>
     public static class RvRFirstKillPolicy
     {
-        /// <summary>Multiplier on the realm points a first kill of an enemy pays.</summary>
+        /// <summary>Multiplier on the realm points a first kill of an enemy pays, before relics.</summary>
         public const double FirstKillRealmPointMultiplier = 1.25;
+
+        /// <summary>The first kill multiplier as the realm's relics scale it.</summary>
+        public static double GetFirstKillRealmPointMultiplier(double relicFactor)
+        {
+            return RelicBonusPolicy.ScaleMultiplier(value: FirstKillRealmPointMultiplier, factor: relicFactor);
+        }
 
         // The monster ledger is keyed by name, so an enemy player is filed apart from it.
         private const string TrackingKeyPrefix = "rvrkill:";
@@ -61,7 +67,7 @@ namespace DOL.GS
                 return RealmStandingBonusMgr.NoBonus;
 
             if (isFirstKill)
-                return FirstKillRealmPointMultiplier;
+                return GetFirstKillRealmPointMultiplier(relicFactor: RelicMgr.GetStandingFactor(player.Realm));
 
             return RealmStandingBonusMgr.IsSwornToCurrentRealm(player) ? held : RealmStandingBonusMgr.NoBonus;
         }

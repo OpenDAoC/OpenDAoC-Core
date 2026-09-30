@@ -52,8 +52,6 @@ namespace DOL.GS
         public int capturedCount { get; set; }
         public int completionSoonCount { get; set; }
         public int nextCompletionSeconds { get; set; }
-        public bool enemyRelicEmpowered { get; set; }
-        public double speedMultiplier { get; set; } = 1.0;
     }
 
     public sealed class FrontierResourceInfo
@@ -150,20 +148,27 @@ namespace DOL.GS
 
         /// <summary>
         /// The stack size the frontier resource item templates are built with. It has to cover the
-        /// largest cap any player can reach, or a bonus holder could not stack what they may carry.
+        /// largest cap any player can reach, or a bonus holder could not stack what they may carry:
+        /// the standing cap of 10 with the five above the base scaled by four enemy relics.
         /// </summary>
-        public const int MaxFrontierResourceCarryCap = 10;
+        public const int MaxFrontierResourceCarryCap = 14;
 
         /// <summary>
         /// How many of each frontier resource this player may carry. Realm standing raises the cap
-        /// as an absolute total, not as a delta on the base. Veil Dust is not capped.
+        /// as an absolute total, not as a delta on the base, and the realm's relics scale only what
+        /// that total adds above the base. Veil Dust is not capped.
         /// </summary>
         public static int GetFrontierResourceCarryCap(GamePlayer player)
         {
             if (player != null
                 && RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.ResourceCarryCap, value: out double standingCap))
             {
-                return Math.Clamp((int) standingCap, FrontierResourceCarryCap, MaxFrontierResourceCarryCap);
+                int cap = RelicBonusPolicy.GetResourceCarryCap(
+                    baseCap: FrontierResourceCarryCap,
+                    standingCap: (int) standingCap,
+                    factor: RelicMgr.GetStandingFactor(player.Realm));
+
+                return Math.Clamp(cap, FrontierResourceCarryCap, MaxFrontierResourceCarryCap);
             }
 
             return FrontierResourceCarryCap;
@@ -289,12 +294,9 @@ namespace DOL.GS
         /// How long a reforge takes. The crafter who starts it may hold a realm standing bonus that
         /// shortens it, so the duration is resolved from whoever actually begins the work.
         /// </summary>
-        public static int GetReforgeDurationHours(AbstractGameKeep keep, eRealm realm, GamePlayer crafter = null)
+        public static int GetReforgeDurationHours(AbstractGameKeep keep, GamePlayer crafter = null)
         {
             int hours = IsActiveReforgeKeep(keep) ? ActiveReforgeHours : InactiveReforgeHours;
-            if (realm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia
-                && RelicMgr.RealmHoldsEnemyMountedRelic(realm))
-                hours /= 2;
 
             if (crafter != null
                 && RealmStandingBonusMgr.IsEligibleFor(player: crafter, bonus: EStandingBonus.ReforgeDuration, value: out double standingDuration))
@@ -1518,8 +1520,6 @@ namespace DOL.GS
             KeepReforgeIntel intel = new()
             {
                 activeOrderCount = orders.Count,
-                enemyRelicEmpowered = RelicMgr.KeepHoldsEnemyRelic(keep),
-                speedMultiplier = RelicMgr.GetKeepReforgeSpeedMultiplier(keep),
             };
 
             DateTime nextCompletion = DateTime.MinValue;
@@ -1824,7 +1824,7 @@ namespace DOL.GS
             order.FeedBlockSeconds = 0;
             order.NextFeedAt = DateTime.MinValue;
             AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(order.KeepId);
-            int durationHours = GetReforgeDurationHours(keep, (eRealm)order.Realm, player);
+            int durationHours = GetReforgeDurationHours(keep: keep, crafter: player);
             order.CompletesAt = DateTime.UtcNow.AddHours(durationHours);
             GameServer.Database.SaveObject(order);
             NotifyOwner(order, $"{order.ItemName} debug-started reforging at {order.KeepName}. It will complete in {durationHours} hours.");
@@ -3150,7 +3150,7 @@ namespace DOL.GS
             order.FeedBlocksRequired = 0;
             order.FeedBlockSeconds = 0;
             order.NextFeedAt = DateTime.MinValue;
-            int durationHours = GetReforgeDurationHours(keep, (eRealm)order.Realm, player);
+            int durationHours = GetReforgeDurationHours(keep: keep, crafter: player);
             order.CompletesAt = DateTime.UtcNow.AddHours(durationHours);
             GameServer.Database.SaveObject(order);
 

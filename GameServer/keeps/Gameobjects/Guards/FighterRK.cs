@@ -10,7 +10,7 @@ namespace DOL.GS.Keeps
     /// </summary>
     public class GuardFighterRK : GameKeepGuard
     {
-        public override double MaxHealthScalingFactor => 3.0;
+        public override double MaxHealthScalingFactor => 3.0 * RelicMgr.GetGuardHealthMultiplier(this);
 
         /// <summary>
         /// When Relic Guard Die and it isnt a keep reset (this killer) we call GuardRelicSpam function

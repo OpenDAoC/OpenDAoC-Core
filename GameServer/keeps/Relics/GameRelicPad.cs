@@ -87,7 +87,7 @@ namespace DOL.GS
             if (GameServer.KeepManager == null)
                 return null;
 
-            AbstractGameKeep keep = GameServer.KeepManager?.GetClosestKeepToSpot(CurrentRegionID, X, Y, Z, RelicMgr.KeepReforgeRelicRadius);
+            AbstractGameKeep keep = GameServer.KeepManager?.GetClosestKeepToSpot(CurrentRegionID, X, Y, Z, RelicMgr.RelicPadKeepRadius);
             _controllingKeep = keep != null && !keep.IsRelic ? keep : null;
             _controllingKeepResolved = true;
             return _controllingKeep;
@@ -312,7 +312,8 @@ namespace DOL.GS
 
                 if (relic.CurrentCarrier.Realm != relic.OriginalRealm)
                 {
-                    string consequence = $"{GlobalConstants.RealmToName(relic.CurrentCarrier.Realm)} gains +{RelicMgr.AnyRelicEconomyBonusPercent}% XP/RP/BP/gold and +{RelicMgr.AnyRelicCraftSpeedBonusPercent}% craft speed while holding an enemy relic. Enemy {relic.RelicType} power starts at +{RelicMgr.EnemyRelicPowerBonusPercent}% and decays by {RelicMgr.EnemyRelicDailyDecayPercent}% per day.";
+                    string damageKind = relic.RelicType is eRelicType.Strength ? "weapon" : "spell";
+                    string consequence = $"For as long as it holds this relic, {GlobalConstants.RealmToName(relic.CurrentCarrier.Realm)} deals {RelicBonusPolicy.MonsterDamagePerEnemyRelic * 100.0:0.#}% more {damageKind} damage to monsters and {RelicBonusPolicy.StructureDamagePerEnemyRelic * 100.0:0.#}% more to structures, its guards are {RelicBonusPolicy.GuardBonusPerEnemyRelic * 100.0:0.#}% stronger, and its realm standing bonuses are worth {RelicBonusPolicy.StandingGainPerEnemyRelic * 100.0:0.#}% more. {GlobalConstants.RealmToName(relic.OriginalRealm)}'s realm standing bonuses are worth {RelicBonusPolicy.StandingLossPerHomeRelicLost * 100.0:0.#}% less until it is won back.";
 
                     foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())
                         otherPlayer.Out.SendMessage(consequence, eChatType.CT_Important, eChatLoc.CL_SystemWindow);

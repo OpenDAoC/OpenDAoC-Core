@@ -464,7 +464,7 @@ namespace DOL.GS
 
 		public int GetDamageToTarget(GameLiving target)
 		{
-			int damage = CalcDamageToTarget(target);
+			int damage = (int) (CalcDamageToTarget(target) * RelicMgr.GetSiegeDamageMultiplier(siegeRealm: Owner?.Realm ?? Realm, target: target));
 
 			if (Owner == null)
 				return damage;

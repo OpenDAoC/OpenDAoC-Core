@@ -275,9 +275,6 @@ function CookTimeBadge({
   const inactiveHours = state?.inactiveReforgeHours ?? activeHours * 2;
   const currentHours = state?.currentReforgeHours ?? activeHours;
   const initiationSeconds = state?.initiationSeconds ?? 10;
-  const relicEmpowered =
-    !!state?.keep?.reforgeIntel?.enemyRelicEmpowered ||
-    (state?.keep?.reforgeIntel?.speedMultiplier ?? 1) > 1;
   const remainingLabel =
     selectedOrder?.secondsRemaining && selectedOrder.secondsRemaining > 0
       ? secondsToLabel(selectedOrder.secondsRemaining)
@@ -301,13 +298,7 @@ function CookTimeBadge({
           <div>
             Inactive keep base cook time: {hoursToLabel(inactiveHours)}.
           </div>
-          <div>
-            Holding an enemy mounted relic cuts the starting cook time in half.
-          </div>
-          <div>
-            This keep is currently {currentCookLabel}
-            {relicEmpowered ? " with the relic bonus applied" : ""}.
-          </div>
+          <div>This keep is currently {currentCookLabel}.</div>
           <div>
             After a {initiationSeconds}s initiation, each extra frontier
             resource delivered to the order cuts 15m from the remaining timer.

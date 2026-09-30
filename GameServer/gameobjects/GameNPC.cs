@@ -5802,7 +5802,7 @@ namespace DOL.GS
 
 		public virtual bool CanAwardKillCredit => false;
 		public virtual double CampBonus { get; set; } = 1;
-		public override double MaxHealthScalingFactor => (IsNamed ? 2 : base.MaxHealthScalingFactor) * RaidEncounterHealthScalingFactor;
+		public override double MaxHealthScalingFactor => (IsNamed ? 2 : base.MaxHealthScalingFactor) * RaidEncounterHealthScalingFactor * RelicMgr.GetGuardHealthMultiplier(this);
 		protected double RaidEncounterHealthScalingFactor => Brain is StandardMobBrain brain && brain.RaidEncounter is { Active: true } raidEncounter && (raidEncounter.Owner == brain || brain.RaidEncounterScalesHealth) ? raidEncounter.HpMultiplier : 1.0;
 		public double DamageFactor { get; set; } = 1;
 

@@ -38,7 +38,7 @@ namespace DOL.GS.Keeps
             return $"{Name}@{InternalID}@{LastKilledTime}";
         }
 
-        public override double MaxHealthScalingFactor => 3.0;
+        public override double MaxHealthScalingFactor => 3.0 * RelicMgr.GetGuardHealthMultiplier(this);
 
         public override double GetArmorAbsorb(eArmorSlot slot)
         {

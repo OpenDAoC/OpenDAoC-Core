@@ -29,7 +29,7 @@ namespace DOL.GS
             if (RealmStandingBonusMgr.IsSwornToCurrentRealm(player))
                 return held - RealmStandingBonusMgr.NoBonus;
 
-            return GetUnswornSpeedBonus();
+            return GetUnswornSpeedBonus(relicFactor: RelicMgr.GetStandingFactor(player.Realm));
         }
 
         /// <summary>
@@ -65,12 +65,13 @@ namespace DOL.GS
 
         /// <summary>
         /// What the bonus is worth without an oath, read from the rank that grants it so the figure
-        /// lives in the catalog beside every other number rather than being written twice.
+        /// lives in the catalog beside every other number rather than being written twice, and
+        /// scaled by the realm's relics like the sworn figure is.
         /// </summary>
-        public static double GetUnswornSpeedBonus()
+        public static double GetUnswornSpeedBonus(double relicFactor)
         {
             return RealmStandingCatalog.TryGetChoice(SiegeMasterRank, EStandingBonus.SiegeMaster, out StandingBonusGrant grant)
-                ? grant.BaseValue - RealmStandingBonusMgr.NoBonus
+                ? RelicBonusPolicy.ScaleMultiplier(value: grant.BaseValue, factor: relicFactor) - RealmStandingBonusMgr.NoBonus
                 : 0.0;
         }
 

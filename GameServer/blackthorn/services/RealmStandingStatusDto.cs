@@ -88,6 +88,13 @@ namespace DOL.GS
         public int todayActions { get; set; }
         public bool pendingDecision { get; set; }
         public bool isSworn { get; set; }
+
+        /// <summary>Standing points this realm may bank in a day, as its relics set it right now.</summary>
+        public int dailyCap { get; set; }
+
+        /// <summary>What the realm's relics make its standing bonuses worth right now, where 1.0 is unchanged.</summary>
+        public double relicFactor { get; set; } = 1.0;
+
         public List<RealmStandingRankDto> ranks { get; set; } = new();
     }
 
@@ -135,6 +142,11 @@ namespace DOL.GS
         public int? pendingPoints { get; set; }
         public int earnDayStreak { get; set; }
         public int qualifyDays { get; set; }
+
+        /// <summary>
+        /// The daily cap of the realm the character is playing, as its relics set it right now, or
+        /// the server's base cap when there is no character. Each realm carries its own as well.
+        /// </summary>
         public int dailyCap { get; set; }
         public int? todayPoints { get; set; }
         public int unswornMaxRank { get; set; }
