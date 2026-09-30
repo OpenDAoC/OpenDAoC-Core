@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="albion-defenders-epic-15-legend-of-the-lake-i"
        version="10"
-       name="Epic - Legend of the Lake"
+       name="Epic - Legend of the Lake I"
        startNpcId="f0c93477-a419-43da-8df3-ff391db29f72"
        minLevel="15"
        maxLevel="19"
