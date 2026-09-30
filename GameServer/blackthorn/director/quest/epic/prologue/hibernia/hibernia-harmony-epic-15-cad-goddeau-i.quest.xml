@@ -198,7 +198,7 @@
         <step id="bring-the-plant-to-neasan">
             <title>The Chieftain in the Great Tree</title>
             <description>What you carry now bears the weight of The Chieftain in the Great Tree. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Druid Plant to Chief Neasan outside Ardagh in the Valley of Bri Leith.</goal>
+            <goal>Give Druid Plant to Chief Neasan outside Ardagh in Silvermine Mountains.</goal>
             <npc-behaviors>
                 <npc npcId="bb42d748-c373-462e-935d-cb736842af08">
                     <on-interact>
@@ -227,7 +227,7 @@
         <step id="ask-about-the-reawakening">
             <title>The Sleeper Beneath the Oak</title>
             <description>Ysberin believes an ancient survivor of Cad Goddeau still sleeps beneath Hibernia's boughs. Chief Neasan may know what could awaken him.</description>
-            <goal>Speak with Chief Neasan outside Ardagh in the Valley of Bri Leith.</goal>
+            <goal>Speak with Chief Neasan outside Ardagh in the Silvermine Mountains.</goal>
             <npc-behaviors>
                 <npc npcId="bb42d748-c373-462e-935d-cb736842af08">
                     <on-whisper phrase="the Old Hermit's reawakening">
