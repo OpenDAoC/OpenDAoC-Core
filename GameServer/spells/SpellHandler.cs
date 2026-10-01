@@ -2356,6 +2356,9 @@ namespace DOL.GS.Spells
 			else if (duration > (Spell.Duration * 4))
 				duration = Spell.Duration * 4;
 
+			if (m_caster is GamePlayer drinker && SpellLine?.KeyName == GlobalSpellsLines.Potions_Effects)
+				return NeverWasteADropPolicy.ExtendPotionDuration(player: drinker, durationMs: (int) duration);
+
 			return (int) duration;
 		}
 

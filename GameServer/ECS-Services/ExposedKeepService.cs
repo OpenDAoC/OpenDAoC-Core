@@ -16,7 +16,8 @@ namespace DOL.GS
         // Ordered by priority, highest first.
         private static readonly int[] ALBION_PRIORITY = { 50, 52, 53, 54, 51 };
         private static readonly int[] MIDGARD_PRIORITY = { 75, 76, 78, 77, 79 };
-        private static readonly int[] HIBERNIA_PRIORITY = { 100, 101, 109, 104, 110 };
+        // Dun Bolg is 102 and Dun nGed 103 here; 109 and 110 are New Frontiers ids and match no keep.
+        private static readonly int[] HIBERNIA_PRIORITY = { 100, 101, 102, 104, 103 };
 
         public static ExposedKeepService Instance { get; }
 
@@ -124,10 +125,9 @@ namespace DOL.GS
 
         /// <summary>
         /// The keep a player of this realm may reinforce to: the highest priority one the realm
-        /// still holds that is not besieged by their reckoning. A player without the Keep Porting
-        /// bonus reads the keep's own <see cref="AbstractGameKeep.DefaultSiegeStructureHealthPercent"/>.
+        /// still holds that is not besieged.
         /// </summary>
-        public AbstractGameKeep GetPortableHomeKeep(eRealm realm, int structureHealthPercent)
+        public AbstractGameKeep GetPortableHomeKeep(eRealm realm)
         {
             ushort frontierRegion = GetFrontierRegion(realm);
 
@@ -135,7 +135,7 @@ namespace DOL.GS
             {
                 AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(keepId);
 
-                if (keep == null || keep.Region != frontierRegion || keep.Realm != realm || keep.IsUnderSiegeAt(structureHealthPercent))
+                if (keep == null || keep.Region != frontierRegion || keep.Realm != realm || keep.IsUnderSiege)
                     continue;
 
                 return keep;
@@ -144,45 +144,57 @@ namespace DOL.GS
             return null;
         }
 
-        public AbstractGameKeep GetPortableHomeKeep(eRealm realm)
-        {
-            return GetPortableHomeKeep(realm, AbstractGameKeep.DefaultSiegeStructureHealthPercent);
-        }
-
         /// <summary>
-        /// How battered a keep this player will still reinforce, as a percentage of structure
-        /// health. Keep Porting hands back the figure directly, falling a step a rank from 80 at
-        /// rank 5 to 50 at rank 8.
+        /// The home keeps that stand behind the exposed one: every keep the realm still holds, is
+        /// not besieging, and that sits closer to the realm's own border keep than the exposed keep
+        /// does. A keep under siege is left out by the same rule that keeps one off the
+        /// reinforcement list, so falling back never lands in the middle of an attack.
+        ///
+        /// Ordered most exposed first, the way the priority list runs.
         /// </summary>
-        public static int GetStructureHealthPercent(GamePlayer player)
+        public List<AbstractGameKeep> GetShelteredKeeps(eRealm realm)
         {
-            if (player == null || !RealmStandingBonusMgr.IsEligibleFor(player, EStandingBonus.KeepPorting, out double value))
-                return AbstractGameKeep.DefaultSiegeStructureHealthPercent;
+            List<AbstractGameKeep> sheltered = new();
+            AbstractGameKeep exposed = GetExposedHomeKeep(realm);
+            GameLocation borderKeep = FrontierMobilityPolicy.GetHomeBorderKeep(realm);
 
-            int percent = (int) value;
-            return percent < AbstractGameKeep.DefaultSiegeStructureHealthPercent ? percent : AbstractGameKeep.DefaultSiegeStructureHealthPercent;
-        }
+            if (exposed == null || borderKeep == null)
+                return sheltered;
 
-        /// <summary>
-        /// The most permissive figure among a set of players, so a group reinforcing together is
-        /// carried by its best standing rather than splitting across two keeps.
-        /// </summary>
-        public static int GetStructureHealthPercent(IEnumerable<GamePlayer> players)
-        {
-            int lowest = AbstractGameKeep.DefaultSiegeStructureHealthPercent;
+            long exposedDistance = GetSquaredDistance(exposed, borderKeep);
 
-            if (players == null)
-                return lowest;
-
-            foreach (GamePlayer player in players)
+            // The whole frontier rather than the priority list, because that list only names the
+            // five keeps the exposed one is chosen from while a realm holds seven.
+            foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(GetFrontierRegion(realm)))
             {
-                int percent = GetStructureHealthPercent(player);
+                if (!IsHomeKeep(keep, realm) || keep.IsUnderSiege)
+                    continue;
 
-                if (percent < lowest)
-                    lowest = percent;
+                if (GetSquaredDistance(keep, borderKeep) < exposedDistance)
+                    sheltered.Add(keep);
             }
 
-            return lowest;
+            return sheltered;
+        }
+
+        /// <summary>
+        /// A keep of the realm's own that can be fallen back to: not a portal keep, which nobody
+        /// fights over, and not a relic keep, which is a prize rather than a position.
+        /// </summary>
+        private static bool IsHomeKeep(AbstractGameKeep keep, eRealm realm)
+        {
+            return keep is not null and not GameKeepTower
+                && keep.Realm == realm
+                && !keep.IsPortalKeep
+                && !keep.IsRelic;
+        }
+
+        /// <summary>Squared so two keeps can be compared without a square root.</summary>
+        private static long GetSquaredDistance(AbstractGameKeep keep, GameLocation location)
+        {
+            long deltaX = keep.X - (long) location.X;
+            long deltaY = keep.Y - (long) location.Y;
+            return (deltaX * deltaX) + (deltaY * deltaY);
         }
 
         private static int[] GetPriorityKeepIds(eRealm realm)

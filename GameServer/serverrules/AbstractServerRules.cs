@@ -1280,6 +1280,9 @@ namespace DOL.GS.ServerRules
             }
             measure?.End($"playerCountAndDamage_{playerCountAndDamage.Count}");
 
+            // Objective credit goes to the same players the kill already rewards.
+            PveObjectives.OnNpcKilled(killedNpc, playerCountAndDamage.Keys);
+
             if (auditEntries is {Count: > 0})
                 LogGroupXpAudit(killedNpc, totalDamage, auditEntries);
 
@@ -1963,6 +1966,7 @@ namespace DOL.GS.ServerRules
 
             bool isWorthAnything = false;
             int deathBlowRpReward = 0;
+            int earningRealms = 0;
             GamePlayer deathBlowPlayer = GetPlayerKiller(killer) ?? mostDamagingPlayer.Owner as GamePlayer;
             GroupBlackthornStuff(out long stolenBountyDividend);
             
@@ -1977,8 +1981,13 @@ namespace DOL.GS.ServerRules
 
                     if (player == deathBlowPlayer)
                         deathBlowRpReward = realmPointsEarned;
+
+                    if (realmPointsEarned > 0)
+                        earningRealms |= MarkEnemyPolicy.GetRealmBit(player.Realm);
                 }
             }
+
+            MarkEnemyPolicy.OnPlayerKilled(killedPlayer, earningRealms);
 
             // Track player kills and assists for keep siege defender activity scoring
             foreach (var pair in playerCountAndDamage)

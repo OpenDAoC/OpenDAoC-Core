@@ -3483,6 +3483,12 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "group_size_cache_duration", "Minutes a player's recent group size is remembered after leaving a group. Cleared instantly on zone change, logout, or release.", 5)]
         public static int GROUP_SIZE_CACHE_DURATION;
 
+        [ServerProperty("blackthorn", "mark_enemy_remark_cooldown_seconds", "Seconds after a realm last marked an enemy group with /mark before another player of that realm may mark it again.", 60)]
+        public static int MARK_ENEMY_REMARK_COOLDOWN_SECONDS;
+
+        [ServerProperty("blackthorn", "mark_enemy_duration_minutes", "Minutes a /mark on an enemy group lasts before it expires. Marking the group again refreshes it.", 10)]
+        public static int MARK_ENEMY_DURATION_MINUTES;
+
         // Predator System - Disqualification & Cooldowns
         [ServerProperty("predator", "predator_disqualification_cooldown", "How long in minutes before a disqualified player can rejoin the hunt", 5)]
         public static int PREDATOR_DISQUALIFICATION_COOLDOWN;

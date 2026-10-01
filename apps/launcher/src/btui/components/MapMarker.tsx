@@ -59,6 +59,7 @@ export enum MapMarkerType {
   SupplyCamp = "SupplyCamp",
   ScoutCamp = "ScoutCamp",
   MapPing = "MapPing",
+  EnemyMark = "EnemyMark",
 }
 
 const serviceMarkerConfig: Partial<
@@ -537,6 +538,27 @@ export default function UIMapMarker({
             x={drawCoords.x}
             y={drawCoords.y}
             zIndex={20}
+            onClick={() => setSelectedMarker(marker)}
+          />
+        );
+      }
+      case MapMarkerType.EnemyMark: {
+        const enemy = CAMP_OWNER_EMBLEMS[Number(marker.metadata?.enemyRealm)];
+        if (!enemy) return null;
+        const groupSizes: number[] = Array.isArray(marker.metadata?.groupSizes)
+          ? marker.metadata.groupSizes
+          : [];
+        const place = marker.metadata?.polygonName;
+        return (
+          <MarkerIconDisc
+            key={marker.id}
+            src={enemy.src}
+            alt={`${enemy.name} groups sighted`}
+            hoverLabel={`${enemy.name} groups${place ? ` in ${place}` : ""}: ${groupSizes.join(", ")}`}
+            iconWidth={markerWidth * CAMP_OWNER_EMBLEM_SCALE}
+            x={drawCoords.x}
+            y={drawCoords.y}
+            zIndex={26}
             onClick={() => setSelectedMarker(marker)}
           />
         );

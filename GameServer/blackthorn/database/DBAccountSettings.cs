@@ -79,6 +79,14 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)]
         public bool QuestRumorsDisabled { get; set; }
 
+        /// <summary>
+        /// The character this account shares realm points with, as a character id, or null when
+        /// nothing is set. Held per account rather than per character because the Realm Point
+        /// Sharing bonus applies to whichever character of the realm is being played.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string RealmPointShareTarget { get; set; }
+
         [DataElement(AllowDbNull = false)]
         public DateTime CreatedAt
         {

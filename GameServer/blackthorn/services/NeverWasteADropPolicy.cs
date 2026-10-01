@@ -20,13 +20,29 @@ namespace DOL.GS
     /// timer is still running. A buff charge on an item is not a potion and is not kept.
     ///
     /// The timer keeps running while the player lies dead: the expiry is stored as an absolute
-    /// game loop tick, so a buff that had six minutes left at death and is released on four minutes
-    /// later has two minutes left when it comes back.
+    /// game loop tick, so a buff that had twelve minutes left at death and is released on four
+    /// minutes later has eight minutes left when it comes back.
+    ///
+    /// Only a sworn player carries buffs through a death. An unsworn holder still gets the longer
+    /// and further stacking potions below, but loses them on dying like anyone else.
+    ///
+    /// The bonus also makes potions themselves go further: a potion that would run for twenty
+    /// minutes runs for thirty instead, and drinking more of the same potion stacks its timer up to
+    /// an hour rather than the usual half hour.
     /// </summary>
     public static class NeverWasteADropPolicy
     {
         /// <summary>A buff must have more than this left when the player dies to be kept.</summary>
-        public const int MinimumRemainingMs = 5 * 60 * 1000;
+        public const int MinimumRemainingMs = 10 * 60 * 1000;
+
+        /// <summary>A potion running at least this long is lengthened to <see cref="ExtendedDurationMs"/>.</summary>
+        public const int ExtendableDurationMs = 20 * 60 * 1000;
+
+        /// <summary>What a potion long enough to qualify runs for instead.</summary>
+        public const int ExtendedDurationMs = 30 * 60 * 1000;
+
+        /// <summary>How far drinking the same potion again can push its timer out.</summary>
+        public const int StackingDurationCapMs = 60 * 60 * 1000;
 
         public readonly struct SavedPotionBuff
         {
@@ -42,14 +58,39 @@ namespace DOL.GS
             public long ExpireTick { get; }
         }
 
+        /// <summary>Whether the player holds the bonus at all, sworn or not.</summary>
+        public static bool IsHeldBy(GamePlayer player)
+        {
+            return player != null && RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.NeverWasteADrop, value: out _);
+        }
+
         /// <summary>
-        /// The potion buffs worth keeping, or null when there are none or the player does not hold
-        /// the bonus. Call this before the death wipe; nothing is allocated for a player without
-        /// the bonus, which is nearly everyone who dies.
+        /// How long a potion the player is drinking should run for. A potion that would already run
+        /// longer than the extension is left alone, so the bonus never shortens anything.
+        /// </summary>
+        public static int ExtendPotionDuration(GamePlayer player, int durationMs)
+        {
+            if (durationMs < ExtendableDurationMs || durationMs >= ExtendedDurationMs || !IsHeldBy(player))
+                return durationMs;
+
+            return ExtendedDurationMs;
+        }
+
+        /// <summary>How far this player may stack a potion's timer by drinking more of it.</summary>
+        public static int GetStackingDurationCap(GamePlayer player)
+        {
+            int serverCap = ServerProperties.Properties.POTION_STACKING_DURATION_CAP;
+            return IsHeldBy(player) && StackingDurationCapMs > serverCap ? StackingDurationCapMs : serverCap;
+        }
+
+        /// <summary>
+        /// The potion buffs worth keeping, or null when there are none or the player is not a sworn
+        /// holder of the bonus. Call this before the death wipe; nothing is allocated for a player
+        /// who does not qualify, which is nearly everyone who dies.
         /// </summary>
         public static List<SavedPotionBuff> Snapshot(GamePlayer player)
         {
-            if (player == null || !RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.NeverWasteADrop, value: out _))
+            if (!IsHeldBy(player) || !RealmStandingBonusMgr.IsSwornToCurrentRealm(player))
                 return null;
 
             List<SavedPotionBuff> saved = null;

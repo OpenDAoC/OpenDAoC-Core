@@ -8,7 +8,7 @@ namespace DOL.GS
 {
     /// <summary>
     /// Sells zone tomes for Veil Dust, the mainland keep forge resource, to players holding the
-    /// <see cref="EStandingBonus.TomeMerchant"/> realm standing bonus. Prices live here rather
+    /// <see cref="EStandingBonus.StandingMerchant"/> realm standing bonus. Prices live here rather
     /// than on the templates because those carry a coin price that is meaningless as a dust count,
     /// and they step up with how hard the zone is to explore. Nothing is bought back: this merchant
     /// never gives dust or coin for a player's items.
@@ -21,9 +21,16 @@ namespace DOL.GS
         public const int HardZonePrice = 10;
         /// <summary>Summoner's Hall and Darkness Falls.</summary>
         public const int EpicZonePrice = 15;
+        /// <summary>A respec stone.</summary>
+        public const int RespecStonePrice = 75;
+        /// <summary>A tinderbox.</summary>
+        public const int TinderboxPrice = 3;
+        /// <summary>A realm guard cloak.</summary>
+        public const int GuardCloakPrice = 20;
 
-        // Keyed by tome template id, since the tomes name their zone only in free text. The two
-        // Marfach and Hall of the Corrupt ids are the classic and the newer zone copies.
+        // Keyed by template id. The tomes name their zone only in free text, and the two Marfach
+        // and Hall of the Corrupt ids are the classic and the newer zone copies. Anything sold
+        // here but missing from this table costs BasePrice.
         private static readonly Dictionary<string, int> PriceOverrides = new(System.StringComparer.Ordinal)
         {
             ["zonetome_247"] = HardZonePrice, // Marfach Caverns
@@ -36,6 +43,12 @@ namespace DOL.GS
             ["zonetome_216"] = HardZonePrice, // Sheeroe Hills
             ["zonetome_248"] = EpicZonePrice, // Summoner's Hall
             ["zonetome_249"] = EpicZonePrice, // Darkness Falls
+            ["respec_full"] = RespecStonePrice,
+            ["respec_realm"] = RespecStonePrice,
+            ["dbe_173953"] = TinderboxPrice,
+            ["dbe_598475"] = GuardCloakPrice, // Albion Guard Cloak
+            ["dbe_911534"] = GuardCloakPrice, // Midgard Guard Cloak
+            ["dbe_996055"] = GuardCloakPrice, // Hibernia Guard Cloak
         };
 
         private static readonly string[] MoneyKeys = [KeepReforgeService.VeilDustTemplateId];
@@ -50,7 +63,7 @@ namespace DOL.GS
 
         private static bool HasAccess(GamePlayer player)
         {
-            return RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.TomeMerchant, value: out _);
+            return RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.StandingMerchant, value: out _);
         }
 
         public override bool Interact(GamePlayer player)

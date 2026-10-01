@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DOL.AI.Brain;
@@ -778,12 +778,55 @@ namespace DOL.GS.Scripts
             });
         }
 
+        /// <summary>What a holder whispers to be sent home without waiting for the ceremony.</summary>
+        private const string HomeCommand = "home";
+
+        /// <summary>
+        /// The border keep this player may be sent back to from here, or null when the passage is
+        /// not theirs: no standing, not an enemy frontier, or a relic in their hands.
+        /// </summary>
+        private GameLocation GetHomePassage(GamePlayer player)
+        {
+            if (player == null || GameRelic.IsPlayerCarryingRelic(player))
+                return null;
+
+            return FrontierMobilityPolicy.CanPortHomeFrom(player, this)
+                ? FrontierMobilityPolicy.GetHomeBorderKeep(player.Realm)
+                : null;
+        }
+
+        public override bool WhisperReceive(GameLiving source, string text)
+        {
+            if (!base.WhisperReceive(source, text))
+                return false;
+
+            if (source is not GamePlayer player || !text.Trim().Equals(HomeCommand, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            GameLocation home = GetHomePassage(player);
+
+            if (home == null)
+                return false;
+
+            SayTo(player, "Go safely.");
+            player.MoveTo(home);
+            return true;
+        }
+
        public override bool Interact(GamePlayer player)
         {
             if (!base.Interact(player) || GameRelic.IsPlayerCarryingRelic(player) || player == null || (player.Realm != this.Realm && player.Client.Account.PrivLevel == 1))
                 return false;
 
             TurnTo(player, 600);
+
+            // Frontier Mobility is a standing ticket home, offered rather than taken: a holder
+            // deep in somebody else's frontier may go back at once instead of waiting for the
+            // ceremony everyone else queues for, but they ask for it like any other passage.
+            GameLocation offeredHome = GetHomePassage(player);
+
+            if (offeredHome != null)
+                SayTo(player, $"Your standing needs no ceremony. Whisper [{HomeCommand}] and I will send you to {offeredHome.Name} at once.");
 
             // Ensure timers are initialized
             if (castTimer == null)

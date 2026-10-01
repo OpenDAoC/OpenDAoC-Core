@@ -211,9 +211,21 @@ namespace DOL.GS
 		{
 			log.Info($"[{SupplyCampEvent.Captured}] {camp.CampName} (ID: {camp.CampID}) captured by {capturer?.Name ?? "Unknown"}: {oldRealm} -> {newRealm}");
 
-			BroadcastToRegion(camp, $"{camp.CampName} has been captured by {GlobalConstants.RealmToName(newRealm)}!", eChatType.CT_Important);
+			// A Bannerlord's capture reaches the rest of the region ten seconds late, so the camp
+			// is theirs before an enemy realm reads about it. Anyone standing there sees the banner
+			// change at once either way.
+			DateTime captureTime = camp.LastCaptureTime;
 
-			BTUIMapMarkerService.SendSupplyCampMapMarkerUpdate(camp);
+			BannerlordPolicy.Announce(capturer, camp, () =>
+			{
+				// Another capture in the meantime carries its own announcement, even one that
+				// brought the camp back to the same realm.
+				if (camp.Realm != newRealm || camp.LastCaptureTime != captureTime)
+					return;
+
+				BroadcastToRegion(camp, $"{camp.CampName} has been captured by {GlobalConstants.RealmToName(newRealm)}!", eChatType.CT_Important);
+				BTUIMapMarkerService.SendSupplyCampMapMarkerUpdate(camp);
+			});
 
 			if (capturer is BTPlayer btPlayer)
 				FrontierParticipationService.PlayerCapturesSupplyCamp(btPlayer, camp);

@@ -23,7 +23,9 @@ namespace DOL.GS.Commands
         "/standingadmin mode <account> <neutral|flexible> - set the account's standing, ignoring where it is standing and what it owes",
         "/standingadmin modecooldown <account> - clear the settling period on standing changes and oaths",
         "/standingadmin reset <account> - wipe all realm standing for an account",
-        "/standingadmin conflicts - list open device conflicts")]
+        "/standingadmin conflicts - list open device conflicts",
+        "/standingadmin endobjective <realm> [expire|complete] [rvr|pve] - end the realm's running objective now; complete pays everyone with a stake as if it were won, expire (the default) pays nobody",
+        "/standingadmin downlevelgrace <minutes|reset> - set how long a dungeon objective waits before downleveling players, until reset or restart; the default is 15")]
     public class StandingAdminCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
@@ -77,6 +79,12 @@ namespace DOL.GS.Commands
                     break;
                 case "conflicts":
                     Conflicts(client);
+                    break;
+                case "endobjective":
+                    EndObjective(client, args);
+                    break;
+                case "downlevelgrace":
+                    DownlevelGrace(client, args);
                     break;
                 default:
                     DisplaySyntax(client);
@@ -259,6 +267,69 @@ namespace DOL.GS.Commands
 
             foreach (DBRealmStandingDeviceConflict conflict in conflicts)
                 Send(client, $"{conflict.HwidHash}: detected {conflict.FirstDetectedAt:u}, expires {conflict.WarningExpiresAt:u}. {conflict.ConflictSummary}");
+        }
+
+        /// <summary>
+        /// Ends a realm's objective without waiting out its time or winning it, so a tester can
+        /// check the payout and the vote promotion on demand.
+        /// </summary>
+        private void EndObjective(GameClient client, string[] args)
+        {
+            if (args.Length < 3 || !TryParseRealm(args[2], out eRealm realm))
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            bool complete = false;
+
+            if (args.Length > 3)
+            {
+                switch (args[3].ToLowerInvariant())
+                {
+                    case "complete":
+                    case "win":
+                        complete = true;
+                        break;
+                    case "expire":
+                        break;
+                    default:
+                        DisplaySyntax(client);
+                        return;
+                }
+            }
+
+            ERealmObjectiveCategory category = ERealmObjectiveCategory.RvR;
+
+            if (args.Length > 4 && (!Enum.TryParse(args[4], ignoreCase: true, out category) || category is ERealmObjectiveCategory.None || !Enum.IsDefined(category)))
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            SendResult(client, RealmObjectiveService.AdminEnd(realm: realm, category: category, complete: complete));
+        }
+
+        /// <summary>Shortens the dungeon downlevel grace period so a tester need not wait it out.</summary>
+        private void DownlevelGrace(GameClient client, string[] args)
+        {
+            if (args.Length < 3)
+            {
+                Send(client, $"The dungeon downlevel grace period is {ObjectiveDownlevel.GracePeriod.TotalMinutes:0.#} minute(s).");
+                return;
+            }
+
+            if (args[2].Equals("reset", StringComparison.OrdinalIgnoreCase))
+                ObjectiveDownlevel.SetGracePeriod(ObjectiveDownlevel.DefaultGracePeriod);
+            else if (int.TryParse(args[2], out int minutes) && minutes >= 0)
+                ObjectiveDownlevel.SetGracePeriod(TimeSpan.FromMinutes(minutes));
+            else
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            Send(client, $"The dungeon downlevel grace period is now {ObjectiveDownlevel.GracePeriod.TotalMinutes:0.#} minute(s), counted from when each objective started. It returns to {ObjectiveDownlevel.DefaultGracePeriod.TotalMinutes:0} on restart.");
         }
 
         private static bool TryParseRealm(string text, out eRealm realm)
