@@ -8,7 +8,7 @@ using Blackthorn.GS;
 namespace DOL.GS
 {
     /// <summary>
-    /// Huntmaster NPC - Manages player predator progression, stats, and rank advancement
+    /// Huntmaster NPC - Manages player contender progression, stats, and rank advancement
     /// One per realm, serves as the anchor for players to view stats and claim rank rewards
     /// </summary>
     public class Huntmaster_BT : GameNPC
@@ -96,7 +96,7 @@ namespace DOL.GS
             }
 
             // Get player's reputation
-            var reputation = PredatorReputation.GetOrCreateReputation(btPlayer);
+            var reputation = ContenderReputation.GetOrCreateReputation(btPlayer);
             var currentRank = reputation.GetCurrentRank();
             var killsToNext = reputation.GetKillsToNextRank();
 
@@ -110,7 +110,7 @@ namespace DOL.GS
             if (reputation.TotalKills == 0)
             {
                 // First-time player - orient them
-                message += "\n\nI see you are new to our ways. The hunt is a trial of individual prowess. \n You must face enemy champions alone. Earn kills to advance your rank and increase your RP rewards from future hunts.";
+                message += "\n\nI see you are new to our ways. The hunt is a trial of prowess. \n Alone or with your group, you face enemy forces of similar strength. Earn kills to advance your rank and increase your RP rewards from future hunts.";
             }
             else
             {
@@ -189,7 +189,7 @@ namespace DOL.GS
                 return false;
             }
 
-            var reputation = PredatorReputation.GetOrCreateReputation(btPlayer);
+            var reputation = ContenderReputation.GetOrCreateReputation(btPlayer);
             string lowerText = text.ToLower();
 
             // Handle stats viewing - match clickable link text
@@ -296,7 +296,7 @@ namespace DOL.GS
             if (reputation.TotalKills >= requiredKills)
             {
                 // Check database to see if they've already claimed this rank
-                var dbProgression = GameServer.Database.SelectObject<DbPredatorProgression>(
+                var dbProgression = GameServer.Database.SelectObject<DbContenderProgression>(
                     DB.Column("PlayerName").IsEqualTo(player.Name)
                     .And(DB.Column("Realm").IsEqualTo((int)player.Realm)));
 
@@ -330,7 +330,7 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Display player's predator statistics
+        /// Display player's contender statistics
         /// </summary>
         private void ShowPlayerStats(BTPlayer player, CombatReputation reputation)
         {
@@ -339,14 +339,14 @@ namespace DOL.GS
             var progressPercent = (int)(progress * 100);
             var killsToNext = reputation.GetKillsToNextRank();
 
-            string statsMessage = "=== PREDATOR STATISTICS ===\n\n" +
+            string statsMessage = "=== CONTENDER STATISTICS ===\n\n" +
                                  $"Rank: {reputation.GetRankTitle()}\n" +
                                  $"Total Kills: {reputation.TotalKills}\n" +
                                  $"Total Deaths: {reputation.TotalDeaths}\n" +
                                  $"Current Streak: {reputation.KillStreak}\n" +
                                  $"Best Streak: {reputation.BestStreak}\n" +
                                  $"Successful Hunts: {reputation.SuccessfulHunts}\n" +
-                                 $"Skill: {PredatorReputation.GetSkillOrdinal(reputation):F0}\n";
+                                 $"Skill: {ContenderReputation.GetSkillOrdinal(reputation):F0}\n";
 
             if (killsToNext > 0)
             {
@@ -363,7 +363,7 @@ namespace DOL.GS
                 : reputation.TotalKills;
 
             statsMessage += $"Kill/Death Ratio: {kdr}\n" +
-                          $"Hunt Rank Bonus: +{((reputation.GetRankMultiplier() - 1.0) * 100):F0}% to predator RP\n\n" +
+                          $"Hunt Rank Bonus: +{((reputation.GetRankMultiplier() - 1.0) * 100):F0}% to contender RP\n\n" +
                           "===========================";
 
             player.Out.SendMessage(statsMessage, eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -411,7 +411,7 @@ namespace DOL.GS
             reputation.SelectedCallingCard = selectedCard;
 
             // Save to database
-            PredatorReputation.SaveProgression(player);
+            ContenderReputation.SaveProgression(player);
 
             SayTo(player, $"Your calling card is now: \"{selectedCard}\"");
         }
@@ -447,7 +447,7 @@ namespace DOL.GS
             reputation.RefreshCallingCardAfterRankUp();
 
             // Save progression
-            PredatorReputation.SaveProgression(player);
+            ContenderReputation.SaveProgression(player);
 
             // Announce rank advancement
             string rankUpMessage = GetRankUpMessage(player.Realm, reputation.GetRankTitle());
@@ -465,15 +465,15 @@ namespace DOL.GS
             // TODO: Add item rewards
             // TODO: Add crafting patterns at high ranks
 
-            // Add/update Predator title (title is dynamic and shows current rank)
-            var predatorTitle = new DOL.GS.PlayerTitles.PredatorTitle();
-            bool alreadyHasTitle = player.Titles.Any(t => t.GetType() == typeof(DOL.GS.PlayerTitles.PredatorTitle));
+            // Add/update Contender title (title is dynamic and shows current rank)
+            var contenderTitle = new DOL.GS.PlayerTitles.ContenderTitle();
+            bool alreadyHasTitle = player.Titles.Any(t => t.GetType() == typeof(DOL.GS.PlayerTitles.ContenderTitle));
 
             if (!alreadyHasTitle)
             {
-                player.AddTitle(predatorTitle);
+                player.AddTitle(contenderTitle);
                 player.Out.SendMessage(
-                    $"You have unlocked the Predator title: {reputation.GetRankTitle()}!",
+                    $"You have unlocked the Contender title:{reputation.GetRankTitle()}!",
                     eChatType.CT_ScreenCenterSmaller,
                     eChatLoc.CL_SystemWindow);
             }
@@ -481,7 +481,7 @@ namespace DOL.GS
             {
                 // Title already unlocked, just notify of rank change
                 player.Out.SendMessage(
-                    $"Your Predator title has advanced to: {reputation.GetRankTitle()}!",
+                    $"Your Contender title has advanced to:{reputation.GetRankTitle()}!",
                     eChatType.CT_ScreenCenterSmaller,
                     eChatLoc.CL_SystemWindow);
             }
@@ -506,7 +506,7 @@ namespace DOL.GS
                     eChatLoc.CL_SystemWindow);
             }
 
-            log.Info($"[PREDATOR] {player.Name} ({player.Realm}) advanced to {reputation.GetRankTitle()} (Rank {(int)newRank}) - Awarded {rpReward} RP, {bpReward} BP");
+            log.Info($"[CONTENDER] {player.Name} ({player.Realm}) advanced to {reputation.GetRankTitle()} (Rank {(int)newRank}) - Awarded {rpReward} RP, {bpReward} BP");
         }
 
         private int GetRankRPReward(CombatRank rank)
@@ -570,7 +570,7 @@ namespace DOL.GS
             message += "YOUR STANDING:\n";
             message += $"{reputation.GetRankTitle()}\n";
             message += $"{reputation.TotalKills} victories claimed\n";
-            message += $"+{((reputation.GetRankMultiplier() - 1.0) * 100):F0}% bonus to RP earned from predator hunts\n\n";
+            message += $"+{((reputation.GetRankMultiplier() - 1.0) * 100):F0}% bonus to RP earned from contender hunts\n\n";
 
             if (currentRank < CombatRank.Rank10)
             {
@@ -633,7 +633,7 @@ namespace DOL.GS
                 eRealm.Albion => "The King's Blade is Camelot's judgment made steel. The throne names its enemies, and you become the weapon that strikes them down.",
                 eRealm.Hibernia => "The Severing follows the old ways. The druids weave the threads of fate, and you cut them. Each thread severed honors the Green.",
                 eRealm.Midgard => "Winter's Teeth is the pact between Skadi, Fenris, and Hel. The frost gods mark your prey, lend you their fangs, and claim the souls you deliver. Each kill denies your enemy Valhalla.",
-                _ => "The hunt is a test of individual combat prowess. Enter at your own risk."
+                _ => "The hunt is a test of combat prowess. Enter at your own risk."
             };
         }
 
@@ -645,7 +645,7 @@ namespace DOL.GS
             string message = "=== GETTING STARTED ===\n\n";
 
             message += "THE BASICS:\n";
-            message += "The hunt is solo combat. No groups, no allies. Speak to the Taskmaster in the frontiers to enter.\n\n";
+            message += "Enter alone or with your group. Speak to the Taskmaster in the frontiers to enter.\n\n";
 
             message += "Once active, you're assigned a target from an enemy realm. Other hunters may be assigned to hunt YOU. Tracking information comes regularly to help you find your prey.\n\n";
 
@@ -689,7 +689,7 @@ namespace DOL.GS
             message += "Repeat violations reduce grace periods. Time in restricted areas is tracked.\n\n";
 
             message += "OTHER RULES:\n";
-            message += "• No groups - solo only\n";
+            message += "• No battlegroups\n";
             message += "• Death pauses your hunt\n";
             message += "• Return within 15 minutes to resume\n";
             message += "• Stay mobile, avoid keep camping\n\n";
@@ -732,11 +732,11 @@ namespace DOL.GS
             message += "Slay your marked prey or defend yourself against hunters for realm points. Rewards scale with your participation in the kill.\n\n";
 
             message += $"Your current hunt rank bonus: +{((reputation.GetRankMultiplier() - 1.0) * 100):F0}%\n";
-            message += $"This bonus ONLY applies to RP earned from predator kills.\n";
-            message += $"Example: 750 base predator RP becomes {(int)(750 * reputation.GetRankMultiplier())} RP for you.\n\n";
+            message += $"This bonus ONLY applies to RP earned from contender kills.\n";
+            message += $"Example: 750 base contender RP becomes {(int)(750 * reputation.GetRankMultiplier())} RP for you.\n\n";
 
             message += "RANK ADVANCEMENT:\n";
-            message += "Each rank grants immediate RP and BP rewards, plus a permanent bonus to all future predator hunt RP earnings.\n\n";
+            message += "Each rank grants immediate RP and BP rewards, plus a permanent bonus to all future contender hunt RP earnings.\n\n";
 
             message += "Rank 2:  500 RP,   1,500 BP  (+6%)\n";
             message += "Rank 3:  1,000 RP, 2,500 BP  (+11%)\n";
@@ -749,7 +749,7 @@ namespace DOL.GS
             message += "Rank 10: 20,000 RP, 25,000 BP (+50%)\n\n";
 
             message += "OTHER HONORS:\n";
-            message += "• Predator Title matching your rank\n";
+            message += "• Contender Title matching your rank\n";
             message += "• Calling Cards (taunt messages on kills)\n";
             message += $"• You currently have {reputation.GetUnlockedCallingCards().Count} cards unlocked\n\n";
             message += "===========================";
@@ -758,7 +758,7 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Show recent predator activity in the hunting grounds
+        /// Show recent contender activity in the hunting grounds
         /// </summary>
         private void ShowRecentActivity(BTPlayer player)
         {
@@ -770,7 +770,7 @@ namespace DOL.GS
             }
 
             // Get all deaths within the hunting boundary (30,000 units from Taskmaster)
-            var boundsDeaths = PredatorCallingCards.GetNearbyDeathLocations(TaskmasterService.ActiveTaskmasterBt, 30000);
+            var boundsDeaths = ContenderCallingCards.GetNearbyDeathLocations(TaskmasterService.ActiveTaskmasterBt, 30000);
 
             if (!boundsDeaths.Any())
             {
@@ -779,7 +779,7 @@ namespace DOL.GS
             }
 
             string message = "=== RECENT KILLS IN HUNTING GROUNDS ===\n\n";
-            message += $"Recent predator kills ({boundsDeaths.Count()} total):\n\n";
+            message += $"Recent contender kills ({boundsDeaths.Count()} total):\n\n";
 
             int count = 0;
             foreach (var death in boundsDeaths.Take(10))

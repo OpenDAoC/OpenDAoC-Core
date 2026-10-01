@@ -503,7 +503,7 @@ namespace DOL.GS
             }
         }
 
-        public static void AwardPredatorCycleParticipation(GamePlayer player, int amount)
+        public static void AwardContenderCycleParticipation(GamePlayer player, int amount)
         {
             if (player == null || amount < 1) return;
 
@@ -530,7 +530,7 @@ namespace DOL.GS
                 eChatType.CT_Important,
                 eChatLoc.CL_SystemWindow);
 
-            log.Info($"[FRONTIER-PARTICIPATION] Predator cycle participation for {btPlayer.Name}: {effortResult.previousEffort} -> {effortResult.totalEffort} points (requested: {amount})");
+            log.Info($"[FRONTIER-PARTICIPATION] Contender cycle participation for {btPlayer.Name}: {effortResult.previousEffort} -> {effortResult.totalEffort} points (requested: {amount})");
         }
 
         public static void AwardTaskmasterParticipation(GamePlayer player, int amount, string messageContext = "taskmaster efforts")

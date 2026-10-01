@@ -416,14 +416,14 @@ namespace DOL.GS
             _lastStealthTick = GameLoop.GameLoopTime; // Initialize stealth tick timing
             log.Info($"Taskmaster spawned for {realm} in region {regionId}.");
 
-            // Create predator boundary markers when Taskmaster spawns
-            PredatorBoundaryMarkers.CreateBoundaryMarkers();
+            // Create contender boundary markers when Taskmaster spawns
+            ContenderBoundaryMarkers.CreateBoundaryMarkers();
         }
 
         private static void DespawnTaskmaster(bool cancelQuests = true)
         {
-            // Destroy predator boundary markers when Taskmaster despawns
-            PredatorBoundaryMarkers.DestroyBoundaryMarkers();
+            // Destroy contender boundary markers when Taskmaster despawns
+            ContenderBoundaryMarkers.DestroyBoundaryMarkers();
 
             if (ActiveTaskmasterBt != null)
             {

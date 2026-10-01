@@ -6,7 +6,7 @@ namespace DOL.GS
     /// <summary>
     /// Hunting zone boundaries, portal safe zones and the out-of-bounds checks built on them.
     /// </summary>
-    public static class PredatorZones
+    public static class ContenderZones
     {
         // Zone-based boundaries
         // Hibernia: Emain Macha (214) and Breifine (212)

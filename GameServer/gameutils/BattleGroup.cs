@@ -130,6 +130,11 @@ namespace DOL.GS
 			{
 				if (m_battlegroupMembers.Contains(player))
 					return false;
+				if (ContenderHuntState.PlayerIsActive(player) || ContenderHuntState.IsPlayerQueued(player))
+				{
+					player.Out.SendMessage("You cannot join a battle group while you are active or queued in the hunt. Leave the hunt first.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return false;
+				}
 				string accountName = GetAccountName(player);
 				if (accountName != null && m_bannedAccounts.Contains(accountName))
 				{

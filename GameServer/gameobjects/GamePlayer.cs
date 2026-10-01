@@ -1307,17 +1307,17 @@ namespace DOL.GS
                 }
                 trace?.Mark("unload-elo");
 
-                if(PredatorHuntState.PlayerIsActive(_owner) || PredatorHuntState.IsPlayerQueued(_owner))
+                if(ContenderHuntState.PlayerIsActive(_owner) || ContenderHuntState.IsPlayerQueued(_owner))
                 {
                     //cooldown penalty for logging out mid-hunt
-                    var predatorUnit = PredatorHuntState.GetBountyForPredator(_owner);
+                    var contenderUnit = ContenderHuntState.GetBountyForContender(_owner);
 
-                    if (predatorUnit != null)
-                        PredatorRoster.RemoveMemberFromUnit(predatorUnit, _owner, true);
+                    if (contenderUnit != null)
+                        ContenderRoster.RemoveMemberFromUnit(contenderUnit, _owner, true);
                     else
-                        PredatorRoster.DisqualifyPlayer(_owner);
+                        ContenderRoster.DisqualifyPlayer(_owner);
                 }
-                trace?.Mark("predator-cleanup");
+                trace?.Mark("contender-cleanup");
 
                 _onQuitTimerEnd();
                 trace?.Mark("quit-event");
@@ -9243,8 +9243,8 @@ namespace DOL.GS
             PeriodicQuestService.OnPlayerJoin(this);
             ClientService.Instance.OnPlayerJoin(this);
 
-            // Load predator progression from database (safe if no progression exists)
-            PredatorReputation.LoadProgression(this);
+            // Load contender progression from database (safe if no progression exists)
+            ContenderReputation.LoadProgression(this);
 
             if (RestedExperience?.RestedBuffer > 0)
             {
@@ -13674,9 +13674,9 @@ namespace DOL.GS
                     // if (iConvokerEffect != null)
                     //     range += (int)iConvokerEffect.Spell.Value;
 
-                    // Predator system: Add stealth detection bonus if observer/target are in a hunting pair
+                    // Contender system: Add stealth detection bonus if observer/target are in a hunting pair
                     // This prevents stealthers from avoiding combat indefinitely
-                    range += PredatorStealth.GetStealthDetectionBonus(this, enemyPlayer);
+                    range += ContenderStealth.GetStealthDetectionBonus(this, enemyPlayer);
 
                     // Stealth Lore only helps players who cannot stealth themselves.
                     if (!HasSpecialization(Specs.Stealth) && effectListComponent.ContainsEffectForEffectType(eEffect.StealthLore))

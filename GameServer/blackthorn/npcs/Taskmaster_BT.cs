@@ -18,7 +18,7 @@ namespace DOL.GS
             this.Flags = GameNPC.eFlags.PEACE; // Cannot be attacked
         }
 
-        private string GetPredatorJoinOption(eRealm realm)
+        private string GetContenderJoinOption(eRealm realm)
         {
             return realm switch
             {
@@ -65,7 +65,7 @@ namespace DOL.GS
                 else
                 {
                     SayTo(btPlayer, "Greetings, warrior. Your realm needs your aid.");
-                    SayTo(btPlayer, $"You may [Accept Task], [{GetPredatorJoinOption(btPlayer.Realm)}], or [Cash In Bounty Points].");
+                    SayTo(btPlayer, $"You may [Accept Task], [{GetContenderJoinOption(btPlayer.Realm)}], or [Cash In Bounty Points].");
                 }
                 return true;
             }
@@ -150,7 +150,7 @@ namespace DOL.GS
                     break;
 
                 case "begin the hunt":
-                    PredatorRoster.AddPlayer(btPlayer);
+                    ContenderRoster.AddPlayer(btPlayer);
                     break;
 
                 default:

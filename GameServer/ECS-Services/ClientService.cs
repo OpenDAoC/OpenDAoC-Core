@@ -266,9 +266,9 @@ namespace DOL.GS
         {
             _playerNameTrie.Remove(player.Name, player);
 
-            // Save predator progression on logout and clean up session data
-            PredatorReputation.SaveProgression(player);
-            PredatorReputation.CleanupSessionData(player);
+            // Save contender progression on logout and clean up session data
+            ContenderReputation.SaveProgression(player);
+            ContenderReputation.CleanupSessionData(player);
         }
 
         /// <summary>
@@ -758,8 +758,8 @@ namespace DOL.GS
 
                 player.SaveIntoDatabase();
 
-                // Save predator progression during periodic save
-                PredatorReputation.SaveProgression(player);
+                // Save contender progression during periodic save
+                ContenderReputation.SaveProgression(player);
             }
 
             return players.Count;

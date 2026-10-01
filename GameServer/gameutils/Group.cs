@@ -163,30 +163,30 @@ namespace DOL.GS
                 btPlayer.Out.SendMessage("The Taskmaster's charge fades as you answer your allies' call.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
-            PredatorBounty predatorUnitToJoin = null;
+            ContenderBounty contenderUnitToJoin = null;
 
-            if (living is GamePlayer predatorCandidate)
+            if (living is GamePlayer contenderCandidate)
             {
-                if (PredatorHuntState.PlayerIsActive(predatorCandidate) || PredatorHuntState.IsPlayerQueued(predatorCandidate))
+                if (ContenderHuntState.PlayerIsActive(contenderCandidate) || ContenderHuntState.IsPlayerQueued(contenderCandidate))
                 {
-                    predatorCandidate.Out.SendMessage("You cannot join a group while you are active or queued in the hunt. Leave the hunt first.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    contenderCandidate.Out.SendMessage("You cannot join a group while you are active or queued in the hunt. Leave the hunt first.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
                 }
 
                 foreach (GamePlayer groupMember in GetPlayersInTheGroup())
                 {
-                    predatorUnitToJoin = PredatorHuntState.GetBountyForPredator(groupMember);
+                    contenderUnitToJoin = ContenderHuntState.GetBountyForContender(groupMember);
 
-                    if (predatorUnitToJoin != null)
+                    if (contenderUnitToJoin != null)
                         break;
                 }
 
-                if (predatorUnitToJoin != null && !PredatorRoster.IsEligibleToJoin(predatorCandidate, out string predatorReason))
+                if (contenderUnitToJoin != null && !ContenderRoster.IsEligibleToJoin(contenderCandidate, out string contenderReason))
                 {
-                    predatorCandidate.Out.SendMessage($"You cannot join this group while it hunts: {predatorReason}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    contenderCandidate.Out.SendMessage($"You cannot join this group while it hunts: {contenderReason}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-                    if (Leader != null && Leader != predatorCandidate)
-                        Leader.Out.SendMessage($"{predatorCandidate.Name} cannot join the hunt: {predatorReason}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    if (Leader != null && Leader != contenderCandidate)
+                        Leader.Out.SendMessage($"{contenderCandidate.Name} cannot join the hunt: {contenderReason}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
                     return false;
                 }
@@ -259,8 +259,8 @@ namespace DOL.GS
 
             if (living is GamePlayer player)
             {
-                if (predatorUnitToJoin != null)
-                    PredatorRoster.AddMemberToUnit(predatorUnitToJoin, player);
+                if (contenderUnitToJoin != null)
+                    ContenderRoster.AddMemberToUnit(contenderUnitToJoin, player);
 
                 LiveGroupFinderService.Instance.RemoveFlagsForGroupedPlayer(player);
                 player.Duel?.Stop();
@@ -371,7 +371,7 @@ namespace DOL.GS
         {
             List<GamePlayer> recentGroupMembers;
             AbstractMission groupMission;
-            PredatorBounty predatorUnitToLeave = living is GamePlayer predatorLeaver ? PredatorHuntState.GetBountyForPredator(predatorLeaver) : null;
+            ContenderBounty contenderUnitToLeave = living is GamePlayer contenderLeaver ? ContenderHuntState.GetBountyForContender(contenderLeaver) : null;
 
             lock (_groupMembersLock)
             {
@@ -405,8 +405,8 @@ namespace DOL.GS
 
             UpdateScoutingGroupSizeCache();
 
-            if (predatorUnitToLeave != null)
-                PredatorRoster.RemoveMemberFromUnit(predatorUnitToLeave, living as GamePlayer, true);
+            if (contenderUnitToLeave != null)
+                ContenderRoster.RemoveMemberFromUnit(contenderUnitToLeave, living as GamePlayer, true);
 
             // Update Player.
             if (living is GamePlayer player)

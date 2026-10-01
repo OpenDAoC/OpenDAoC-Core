@@ -10,14 +10,14 @@ namespace DOL.GS
     /// <summary>
     /// Landmark-based prey tracking and the progressive hunt messages built on it.
     /// </summary>
-    public static class PredatorTracking
+    public static class ContenderTracking
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
         // Landmark-based tracking system for hunt zones
         private static readonly Dictionary<ushort, List<HuntLandmark>> _huntLandmarks = new();
 
-        static PredatorTracking()
+        static ContenderTracking()
         {
             InitializeLandmarks();
         }
@@ -31,68 +31,68 @@ namespace DOL.GS
         private static void InitializeLandmarks()
         {
             // Odin's Gate (Zone 115 - Midgard Frontier)
-            AddLandmark("Jamtland Border", 652218, 624771, 5580, PredatorZones.ZONE_ODINS_GATE);
-            AddLandmark("Bledmeer Crossroads", 646232, 612237, 5342, PredatorZones.ZONE_ODINS_GATE);
-            AddLandmark("Bledmeer Faste", 647870, 589792, 5609, PredatorZones.ZONE_ODINS_GATE);
-            AddLandmark("Hib Milegate", 624014, 584735, 5464, PredatorZones.ZONE_ODINS_GATE);
-            AddLandmark("West of Hib Milegate", 607786, 592873, 4296, PredatorZones.ZONE_ODINS_GATE);
-            AddLandmark("Bandit Camp", 626281, 610454, 6413, PredatorZones.ZONE_ODINS_GATE);
-            AddLandmark("Milegate Crossroads", 636780, 601852, 5495, PredatorZones.ZONE_ODINS_GATE);
-            AddLandmark("Alb Milegate", 622231, 601560, 5027, PredatorZones.ZONE_ODINS_GATE);
-            AddLandmark("West of Alb Milegate", 607835, 618162, 6077, PredatorZones.ZONE_ODINS_GATE);
+            AddLandmark("Jamtland Border", 652218, 624771, 5580, ContenderZones.ZONE_ODINS_GATE);
+            AddLandmark("Bledmeer Crossroads", 646232, 612237, 5342, ContenderZones.ZONE_ODINS_GATE);
+            AddLandmark("Bledmeer Faste", 647870, 589792, 5609, ContenderZones.ZONE_ODINS_GATE);
+            AddLandmark("Hib Milegate", 624014, 584735, 5464, ContenderZones.ZONE_ODINS_GATE);
+            AddLandmark("West of Hib Milegate", 607786, 592873, 4296, ContenderZones.ZONE_ODINS_GATE);
+            AddLandmark("Bandit Camp", 626281, 610454, 6413, ContenderZones.ZONE_ODINS_GATE);
+            AddLandmark("Milegate Crossroads", 636780, 601852, 5495, ContenderZones.ZONE_ODINS_GATE);
+            AddLandmark("Alb Milegate", 622231, 601560, 5027, ContenderZones.ZONE_ODINS_GATE);
+            AddLandmark("West of Alb Milegate", 607835, 618162, 6077, ContenderZones.ZONE_ODINS_GATE);
 
             // Jamtland Mountains (Zone 113 - Midgard Frontier)
-            AddLandmark("Werewolf Hut", 715240, 640009, 4640, PredatorZones.ZONE_JAMTLAND);
-            AddLandmark("Blendrake Faste", 704141, 629117, 3808, PredatorZones.ZONE_JAMTLAND);
-            AddLandmark("Glenlock Faste", 705235, 657635, 4304, PredatorZones.ZONE_JAMTLAND);
-            AddLandmark("Central Jamtland", 686304, 643580, 4031, PredatorZones.ZONE_JAMTLAND);
-            AddLandmark("Hlidskialf Faste", 681291, 655735, 4408, PredatorZones.ZONE_JAMTLAND);
-            AddLandmark("Nottmoor Faste", 678190, 628981, 4712, PredatorZones.ZONE_JAMTLAND);
-            AddLandmark("Yggdra Border", 689953, 670342, 5698, PredatorZones.ZONE_JAMTLAND);
-            AddLandmark("Odin's Border", 655455, 627453, 5465, PredatorZones.ZONE_JAMTLAND);
+            AddLandmark("Werewolf Hut", 715240, 640009, 4640, ContenderZones.ZONE_JAMTLAND);
+            AddLandmark("Blendrake Faste", 704141, 629117, 3808, ContenderZones.ZONE_JAMTLAND);
+            AddLandmark("Glenlock Faste", 705235, 657635, 4304, ContenderZones.ZONE_JAMTLAND);
+            AddLandmark("Central Jamtland", 686304, 643580, 4031, ContenderZones.ZONE_JAMTLAND);
+            AddLandmark("Hlidskialf Faste", 681291, 655735, 4408, ContenderZones.ZONE_JAMTLAND);
+            AddLandmark("Nottmoor Faste", 678190, 628981, 4712, ContenderZones.ZONE_JAMTLAND);
+            AddLandmark("Yggdra Border", 689953, 670342, 5698, ContenderZones.ZONE_JAMTLAND);
+            AddLandmark("Odin's Border", 655455, 627453, 5465, ContenderZones.ZONE_JAMTLAND);
 
             // Hadrian's Wall (Zone 15 - Albion Frontier)
-            AddLandmark("North of Mid Milegate", 643221, 308822, 2912, PredatorZones.ZONE_HADRIANS_WALL);
-            AddLandmark("Mid Milegate", 652085, 320936, 4305, PredatorZones.ZONE_HADRIANS_WALL);
-            AddLandmark("Stone Tower", 636133, 330133, 4894, PredatorZones.ZONE_HADRIANS_WALL);
-            AddLandmark("Templar Ruins", 607084, 329026, 4200, PredatorZones.ZONE_HADRIANS_WALL);
-            AddLandmark("Hib Milegate", 610042, 319127, 3872, PredatorZones.ZONE_HADRIANS_WALL);
-            AddLandmark("North of Hib Milegate", 622170, 305330, 3872, PredatorZones.ZONE_HADRIANS_WALL);
-            AddLandmark("Benowyc Crossroads", 625971, 342004, 4168, PredatorZones.ZONE_HADRIANS_WALL);
-            AddLandmark("Pennine Border", 610226, 351578, 4439, PredatorZones.ZONE_HADRIANS_WALL);
+            AddLandmark("North of Mid Milegate", 643221, 308822, 2912, ContenderZones.ZONE_HADRIANS_WALL);
+            AddLandmark("Mid Milegate", 652085, 320936, 4305, ContenderZones.ZONE_HADRIANS_WALL);
+            AddLandmark("Stone Tower", 636133, 330133, 4894, ContenderZones.ZONE_HADRIANS_WALL);
+            AddLandmark("Templar Ruins", 607084, 329026, 4200, ContenderZones.ZONE_HADRIANS_WALL);
+            AddLandmark("Hib Milegate", 610042, 319127, 3872, ContenderZones.ZONE_HADRIANS_WALL);
+            AddLandmark("North of Hib Milegate", 622170, 305330, 3872, ContenderZones.ZONE_HADRIANS_WALL);
+            AddLandmark("Benowyc Crossroads", 625971, 342004, 4168, ContenderZones.ZONE_HADRIANS_WALL);
+            AddLandmark("Pennine Border", 610226, 351578, 4439, ContenderZones.ZONE_HADRIANS_WALL);
 
             // Pennine Mountains (Zone 14 - Albion Frontier)
-            AddLandmark("Hadrian's Border", 609075, 354273, 4202, PredatorZones.ZONE_PENNINE);
-            AddLandmark("Caer Erasleigh", 620249, 368365, 4768, PredatorZones.ZONE_PENNINE);
-            AddLandmark("Caer Sursbrooke", 581624, 367709, 4728, PredatorZones.ZONE_PENNINE);
-            AddLandmark("Caer Berkstead", 585145, 391875, 4744, PredatorZones.ZONE_PENNINE);
-            AddLandmark("Central Pennine", 603736, 388525, 5110, PredatorZones.ZONE_PENNINE);
-            AddLandmark("Caer Boldiam", 623067, 406378, 4208, PredatorZones.ZONE_PENNINE);
-            AddLandmark("Forest Sauvage Border", 596813, 416631, 5166, PredatorZones.ZONE_PENNINE);
-            AddLandmark("Snowdonia Border", 566559, 361666, 2552, PredatorZones.ZONE_PENNINE);
+            AddLandmark("Hadrian's Border", 609075, 354273, 4202, ContenderZones.ZONE_PENNINE);
+            AddLandmark("Caer Erasleigh", 620249, 368365, 4768, ContenderZones.ZONE_PENNINE);
+            AddLandmark("Caer Sursbrooke", 581624, 367709, 4728, ContenderZones.ZONE_PENNINE);
+            AddLandmark("Caer Berkstead", 585145, 391875, 4744, ContenderZones.ZONE_PENNINE);
+            AddLandmark("Central Pennine", 603736, 388525, 5110, ContenderZones.ZONE_PENNINE);
+            AddLandmark("Caer Boldiam", 623067, 406378, 4208, ContenderZones.ZONE_PENNINE);
+            AddLandmark("Forest Sauvage Border", 596813, 416631, 5166, ContenderZones.ZONE_PENNINE);
+            AddLandmark("Snowdonia Border", 566559, 361666, 2552, ContenderZones.ZONE_PENNINE);
 
             // Breifine (Zone 212 - Hibernia Frontier)
-            AddLandmark("Crauchon Border", 386838, 373330, 2984, PredatorZones.ZONE_BREIFINE);
-            AddLandmark("Dun Bolg", 402920, 369448, 3872, PredatorZones.ZONE_BREIFINE);
-            AddLandmark("Dun nGed", 399018, 399605, 3472, PredatorZones.ZONE_BREIFINE);
-            AddLandmark("Dun da Behn", 430934, 402321, 4296, PredatorZones.ZONE_BREIFINE);
-            AddLandmark("Dun Crimthain", 435348, 367522, 3184, PredatorZones.ZONE_BREIFINE);
-            AddLandmark("Central Briefine", 416741, 388320, 2505, PredatorZones.ZONE_BREIFINE);
-            AddLandmark("Mt Collory Border", 405831, 414675, 1991, PredatorZones.ZONE_BREIFINE);
-            AddLandmark("Emain Border", 438334, 355920, 2615, PredatorZones.ZONE_BREIFINE);
+            AddLandmark("Crauchon Border", 386838, 373330, 2984, ContenderZones.ZONE_BREIFINE);
+            AddLandmark("Dun Bolg", 402920, 369448, 3872, ContenderZones.ZONE_BREIFINE);
+            AddLandmark("Dun nGed", 399018, 399605, 3472, ContenderZones.ZONE_BREIFINE);
+            AddLandmark("Dun da Behn", 430934, 402321, 4296, ContenderZones.ZONE_BREIFINE);
+            AddLandmark("Dun Crimthain", 435348, 367522, 3184, ContenderZones.ZONE_BREIFINE);
+            AddLandmark("Central Briefine", 416741, 388320, 2505, ContenderZones.ZONE_BREIFINE);
+            AddLandmark("Mt Collory Border", 405831, 414675, 1991, ContenderZones.ZONE_BREIFINE);
+            AddLandmark("Emain Border", 438334, 355920, 2615, ContenderZones.ZONE_BREIFINE);
 
             // Emain Macha (Zone 214 - Hibernia Frontier)
-            AddLandmark("Briefine Border", 439538, 350933, 2642, PredatorZones.ZONE_EMAIN_MACHA);
-            AddLandmark("Stone Tower", 440477, 337749, 3960, PredatorZones.ZONE_EMAIN_MACHA);
-            AddLandmark("Alb Milegate", 448779, 340593, 3456, PredatorZones.ZONE_EMAIN_MACHA);
-            AddLandmark("East of Alb Milegate", 463473, 336596, 1107, PredatorZones.ZONE_EMAIN_MACHA);
-            AddLandmark("Broken Tower", 426970, 338132, 5662, PredatorZones.ZONE_EMAIN_MACHA);
-            AddLandmark("Crauchon Crossroads", 439400, 316673, 3791, PredatorZones.ZONE_EMAIN_MACHA);
-            AddLandmark("Mid Milegate", 448519, 298613, 4256, PredatorZones.ZONE_EMAIN_MACHA);
-            AddLandmark("Northwest Lake", 432400, 297698, 4331, PredatorZones.ZONE_EMAIN_MACHA);
-            AddLandmark("East of Mid Milegate", 465075, 308999, 3369, PredatorZones.ZONE_EMAIN_MACHA);
+            AddLandmark("Briefine Border", 439538, 350933, 2642, ContenderZones.ZONE_EMAIN_MACHA);
+            AddLandmark("Stone Tower", 440477, 337749, 3960, ContenderZones.ZONE_EMAIN_MACHA);
+            AddLandmark("Alb Milegate", 448779, 340593, 3456, ContenderZones.ZONE_EMAIN_MACHA);
+            AddLandmark("East of Alb Milegate", 463473, 336596, 1107, ContenderZones.ZONE_EMAIN_MACHA);
+            AddLandmark("Broken Tower", 426970, 338132, 5662, ContenderZones.ZONE_EMAIN_MACHA);
+            AddLandmark("Crauchon Crossroads", 439400, 316673, 3791, ContenderZones.ZONE_EMAIN_MACHA);
+            AddLandmark("Mid Milegate", 448519, 298613, 4256, ContenderZones.ZONE_EMAIN_MACHA);
+            AddLandmark("Northwest Lake", 432400, 297698, 4331, ContenderZones.ZONE_EMAIN_MACHA);
+            AddLandmark("East of Mid Milegate", 465075, 308999, 3369, ContenderZones.ZONE_EMAIN_MACHA);
 
-            log.Info("[PREDATOR] Landmark system initialized with 50 landmarks across 6 zones (Odin's Gate: 9, Jamtland: 8, Hadrian's Wall: 8, Pennine: 8, Breifine: 8, Emain Macha: 9)");
+            log.Info("[CONTENDER] Landmark system initialized with 50 landmarks across 6 zones (Odin's Gate: 9, Jamtland: 8, Hadrian's Wall: 8, Pennine: 8, Breifine: 8, Emain Macha: 9)");
         }
 
         /// <summary>
@@ -107,7 +107,7 @@ namespace DOL.GS
 
             var landmark = new HuntLandmark(name, x, y, z, zoneID);
             _huntLandmarks[zoneID].Add(landmark);
-            log.Debug($"[PREDATOR] Added landmark '{name}' to zone {zoneID} at ({x}, {y}, {z})");
+            log.Debug($"[CONTENDER] Added landmark '{name}' to zone {zoneID} at ({x}, {y}, {z})");
         }
 
         /// <summary>
@@ -115,7 +115,7 @@ namespace DOL.GS
         /// Returns "near [landmark]" if within half of VISIBILITY_DISTANCE, or "between [landmark1] and [landmark2]" otherwise.
         /// Includes compass direction for additional context.
         /// </summary>
-        private static string GetLandmarkBasedLocation(GamePlayer prey, GamePlayer predator)
+        private static string GetLandmarkBasedLocation(GamePlayer prey, GamePlayer contender)
         {
             if (prey?.CurrentZone == null)
                 return string.Empty;
@@ -134,7 +134,7 @@ namespace DOL.GS
                 return string.Empty;
 
             var nearest = sortedLandmarks.First();
-            var direction = GetCardinalDirection(prey.GetHeading(predator));
+            var direction = GetCardinalDirection(prey.GetHeading(contender));
 
             // Check if prey is "near" the nearest landmark (within half of VISIBILITY_DISTANCE)
             if (nearest.Distance <= WorldMgr.VISIBILITY_DISTANCE / 2)
@@ -153,15 +153,15 @@ namespace DOL.GS
             return $"from {nearest.Landmark.Name} to the {direction}";
         }
 
-        internal static void BroadcastPreyMessage(PredatorBounty activeBounty)
+        internal static void BroadcastPreyMessage(ContenderBounty activeBounty)
         {
             if (activeBounty == null) return;
             if (activeBounty.PreyUnit == null) return;
 
-            GamePlayer hunter = PredatorService.GetAnchor(activeBounty);
+            GamePlayer hunter = ContenderService.GetAnchor(activeBounty);
             if (hunter == null) return;
 
-            GamePlayer preyLeader = PredatorService.GetNearestLivingMember(activeBounty.PreyUnit, hunter) ?? PredatorService.GetAnchor(activeBounty.PreyUnit);
+            GamePlayer preyLeader = ContenderService.GetNearestLivingMember(activeBounty.PreyUnit, hunter) ?? ContenderService.GetAnchor(activeBounty.PreyUnit);
             if (preyLeader == null || !preyLeader.IsAlive) return;
 
             // Skip if both players are in combat with each other
@@ -172,32 +172,32 @@ namespace DOL.GS
 
             if (!string.IsNullOrEmpty(message))
             {
-                PredatorMessages.MessageUnit(activeBounty, message, eChatType.CT_ScreenCenterSmaller);
+                ContenderMessages.MessageUnit(activeBounty, message, eChatType.CT_ScreenCenterSmaller);
 
                             // Send counter-message to prey if appropriate
             var preyMessage = GetPreyCounterMessage(activeBounty, trackingStage, hunter, preyLeader);
             if (!string.IsNullOrEmpty(preyMessage))
             {
-                PredatorMessages.MessageUnit(activeBounty.PreyUnit, preyMessage, eChatType.CT_ScreenCenterSmaller);
+                ContenderMessages.MessageUnit(activeBounty.PreyUnit, preyMessage, eChatType.CT_ScreenCenterSmaller);
             }
             }
         }
 
-        private static string GetProgressiveTrackingMessage(PredatorBounty bounty, TrackingStage stage, GamePlayer predator, GamePlayer prey)
+        private static string GetProgressiveTrackingMessage(ContenderBounty bounty, TrackingStage stage, GamePlayer contender, GamePlayer prey)
         {
-            bool sameZone = predator.CurrentZone == prey.CurrentZone;
-            bool inVisibilityRange = sameZone && predator.GetDistanceTo(prey) <= WorldMgr.VISIBILITY_DISTANCE;
+            bool sameZone = contender.CurrentZone == prey.CurrentZone;
+            bool inVisibilityRange = sameZone && contender.GetDistanceTo(prey) <= WorldMgr.VISIBILITY_DISTANCE;
 
             switch (stage)
             {
                 case TrackingStage.Initial:
-                    return GetInitialTrackingMessage(predator, prey, sameZone);
+                    return GetInitialTrackingMessage(contender, prey, sameZone);
 
                 case TrackingStage.Active:
-                    return GetActiveTrackingMessage(predator, prey, sameZone);
+                    return GetActiveTrackingMessage(contender, prey, sameZone);
 
                 case TrackingStage.ClosingIn:
-                    return GetClosingInTrackingMessage(predator, prey, sameZone, inVisibilityRange);
+                    return GetClosingInTrackingMessage(contender, prey, sameZone, inVisibilityRange);
 
                 default:
                     return string.Empty;
@@ -207,53 +207,53 @@ namespace DOL.GS
         /// <summary>
         /// Stage 1: Initial (0-30 seconds) - Zone and compass only
         /// </summary>
-        private static string GetInitialTrackingMessage(GamePlayer predator, GamePlayer prey, bool sameZone)
+        private static string GetInitialTrackingMessage(GamePlayer contender, GamePlayer prey, bool sameZone)
         {
             if (!sameZone)
                 return $"Your prey lurks somewhere in {prey.CurrentZone.Description}";
 
             // Same zone - just compass direction
-            return $"You sense your prey to the {GetCardinalDirection(prey.GetHeading(predator))}";
+            return $"You sense your prey to the {GetCardinalDirection(prey.GetHeading(contender))}";
         }
 
         /// <summary>
         /// Stage 2: Active (30s-2 minutes) - Landmark tracking begins
         /// </summary>
-        private static string GetActiveTrackingMessage(GamePlayer predator, GamePlayer prey, bool sameZone)
+        private static string GetActiveTrackingMessage(GamePlayer contender, GamePlayer prey, bool sameZone)
         {
             if (!sameZone)
                 return $"Your prey moves through {prey.CurrentZone.Description}";
 
             // Same zone - use landmark-based location
-            var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
+            var landmarkLocation = GetLandmarkBasedLocation(prey, contender);
             if (!string.IsNullOrEmpty(landmarkLocation))
                 return $"Your prey is {landmarkLocation}";
 
             // Fallback if no landmarks configured
-            return $"Your prey is to the {GetCardinalDirection(prey.GetHeading(predator))}";
+            return $"Your prey is to the {GetCardinalDirection(prey.GetHeading(contender))}";
         }
 
         /// <summary>
         /// Stage 3: ClosingIn (2+ minutes) - Landmark tracking + distance qualifier
         /// </summary>
-        private static string GetClosingInTrackingMessage(GamePlayer predator, GamePlayer prey, bool sameZone, bool inVisibilityRange)
+        private static string GetClosingInTrackingMessage(GamePlayer contender, GamePlayer prey, bool sameZone, bool inVisibilityRange)
         {
             if (!sameZone)
                 return $"Your prey hunts within {prey.CurrentZone.Description}";
 
             // Same zone - landmark with distance qualifier integrated
-            var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
+            var landmarkLocation = GetLandmarkBasedLocation(prey, contender);
             if (!string.IsNullOrEmpty(landmarkLocation))
             {
                 // Get distance and add qualifier
-                double distance = predator.GetDistanceTo(prey);
+                double distance = contender.GetDistanceTo(prey);
                 string distanceQualifier = GetDistanceQualifier(distance);
 
                 return $"Your prey is {distanceQualifier}, {landmarkLocation}";
             }
 
             // Fallback if no landmarks configured
-            return $"Your prey is to the {GetCardinalDirection(prey.GetHeading(predator))}";
+            return $"Your prey is to the {GetCardinalDirection(prey.GetHeading(contender))}";
         }
 
         /// <summary>
@@ -272,13 +272,13 @@ namespace DOL.GS
         /// <summary>
         /// Prey counter-messages - warnings when hunter is nearby (based on visibility range, not tracking stage)
         /// </summary>
-        private static string GetPreyCounterMessage(PredatorBounty bounty, TrackingStage stage, GamePlayer predator, GamePlayer prey)
+        private static string GetPreyCounterMessage(ContenderBounty bounty, TrackingStage stage, GamePlayer contender, GamePlayer prey)
         {
-            bool sameZone = predator.CurrentZone == prey.CurrentZone;
-            bool inVisibilityRange = sameZone && predator.GetDistanceTo(prey) <= WorldMgr.VISIBILITY_DISTANCE;
+            bool sameZone = contender.CurrentZone == prey.CurrentZone;
+            bool inVisibilityRange = sameZone && contender.GetDistanceTo(prey) <= WorldMgr.VISIBILITY_DISTANCE;
 
             // Don't warn mutual hunters
-            if (PredatorHuntState.IsHunting(bounty.PreyUnit, bounty))
+            if (ContenderHuntState.IsHunting(bounty.PreyUnit, bounty))
                 return string.Empty;
 
             // Warnings only trigger when within visibility range or during ClosingIn stage
@@ -346,43 +346,43 @@ namespace DOL.GS
             };
         }
 
-        internal static string GetDetailedTrackingInfo(PredatorBounty bounty, GamePlayer predator, GamePlayer prey)
+        internal static string GetDetailedTrackingInfo(ContenderBounty bounty, GamePlayer contender, GamePlayer prey)
         {
             var stage = bounty.GetCurrentTrackingStage();
-            bool sameZone = predator.CurrentZone == prey.CurrentZone;
+            bool sameZone = contender.CurrentZone == prey.CurrentZone;
 
             return stage switch
             {
-                TrackingStage.Initial => sameZone ? $"Direction: {GetCardinalDirection(prey.GetHeading(predator))}" : "",
+                TrackingStage.Initial => sameZone ? $"Direction: {GetCardinalDirection(prey.GetHeading(contender))}" : "",
 
-                TrackingStage.Active => sameZone ? GetLandmarkInfo(prey, predator) : "",
+                TrackingStage.Active => sameZone ? GetLandmarkInfo(prey, contender) : "",
 
-                TrackingStage.ClosingIn => sameZone ? GetLandmarkInfoWithDistance(prey, predator) : "",
+                TrackingStage.ClosingIn => sameZone ? GetLandmarkInfoWithDistance(prey, contender) : "",
 
                 _ => ""
             };
         }
 
-        private static string GetLandmarkInfo(GamePlayer prey, GamePlayer predator)
+        private static string GetLandmarkInfo(GamePlayer prey, GamePlayer contender)
         {
-            var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
+            var landmarkLocation = GetLandmarkBasedLocation(prey, contender);
             if (!string.IsNullOrEmpty(landmarkLocation))
                 return $"Landmark: {landmarkLocation}";
 
-            return $"Direction: {GetCardinalDirection(prey.GetHeading(predator))}";
+            return $"Direction: {GetCardinalDirection(prey.GetHeading(contender))}";
         }
 
-        private static string GetLandmarkInfoWithDistance(GamePlayer prey, GamePlayer predator)
+        private static string GetLandmarkInfoWithDistance(GamePlayer prey, GamePlayer contender)
         {
-            var landmarkLocation = GetLandmarkBasedLocation(prey, predator);
+            var landmarkLocation = GetLandmarkBasedLocation(prey, contender);
             if (!string.IsNullOrEmpty(landmarkLocation))
             {
-                double distance = predator.GetDistanceTo(prey);
+                double distance = contender.GetDistanceTo(prey);
                 string distanceQualifier = GetDistanceQualifier(distance);
                 return $"Landmark: {distanceQualifier}, {landmarkLocation}";
             }
 
-            return $"Direction: {GetCardinalDirection(prey.GetHeading(predator))}";
+            return $"Direction: {GetCardinalDirection(prey.GetHeading(contender))}";
         }
     }
 
