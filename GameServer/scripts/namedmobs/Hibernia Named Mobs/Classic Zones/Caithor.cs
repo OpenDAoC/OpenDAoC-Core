@@ -61,7 +61,6 @@ namespace DOL.GS
 			INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(50023);
 			LoadTemplate(npcTemplate);
 
-			SpawnDorochas();
 			if (GhostOwner?.Brain is GhostOfCaithorBrain brain)
 				brain.DorochaKilled = 0;
 			CaithorBrain sbrain = new CaithorBrain();
@@ -69,6 +68,7 @@ namespace DOL.GS
 			LoadedFromScript = true;
 			RespawnInterval = -1;
 			base.AddToWorld();
+			SpawnDorochas();
 			return true;
 		}
 		private void SpawnDorochas()
@@ -86,6 +86,7 @@ namespace DOL.GS
 				npc.PackageID = "RealCaithorDorocha";
 				npc.RespawnInterval = -1;
 				npc.AddToWorld();
+				(Brain as StandardMobBrain)?.RaidEncounter?.RegisterAdd(npc);
 			}
 		}
 		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
@@ -147,15 +148,9 @@ namespace DOL.AI.Brain
 #region Ghost of Caithor
 namespace DOL.GS
 {
-	public class GhostOfCaithor : GameGroupBoss
+	public class GhostOfCaithor : GameEpicNPC
 	{
-		public GhostOfCaithor() : base()
-		{
-			DamageFactor = 1.5;
-		}
-
-		public override short MaxSpeedBase => (short) (191 + Level * 2);
-		public override int RespawnInterval { get => ServerProperties.Properties.SET_EPIC_QUEST_ENCOUNTER_RESPAWNINTERVAL * 60000; set { } }
+		public GhostOfCaithor() : base() { }
 		public override int GetResist(eDamageType damageType)
 		{
 			switch (damageType)
