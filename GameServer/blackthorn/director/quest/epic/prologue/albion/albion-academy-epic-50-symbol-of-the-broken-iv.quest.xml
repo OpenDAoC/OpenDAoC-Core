@@ -13,11 +13,6 @@
     <offer-npcs>
         <npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7" />
     </offer-npcs>
-    <items>
-        <item id="albion_academy_epic_48_jeweled_ritual_dagger"
-              name="Jeweled Ritual Dagger"
-              model="2" />
-    </items>
     <eligibility>
         <realm value="Albion" />
         <class-any value="4, 8, 7" />

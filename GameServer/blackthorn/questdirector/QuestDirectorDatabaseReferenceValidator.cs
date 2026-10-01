@@ -156,7 +156,11 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsol
     private static readonly HashSet<string> ScriptedMobNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "demonic minion",
-        "Sister Blythe"
+        "Sister Blythe",
+        // MorganaBechardSilcharde.cs creates these bosses at runtime; they have no
+        // persistent Mob row for the cold-load validator to resolve.
+        "Bechard",
+        "Silcharde"
     };
 
     public void ValidateBatch(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions)

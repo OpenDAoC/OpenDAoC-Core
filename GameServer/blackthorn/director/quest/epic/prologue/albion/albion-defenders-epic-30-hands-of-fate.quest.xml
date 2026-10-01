@@ -21,18 +21,6 @@
         <npc npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22" />
     </offer-npcs>
     <items>
-        <item id="dbe_483289"
-              name="Ebony Collar of the Dead"
-              model="103"
-              description="A relic carried forward from the earlier Defenders chapters. Keep this item while the quest is active." />
-        <item id="albion_defenders_epic_25_scrolls_of_fate"
-              name="Scrolls of Fate"
-              model="499"
-              description="The Scrolls of Fate carried forward from the preceding Defenders chapter." />
-        <item id="albion_defenders_epic_25_tome_of_the_dead"
-              name="Tome of the Dead"
-              model="499"
-              description="The Tome of the Dead carried forward from the preceding Defenders chapter." />
         <item id="albion_defenders_epic_30_hands_of_fate_reward_2"
               name="Glowing Gauntlets of Battle"
               model="49"
