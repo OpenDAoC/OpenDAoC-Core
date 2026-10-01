@@ -24,7 +24,6 @@ namespace DOL.GS.Keeps
         private const int THIDRANKI_RESPAWN_VARIANCE_MINUTES = 2;
         private const int GUARD_RESPAWN_RESOURCE_COST = 1;
         private const int GUARD_RESPAWN_RESOURCE_RECHECK_MS = 60 * 1000;
-        private bool m_awaitingResourcesForRespawn;
         private readonly HashSet<eInventorySlot> m_suppliedCraftedSlots = new();
         private static readonly string[] GuardSupplyWeaponPraiseMessages =
         {
@@ -779,6 +778,8 @@ namespace DOL.GS.Keeps
                 m_respawnTimer.Stop();
         }
 
+        public bool IsResourceRespawnExempt => this is GuardLord || this is FrontierHastener || this is GateKeeperIn || this is GateKeeperOut || this is MissionMaster;
+
         /// <summary>
         /// When guards respawn we refresh them, if a patrol guard respawns we
         /// call a special function to update leadership
@@ -788,23 +789,26 @@ namespace DOL.GS.Keeps
         public override int RespawnTimerCallback(ECSGameTimer respawnTimer)
         {
             AbstractGameKeep keep = Component?.Keep;
+            FrontierResourceReceipt receipt = null;
 
-            if (keep != null && FrontierResourceStore.IsStorageKeep(keep) && this is not GuardLord && this is not FrontierHastener && this is not GateKeeperIn && this is not GateKeeperOut
-                && !FrontierResourceStore.TryConsume(keep, keep.Realm, GUARD_RESPAWN_RESOURCE_COST))
+            if (keep != null && FrontierResourceStore.IsStorageKeep(keep) && !IsAlive && ObjectState != eObjectState.Active
+                && !IsResourceRespawnExempt
+                && !FrontierResourceStore.TryConsume(keep, keep.Realm, GUARD_RESPAWN_RESOURCE_COST, out receipt))
             {
-                if (!m_awaitingResourcesForRespawn)
-                {
-                    m_awaitingResourcesForRespawn = true;
-
-                    if (keep.Guild != null)
-                        KeepGuildMgr.SendMessageToGuild($"{keep.Name} lacks the resources to respawn its guards.", keep.Guild);
-                }
-
+                KeepResourceAlertService.ReportWaiting(this, keep);
                 return GUARD_RESPAWN_RESOURCE_RECHECK_MS;
             }
 
-            m_awaitingResourcesForRespawn = false;
             int temp = base.RespawnTimerCallback(respawnTimer);
+
+            if (receipt != null)
+            {
+                if (ObjectState == eObjectState.Active)
+                    KeepResourceAlertService.ReportRespawned(this, keep);
+                else
+                    FrontierResourceStore.Refund(receipt);
+            }
+
             RefreshTemplate();
             return temp;
         }
