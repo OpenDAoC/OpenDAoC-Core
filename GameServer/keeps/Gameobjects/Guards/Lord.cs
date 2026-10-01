@@ -95,10 +95,10 @@ namespace DOL.GS.Keeps
             }
         }
 
-        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        protected override bool ReceiveGuardItem(GameLiving source, DbInventoryItem item)
         {
             if (FrontierResourceStore.IsResource(item))
-                return base.ReceiveItem(source, item);
+                return base.ReceiveGuardItem(source, item);
 
             if (KeepReforgeService.IsEnabled
                 && source is BTPlayer depositPlayer
@@ -131,7 +131,7 @@ namespace DOL.GS.Keeps
                 }
             }
 
-            return base.ReceiveItem(source, item);
+            return base.ReceiveGuardItem(source, item);
         }
         public override long ExperienceValue
         {

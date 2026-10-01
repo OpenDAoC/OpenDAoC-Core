@@ -83,7 +83,10 @@ namespace DOL.GS
 			remaining -= fromCarried;
 
 			AbstractGameKeep keep = GetStorageKeep();
-			int fromStores = remaining > 0 && keep != null ? FrontierResourceStore.ConsumeUpTo(keep, player.Realm, remaining) : 0;
+			int fromKeep = 0;
+			GameSupplyCamp camp = null;
+			int fromStores = remaining > 0 && keep != null ? FrontierResourceStore.ConsumeUpTo(keep, player.Realm, remaining, out fromKeep, out camp) : 0;
+			int fromCamp = fromStores - fromKeep;
 			int contributed = fromCarried + fromStores;
 
 			if (contributed <= 0 && ResourcesContributed < ResourcesRequired)
@@ -101,8 +104,11 @@ namespace DOL.GS
 			if (fromCarried > 0)
 				player.Out.SendMessage($"You contributed {fromCarried} carried resources to the {GetSiegeName()} build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-			if (fromStores > 0)
-				player.Out.SendMessage($"You drew {fromStores} resources from your realm's stores at {keep.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			if (fromKeep > 0)
+				player.Out.SendMessage($"You drew {fromKeep} resources from your realm's stores at {keep.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+			if (fromCamp > 0)
+				player.Out.SendMessage($"You drew {fromCamp} resources from {camp.CampName}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 			player.Out.SendMessage($"Progress: {ResourcesContributed}/{ResourcesRequired} resources", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 

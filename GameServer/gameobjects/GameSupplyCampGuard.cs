@@ -35,6 +35,8 @@ namespace DOL.GS
         {
             if (Camp != null && source is GamePlayer player && player.Realm == Camp.Realm && FrontierResourceStore.IsResource(item))
             {
+                eRealm resourceRealm = KeepReforgeService.GetFrontierResourceRealm(item);
+                int carriedBefore = KeepReforgeService.GetCarriedFrontierResourceCount(player, KeepReforgeService.GetFrontierResourceKind(resourceRealm));
                 int accepted = FrontierResourceStore.DepositToCamp(player, item, Camp);
 
                 if (accepted <= 0)
@@ -44,6 +46,8 @@ namespace DOL.GS
                 }
 
                 player.Out.SendMessage($"You hand over {accepted} resources. The camp now holds {FrontierResourceStore.GetCampTotal(Camp)}/{FrontierResourceStore.GetCampCapacity()} resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                int unrewarded = KeepReforgeService.TakeUnrewardedCampTurnIn(player, resourceRealm, carriedBefore, accepted, null, Camp);
+                KeepReforgeService.RecordStorageTurnIn(player, resourceRealm, accepted, unrewarded, null, Camp);
                 return true;
             }
 

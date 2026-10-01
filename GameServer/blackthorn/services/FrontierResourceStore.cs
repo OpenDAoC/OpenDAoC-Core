@@ -142,6 +142,14 @@ namespace DOL.GS
 
         public static int ConsumeUpTo(AbstractGameKeep keep, eRealm realm, int max, FrontierResourceReceipt receipt = null)
         {
+            return ConsumeUpTo(keep, realm, max, out _, out _, receipt);
+        }
+
+        public static int ConsumeUpTo(AbstractGameKeep keep, eRealm realm, int max, out int fromKeep, out GameSupplyCamp camp, FrontierResourceReceipt receipt = null)
+        {
+            fromKeep = 0;
+            camp = null;
+
             if (keep == null || max <= 0)
                 return 0;
 
@@ -150,11 +158,14 @@ namespace DOL.GS
                 int consumed = 0;
 
                 if (keep.Realm == realm && IsStorageKeep(keep))
-                    consumed += ConsumeLargestFirst(KeepReforgeService.GetKeepResourceStorage(keep), max, receipt);
+                {
+                    fromKeep = ConsumeLargestFirst(KeepReforgeService.GetKeepResourceStorage(keep), max, receipt);
+                    consumed += fromKeep;
+                }
 
                 if (consumed < max)
                 {
-                    GameSupplyCamp camp = GetOwnedLinkedCamp(keep, realm);
+                    camp = GetOwnedLinkedCamp(keep, realm);
 
                     if (camp != null)
                         consumed += ConsumeLargestFirst(KeepReforgeService.GetCampResourceStorage(camp), max - consumed, receipt);
@@ -330,6 +341,7 @@ namespace DOL.GS
                 }
 
                 Save(storage);
+                KeepReforgeService.RecordCampCollection(player, camp, collected[0], collected[1], collected[2]);
                 SendMessage(player, $"You collect {total} resources from {camp.CampName}: {KeepReforgeService.FormatResourceCounts(collected[0], collected[1], collected[2])}. The camp still holds {GetTotal(storage)}/{GetCampCapacity()} resources.");
             }
         }

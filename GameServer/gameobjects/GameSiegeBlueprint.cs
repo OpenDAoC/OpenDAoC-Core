@@ -22,11 +22,9 @@ namespace DOL.GS
 			EDtPolyFlags.BlockingWall | EDtPolyFlags.BlockingDoor
 		];
 
-		public byte SiegeLevel
-		{
-			get => (byte)Template.DPS_AF;
-			set => Template.DPS_AF = value;
-		}
+		private const byte DEFAULT_SIEGE_LEVEL = 3;
+
+		public byte SiegeLevel => GetSiegeLevelFromId(Template.Id_nb);
 
 		public GameSiegeBlueprint() : base() { }
 
@@ -36,7 +34,7 @@ namespace DOL.GS
 
 		public GameSiegeBlueprint(DbInventoryItem item) : base(item) { }
 
-		public static GameSiegeBlueprint Create(eObjectType siegeType, byte level = 3)
+		public static GameSiegeBlueprint Create(eObjectType siegeType, byte level = DEFAULT_SIEGE_LEVEL)
 		{
 			string siegeName = GetSiegeName(siegeType, level);
 			string blueprintId = GetBlueprintId(siegeType, level);
@@ -62,13 +60,7 @@ namespace DOL.GS
 				};
 			}
 
-			var item = GameInventoryItem.Create(template) as GameSiegeBlueprint;
-			if (item != null)
-			{
-				item.SiegeLevel = level;
-			}
-
-			return item;
+			return GameInventoryItem.Create(template) as GameSiegeBlueprint;
 		}
 
 		private static string GetBlueprintId(eObjectType siegeType, byte level)
@@ -118,6 +110,16 @@ namespace DOL.GS
 			if (id.Contains("trebuchet")) return eObjectType.SiegeTrebuchet;
 			if (id.Contains("cauldron")) return eObjectType.SiegeCauldron;
 			return eObjectType.GenericItem;
+		}
+
+		private static byte GetSiegeLevelFromId(string id)
+		{
+			if (GetSiegeTypeFromId(id) == eObjectType.SiegeRam
+				&& byte.TryParse(id[(id.LastIndexOf('_') + 1)..], out byte level)
+				&& level <= DEFAULT_SIEGE_LEVEL)
+				return level;
+
+			return DEFAULT_SIEGE_LEVEL;
 		}
 
 		private static int GetRamRangeForLevel(byte level)

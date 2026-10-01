@@ -334,7 +334,7 @@ namespace DOL.GS.Keeps
             return base.WhisperReceive(source, text);
         }
 
-        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        public sealed override bool ReceiveItem(GameLiving source, DbInventoryItem item)
         {
             if (source is GamePlayer resourcePlayer
                 && resourcePlayer.Realm == Realm
@@ -344,6 +344,11 @@ namespace DOL.GS.Keeps
                 return HandleFrontierResourceDeposit(resourcePlayer, item);
             }
 
+            return ReceiveGuardItem(source, item);
+        }
+
+        protected virtual bool ReceiveGuardItem(GameLiving source, DbInventoryItem item)
+        {
             if (GuardSupplyService.IsEnabled && HandleCraftedKeepGuardSupplyTurnIn(source, item))
                 return true;
 
@@ -353,6 +358,8 @@ namespace DOL.GS.Keeps
         private bool HandleFrontierResourceDeposit(GamePlayer player, DbInventoryItem item)
         {
             AbstractGameKeep keep = Component.Keep;
+            eRealm resourceRealm = KeepReforgeService.GetFrontierResourceRealm(item);
+            int carriedBefore = KeepReforgeService.GetCarriedFrontierResourceCount(player, KeepReforgeService.GetFrontierResourceKind(resourceRealm));
             int accepted = FrontierResourceStore.DepositToKeep(player, item, keep);
 
             if (accepted <= 0)
@@ -362,6 +369,8 @@ namespace DOL.GS.Keeps
             }
 
             player.Out.SendMessage($"You hand over {accepted} resources. The keep now holds {FrontierResourceStore.GetKeepTotal(keep)}/{FrontierResourceStore.GetKeepCapacity()} resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            int unrewarded = KeepReforgeService.TakeUnrewardedCampTurnIn(player, resourceRealm, carriedBefore, accepted, keep, null);
+            KeepReforgeService.RecordStorageTurnIn(player, resourceRealm, accepted, unrewarded, keep, null);
             return true;
         }
 
