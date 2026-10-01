@@ -148,8 +148,8 @@
     </steps>
                 <rewards experience="32580" money="500" realmPoints="0" bountyPoints="0">
             <item itemId="albion_academy_epic_07_svelte_armor_leggings" count="1" class="4" />
-            <item itemId="quest_hidden_eye" count="1" class="8" />
-            <item itemId="quest_hidden_eye" count="1" class="7" />
+            <item itemId="albion_academy_epic_07_hidden_eye_reward" count="1" class="8" />
+            <item itemId="albion_academy_epic_07_hidden_eye_reward" count="1" class="7" />
         </rewards>
     <on-abandon>
         <remove-item itemId="quest_hidden_eye"
