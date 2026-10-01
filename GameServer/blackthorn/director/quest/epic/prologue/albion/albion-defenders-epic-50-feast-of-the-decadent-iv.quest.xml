@@ -1,91 +1,770 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-defenders-epic-50-feast-of-the-decadent-iv"
-       version="4"
+       version="5"
        name="Epic - Feast of the Decadent (Level 50)"
-       startNpcId="38f2eb44-bd21-4760-ab03-cfb084423172"
+       startNpcId="72e7471e-7230-4822-a39d-b03310062461"
        minLevel="50"
        maxLevel="50"
        repeatLimit="1">
-    <summary>Destroy Cailleach Uragaig in Lyonesse and claim the authentic class epic armor from Kalea Tait.</summary>
-    <story>The Scrolls of Fate name the cailleach sisterhood and its leader. The final chapter ends at their ruined pillars in Lyonesse.</story>
-    <notes>Sources: Allakhazam quest 504 and supplied DOCX/live log. Production verified every NPC, Cailleach Uragaig, and the exact ArmsmanEpic*, FriarEpic*, ScoutEpic*, and TheurgistEpic* templates. The log records 1,937,768,448 XP from the trainer and six pieces from Kalea.</notes>
+    <summary>Follow the final warning from Avalon Marsh into Lyonesse, end Cailleach Uragaig's threat, and claim the armor promised to Albion's champion.</summary>
+    <story>Soulfear's dying warning has at last yielded the name of the cailleach sisterhood's leader. Now the Defenders must carry that revelation from Lidmann Halsey to Elvinia Dareal, gather a company worthy of Lyonesse, and break the fate Cailleach Uragaig has embraced before Morgana's design can take root in Albion.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=504, Feast of the Decadent (level 50), accessed 2026-10-01. The archive identifies Camelot as the start zone, Trainer as the start NPC, Armsman, Scout, Friar, and Theurgist as the eligible classes, Elvinia Dareal, Kalea Tait, and Lidman Halsey as related NPCs, Forest Sauvage and Lyonesse as related zones, and the route through Lidmann Halsey, Elvinia Dareal, Cailleach Uragaig, the class trainer, and Kalea Tait. The archive walkthrough requires Uragaig's guards and priests to be handled by a full group, states that Uragaig cannot be pulled, and sends the player back to the class trainer before the six-piece armor reward. Live MariaDB verification through /home/codex/BT-Live.cnf on 2026-10-01 confirmed every referenced NPC, the unique named Uragaig row, its Cailleach guard and Cailleach priest population in Lyonesse, the Avalon Marsh and Castle Sauvage areas, the Camelot trainer rows, and all 24 live reward templates. Lidmann, Elvinia, and Uragaig are in Avalon Marsh or Lyonesse as verified; the archive's Adibard's Retreat reference is retained only as route context because Lidmann's live position is outside that area's radius. The established live trainer rows are Captain Alphin, Brother Ethelbald, Lieutenant Kaherdin, and Master Cear; alternate same-class Camelot trainers also exist but are not substituted. The live log records 1,937,768,448 experience at the trainer handoff, so this quest grants that amount once in each class trainer branch and leaves final reward experience at zero. Explicit local item stats preserve the archive-linked armor properties, live level, quality, models, armor values, weights, utility, bonus levels, class restrictions, and names. Live templates carried unrelated proc spell IDs 311005 or 311034; those are explicitly cleared because the archive pages do not verify those live proc spells, and no unsupported three-charge torso effect is invented. No physical prop or unverified travel objective is authored.</notes>
     <offer-npcs>
-        <npc npcId="38f2eb44-bd21-4760-ab03-cfb084423172" />
+        <npc npcId="72e7471e-7230-4822-a39d-b03310062461"
+             class="2" />
+        <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd"
+             class="10" />
+        <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706"
+             class="3" />
+        <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f"
+             class="5" />
     </offer-npcs>
     <items>
         <item id="d50ah"
               name="Armet of the Stalwart Arm"
-              templateId="ArmsmanEpicHelm" />
+              model="64"
+              templateId="ArmsmanEpicHelm">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="34"
+                   objectType="36"
+                   itemType="21"
+                   weight="40"
+                   bonus="35"
+                   bonus1="19"
+                   bonus1Type="3"
+                   bonus2="18"
+                   bonus2Type="4"
+                   bonus3="6"
+                   bonus3Type="13"
+                   bonus4="6"
+                   bonus4Type="11"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="29"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="48.70"
+                   allowedClasses="2" />
+        </item>
         <item id="d50av"
               name="Curiass of the Stalwart Arm"
-              templateId="ArmsmanEpicVest" />
+              model="688"
+              templateId="ArmsmanEpicVest">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="34"
+                   objectType="36"
+                   itemType="25"
+                   weight="100"
+                   bonus="35"
+                   bonus1="18"
+                   bonus1Type="1"
+                   bonus2="4"
+                   bonus2Type="17"
+                   bonus3="45"
+                   bonus3Type="10"
+                   bonus4="4"
+                   bonus4Type="14"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="23"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="39.30"
+                   allowedClasses="2" />
+        </item>
         <item id="d50ag"
               name="Gauntlets of the Stalwart Arm"
-              templateId="ArmsmanEpicGloves" />
+              model="691"
+              templateId="ArmsmanEpicGloves">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="34"
+                   objectType="36"
+                   itemType="22"
+                   weight="40"
+                   bonus="35"
+                   bonus1="22"
+                   bonus1Type="1"
+                   bonus2="15"
+                   bonus2Type="2"
+                   bonus3="6"
+                   bonus3Type="17"
+                   bonus4="6"
+                   bonus4Type="12"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="30"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="48.70"
+                   allowedClasses="2" />
+        </item>
         <item id="d50al"
               name="Greaves of the Stalwart Arm"
-              templateId="ArmsmanEpicLegs" />
+              model="689"
+              templateId="ArmsmanEpicLegs">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="34"
+                   objectType="36"
+                   itemType="27"
+                   weight="70"
+                   bonus="35"
+                   bonus1="10"
+                   bonus1Type="1"
+                   bonus2="24"
+                   bonus2Type="3"
+                   bonus3="8"
+                   bonus3Type="13"
+                   bonus4="8"
+                   bonus4Type="16"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="33"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="54.70"
+                   allowedClasses="2" />
+        </item>
         <item id="d50ab"
               name="Sabaton of the Stalwart Arm"
-              templateId="ArmsmanEpicBoots" />
+              model="692"
+              templateId="ArmsmanEpicBoots">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="34"
+                   objectType="36"
+                   itemType="23"
+                   weight="40"
+                   bonus="35"
+                   bonus1="15"
+                   bonus1Type="1"
+                   bonus2="12"
+                   bonus2Type="2"
+                   bonus3="15"
+                   bonus3Type="4"
+                   bonus4="8"
+                   bonus4Type="18"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="28"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="44.00"
+                   allowedClasses="2" />
+        </item>
         <item id="d50aa"
               name="Vambraces of the Stalwart Arm"
-              templateId="ArmsmanEpicArms" />
+              model="690"
+              templateId="ArmsmanEpicArms">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="34"
+                   objectType="36"
+                   itemType="28"
+                   weight="60"
+                   bonus="35"
+                   bonus1="19"
+                   bonus1Type="3"
+                   bonus2="18"
+                   bonus2Type="2"
+                   bonus3="6"
+                   bonus3Type="19"
+                   bonus4="6"
+                   bonus4Type="15"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="29"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="48.70"
+                   allowedClasses="2" />
+        </item>
         <item id="d50fb"
               name="Prayer-bound Boots"
-              templateId="FriarEpicBoots" />
+              model="40"
+              templateId="FriarEpicBoots">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="10"
+                   objectType="33"
+                   itemType="23"
+                   weight="16"
+                   bonus="35"
+                   bonus1="12"
+                   bonus1Type="3"
+                   bonus2="15"
+                   bonus2Type="2"
+                   bonus3="18"
+                   bonus3Type="4"
+                   bonus4="10"
+                   bonus4Type="18"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="33"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="50.00"
+                   allowedClasses="10" />
+        </item>
         <item id="d50fh"
               name="Prayer-bound Cap"
-              templateId="FriarEpicHelm" />
+              model="1290"
+              templateId="FriarEpicHelm">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="10"
+                   objectType="33"
+                   itemType="21"
+                   weight="16"
+                   bonus="35"
+                   bonus1="4"
+                   bonus1Type="30"
+                   bonus2="10"
+                   bonus2Type="3"
+                   bonus3="12"
+                   bonus3Type="2"
+                   bonus4="12"
+                   bonus4Type="6"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="26"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="42.70"
+                   allowedClasses="10" />
+        </item>
         <item id="d50fg"
               name="Prayer-bound Gloves"
-              templateId="FriarEpicGloves" />
+              model="39"
+              templateId="FriarEpicGloves">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="10"
+                   objectType="33"
+                   itemType="22"
+                   weight="16"
+                   bonus="35"
+                   bonus1="4"
+                   bonus1Type="42"
+                   bonus2="15"
+                   bonus2Type="4"
+                   bonus3="15"
+                   bonus3Type="6"
+                   bonus4="6"
+                   bonus4Type="13"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="30"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="52.00"
+                   allowedClasses="10" />
+        </item>
         <item id="d50fl"
               name="Prayer-bound Leggings"
-              templateId="FriarEpicLegs" />
+              model="37"
+              templateId="FriarEpicLegs">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="10"
+                   objectType="33"
+                   itemType="27"
+                   weight="28"
+                   bonus="35"
+                   bonus1="15"
+                   bonus1Type="1"
+                   bonus2="22"
+                   bonus2Type="3"
+                   bonus3="6"
+                   bonus3Type="17"
+                   bonus4="6"
+                   bonus4Type="15"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="30"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="48.70"
+                   allowedClasses="10" />
+        </item>
         <item id="d50fv"
               name="Prayer-bound Robe"
-              templateId="FriarEpicVest" />
+              model="797"
+              templateId="FriarEpicVest">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="10"
+                   objectType="33"
+                   itemType="25"
+                   weight="40"
+                   bonus="35"
+                   bonus1="6"
+                   bonus1Type="13"
+                   bonus2="4"
+                   bonus2Type="18"
+                   bonus3="33"
+                   bonus3Type="10"
+                   bonus4="10"
+                   bonus4Type="196"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="32"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="48.30"
+                   allowedClasses="10" />
+        </item>
         <item id="d50fa"
               name="Prayer-bound Sleeves"
-              templateId="FriarEpicArms" />
+              model="38"
+              templateId="FriarEpicArms">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="10"
+                   objectType="33"
+                   itemType="28"
+                   weight="24"
+                   bonus="35"
+                   bonus1="16"
+                   bonus1Type="2"
+                   bonus2="18"
+                   bonus2Type="6"
+                   bonus3="8"
+                   bonus3Type="19"
+                   bonus4="8"
+                   bonus4Type="12"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="32"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="54.70"
+                   allowedClasses="10" />
+        </item>
         <item id="d50sa"
               name="Brigandine Sleeves of Vigilant Defense"
-              templateId="ScoutEpicArms" />
+              model="730"
+              templateId="ScoutEpicArms">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="19"
+                   objectType="34"
+                   itemType="28"
+                   weight="36"
+                   bonus="35"
+                   bonus1="18"
+                   bonus1Type="1"
+                   bonus2="22"
+                   bonus2Type="3"
+                   bonus3="4"
+                   bonus3Type="17"
+                   bonus4="4"
+                   bonus4Type="14"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="27"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="42.70"
+                   allowedClasses="3" />
+        </item>
         <item id="d50sb"
               name="Brigandine Boots of Vigilant Defense"
-              templateId="ScoutEpicBoots" />
+              model="731"
+              templateId="ScoutEpicBoots">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="19"
+                   objectType="34"
+                   itemType="23"
+                   weight="24"
+                   bonus="35"
+                   bonus1="10"
+                   bonus1Type="3"
+                   bonus2="18"
+                   bonus2Type="2"
+                   bonus3="15"
+                   bonus3Type="4"
+                   bonus4="8"
+                   bonus4Type="18"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="28"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="44.70"
+                   allowedClasses="3" />
+        </item>
         <item id="d50sg"
               name="Brigandine Gloves of Vigilant Defense"
-              templateId="ScoutEpicGloves" />
+              model="732"
+              templateId="ScoutEpicGloves">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="19"
+                   objectType="34"
+                   itemType="22"
+                   weight="24"
+                   bonus="35"
+                   bonus1="21"
+                   bonus1Type="2"
+                   bonus2="8"
+                   bonus2Type="17"
+                   bonus3="8"
+                   bonus3Type="11"
+                   bonus4="5"
+                   bonus4Type="168"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="41"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="71.00"
+                   allowedClasses="3" />
+        </item>
         <item id="d50sh"
               name="Brigandine Helm of Vigilant Defense"
-              templateId="ScoutEpicHelm" />
+              model="1290"
+              templateId="ScoutEpicHelm">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="19"
+                   objectType="34"
+                   itemType="21"
+                   weight="24"
+                   bonus="35"
+                   bonus1="12"
+                   bonus1Type="2"
+                   bonus2="22"
+                   bonus2Type="4"
+                   bonus3="8"
+                   bonus3Type="13"
+                   bonus4="8"
+                   bonus4Type="15"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="33"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="54.70"
+                   allowedClasses="3" />
+        </item>
         <item id="d50sl"
               name="Brigandine Leggings of Vigilant Defense"
-              templateId="ScoutEpicLegs" />
+              model="729"
+              templateId="ScoutEpicLegs">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="19"
+                   objectType="34"
+                   itemType="27"
+                   weight="42"
+                   bonus="35"
+                   bonus1="22"
+                   bonus1Type="3"
+                   bonus2="15"
+                   bonus2Type="2"
+                   bonus3="7"
+                   bonus3Type="4"
+                   bonus4="6"
+                   bonus4Type="18"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="27"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="41.30"
+                   allowedClasses="3" />
+        </item>
         <item id="d50sv"
               name="Brigandine Vest of Vigilant Defense"
-              templateId="ScoutEpicVest" />
+              model="728"
+              templateId="ScoutEpicVest">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="100"
+                   speedAbs="19"
+                   objectType="34"
+                   itemType="25"
+                   weight="60"
+                   bonus="35"
+                   bonus1="18"
+                   bonus1Type="1"
+                   bonus2="4"
+                   bonus2Type="19"
+                   bonus3="4"
+                   bonus3Type="18"
+                   bonus4="45"
+                   bonus4Type="10"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="23"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="39.30"
+                   allowedClasses="3" />
+        </item>
         <item id="d50tb"
               name="Boots of Shielding Power"
-              templateId="TheurgistEpicBoots" />
+              model="143"
+              templateId="TheurgistEpicBoots">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="50"
+                   speedAbs="0"
+                   objectType="32"
+                   itemType="23"
+                   weight="8"
+                   bonus="35"
+                   bonus1="6"
+                   bonus1Type="126"
+                   bonus2="16"
+                   bonus2Type="2"
+                   bonus3="8"
+                   bonus3Type="11"
+                   bonus4="8"
+                   bonus4Type="14"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="44"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="72.70"
+                   allowedClasses="5" />
+        </item>
         <item id="d50th"
               name="Cap of Shielding Power"
-              templateId="TheurgistEpicHelm" />
+              model="1290"
+              templateId="TheurgistEpicHelm">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="50"
+                   speedAbs="0"
+                   objectType="32"
+                   itemType="21"
+                   weight="8"
+                   bonus="35"
+                   bonus1="13"
+                   bonus1Type="2"
+                   bonus2="21"
+                   bonus2Type="5"
+                   bonus3="8"
+                   bonus3Type="13"
+                   bonus4="8"
+                   bonus4Type="18"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="32"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="54.70"
+                   allowedClasses="5" />
+        </item>
         <item id="d50tg"
               name="Gloves of Shielding Power"
-              templateId="TheurgistEpicGloves" />
+              model="142"
+              templateId="TheurgistEpicGloves">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="50"
+                   speedAbs="0"
+                   objectType="32"
+                   itemType="22"
+                   weight="8"
+                   bonus="35"
+                   bonus1="16"
+                   bonus1Type="2"
+                   bonus2="18"
+                   bonus2Type="5"
+                   bonus3="8"
+                   bonus3Type="16"
+                   bonus4="8"
+                   bonus4Type="15"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="32"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="54.70"
+                   allowedClasses="5" />
+        </item>
         <item id="d50tl"
               name="Pants of Shielding Power"
-              templateId="TheurgistEpicLegs" />
+              model="140"
+              templateId="TheurgistEpicLegs">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="50"
+                   speedAbs="0"
+                   objectType="32"
+                   itemType="27"
+                   weight="14"
+                   bonus="35"
+                   bonus1="4"
+                   bonus1Type="125"
+                   bonus2="19"
+                   bonus2Type="3"
+                   bonus3="10"
+                   bonus3Type="12"
+                   bonus4="10"
+                   bonus4Type="14"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="41"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="66.00"
+                   allowedClasses="5" />
+        </item>
         <item id="d50tv"
               name="Robe of Shielding Power"
-              templateId="TheurgistEpicVest" />
+              model="733"
+              templateId="TheurgistEpicVest">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="50"
+                   speedAbs="0"
+                   objectType="32"
+                   itemType="25"
+                   weight="20"
+                   bonus="35"
+                   bonus1="4"
+                   bonus1Type="12"
+                   bonus2="24"
+                   bonus2Type="10"
+                   bonus3="14"
+                   bonus3Type="196"
+                   bonus4="0"
+                   bonus4Type="0"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="33"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="42.00"
+                   allowedClasses="5" />
+        </item>
         <item id="d50ta"
               name="Sleeves of Shielding Power"
-              templateId="TheurgistEpicArms" />
+              model="141"
+              templateId="TheurgistEpicArms">
+            <stats level="51"
+                   quality="100"
+                   dpsAf="50"
+                   speedAbs="0"
+                   objectType="32"
+                   itemType="28"
+                   weight="12"
+                   bonus="35"
+                   bonus1="4"
+                   bonus1Type="127"
+                   bonus2="16"
+                   bonus2Type="2"
+                   bonus3="18"
+                   bonus3Type="5"
+                   bonus4="0"
+                   bonus4Type="0"
+                   bonus5="0"
+                   bonus5Type="0"
+                   bonus6="0"
+                   bonus6Type="0"
+                   procSpellId="0"
+                   bonusLevel="26"
+                   levelRequirement="50"
+                   realm="1"
+                   utility="42.70"
+                   allowedClasses="5" />
+        </item>
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -93,15 +772,99 @@
         <quest-completed questId="albion-defenders-epic-48-feast-of-the-decadent-iii" />
     </eligibility>
     <steps>
+        <step id="00-armsman-trainer"
+              optional="true">
+            <title>Captain Alphin's Last Charge</title>
+            <description>Captain Alphin has received the final warning and waits in Camelot to entrust its burden to an Armsman.</description>
+            <goal>Hear Captain Alphin's final charge in Camelot.</goal>
+            <conditions>
+                <class value="2" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="72e7471e-7230-4822-a39d-b03310062461">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Captain Alphin has received the last word carried out of Avalon Marsh, and its meaning has changed the duty before the Defenders. Cailleach Uragaig leads a sisterhood that calls itself holy while serving the fate Morgana prepared for it. No lone blade can break that fate. Go to Lidmann Halsey and let him give the warning its living name, then seek Elvinia Dareal at Caer Witrin, where the way into Lyonesse will be revealed. Gather a company before you cross the marshes. Uragaig's guards and priests will answer one another in battle, and the final blow must be struck by your own companions if Albion is to claim the victory as its own.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="72e7471e-7230-4822-a39d-b03310062461" />
+            </objectives>
+        </step>
+        <step id="00-friar-trainer"
+              optional="true">
+            <title>Brother Ethelbald's Last Charge</title>
+            <description>Brother Ethelbald has guarded the final warning in his thoughts and waits in Camelot to entrust its burden to a Friar.</description>
+            <goal>Hear Brother Ethelbald's final charge in Camelot.</goal>
+            <conditions>
+                <class value="10" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Brother Ethelbald has carried the final warning in silence because some truths grow more dangerous when they become common speech. A cailleach sisterhood has gathered around Uragaig, praising a destiny that was chosen for them by Morgana. Their holiness is a mask, and beneath it waits a power strong enough to turn the roads of Lyonesse against every traveler who approaches. Begin with Lidmann Halsey in Avalon Marsh, then hear Elvinia Dareal at Caer Witrin before you commit your company. Take a full group with you. The cailleach guards and priests are bound to the leader's defense, and Uragaig will not be torn from that bond by a careless challenge.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd" />
+            </objectives>
+        </step>
+        <step id="00-scout-trainer"
+              optional="true">
+            <title>Lieutenant Kaherdin's Last Charge</title>
+            <description>Lieutenant Kaherdin has followed the final trail to its darkest name and waits in Camelot to entrust it to a Scout.</description>
+            <goal>Hear Lieutenant Kaherdin's final charge in Camelot.</goal>
+            <conditions>
+                <class value="3" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lieutenant Kaherdin has followed the last trail to a name that enemies would rather leave buried. Cailleach Uragaig leads a sisterhood in Lyonesse, and every claim of sanctity around her is another veil thrown over Morgana's design. Use your speed to reach Lidmann Halsey in Avalon Marsh, then carry Elvinia Dareal's counsel from Caer Witrin to the companions who will stand beside you. Do not mistake a Scout's quickness for a license to hunt alone. The cailleach guards and priests must be faced as a company, and Uragaig herself must fall beneath the hands of your own group if the victory is to carry the weight of truth.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706" />
+            </objectives>
+        </step>
+        <step id="00-theurgist-trainer"
+              optional="true">
+            <title>Master Cear's Last Charge</title>
+            <description>Master Cear has traced the final warning to a living name and waits in Camelot to entrust its burden to a Theurgist.</description>
+            <goal>Hear Master Cear's final charge in Camelot.</goal>
+            <conditions>
+                <class value="5" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Cear has traced the final warning to its living name: Cailleach Uragaig, leader of a sisterhood that has surrendered itself to Morgana's design. Spellcraft alone will not save those who enter Lyonesse without understanding the bond around her. Go first to Lidmann Halsey in Avalon Marsh and then to Elvinia Dareal at Caer Witrin, whose counsel will show your company how the sisterhood defends its chosen leader. Bring a full company across the border. The cailleach guards and priests are part of the power you must overcome, and Uragaig cannot be drawn away for a private contest; your own group must carry the final victory back to Camelot.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f" />
+            </objectives>
+        </step>
         <step id="01-lidmann">
-            <title>The Name in the Scrolls</title>
-            <description>Lidmann Halsey has deciphered the Scrolls of Fate at Adribard's Retreat. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Lidmann Halsey in Lyonesse.</goal>
+            <title>The Name Beneath the Warning</title>
+            <description>Lidmann Halsey has learned the name hidden within the final warning in Avalon Marsh. Its meaning points toward Elvinia Dareal at Caer Witrin.</description>
+            <goal>Hear Lidmann Halsey's revelation in Avalon Marsh.</goal>
             <npc-behaviors>
                 <npc npcId="38f2eb44-bd21-4760-ab03-cfb084423172">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The Scrolls have finally yielded their warning. A cailleach sisterhood has gathered among ruined pillars in Lyonesse, calling themselves paladins while serving the fate Morgana prepared for them. Their leader is Cailleach Uragaig, but Elvinia Dareal knows the sisterhood's ground and the precautions required to reach her. Return to Elvinia at Caer Witrin before you march south. This is no solitary hunt: Uragaig stands amid guards and priests, and the old account warns that she cannot be drawn safely away. Gather a full and disciplined company, clear the surrounding sisterhood, and let only the champion's own group engage their leader so the victory is properly witnessed.</say-to-player>
+                            <say-to-player target="event-player">The warning has yielded the name it kept from every hurried question. A cailleach sisterhood has gathered in Lyonesse, calling themselves paladins while serving the fate Morgana prepared for them. Their leader is Cailleach Uragaig, and her name carries the weight of a promise made against Albion. Elvinia Dareal at Caer Witrin knows how the sisterhood protects her and why a lone champion would be swallowed by the attempt. Go to Elvinia before you march south. Gather a disciplined company, meet the guards and priests as one danger, and let only your own companions engage Uragaig when the time comes. The victory must be witnessed by those who carried the burden, or the warning will remain unfinished.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -112,13 +875,13 @@
         </step>
         <step id="02-elvinia">
             <title>The Cailleach Sisterhood</title>
-            <description>Elvinia Dareal waits at Caer Witrin with the route to Uragaig. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Elvinia Dareal in Caer Witrin.</goal>
+            <description>Elvinia Dareal waits at Caer Witrin, where her vision has revealed the road to Uragaig and the bond that guards the cailleach leader.</description>
+            <goal>Receive Elvinia Dareal's counsel at Caer Witrin.</goal>
             <npc-behaviors>
                 <npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Uragaig's sisterhood occupies the clearing of ruined pillars west of the Lyonesse road, beyond the lesser telamon and the houses troubled by pikemen and pygmy goblins. The guards around her can be separated, but the leader herself will not be pulled from the ground she has chosen. Clear the single sentries first, then the clustered guards on either side, and finally the guards and priests behind her. Keep supporting companies upon respawns and recovery while your own group faces Uragaig; otherwise the bond recorded in the Scrolls may not recognize your deed. When she falls, return to your class trainer in Camelot. Your trainer will attest the victory and send you to Kalea Tait at Castle Sauvage for the armor owed to Albion's champion.</say-to-player>
+                            <say-to-player target="event-player">Uragaig's sisterhood holds its ground in Lyonesse behind Cailleach guards and Cailleach priests who have given themselves to her defense. They are not a crowd to be scattered by one reckless charge. Let the wider company break the strength around the leader while your own companions keep faith with the final contest. Uragaig will not be drawn safely away from those who answer her call, and the bond between them is part of the fate you have come to break. When she falls, return to the trainer who sent you. The road will then lead to Kalea Tait at Castle Sauvage, where the armor of your calling waits for the champion who carried this burden home.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -128,9 +891,9 @@
             </objectives>
         </step>
         <step id="03-uragaig">
-            <title>Cailleach Uragaig</title>
-            <description>Uragaig commands the sisterhood at the ruined pillars in Lyonesse. Bring a full group. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Slay Cailleach Uragaig in Lyonesse.</goal>
+            <title>The Cailleach Leader</title>
+            <description>Cailleach Uragaig commands the sisterhood in Lyonesse. Bring a full company, break her chosen fate, and carry the final victory back to Camelot.</description>
+            <goal>Defeat Cailleach Uragaig in Lyonesse.</goal>
             <objectives>
                 <kill mobId="d932c2c9-c12d-4bfa-a355-e66f06b31ed6" />
             </objectives>
@@ -155,106 +918,122 @@
         </step>
         <step id="04a">
             <title>Captain Alphin</title>
-            <description>Return to your Armsman trainer in Camelot. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Report to Captain Alphin in Lyonesse.</goal>
+            <description>Return to Captain Alphin in Camelot and let the Armsman trainer hear how Uragaig's fate was broken.</description>
+            <goal>Tell Captain Alphin of Uragaig's fall in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="72e7471e-7230-4822-a39d-b03310062461">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Captain Alphin watches the road still clinging to your face and knows that the name Uragaig is no longer merely a shadow in a warning. You carried a company through Avalon Marsh and Lyonesse, stood against the sisterhood's guards and priests, and returned only after your own companions had broken the leader's chosen fate. That is how a prophecy becomes a deed. The Defenders will remember that Albion did not answer Morgana with a solitary boast, but with courage held together by many hands. Go now to Kalea Tait at Castle Sauvage. She bears the armor reserved for this final calling; leave room in your pack, and let the reward of the long road become something you can carry into whatever waits beyond it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="72e7471e-7230-4822-a39d-b03310062461" />
             </objectives>
             <on-complete>
-                <message>Captain Alphin attests your victory and sends you to Kalea Tait.</message>
+                <grant-experience amount="1937768448" />
+                <message>Captain Alphin names your victory worthy of the Defenders and sends you onward to Kalea Tait, where the armor of your calling awaits.</message>
             </on-complete>
             <transitions>
-                <transition to="05a" />
+                <transition to="05-kalea" />
             </transitions>
         </step>
         <step id="04f">
             <title>Brother Ethelbald</title>
-            <description>Return to your Friar trainer in Camelot. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Report to Brother Ethelbald in Lyonesse.</goal>
+            <description>Return to Brother Ethelbald in Camelot and let the Friar trainer hear how Uragaig's fate was broken.</description>
+            <goal>Tell Brother Ethelbald of Uragaig's fall in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Brother Ethelbald hears the account of Cailleach Uragaig and understands that the victory was measured in patience as much as strength. The guards and priests were the living resistance of the sisterhood, and your company had to endure their devotion before your own companions could face the leader. You have brought the final warning home as a deed rather than a fear, proving that mercy and resolve can stand together when Morgana's design seeks to divide them. Go to Kalea Tait in Castle Sauvage when you are ready. Six pieces of armor await the Friar who carried the company through danger; leave room in your pack so the closing blessing is not left behind.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd" />
             </objectives>
             <on-complete>
-                <message>Brother Ethelbald attests your victory and sends you to Kalea Tait.</message>
+                <grant-experience amount="1937768448" />
+                <message>Brother Ethelbald receives your account with solemn pride and directs you to Kalea Tait for the armor earned by your company.</message>
             </on-complete>
             <transitions>
-                <transition to="05f" />
+                <transition to="05-kalea" />
             </transitions>
         </step>
         <step id="04s">
             <title>Lieutenant Kaherdin</title>
-            <description>Return to your Scout trainer in Camelot. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Report to Lieutenant Kaherdin in Lyonesse.</goal>
+            <description>Return to Lieutenant Kaherdin in Camelot and let the Scout trainer hear how Uragaig's fate was broken.</description>
+            <goal>Tell Lieutenant Kaherdin of Uragaig's fall in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lieutenant Kaherdin studies the path you took and the discipline that brought you back alive. A Scout may find the sisterhood's reach before any other eyes, but speed alone could not defeat Cailleach Uragaig. The guards and priests had to be answered, the leader could not be torn away from the strength around her, and your own companions had to deliver the witnessed fall. That is the difference between carrying news and ending a threat. Ride now to Kalea Tait in Castle Sauvage. Six pieces of armor await the Scout whose vigilance kept the company alive; leave room in your pack and carry the proof of this journey into the next dawn.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706" />
             </objectives>
             <on-complete>
-                <message>Lieutenant Kaherdin attests your victory and sends you to Kalea Tait.</message>
+                <grant-experience amount="1937768448" />
+                <message>Lieutenant Kaherdin accepts your report as the end of a dangerous trail and sends you to Kalea Tait for the armor of your calling.</message>
             </on-complete>
             <transitions>
-                <transition to="05s" />
+                <transition to="05-kalea" />
             </transitions>
         </step>
         <step id="04t">
             <title>Master Cear</title>
-            <description>Return to your Theurgist trainer in Camelot. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Report to Master Cear in Lyonesse.</goal>
+            <description>Return to Master Cear in Camelot and let the Theurgist trainer hear how Uragaig's fate was broken.</description>
+            <goal>Tell Master Cear of Uragaig's fall in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Cear feels the Lyonesse encounter in the silence between your words. The power around Cailleach Uragaig was not defeated by spectacle, but by a company that respected the guards and priests, refused to tear the leader from her chosen strength, and allowed your own companions to carry the final act. The warning has reached its living conclusion, and Morgana's design has met a will it could not bend. Go to Kalea Tait in Castle Sauvage when you are prepared. Six pieces of armor await the Theurgist who carried this burden through the darkness; leave room in your pack and let the protection of the final chapter become part of your future.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f" />
             </objectives>
             <on-complete>
-                <message>Master Cear attests your victory and sends you to Kalea Tait.</message>
+                <grant-experience amount="1937768448" />
+                <message>Master Cear recognizes the prophecy fulfilled by your company and sends you to Kalea Tait for the armor that marks its final chapter.</message>
             </on-complete>
             <transitions>
-                <transition to="05t" />
+                <transition to="05-kalea" />
             </transitions>
         </step>
-        <step id="05a">
-            <title>The Stalwart Arm</title>
-            <description>Make six pack spaces and visit Kalea Tait beside the Castle Sauvage vault keeper. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Claim your reward from Kalea Tait in Castle Sauvage.</goal>
+        <step id="05-kalea">
+            <title>The Final Armor</title>
+            <description>Kalea Tait waits in Castle Sauvage with the armor promised to the champion who carries the Defenders' final burden home. Leave room in your pack for the six pieces.</description>
+            <goal>Receive the armor of your calling from Kalea Tait.</goal>
+            <npc-behaviors>
+                <npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Kalea Tait sees the distance in your eyes before she asks for the name of the fallen leader. When you speak of Cailleach Uragaig, she understands that the final warning has become a deed carried home by a company, not a tale claimed by one proud champion. The guards and priests of the sisterhood tested your strength, the leader tested your unity, and the road from Avalon Marsh through Caer Witrin and Lyonesse tested whether you could keep faith with the Defenders when fear promised an easier path. The armor before Kalea was made for the calling you bear. Make room in your pack and accept all six pieces together. Wear them as the memory of a danger ended and as a promise that Albion will meet the next darkness standing.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54" />
             </objectives>
             <on-complete>
-                <complete-quest>You receive the six pieces of the Stalwart Arm.</complete-quest>
-            </on-complete>
-        </step>
-        <step id="05f">
-            <title>Prayer-bound Vestments</title>
-            <description>Make six pack spaces and visit Kalea Tait beside the Castle Sauvage vault keeper. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Claim your reward from Kalea Tait in Castle Sauvage.</goal>
-            <objectives>
-                <interact-npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54" />
-            </objectives>
-            <on-complete>
-                <complete-quest>You receive the six Prayer-bound pieces.</complete-quest>
-            </on-complete>
-        </step>
-        <step id="05s">
-            <title>Vigilant Defense</title>
-            <description>Make six pack spaces and visit Kalea Tait beside the Castle Sauvage vault keeper. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Claim your reward from Kalea Tait in Castle Sauvage.</goal>
-            <objectives>
-                <interact-npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54" />
-            </objectives>
-            <on-complete>
-                <complete-quest>You receive the six pieces of Vigilant Defense.</complete-quest>
-            </on-complete>
-        </step>
-        <step id="05t">
-            <title>Shielding Power</title>
-            <description>Make six pack spaces and visit Kalea Tait beside the Castle Sauvage vault keeper. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Claim your reward from Kalea Tait in Castle Sauvage.</goal>
-            <objectives>
-                <interact-npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54" />
-            </objectives>
-            <on-complete>
-                <complete-quest>You receive the six pieces of Shielding Power.</complete-quest>
+                <complete-quest>The six pieces of armor are placed in your hands, and the final Feast of the Decadent chapter passes into legend.</complete-quest>
             </on-complete>
         </step>
     </steps>
-    <rewards experience="1937768448"
+    <rewards experience="0"
              money="0"
              realmPoints="0"
              bountyPoints="0">
