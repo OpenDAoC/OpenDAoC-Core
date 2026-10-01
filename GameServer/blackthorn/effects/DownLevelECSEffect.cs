@@ -127,6 +127,7 @@ namespace DOL.GS
                 givenBuffBonus4Bonuses.Clear();
                 _maxSpellLevelHighWaterMarks.Clear();
                 ApplyDownLevelBonuses();
+                RecalculatePoolScaledRealmAbilities();
 
                 OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
                 OwnerPlayer.Out.SendCharResistsUpdate();
@@ -152,6 +153,7 @@ namespace DOL.GS
 
             RemoveAllGivenBonuses();
             ApplyDownLevelBonuses();
+            RecalculatePoolScaledRealmAbilities();
 
             OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Icons | EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
             OwnerPlayer.Out.SendCharResistsUpdate();
@@ -168,6 +170,12 @@ namespace DOL.GS
 
             player.RefreshNearbyPlayerDisplayLevels();
             player.RefreshPlayerDisplayLevelForNearbyPlayers();
+        }
+
+        private void RecalculatePoolScaledRealmAbilities()
+        {
+            OwnerPlayer.GetAbility<RealmAbilities.AtlasOF_SerenityAbility>()?.RecalculateBonus(force: true);
+            OwnerPlayer.GetAbility<RealmAbilities.AtlasOF_Regeneration>()?.RecalculateBonus(force: true);
         }
 
         private void RemoveAllGivenBonuses()
@@ -274,6 +282,7 @@ namespace DOL.GS
             OwnerPlayer.CancelBolsterSensitiveBuffs();
 
             RemoveAllGivenBonuses();
+            RecalculatePoolScaledRealmAbilities();
 
             OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Stats | EffectHelper.PlayerUpdate.Encumbrance | EffectHelper.PlayerUpdate.Resists);
             OwnerPlayer.Out.SendCharResistsUpdate();
