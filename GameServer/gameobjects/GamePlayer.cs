@@ -2998,7 +2998,7 @@ namespace DOL.GS
             ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
 
             if (showCampfireHealthMessage)
-                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.HealthRegenerationAmount, Math.Min(Health - healthBefore, campfireHealthRegen));
+                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.HealthRegenerationAmount, campfireHealthRegen, Health - healthBefore);
 
             if (InCombat)
                 return HealthRegenerationPeriod * 2;
@@ -3059,7 +3059,7 @@ namespace DOL.GS
                 ChangeEndurance(this, eEnduranceChangeType.Regenerate, regen);
 
             if (showCampfireEnduranceMessage)
-                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.EnduranceRegenerationAmount, Math.Min(Endurance - enduranceBefore, campfireEnduranceRegen));
+                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.EnduranceRegenerationAmount, campfireEnduranceRegen, Endurance - enduranceBefore);
 
             if (sprinting)
             {
