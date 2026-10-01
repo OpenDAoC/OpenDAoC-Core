@@ -440,7 +440,7 @@ namespace DOL.GS
 
                 foreach (ECSGameSpellEffect spellEffect in player.effectListComponent.GetSpellEffects())
                 {
-                    if (spellEffect.SpellHandler is not DOL.GS.Spells.AbstractResistBuff)
+                    if (spellEffect.SpellHandler is not (DOL.GS.Spells.AbstractResistBuff or DOL.GS.Spells.BaseProcSpellHandler))
                         continue;
 
                     if (!ServerRules.AbstractServerRules.TryGetPlayerOwner(spellEffect.SpellHandler.Caster, out GamePlayer buffCaster) || buffCaster == player)
