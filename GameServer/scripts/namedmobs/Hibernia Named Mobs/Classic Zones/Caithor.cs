@@ -6,9 +6,16 @@ using DOL.GS;
 
 namespace DOL.GS
 {
-	public class Caithor : GameEpicNPC
+	public class Caithor : GameGroupBoss
 	{
-		public Caithor() : base() { IsNamed = true; }
+		public Caithor() : base()
+		{
+			IsNamed = true;
+			DamageFactor = 1.5;
+		}
+
+		public override short MaxSpeedBase => (short) (191 + Level * 2);
+		public override int RespawnInterval { get => -1; set { } }
 
 		[ScriptLoadedEvent]
 		public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)
@@ -140,9 +147,15 @@ namespace DOL.AI.Brain
 #region Ghost of Caithor
 namespace DOL.GS
 {
-	public class GhostOfCaithor : GameEpicNPC
+	public class GhostOfCaithor : GameGroupBoss
 	{
-		public GhostOfCaithor() : base() { }
+		public GhostOfCaithor() : base()
+		{
+			DamageFactor = 1.5;
+		}
+
+		public override short MaxSpeedBase => (short) (191 + Level * 2);
+		public override int RespawnInterval { get => ServerProperties.Properties.SET_EPIC_QUEST_ENCOUNTER_RESPAWNINTERVAL * 60000; set { } }
 		public override int GetResist(eDamageType damageType)
 		{
 			switch (damageType)
