@@ -27,7 +27,7 @@ namespace DOL.GS.Spells
             if (!AreArgumentsValid(attackData, out GameLiving attacker, out GameLiving target))
                 return;
 
-            double damage = CalculateDamage(attackData, target, effectiveness);
+            double damage = Math.Max(1, CalculateDamage(attackData, target, effectiveness));
             AttackData ad = CreateAttackData(damage, attacker, target);
             attackData.DamageAddDamage += ad.Damage;
 
@@ -76,7 +76,7 @@ namespace DOL.GS.Spells
             if (!AreArgumentsValid(attackData, out GameLiving target, out GameLiving attacker))
                 return;
 
-            double damage = CalculateDamage(attackData, target, effectiveness);
+            double damage = Math.Max(1, CalculateDamage(attackData, target, effectiveness));
             AttackData ad = CreateAttackData(damage, attacker, target);
 
             if (attacker is GamePlayer playerAttacker)
@@ -203,7 +203,7 @@ namespace DOL.GS.Spells
         {
             double duration = Spell.Duration;
             duration *= 1.0 + m_caster.GetModified(eProperty.SpellDuration) * 0.01;
-            return (int) duration;
+            return ApplyPotionDurationBonus((int) duration);
         }
 
         public override void OnEffectStart(GameSpellEffect effect)

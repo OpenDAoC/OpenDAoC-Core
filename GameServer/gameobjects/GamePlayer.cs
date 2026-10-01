@@ -725,6 +725,16 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Gets or sets whether the scouting report window stays closed when new intel arrives
+        /// (delegate to property on the account)
+        /// </summary>
+        public bool HideScoutReportWindow
+        {
+            get { return Client?.Account != null && Client.Account.HideScoutReportWindow; }
+            set { if (Client?.Account != null) Client.Account.HideScoutReportWindow = value; }
+        }
+
+        /// <summary>
         /// Gets or sets the gain XP flag for this player
         /// (delegate to property in DBCharacter)
         /// </summary>
@@ -2993,7 +3003,7 @@ namespace DOL.GS
             ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
 
             if (showCampfireHealthMessage)
-                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.HealthRegenerationAmount, Math.Min(Health - healthBefore, campfireHealthRegen));
+                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.HealthRegenerationAmount, campfireHealthRegen, Health - healthBefore);
 
             if (InCombat)
                 return HealthRegenerationPeriod * 2;
@@ -3054,7 +3064,7 @@ namespace DOL.GS
                 ChangeEndurance(this, eEnduranceChangeType.Regenerate, regen);
 
             if (showCampfireEnduranceMessage)
-                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.EnduranceRegenerationAmount, Math.Min(Endurance - enduranceBefore, campfireEnduranceRegen));
+                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.EnduranceRegenerationAmount, campfireEnduranceRegen, Endurance - enduranceBefore);
 
             if (sprinting)
             {
@@ -4360,10 +4370,6 @@ namespace DOL.GS
 
             bool isFlat = (options & ERealmPointGainOptions.Flat) != 0;
 
-            int relicBonus = isFlat ? 0 : RelicMgr.GetRealmEconomyBonusPercent(Realm);
-            if (amount > 0 && relicBonus > 0)
-                amount += (amount * relicBonus) / 100;
-
             long bonusRP = 0;
             if (!isFlat && RestedExperience.RestedBuffer > 0 && amount > 0)
             {
@@ -4399,8 +4405,8 @@ namespace DOL.GS
 
                 // The messages below report what was earned rather than what was credited, so both
                 // halves of the award are cut back to the share that was actually kept.
-                amount = (long) (amount * RealmPointSharingPolicy.KeptShare);
-                bonusRP = (long) (bonusRP * RealmPointSharingPolicy.KeptShare);
+                amount = (long) (amount * share.KeptShare);
+                bonusRP = (long) (bonusRP * share.KeptShare);
             }
 
             if (notify)
@@ -4409,6 +4415,7 @@ namespace DOL.GS
             if (finalAmount > 0 && this is BTPlayer btPlayer)
             {
                 btPlayer.WebSocket?.SendFloatingUiEvent(API.Realtime.FloatingUiEventType.RealmPointsGained, finalAmount);
+                RvrObjectiveRealmLockout.RecordRealmPoints(btPlayer);
             }
 
             RealmPoints += finalAmount;
@@ -4604,10 +4611,6 @@ namespace DOL.GS
                     amount += (amount * bpBonus) / 100;
                 }
             }
-
-            int relicBonus = RelicMgr.GetRealmEconomyBonusPercent(Realm);
-            if (amount > 0 && relicBonus > 0)
-                amount += (amount * relicBonus) / 100;
 
             long bonusBP = 0;
             if (RestedExperience.RestedBuffer > 0 && amount > 0)
@@ -5214,7 +5217,7 @@ namespace DOL.GS
             long bonusXP = 0;
             double restedXpPercent = 0;
             double zoneXpPercent = 0;
-            double relicXpPercent = 0;
+            double standingXpPercent = 0;
 
             // Release and other bookkeeping paths can submit zero XP. XP-off must prevent
             // those calls from leveling a character whose bar is already full.
@@ -5255,6 +5258,7 @@ namespace DOL.GS
                 {
                     expTotal = (long)(expTotal * standingBonus);
                     appliedXpChargeBonus = (long)(appliedXpChargeBonus * standingBonus);
+                    standingXpPercent = standingBonus - 1.0;
                 }
             }
 
@@ -5276,15 +5280,6 @@ namespace DOL.GS
 
             if (expTotal > 0)
             {
-                int relicBonus = RelicMgr.GetRealmEconomyBonusPercent(Realm);
-                if (relicBonus > 0)
-                {
-                    long relicXP = expTotal * relicBonus / 100;
-                    expTotal += relicXP;
-                    appliedXpChargeBonus += appliedXpChargeBonus * relicBonus / 100;
-                    relicXpPercent = relicBonus * 0.01;
-                }
-
                 int xpPointsBonus = GetModified(eProperty.XpPoints);
                 if (xpPointsBonus > 0)
                 {
@@ -5344,7 +5339,7 @@ namespace DOL.GS
                 string expOutpostBonusStr = string.Empty;
                 string expRestedBonusStr = string.Empty;
                 string expZoneBonusStr = string.Empty;
-                string expRelicBonusStr = string.Empty;
+                string expStandingBonusStr = string.Empty;
                 string expDownlevelPenaltyStr = string.Empty;
                 string expXpChargeBonusStr = string.Empty;
                 string expBaseStr = $"{arguments.ExpBase.ToString("N0", format)} base XP";
@@ -5379,12 +5374,12 @@ namespace DOL.GS
                     expXpChargeBonusStr = $" + {arguments.AppliedXpChargeBonus.ToString("N0", format)} XP charge bonus";
                 if (zoneXpPercent > 0)
                     expZoneBonusStr = $" + {zoneXpPercent:P0} zone bonus";
-                if (relicXpPercent > 0)
-                    expRelicBonusStr = $" + {relicXpPercent:P0} relic bonus";
+                if (standingXpPercent > 0)
+                    expStandingBonusStr = $" + {standingXpPercent:P0} realm standing bonus";
                 //expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
 
                 //string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr + expRestedBonusStr;
-                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expXpChargeBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr} )";
+                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expXpChargeBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expStandingBonusStr} )";
 
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
@@ -7658,10 +7653,8 @@ namespace DOL.GS
         /// <param name="cl">message chat location</param>
         public virtual void AddMoney(EMoneySource source, object sourceData, long money, string messageFormat, eChatType ct, eChatLoc cl)
         {
-            if (money > 0 && ShouldApplyRelicGoldBonus(source))
+            if (money > 0 && ShouldApplyGoldBonus(source))
             {
-                money = (long)(money * RelicMgr.GetRealmRewardMultiplier(Realm));
-
                 int goldBonus = GetModified(eProperty.MythicalCoin);
 
                 if (goldBonus > 0)
@@ -7687,7 +7680,7 @@ namespace DOL.GS
                 btp.WebSocket.SendPlayerMoneyWeight();
         }
 
-        private static bool ShouldApplyRelicGoldBonus(EMoneySource source)
+        private static bool ShouldApplyGoldBonus(EMoneySource source)
         {
             return source is EMoneySource.MobKill
                 or EMoneySource.PlayerKill
@@ -13977,18 +13970,34 @@ namespace DOL.GS
         {
             lock (_questListLock)
             {
-                foreach (PlayerRewardQuestProgress quest in _questList.Keys.OfType<PlayerRewardQuestProgress>())
+                foreach (AbstractQuest activeQuest in _questList.Keys)
                 {
-                    if (quest.CurrentGoal == null || quest is AreaQuest)
+                    if (activeQuest is not PlayerRewardQuestProgress quest || quest.CurrentGoal == null || quest is AreaQuest)
                         continue;
 
                     if (quest.CheckGoalsCompleted() && quest.FinisherInternalIDs.Contains(npc.InternalID))
                         return true;
 
-                    List<DQRQuestGoal> allGoals = quest.Goals.OrderBy(goal => goal.GoalIndex).ToList();
-                    int currentGoalIndex = allGoals.FindIndex(goal => goal.ID == quest.CurrentGoal.ID);
+                    List<DQRQuestGoal> goals = quest.Goals;
+                    if (goals.Count == 0)
+                        continue;
 
-                    if (currentGoalIndex >= 0 && currentGoalIndex == allGoals.Count - 1 && quest.CanFinishQuestAtNPC(npc, this))
+                    int currentGoalId = quest.CurrentGoal.ID;
+                    int matchingGoalCount = 0;
+                    DQRQuestGoal lastGoal = goals[0];
+                    for (int i = 0; i < goals.Count; i++)
+                    {
+                        DQRQuestGoal goal = goals[i];
+                        // OrderBy is stable, so the later list entry wins equal indexes.
+                        if (goal.GoalIndex >= lastGoal.GoalIndex)
+                            lastGoal = goal;
+
+                        if (goal.ID == currentGoalId)
+                            matchingGoalCount++;
+                    }
+
+                    // FindIndex in the sorted list can be last only if this ID occurs once.
+                    if (matchingGoalCount == 1 && lastGoal.ID == currentGoalId && quest.CanFinishQuestAtNPC(npc, this))
                         return true;
                 }
             }

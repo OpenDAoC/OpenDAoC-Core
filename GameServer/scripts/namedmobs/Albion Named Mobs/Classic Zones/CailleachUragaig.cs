@@ -303,7 +303,7 @@ namespace DOL.GS
 {
 	public class TorchOfLight : GameNPC
 	{
-		public TorchOfLight() : base() { }
+		public TorchOfLight() : base() { IsNamed = true; }
 
         public override short Dexterity { get => base.Dexterity; set => base.Dexterity = 140; }
         public override short Intelligence { get => base.Intelligence; set => base.Intelligence = 100; }

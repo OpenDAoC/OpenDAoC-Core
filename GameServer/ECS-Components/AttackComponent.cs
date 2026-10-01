@@ -1045,11 +1045,12 @@ namespace DOL.GS
                     double armorMod = CalculateTargetArmor(ad.Target, ad.ArmorHitLocation, out double armorFactor, out double absorb);
 
                     double damageMod = weaponSkill / armorMod;
-                    damageMod *= RelicMgr.GetRelicBonusModifier(owner, eRelicType.Strength);
 
                     // [BT] makes armor matter a bit less for under level 10
                     if (ad.Target.LevelToUse < 10)
                         damageMod = Math.Min(1.4, weaponSkill / armorMod);
+
+                    damageMod *= RelicMgr.GetDamageMultiplier(attacker: owner, target: ad.Target, type: eRelicType.Strength);
 
 
                     // If the target is another player's pet, shouldn't 'PVP_MELEE_DAMAGE' be used?

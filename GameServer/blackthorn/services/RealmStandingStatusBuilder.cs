@@ -26,7 +26,7 @@ namespace DOL.GS
                 accountName = state?.AccountName ?? RealmStandingService.NormalizeAccountName(accountName),
                 characterRealm = player == null ? 0 : (int)player.Realm,
                 qualifyDays = settings.QualifyDays,
-                dailyCap = settings.DailyCap,
+                dailyCap = player == null ? settings.DailyCap : RealmStandingService.GetSettingsForRealm(player.Realm).DailyCap,
                 unswornMaxRank = settings.UnswornMaxRank,
                 maxRank = settings.MaxRank,
 
@@ -83,6 +83,7 @@ namespace DOL.GS
             int nextRank = rank < maxReachableRank ? rank + 1 : 0;
             int currentRankPoints = RealmStandingCatalog.GetThreshold(rank);
             int nextRankPoints = nextRank == 0 ? 0 : RealmStandingCatalog.GetThreshold(nextRank);
+            double relicFactor = RelicMgr.GetStandingFactor((eRealm)realm);
 
             RealmStandingRealmDto dto = new()
             {
@@ -98,16 +99,18 @@ namespace DOL.GS
                 progressPercent = RealmStandingPolicy.GetRankProgressPercent(points, currentRankPoints, nextRankPoints),
                 todayActions = GetTodayRow(state, realm)?.Actions ?? 0,
                 pendingDecision = state.HasPendingDecision(realm),
-                isSworn = state.SwornRealm == realm
+                isSworn = state.SwornRealm == realm,
+                dailyCap = RealmStandingService.GetSettingsForRealm((eRealm)realm).DailyCap,
+                relicFactor = relicFactor
             };
 
             for (int currentRank = 1; currentRank <= RealmStandingCatalog.MaxRank; currentRank++)
-                dto.ranks.Add(BuildRank(state, realm, currentRank, rank, includePointTotals));
+                dto.ranks.Add(BuildRank(state, realm, currentRank, rank, relicFactor, includePointTotals));
 
             return dto;
         }
 
-        private static RealmStandingRankDto BuildRank(RealmStandingState state, int realm, int rank, int earnedRank, bool includePointTotals)
+        private static RealmStandingRankDto BuildRank(RealmStandingState state, int realm, int rank, int earnedRank, double relicFactor, bool includePointTotals)
         {
             EStandingBonus chosen = state.GetChoice(realm, rank);
             bool hasCredit = state.HasChangeCredit(realm, rank);
@@ -131,11 +134,11 @@ namespace DOL.GS
 
             IReadOnlyList<StandingBonusGrant> automatic = RealmStandingCatalog.GetAutomatic(rank);
             for (int index = 0; index < automatic.Count; index++)
-                dto.automatic.Add(BuildBonus(automatic[index], rank, earnedRank));
+                dto.automatic.Add(BuildBonus(automatic[index], rank, earnedRank, relicFactor));
 
             IReadOnlyList<StandingBonusGrant> choices = RealmStandingCatalog.GetChoices(rank);
             for (int index = 0; index < choices.Count; index++)
-                dto.choices.Add(BuildBonus(choices[index], rank, earnedRank));
+                dto.choices.Add(BuildBonus(choices[index], rank, earnedRank, relicFactor));
 
             return dto;
         }
@@ -143,10 +146,14 @@ namespace DOL.GS
         /// <summary>
         /// Describes a grant both as the catalog offers it and as it currently stands for this
         /// player, so the launcher can show "5% (+2% per rank)" beside the 13% they actually have.
+        /// What they have is written as the realm's relics make it.
         /// </summary>
-        private static RealmStandingBonusDto BuildBonus(StandingBonusGrant grant, int grantRank, int earnedRank)
+        private static RealmStandingBonusDto BuildBonus(StandingBonusGrant grant, int grantRank, int earnedRank, double relicFactor)
         {
             bool held = grantRank <= earnedRank;
+            double heldValue = held
+                ? RealmStandingCatalog.GetRelicScaledValue(grant: grant, value: grant.GetValueAtRank(grantRank, earnedRank), relicFactor: relicFactor)
+                : grant.BaseValue;
 
             return new RealmStandingBonusDto
             {
@@ -160,14 +167,14 @@ namespace DOL.GS
                 isSwitch = RealmStandingCatalog.IsSwitchBonus(grant.Bonus),
                 isScaling = grant.IsScaling,
                 isTiered = grant.IsTiered,
-                currentValue = held ? grant.GetValueAtRank(grantRank, earnedRank) : grant.BaseValue,
+                currentValue = heldValue,
                 currentTier = held ? grant.GetTierAtRank(earnedRank) : 0,
                 shortLabel = held
-                    ? RealmStandingCatalog.GetShortLabel(grant, grant.GetValueAtRank(grantRank, earnedRank))
+                    ? RealmStandingCatalog.GetShortLabel(grant, heldValue)
                     : RealmStandingCatalog.GetShortLabel(grant),
                 implemented = RealmStandingCatalog.IsImplemented(grant.Bonus),
                 description = held
-                    ? RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank, earnedRank)
+                    ? RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank, earnedRank, relicFactor)
                     : RealmStandingCatalog.DescribeGrant(grant)
             };
         }

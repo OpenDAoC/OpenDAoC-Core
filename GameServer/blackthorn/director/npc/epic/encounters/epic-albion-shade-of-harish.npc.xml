@@ -1,5 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-albion-shade-of-harish" version="1" name="Shade of Harish" model="33" level="17" size="75" realm="0" speed="240" respawnInterval="5m" guild="Harish's Unquiet Shade">
-  <on-aggro><actions><broadcast radius="1400">The Shade of Harish calls the corrupted filidhs to battle!</broadcast><play-effect effectId="208" target="self" radius="1400" /><spawn-npc-director definitionId="epic-albion-harish-bound-filidh" target="event-player" count="4" radius="180" /></actions></on-aggro>
-  <on-death><actions><broadcast radius="1400">The Shade of Harish dissolves. The filidhs bound to its curse disappear with it.</broadcast><despawn-summons /></actions></on-death>
+<npc visibility="live"
+     id="epic-albion-shade-of-harish"
+     version="1"
+     name="Shade of Harish"
+     model="33"
+     level="17"
+     size="75"
+     realm="0"
+     speed="240"
+     respawnInterval="5m"
+     guild="Harish's Unquiet Shade">
+    <on-aggro>
+        <actions>
+            <play-effect effectId="208"
+                         target="self"
+                         radius="1400" />
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="1400">The Shade of Harish dissolves.</broadcast>
+            <despawn-summons />
+        </actions>
+    </on-death>
 </npc>

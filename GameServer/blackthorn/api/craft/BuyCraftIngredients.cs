@@ -75,7 +75,9 @@ namespace DOL.GS
                 if (RealmStandingBonusMgr.GetBonusTier(player: player, bonus: EStandingBonus.CraftBuyDistance) > 0)
                 {
                     anyRange = player.CurrentRegion?.IsCapitalCity == true;
-                    radius += RealmStandingCatalog.GetCraftBuyDistanceBonus(isSworn: RealmStandingBonusMgr.IsSwornToCurrentRealm(player: player));
+                    radius += RealmStandingCatalog.GetCraftBuyDistanceBonus(
+                        isSworn: RealmStandingBonusMgr.IsSwornToCurrentRealm(player: player),
+                        relicFactor: RelicMgr.GetStandingFactor(player.Realm));
                 }
 
                 if (anyRange)

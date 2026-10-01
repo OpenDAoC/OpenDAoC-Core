@@ -1,3 +1,4 @@
+#include "btui/spec_swap.h"
 #include "btui/hidden_browser_lifetime.h"
 #include "btui/shared_surface.h"
 #include "btui/window_registry.h"
@@ -31,6 +32,31 @@ int main()
     std::filesystem::remove(registry_path, ignored);
 
     bool passed = true;
+    {
+        passed &= Check(btui::DecodeSpecCharacterByte('T', 0) == 'T' &&
+            btui::DecodeSpecCharacterByte(0x56, 1) == 'e',
+            "current-character identity follows the native alternating-nibble decoder");
+        const std::string id(32, 'a');
+        const std::string other(32, 'b');
+        std::string character, parsed;
+        passed &= Check(btui::ParseSpecProfile("Tester|" + id, character, parsed) &&
+            character == "Tester" && parsed == id, "live spec native identity validates");
+        passed &= Check(!btui::ParseSpecProfile("../Tester|" + id, character, parsed),
+            "live spec identity refuses paths");
+        passed &= Check(!btui::ParseSpecProfile("Tester|short", character, parsed),
+            "live spec identity requires a full transaction ID");
+        btui::SpecSwapBarrier barrier;
+        barrier.Arm(id);
+        passed &= Check(!barrier.Ready(id), "reload waits for the game packet stream");
+        passed &= Check(!barrier.Observe("[BT-SPEC-READY:" + other + "]"),
+            "stale game markers cannot unlock another swap");
+        passed &= Check(!barrier.Observe("[BT-SPEC-READY:" + id), "truncated markers are ignored");
+        passed &= Check(barrier.Observe("[BT-SPEC-READY:" + id + "]") && barrier.Ready(id),
+            "matching marker allows reload");
+        barrier.Arm(other);
+        passed &= Check(!barrier.Ready(other) && !barrier.Ready(id),
+            "new preparation clears previous packet barrier");
+    }
     {
         using namespace std::chrono_literals;
         const btui::HiddenBrowserLifetime::Clock::time_point start{};

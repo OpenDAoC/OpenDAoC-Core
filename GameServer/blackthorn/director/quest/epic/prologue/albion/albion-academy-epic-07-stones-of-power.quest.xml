@@ -54,28 +54,6 @@
                    utility="11.7"
                    allowedClasses="4" />
         </item>
-        <item id="albion_academy_epic_07_hidden_eye_reward"
-              name="Hidden Eye"
-              model="114"
-              templateId="BT_Bogmire_Trinket740">
-            <stats level="8"
-                   quality="100"
-                   objectType="41"
-                   itemType="24"
-                   weight="5"
-                   bonus="5"
-                   bonus1="1"
-                   bonus1Type="196"
-                   bonus2="3"
-                   bonus2Type="2"
-                   bonus3="3"
-                   bonus3Type="5"
-                   bonusLevel="6"
-                   levelRequirement="7"
-                   realm="1"
-                   utility="6.7"
-                   allowedClasses="7,8" />
-        </item>
     </items>
     <on-accept>
         <message>Your class trainer in the City of Camelot holds the first instruction for this chapter.</message>
@@ -168,20 +146,11 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="32580"
-             money="500"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_academy_epic_07_svelte_armor_leggings"
-              count="1"
-              class="4" />
-        <item itemId="albion_academy_epic_07_hidden_eye_reward"
-              count="1"
-              class="8" />
-        <item itemId="albion_academy_epic_07_hidden_eye_reward"
-              count="1"
-              class="7" />
-    </rewards>
+                <rewards experience="32580" money="500" realmPoints="0" bountyPoints="0">
+            <item itemId="albion_academy_epic_07_svelte_armor_leggings" count="1" class="4" />
+            <item itemId="albion_academy_epic_07_hidden_eye_reward" count="1" class="8" />
+            <item itemId="albion_academy_epic_07_hidden_eye_reward" count="1" class="7" />
+        </rewards>
     <on-abandon>
         <remove-item itemId="quest_hidden_eye"
                      count="1" />

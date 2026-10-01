@@ -14,7 +14,8 @@ public sealed class RealmObjectivePolicyTests
             valueFraction: valueFraction,
             participated: participated,
             sponsored: sponsored,
-            sworn: sworn);
+            sworn: sworn,
+            relicFactor: 1.0);
 
     private static RealmObjectiveOption Keep(int keepId) => new(ERealmObjectiveKind.TakeKeep, keepId);
 
@@ -110,7 +111,8 @@ public sealed class RealmObjectivePolicyTests
             valueFraction: valueFraction,
             participated: participated,
             sponsored: sponsored,
-            sworn: sworn);
+            sworn: sworn,
+            relicFactor: 1.0);
 
     [Fact]
     [Trait("Category", "Unit")]
@@ -168,6 +170,67 @@ public sealed class RealmObjectivePolicyTests
     public void AMaskIsFullOnlyWhenEveryTargetIsMarked(long mask, int targetCount, bool expected)
     {
         Assert.Equal(expected, RealmObjectivePolicy.IsFullMask(mask, targetCount));
+    }
+
+    #endregion
+
+    #region RvR realm lockout
+
+    private static bool Lockout(double albionHoursAgo, double midgardHoursAgo, double hiberniaHoursAgo, eRealm objectiveRealm, out eRealm lockingRealm, out TimeSpan remaining)
+    {
+        DateTime Stamp(double hoursAgo) => hoursAgo < 0 ? DateTime.MinValue : Now.AddHours(-hoursAgo);
+
+        return RvrObjectiveRealmLockout.TryGetLockout(
+            lastAlbion: Stamp(albionHoursAgo),
+            lastMidgard: Stamp(midgardHoursAgo),
+            lastHibernia: Stamp(hiberniaHoursAgo),
+            objectiveRealm: objectiveRealm,
+            now: Now,
+            lockingRealm: out lockingRealm,
+            remaining: out remaining);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RealmPointsForAnotherRealmTenHoursAgoLockOutTheObjectiveForTwoMore()
+    {
+        Assert.True(Lockout(albionHoursAgo: 0.5, midgardHoursAgo: 10, hiberniaHoursAgo: -1, objectiveRealm: eRealm.Albion, out eRealm lockingRealm, out TimeSpan remaining));
+
+        Assert.Equal(eRealm.Midgard, lockingRealm);
+        Assert.Equal(TimeSpan.FromHours(2), remaining);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Fighting for the objective's own realm never locks it out, and twelve hours clears the rest.
+    [InlineData(0.1, -1, -1)]
+    [InlineData(-1, 12, -1)]
+    [InlineData(-1, 30, 13)]
+    [InlineData(-1, -1, -1)]
+    public void NothingLocksOutAnAccountThatHasNotFoughtElsewhereInTwelveHours(double albion, double midgard, double hibernia)
+    {
+        Assert.False(Lockout(albion, midgard, hibernia, eRealm.Albion, out _, out _));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TheRealmWhoseWindowEndsLastIsTheOneReported()
+    {
+        Assert.True(Lockout(albionHoursAgo: -1, midgardHoursAgo: 11, hiberniaHoursAgo: 3, objectiveRealm: eRealm.Albion, out eRealm lockingRealm, out TimeSpan remaining));
+
+        Assert.Equal(eRealm.Hibernia, lockingRealm);
+        Assert.Equal(TimeSpan.FromHours(9), remaining);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(2 * 60 + 59 + 50.0 / 60, "3h 0m")]
+    [InlineData(3 * 60 + 12.5, "3h 13m")]
+    [InlineData(0.2, "1m")]
+    [InlineData(45, "45m")]
+    public void TheTimeLeftReadsInHoursAndMinutes(double minutes, string expected)
+    {
+        Assert.Equal(expected, RvrObjectiveRealmLockout.DescribeRemaining(TimeSpan.FromMinutes(minutes)));
     }
 
     #endregion
@@ -290,28 +353,28 @@ public sealed class RealmObjectivePolicyTests
     [Theory]
     [Trait("Category", "Unit")]
     // The roster sizes counted from NamedNPCs.csv.
-    [InlineData(221, 9, 17, eRealm.Hibernia)]
-    [InlineData(223, 5, 20, eRealm.Hibernia)]
-    [InlineData(222, 8, 23, eRealm.Hibernia)]
-    [InlineData(224, 11, 36, eRealm.Hibernia)]
-    [InlineData(220, 11, 39, eRealm.Hibernia)]
-    [InlineData(21, 5, 11, eRealm.Albion)]
-    [InlineData(22, 6, 19, eRealm.Albion)]
-    [InlineData(24, 8, 28, eRealm.Albion)]
-    [InlineData(23, 9, 29, eRealm.Albion)]
-    [InlineData(19, 11, 40, eRealm.Albion)]
-    [InlineData(129, 8, 15, eRealm.Midgard)]
-    [InlineData(128, 8, 19, eRealm.Midgard)]
-    [InlineData(126, 3, 24, eRealm.Midgard)]
-    [InlineData(127, 17, 37, eRealm.Midgard)]
-    [InlineData(125, 9, 40, eRealm.Midgard)]
-    public void ALowLevelDungeonClearIsItsOwnRealmsAndHoldsItsLevel(int zoneId, int namedCount, int level, eRealm realm)
+    [InlineData(221, 221, 9, 17, eRealm.Hibernia)]
+    [InlineData(223, 223, 5, 20, eRealm.Hibernia)]
+    [InlineData(222, 222, 8, 23, eRealm.Hibernia)]
+    [InlineData(224, 224, 11, 36, eRealm.Hibernia)]
+    [InlineData(220, 220, 11, 39, eRealm.Hibernia)]
+    [InlineData(21, 21, 5, 11, eRealm.Albion)]
+    [InlineData(22, 22, 6, 19, eRealm.Albion)]
+    [InlineData(24, 24, 8, 28, eRealm.Albion)]
+    [InlineData(23, 23, 9, 29, eRealm.Albion)]
+    [InlineData(19, 20, 11, 40, eRealm.Albion)]
+    [InlineData(129, 129, 8, 15, eRealm.Midgard)]
+    [InlineData(128, 128, 8, 19, eRealm.Midgard)]
+    [InlineData(126, 126, 3, 24, eRealm.Midgard)]
+    [InlineData(127, 127, 17, 37, eRealm.Midgard)]
+    [InlineData(125, 125, 9, 40, eRealm.Midgard)]
+    public void ALowLevelDungeonClearIsItsOwnRealmsAndHoldsItsLevel(int zoneId, int regionId, int namedCount, int level, eRealm realm)
     {
         PveObjective dungeon = Pve(ERealmObjectiveKind.ClearDungeon, zoneId);
 
         Assert.Equal(namedCount, dungeon.Targets.Length);
         Assert.Equal(level, dungeon.DownlevelLevel);
-        Assert.Equal(zoneId, dungeon.DungeonRegionId);
+        Assert.Equal(regionId, dungeon.DungeonRegionId);
         Assert.Equal(ERealmObjectiveSettlement.AtExpiry, dungeon.Settlement);
         Assert.True(dungeon.IsAvailableTo(realm));
 

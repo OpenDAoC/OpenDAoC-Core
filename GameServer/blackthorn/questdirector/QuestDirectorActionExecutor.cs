@@ -145,13 +145,7 @@ public static class QuestDirectorActionExecutor
                     Log.Error("Quest Director start-quest requires an active parent runtime and a quest ID.");
                     break;
                 }
-                if (!QuestDirectorRegistry.CanStart(action.Target, player, out string startError))
-                {
-                    Log.Warn($"Quest Director could not auto-start child quest '{action.Target}': {startError}");
-                    break;
-                }
-                try { QuestDirectorRegistry.CreateRuntime(action.Target, player); }
-                catch (Exception ex) { Log.Error($"Quest Director could not auto-start child quest '{action.Target}'.", ex); }
+                TryStartQuest(player, action.Target);
                 break;
             // State and terminal actions are applied atomically by QuestDirectorRuntimeState.
             case "set-state": case "clear-state": case "complete-quest": case "fail-quest": case "abandon-quest":
@@ -219,6 +213,27 @@ public static class QuestDirectorActionExecutor
                     npc.Die(null);
                 break;
             }
+            case "start-attack":
+            {
+                GameNPC actor = WorldMgr.GetNPCByInternalID(action.Value);
+                GameLiving target = string.IsNullOrWhiteSpace(action.Target) ||
+                    action.Target.Equals("event-player", StringComparison.OrdinalIgnoreCase) ||
+                    action.Target.Equals("self", StringComparison.OrdinalIgnoreCase)
+                    ? player
+                    : WorldMgr.GetNPCByInternalID(action.Target);
+                if (actor == null || actor.ObjectState != GameObject.eObjectState.Active ||
+                    !actor.IsAlive || actor.Brain is not StandardMobBrain brain || target == null || !target.IsAlive)
+                {
+                    Log.Warn($"Quest Director could not start attack actor '{action.Value}' against '{action.Target}': actor or target is unavailable.");
+                    break;
+                }
+
+                using var actorOwnership = DirectorExecutionGate.For(actor).Enter();
+                brain.AddToAggroList(target, 100, true);
+                actor.TargetObject = target;
+                actor.attackComponent.RequestStartAttack(target);
+                break;
+            }
             case "despawn-summons":
                 QuestDirectorNpcBehaviorService.DespawnSummons(player, runtime, action.Target);
                 break;
@@ -282,6 +297,26 @@ public static class QuestDirectorActionExecutor
             default:
                 Log.Warn($"Quest Director action '{action.Type}' has no world executor.");
                 break;
+        }
+    }
+
+    internal static bool TryStartQuest(GamePlayer player, string questId)
+    {
+        if (player == null || string.IsNullOrWhiteSpace(questId)) return false;
+        if (!QuestDirectorRegistry.CanStart(questId, player, out string startError))
+        {
+            Log.Warn($"Quest Director could not auto-start child quest '{questId}': {startError}");
+            return false;
+        }
+        try
+        {
+            QuestDirectorRegistry.CreateRuntime(questId, player);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Quest Director could not auto-start child quest '{questId}'.", ex);
+            return false;
         }
     }
 

@@ -26,6 +26,8 @@ public sealed record QuestDirectorDefinition(
     public string Notes { get; init; } = string.Empty;
     public string NextQuestId { get; init; } = string.Empty;
     public IReadOnlyList<QuestDirectorOfferNpc> OfferNpcs { get; init; } = Array.Empty<QuestDirectorOfferNpc>();
+    /// <summary>When false, the quest may only be started by an authored quest action or event.</summary>
+    public bool NativeOffer { get; init; } = true;
 }
 
 public sealed record QuestDirectorOfferNpc(string NpcId, string ClassName);
@@ -44,9 +46,12 @@ public sealed record QuestDirectorStep(
 
     /// <summary>Number of distinct objectives required to finish this step. Defaults to every objective.</summary>
     public int RequiredObjectives { get; init; } = Objectives?.Count ?? 0;
+
+    /// <summary>Actions emitted once for each unit of matching objective progress.</summary>
+    public IReadOnlyList<QuestDirectorAction> OnProgress { get; init; } = Array.Empty<QuestDirectorAction>();
 }
 
-public sealed record QuestDirectorNpcBehavior(string NpcId, string DirectorId, IReadOnlyList<NpcDirectorEventDefinition> Events);
+public sealed record QuestDirectorNpcBehavior(string NpcId, string DirectorId, IReadOnlyList<NpcDirectorEventDefinition> Events, string Match = "id");
 public sealed record QuestDirectorTransition(string To, IReadOnlyList<QuestDirectorCondition> Conditions);
 
 public sealed record QuestDirectorCondition(string Type, string Name, string Value, int Count, int Radius, bool Negate);
@@ -316,6 +321,9 @@ public sealed class QuestDirectorRuntimeState
 
             QuestDirectorCompiledDefinition.Step compiledStep = _compiled.Steps[CurrentStepIndex];
             HydrateCompletedQuestObjectives(step, compiledStep);
+            int hydratedObjectives = CountCompletedObjectives(compiledStep);
+            if (hydratedObjectives >= step.RequiredObjectives)
+                return CompleteCurrentStep(step, hydratedObjectives, step.RequiredObjectives);
             if (signal.Type == null || !compiledStep.ObjectivesByType.TryGetValue(signal.Type, out int[] candidates))
                 return QuestDirectorProgressResult.NoMatch(step.Id);
             for (int candidateIndex = 0; candidateIndex < candidates.Length; candidateIndex++)
@@ -330,25 +338,38 @@ public sealed class QuestDirectorRuntimeState
                 int current = ObjectiveProgress.TryGetValue(progressKey, out int existing) ? existing : 0;
                 if (current >= required)
                     return new(true, false, false, false, step.Id, step.Id, current, required, Array.Empty<QuestDirectorAction>(), Changed: false);
+                int previous = current;
                 current += Math.Min(amount, required - current);
                 ObjectiveProgress[progressKey] = current;
+                int appliedAmount = current - previous;
+                List<QuestDirectorAction> progressActions = RepeatActions(step.OnProgress, appliedAmount);
                 if (current < required)
-                    return new(true, false, false, false, step.Id, step.Id, current, required, Array.Empty<QuestDirectorAction>());
-
-                int completedObjectives = 0;
-                for (int objectiveIndex = 0; objectiveIndex < step.Objectives.Count; objectiveIndex++)
                 {
-                    int candidateRequired = compiledStep.Required[objectiveIndex];
-                    if (ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[objectiveIndex], out int candidateProgress) && candidateProgress >= candidateRequired)
-                        completedObjectives++;
+                    ApplyInternalActions(progressActions);
+                    return new(true, false, false, false, step.Id, step.Id, current, required, progressActions);
                 }
-                if (completedObjectives < step.RequiredObjectives)
-                    return new(true, true, false, false, step.Id, step.Id, current, required, Array.Empty<QuestDirectorAction>());
 
-                return CompleteCurrentStep(step, current, required);
+                int completedObjectives = CountCompletedObjectives(compiledStep);
+                if (completedObjectives < step.RequiredObjectives)
+                {
+                    ApplyInternalActions(progressActions);
+                    return new(true, true, false, false, step.Id, step.Id, current, required, progressActions);
+                }
+
+                return CompleteCurrentStep(step, current, required, progressActions);
             }
             return QuestDirectorProgressResult.NoMatch(step.Id);
         }
+    }
+
+    private static List<QuestDirectorAction> RepeatActions(IReadOnlyList<QuestDirectorAction> actions, int repetitions)
+    {
+        if (actions == null || actions.Count == 0 || repetitions <= 0) return new();
+        List<QuestDirectorAction> result = new();
+        for (int repetition = 0; repetition < repetitions; repetition++)
+            for (int actionIndex = 0; actionIndex < actions.Count; actionIndex++)
+                result.Add(actions[actionIndex]);
+        return result;
     }
 
     private void HydrateCompletedQuestObjectives(QuestDirectorStep step, QuestDirectorCompiledDefinition.Step compiledStep)
@@ -361,6 +382,15 @@ public sealed class QuestDirectorRuntimeState
             QuestDirectorCondition completed = new("quest-completed", string.Empty, objective.Target, 1, 0, false);
             if (_conditionEvaluator(completed)) ObjectiveProgress[compiledStep.ProgressKeys[i]] = compiledStep.Required[i];
         }
+    }
+
+    private int CountCompletedObjectives(QuestDirectorCompiledDefinition.Step compiledStep)
+    {
+        int completed = 0;
+        for (int i = 0; i < compiledStep.Required.Length; i++)
+            if (ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[i], out int progress) && progress >= compiledStep.Required[i])
+                completed++;
+        return completed;
     }
 
     /// <summary>
@@ -397,9 +427,16 @@ public sealed class QuestDirectorRuntimeState
         }
     }
 
-    private QuestDirectorProgressResult CompleteCurrentStep(QuestDirectorStep step, int progress, int required)
+    private QuestDirectorProgressResult CompleteCurrentStep(
+        QuestDirectorStep step,
+        int progress,
+        int required,
+        IReadOnlyList<QuestDirectorAction> progressActions = null)
     {
-        List<QuestDirectorAction> actions = new(step.OnComplete);
+        List<QuestDirectorAction> actions = progressActions == null
+            ? new()
+            : new(progressActions);
+        actions.AddRange(step.OnComplete);
         ApplyInternalActions(actions);
         int stepIndex = IndexOfStep(step.Id);
         int nextStepIndex = ResolveNextStepIndex(step, stepIndex);
@@ -635,7 +672,8 @@ public sealed class QuestDirectorRuntimeState
     {
         if (!string.Equals(objective.Type, signal.Type, StringComparison.OrdinalIgnoreCase)) return false;
         string actualTarget = (objective.Type.Equals("kill", StringComparison.OrdinalIgnoreCase) ||
-            objective.Type.Equals("interact-object", StringComparison.OrdinalIgnoreCase)) &&
+            objective.Type.Equals("interact-object", StringComparison.OrdinalIgnoreCase) ||
+            objective.Type.Equals("interact-npc", StringComparison.OrdinalIgnoreCase)) &&
             objective.Match.Equals("name", StringComparison.OrdinalIgnoreCase)
                 ? signal.TargetName
                 : signal.Target;
@@ -688,6 +726,7 @@ public sealed class QuestDirectorRuntimeState
             "deliver-item" => $"Deliver {item} to {target}{count}.",
             "enter-area" => $"Enter {objective.AreaId}.",
             "quest-completed" => $"Complete {target}{count}.",
+            "encounter" => $"Witness the scripted encounter{count}.",
             "timer" => $"Wait for the step timer ({TimeSpan.FromMilliseconds(Math.Min(progress, required)):g}/{TimeSpan.FromMilliseconds(required):g}).",
             _ => $"Complete {objective.Type}{count}."
         };

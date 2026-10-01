@@ -299,6 +299,7 @@ namespace DOL.GS
 					dbSpell.Value = 175;
 					dbSpell.Duration = CAPTURE_BUFF_DURATION_MS / 1000;
 					dbSpell.SpellID = CAPTURE_SPEED_SPELL_ID;
+					dbSpell.TooltipId = 64810;
 					dbSpell.Target = eSpellTarget.SELF.ToString();
 					dbSpell.Type = eSpellType.SpeedOfTheRealm.ToString();
 					_captureSpeedSpell = new Spell(dbSpell, 50);
@@ -359,9 +360,9 @@ namespace DOL.GS
 			foreach (GameLiving target in targets)
 			{
 				ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, speedSpell, spellLine);
-				if (spellHandler != null)
+				if (spellHandler is SpellHandler handler)
 				{
-					spellHandler.StartSpell(target);
+					handler.ApplyEffectOnTarget(target);
 				}
 			}
 		}

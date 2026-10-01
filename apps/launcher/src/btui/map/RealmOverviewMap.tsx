@@ -426,6 +426,7 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
               >
                 <LazyZoneImage
                   zoneImageUrl={imageUrl}
+                  zoneId={zone.ZoneID}
                   zoneName={zone.ZoneName}
                   className="w-full h-full"
                   style={{

@@ -228,6 +228,11 @@ namespace DOL.GS
             long money = Player.GetCurrentMoney();
             bool unlocked = StatRespecPolicy.HasStatRespecUnlock(Player);
 
+            // The race's stats before any points were spent. This is the floor the 30 points are
+            // distributed on top of, and what the POST validates against.
+            GlobalConstants.STARTING_STATS_DICT.TryGetValue((eRace)character.Race, out Dictionary<eStat, int> raceStats);
+            int RaceStat(eStat stat) => raceStats != null && raceStats.TryGetValue(stat, out int value) ? value : 0;
+
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
@@ -239,6 +244,17 @@ namespace DOL.GS
                 canAfford = money >= cost,
                 inCapitalCity = Player.CurrentRegion.IsCapitalCity,
                 maxSpendablePoints = CharacterStatValidator.PointDistributionBudget,
+                startingStats = raceStats == null ? null : new
+                {
+                    strength = RaceStat(eStat.STR),
+                    constitution = RaceStat(eStat.CON),
+                    dexterity = RaceStat(eStat.DEX),
+                    quickness = RaceStat(eStat.QUI),
+                    intelligence = RaceStat(eStat.INT),
+                    piety = RaceStat(eStat.PIE),
+                    empathy = RaceStat(eStat.EMP),
+                    charisma = RaceStat(eStat.CHR)
+                },
                 baseStats = new
                 {
                     strength = character.BaseStrength,

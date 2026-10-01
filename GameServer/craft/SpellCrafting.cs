@@ -323,7 +323,7 @@ namespace DOL.GS
 
 			foreach (GameLiving pet in GetPets(player))
 			{
-				if (!HasActiveSpellcraftEnhancementOfSameSlotAtLeastAsGood(pet, spell))
+				if (!TryRefreshExistingSpellcraftEnhancement(pet, spell))
 					spellHandler.ApplyEffectOnTarget(pet);
 			}
 		}
@@ -349,17 +349,8 @@ namespace DOL.GS
 				spell.Duration = ushort.MaxValue * 1000;
 				ApplySpellcraftEnhancementSpellToPets(player, spell, spellLine);
 
-				ECSGameSpellEffect existingEffect = player.effectListComponent
-					.GetSpellEffects()
-					.FirstOrDefault(effect => IsSameSpellcraftEnhancementSlot(effect.SpellHandler?.Spell, spell));
-
-				if (existingEffect != null && !IsSpellcraftEnhancementSpellBetter(spell, existingEffect.SpellHandler?.Spell))
-				{
-					if (existingEffect.IsDisabled && !HasActiveConflictingEffect(player, existingEffect))
-						existingEffect.Enable();
-
+				if (TryRefreshExistingSpellcraftEnhancement(player, spell))
 					continue;
-				}
 
 				ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
 				spellHandler?.StartSpell(player, bestSpell.Item);
@@ -412,9 +403,24 @@ namespace DOL.GS
 			RefreshEquippedSpellcraftEnhancementBuffs(player);
 		}
 
-		private static bool HasActiveConflictingEffect(GamePlayer player, ECSGameSpellEffect spellcraftEffect)
+		private static bool TryRefreshExistingSpellcraftEnhancement(GameLiving living, Spell spell)
 		{
-			foreach (ECSGameSpellEffect effect in player.effectListComponent.GetSpellEffects(spellcraftEffect.EffectType))
+			ECSGameSpellEffect existingEffect = living.effectListComponent
+				.GetSpellEffects()
+				.FirstOrDefault(effect => IsSameSpellcraftEnhancementSlot(effect.SpellHandler?.Spell, spell));
+
+			if (existingEffect == null || IsSpellcraftEnhancementSpellBetter(spell, existingEffect.SpellHandler?.Spell))
+				return false;
+
+			if (existingEffect.IsDisabled && !HasActiveConflictingEffect(living, existingEffect))
+				existingEffect.Enable();
+
+			return true;
+		}
+
+		private static bool HasActiveConflictingEffect(GameLiving living, ECSGameSpellEffect spellcraftEffect)
+		{
+			foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects(spellcraftEffect.EffectType))
 			{
 				if (effect == spellcraftEffect || !effect.IsActive)
 					continue;
@@ -660,7 +666,7 @@ namespace DOL.GS
 			if (!owner.IsWithinRadius(target, SpellcraftEnhancementGroupRange))
 				return;
 
-			if (HasActiveSpellcraftEnhancementOfSameSlotAtLeastAsGood(target, spellHandler.Spell))
+			if (TryRefreshExistingSpellcraftEnhancement(target, spellHandler.Spell))
 				return;
 
 			if (HasActiveConflictingEffect(target, spellHandler))
@@ -1135,7 +1141,7 @@ namespace DOL.GS
 				MoveCast = true,
 				Uninterruptible = true,
 				Message1 = $"{sourceName} empowers you.",
-				Message2 = $"{sourceName} no longer empowers you.",
+				Message3 = $"{sourceName} no longer empowers you.",
 				PackageID = $"SPELLCRAFT_ENHANCEMENT_{tier}",
 			};
 		}

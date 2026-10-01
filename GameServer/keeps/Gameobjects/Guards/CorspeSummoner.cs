@@ -8,7 +8,7 @@ namespace DOL.GS.Keeps
     {
         private static int RESPAWN_INTERVAL = 60000;
 
-        public override double MaxHealthScalingFactor => 3.0;
+        public override double MaxHealthScalingFactor => 3.0 * RelicMgr.GetGuardHealthMultiplier(this);
 
         public override void StartRespawn()
         {

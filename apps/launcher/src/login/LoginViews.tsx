@@ -272,7 +272,10 @@ export function LoginForm({
   const [resetBusy, setResetBusy] = React.useState(false);
   const [resetCooldown, setResetCooldown] = React.useState(0);
   const verificationFailure = clientVerificationError ? (
-    <div role="alert" className="flex w-full max-w-[440px] flex-col items-center gap-3">
+    <div
+      role="alert"
+      className="flex w-full max-w-[440px] flex-col items-center gap-3"
+    >
       <textarea
         className="li-verification-error"
         aria-label="Game file verification error details"
@@ -2659,6 +2662,43 @@ export function SettingsPanel({
                   <div className="settings-section-label">File Patching</div>
                   <button
                     className="settings-toggle-row"
+                    aria-pressed={
+                      config.uiOptions?.mapSettings?.useClientMapImages ?? false
+                    }
+                    onClick={() =>
+                      commitConfig({
+                        ...config,
+                        uiOptions: {
+                          ...config.uiOptions,
+                          mapSettings: {
+                            ...config.uiOptions?.mapSettings,
+                            useClientMapImages:
+                              !config.uiOptions?.mapSettings
+                                ?.useClientMapImages,
+                          },
+                        },
+                      })
+                    }
+                  >
+                    <span className="settings-toggle-copy">
+                      <span className="settings-toggle-title">
+                        Use client map images in BTMap
+                      </span>
+                      <span className="settings-toggle-desc">
+                        Use map images from your selected game folder’s ui/maps.
+                        Missing or unsupported maps use Blackthorn images.
+                        Enable Disable patching maps below to preserve custom
+                        client maps.
+                      </span>
+                    </span>
+                    <span
+                      className={`settings-toggle ${config.uiOptions?.mapSettings?.useClientMapImages ? "settings-toggle-on" : ""}`}
+                    >
+                      <span className="settings-toggle-knob" />
+                    </span>
+                  </button>
+                  <button
+                    className="settings-toggle-row"
                     onClick={() => setDisableMapPatching(!disableMapPatching)}
                   >
                     <span className="settings-toggle-copy">
@@ -2906,9 +2946,7 @@ export function SettingsPanel({
                             onChange={(event) =>
                               setLocalWinePrefix(event.target.value)
                             }
-                            onBlur={() =>
-                              setLinuxWinePrefix(localWinePrefix)
-                            }
+                            onBlur={() => setLinuxWinePrefix(localWinePrefix)}
                             placeholder="Optional; blank uses Wine's default prefix"
                             spellCheck={false}
                           />

@@ -189,6 +189,7 @@ namespace DOL.GS.API
                 options.EndpointLimits["/account/email/start-verification"] = new EndpointRateLimit(5, 60);
                 options.EndpointLimits["/account/email/confirm-verification"] = new EndpointRateLimit(8, 60);
                 options.EndpointLimits["/sort-inventory"] = new EndpointRateLimit(1, 10); // 1 request per 10 seconds
+                options.EndpointLimits["/move-item-from-inventory"] = new EndpointRateLimit(50, 30); // 50 request per 30 seconds
                 // Gearing up a fresh character double-clicks a full bag in a burst, and each equip refetches the equipped gear.
                 options.EndpointLimits["/equip-item"] = new EndpointRateLimit(20, 30);
                 options.EndpointLimits["/inventory/equipped"] = new EndpointRateLimit(20, 30);

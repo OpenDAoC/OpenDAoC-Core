@@ -60,6 +60,20 @@ namespace DOL.GS.Spells
 
 		public SpiritmasterFighterPet(INpcTemplate template) : base(template)
 		{
+			InitializeRaceFromModel();
+		}
+
+		private void InitializeRaceFromModel()
+		{
+			Race = Model switch
+			{
+				(ushort)eLivingModel.NorseMale or (ushort)eLivingModel.NorseFemale => (short)eRace.Norseman,
+				(ushort)eLivingModel.KoboldMale or (ushort)eLivingModel.KoboldFemale => (short)eRace.Kobold,
+				(ushort)eLivingModel.DwarfMale or (ushort)eLivingModel.DwarfFemale => (short)eRace.Dwarf,
+				(ushort)eLivingModel.TrollMale or (ushort)eLivingModel.TrollFemale => (short)eRace.Troll,
+				(ushort)eLivingModel.ValkynMale or (ushort)eLivingModel.ValkynFemale => (short)eRace.Valkyn,
+				_ => Race,
+			};
 		}
 
 		private static string GetRaceTranslationKey(eRace race)

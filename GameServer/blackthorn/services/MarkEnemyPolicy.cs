@@ -25,8 +25,14 @@ namespace DOL.GS
     /// </summary>
     public static class MarkEnemyPolicy
     {
-        /// <summary>Realm points paid to each marker when their realm thins the marked group.</summary>
+        /// <summary>Realm points paid to each marker when their realm thins the marked group, before relics.</summary>
         public const int RealmPointReward = 25;
+
+        /// <summary>The reward as the realm's relics scale it, rounded down.</summary>
+        public static long GetRealmPointReward(double relicFactor)
+        {
+            return RelicBonusPolicy.ScaleReward(amount: RealmPointReward, factor: relicFactor);
+        }
 
         /// <summary>How often expired marks are cleared off the map.</summary>
         private const int SweepIntervalMilliseconds = 30 * 1000;
@@ -353,7 +359,7 @@ namespace DOL.GS
             // multiplier touches it and realm point sharing never takes a cut of it.
             lock (player.AwardLock)
             {
-                player.GainRealmPoints(amount: RealmPointReward, modify: false, sendMessage: true, notify: true, options: ERealmPointGainOptions.Flat);
+                player.GainRealmPoints(amount: GetRealmPointReward(relicFactor: RelicMgr.GetStandingFactor(player.Realm)), modify: false, sendMessage: true, notify: true, options: ERealmPointGainOptions.Flat);
             }
         }
 

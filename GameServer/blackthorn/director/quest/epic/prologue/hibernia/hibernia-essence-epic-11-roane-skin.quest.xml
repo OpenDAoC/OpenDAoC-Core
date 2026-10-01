@@ -95,7 +95,7 @@
                     </on-interact>
                     <on-whisper phrase="Resa's trail">
                         <actions>
-                            <say-to-player target="event-player">Resa followed the shore north, hiding among the roane maidens on the northern coast of Lough Derg. She cannot return to the sea because Hazard stole her skin. Find her there and ask about her stolen skin. The wider story begins here: A roane named Resa has been stranded ashore without the skin that lets her pass between woman and seal. The immediate scene is this: The path through What Connla Saw carries this chapter forward. Cross the river to Connla and ask Kiara, the weapon merchant, about Resa's….</say-to-player>
+                            <say-to-player target="event-player">Resa followed the shore north, hiding among the roane maidens on the northern coast of Lough Derg. She cannot return to the sea because Hazard stole her skin. At night, find her there and ask about her stolen skin. The wider story begins here: A roane named Resa has been stranded ashore without the skin that lets her pass between woman and seal. The immediate scene is this: The path through What Connla Saw carries this chapter forward. Cross the river to Connla and ask Kiara, the weapon merchant, about Resa's….</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -108,13 +108,13 @@
         </step>
         <step id="find-resa">
             <title>A Prisoner of the Shore</title>
-            <description>The path through A Prisoner of the Shore carries this chapter forward. Find Resa among the roane maidens on the northern coast of Lough Derg, north of the eastern parthanan farm, and ask about her stolen skin.</description>
-            <goal>Speak with Resa in Lough Derg about the my stolen skin.</goal>
+            <description>The path through A Prisoner of the Shore carries this chapter forward. Find Resa among the roane maidens on the northern coast of Lough Derg, north of the eastern parthanan farm, at night, and ask about her stolen skin.</description>
+            <goal>Speak with Resa at night in Lough Derg about my stolen skin.</goal>
             <npc-behaviors>
                 <npc npcId="epic-hibernia-essence-resa">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Do not draw steel. I am Resa, and I remain on this shore only because a thief took [my stolen skin]. The wider story begins here: A roane named Resa has been stranded ashore without the skin that lets her pass between woman and seal. The immediate scene is this: The path through A Prisoner of the Shore carries this chapter forward. Find Resa among the roane maidens on the northern coast of Lough…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Do not draw steel. I am Resa, and I only come ashore at night because a thief took [my stolen skin]. The wider story begins here: A roane named Resa has been stranded ashore without the skin that lets her pass between woman and seal. The immediate scene is this: The path through A Prisoner of the Shore carries this chapter forward. Find Resa among the roane maidens on the northern coast of Lough…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="my stolen skin">

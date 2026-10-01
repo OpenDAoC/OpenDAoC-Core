@@ -207,9 +207,9 @@ namespace DOL.GS.Spells
             return amount > 0;
         }
 
-        public static void SendRestRegenMessage(GamePlayer player, eProperty property, int restoredAmount)
+        public static void SendRestRegenMessage(GamePlayer player, eProperty property, int campfireAmount, int totalRestored)
         {
-            if (player == null || restoredAmount <= 0)
+            if (player == null || totalRestored <= 0)
                 return;
 
             string resourceName = property switch
@@ -224,7 +224,7 @@ namespace DOL.GS.Spells
                 return;
 
             player.Out.SendMessage(
-                $"You regain {restoredAmount} {resourceName} from resting by the campfire.",
+                $"The campfire adds {Math.Min(campfireAmount, totalRestored)} to your {resourceName} regeneration. Total: {totalRestored}",
                 eChatType.CT_Spell,
                 eChatLoc.CL_SystemWindow);
         }

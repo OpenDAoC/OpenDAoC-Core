@@ -161,7 +161,8 @@ public enum NpcDirectorActionType
     SpawnNpcTemplate,
     SpawnNpcDirector,
     DespawnSummons,
-    ResetEncounter
+    ResetEncounter,
+    StartQuest
 }
 
 /// <summary>Compiled once per shared definition, preserving authored order within each event key.</summary>

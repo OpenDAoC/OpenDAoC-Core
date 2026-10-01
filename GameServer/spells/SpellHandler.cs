@@ -2356,10 +2356,31 @@ namespace DOL.GS.Spells
 			else if (duration > (Spell.Duration * 4))
 				duration = Spell.Duration * 4;
 
-			if (m_caster is GamePlayer drinker && SpellLine?.KeyName == GlobalSpellsLines.Potions_Effects)
-				return NeverWasteADropPolicy.ExtendPotionDuration(player: drinker, durationMs: (int) duration);
+			return ApplyPotionDurationBonus((int) duration);
+		}
 
-			return (int) duration;
+		/// <summary>
+		/// What a potion buff's duration becomes once <see cref="EStandingBonus.NeverWasteADrop"/> has
+		/// had its say, and the duration unchanged for anything that is not a potion. Every override of
+		/// <see cref="CalculateEffectDuration"/> that returns a positive effect's duration without
+		/// calling this one has to pass it through here as well, since a potion buff is one.
+		/// </summary>
+		protected int ApplyPotionDurationBonus(int duration)
+		{
+			if (SpellLine?.KeyName != GlobalSpellsLines.Potions_Effects)
+				return duration;
+
+			GamePlayer drinker = m_caster as GamePlayer;
+
+			// A necromancer pet is handed the barrel's buffs by a handler of its own, so the bonus has
+			// to be read off the owner who drank the potion rather than off the caster.
+			if (drinker == null && m_caster is GameNPC pet && pet.Brain is AI.Brain.IControlledBrain petBrain)
+				drinker = petBrain.GetPlayerOwner();
+
+			if (drinker == null)
+				return duration;
+
+			return NeverWasteADropPolicy.ExtendPotionDuration(player: drinker, durationMs: duration);
 		}
 
         public int GetEffectDuration(GameLiving target) => CalculateEffectDuration(target);
@@ -3281,6 +3302,12 @@ namespace DOL.GS.Spells
 			return damage;
 		}
 
+		/// <summary>
+		/// Which enemy relics add to this spell's damage against monsters. Spells take the Power
+		/// relics; archery, which is a weapon shot however it is cast, takes the Strength relics.
+		/// </summary>
+		protected virtual eRelicType RelicDamageType => eRelicType.Magic;
+
 		public virtual AttackData CalculateDamageToTarget(GameLiving target)
 		{
 			AttackData ad = new()
@@ -3300,7 +3327,7 @@ namespace DOL.GS.Spells
 
 			// Relic bonus is applied to damage directly instead of effectiveness (does not increase cap)
 			// This applies to bleeds. Is that intended?
-			spellDamage *= RelicMgr.GetRelicBonusModifier(Caster, eRelicType.Magic);
+			spellDamage *= RelicMgr.GetDamageMultiplier(attacker: Caster, target: target, type: RelicDamageType);
 			spellDamage *= effectiveness;
 
 			if (DistanceFallOff > 0)

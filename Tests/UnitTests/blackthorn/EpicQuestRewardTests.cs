@@ -34,7 +34,13 @@ public sealed class EpicQuestRewardTests
             ["BT_Shadowweave_Crown462"] = 826,
             ["BT_Guardians_Treads178"] = 387,
             ["Insightful_Dress_Robe"] = 378,
+            ["dbe_805372"] = 135,
+            ["dbe_862008"] = 1274,
+            ["dbe_944094"] = 80,
+            ["dbe_169653"] = 136,
+            ["dbe_274037"] = 1273,
             ["dbe_102823"] = 98,
+            ["dbe_135916"] = 182,
             ["dbe_680605"] = 364,
             ["dbe_848215"] = 428,
             ["BT_Quillans_Emberheart581"] = 403,
@@ -108,17 +114,22 @@ public sealed class EpicQuestRewardTests
                     ? local.TemplateId : reward.ItemId;
                 Assert.True(templates.TryGetValue(templateId, out var item), $"{definition.Id}: unverified template {templateId}");
                 int Number(string field) => item.GetProperty(field).GetInt32();
-                Assert.True(Number("Object_Type") > 0 && Number("Item_Type") > 0, $"{definition.Id}: placeholder {reward.ItemId}");
+                int objectType = local?.Stats?.ObjectType ?? Number("Object_Type");
+                int itemType = local?.Stats?.ItemType ?? Number("Item_Type");
+                int levelRequirement = local?.Stats?.LevelRequirement ?? Number("LevelRequirement");
+                int effectiveRealm = local?.Stats?.Realm ?? Number("Realm");
+                int speedAbs = local?.Stats?.SpeedAbs ?? Number("SPD_ABS");
+                Assert.True(objectType > 0 && itemType > 0, $"{definition.Id}: placeholder {reward.ItemId}");
                 // BonusLevel is not the equipment requirement; restored historical templates may carry a higher value.
-                Assert.True(Number("LevelRequirement") <= definition.MinLevel,
+                Assert.True(levelRequirement <= definition.MinLevel,
                     $"{definition.Id}: {reward.ItemId} is gated above the chapter level");
-                Assert.True(Number("Realm") == 0 || Number("Realm") == realm, $"{definition.Id}: wrong realm on {reward.ItemId}");
-                string allowed = item.GetProperty("AllowedClasses").GetString() ?? "";
+                Assert.True(effectiveRealm == 0 || effectiveRealm == realm, $"{definition.Id}: wrong realm on {reward.ItemId}");
+                string allowed = local?.Stats?.AllowedClasses ?? item.GetProperty("AllowedClasses").GetString() ?? "";
                 Assert.True(allowed == "" || allowed.Split(',', StringSplitOptions.TrimEntries).Contains(classId),
                     $"{definition.Id}: {reward.ItemId} excludes class {classId}");
-                if (Number("Object_Type") is >= 1 and <= 28)
-                    Assert.InRange(Number("SPD_ABS"), 21, 61);
-                int armorTier = Number("Object_Type") switch { 32 => 0, 33 => 1, 34 or 37 => 2, 35 or 38 => 3, 36 => 4, _ => -1 };
+                if (objectType is >= 1 and <= 28)
+                    Assert.InRange(speedAbs, 21, 61);
+                int armorTier = objectType switch { 32 => 0, 33 => 1, 34 or 37 => 2, 35 or 38 => 3, 36 => 4, _ => -1 };
                 if (armorTier >= 0 && local is { TemplateId.Length: > 0 })
                 {
                     Assert.True(ArmorTemplateModels.TryGetValue(local.TemplateId, out int expectedModel),

@@ -753,7 +753,7 @@ public sealed class NpcDirectorXmlLoaderTests
         Assert.NotNull(directory);
         string epicDirectory = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic");
         string[] paths = Directory.GetFiles(epicDirectory, "*.npc.xml", SearchOption.AllDirectories);
-        ushort[] classicHomelandRegions = [201, 239, 240, 241];
+        ushort[] classicHomelandRegions = [20, 201, 239, 240, 241];
 
         Assert.NotEmpty(paths);
         foreach (string path in paths)

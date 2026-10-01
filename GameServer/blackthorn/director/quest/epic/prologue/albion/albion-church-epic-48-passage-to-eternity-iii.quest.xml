@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-church-epic-48-passage-to-eternity-iii"
-       version="3"
+       version="4"
        name="Epic - Passage to Eternity (Level 48)"
        startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
        minLevel="48"
@@ -10,9 +10,12 @@
        nextQuestId="albion-church-epic-50-passage-to-eternity-iv">
     <summary>Reassemble the Glyph of the Beholder through the Eye of Arawn, Aclee's ring, and the Blue Man's hidden relic.</summary>
     <story>The Church's enemy now works through Arawnite death worship. A broken glyph can reveal the hidden congregation, but its scattered powers must first be reunited.</story>
-    <notes>Sources: Allakhazam quest 427 and the supplied Passage of Eternity DOCX/live log. Production verified: Lady Winchell, Sister Deane, Bertie Dracon, Mistress Ainsliee, Eye of Arawn, Magess Axton, Aclee Marlow, Gram Nechten, Blue Man, and Master Eadberth. Roben Fraomar was absent and is now explicitly created at the production-verified Cornwall Station cluster. The log records 1,453,326,336 XP when Ainsliee returns the Eye, 1,453,326,336 after Gram receives the glyph, and 3,051,985,305 from Roben.</notes>
+    <notes>Sources: Allakhazam quest 427, including its walkthrough and comments, plus the supplied Passage of Eternity DOCX/live log. The archive identifies an Albion regular quest for Paladins and Clerics, levels 48 through 50, beginning with the player's Camelot trainer. Its published steps explicitly run from Bertie Dracon to Mistress Ainsliee, Eye of Arawn, Magess Axton, Aclee Marlow, Gram Nechten, the Blue Man and his ravenclan giant companion, Master Eadberth, and Roben Fraomar. The archive leaves steps 11 through 13 as an unspecified sequence of travel and conversation; the existing combined live route supplies Sister Deane at Vetusta Abbey as that chapter's verified witness before Bertie, so that supplemental handoff is retained. The archive's companion/search step is represented here by one exact Blue Man kill followed by a one-minute search inside the verified Blue Man Tower cave; the ravenclan giant companion is not a quest objective. Production MariaDB verification on 2026-09-29 through /home/codex/BT-Live.cnf: Lady Triss (d72edf22-b0b0-4026-858e-2a9aef82b4d5, level 50, realm 1, region 10, City of Camelot, 39283/27648/8318, template 60163069, DOL.GS.Trainer.PaladinTrainer), Lady Winchell (f7732987-a055-4f00-a88e-7996baaba927, level 50, realm 1, region 10, City of Camelot, 39318/27094/8318, template 60163070, DOL.GS.Trainer.ClericTrainer), plus the other Camelot candidates Lord Prydwen (1385aa43-ec85-49ae-a7a5-4c2952351fb5, Paladin, 39560/27109/8382, template 60163409) and Lady Fridwulf (86c57b85-350d-4f98-b42b-7a7ee5c5347a, Cleric, 39519/27641/8382, template 60163055). The selected established Church pair is Lady Triss and Lady Winchell. Sister Deane is e9359d9a-a8b4-4ea3-9874-eb4c27e6b1f5, level 55, realm 1, region 239 Albion, Black Mtns. South, Vetusta Abbey, 504860/496433/2460, template 60166120, DOL.GS.GameNPC. Bertie Dracon is 59a35560-fd55-4686-bbe3-df0bd31021e4, level 52, realm 1, region 239 Albion, Black Mtns. North, near Swanton Keep, 510209/380648/8512, template 60158390, DOL.GS.GameNPC. Mistress Ainsliee is f2006e5b-2d6d-4282-9878-6cb72b759471, level 50, realm 1, region 239 Albion, Snowdonia, Snowdonia Fortress, 529475/359313/8320, template 60164104, DOL.GS.GameNPC. Eye of Arawn is c78dd703-d391-42b9-b510-284f204efaeb, the one live row, level 46, neutral, region 239, Snowdonia, 554017/323380/3849, template 60160654, DOL.GS.GameNPC. Magess Axton is f0cb399d-06dc-4c83-93a4-e9fee8b4574b, level 50, realm 1, region 239 Albion, Campacorentin Forest, Lethantis Association, 495976/587920/2484, template 60163564, DOL.GS.GameNPC. Aclee Marlow is 3220c2ad-b111-4afa-8063-6e581755ffe7, level 50, realm 1, region 239 Albion, Campacorentin Forest, Caer Ulfwych, 522489/615964/2730, template 60157544, DOL.GS.GameNPC. Gram Nechten is c2ce5321-41a7-4c2f-acc0-ae18d7a8602e, level 50, realm 1, region 239 Albion, Forest Sauvage, Castle Sauvage, 585094/476515/3480, template 60161550, DOL.GS.GameNPC. Blue Man is add83339-d01b-46f3-a3c4-6c9de5b93907, the one live row, level 53, neutral, region 239, Pennine Mountains, 584858/396221/5437, template 60158557, DOL.GS.GameNPC. The companion population is exactly named ravenclan giant, levels 50 through 52, neutral, region 239, template 13027, DOL.GS.GameNPC. Blue Man Tower is the live region-239 ExplorationAreaControllerNPC at 584923/396240/4171. The game-live source now has one remaining Master Eadberth row, Mob_ID 1fed240f-6d39-446e-923a-d2376f266e67; the step uses that sole live ID with one interaction objective. Roben Fraomar has no persistent Mob row, so the required archive NPC remains the live Director actor epic-albion-roben-fraomar at the verified Cornwall Station area. The archive reports XP and coin but supplies no numeric coin amount; the supplied live log records 1,453,326,336 XP at the Ainsliee handoff, 1,453,326,336 XP after Gram receives the Glyph, and 3,051,985,305 XP from Roben, which are retained as the 5,958,637,977 quest reward. Money remains zero because no reliable numeric coin value is available. Archive comments report no completion item, so no reward template is used; the four inline items are quest-owned delivery items only.</notes>
     <offer-npcs>
-        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+        <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+             class="1" />
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
+             class="6" />
     </offer-npcs>
     <items>
         <item id="albion_church_epic_48_eye_arawn"
@@ -33,9 +36,6 @@
         <class-any value="6, 1" />
         <quest-completed questId="albion-church-epic-45-passage-to-eternity-ii" />
     </eligibility>
-    <on-accept>
-        <say npcId="f7732987-a055-4f00-a88e-7996baaba927">The trail behind the Path of Purity has reached the Arawnites, who teach that enlightenment comes through the act of death itself. Sister Deane at Vetusta Abbey has watched their movement from the frontier and can tell you where their newest agents gather. Speak with her first, then follow every name she gives you. This investigation will carry you between Snowdonia, Campacorentin, the Pennines, and Cornwall, because the object capable of exposing Arawn's hidden congregation was deliberately divided among guardians who never expected its powers to be joined again.</say>
-    </on-accept>
     <on-abandon>
         <remove-item itemId="albion_church_epic_48_eye_arawn"
                      count="1" />
@@ -47,6 +47,54 @@
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="00-paladin-trainer"
+              title="The Church's Commission"
+              optional="true">
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <description>Begin with Lady Triss, your Paladin trainer, in the City of Camelot. She sends you to Sister Deane and the Church's next report.</description>
+            <goal>Speak with Lady Triss, your Paladin trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lady Triss receives you as a sworn Paladin whose victories have already carried the Church's inquiry beyond the first frontier signs. The Eye of Arawn, the old Arawnite rites, and the broken Glyph now point toward a danger that cannot be answered by a single battle or a single report. Sister Deane at Vetusta Abbey has gathered the next testimony, and Bertie Dracon will help turn it into a road through Snowdonia and the lands beyond. Go first to Sister Deane, listen to the account she has guarded, and then follow the names she gives you. What begins as a trainer's commission will decide whether Albion can see the hidden hand behind the Church's corrupted enemies.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
+            </objectives>
+            <on-complete>
+                <message>Lady Triss sends you to Sister Deane at Vetusta Abbey.</message>
+            </on-complete>
+        </step>
+        <step id="00-cleric-trainer"
+              title="The Church's Commission"
+              optional="true">
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <description>Begin with Lady Winchell, your Cleric trainer, in the City of Camelot. She sends you to Sister Deane and the Church's next report.</description>
+            <goal>Speak with Lady Winchell, your Cleric trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="f7732987-a055-4f00-a88e-7996baaba927">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lady Winchell greets you with the grave patience of a Cleric who has watched the Church's warnings become harder to dismiss. The Eye of Arawn and the scattered Glyph have shown that Arawn's servants are not merely raiders or isolated heretics; they are gathering knowledge and turning old deaths into a weapon against the living. Sister Deane at Vetusta Abbey has kept the next testimony safe, while Bertie Dracon can identify the frontier danger that follows it. Go to Sister Deane first, hear why the Church trusts this chain of witnesses, and then carry the report onward. Your healing hands may preserve lives, but your judgment must reveal which faith is being twisted against Albion.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+            </objectives>
+            <on-complete>
+                <message>Lady Winchell sends you to Sister Deane at Vetusta Abbey.</message>
+            </on-complete>
+        </step>
         <step id="01-deane">
             <title>The Arawnites</title>
             <description>Sister Deane waits at Vetusta Abbey. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
@@ -89,7 +137,7 @@
                 <npc npcId="f2006e5b-2d6d-4282-9878-6cb72b759471">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The Eye of Arawn walks southeast of Caer Hurbury, a lone Cyclops whose patrol crosses the Snowdonian high ground. It appears merely a frontier monster until one sees how Arawnite scouts alter their course whenever its gaze turns. Slay it and remove the enchanted eye before its servants can reclaim the body. Bring the Eye directly back to me. I will bind its sight long enough for you to travel safely, then you must take it to Magess Axton at the Lethantis Association. Her art can join the Eye to the older pieces of the Glyph without allowing whatever watches through it to look back at you.</say-to-player>
+                            <say-to-player target="event-player">The Eye of Arawn walks north east of Caer Hurbury, a lone Cyclops whose patrol crosses the Snowdonian high ground. It appears merely a frontier monster until one sees how Arawnite scouts alter their course whenever its gaze turns. Slay it and remove the enchanted eye before its servants can reclaim the body. Bring the Eye directly back to me. I will bind its sight long enough for you to travel safely, then you must take it to Magess Axton at the Lethantis Association. Her art can join the Eye to the older pieces of the Glyph without allowing whatever watches through it to look back at you.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -100,7 +148,7 @@
         </step>
         <step id="04-eye">
             <title>Eye of Arawn</title>
-            <description>The named Cyclops patrols Snowdonia southeast of Caer Hurbury. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <description>The named Cyclops patrols Snowdonia north east of Caer Hurbury. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat the Eye of Arawn in Snowdonia.</goal>
             <objectives>
                 <kill mobId="c78dd703-d391-42b9-b510-284f204efaeb" />
@@ -205,15 +253,29 @@
         </step>
         <step id="09-blue-man">
             <title>The Blue Man</title>
-            <description>The Blue Man occupies a cave south of Caer Berkstead in the Pennine Mountains. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <description>The Blue Man guards the cave in the Pennine Mountains. Defeat him, then search inside the cave for the Glyph of the Beholder.</description>
             <goal>Defeat the Blue Man in the Pennine Mountains.</goal>
             <objectives>
                 <kill mobId="add83339-d01b-46f3-a3c4-6c9de5b93907" />
             </objectives>
             <on-complete>
+                <start-timer target="search-blue-man-cave"
+                             value="00:0:30" />
+                <message>The Blue Man falls. Search inside the cave while the Glyph's ward slowly loosens.</message>
+            </on-complete>
+        </step>
+        <step id="10-search">
+            <title>Search the Blue Man's Cave</title>
+            <description>Remain inside the Blue Man's cave while the ward loosens and the Glyph of the Beholder reveals itself.</description>
+            <goal>Search inside the cave for the Glyph of the Beholder.</goal>
+            <objectives>
+                <timer target="search-blue-man-cave"
+                       duration="00:00:30" />
+            </objectives>
+            <on-complete>
                 <give-item itemId="albion_church_epic_48_glyph"
                            count="1" />
-                <message>You recover the Glyph of the Beholder from the Blue Man.</message>
+                <message>The ward releases the Glyph of the Beholder into your keeping.</message>
             </on-complete>
         </step>
         <step id="11-glyph">
@@ -231,20 +293,12 @@
                 <message>Gram, Axton, and Aclee make the Glyph whole. Its vision points toward a broken cathedral in Lyonesse.</message>
             </on-complete>
         </step>
-        <step id="12-eadberth"
-              requiredObjectives="1">
+        <step id="12-eadberth">
             <title>The Wizard-Locked Message</title>
             <description>Master Eadberth at Caer Witrin carries the account of the Glyph's vision. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
             <goal>Speak with Master Eadberth in Caer Witrin.</goal>
             <npc-behaviors>
-                <npc npcId="4fbc7d92-332d-4f56-9f4a-7b57312af933">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The Glyph was made whole, though the effort has left Gram, Axton, and Aclee without their powers for several weeks. Its vision showed a broken cathedral in Lyonesse occupied by worshipers of Arawn. I have sealed everything the three witnesses saw inside this message, but the writing is wizard-locked and can be opened only by the Church agent who travels under the name Roben Fraomar. She stays in a room at Cornwall Station. Carry the message to her and let no one else attempt its seal. Roben will know what must be done and whether the vision describes merely another gathering or the final source behind the corrupted Path of Purity.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-                <npc npcId="7f17f1cd-4adf-46d3-b6d4-fc9da1311ddc">
+                <npc npcId="1fed240f-6d39-446e-923a-d2376f266e67">
                     <on-interact>
                         <actions>
                             <say-to-player target="event-player">The Glyph was made whole, though the effort has left Gram, Axton, and Aclee without their powers for several weeks. Its vision showed a broken cathedral in Lyonesse occupied by worshipers of Arawn. I have sealed everything the three witnesses saw inside this message, but the writing is wizard-locked and can be opened only by the Church agent who travels under the name Roben Fraomar. She stays in a room at Cornwall Station. Carry the message to her and let no one else attempt its seal. Roben will know what must be done and whether the vision describes merely another gathering or the final source behind the corrupted Path of Purity.</say-to-player>
@@ -253,8 +307,7 @@
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="4fbc7d92-332d-4f56-9f4a-7b57312af933" />
-                <interact-npc npcId="7f17f1cd-4adf-46d3-b6d4-fc9da1311ddc" />
+                <interact-npc npcId="1fed240f-6d39-446e-923a-d2376f266e67" />
             </objectives>
             <on-complete>
                 <give-item itemId="albion_church_epic_48_eadberth_message"

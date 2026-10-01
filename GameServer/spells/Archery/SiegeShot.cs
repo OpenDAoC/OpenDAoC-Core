@@ -6,6 +6,8 @@ namespace DOL.GS.Spells
 	[SpellHandler(eSpellType.SiegeArrow)]
 	public class SiegeArrow : BoltSpellHandler
 	{
+		protected override eRelicType RelicDamageType => eRelicType.Strength;
+
 		/// <summary>
 		/// Does this spell break stealth on start?
 		/// </summary>

@@ -63,6 +63,7 @@ import {
   requestDynamicMapUpdate,
   takeLootChestItem,
 } from "./player";
+import { toggleScoutWindowAutoOpen } from "./scoutReport";
 import { toggleTips } from "./tips";
 
 describe("BTUI API request contracts", () => {
@@ -79,6 +80,10 @@ describe("BTUI API request contracts", () => {
     await toggleTips(false);
     expect(httpPost).toHaveBeenLastCalledWith("toggle-tips", {
       tipsEnabled: false,
+    });
+    await toggleScoutWindowAutoOpen(false);
+    expect(httpPost).toHaveBeenLastCalledWith("toggle-scout-window", {
+      autoOpen: false,
     });
     await getPlayerInfo();
     expect(httpGet).toHaveBeenLastCalledWith("player-info");

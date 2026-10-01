@@ -116,9 +116,10 @@ async function readStatuses(
       cursor.offset,
     );
     cursor.offset += bytesRead;
-    const lines = `${cursor.pending}${cursor.decoder.write(buffer.subarray(0, bytesRead))}`.split(
-      "\n",
-    );
+    const lines =
+      `${cursor.pending}${cursor.decoder.write(buffer.subarray(0, bytesRead))}`.split(
+        "\n",
+      );
     cursor.pending = lines.pop() ?? "";
     const statuses: WorkerStatus[] = [];
     for (const line of lines) {

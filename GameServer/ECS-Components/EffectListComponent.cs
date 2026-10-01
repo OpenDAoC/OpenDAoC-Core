@@ -798,6 +798,12 @@ namespace DOL.GS
                                     effectsToDisable.Add(existingEffect);
                                 }
                             }
+                            else if (IsMovementSpeedPulseOverridingPulseBuff(effect, existingEffect))
+                            {
+                                // A higher-value pulse speed buff CAN override a lower-value pulse buff.
+                                effectsToStop ??= GameLoop.GetListForTick<ECSGameEffect>();
+                                effectsToStop.Add(existingEffect);
+                            }
                             else if (existingEffect.AppliedImmunityType is not ECSGameEffect.ImmunityType.Player)
                             {
                                 // This is relevant for most debuffs, but also for snare effects (hard CCs are pre-filtered in their spell handlers),
@@ -865,18 +871,19 @@ namespace DOL.GS
                     return false;
 
                 // Movement speed buff coexistence rules:
-                // - Timed buffs (Pulse == 0) can coexist with other timed buffs, but not with pulse buffs
-                // - Pulse buffs (Pulse != 0) cannot coexist with any other speed buff
+                // - Timed buffs (Pulse == 0) can coexist with other timed buffs (one disabled if weaker)
+                // - Pulse buffs (Pulse != 0) cannot coexist with other pulse buffs
+                // - Timed buffs CAN coexist with pulse buffs (one disabled if weaker, preventing pulse-vs-pulse only)
                 if (effectA.EffectType is eEffect.MovementSpeedBuff && effectB.EffectType is eEffect.MovementSpeedBuff)
                 {
                     bool effectAIsPulse = effectA.SpellHandler.Spell.Pulse != 0;
                     bool effectBIsPulse = effectB.SpellHandler.Spell.Pulse != 0;
 
-                    // If either effect is a pulse, they cannot coexist
-                    if (effectAIsPulse || effectBIsPulse)
+                    // Only block coexistence if both are pulse buffs (no pulse-vs-pulse allowed)
+                    if (effectAIsPulse && effectBIsPulse)
                         return false;
 
-                    // Both are timed buffs, allow coexistence
+                    // Allow timed-vs-timed and timed-vs-pulse combinations
                     return true;
                 }
 
@@ -890,6 +897,19 @@ namespace DOL.GS
                 return effectA.SpellHandler.Caster != effectB.SpellHandler.Caster ||
                     effectA.SpellHandler.SpellLine.KeyName is GlobalSpellsLines.Potions_Effects or GlobalSpellsLines.Item_Effects ||
                     effectB.SpellHandler.SpellLine.KeyName is GlobalSpellsLines.Potions_Effects or GlobalSpellsLines.Item_Effects;
+            }
+
+            static bool IsMovementSpeedPulseOverridingPulseBuff(ECSGameEffect newEffect, ECSGameEffect existingEffect)
+            {
+                // Check if this is a pulse speed buff trying to override another pulse speed buff
+                if (newEffect.EffectType != eEffect.MovementSpeedBuff || existingEffect.EffectType != eEffect.MovementSpeedBuff)
+                    return false;
+
+                bool newIsPulse = newEffect.SpellHandler.Spell.Pulse != 0;
+                bool existingIsPulse = existingEffect.SpellHandler.Spell.Pulse != 0;
+
+                // Only apply this rule when a pulse is trying to override another pulse buff
+                return newIsPulse && existingIsPulse;
             }
 
             static bool HandleConcentration(ECSGameSpellEffect spellEffect)

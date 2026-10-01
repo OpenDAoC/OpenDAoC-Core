@@ -55,6 +55,11 @@ namespace DOL.GS
         public int MaxRank { get; }
         public int UnswornMaxRank { get; }
 
+        public StandingRolloverSettings WithDailyCap(int dailyCap)
+        {
+            return new StandingRolloverSettings(dailyCap, QualifyDays, MaxRank, UnswornMaxRank);
+        }
+
         public static StandingRolloverSettings Default =>
             new StandingRolloverSettings(10, 3, RealmStandingCatalog.MaxRank, RealmStandingCatalog.UnswornMaxRank);
     }

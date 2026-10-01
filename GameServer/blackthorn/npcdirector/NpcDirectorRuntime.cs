@@ -26,6 +26,7 @@ public sealed class NpcDirectorRuntime : IDisposable
     public long NextScheduledTick => _nextScheduledTick;
     private readonly List<ScheduledAction> _scheduled = new();
     private readonly List<GameNPC> _summons = new();
+    private readonly List<string> _pendingQuestStarts = new();
     private bool _spawned;
     private bool _wasInCombat;
     internal bool HasLiveEncounter
@@ -117,10 +118,13 @@ public sealed class NpcDirectorRuntime : IDisposable
         return Dispatch(NpcDirectorEventType.Interact, player);
     }
 
-    public void OnWhisper(GamePlayer player, string phrase)
+    public IReadOnlyList<string> OnWhisper(GamePlayer player, string phrase)
     {
         using var ownership = Gate.Enter();
+        _pendingQuestStarts.Clear();
         Dispatch(NpcDirectorEventType.Whisper, player, phrase);
+        if (_pendingQuestStarts.Count == 0) return Array.Empty<string>();
+        return new List<string>(_pendingQuestStarts);
     }
 
     public void OnReset()
@@ -358,6 +362,14 @@ public sealed class NpcDirectorRuntime : IDisposable
                 _body.StopAttack();
                 _body.ReturnToSpawnPoint(_body.MaxSpeed);
                 _body.Health = _body.MaxHealth;
+                break;
+            case NpcDirectorActionType.StartQuest:
+                if (!_questScoped || eventPlayer == null || string.IsNullOrWhiteSpace(action.Value))
+                {
+                    Log.Warn($"NPC Director '{_definition.Id}' ignored a quest start without a quest-scoped event player or quest ID.");
+                    break;
+                }
+                _pendingQuestStarts.Add(action.Value);
                 break;
         }
     }

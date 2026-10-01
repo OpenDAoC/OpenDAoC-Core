@@ -68,7 +68,7 @@ namespace DOL.GS
             long duration = TinderboxCampfireEffect.NormalLeaveDurationMilliseconds;
 
             if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.TinderboxDuration, value: out double extraMinutes) && extraMinutes > 0)
-                duration += (long) extraMinutes * 60_000L;
+                duration += (long) (extraMinutes * 60_000.0);
 
             return duration;
         }
@@ -153,7 +153,7 @@ namespace DOL.GS
 
         private static int GetTierIndex(GamePlayer player)
         {
-            int level = player?.Level ?? 1;
+            int level = player?.LevelToUse ?? 1;
 
             if (level <= 10)
                 return 0;

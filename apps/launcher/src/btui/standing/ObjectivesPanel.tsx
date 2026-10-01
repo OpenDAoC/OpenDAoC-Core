@@ -62,12 +62,13 @@ const HOW_TO_SECTIONS: { title: string; lines: string[] }[] = [
       "You take part by being near the lord when your realm takes a keep that counts, or near the relic when it is mounted.",
       "An RvR objective is won the moment its goal is met, and pays realm points, bounty points, gold and experience.",
       "An objective your realm has already achieved can't be started, and is passed over when votes are counted.",
+      "If any character on your account earned realm points for another realm in the last 12 hours, your help doesn't count towards this realm's RvR objective until those 12 hours have passed. You are told how long is left.",
     ],
   },
   {
     title: "PvE objectives",
     lines: [
-      "A clear asks you to share in killing every named of a dungeon or epic zone. Your kills count across all of your characters. Everyone who finishes the list is rewarded when the 12 hours run out.",
+      "A clear asks you to participate in killing every named of a dungeon or epic zone. Your kills count across all of your characters. Everyone who finishes the list is rewarded when the 12 hours run out.",
       "A kill asks your realm to slay a set of bosses, such as the Princes or Legion. Sharing in any one of those kills is enough, and the objectives ends when the last boss is killed by your realm.",
       "PvE objectives pay gold, experience and a chance at an amplification, acceleration or deceleration pattern for your realm. The chance equals the objective's share of the full reward, and the pattern is rare 25% of the time, or 35% while sworn.",
       "A low level dungeon objective gives those inside 15 minutes' grace. After that, everyone in the dungeon's level is downleveled to it until they leave or the objective ends, and they cannot change their level while inside.",
@@ -235,7 +236,7 @@ function CategoryObjectives({
         : "Not yet taking part";
 
   const standingTooltip = settlesAtExpiry
-    ? "Share in killing every target listed, across any of your characters, to be rewarded when the objective ends. Only the first of your characters to take part is rewarded."
+    ? "Participate in killing every target listed, across any of your characters, to be rewarded when the objective ends. Only the first of your characters to take part is rewarded."
     : active?.participating
       ? "One of your characters has played its part. It is rewarded if the objective is won in time."
       : "Take part to be rewarded when it is won. Only the first of your characters to take part is rewarded.";

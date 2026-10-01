@@ -6,7 +6,7 @@ using DOL.GS;
 
 namespace DOL.GS
 {
-	public class WyvernicWraith : GameEpicBoss
+	public class WyvernicWraith : GameGroupBoss
 	{
 		public WyvernicWraith() : base() { }
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-church-epic-40-departed-fellowship"
-       version="2"
+       version="6"
        name="Epic - Departed Fellowship"
        startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
        minLevel="40"
@@ -10,14 +10,18 @@
        nextQuestId="albion-church-epic-43-passage-to-eternity-i">
     <summary>Recover Cadwallen's sacrificial dagger, charge it with five fellwood branches, and use it to end Ceriallen's vengeance.</summary>
     <story>An extinct druidic cult has returned through spirits born from its own sacrifices. The Church must trace that vengeance from Keltoi Fogou to Hadrian's Wall.</story>
-    <notes>Sources: Allakhazam quest 206; supplied Departed Fellowship DOCX, archived page, patch notes, and live log. Production verified: Lady Winchell, Loremaster Alain, Sir Tilian, Brother Onoloth, Archdruid Cadwallen, all five named fellwood populations, and Ceriallen. The supplied log records 250,321,680 XP on entering Cadwallen's chamber, 333,762,240 after charging the dagger, and 600,772,032 at completion. All nine documented weapon choices now explicitly preserve the linked Allakhazam weapon, class, bonus, requirement, and proc values; the live capture independently confirms Hammer of Judgment.</notes>
+    <notes>Sources: Allakhazam quest 206 and linked item pages 5329, 3456-3459, and 4065-4069, archived comments, the supplied Departed Fellowship material/live log, and the repository's live MariaDB queried through /home/codex/BT-Live.cnf on 2026-09-28. The archive header names Lady Winchell, while its walkthrough says the level-40 quest comes from the player's own trainer; the live route therefore offers Lady Triss to Paladins and Lady Winchell to Clerics, then returns to that same trainer. The preceding quest is Chains of Death and the next quest is albion-church-epic-43-passage-to-eternity-i at level 43. Live anchors: Lady Triss (d72edf22-b0b0-4026-858e-2a9aef82b4d5), level 50, realm 1, region 10 Region010, zone 26 City of Camelot, 39283/27648/8318, template 60163069, DOL.GS.Trainer.PaladinTrainer; Lady Winchell (f7732987-a055-4f00-a88e-7996baaba927), level 50, realm 1, region 10 Region010, zone 26 City of Camelot, 39318/27094/8318, template 60163070, DOL.GS.Trainer.ClericTrainer. All eligible Camelot Paladin and Cleric trainer rows were queried; these two are selected because the archive starts in Camelot. Loremaster Alain (85b3468b-5b92-4c69-80fa-790bf0ae3d22), level 62, realm 1, region 10, zone 26 City of Camelot, 33490/30944/8194, template 60163418, is in the verified Camelot Bind Area centered at 35564/27157/8448 with radius 15000. Sir Tilian (9c99cb1d-193c-495e-9bb6-0720fa9a472e), level 46, realm 1, region 239 Albion, zone 11 Forest Sauvage, 586226/476320/3480, template 60166107, is in Castle Sauvage centered at 585085/477504/2600 with radius 3500. Brother Onoloth (a7e64705-1a9a-4ec0-8bbe-985367fdc09e), level 28, realm 1, region 239, zone 9 Avalon Marsh, 473097/627568/2153, template 60158769, is in Adibard's Retreat centered at 473165/628021/2048 with radius 2500. Meurig (03e1f435-ab43-4516-85de-4aa039187f0a), the unique level-27 neutral mob at 37147/33855/15712, and Archdruid Cadwallen (b6fb8c2a-6877-4312-a5dc-7359e0e3319d), the unique level-28 neutral mob at 37552/34519/15386, are both in region 22, zone 22 Keltoi Fogou, with templates 12656 and 12641. The verified Ceriallen (7e04d2d2-c672-4b32-a957-efc1c1cf4b79) is the unique level-41 neutral mob at 630622/342163/4200 in region 239, zone 15 Hadrian's Wall, template 601601654; no nearby named area row exists, so no tower or aqueduct is invented. Live normal-mob populations are realm 0 in region 239: hornbeam fellwood 80 rows, levels 27-30, zone 11, template 60162191, representative coordinates 571001/449294; silver oaken fellwood 78 rows, levels 31-33, zone 11, template 60166038, representative 576115/437463; gold oaken fellwood 63 rows, levels 33-35, zone 11, template 60161478, representative 570273/428715; knotted fellwood 52 rows, levels 43-46, template 60162939, split across Forest Sauvage (20), Pennine Mountains (28), and Hadrian's Wall (4), representative Pennine coordinates 568944/369297; and gnarled fellwood 16 rows, level 48, zone 14 Pennine Mountains, template 60161446, representative 575506/412053. The five ordinary objectives intentionally use one global match='name' each; the Knotted population's cross-zone duplication is a documented runtime limitation rather than a UUID list. The quest-owned dagger uses the verified quest_cadwallen_dagger base template (level 40, model 1, quality 95, inventory quest item); the five glowing branches remain quest-local items because no exact live branch template exists. The archive confirms XP and coin but publishes no numeric coin amount; the existing evidence-backed XP grants are retained and money remains zero rather than inventing a payout. The linked reward templates all exist: asterite_war_hammer (level 40, model 15, quality 100), Fortifying Moon Fang (level 42, model 2025, quality 95), asterite_mace (level 37, model 13, quality 100), Alb_Tusker_Sword (level 40, model 1, quality 100), asterite_bastard_sword (level 40, model 10, quality 100), and asterite_two_handed_sword (level 37, model 6, quality 95). Their live base names/stats do not match the historical reward pages, so the XML explicitly overrides the archived level-40-use weapon stats, class mappings, bonuses, utilities, requirements, and verified live proc spells 32116/32119; Hammer of Judgment's archived utility 46.70 is explicitly restored. Historical conflicts include the archive's skipped step numbers, pre-New-Frontiers ruined-tower route versus the live Hadrian's Wall Ceriallen row, and the archive's Sir Tilian/Adribard spelling versus live database names. Characters created after patch 1.79 are excluded by the historical source, but that era rule is not represented by Quest Director eligibility.</notes>
     <offer-npcs>
-        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+        <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+             class="1" />
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
+             class="6" />
     </offer-npcs>
     <items>
         <item id="albion_church_epic_40_dagger"
               name="Cadwallen's Sacrificial Dagger"
-              model="2" />
+              model="1"
+              templateId="quest_cadwallen_dagger" />
         <item id="albion_church_epic_40_hornbeam"
               name="Glowing Hornbeam Branch"
               model="519" />
@@ -56,6 +60,7 @@
                    procSpellId="32116"
                    bonusLevel="25"
                    levelRequirement="40"
+                   utility="46.70"
                    allowedClasses="6" />
         </item>
         <item id="albion_church_epic_40_hammer_faithful_might"
@@ -275,13 +280,13 @@
     <steps>
         <step id="01-alain">
             <title>The Departed Fellowship</title>
-            <description>Lady Winchell sends you across Camelot to Loremaster Alain at the Academy. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Loremaster Alain in Hadrian's Wall.</goal>
+            <description>Speak to Loremaster Alain at The Academy within Camelot. His account will direct the next investigation.</description>
+            <goal>Speak to Loremaster Alain at The Academy within Camelot.</goal>
             <npc-behaviors>
                 <npc npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The fellowship you seek was an ancient druidic cult whose members sacrificed one another in pursuit of powers best left alone. Rome's arrival scattered the cult, and many in the Church assumed it had simply died. I believe something answered those sacrifices and has begun stirring again beneath Albion. Sir Tilian at Castle Sauvage has spent years studying the druids' hidden routes and rites. Speak with him about the evil cult and follow his counsel precisely. If this corruption is vengeance rather than ambition, ordinary exorcism will not reach the source that binds it to the land.</say-to-player>
+                            <say-to-player target="event-player">The fellowship was an ancient druidic order whose teachers promised communion with powers beyond mortal endurance. Their promise became a cruelty: members were sacrificed by their own companions, and each death was treated as another step toward a greater revelation. When the order vanished, the Church assumed its rites had ended with its last living voice. I no longer believe that comfort. The grief of the sacrificed has left a trail through Albion, and Sir Tilian at Castle Sauvage has compared enough reports to know where that trail next becomes dangerous. Speak with him about the cult's surviving purpose, then carry his answer to the one person who can direct you toward its hidden school.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -292,42 +297,56 @@
         </step>
         <step id="02-tilian">
             <title>The Hidden School</title>
-            <description>Sir Tilian is stationed at Castle Sauvage. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Sir Tilian in Castle Sauvage about the druidic cult.</goal>
+            <description>Sir Tilian at Castle Sauvage can explain the practices of the evil cult and name the next witness.</description>
+            <goal>Speak with Sir Tilian at Castle Sauvage about the evil cult.</goal>
             <npc-behaviors>
                 <npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Alain's fear is justified. The cult survived by drawing frightened seekers into a hidden place of instruction, then teaching that slaughter was the price of strength. I need one of its sacrificial daggers before I can trace the force now awakening its victims. Brother Onoloth at Adribard's Retreat has watched the remaining druids move through Avalon Marsh and may know where their underground school lies. Ask him about their place of learning, descend to its lowest hall, and take a dagger from the teacher who guards it. Return that blade to me untouched; its old blood is the only map we possess.</say-to-player>
+                            <say-to-player target="event-player">Alain has remembered the danger correctly. The fellowship survived by persuading frightened people that sacrifice was not murder but instruction, and every victim became another voice in the order's promise of power. Speak with Sir Tilian at Castle Sauvage. He may have information detailing the practices of the [evil cult], and that knowledge will tell us whether the old teachers left behind a purpose as well as a wound. Ask me about those words so I can give you the full account. Then Brother Onoloth at Adibard's Retreat in Avalon Marsh can direct you toward Keltoi Fogou, where Archdruid Cadwallen still guards knowledge that should have died with his order. Bring the dagger back to me when you have secured it, because the next part of this work cannot begin without a witness from the cult itself.</say-to-player>
                         </actions>
                     </on-interact>
+                    <on-whisper phrase="evil cult">
+                        <actions>
+                            <say-to-player target="event-player">The evil cult treated sacrifice as a lesson and taught its followers that another person's death could purchase endurance, revelation, or authority. That belief is the reason the departed fellowship still matters: its victims were not merely forgotten casualties, but the voices through which the surviving rite may be reaching into Albion. Brother Onoloth keeps watch at Adibard's Retreat in Avalon Marsh and has heard where the remaining teachers gather. Speak with him about the druids' place of learning, then travel to Keltoi Fogou and face the danger that waits there. The Church needs the dagger carried by that rite so we can trace the grief beyond its first surviving keeper.</say-to-player>
+                        </actions>
+                    </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e" />
+                <whisper-npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e"
+                             phrase="evil cult"
+                             prompt="Sir Tilian may have information detailing the practices of the [evil cult]. Whisper that phrase to him to hear why the fellowship's sacrifices still threaten Albion, what Brother Onoloth knows about the druids' place of learning, and why the road must continue toward Keltoi Fogou before the Church can recover the dagger that binds this chapter together." />
             </objectives>
         </step>
         <step id="03-onoloth">
             <title>A Druid Place of Learning</title>
-            <description>Brother Onoloth waits at Adribard's Retreat in Avalon Marsh. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Ask Brother Onoloth where the druids learn their rites in Hadrian's Wall.</goal>
+            <description>Brother Onoloth at Adibard's Retreat can explain the druid place of learning in Avalon Marsh.</description>
+            <goal>Speak to Brother Onoloth at Adibard's Retreat in Avalon Marsh.</goal>
             <npc-behaviors>
                 <npc npcId="a7e64705-1a9a-4ec0-8bbe-985367fdc09e">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The place is real, though I wish it were only a border tale. Deep in Campacorentin Forest, Keltoi Fogou opens beneath the earth and the hidden druids gather in its lowest chambers. Their teachers keep the most powerful ritual objects near the central hall, beyond the rooms where the muryan ambassadors wander. Archdruid Cadwallen guards that learning and will not surrender it willingly. Descend with allies if you can, remain watchful when the chanting begins, and recover the sacrificial dagger Tilian described. Do not imitate the rites you witness; their promise of endurance is merely another name for bondage.</say-to-player>
+                            <say-to-player target="event-player">The place you seek is Keltoi Fogou, where the old druidic teachers gathered beneath the earth when the fellowship still called its sacrifices lessons. If you want the account that names it, ask me about the [druid place of learning]. The order's living language may be gone, but Archdruid Cadwallen remains a threat and carries the sacrificial dagger that binds this chapter to the next. Once I have answered, enter the fogou prepared for a battle rather than a conversation. Defeat Cadwallen, recover the dagger from his rite, and bring it to Sir Tilian at Castle Sauvage. Do not accept the cult's promise that pain can become wisdom; the Church needs its evidence carried out of Keltoi.</say-to-player>
                         </actions>
                     </on-interact>
+                    <on-whisper phrase="druid place of learning">
+                        <actions>
+                            <say-to-player target="event-player">The druid place of learning is Keltoi Fogou in Campacorentin Forest, where the old fellowship gathered beneath the earth and turned sacrifice into doctrine. The name matters because the surviving teachers did not abandon their purpose when the order faded; they carried it into the dead and left its consequences waiting for the living. Go there and defeat Archdruid Cadwallen, recover the sacrificial dagger bound to his rite, and bring that dagger to Sir Tilian at Castle Sauvage. Tilian must examine what the cult preserved before the Church can trace its vengeance beyond Keltoi, and no later part of the investigation can begin until Cadwallen has been defeated and the blade is in your possession.</say-to-player>
+                        </actions>
+                    </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="a7e64705-1a9a-4ec0-8bbe-985367fdc09e" />
+                <whisper-npc npcId="a7e64705-1a9a-4ec0-8bbe-985367fdc09e"
+                             phrase="druid place of learning"
+                             prompt="Brother Onoloth can tell you about the [druid place of learning]. Whisper that phrase to ask where the departed fellowship taught its rites, why Keltoi Fogou matters to the Church's investigation, and which danger must be defeated before the sacrificial dagger can be recovered and carried back to Sir Tilian." />
             </objectives>
         </step>
         <step id="04-cadwallen">
             <title>Archdruid Cadwallen</title>
-            <description>Cadwallen occupies the lowest central hall of Keltoi Fogou; the archived account notes that Meurig's death can summon him.</description>
-            <goal>Defeat Archdruid Cadwallen and recover his sacrificial dagger in Hadrian's Wall.</goal>
+            <description>Cadwallen remains in Keltoi Fogou. Defeat him and recover the dagger carried by his rite.</description>
+            <goal>Defeat Archdruid Cadwallen in Keltoi Fogou.</goal>
             <objectives>
                 <kill mobId="b6fb8c2a-6877-4312-a5dc-7359e0e3319d" />
             </objectives>
@@ -340,13 +359,13 @@
         </step>
         <step id="05-dagger">
             <title>The Dagger's Test</title>
-            <description>Sir Tilian must examine the recovered blade before it can guide the next rite. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Cadwallen's Sacrificial Dagger to Sir Tilian in Hadrian's Wall.</goal>
+            <description>Return Cadwallen's dagger to Sir Tilian at Castle Sauvage for the next part of the rite.</description>
+            <goal>Give Cadwallen's Sacrificial Dagger to Sir Tilian in Forest Sauvage.</goal>
             <npc-behaviors>
                 <npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e">
                     <on-receive-item itemId="albion_church_epic_40_dagger">
                         <actions>
-                            <say-to-player target="event-player">The blood on this blade is old, yet the metal still answers to living sacrifice. I have returned it to you because only the dagger can gather the testimony we require. Keep it in your pack while you slay five corrupted fellwoods: hornbeam, silver oaken, gold oaken, knotted, and gnarled. Take the glowing branch released by each death. When the fifth falls, the dagger will consume all five branches and reveal the symbols hidden upon its blade. This is not an endorsement of the pagan rite; we turn its own chain of vengeance into evidence. Bring the changed dagger back before you seek the spirit it names.</say-to-player>
+                            <say-to-player target="event-player">This dagger carries the weight of every voice Cadwallen tried to preserve. I cannot cleanse it by prayer alone, because its power is bound to the order's own pattern of sacrifice. Carry it while you defeat five fellwoods named by the old accounts: a hornbeam, a silver oaken, a gold oaken, a knotted, and a gnarled. Each victory must yield a glowing branch, and each branch will become part of the evidence we need. When the fifth branch is gathered, the dagger will consume the set and turn their corruption against the spirit that began this chain. The charged blade will reveal the name Ceriallen and point the Church toward the vengeance that still survives in Hadrian's Wall. Keep the dagger with you, travel there, and defeat Ceriallen so the fellowship's dead can no longer use their grief against the living. When that spirit falls, return to your own class trainer in Camelot and report what became of the departed fellowship.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -365,8 +384,8 @@
         </step>
         <step id="06-hornbeam">
             <title>Hornbeam Fellwood</title>
-            <description>Hornbeam fellwoods roam Forest Sauvage south of Castle Excalibur. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Slay a hornbeam fellwood in Forest Sauvage.</goal>
+            <description>Defeat a hornbeam fellwood east from Castle Excalibur in Forest Sauvage and recover the branch it yields.</description>
+            <goal>Defeat a hornbeam fellwood in Forest Sauvage.</goal>
             <objectives>
                 <kill mobId="hornbeam fellwood"
                       match="name" />
@@ -378,8 +397,8 @@
         </step>
         <step id="07-silver">
             <title>Silver Oaken Fellwood</title>
-            <description>Silver oaken fellwoods roam with the hornbeam and golden oaks in Forest Sauvage. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Slay a silver oaken fellwood in Forest Sauvage.</goal>
+            <description>Defeat a silver oaken fellwood east from Castle Excalibur in Forest Sauvage and recover the branch it yields.</description>
+            <goal>Defeat a silver oaken fellwood in Forest Sauvage.</goal>
             <objectives>
                 <kill mobId="silver oaken fellwood"
                       match="name" />
@@ -389,10 +408,10 @@
                            count="1" />
             </on-complete>
         </step>
-        <step id="08-golden">
+        <step id="08-gold">
             <title>Gold Oaken Fellwood</title>
-            <description>Gold oaken fellwoods roam Forest Sauvage south of Castle Excalibur. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Slay a gold oaken fellwood in Forest Sauvage.</goal>
+            <description>Defeat a gold oaken fellwood east from Castle Excalibur in Forest Sauvage and recover the branch it yields.</description>
+            <goal>Defeat a gold oaken fellwood in Forest Sauvage.</goal>
             <objectives>
                 <kill mobId="gold oaken fellwood"
                       match="name" />
@@ -404,8 +423,8 @@
         </step>
         <step id="09-knotted">
             <title>Knotted Fellwood</title>
-            <description>Knotted fellwoods stand north of Caer Boldiam in the Pennine Mountains. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Slay a knotted fellwood in Hadrian's Wall.</goal>
+            <description>Defeat a knotted fellwood west from Caer Sursbrooke in the Pennine Mountains and recover the branch it yields.</description>
+            <goal>Defeat a knotted fellwood in the Pennine Mountains.</goal>
             <objectives>
                 <kill mobId="knotted fellwood"
                       match="name" />
@@ -417,8 +436,8 @@
         </step>
         <step id="10-gnarled">
             <title>Gnarled Fellwood</title>
-            <description>Gnarled fellwoods stand farther north in the Pennine Mountains. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Slay a gnarled fellwood in Hadrian's Wall.</goal>
+            <description>Defeat a gnarled fellwood south from Caer Berkstead in the Pennine Mountains and recover the final branch.</description>
+            <goal>Defeat a gnarled fellwood in the Pennine Mountains.</goal>
             <objectives>
                 <kill mobId="gnarled fellwood"
                       match="name" />
@@ -438,48 +457,59 @@
                              count="1" />
                 <grant-experience amount="333762240" />
                 <play-effect effectId="7011" />
-                <message>The dagger consumes all five glowing branches, turns red hot, and reveals strange symbols.</message>
+                <message>The dagger consumes the five glowing branches and becomes ready to name the spirit behind the fellowship.</message>
             </on-complete>
         </step>
-        <step id="11-tilian">
-            <title>The Spirit Named</title>
-            <description>Sir Tilian can decipher the symbols exposed by the five fellwoods. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Show the changed dagger to Sir Tilian in Hadrian's Wall.</goal>
-            <npc-behaviors>
-                <npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The inscription makes the old crime plain. When the cult's wells failed, its leaders cast their own people into the dry shafts, and the victims' blood fed the roots of these fellwoods for generations. One spirit now focuses all that vengeance upon Albion: Ceriallen, who dwells far north in Hadrian's Wall beside a ruined aqueduct. Keep Cadwallen's dagger in your pack. The power gathered from the five branches will make it pulse as you approach and will break Ceriallen's hold during the battle. Slay the spirit, and the dagger itself should crumble when the fellowship's torment finally ends. Then return to Lady Winchell in Camelot.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <interact-npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e" />
-            </objectives>
-        </step>
-        <step id="12-ceriallen">
+        <step id="11-ceriallen">
             <title>Ceriallen's Vengeance</title>
-            <description>Ceriallen haunts the aqueduct in Hadrian's Wall near the archived frontier location. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat Ceriallen while carrying Cadwallen's dagger in Hadrian's Wall.</goal>
+            <description>Carry the charged dagger to Hadrian's Wall and defeat Ceriallen.</description>
+            <goal>Defeat Ceriallen in Hadrian's Wall while carrying the dagger.</goal>
             <objectives>
                 <kill mobId="7e04d2d2-c672-4b32-a957-efc1c1cf4b79" />
             </objectives>
             <on-complete>
                 <remove-item itemId="albion_church_epic_40_dagger"
                              count="1" />
-                <message>Cadwallen's dagger crumbles as Ceriallen's curse ends.</message>
+                <message>Cadwallen's dagger crumbles as Ceriallen's vengeance ends.</message>
             </on-complete>
         </step>
-        <step id="13-winchell">
+        <step id="12-paladin-trainer"
+              optional="true">
+            <conditions>
+                <class value="1" />
+            </conditions>
             <title>The Church's Reward</title>
-            <description>Lady Winchell offers the weapon aligned to your calling. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Report Ceriallen's defeat to Lady Winchell in Hadrian's Wall.</goal>
+            <description>Return to Lady Triss in Camelot and report that Ceriallen has been defeated.</description>
+            <goal>Speak with Lady Triss, your Paladin trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have carried the Church's question from Camelot to Keltoi Fogou, faced the teachers who kept the fellowship alive, and gathered the five branches that let the dagger speak. Ceriallen's vengeance is ended because you entered that history without becoming its next disciple. The living may never know how close the old grief came to finding a new body, but the Church knows what your service prevented. Choose the weapon that belongs with your Paladin's discipline and let it remind you that courage is not the absence of fear. It is the decision to protect the living after learning exactly what the dead were willing to demand from them.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
+            </objectives>
+            <on-complete>
+                <complete-quest>You complete Departed Fellowship.</complete-quest>
+            </on-complete>
+        </step>
+        <step id="12-cleric-trainer"
+              optional="true">
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <title>The Church's Reward</title>
+            <description>Return to Lady Winchell in Camelot and report that Ceriallen has been defeated.</description>
+            <goal>Speak with Lady Winchell, your Cleric trainer, in Camelot.</goal>
             <npc-behaviors>
                 <npc npcId="f7732987-a055-4f00-a88e-7996baaba927">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Ceriallen's influence is gone, and the Church now understands how the departed fellowship poisoned the land long after its mortal teachers vanished. You followed the cult into Keltoi, survived Cadwallen, gathered the testimony of five corrupted trees, and carried their power against the spirit without yielding to the rite yourself. Such service merits a weapon shaped to your discipline. Clerics may choose the hammer aligned to Smiting, Enhancement, or Rejuvenation. Paladins may choose among the arms suited to their trained weapon paths. Carry your choice as a reminder that faith is proved not by fear of darkness, but by entering it without surrendering the light.</say-to-player>
+                            <say-to-player target="event-player">You have carried the Church's question from Camelot to Keltoi Fogou, faced the teachers who kept the fellowship alive, and gathered the five branches that let the dagger speak. Ceriallen's vengeance is ended because you entered that history without becoming its next disciple. The living may never know how close the old grief came to finding a new body, but the Church knows what your service prevented. Choose the weapon that belongs with your Cleric's calling and let it remind you that faith is not a promise that darkness will never return. It is the strength to meet returning darkness, name its victims, and still choose mercy for the living it would claim.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>

@@ -1,112 +1,61 @@
-import { useEffect, useMemo, useState } from "react";
+import { ReactNode, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { PlayerInfo } from "../api/player";
+import { toast } from "react-toastify";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { getRealmName } from "../../util";
-import { httpGet, httpPost } from "../../http/http";
+import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
+import { PlayerInfo } from "../api/player";
+import {
+  applyToGuild,
+  getGuildFinderListings,
+  GUILD_FOCUS_TAGS,
+  guildFinderQueryKey,
+  GuildListing,
+  joinOpenGuild,
+} from "../api/guildFinder";
 import GuildEmblem from "../components/GuildEmblem";
-
-type GuildAccess = "Open" | "Private";
-
-interface GuildListing {
-  id: string;
-  name: string;
-  leaderName: string;
-  realm: number;
-  memberCount: number;
-  access: GuildAccess;
-  emblem?: number;
-  bio: string;
-  tags: string[];
-  isOwnGuild?: boolean;
-  hasApplied?: boolean;
-  pendingApplicants?: GuildApplicant[];
-}
-
-interface GuildApplicant {
-  id: string;
-  characterName: string;
-  level: number;
-  className: string;
-  note?: string;
-}
-
-interface GuildFinderResponse {
-  success: boolean;
-  guilds: GuildListing[];
-  realm?: number;
-  error?: string;
-}
+import DAoCCheckbox from "../components/DAoCCheckbox";
+import {
+  BTEmptyState,
+  BTSearchField,
+  BTTabsN,
+  BTTextButton,
+} from "../design-system";
+import ActiveHours from "../guild/ActiveHours";
+import {
+  ACTIVE_DAYS,
+  ActiveDay,
+  formatActiveRanges,
+  getTimezoneLabel,
+  LOCAL_WINDOWS,
+  LocalWindowKey,
+  overlapsLocalWindow,
+} from "../guild/timezone";
+import { guildPanelClass, SectionTitle, Stat, ToggleChip } from "../guild/ui";
 
 interface Props {
   playerInfo?: PlayerInfo;
   authStatus: AuthStatus;
 }
 
-const previewGuilds: GuildListing[] = [
-  {
-    id: "preview-iron-circle",
-    name: "The Iron Circle",
-    leaderName: "Aldric",
-    realm: 1,
-    memberCount: 42,
-    access: "Open",
-    emblem: 98411,
-    bio: "Casual RvR and evening PvE. New players welcome, crafters cherished, voice optional.",
-    tags: ["RvR", "PvE", "New Player"],
-    isOwnGuild: true,
-    pendingApplicants: [
-      {
-        id: "app-1",
-        characterName: "Fiona",
-        level: 43,
-        className: "Cleric",
-        note: "Looking for a home before pushing 50.",
-      },
-    ],
-  },
-  {
-    id: "preview-raven-oath",
-    name: "Raven Oath",
-    leaderName: "Skardi",
-    realm: 2,
-    memberCount: 27,
-    access: "Private",
-    emblem: 52309,
-    bio: "Small hammer squad with a soft spot for keep defense, relic calls, and late-night crafting.",
-    tags: ["Keep Defense", "Crafting", "Small Guild"],
-  },
-  {
-    id: "preview-verdant-watch",
-    name: "Verdant Watch",
-    leaderName: "Brialla",
-    realm: 3,
-    memberCount: 61,
-    access: "Private",
-    emblem: 119966,
-    bio: "Friendly Hibernian guild running dragon raids, battlegroups, and mentor nights each week.",
-    tags: ["Raids", "Mentoring", "Battlegroup"],
-    hasApplied: true,
-  },
-  {
-    id: "preview-sunspire",
-    name: "Sunspire Company",
-    leaderName: "Cassian",
-    realm: 1,
-    memberCount: 18,
-    access: "Open",
-    emblem: 21675,
-    bio: "Fresh guild for returning players. Leveling groups, dungeon clears, and plenty of questions answered.",
-    tags: ["Leveling", "Returning", "Dungeons"],
-  },
+type FinderTab = "browse" | "applications";
+type SizeFilter = "any" | "small" | "medium" | "large";
+
+const SIZE_FILTERS: Array<{ key: SizeFilter; label: string }> = [
+  { key: "any", label: "Any" },
+  { key: "small", label: "Under 15" },
+  { key: "medium", label: "15 to 40" },
+  { key: "large", label: "40+" },
 ];
 
-const accessOptions: Array<"All" | GuildAccess> = ["All", "Open", "Private"];
+const sizeMatches = (size: SizeFilter, members: number) =>
+  size === "any" ||
+  (size === "small" && members < 15) ||
+  (size === "medium" && members >= 15 && members <= 40) ||
+  (size === "large" && members > 40);
 
-const getRealmLabel = (realm: number) => {
-  const realmName = getRealmName(realm);
-  return realmName === "Unknown" ? "All Realms" : realmName;
-};
+const toggle = (list: string[], value: string) =>
+  list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 
 const getCurrentCharacter = (playerInfo?: PlayerInfo) => {
   const currentCharacter = playerInfo?.allCharactersInfo?.find(
@@ -117,608 +66,562 @@ const getCurrentCharacter = (playerInfo?: PlayerInfo) => {
   return currentCharacter || playerInfo?.allCharactersInfo?.[0];
 };
 
+const realmLabel = (realm: number) => {
+  const name = getRealmName(realm);
+  return name === "Unknown" ? "All Realms" : name;
+};
+
+const errorText = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
+
+const minLevelOf = (guild: GuildListing) => guild.minLevel ?? 1;
+
 function GuildFinderWindow({ playerInfo, authStatus }: Props) {
-  const [selectedGuildId, setSelectedGuildId] = useState(previewGuilds[0].id);
-  const [mode, setMode] = useState<"Browse" | "Register">("Browse");
+  const [tab, setTab] = useState<FinderTab>("browse");
   const [search, setSearch] = useState("");
-  const [accessFilter, setAccessFilter] = useState<"All" | GuildAccess>("All");
-  const [statusMessage, setStatusMessage] = useState("");
-  const [form, setForm] = useState({
-    access: "Open" as GuildAccess,
-    bio: "",
-    tags: "",
-  });
+  const [focus, setFocus] = useState<string[]>([]);
+  const [windows, setWindows] = useState<LocalWindowKey[]>([]);
+  const [days, setDays] = useState<ActiveDay[]>([]);
+  const [size, setSize] = useState<SizeFilter>("any");
+  const [needsMyClass, setNeedsMyClass] = useState(false);
+  const [meetsLevel, setMeetsLevel] = useState(false);
+  const [selectedId, setSelectedId] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const currentCharacter = getCurrentCharacter(playerInfo);
-  const currentGuildName = playerInfo?.guildName || "";
-  const currentGuildId = playerInfo?.guildId || "";
+  const myLevel = playerInfo?.level ?? currentCharacter?.level ?? 0;
+  const myClass = playerInfo?.className || "";
+  const myGuildId = playerInfo?.guildId || "";
 
   const guildsQuery = useQuery({
-    queryKey: ["guild-finder-listings"],
-    queryFn: async () => {
-      const response: GuildFinderResponse = await httpGet(
-        "guild-finder/listings",
-      );
-      if (!response?.success) {
-        throw new Error(response?.error || "Unable to load guilds");
-      }
-      return response.guilds;
-    },
+    queryKey: guildFinderQueryKey,
+    queryFn: getGuildFinderListings,
     retry: false,
     staleTime: 30000,
+    enabled: authStatus === AuthStatus.Valid,
   });
+  const guilds = useMemo(() => guildsQuery.data ?? [], [guildsQuery.data]);
+  const hasActiveHours = guilds.some(
+    (guild) => guild.activeHoursUtc !== undefined,
+  );
+  const hasActiveDays = guilds.some((guild) => guild.activeDays !== undefined);
+  const hasLookingFor = guilds.some((guild) => guild.lookingFor !== undefined);
+  const hasMinLevel = guilds.some((guild) => guild.minLevel !== undefined);
 
-  const guilds = guildsQuery.data?.length ? guildsQuery.data : previewGuilds;
-  const usingPreviewData = !guildsQuery.data?.length;
-  const ownListing = currentGuildId
-    ? guilds.find((guild) => guild.id === currentGuildId)
-    : guilds.find((guild) => guild.isOwnGuild);
-  const isEditingListing = Boolean(ownListing && !usingPreviewData);
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return guilds
+      .filter((guild) => !query || guild.name.toLowerCase().includes(query))
+      .filter((guild) => focus.every((tag) => guild.tags.includes(tag)))
+      .filter(
+        (guild) =>
+          !hasActiveHours ||
+          windows.length === 0 ||
+          windows.some((w) => overlapsLocalWindow(guild.activeHoursUtc, w)),
+      )
+      .filter(
+        (guild) =>
+          !hasActiveDays ||
+          days.length === 0 ||
+          days.some((d) => guild.activeDays?.includes(d)),
+      )
+      .filter((guild) => sizeMatches(size, guild.memberCount))
+      .filter(
+        (guild) =>
+          !hasLookingFor ||
+          !needsMyClass ||
+          guild.lookingFor?.includes(myClass) ||
+          guild.lookingFor?.includes("Any class"),
+      )
+      .filter(
+        (guild) => !hasMinLevel || !meetsLevel || minLevelOf(guild) <= myLevel,
+      )
+      .sort(
+        (a, b) =>
+          (b.onlineCount ?? 0) - (a.onlineCount ?? 0) ||
+          b.memberCount - a.memberCount,
+      );
+  }, [
+    guilds,
+    search,
+    focus,
+    windows,
+    days,
+    size,
+    needsMyClass,
+    meetsLevel,
+    myClass,
+    myLevel,
+    hasActiveHours,
+    hasActiveDays,
+    hasLookingFor,
+    hasMinLevel,
+  ]);
 
-  const selectedGuild =
-    guilds.find((guild) => guild.id === selectedGuildId) || guilds[0];
+  const selected =
+    guilds.find((guild) => guild.id === selectedId) || filtered[0] || guilds[0];
+  const applications = guilds.filter((guild) => guild.hasApplied);
+  const inGuild = Boolean(myGuildId);
 
   useEffect(() => {
-    if (mode !== "Register" || !ownListing) {
-      return;
-    }
+    setNote("");
+  }, [selected?.id]);
 
-    setForm({
-      access: ownListing.access,
-      bio: ownListing.bio,
-      tags: ownListing.tags.join(", "),
-    });
-  }, [mode, ownListing]);
+  const clearFilters = () => {
+    setSearch("");
+    setFocus([]);
+    setWindows([]);
+    setDays([]);
+    setSize("any");
+    setNeedsMyClass(false);
+    setMeetsLevel(false);
+  };
 
-  const filteredGuilds = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return guilds.filter((guild) => {
-      const matchesAccess =
-        accessFilter === "All" || guild.access === accessFilter;
-      const matchesSearch =
-        !query ||
-        [guild.name, guild.leaderName, guild.bio, ...guild.tags]
-          .join(" ")
-          .toLowerCase()
-          .includes(query);
-      return matchesAccess && matchesSearch;
-    });
-  }, [accessFilter, guilds, search]);
-
-  const handleJoin = async (guild: GuildListing) => {
-    setStatusMessage("");
+  const join = async (guild: GuildListing) => {
+    setBusy(true);
     try {
-      const endpoint =
-        guild.access === "Open" ? "guild-finder/join" : "guild-finder/apply";
-      const response: any = await httpPost(endpoint, {
-        guildId: guild.id,
-        characterId: currentCharacter?.id,
-      });
-      if (!response?.success) {
-        throw new Error(response?.error || "Request failed");
+      if (guild.access === "Open") {
+        await joinOpenGuild(guild.id, currentCharacter?.id);
+        toast.success(`Joined ${guild.name}.`);
+      } else {
+        await applyToGuild(guild.id, currentCharacter?.id, note.trim());
+        toast.success(`Application sent to ${guild.name}.`);
       }
-      setStatusMessage(
-        guild.access === "Open"
-          ? `Joined ${guild.name}.`
-          : `Application sent to ${guild.name}.`,
-      );
       await guildsQuery.refetch();
     } catch (error) {
-      setStatusMessage(
-        guild.access === "Open"
-          ? `Preview: ${guild.name} would be joined immediately.`
-          : `Preview: application sent to ${guild.name}.`,
-      );
+      toast.error(errorText(error, "Request failed."));
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleApplicant = async (
-    guild: GuildListing,
-    applicant: GuildApplicant,
-    accepted: boolean,
-  ) => {
-    setStatusMessage("");
-    try {
-      const response: any = await httpPost("guild-finder/manage-application", {
-        guildId: guild.id,
-        applicationId: applicant.id,
-        accepted,
-      });
-      if (!response?.success) {
-        throw new Error(response?.error || "Request failed");
-      }
-      setStatusMessage(
-        `${applicant.characterName} ${accepted ? "accepted" : "declined"}.`,
-      );
-      await guildsQuery.refetch();
-    } catch (error) {
-      setStatusMessage(
-        `Preview: ${applicant.characterName} would be ${
-          accepted ? "accepted" : "declined"
-        }.`,
-      );
+  const applyState = (guild: GuildListing) => {
+    if (inGuild) {
+      return {
+        canApply: false,
+        message: "Leave your current guild before joining another.",
+      };
     }
+    if (guild.hasApplied) {
+      return {
+        canApply: false,
+        message:
+          "Request sent. You will get a guild invite in game if an officer accepts.",
+      };
+    }
+    if (minLevelOf(guild) > myLevel) {
+      return {
+        canApply: false,
+        message: `This guild recruits from level ${minLevelOf(guild)}.`,
+      };
+    }
+    return { canApply: true, message: "" };
   };
 
-  const handleCreateGuild = async () => {
-    setStatusMessage("");
-    const guildName = currentGuildName.trim();
-    if (!guildName) {
-      setStatusMessage("Your current guild data could not be loaded.");
-      return;
-    }
-    if (!form.bio.trim()) {
-      setStatusMessage("Guild biography is required.");
-      return;
-    }
-
-    try {
-      const response: any = await httpPost("guild-finder/register", {
-        ...form,
-        name: guildName,
-        characterId: currentCharacter?.id,
-        tags: form.tags
-          .split(",")
-          .map((tag) => tag.trim())
-          .filter(Boolean),
-      });
-      if (!response?.success) {
-        throw new Error(response?.error || "Request failed");
-      }
-      setStatusMessage(
-        `${guildName} ${isEditingListing ? "updated" : "added"} in the guild finder.`,
-      );
-      setMode("Browse");
-      const updated = await guildsQuery.refetch();
-      const updatedGuild = updated.data?.find(
-        (guild) => guild.id === currentGuildId,
-      );
-      if (updatedGuild) {
-        setSelectedGuildId(updatedGuild.id);
-      }
-    } catch (error) {
-      setStatusMessage(
-        `Preview: ${guildName} would be ${
-          isEditingListing ? "updated" : "added"
-        } in the finder.`,
-      );
-      setMode("Browse");
-    }
-  };
-
-  const handleRemoveListing = async (listing = ownListing) => {
-    setStatusMessage("");
-    if (!listing) {
-      setStatusMessage("No guild finder listing found for your current guild.");
-      return;
-    }
-
-    try {
-      const response: any = await httpPost("guild-finder/remove", {
-        guildId: listing.id,
-      });
-      if (!response?.success) {
-        throw new Error(response?.error || "Request failed");
-      }
-      setStatusMessage(`${listing.name} removed from the guild finder.`);
-      setMode("Browse");
-      const updated = await guildsQuery.refetch();
-      setSelectedGuildId(updated.data?.[0]?.id || previewGuilds[0].id);
-      setForm({
-        access: "Open",
-        bio: "",
-        tags: "",
-      });
-    } catch (error) {
-      setStatusMessage(
-        `Preview: ${listing.name} would be removed from the finder.`,
-      );
-      setMode("Browse");
-    }
-  };
+  const selectedApply = selected ? applyState(selected) : undefined;
+  const filterActive =
+    focus.length > 0 ||
+    (hasActiveHours && windows.length > 0) ||
+    (hasActiveDays && days.length > 0) ||
+    size !== "any" ||
+    (hasLookingFor && needsMyClass) ||
+    (hasMinLevel && meetsLevel) ||
+    search.trim() !== "";
 
   return (
-    <div className="w-full h-full flex flex-col lfg-window-shell">
-      <div className="px-5 pt-4 pb-3 border-b border-amber-200/10 lfg-topbar">
-        <div className="lfg-reference-header">
-          <div className="lfg-reference-title-row">
-            <div className="lfg-reference-compass" />
-            <div className="text-left">
-              <div className="text-xl ysabeauBold text-white">Guild Finder</div>
-              <div className="lfg-mini-label mt-1">
-                Browse guilds, join open rosters, or apply to private halls
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {usingPreviewData && (
-              <span className="lfg-reference-preview">Preview Data</span>
-            )}
-            <button
-              type="button"
-              onClick={() => setMode("Browse")}
-              className={`lfg-toolbar-button ${mode === "Browse" ? "text-white" : ""}`}
-            >
-              Browse
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("Register")}
-              className={`lfg-reference-primary ${mode === "Register" ? "text-white" : ""}`}
-            >
-              <span className="lfg-reference-plus">+</span>
-              {isEditingListing ? "Edit Guild" : "Add Guild"}
-            </button>
+    <div className="flex h-full w-full flex-col gap-[10px] px-[10px] pb-[6px] pt-[10px] text-left">
+      <div className="relative flex h-[34px] shrink-0 items-center justify-between px-3">
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="ysabeauBold outlineText text-lg text-white">
+            Guild Finder
           </div>
         </div>
+        <span className="relative z-10 text-sm text-neutral-400">
+          {playerInfo?.name}
+          {myLevel ? ` · Level ${myLevel} ${myClass}` : ""}
+        </span>
       </div>
 
-      {mode === "Browse" ? (
-        <div className="flex-1 min-h-0 p-5 grid grid-cols-[315px_minmax(0,1fr)] gap-4">
-          <div className="lfg-panel min-h-0 flex flex-col overflow-hidden">
-            <div className="p-4 border-b border-amber-200/10">
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                className="lfg-field"
-                placeholder="Search guilds..."
-              />
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {accessOptions.map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => setAccessFilter(option)}
-                    className={`lfg-schedule-preset ${
-                      accessFilter === option ? "is-active" : ""
-                    }`}
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
+      <div className="flex shrink-0 items-center gap-3 px-3">
+        <BTTabsN
+          bare
+          className="craft-top-tabs"
+          value={tab}
+          onValueChange={(value) => setTab(value as FinderTab)}
+          tabs={[
+            { value: "browse", label: "Browse Guilds" },
+            {
+              value: "applications",
+              label: `My Applications (${applications.length})`,
+              badgeActive: applications.length > 0,
+            },
+          ]}
+        />
+        <BTSearchField
+          containerClassName="ml-auto w-[260px]"
+          placeholder="Search guild names"
+          aria-label="Search guild names"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      </div>
+
+      {guildsQuery.isError && (
+        <BTEmptyState className="flex-1">
+          {errorText(guildsQuery.error, "Unable to load guilds.")}
+        </BTEmptyState>
+      )}
+
+      {!guildsQuery.isError && tab === "browse" && (
+        <div className="flex min-h-0 flex-1 gap-3 px-3 text-left">
+          <aside
+            className={`${guildPanelClass} flex w-[200px] shrink-0 flex-col gap-4 overflow-y-auto p-[14px]`}
+            aria-label="Filters"
+          >
+            <FilterGroup title="Focus">
+              {GUILD_FOCUS_TAGS.map((tag) => (
+                <ToggleChip
+                  key={tag}
+                  label={tag}
+                  on={focus.includes(tag)}
+                  onClick={() => setFocus(toggle(focus, tag))}
+                />
+              ))}
+            </FilterGroup>
+            {(hasActiveHours || hasActiveDays) && (
+              <FilterGroup title={`Active (${getTimezoneLabel()})`}>
+                {hasActiveHours &&
+                  LOCAL_WINDOWS.map((window) => (
+                    <ToggleChip
+                      key={window.key}
+                      label={window.label}
+                      on={windows.includes(window.key)}
+                      onClick={() =>
+                        setWindows(
+                          toggle(windows, window.key) as LocalWindowKey[],
+                        )
+                      }
+                    />
+                  ))}
+                {hasActiveDays &&
+                  ACTIVE_DAYS.map((day) => (
+                    <ToggleChip
+                      key={day}
+                      label={day}
+                      on={days.includes(day)}
+                      onClick={() => setDays(toggle(days, day) as ActiveDay[])}
+                    />
+                  ))}
+              </FilterGroup>
+            )}
+            <FilterGroup title="Size">
+              {SIZE_FILTERS.map((option) => (
+                <ToggleChip
+                  key={option.key}
+                  label={option.label}
+                  on={size === option.key}
+                  onClick={() => setSize(option.key)}
+                />
+              ))}
+            </FilterGroup>
+            {hasLookingFor && (
+              <DAoCCheckbox checked={needsMyClass} onToggled={setNeedsMyClass}>
+                <div>Looking for my class</div>
+              </DAoCCheckbox>
+            )}
+            {hasMinLevel && (
+              <DAoCCheckbox checked={meetsLevel} onToggled={setMeetsLevel}>
+                <div>I meet the level requirement</div>
+              </DAoCCheckbox>
+            )}
+            <BTTextButton
+              height={26}
+              disabled={!filterActive}
+              onClick={clearFilters}
+            >
+              Clear Filters
+            </BTTextButton>
+          </aside>
+
+          <section className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex h-5 items-center justify-between text-sm text-neutral-400">
+              <span>
+                {guildsQuery.isLoading
+                  ? "Loading guilds..."
+                  : `${filtered.length} ${filtered.length === 1 ? "guild" : "guilds"} recruiting`}
+              </span>
+              <span className="text-[13px] text-neutral-500">
+                Most active first
+              </span>
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2">
-              {filteredGuilds.map((guild) => (
+            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+              {filtered.map((guild) => (
                 <button
                   key={guild.id}
                   type="button"
-                  onClick={() => setSelectedGuildId(guild.id)}
-                  className={`w-full text-left lfg-panel lfg-reference-row-interactive p-3 ${
-                    selectedGuild?.id === guild.id
-                      ? "border-amber-200/40 bg-amber-800/15"
-                      : ""
+                  onClick={() => setSelectedId(guild.id)}
+                  className={`bt-border flex w-full gap-3 p-3 text-left hover:bg-white/5 ${
+                    guild.id === selected?.id
+                      ? "bg-[#d9b770]/10 shadow-[inset_0_0_0_1px_rgba(217,183,112,0.6)]"
+                      : "bg-black/30"
                   }`}
                 >
-                  <div className="flex gap-3">
-                    <GuildEmblem
-                      emblem={guild.emblem}
-                      fallbackLabel={guild.name}
-                      className="w-[38px] h-[57px]"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="font-bold text-white truncate">
+                  <GuildEmblem
+                    emblem={guild.emblem}
+                    fallbackLabel={guild.name}
+                    className="h-[48px] w-[32px] shrink-0"
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
+                    <div className="flex items-baseline gap-[10px]">
+                      <span className="ysabeauBold truncate text-base text-[#f2efe8]">
                         {guild.name}
-                      </div>
-                      <div className="text-xs text-amber-100/70">
-                        {getRealmLabel(guild.realm)} • {guild.memberCount}{" "}
-                        members
-                      </div>
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        <span className="lfg-chip lfg-chip-highlight">
-                          {guild.access}
-                        </span>
-                        {guild.tags.slice(0, 2).map((tag) => (
-                          <span key={tag} className="lfg-chip">
-                            {tag}
+                      </span>
+                      <span
+                        className={`whitespace-nowrap text-[13px] ${guild.access === "Open" ? "text-green-400" : "text-neutral-400"}`}
+                      >
+                        {guild.access === "Open" ? "Open" : "Application"}
+                      </span>
+                      <span className="ml-auto whitespace-nowrap text-[13px] text-neutral-400">
+                        {guild.memberCount} members
+                        {guild.onlineCount !== undefined && (
+                          <span className="text-green-400">
+                            {" "}
+                            · {guild.onlineCount} online
                           </span>
-                        ))}
-                      </div>
+                        )}
+                      </span>
+                    </div>
+                    <span className="truncate text-sm text-[#b8b2aa]">
+                      {guild.bio}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-[6px]">
+                      {guild.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="bt-border px-2 text-[13px] leading-[22px] text-[#b8b2aa]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                      {guild.activeHoursUtc &&
+                        guild.activeHoursUtc.length > 0 && (
+                          <span className="ml-1 text-[13px] text-neutral-400">
+                            Active {formatActiveRanges(guild.activeHoursUtc)}
+                          </span>
+                        )}
+                      {guild.lookingFor && guild.lookingFor.length > 0 && (
+                        <span className="ml-1 text-[13px] text-[#d9b770]">
+                          Needs: {guild.lookingFor.join(", ")}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </button>
               ))}
-              {filteredGuilds.length === 0 && (
-                <div className="lfg-empty-state">
-                  No guilds match your search.
+              {!guildsQuery.isLoading && filtered.length === 0 && (
+                <div className="bt-border flex flex-1 flex-col items-center justify-center gap-[10px] border-dashed p-10">
+                  <span className="text-[15px] text-[#cfc6ba]">
+                    {guilds.length === 0
+                      ? "No guilds are recruiting yet."
+                      : "No recruiting guilds match these filters."}
+                  </span>
+                  {filterActive && (
+                    <BTTextButton height={26} onClick={clearFilters}>
+                      Clear Filters
+                    </BTTextButton>
+                  )}
                 </div>
               )}
             </div>
-            <div className="lfg-reference-results">
-              Results: {filteredGuilds.length} guild
-              {filteredGuilds.length === 1 ? "" : "s"}
-            </div>
-          </div>
+          </section>
 
-          <div className="lfg-panel min-h-0 overflow-hidden">
-            {selectedGuild ? (
-              <div className="h-full min-h-0 flex flex-col">
-                <div className="p-5 border-b border-amber-200/10 flex items-start justify-between gap-4">
-                  <div className="flex gap-4 text-left min-w-0">
-                    <GuildEmblem
-                      emblem={selectedGuild.emblem}
-                      fallbackLabel={selectedGuild.name}
-                      className="w-[54px] h-[81px]"
-                    />
-                    <div className="min-w-0">
-                      <div className="text-xl ysabeauBold text-white truncate">
-                        {selectedGuild.name}
-                      </div>
-                      <div className="text-sm text-amber-100/75">
-                        Led by {selectedGuild.leaderName} •{" "}
-                        {getRealmLabel(selectedGuild.realm)}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className="lfg-chip lfg-chip-highlight">
-                      {selectedGuild.access === "Open"
-                        ? "Open to All"
-                        : "Private"}
-                    </div>
-                    <div className="text-xs text-amber-100/65 mt-2">
-                      {selectedGuild.memberCount} members
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-4 text-left">
-                  <div className="lfg-subpanel p-4">
-                    <div className="lfg-mini-label">Biography</div>
-                    <div className="text-sm text-neutral-100 leading-relaxed">
-                      {selectedGuild.bio}
-                    </div>
-                  </div>
-
-                  <div className="lfg-subpanel p-4">
-                    <div className="lfg-mini-label">Focus</div>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {selectedGuild.tags.map((tag) => (
-                        <span key={tag} className="lfg-chip">
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {selectedGuild.isOwnGuild && (
-                    <div className="lfg-subpanel p-4">
-                      <div className="flex items-center justify-between gap-3">
-                        <div>
-                          <div className="text-lg ysabeauBold text-white">
-                            Applications
-                          </div>
-                          <div className="lfg-mini-label mt-1">
-                            Accept or decline private guild requests
-                          </div>
-                        </div>
-                        <span className="lfg-chip">
-                          {selectedGuild.pendingApplicants?.length || 0} pending
-                        </span>
-                      </div>
-                      <div className="mt-3 space-y-2">
-                        {selectedGuild.pendingApplicants?.length ? (
-                          selectedGuild.pendingApplicants.map((applicant) => (
-                            <div
-                              key={applicant.id}
-                              className="lfg-panel p-3 flex items-center justify-between gap-3"
-                            >
-                              <div className="min-w-0">
-                                <div className="font-bold text-white">
-                                  {applicant.characterName}
-                                </div>
-                                <div className="text-xs text-amber-100/70">
-                                  Lvl {applicant.level} {applicant.className}
-                                </div>
-                                {applicant.note && (
-                                  <div className="text-xs text-neutral-200 mt-1">
-                                    {applicant.note}
-                                  </div>
-                                )}
-                              </div>
-                              <div className="flex gap-2 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleApplicant(
-                                      selectedGuild,
-                                      applicant,
-                                      true,
-                                    )
-                                  }
-                                  className="lfg-action-button px-3"
-                                >
-                                  Accept
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleApplicant(
-                                      selectedGuild,
-                                      applicant,
-                                      false,
-                                    )
-                                  }
-                                  className="lfg-action-button px-3"
-                                >
-                                  Decline
-                                </button>
-                              </div>
-                            </div>
-                          ))
-                        ) : (
-                          <div className="lfg-empty-state">
-                            No pending applications.
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="p-4 border-t border-amber-200/10 flex items-center justify-between gap-3">
-                  <div className="min-w-0 flex-1 text-xs text-amber-100/70 text-left">
-                    {statusMessage ||
-                      (authStatus === AuthStatus.Valid
-                        ? "Choose a guild action."
-                        : "Log in to join or apply.")}
-                  </div>
-                  <button
-                    type="button"
-                    disabled={
-                      selectedGuild.isOwnGuild || selectedGuild.hasApplied
-                    }
-                    onClick={() => handleJoin(selectedGuild)}
-                    className="lfg-reference-action w-[150px] disabled:opacity-40"
-                  >
-                    {selectedGuild.isOwnGuild
-                      ? "Your Listing"
-                      : selectedGuild.hasApplied
-                        ? "Applied"
-                        : selectedGuild.access === "Open"
-                          ? "Join Guild"
-                          : "Apply"}
-                  </button>
-                  {selectedGuild.isOwnGuild && !usingPreviewData && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveListing(selectedGuild)}
-                      className="lfg-action-button lfg-action-button-danger px-3 py-2"
-                    >
-                      Remove Listing
-                    </button>
-                  )}
+          {selected && selectedApply && (
+            <aside
+              className={`${guildPanelClass} flex w-[310px] shrink-0 flex-col`}
+            >
+              <div className="bt-border-b flex items-center gap-3 px-4 pb-3 pt-[14px]">
+                <GuildEmblem
+                  emblem={selected.emblem}
+                  fallbackLabel={selected.name}
+                  className="h-[54px] w-[36px] shrink-0"
+                />
+                <div className="flex min-w-0 flex-col gap-[2px]">
+                  <span className="ysabeauBold outlineText truncate text-[19px] text-white">
+                    {selected.name}
+                  </span>
+                  <span className="truncate text-sm text-neutral-400">
+                    Led by {selected.leaderName} · {selected.memberCount}{" "}
+                    members
+                  </span>
                 </div>
               </div>
-            ) : (
-              <div className="h-full flex items-center justify-center">
-                <div className="lfg-empty-state lfg-empty-state-large">
-                  Select a guild to inspect its biography and join options.
+              <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
+                <p className="m-0 text-sm leading-[1.5] text-neutral-100">
+                  {selected.bio}
+                </p>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-[10px]">
+                  <Stat label="Realm">{realmLabel(selected.realm)}</Stat>
+                  <Stat label="Minimum Level">
+                    {minLevelOf(selected) <= 1 ? "Any" : minLevelOf(selected)}
+                  </Stat>
+                  <Stat
+                    label="Joining"
+                    tone={
+                      selected.access === "Open"
+                        ? "text-green-400"
+                        : "text-[#cfc6ba]"
+                    }
+                  >
+                    {selected.access === "Open"
+                      ? "Open, join instantly"
+                      : "By application"}
+                  </Stat>
+                  <Stat label="Active Days">
+                    {selected.activeDays?.join(", ") || "Not listed"}
+                  </Stat>
+                  {selected.onlineCount !== undefined && (
+                    <Stat label="Online Now" tone="text-green-400">
+                      {selected.onlineCount}
+                    </Stat>
+                  )}
+                  {selected.keepClaim && (
+                    <Stat label="Keep Claim">{selected.keepClaim}</Stat>
+                  )}
+                  {selected.lookingFor && selected.lookingFor.length > 0 && (
+                    <Stat label="Looking For" tone="text-[#d9b770]">
+                      {selected.lookingFor.join(", ")}
+                    </Stat>
+                  )}
                 </div>
+                {selected.activeHoursUtc &&
+                  selected.activeHoursUtc.length > 0 && (
+                    <div className="flex flex-col gap-[6px]">
+                      <div className="flex items-baseline justify-between">
+                        <span className="text-[13px] text-neutral-400">
+                          Active hours (your time)
+                        </span>
+                        <span className="text-[13px] text-[#cfc6ba]">
+                          {formatActiveRanges(selected.activeHoursUtc)}
+                        </span>
+                      </div>
+                      <ActiveHours value={selected.activeHoursUtc} />
+                    </div>
+                  )}
+                {selectedApply.canApply && selected.access !== "Open" && (
+                  <div className="flex flex-col gap-[6px]">
+                    <label
+                      htmlFor="guild-apply-note"
+                      className="ysabeauBold text-[15px] text-[#d9b770]"
+                    >
+                      Message to Officers
+                    </label>
+                    <textarea
+                      id="guild-apply-note"
+                      rows={4}
+                      maxLength={300}
+                      className="bt-border w-full resize-none bg-black/40 px-[10px] py-2 text-sm leading-[1.45] text-neutral-100 outline-none placeholder:text-neutral-500"
+                      placeholder="Say hello, your play times, what you are looking for."
+                      value={note}
+                      onChange={(event) => setNote(event.target.value)}
+                    />
+                  </div>
+                )}
+                {selectedApply.message && (
+                  <div className="bt-border bg-black/30 px-3 py-[10px] text-sm leading-[1.45] text-[#cfc6ba]">
+                    {selectedApply.message}
+                  </div>
+                )}
+              </div>
+              <div className="bt-border-b border-b-0 border-t border-neutral-700/55 px-4 py-3">
+                <BTTextButton
+                  fullWidth
+                  colorScheme="yellow"
+                  disabled={!selectedApply.canApply || busy}
+                  onClick={() => void join(selected)}
+                >
+                  {selected.hasApplied
+                    ? "Request Sent"
+                    : selected.access === "Open"
+                      ? "Join Guild"
+                      : "Request to Join"}
+                </BTTextButton>
+              </div>
+            </aside>
+          )}
+        </div>
+      )}
+
+      {!guildsQuery.isError && tab === "applications" && (
+        <div className="flex min-h-0 flex-1 flex-col gap-[10px] px-3 text-left">
+          <span className="text-sm text-neutral-400">
+            Officers review requests in their Recruitment tab. Accepted players
+            receive a guild invite in game.
+          </span>
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+            {applications.map((guild) => (
+              <div
+                key={guild.id}
+                className="bt-border flex items-center gap-[14px] bg-black/35 px-[14px] py-3"
+              >
+                <GuildEmblem
+                  emblem={guild.emblem}
+                  fallbackLabel={guild.name}
+                  className="h-[42px] w-[28px] shrink-0"
+                />
+                <div className="flex flex-1 flex-col gap-[3px]">
+                  <span className="ysabeauBold text-base text-[#f2efe8]">
+                    {guild.name}
+                  </span>
+                  <span className="text-sm text-neutral-400">
+                    {guild.memberCount} members · led by {guild.leaderName}
+                  </span>
+                </div>
+                <span className="text-sm text-amber-400">Pending review</span>
+              </div>
+            ))}
+            {applications.length === 0 && (
+              <div className="bt-border flex flex-col items-center justify-center gap-[10px] border-dashed p-[60px]">
+                <span className="text-[15px] text-[#cfc6ba]">
+                  No open requests.
+                </span>
+                <BTTextButton height={26} onClick={() => setTab("browse")}>
+                  Browse Guilds
+                </BTTextButton>
               </div>
             )}
           </div>
         </div>
-      ) : (
-        <div className="flex-1 min-h-0 p-5">
-          <div className="lfg-panel h-full min-h-0 grid grid-cols-[minmax(0,1fr)_260px] gap-4 p-5 overflow-hidden">
-            <div className="space-y-4 text-left">
-              <div className="lfg-subpanel p-4">
-                <div className="lfg-mini-label">Guild name</div>
-                <div className="lfg-field flex items-center text-white">
-                  {currentGuildName || "No active guild data available"}
-                </div>
-              </div>
-
-              <div className="lfg-subpanel p-4">
-                <div className="lfg-mini-label">Recruitment type</div>
-                <div className="grid grid-cols-2 gap-3">
-                  {(["Open", "Private"] as GuildAccess[]).map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() =>
-                        setForm((current) => ({ ...current, access: option }))
-                      }
-                      className={`lfg-schedule-preset ${
-                        form.access === option ? "is-active" : ""
-                      }`}
-                    >
-                      {option === "Open" ? "Open to All" : "Private"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="lfg-subpanel p-4">
-                <div className="lfg-mini-label">Biography</div>
-                <textarea
-                  value={form.bio}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      bio: event.target.value,
-                    }))
-                  }
-                  className="lfg-field h-[132px] resize-none"
-                  maxLength={255}
-                  placeholder="Tell players what your guild is about..."
-                />
-              </div>
-
-              <div className="lfg-subpanel p-4">
-                <div className="lfg-mini-label">Focus tags</div>
-                <input
-                  value={form.tags}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      tags: event.target.value,
-                    }))
-                  }
-                  className="lfg-field"
-                  placeholder="RvR, Raids, Crafting..."
-                />
-              </div>
-            </div>
-
-            <div className="space-y-4 text-left">
-              <div className="lfg-summary-card">
-                <div className="lfg-summary-label">Posting as</div>
-                <div className="lfg-summary-value">
-                  {currentCharacter?.name || "Guild Leader"}
-                </div>
-              </div>
-              <div className="lfg-summary-card">
-                <div className="lfg-summary-label">Join flow</div>
-                <div className="text-sm text-neutral-100">
-                  {form.access === "Open"
-                    ? "Players can join with one button."
-                    : "Players apply first; leaders accept or decline."}
-                </div>
-              </div>
-              <div className="lfg-subpanel p-4 min-h-[154px]">
-                <div className="lfg-mini-label">Emblem preview</div>
-                <div className="mt-3 flex items-center gap-3">
-                  <GuildEmblem
-                    emblem={ownListing?.emblem}
-                    fallbackLabel={currentGuildName || "Guild"}
-                    className="w-[46px] h-[69px]"
-                  />
-                  <div>
-                    <div className="font-bold text-white">
-                      {currentGuildName || "Guild Name"}
-                    </div>
-                    <div className="text-xs text-amber-100/70">
-                      {form.access === "Open" ? "Open to All" : "Private"}
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="text-xs text-amber-100/70 min-h-[34px]">
-                {statusMessage}
-              </div>
-              <button
-                type="button"
-                onClick={handleCreateGuild}
-                disabled={!currentGuildName}
-                className="lfg-reference-action w-full disabled:opacity-40"
-              >
-                {isEditingListing ? "Save Changes" : "Add Guild"}
-              </button>
-              {isEditingListing && (
-                <button
-                  type="button"
-                  onClick={() => handleRemoveListing()}
-                  className="lfg-action-button lfg-action-button-danger w-full px-3 py-2"
-                >
-                  Remove Listing
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
       )}
+
+      <footer className="flex h-[36px] shrink-0 items-center gap-[10px] px-3">
+        <span className="text-sm text-neutral-400">
+          {inGuild ? `You are in ${playerInfo?.guildName}.` : ""}
+        </span>
+        <div className="flex-1" />
+        {inGuild && (
+          <BTTextButton
+            onClick={() => void openWindow({ WindowName: "Guild" })}
+          >
+            Open My Guild
+          </BTTextButton>
+        )}
+      </footer>
+    </div>
+  );
+}
+
+function FilterGroup({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <SectionTitle>{title}</SectionTitle>
+      <div className="flex flex-wrap gap-[6px]">{children}</div>
     </div>
   );
 }

@@ -55,7 +55,7 @@ namespace DOL.GS.Commands
 					return;
 				}
 				GameNPC npc = npcs[0];
-				ushort heading = targetnpc.GetHeading(npc);
+				ushort heading = (ushort)((targetnpc.GetHeading(npc) + 4096 - targetnpc.CurrentRegion.CompassHeadingOffset) % 4096);
 				string directionstring = GetDirectionFromHeading(heading);
 				targetnpc.SayTo(client.Player, eChatLoc.CL_SystemWindow, npc.Name + " is in the " + directionstring);
 				targetnpc.TurnTo(npc, 10000);

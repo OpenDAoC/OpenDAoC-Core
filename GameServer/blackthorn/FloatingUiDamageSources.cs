@@ -13,11 +13,12 @@ namespace DOL.GS
             switch (ad.AttackType)
             {
                 case AttackData.eAttackType.MeleeOneHand:
-                case AttackData.eAttackType.MeleeDualWield:
-                case AttackData.eAttackType.MeleeHandToHand:
                 case AttackData.eAttackType.MeleeTwoHand:
                 case AttackData.eAttackType.Ranged:
                     return FloatingUiDamageSource.Weapon;
+                case AttackData.eAttackType.MeleeDualWield:
+                case AttackData.eAttackType.MeleeHandToHand:
+                    return ad.IsOffHand ? FloatingUiDamageSource.OffHandWeapon : FloatingUiDamageSource.Weapon;
                 case AttackData.eAttackType.Siege:
                     return FloatingUiDamageSource.Siege;
                 case AttackData.eAttackType.Spell:

@@ -12,6 +12,7 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
+using DOL.GS.RealmAbilities;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using DOL.GS.Styles;
@@ -185,12 +186,21 @@ namespace DOL.GS
             set;
         }
 
-        public int HighestRecentGroupSize { get; set; } = 1;
-        public DateTime HighestGroupSizeTime { get; set; } = DateTime.MinValue;
+        public int HighestRecentGroupSize
+        {
+            get => GroupSizeCache.GetState(this).Size;
+            set => GroupSizeCache.SetState(this, value, HighestGroupSizeTime);
+        }
+
+        public DateTime HighestGroupSizeTime
+        {
+            get => GroupSizeCache.GetState(this).Time;
+            set => GroupSizeCache.SetState(this, HighestRecentGroupSize, value);
+        }
 
         /// <summary>
         /// Immediately clears the group size memory back to the player's current
-        /// (or solo) size. Called on zone change, logout, and death+release.
+        /// (or solo) size. Called on death+release.
         /// See <see cref="GroupSizeCache"/> for full documentation.
         /// </summary>
         public void ResetGroupSizeCache() => GroupSizeCache.Reset(this);
@@ -554,6 +564,7 @@ namespace DOL.GS
                 isTipsEnabled = !HideTips,
                 isBtuiMenuEnabled = !HideBtuiMenu,
                 isHidingClientEffects = HideGameEffectIcons,
+                isScoutWindowAutoOpen = !HideScoutReportWindow,
                 playerMoney = GetCurrentMoney(),
                 inventoryWeight = Inventory.InventoryWeight,
                 inventoryWeightMax = MaxCarryingCapacity,
@@ -647,7 +658,7 @@ namespace DOL.GS
 
             // Weapon hits and their damage adds are reported as one number by
             // WeaponAction once every add has fired.
-            if (_pendingDamageSource is FloatingUiDamageSource.Weapon or FloatingUiDamageSource.DamageAdd)
+            if (_pendingDamageSource is FloatingUiDamageSource.Weapon or FloatingUiDamageSource.OffHandWeapon or FloatingUiDamageSource.DamageAdd)
                 return;
 
             long totalDamage = (long)damageAmount + criticalAmount;
@@ -745,9 +756,6 @@ namespace DOL.GS
 
         public override void OnZoneChanged(Zone oldZone, Zone newZone)
         {
-            // Zone transition (loading screen) clears group size memory immediately.
-            ResetGroupSizeCache();
-
             base.OnZoneChanged(oldZone, newZone);
 
             if (newZone?.IsDungeon == true)
@@ -920,6 +928,11 @@ namespace DOL.GS
         /// See <see cref="GroupSizeCache.GetEffectiveSize"/> for full documentation.
         /// </summary>
         public int GetScoutingEffectiveGroupSize() => GroupSizeCache.GetEffectiveSize(this);
+
+        /// <summary>
+        /// The most recent scouting report this player received, reshown by /scout.
+        /// </summary>
+        public ScoutReport LastScoutReport { get; set; }
 
         private Zone _lastZone;
 
@@ -2100,6 +2113,184 @@ namespace DOL.GS
             }
         }
 
+        public bool TryActivateSpecWithoutLogout(int targetSpecId, out string error)
+        {
+            error = null;
+
+            if (!SpecSwapService.TryValidateLiveSwapState(this, out error))
+                return false;
+
+            DBSpec currentSpec = GetActiveSpec();
+            DBSpec targetSpec = Specs.FirstOrDefault(spec => spec.SpecId == targetSpecId);
+            if (currentSpec == null)
+            {
+                error = "You don't have an active spec to switch from.";
+                return false;
+            }
+            if (targetSpec == null)
+            {
+                error = $"Spec swap #{targetSpecId} is not available.";
+                return false;
+            }
+            if (currentSpec.SpecId == targetSpec.SpecId)
+            {
+                error = $"Spec swap #{targetSpecId} is already active.";
+                return false;
+            }
+
+            // Persist the outgoing build before changing any in-memory skill levels.
+            _mSpecIdBeforeSwitching = currentSpec.SpecId;
+            SaveSkillsToCharacter();
+
+            EndOutgoingSpecEffects();
+
+            try
+            {
+                ApplyStoredSpecSkills(targetSpec);
+
+                currentSpec.Active = false;
+                currentSpec.Dirty = true;
+                targetSpec.Active = true;
+                targetSpec.Dirty = true;
+                DBCharacter.SerializedSpecs = targetSpec.SerializedSpecs;
+                DBCharacter.SerializedRealmAbilities = targetSpec.SerializedRealmAbilities;
+                DBCharacter.AutomaticBackupStyles = targetSpec.AutomaticBackupStyles ?? string.Empty;
+                DBCharacter.SpecSwapId = (byte)targetSpecId;
+                DBCharacter.Dirty = true;
+                Client.Account.ActiveSpecId = (byte)targetSpecId;
+                _mSpecIdBeforeSwitching = targetSpecId;
+
+                if (!GameServer.Database.SaveObject(Specs) || !GameServer.Database.SaveObject(DBCharacter))
+                    throw new InvalidOperationException("Could not persist the selected spec.");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Spec swap failed for {Name}; restoring spec {currentSpec.SpecId}.", ex);
+                currentSpec.Active = true;
+                currentSpec.Dirty = true;
+                targetSpec.Active = false;
+                targetSpec.Dirty = true;
+                DBCharacter.SerializedSpecs = currentSpec.SerializedSpecs;
+                DBCharacter.SerializedRealmAbilities = currentSpec.SerializedRealmAbilities;
+                DBCharacter.AutomaticBackupStyles = currentSpec.AutomaticBackupStyles ?? string.Empty;
+                DBCharacter.SpecSwapId = (byte)currentSpec.SpecId;
+                Client.Account.ActiveSpecId = (byte)currentSpec.SpecId;
+                _mSpecIdBeforeSwitching = currentSpec.SpecId;
+                ApplyStoredSpecSkills(currentSpec);
+                GameServer.Database.SaveObject(Specs);
+                GameServer.Database.SaveObject(DBCharacter);
+                RefreshAfterSpecSwap();
+                error = "Your spec swap could not be saved. Your previous build has been restored.";
+                return false;
+            }
+
+            // The coordinator refreshes skills before sending its ordered client
+            // marker. If transport fails, it retries that refresh without applying
+            // or persisting the build again.
+            return true;
+        }
+
+        protected void EndOutgoingSpecEffects()
+        {
+            // Summon/charm lifetimes belong to the pet, not this player's effect
+            // list. Release the main pet regardless of the currently selected
+            // target; the normal release path also cleans up commander minions.
+            if (ControlledBrain is ControlledMobBrain petBrain)
+                petBrain.OnRelease();
+
+            // Keep debuffs, immunity timers and resurrection illness: swapping must
+            // not act as a free purge. Remove buffs supplied by the outgoing build.
+            foreach (ECSGameEffect effect in effectListComponent.GetEffects())
+            {
+                if (effect.HasPositiveEffect && effect is not ECSImmunityEffect &&
+                    effect is not Blackthorn_BGBolsterECSEffect && effect is not DownLevelECSEffect)
+                    effect.End();
+            }
+            foreach (ECSGameEffect effect in effectListComponent.GetPulseEffects())
+                effect.End();
+            CancelAllConcentrationEffects();
+        }
+
+        protected void ApplyStoredSpecSkills(DBSpec targetSpec)
+        {
+            List<RealmAbility> targetRealmAbilities = new();
+            foreach (string serializedAbility in Util.SplitCSV(targetSpec.SerializedRealmAbilities ?? string.Empty))
+            {
+                string[] values = serializedAbility.Split('|');
+                if (values.Length != 2 || !int.TryParse(values[1], out int level) || level < 1 ||
+                    SkillBase.GetAbility(values[0], level) is not RealmAbility realmAbility)
+                    throw new InvalidOperationException($"Invalid realm ability in spec {targetSpec.SpecId}.");
+                targetRealmAbilities.Add(realmAbility);
+            }
+
+            HashSet<string> previousSpecAbilityKeys = new(StringComparer.OrdinalIgnoreCase);
+            foreach (Specialization specialization in GetSpecList())
+            {
+                foreach (Ability ability in specialization.GetAbilitiesForLiving(this))
+                    previousSpecAbilityKeys.Add(ability.KeyName);
+            }
+            foreach (RealmAbility ability in GetRealmAbilities())
+                previousSpecAbilityKeys.Add(ability.KeyName);
+            // Do not call RespecRealm here: it saves skills, which would overwrite
+            // a stored build during rollback, and it is unnecessary for a swap.
+            m_realmAbilities.Clear();
+
+            foreach (Specialization specialization in GetSpecList())
+            {
+                if (specialization.Trainable)
+                    specialization.Level = 1;
+            }
+            LoadClassSpecFromString(targetSpec.SerializedSpecs);
+
+            foreach (RealmAbility realmAbility in targetRealmAbilities)
+                AddRealmAbility(realmAbility, false);
+
+            Dictionary<string, int> targetAbilityLevels = new(StringComparer.OrdinalIgnoreCase);
+            foreach (Specialization specialization in GetSpecList())
+            {
+                foreach (Ability ability in specialization.GetAbilitiesForLiving(this))
+                {
+                    if (!targetAbilityLevels.TryGetValue(ability.KeyName, out int level) || ability.Level > level)
+                        targetAbilityLevels[ability.KeyName] = ability.Level;
+                }
+            }
+            foreach (string abilityKey in previousSpecAbilityKeys)
+            {
+                Ability existing = GetAbility(abilityKey);
+                if (existing != null && (!targetAbilityLevels.TryGetValue(abilityKey, out int level) || existing.Level != level))
+                    RemoveAbility(abilityKey, false);
+            }
+
+            styleComponent.NextCombatStyle = null;
+            styleComponent.NextCombatBackupStyle = null;
+            styleComponent.AwaitingBackupInput = false;
+            styleComponent.RemoveAllStyles();
+            RemoveAllSpellLines();
+            // Realm abilities must be present before this refresh activates them.
+            RefreshSpecDependantSkills(false);
+            if (styleComponent is PlayerStyleComponent playerStyles)
+                playerStyles.LoadAutomaticBackupStyles(targetSpec.AutomaticBackupStyles);
+        }
+
+        public void RefreshAfterSpecSwap()
+        {
+            castingComponent.UpdateSequences();
+            if (Bolstered)
+                RefreshBolsterEffect(false);
+            Health = Math.Min(Health, MaxHealth);
+            Mana = Math.Min(Mana, MaxMana);
+            Endurance = Math.Min(Endurance, MaxEndurance);
+            Out.SendUpdatePlayerSkills(true);
+            Out.SendUpdatePoints();
+            Out.SendUpdatePlayer();
+            Out.SendCharResistsUpdate();
+            Out.SendCharStatsUpdate();
+            // Live disabled-skill entries already contain absolute expiry times.
+            // Reloading saved durations here would restart cooldowns on each swap.
+            this.UpdateDisabledSkills();
+            UpdatePlayerStatus();
+        }
+
         public override void SaveIntoDatabase()
         {
             base.SaveIntoDatabase();
@@ -2950,9 +3141,6 @@ namespace DOL.GS
         
         public override bool Quit(bool forced)
         {
-            // Logout clears group size memory immediately.
-            ResetGroupSizeCache();
-
             // Stop the removal timer if it's running
             _thidrankiRemovalTimer?.Stop();
             _thidrankiRemovalTimer = null;

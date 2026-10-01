@@ -25,6 +25,7 @@
     </ItemGroup>
     <ItemGroup>
         <Using Include="Xunit" />
+        <Compile Include="../../Benchmarks/QuestIndicatorBenchmark/QuestIndicatorFixture.cs" Link="Fixtures/QuestIndicatorFixture.cs" />
     </ItemGroup>
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

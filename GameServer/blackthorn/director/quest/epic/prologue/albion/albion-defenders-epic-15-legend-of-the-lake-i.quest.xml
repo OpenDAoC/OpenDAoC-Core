@@ -1,16 +1,118 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-defenders-epic-15-legend-of-the-lake-i"
-       version="8"
+       version="10"
        name="Epic - Legend of the Lake I"
        startNpcId="f0c93477-a419-43da-8df3-ff391db29f72"
        minLevel="15"
-       maxLevel="50"
+       maxLevel="19"
        repeatLimit="1"
        category="Epic"
        nextQuestId="albion-defenders-epic-20-legend-of-the-lake-ii">
-    <summary>Seek Lady Nimue and complete any two of four investigations into Merlin, Albion's barbarian enemies, Nimue's lost dagger, and the shattered relic Sequence.</summary>
+    <summary>Seek Lady Nimue, accept exactly two of four investigations directly from her, and complete both tales: Merlin, Albion's barbarian enemies, Nimue's lost dagger, or the shattered relic Sequence.</summary>
     <story>The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. Arthur's sword was cast into an unknown lake after his death. Your trainer believes the mysterious Lady of the Lake can begin the search - but earning her guidance means proving yourself through two intertwined tales from Albion's past.</story>
+    <notes>Archive source: Allakhazam quest 142, Legend of the Lake (level 15), with linked Wizard Lost, Barbaric Tales, Lisreen's Plight, and Forged Excellence pages and their preserved comments. Live MariaDB verification used /home/codex/BT-Live.cnf on 2026-09-29. The archive's canonical parent band is level 15 through 19; the level 20 continuation is a separate quest. Live Albion class IDs are Armsman 2, Scout 3, Friar 10, and Theurgist 5, while the archive uses legacy class codes 7, 9, 11, and 14. The four live class trainers used here are Captain Alphin (Mob_ID 72e7471e-7230-4822-a39d-b03310062461, level 50, realm 1, region 10, zone 26 City of Camelot, x 31231 y 31725 z 8016, template 60158898), Brother Ethelbald (Mob_ID 1b1b6822-448f-4ee2-ba48-af83b46ba5fd, level 50, realm 1, region 10, zone 26 City of Camelot, x 30480 y 29921 z 8032, template 60158755), Lieutenant Kaherdin (Mob_ID accb6cb9-44a2-480d-a01a-fdcbda3a2706, level 50, realm 1, region 10, zone 26 City of Camelot, x 32095 y 30451 z 8000, template 60163285), and Mistress Welss (Mob_ID f0c93477-a419-43da-8df3-ff391db29f72, level 53, realm 1, region 10, zone 26 City of Camelot, x 31379 y 30072 z 8008, template 60164125). Lady Nimue has two live rows with the same proper name: Campacorentin Forest (Mob_ID 99dc6eb7-3b3d-4177-b518-aa156d93dc29, level 95, realm 1, region 239, zone 8, x 489609 y 628984 z 1792, template 60163064) and Camelot Hills (Mob_ID 99992215, level 95, realm 1, region 239, zone 0, x 574097 y 498308 z 2427, template 60163064); the four child investigations are selected and accepted through the Camelot Hills row, while the final parent return supports either exact live Lady Nimue row. The four nested routes retain the archive's any-two-of-four structure, but the parent now authorizes exactly one first selection and exactly one second selection, then closes the route choice permanently before the final return conversation. The authored Forged Excellence route places Erstal Furlan at West Downs in Salisbury Plains, Dooben southeast of the bandit camp near the river in Salisbury Plains, and Vagdush northeast of Stonehenge Barrows near the river in Salisbury Plains. The normal Green Witch and druid seer objectives therefore use one global name-matched objective each; their same-name populations are documented in the nested quest notes rather than replaced with UUID lists. Parent reward pages verify the class mapping and archive stats, but live templates dbe_805372, dbe_862008, dbe_944094, and dbe_959215 differ in one or more weight, bonus, utility, or requirement values, so quest-local template-backed reward items preserve the verified archive values. The archive gives XP and coin but not the numeric amounts used on this server; the existing parent values remain 2780400 XP and 1800 copper, with zero realm and bounty points. The verified continuation is albion-defenders-epic-20-legend-of-the-lake-ii, offered by Lady Nimue in Campacorentin Forest at level 20. The live runtime has no region-scoped name matching for kill or static-object objectives, so same-name populations are intentionally documented limitations requiring manual route confirmation.</notes>
+    <items>
+        <item id="albion_defenders_epic_15_soft_leather_travelers_leggings"
+              name="Soft Leather Traveler's Leggings"
+              model="135"
+              templateId="dbe_805372">
+            <stats level="17"
+                   quality="100"
+                   dpsAf="34"
+                   speedAbs="10"
+                   objectType="33"
+                   itemType="27"
+                   weight="28"
+                   bonus="5"
+                   bonus1="1"
+                   bonus1Type="48"
+                   bonus2="6"
+                   bonus2Type="3"
+                   bonus3="6"
+                   bonus3Type="4"
+                   bonus4="4"
+                   bonus4Type="16"
+                   bonusLevel="10"
+                   levelRequirement="15"
+                   realm="1"
+                   utility="21"
+                   allowedClasses="10" />
+        </item>
+        <item id="albion_defenders_epic_15_sleeves_of_the_stoic"
+              name="Sleeves of the Stoic"
+              model="1274"
+              templateId="dbe_862008">
+            <stats level="17"
+                   quality="100"
+                   dpsAf="34"
+                   speedAbs="34"
+                   objectType="36"
+                   itemType="28"
+                   weight="50"
+                   bonus="10"
+                   bonus1="1"
+                   bonus1Type="40"
+                   bonus2="9"
+                   bonus2Type="1"
+                   bonus3="6"
+                   bonus3Type="3"
+                   bonus4="6"
+                   bonus4Type="4"
+                   levelRequirement="15"
+                   realm="1"
+                   allowedClasses="2" />
+        </item>
+        <item id="albion_defenders_epic_15_gauntlets_of_archery"
+              name="Gauntlets of Archery"
+              model="80"
+              templateId="dbe_944094">
+            <stats level="17"
+                   quality="100"
+                   dpsAf="34"
+                   speedAbs="19"
+                   objectType="34"
+                   itemType="22"
+                   weight="20"
+                   bonus="5"
+                   bonus1="2"
+                   bonus1Type="36"
+                   bonus2="7"
+                   bonus2Type="2"
+                   bonus3="7"
+                   bonus3Type="4"
+                   bonus4="1"
+                   bonus4Type="17"
+                   levelRequirement="15"
+                   realm="1"
+                   utility="21.30"
+                   allowedClasses="3" />
+        </item>
+        <item id="albion_defenders_epic_15_necklace_elemental_influence"
+              name="Necklace of Elemental Influence"
+              model="101"
+              templateId="dbe_959215">
+            <stats level="17"
+                   quality="100"
+                   objectType="41"
+                   itemType="29"
+                   weight="3"
+                   bonus="10"
+                   bonus1="2"
+                   bonus1Type="32"
+                   bonus2="1"
+                   bonus2Type="34"
+                   bonus3="2"
+                   bonus3Type="51"
+                   bonus4="7"
+                   bonus4Type="5"
+                   bonusLevel="10"
+                   levelRequirement="15"
+                   realm="1"
+                   utility="29.70"
+                   allowedClasses="5" />
+        </item>
+    </items>
     <offer-npcs>
         <npc npcId="72e7471e-7230-4822-a39d-b03310062461"
              class="2" />
@@ -18,7 +120,7 @@
              class="10" />
         <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706"
              class="3" />
-        <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f"
+        <npc npcId="f0c93477-a419-43da-8df3-ff391db29f72"
              class="5" />
     </offer-npcs>
     <eligibility>
@@ -49,66 +151,12 @@
                         </actions>
                     </on-whisper>
                 </npc>
-                <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The Defenders of Albion have need of your skills! Are you [ready to assist] us with this task? The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. The immediate scene is this: The Defenders of Albion urgently need your skills and await your answer before revealing the task. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-interact>
-                    <on-whisper phrase="ready to assist">
-                        <actions>
-                            <say-to-player target="event-player">This is good to hear! Our fight to defend this realm's borders has led to desperate measures. Each battle benefits the barbarians of the north, whose thirst for war seems never-ending. We need a weapon that could lead us to victory, yet the greatest of them is forever lost: Excalibur, the sword wielded by Arthur and Uther before him. After Arthur's death it was cast into an unknown lake. Legend says a Lady of the Lake delivered it into Merlin's hands. None know her name, but she still appears after sundown. Find the lady and you may find the lake.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-                <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The Defenders of Albion have need of your skills! Are you [ready to assist] us with this task? The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. The immediate scene is this: The Defenders of Albion urgently need your skills and await your answer before revealing the task. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-interact>
-                    <on-whisper phrase="ready to assist">
-                        <actions>
-                            <say-to-player target="event-player">This is good to hear! Our fight to defend this realm's borders has led to desperate measures. Each battle benefits the barbarians of the north, whose thirst for war seems never-ending. We need a weapon that could lead us to victory, yet the greatest of them is forever lost: Excalibur, the sword wielded by Arthur and Uther before him. After Arthur's death it was cast into an unknown lake. Legend says a Lady of the Lake delivered it into Merlin's hands. None know her name, but she still appears after sundown. Find the lady and you may find the lake.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-                <npc npcId="f0c93477-a419-43da-8df3-ff391db29f72">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The Defenders of Albion have need of your skills! Are you [ready to assist] us with this task? The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. The immediate scene is this: The Defenders of Albion urgently need your skills and await your answer before revealing the task. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-interact>
-                    <on-whisper phrase="ready to assist">
-                        <actions>
-                            <say-to-player target="event-player">This is good to hear! Our fight to defend this realm's borders has led to desperate measures. Each battle benefits the barbarians of the north, whose thirst for war seems never-ending. We need a weapon that could lead us to victory, yet the greatest of them is forever lost: Excalibur, the sword wielded by Arthur and Uther before him. After Arthur's death it was cast into an unknown lake. Legend says a Lady of the Lake delivered it into Merlin's hands. None know her name, but she still appears after sundown. Find the lady and you may find the lake.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
             </npc-behaviors>
             <objectives>
                 <whisper-npc npcId="72e7471e-7230-4822-a39d-b03310062461"
                              phrase="ready to assist"
                              prompt="Captain Alphin asks whether you are [ready to assist]. The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. The immediate scene is this: The Defenders of Albion urgently need your skills and await your answer before revealing the task. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
-            <transitions>
-                <transition to="answer-your-trainer-friar">
-                    <conditions>
-                        <class value="10" />
-                    </conditions>
-                </transition>
-                <transition to="answer-your-trainer-scout">
-                    <conditions>
-                        <class value="3" />
-                    </conditions>
-                </transition>
-                <transition to="answer-your-trainer-theurgist">
-                    <conditions>
-                        <class value="5" />
-                    </conditions>
-                </transition>
-                <transition to="find-lady-nimue" />
-            </transitions>
         </step>
         <step id="answer-your-trainer-friar"
               optional="true">
@@ -118,6 +166,20 @@
             <conditions>
                 <class value="10" />
             </conditions>
+            <npc-behaviors>
+                <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Defenders of Albion have need of your discipline and your faith. Brother Ethelbald asks whether you are [ready to assist] before he entrusts you with a mystery older than the present war. Excalibur is lost, the Lady of the Lake still guards the first answer, and the road ahead will demand more than a quick victory. Hear his charge, answer plainly, and then carry the mission from Camelot toward Lady Nimue so the next chapter begins with your own resolve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="ready to assist">
+                        <actions>
+                            <say-to-player target="event-player">Brother Ethelbald hears your answer and gives it the weight of a vow. Albion's defenders are being pressed by northern enemies, yet the weapon that might turn the struggle remains hidden with the Lady of the Lake. Excalibur passed through Arthur's hands and into Merlin's legend, and only Nimue can tell whether that legend still has a road back to the living. Find her after this conversation, remember that two tales must be completed, and return when their combined truth is strong enough to earn her next instruction.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <whisper-npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd"
                              phrase="ready to assist"
@@ -126,9 +188,6 @@
             <on-complete>
                 <message>Your trainer sends you to find the Lady of the Lake after hearing your answer.</message>
             </on-complete>
-            <transitions>
-                <transition to="find-lady-nimue" />
-            </transitions>
         </step>
         <step id="answer-your-trainer-scout"
               optional="true">
@@ -138,6 +197,20 @@
             <conditions>
                 <class value="3" />
             </conditions>
+            <npc-behaviors>
+                <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Defenders of Albion have need of a watchful eye and a steady hand. Lieutenant Kaherdin asks whether you are [ready to assist] before he reveals why the realm's oldest weapon has become part of a modern emergency. Excalibur is lost, the Lady of the Lake still moves between history and rumor, and your first duty is to carry the question to her. Answer him, follow the verified road from Camelot, and let the two tales she names become the proof that takes you onward.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="ready to assist">
+                        <actions>
+                            <say-to-player target="event-player">Lieutenant Kaherdin accepts your answer because a Scout must choose a road before every detail is visible. The northern enemies are gaining ground, and Albion needs the advantage promised by Excalibur, the sword Arthur lost to the unknown lake after his death. Lady Nimue may still know how Merlin received it and where its legend can be followed. Go to her now, hear which two tales she requires, and carry those tasks to completion before you ask for the next step.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <whisper-npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706"
                              phrase="ready to assist"
@@ -146,9 +219,6 @@
             <on-complete>
                 <message>Your trainer sends you to find the Lady of the Lake after hearing your answer.</message>
             </on-complete>
-            <transitions>
-                <transition to="find-lady-nimue" />
-            </transitions>
         </step>
         <step id="answer-your-trainer-theurgist"
               optional="true">
@@ -158,6 +228,20 @@
             <conditions>
                 <class value="5" />
             </conditions>
+            <npc-behaviors>
+                <npc npcId="f0c93477-a419-43da-8df3-ff391db29f72">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Defenders of Albion need theurgic courage as much as any blade. Mistress Welss asks whether you are [ready to assist] before she sends you toward the mystery of Excalibur and the Lady who once guided Merlin. This is not a routine exercise in spellcraft: the northern threat is growing, the sword is lost, and the next answer rests with a living keeper of an ancient promise. Give your answer, seek Lady Nimue, and prepare to prove that your class can carry a legend without breaking it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="ready to assist">
+                        <actions>
+                            <say-to-player target="event-player">Mistress Welss recognizes the resolve behind your answer. Excalibur was cast into an unknown lake after Arthur's death, and the Lady of the Lake who entrusted it to Merlin may still be reached if you first earn her confidence. Go from Camelot to Lady Nimue, listen to the four investigations she places before you, and complete any two so their separate truths can meet. When you return, the Defenders will know whether your power has become service rather than spectacle.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <whisper-npc npcId="f0c93477-a419-43da-8df3-ff391db29f72"
                              phrase="ready to assist"
@@ -166,26 +250,424 @@
             <on-complete>
                 <message>Your trainer sends you to find the Lady of the Lake after hearing your answer.</message>
             </on-complete>
-            <transitions>
-                <transition to="find-lady-nimue" />
-            </transitions>
         </step>
-        <step id="find-lady-nimue">
+        <step id="find-lady-nimue"
+              requiredObjectives="1">
             <title>Find the Lady of the Lake</title>
-            <description>You seek Excalibur, but one tale cannot reveal a legend. Choose your road through the four trials before you: Wizard Lost, Barbaric Tales, Lisreen's Plight, or Forged Excellence.</description>
-            <goal>Speak with Lady Nimue in Campacorentin Forest southwest of Caer Ulfwych</goal>
+            <description>You seek Excalibur, but one tale cannot reveal a legend. Lady Nimue will place four investigations before you. Choose one road, return to her, and accept one second road directly from her; both chosen investigations must be completed, and no third investigation may be accepted.</description>
+            <goal>Speak with Lady Nimue in Camelot Hills.</goal>
             <npc-behaviors>
-                <npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29">
+                <npc npcId="99992215">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You seek Excalibur, but one tale cannot reveal a legend. Choose your road through the four trials before you: Wizard Lost, Barbaric Tales, Lisreen's Plight, or Forged Excellence. Complete any two, then return to me. You may undertake the others afterward if their keepers still judge you worthy. The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur.</say-to-player>
+                            <say-to-player target="event-player">One road follows [Merlin], the wizard whose fate still shadows the history of Excalibur. If you choose this road, I will send you through the living witnesses who can tell whether Merlin was lost, hidden, or carried beyond Albion. Their answers matter because the sword's resting place cannot be understood while the fate of the hand that received its wisdom remains uncertain; take this question only if you are prepared to carry a difficult truth back to those who guard it.</say-to-player>
+                            <say-to-player target="event-player">A second road concerns the northern [barbarians], whose broken accounts preserve memories of the age after Arthur. Choose it and you will be asked to recover two separate histories from named keepers, then bring those accounts together so that Sir Verin can judge what they reveal about Albion's enemies. This is not a simple hunt for trophies: the tale is valuable because its fragments may explain how old loyalties became a danger at our borders.</say-to-player>
+                            <say-to-player target="event-player">A third road follows [Lisreen], my lost dagger, whose disappearance has carried a piece of my own history into the hands of slavers. Choose it and you will need to help Archibald Oakheart identify the proof that can distinguish my blade from every lesser weapon, then carry that proof into the camp where the dagger is hidden. The road asks for patience and courage, because recovering Lisreen means restoring a promise that was nearly erased.</say-to-player>
+                            <say-to-player target="event-player">The final road follows [Sequence], the broken relic whose fragments still remember Arthur's legacy. Choose it and you will be sent to recover the shard and the seer's amulet that answer to the same shattered history, then bring them to the forge where their meaning can be restored. The work is more than the making of a ring: it tests whether a broken symbol can become a living strength for Albion without pretending that its old wounds never existed.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Merlin">
+                        <actions>
+                            <say-to-player target="event-player">You have spoken the name of a road before I have opened the four-road hearing. A whisper alone cannot begin Merlin's fate, the northern barbarians' accounts, Lisreen's recovery, or Sequence's restoration. First address me face to face so I can tell you what each tale demands and so the parent quest can record one deliberate first choice. After I have named the four roads, whisper exactly one of the names shown in brackets. Until then your whisper is only a question, not an acceptance, and no child investigation will be started.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="barbarians">
+                        <actions>
+                            <say-to-player target="event-player">You have spoken the name of a road before I have opened the four-road hearing. A whisper alone cannot begin Merlin's fate, the northern barbarians' accounts, Lisreen's recovery, or Sequence's restoration. First address me face to face so I can tell you what each tale demands and so the parent quest can record one deliberate first choice. After I have named the four roads, whisper exactly one of the names shown in brackets. Until then your whisper is only a question, not an acceptance, and no child investigation will be started.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Lisreen">
+                        <actions>
+                            <say-to-player target="event-player">You have spoken the name of a road before I have opened the four-road hearing. A whisper alone cannot begin Merlin's fate, the northern barbarians' accounts, Lisreen's recovery, or Sequence's restoration. First address me face to face so I can tell you what each tale demands and so the parent quest can record one deliberate first choice. After I have named the four roads, whisper exactly one of the names shown in brackets. Until then your whisper is only a question, not an acceptance, and no child investigation will be started.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Sequence">
+                        <actions>
+                            <say-to-player target="event-player">You have spoken the name of a road before I have opened the four-road hearing. A whisper alone cannot begin Merlin's fate, the northern barbarians' accounts, Lisreen's recovery, or Sequence's restoration. First address me face to face so I can tell you what each tale demands and so the parent quest can record one deliberate first choice. After I have named the four roads, whisper exactly one of the names shown in brackets. Until then your whisper is only a question, not an acceptance, and no child investigation will be started.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="99992215" />
+            </objectives>
+            <transitions>
+                <transition to="choose-first-tale" />
+            </transitions>
+        </step>
+        <step id="choose-first-tale"
+              requiredObjectives="1">
+            <title>Choose the First Tale</title>
+            <description>Lady Nimue has named four investigations, but you must begin with one. Whisper the subject you accept. That choice starts exactly one investigation, after which you may return to her immediately and accept exactly one of the other three for the second required tale.</description>
+            <goal>Choose one investigation from Lady Nimue.</goal>
+            <npc-behaviors>
+                <npc npcId="99992215">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The four roads remain before you, and the first choice must be made with care. Whisper [Merlin] to follow the wizard's fate, [barbarians] to recover the northern accounts, [Lisreen] to restore my lost dagger, or [Sequence] to gather the fragments of the broken relic. I will place only the road you name into your hands now. Then return to me immediately and I will let you accept one of the three remaining roads directly from me, even while the first investigation is active. You may complete the two chosen tales in the order their living routes demand, but the Defenders require exactly two completed tales, never one and never three.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Merlin">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-wizard-lost" />
+                            <say-to-player target="event-player">You have accepted the road of Merlin, and the choice binds the first part of Lady Nimue's trust to your actions. Begin with the living witnesses who still carry the wizard's name through Albion's guarded history, then follow each answer rather than inventing a shortcut. The purpose is not merely to locate a missing mage: it is to learn whether the wisdom once entrusted to Merlin can still guide the search for Excalibur. Return to Lady Nimue immediately after this acceptance if you are ready to choose one second road from the three she now holds in reserve; both chosen investigations must be completed, and no third road can be opened.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="barbarians">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-barbaric-tales" />
+                            <say-to-player target="event-player">You have accepted the road of the northern barbarians, where two named keepers preserve separate accounts of Albion's older danger. Recover both histories and bring them through the hands of those who can compare them, because a single fragment would leave the truth as divided as the people who first carried it. This investigation will test whether you can distinguish a meaningful witness from an ordinary foe. Return to Lady Nimue immediately after this acceptance if you are ready to choose one second road from the three she now holds in reserve; both chosen investigations must be completed, and no third road can be opened.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Lisreen">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-lisreens-plight" />
+                            <say-to-player target="event-player">You have accepted the road of Lisreen, the dagger whose loss reaches into my own memory and into the wider danger facing Albion. Archibald Oakheart will explain how its hidden presence can be distinguished from the stolen weapons around it, and the proof he names must guide you through the next danger rather than tempt you into a blind search. Return to Lady Nimue immediately after this acceptance if you are ready to choose one second road from the three she now holds in reserve; both chosen investigations must be completed, and no third road can be opened.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Sequence">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-forged-excellence" />
+                            <say-to-player target="event-player">You have accepted the road of Sequence, the broken relic whose fragments still answer to the memory of Arthur's age. Recover the shard and the seer's amulet, then bring them to the forge where their shared history can be made useful again. The work will not erase the damage done to the sword, but it may prove that a broken inheritance can still serve a living realm. Return to Lady Nimue immediately after this acceptance if you are ready to choose one second road from the three she now holds in reserve; both chosen investigations must be completed, and no third road can be opened.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="99992215"
+                             phrase="Merlin"
+                             prompt="Lady Nimue offers the first road through the fate of [Merlin]. Accept this investigation only when you are ready to follow the wizard's surviving witnesses, carry their answers through Albion, and return with knowledge strong enough to support the search for Excalibur. This choice starts Wizard Lost now; return to this same Lady Nimue immediately afterward if you are ready to accept one second choice from the three investigations you did not select, because the parent quest records exactly two completed roads and never authorizes a third." />
+                <whisper-npc npcId="99992215"
+                             phrase="barbarians"
+                             prompt="Lady Nimue offers the first road through the history of the northern [barbarians]. Accept this investigation when you are ready to recover the two named accounts, bring them together through Sir Verin's judgment, and return with more than a trophy from the borderlands. This choice starts Barbaric Tales now; return to this same Lady Nimue immediately afterward if you are ready to accept one second choice from the three investigations you did not select, because the parent quest records exactly two completed roads and never authorizes a third." />
+                <whisper-npc npcId="99992215"
+                             phrase="Lisreen"
+                             prompt="Lady Nimue offers the first road through the loss of [Lisreen], her dagger and a piece of the promise she carries. Accept this investigation when you are ready to follow Archibald Oakheart's proof, enter the danger where the blade was hidden, and return it to its rightful story. This choice starts Lisreen's Plight now; return to this same Lady Nimue immediately afterward if you are ready to accept one second choice from the three investigations you did not select, because the parent quest records exactly two completed roads and never authorizes a third." />
+                <whisper-npc npcId="99992215"
+                             phrase="Sequence"
+                             prompt="Lady Nimue offers the first road through [Sequence], the broken relic whose fragments still remember Arthur's legacy. Accept this investigation when you are ready to recover both pieces and bring them to the forge for restoration. This choice starts Forged Excellence now; return to this same Lady Nimue immediately afterward if you are ready to accept one second choice from the three investigations you did not select, because the parent quest records exactly two completed roads and never authorizes a third." />
+            </objectives>
+            <transitions>
+                <transition to="wait-first-wizard">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-wizard-lost" />
+                    </conditions>
+                </transition>
+                <transition to="wait-first-barbarians">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-barbaric-tales" />
+                    </conditions>
+                </transition>
+                <transition to="wait-first-lisreen">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-lisreens-plight" />
+                    </conditions>
+                </transition>
+                <transition to="wait-first-sequence">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-forged-excellence" />
+                    </conditions>
+                </transition>
+                <transition to="selection-unavailable" />
+            </transitions>
+        </step>
+        <step id="selection-unavailable"
+              optional="true">
+            <title>The First Tale Awaits</title>
+            <description>Lady Nimue could not place that investigation into your hands. The four-road selection cannot continue until one child investigation is successfully accepted.</description>
+            <goal>Speak with Lady Nimue about the first tale.</goal>
+            <npc-behaviors>
+                <npc npcId="99992215">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The first choice did not take hold, perhaps because the road was not ready to receive you or because another obligation still stands between you and the tale. Lady Nimue cannot safely open a second copy of an investigation or bypass the parent quest's exact count of two completed tales. The quest state must be restored by the normal server quest flow before another selection can be accepted, so remain with the current objective and return to the keeper when the active road is ready rather than attempting to force a third path into the legend.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" />
+                <interact-npc npcId="99992215" />
             </objectives>
+            <on-complete>
+                <fail-quest>The selected investigation could not be started safely. Lady Nimue's four-road choice was closed without counting an incomplete tale.</fail-quest>
+            </on-complete>
+            <transitions>
+                <transition to="complete-two-tales" />
+            </transitions>
+        </step>
+        <step id="wait-first-wizard"
+              optional="true"
+              requiredObjectives="1">
+            <title>Choose the Second Tale</title>
+            <description>Wizard Lost is your first chosen investigation. Whether it is still active or already complete, Lady Nimue will let you accept exactly one of the three remaining investigations now; both selected child quests must be completed before the parent quest can continue.</description>
+            <goal>Accept a second investigation from Lady Nimue.</goal>
+            <npc-behaviors>
+                <npc npcId="99992215">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Wizard Lost is already your first chosen road, and that does not prevent you from accepting a second investigation now, whether Merlin's trail is still active or you have already brought its answer home. Whisper [barbarians] to recover the northern accounts, [Lisreen] to restore my dagger, or [Sequence] to gather the broken relic's fragments. I will accept only one of these three remaining roads, and both chosen child quests must be completed before the legend continues. Merlin is already in your keeping, so repeating it cannot create another copy or count as a third choice.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="barbarians">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-barbaric-tales" />
+                            <say-to-player target="event-player">The northern accounts are now your second investigation, accepted directly through Lady Nimue after Wizard Lost was chosen. Recover both named histories and return them through Sir Verin's judgment, because the two tales must be completed together before the Defenders can open the next chapter. No third road will be offered through this parent quest. Finish Wizard Lost and Barbaric Tales in whichever order the living routes require, then return to me after both child quests stand complete.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Lisreen">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-lisreens-plight" />
+                            <say-to-player target="event-player">Lisreen is now your second investigation, accepted directly through Lady Nimue after Wizard Lost was chosen. Follow Archibald Oakheart's proof, recover the dagger from the danger that swallowed it, and return the blade to its rightful story. No third road will be offered through this parent quest. Finish Wizard Lost and Lisreen's Plight in whichever order the living routes require, then return to me after both child quests stand complete so the legend can continue.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Sequence">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-forged-excellence" />
+                            <say-to-player target="event-player">Sequence is now your second investigation, accepted directly through Lady Nimue after Wizard Lost was chosen. Recover the shard and the seer's amulet, then restore the broken relic at the forge so its history can serve Albion again. No third road will be offered through this parent quest. Finish Wizard Lost and Forged Excellence in whichever order the living routes require, then return to me after both child quests stand complete and the two required tales can be judged together.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="99992215"
+                             phrase="barbarians"
+                             prompt="Wizard Lost is your first chosen investigation, whether its work is still active or already complete. Lady Nimue now offers the northern [barbarians] as your second and final choice. Recover both named accounts, finish both chosen child quests, and return only after the two completed tales satisfy the parent quest. The other untouched roads will remain unavailable once this second selection is made." />
+                <whisper-npc npcId="99992215"
+                             phrase="Lisreen"
+                             prompt="Wizard Lost is your first chosen investigation, whether its work is still active or already complete. Lady Nimue now offers [Lisreen] as your second and final choice. Follow Archibald Oakheart's proof, recover the dagger, finish both chosen child quests, and return only after the two completed tales satisfy the parent quest. The other untouched roads will remain unavailable once this second selection is made." />
+                <whisper-npc npcId="99992215"
+                             phrase="Sequence"
+                             prompt="Wizard Lost is your first chosen investigation, whether its work is still active or already complete. Lady Nimue now offers [Sequence] as your second and final choice. Recover both relic fragments, finish both chosen child quests, and return only after the two completed tales satisfy the parent quest. The other untouched roads will remain unavailable once this second selection is made." />
+            </objectives>
+            <transitions>
+                <transition to="complete-two-tales">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-barbaric-tales" />
+                    </conditions>
+                </transition>
+                <transition to="complete-two-tales">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-lisreens-plight" />
+                    </conditions>
+                </transition>
+                <transition to="complete-two-tales">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-forged-excellence" />
+                    </conditions>
+                </transition>
+                <transition to="second-selection-unavailable" />
+            </transitions>
+        </step>
+        <step id="wait-first-barbarians"
+              optional="true"
+              requiredObjectives="1">
+            <title>Choose the Second Tale</title>
+            <description>Barbaric Tales is your first chosen investigation. Whether it is still active or already complete, Lady Nimue will let you accept exactly one of the three remaining investigations now; both selected child quests must be completed before the parent quest can continue.</description>
+            <goal>Accept a second investigation from Lady Nimue.</goal>
+            <npc-behaviors>
+                <npc npcId="99992215">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Barbaric Tales is already your first chosen road, and that does not prevent you from accepting a second investigation now, whether the northern accounts are still active or you have already brought them home. Whisper [Merlin] to follow the wizard's fate, [Lisreen] to restore my dagger, or [Sequence] to gather the broken relic's fragments. I will accept only one of these three remaining roads, and both chosen child quests must be completed before the legend continues. The northern accounts are already in your keeping, so repeating barbarians cannot create another copy or count as a third choice.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Merlin">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-wizard-lost" />
+                            <say-to-player target="event-player">Merlin is now your second investigation, accepted directly through Lady Nimue after Barbaric Tales was chosen. Follow the surviving witnesses and carry their answers through Albion, because both chosen child quests must be completed before the Defenders can open the next chapter. No third road will be offered through this parent quest. Finish Barbaric Tales and Wizard Lost in whichever order the living routes require, then return to me after both child quests stand complete so their separate histories can be judged together.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Lisreen">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-lisreens-plight" />
+                            <say-to-player target="event-player">Lisreen is now your second investigation, accepted directly through Lady Nimue after Barbaric Tales was chosen. Follow Archibald Oakheart's proof, recover the dagger from the danger that swallowed it, and return the blade to its rightful story. No third road will be offered through this parent quest. Finish Barbaric Tales and Lisreen's Plight in whichever order the living routes require, then return to me after both child quests stand complete so their separate histories can be judged together.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Sequence">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-forged-excellence" />
+                            <say-to-player target="event-player">Sequence is now your second investigation, accepted directly through Lady Nimue after Barbaric Tales was chosen. Recover the shard and the seer's amulet, then restore the broken relic at the forge so its history can serve Albion again. No third road will be offered through this parent quest. Finish Barbaric Tales and Forged Excellence in whichever order the living routes require, then return to me after both child quests stand complete and the two required tales can be judged together.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="99992215"
+                             phrase="Merlin"
+                             prompt="Barbaric Tales is your first chosen investigation, whether its work is still active or already complete. Lady Nimue now offers [Merlin] as your second and final choice. Follow the surviving witnesses, finish both chosen child quests, and return only after the two completed tales satisfy the parent quest. The other untouched roads will remain unavailable once this second selection is made." />
+                <whisper-npc npcId="99992215"
+                             phrase="Lisreen"
+                             prompt="Barbaric Tales is your first chosen investigation, whether its work is still active or already complete. Lady Nimue now offers [Lisreen] as your second and final choice. Follow Archibald Oakheart's proof, finish both chosen child quests, and return only after the two completed tales satisfy the parent quest. The other untouched roads will remain unavailable once this second selection is made." />
+                <whisper-npc npcId="99992215"
+                             phrase="Sequence"
+                             prompt="Barbaric Tales is your first chosen investigation, whether its work is still active or already complete. Lady Nimue now offers [Sequence] as your second and final choice. Recover both relic fragments, finish both chosen child quests, and return only after the two completed tales satisfy the parent quest. The other untouched roads will remain unavailable once this second selection is made." />
+            </objectives>
+            <transitions>
+                <transition to="complete-two-tales">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-wizard-lost" />
+                    </conditions>
+                </transition>
+                <transition to="complete-two-tales">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-lisreens-plight" />
+                    </conditions>
+                </transition>
+                <transition to="complete-two-tales">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-forged-excellence" />
+                    </conditions>
+                </transition>
+                <transition to="second-selection-unavailable" />
+            </transitions>
+        </step>
+        <step id="wait-first-lisreen"
+              optional="true"
+              requiredObjectives="1">
+            <title>Choose the Second Tale</title>
+            <description>Lisreen's Plight is your first chosen investigation. Whether it is still active or already complete, Lady Nimue will let you accept exactly one of the three remaining investigations now; both selected child quests must be completed before the parent quest can continue.</description>
+            <goal>Accept a second investigation from Lady Nimue.</goal>
+            <npc-behaviors>
+                <npc npcId="99992215">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lisreen's Plight is already your first chosen road, and that does not prevent you from accepting a second investigation now, whether the dagger's recovery is still active or you have already restored its place in the story. Whisper [Merlin] to follow the wizard's fate, [barbarians] to recover the northern accounts, or [Sequence] to gather the broken relic's fragments. I will accept only one of these three remaining roads, and both chosen child quests must be completed before the legend continues. Lisreen is already in your keeping, so repeating it cannot create another copy or count as a third choice.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Merlin">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-wizard-lost" />
+                            <say-to-player target="event-player">Merlin is now your second investigation, accepted directly through Lady Nimue after Lisreen's Plight was chosen. Follow the surviving witnesses and carry their answers through Albion, because both chosen child quests must be completed before the Defenders can open the next chapter. No third road will be offered through this parent quest. Finish Lisreen's Plight and Wizard Lost in whichever order the living routes require, then return to me after both child quests stand complete so their separate histories can be judged together.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="barbarians">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-barbaric-tales" />
+                            <say-to-player target="event-player">The northern accounts are now your second investigation, accepted directly through Lady Nimue after Lisreen's Plight was chosen. Recover both named histories and return them through Sir Verin's judgment, because both chosen child quests must be completed before the Defenders can open the next chapter. No third road will be offered through this parent quest. Finish Lisreen's Plight and Barbaric Tales in whichever order the living routes require, then return to me after both child quests stand complete so their separate histories can be judged together.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Sequence">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-forged-excellence" />
+                            <say-to-player target="event-player">Sequence is now your second investigation, accepted directly through Lady Nimue after Lisreen's Plight was chosen. Recover the shard and the seer's amulet, then restore the broken relic at the forge so its history can serve Albion again. No third road will be offered through this parent quest. Finish Lisreen's Plight and Forged Excellence in whichever order the living routes require, then return to me after both child quests stand complete and the two required tales can be judged together.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="99992215"
+                             phrase="Merlin"
+                             prompt="Lisreen's Plight is your first chosen investigation, whether its work is still active or already complete. Lady Nimue now offers [Merlin] as your second and final choice. Follow the surviving witnesses, finish both chosen child quests, and return only after the two completed tales satisfy the parent quest. The other untouched roads will remain unavailable once this second selection is made." />
+                <whisper-npc npcId="99992215"
+                             phrase="barbarians"
+                             prompt="Lisreen's Plight is your first chosen investigation, whether its work is still active or already complete. Lady Nimue now offers the northern [barbarians] as your second and final choice. Recover both named accounts, finish both chosen child quests, and return only after the two completed tales satisfy the parent quest. The other untouched roads will remain unavailable once this second selection is made." />
+                <whisper-npc npcId="99992215"
+                             phrase="Sequence"
+                             prompt="Lisreen's Plight is your first chosen investigation, whether its work is still active or already complete. Lady Nimue now offers [Sequence] as your second and final choice. Recover both relic fragments, finish both chosen child quests, and return only after the two completed tales satisfy the parent quest. The other untouched roads will remain unavailable once this second selection is made." />
+            </objectives>
+            <transitions>
+                <transition to="complete-two-tales">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-wizard-lost" />
+                    </conditions>
+                </transition>
+                <transition to="complete-two-tales">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-barbaric-tales" />
+                    </conditions>
+                </transition>
+                <transition to="complete-two-tales">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-forged-excellence" />
+                    </conditions>
+                </transition>
+                <transition to="second-selection-unavailable" />
+            </transitions>
+        </step>
+        <step id="wait-first-sequence"
+              optional="true"
+              requiredObjectives="1">
+            <title>Choose the Second Tale</title>
+            <description>Forged Excellence is your first chosen investigation. Whether it is still active or already complete, Lady Nimue will let you accept exactly one of the three remaining investigations now; both selected child quests must be completed before the parent quest can continue.</description>
+            <goal>Accept a second investigation from Lady Nimue.</goal>
+            <npc-behaviors>
+                <npc npcId="99992215">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Forged Excellence is already your first chosen road, and that does not prevent you from accepting a second investigation now, whether the relic's restoration is still active or you have already carried its answer home. Whisper [Merlin] to follow the wizard's fate, [barbarians] to recover the northern accounts, or [Lisreen] to restore my lost dagger. I will accept only one of these three remaining roads, and both chosen child quests must be completed before the legend continues. Sequence is already in your keeping, so repeating it cannot create another copy or count as a third choice.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Merlin">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-wizard-lost" />
+                            <say-to-player target="event-player">Merlin is now your second investigation, accepted directly through Lady Nimue after Forged Excellence was chosen. Follow the surviving witnesses and carry their answers through Albion, because both chosen child quests must be completed before the Defenders can open the next chapter. No third road will be offered through this parent quest. Finish Forged Excellence and Wizard Lost in whichever order the living routes require, then return to me after both child quests stand complete so their separate histories can be judged together.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="barbarians">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-barbaric-tales" />
+                            <say-to-player target="event-player">The northern accounts are now your second investigation, accepted directly through Lady Nimue after Forged Excellence was chosen. Recover both named histories and return them through Sir Verin's judgment, because both chosen child quests must be completed before the Defenders can open the next chapter. No third road will be offered through this parent quest. Finish Forged Excellence and Barbaric Tales in whichever order the living routes require, then return to me after both child quests stand complete so their separate histories can be judged together.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Lisreen">
+                        <actions>
+                            <start-quest questId="albion-defenders-epic-15-lisreens-plight" />
+                            <say-to-player target="event-player">Lisreen is now your second investigation, accepted directly through Lady Nimue after Forged Excellence was chosen. Follow Archibald Oakheart's proof, recover the dagger from the danger that swallowed it, and return the blade to its rightful story. No third road will be offered through this parent quest. Finish Forged Excellence and Lisreen's Plight in whichever order the living routes require, then return to me after both child quests stand complete so their separate histories can be judged together.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="99992215"
+                             phrase="Merlin"
+                             prompt="Forged Excellence is your first chosen investigation, whether its work is still active or already complete. Lady Nimue now offers [Merlin] as your second and final choice. Follow the surviving witnesses, finish both chosen child quests, and return only after the two completed tales satisfy the parent quest. The other untouched roads will remain unavailable once this second selection is made." />
+                <whisper-npc npcId="99992215"
+                             phrase="barbarians"
+                             prompt="Forged Excellence is your first chosen investigation, whether its work is still active or already complete. Lady Nimue now offers the northern [barbarians] as your second and final choice. Recover both named accounts, finish both chosen child quests, and return only after the two completed tales satisfy the parent quest. The other untouched roads will remain unavailable once this second selection is made." />
+                <whisper-npc npcId="99992215"
+                             phrase="Lisreen"
+                             prompt="Forged Excellence is your first chosen investigation, whether its work is still active or already complete. Lady Nimue now offers [Lisreen] as your second and final choice. Follow the dagger's proof, finish both chosen child quests, and return only after the two completed tales satisfy the parent quest. The other untouched roads will remain unavailable once this second selection is made." />
+            </objectives>
+            <transitions>
+                <transition to="complete-two-tales">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-wizard-lost" />
+                    </conditions>
+                </transition>
+                <transition to="complete-two-tales">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-barbaric-tales" />
+                    </conditions>
+                </transition>
+                <transition to="complete-two-tales">
+                    <conditions>
+                        <quest-active questId="albion-defenders-epic-15-lisreens-plight" />
+                    </conditions>
+                </transition>
+                <transition to="second-selection-unavailable" />
+            </transitions>
+        </step>
+        <step id="second-selection-unavailable"
+              optional="true"
+              requiredObjectives="1">
+            <title>The Second Tale Could Not Begin</title>
+            <description>Lady Nimue could not place the second investigation into your hands. No incomplete road is counted, and this parent chapter will close safely without advancing the legend.</description>
+            <goal>Speak with Lady Nimue about the failed second selection.</goal>
+            <npc-behaviors>
+                <npc npcId="99992215">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The second road did not take hold, so Lady Nimue will not pretend that an unstarted investigation has become part of your proof. The first chosen tale remains the only road in your keeping, and this parent chapter cannot reopen its second selection after a failed start. The chapter will close without counting an incomplete tale; correct the underlying quest or eligibility state through the normal server flow before beginning the parent chapter again. No third road can be opened, and no incomplete tale can satisfy the legend.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="99992215" />
+            </objectives>
+            <on-complete>
+                <fail-quest>The second investigation could not be started safely. Lady Nimue's choice was closed without counting an incomplete tale.</fail-quest>
+            </on-complete>
             <transitions>
                 <transition to="complete-two-tales" />
             </transitions>
@@ -193,8 +675,8 @@
         <step id="complete-two-tales"
               requiredObjectives="2">
             <title>Two Tales for the Lady</title>
-            <description>Two Tales for the Lady cannot unfold until an earlier promise has been fulfilled. Lady Nimue begins Wizard Lost. Sir Verin at Swanton Keep begins Barbaric Tales. Archibald Oakheart in Campacorentin Forest begins Lisreen's Plight. Erstal Furlan in Llyn Barfog begins Forged Excellence.</description>
-            <goal>Complete Wizard Lost, Barbaric Tales, Lisreen's Plight, or Forged Excellence.</goal>
+            <description>Two investigations have been chosen and both must be completed. The parent quest requires exactly two completed tales before Lady Nimue reveals the next chapter; no third tale can be accepted through this quest.</description>
+            <goal>Complete exactly two of Lady Nimue's four investigations.</goal>
             <objectives>
                 <quest-completed questId="albion-defenders-epic-15-wizard-lost" />
                 <quest-completed questId="albion-defenders-epic-15-barbaric-tales" />
@@ -205,12 +687,13 @@
                 <transition to="return-to-lady-nimue" />
             </transitions>
         </step>
-        <step id="return-to-lady-nimue">
+        <step id="return-to-lady-nimue"
+              requiredObjectives="1">
             <title>Wisdom and Legends</title>
             <description>The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur.</description>
-            <goal>Speak with Lady Nimue in Campacorentin Forest.</goal>
+            <goal>Speak with Lady Nimue in Camelot Hills.</goal>
             <objectives>
-                <interact-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" />
+                <interact-npc npcId="99992215" />
             </objectives>
             <on-complete>
                 <dialogue>Lady Nimue says, "You have proven yourself a valued member of the Defenders of Albion. Yet there is much you still must learn before you can be of greater use. Return to me when you have risen to level 20, and we shall continue this journey together." The wider story begins here: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. The immediate scene is this: The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur.</dialogue>
@@ -222,19 +705,19 @@
              money="1800"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="dbe_805372"
+        <item itemId="albion_defenders_epic_15_soft_leather_travelers_leggings"
               count="1"
               choice="true"
               class="10" />
-        <item itemId="dbe_862008"
+        <item itemId="albion_defenders_epic_15_sleeves_of_the_stoic"
               count="1"
               choice="true"
               class="2" />
-        <item itemId="dbe_959215"
+        <item itemId="albion_defenders_epic_15_necklace_elemental_influence"
               count="1"
               choice="true"
               class="5" />
-        <item itemId="dbe_944094"
+        <item itemId="albion_defenders_epic_15_gauntlets_of_archery"
               count="1"
               choice="true"
               class="3" />

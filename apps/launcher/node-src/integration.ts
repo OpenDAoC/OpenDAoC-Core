@@ -1,6 +1,11 @@
+import {
+  handleLiveSpecSwap,
+  type LiveSpecSwapRequest,
+} from "./services/live-spec-swap.ts";
 import type { ChildProcess } from "node:child_process";
 import { watch } from "node:fs";
 import path from "node:path";
+import { ClientMapImages } from "./services/client-map-images.ts";
 import {
   cefWindowCommandForRoute,
   ConfigStore,
@@ -72,6 +77,7 @@ export async function createLauncherServiceContext(options: {
   processes?: ProcessAdapter;
   logger?: Logger;
   resourcesRoot?: string;
+  realmwarXmlDirectory?: string;
   patchBaseUrl?: string;
   fetch?: typeof globalThis.fetch;
 }): Promise<LauncherServiceContext> {
@@ -120,6 +126,7 @@ export async function createLauncherServiceContext(options: {
             options.executableDirectory,
             "client-cache",
           ),
+          realmwarXmlDirectory: options.realmwarXmlDirectory,
           patchBaseUrl: options.patchBaseUrl,
           fetch: options.fetch,
           platform,
@@ -141,6 +148,24 @@ export interface CefHandlerOptions {
 const DEFERRED_SECTIONS = new Set(["Panels", "Chat", "NameOptions"]);
 const _deferredWatchers = new Map<string, () => void>();
 
+// One bridge/profile writer serves all companion windows. Hold this queue for
+// the entire file + native operation, not just individual bridge commands.
+let profileIniTransaction: Promise<unknown> = Promise.resolve();
+function serializeProfileOperation<Args extends unknown[], Result>(
+  operation: (...args: Args) => Promise<Result>,
+): (...args: Args) => Promise<Result> {
+  return (...args) => {
+    const result = profileIniTransaction
+      .catch(() => {})
+      .then(() => operation(...args));
+    profileIniTransaction = result;
+    return result;
+  };
+}
+
+const applyDeferredPanelSnapshot =
+  serializeProfileOperation(applyPanelSnapshot);
+
 function scheduleDeferredApply(job: {
   characterName: string;
   snapshotName: string;
@@ -161,7 +186,7 @@ function scheduleDeferredApply(job: {
     if (debounce) clearTimeout(debounce);
     debounce = setTimeout(() => {
       if (cancelled) return;
-      void applyPanelSnapshot({
+      void applyDeferredPanelSnapshot({
         iniDirectory: job.iniDirectory,
         snapshotDirectory: job.snapshotDirectory,
         characterName: job.characterName,
@@ -201,6 +226,7 @@ export function createLauncherServiceHandlers(
   // rather than launching the hardware inventory processes for every window.
   // A failed attempt is evicted so a subsequent request can recover.
   let hwidRequest: { key: string; result: Promise<string> } | undefined;
+  const clientMapImages = new ClientMapImages();
   const activeDaocProcessId = async (): Promise<number> => {
     if (context.state.daocPid) return context.state.daocPid;
     const process = findDaocProcess(await context.processes.list());
@@ -210,7 +236,7 @@ export function createLauncherServiceHandlers(
     return process.pid;
   };
 
-  return {
+  const handlers = {
     getLinuxRuntimeStatus: async () => {
       const config = await context.config.load();
       return getLinuxRuntimeStatus(
@@ -240,6 +266,11 @@ export function createLauncherServiceHandlers(
     },
     getLauncherConfigPath: () => context.config.file,
     getConfig: () => context.config.load(),
+    getClientMapImage: async (zoneId: number) => {
+      const config = await context.config.load();
+      if (!config.uiOptions.mapSettings?.useClientMapImages) return null;
+      return clientMapImages.load(config.gamePath, zoneId);
+    },
     setConfig: (value: LauncherConfig) => context.config.save(value),
     setIconVersion: async (version: "old" | "new") => {
       const config = await context.config.load();
@@ -415,30 +446,46 @@ export function createLauncherServiceHandlers(
     loadZoneBoundsFile: (file: string) => context.zones.loadFile(file),
     getZoneBounds: (zoneId: number) => context.zones.get(zoneId),
     getAllZoneBounds: () => context.zones.all(),
+    handleLiveSpecSwap: async (
+      request: LiveSpecSwapRequest,
+      phase: "prepare" | "reload" | "abort",
+    ) => {
+      if (!options.cefLifecycle)
+        throw new Error(
+          "Live spec swaps require the updated BTUI bridge with CEF enabled.",
+        );
+      const processId = await activeDaocProcessId();
+      const config = await context.config.load();
+      await handleLiveSpecSwap({
+        ...request,
+        phase,
+        processId,
+        directory: resolveSpecSwapDirectory({
+          platform: context.platform,
+          environment: context.environment,
+          winePrefix: config.uiOptions.linuxWinePrefix,
+        }),
+        native: (operation, character) =>
+          options.cefLifecycle!.requestProfileIni(operation, character),
+      });
+    },
     handleSpecSwapIni: (
       characterName: string,
       previousSpecSwapId: number,
       newSpecSwapId: number,
       directory?: string,
+      swapId?: string,
     ) => {
       const processId = context.state.daocPid;
       if (!processId) throw new Error("DAoC process is not running.");
-      if (!options.cefLifecycle)
-        throw new Error("CEF game bridge is not configured.");
-      const liveOptions = {
-        processId,
-        saveActiveIni: (name: string) =>
-          options.cefLifecycle!.requestProfileIni("save", name),
-        reloadActiveIni: (name: string) =>
-          options.cefLifecycle!.requestProfileIni("reload", name),
-      };
       if (directory)
         return handleSpecSwapIni({
           directory,
           characterName,
           previousSpecSwapId,
           newSpecSwapId,
-          ...liveOptions,
+          processId,
+          swapId,
         });
 
       return context.config.load().then((config) => {
@@ -452,7 +499,8 @@ export function createLauncherServiceHandlers(
           characterName,
           previousSpecSwapId,
           newSpecSwapId,
-          ...liveOptions,
+          processId,
+          swapId,
         });
       });
     },
@@ -732,6 +780,25 @@ export function createLauncherServiceHandlers(
     getNameplatePatchPlan: (monsterRange?: number) =>
       buildNameplatePatchPlan(monsterRange),
     shouldApplyNameplateForClientState,
+  };
+
+  return {
+    ...handlers,
+    handleLiveSpecSwap: serializeProfileOperation(handlers.handleLiveSpecSwap),
+    handleSpecSwapIni: serializeProfileOperation(handlers.handleSpecSwapIni),
+    listCharacterIniSections: serializeProfileOperation(
+      handlers.listCharacterIniSections,
+    ),
+    snapshotCharacterPanels: serializeProfileOperation(
+      handlers.snapshotCharacterPanels,
+    ),
+    saveNewCharacterPanelDefault: serializeProfileOperation(
+      handlers.saveNewCharacterPanelDefault,
+    ),
+    applyPanelSnapshot: serializeProfileOperation(handlers.applyPanelSnapshot),
+    applyPanelSnapshotToAllCharacters: serializeProfileOperation(
+      handlers.applyPanelSnapshotToAllCharacters,
+    ),
   };
 }
 

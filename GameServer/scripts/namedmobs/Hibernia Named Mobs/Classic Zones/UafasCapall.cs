@@ -6,7 +6,7 @@ using DOL.GS;
 
 namespace DOL.GS
 {
-	public class UafasCapall : GameEpicBoss
+	public class UafasCapall : GameGroupBoss
 	{
 		public UafasCapall() : base() { }
 

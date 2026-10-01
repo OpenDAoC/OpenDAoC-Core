@@ -43,7 +43,10 @@ public sealed class QuestDirectorReferenceRequirements
                     switch (objective.Type)
                     {
                         case "interact-npc":
-                        case "whisper-npc": Add(result.Npcs, objective.Target); break;
+                        case "whisper-npc":
+                            if (objective.Match.Equals("name", StringComparison.OrdinalIgnoreCase)) Add(result.MobNames, objective.Target);
+                            else Add(result.Npcs, objective.Target);
+                            break;
                         case "kill" when objective.Match.Equals("name", StringComparison.OrdinalIgnoreCase): Add(result.MobNames, objective.Target); break;
                         case "kill": Add(result.Mobs, objective.Target); break;
                         case "collect-item":
@@ -55,17 +58,20 @@ public sealed class QuestDirectorReferenceRequirements
                                 Add(result.Areas, objective.AreaId);
                             break;
                         case "quest-completed": Add(result.Quests, objective.Target); break;
+                        case "encounter": Add(result.Npcs, objective.Target); break;
                     }
                     if (objective.Type.Equals("kill", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(objective.Target))
                         result.KillObjectives.Add(new QuestDirectorKillReference(quest.Id, step.Id, objective.Target, objective.Match));
                 }
                 CollectActions(result, step.OnStart);
+                CollectActions(result, step.OnProgress);
                 CollectActions(result, step.OnComplete);
                 foreach (QuestDirectorTransition transition in step.Transitions)
                     CollectConditions(result, transition.Conditions);
                 foreach (QuestDirectorNpcBehavior behavior in step.NpcBehaviors)
                 {
-                    Add(result.Npcs, behavior.NpcId);
+                    if (behavior.Match.Equals("name", StringComparison.OrdinalIgnoreCase)) Add(result.MobNames, behavior.NpcId);
+                    else Add(result.Npcs, behavior.NpcId);
                     CollectNpcEvents(result, behavior.Events);
                 }
             }
@@ -85,6 +91,7 @@ public sealed class QuestDirectorReferenceRequirements
                 if (action.Type == NpcDirectorActionType.FollowDbPath) Add(result.Paths, action.Value);
                 else if (action.Type == NpcDirectorActionType.Cast && int.TryParse(action.Value, out int spellId)) result.Spells.Add(spellId);
                 else if (action.Type == NpcDirectorActionType.SpawnNpcTemplate && int.TryParse(action.Value, out int templateId)) result.NpcTemplates.Add(templateId);
+                else if (action.Type == NpcDirectorActionType.StartQuest) Add(result.Quests, action.Value);
             }
         }
     }
@@ -121,6 +128,12 @@ public sealed class QuestDirectorReferenceRequirements
                 case "die-npc": Add(result.Npcs, action.Target); break;
                 case "despawn-summons": Add(result.Npcs, action.Target); break;
                 case "spawn-npc-director": Add(result.Npcs, action.Target); break;
+                case "start-attack":
+                    Add(result.Mobs, action.Value);
+                    if (!string.Equals(action.Target, "event-player", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(action.Target, "self", StringComparison.OrdinalIgnoreCase))
+                        Add(result.Npcs, action.Target);
+                    break;
                 case "start-quest": Add(result.Quests, action.Target); break;
             }
         }
@@ -142,7 +155,8 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsol
     // arbitrary missing name targets would turn the reference validator into a no-op for typos.
     private static readonly HashSet<string> ScriptedMobNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        "demonic minion"
+        "demonic minion",
+        "Sister Blythe"
     };
 
     public void ValidateBatch(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions)
@@ -310,9 +324,11 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsol
             for (int behaviorIndex = 0; behaviorIndex < behaviors.Count; behaviorIndex++)
             {
                 QuestDirectorNpcBehavior behavior = behaviors[behaviorIndex];
-                bool targetMatches = reference.Match.Equals("name", StringComparison.OrdinalIgnoreCase)
-                    ? MatchesDatabaseMobName(behavior.NpcId, reference.Target, databaseMobs)
-                    : string.Equals(behavior.NpcId, reference.Target, StringComparison.OrdinalIgnoreCase);
+                bool targetMatches = behavior.Match.Equals("name", StringComparison.OrdinalIgnoreCase)
+                    ? string.Equals(behavior.NpcId, reference.Target, StringComparison.OrdinalIgnoreCase)
+                    : reference.Match.Equals("name", StringComparison.OrdinalIgnoreCase)
+                        ? MatchesDatabaseMobName(behavior.NpcId, reference.Target, databaseMobs)
+                        : string.Equals(behavior.NpcId, reference.Target, StringComparison.OrdinalIgnoreCase);
                 if (!targetMatches) continue;
 
                 for (int eventIndex = 0; eventIndex < behavior.Events.Count; eventIndex++)

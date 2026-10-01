@@ -190,14 +190,16 @@ namespace DOL.GS
         /// <summary>
         /// The reward for one account on a completed objective, or an empty reward when the account
         /// neither took part nor sponsored it. <paramref name="valueFraction"/> is the objective's
-        /// share of the full reward, 0.5 for half.
+        /// share of the full reward, 0.5 for half. <paramref name="relicFactor"/> is what the
+        /// realm's relics make standing rewards worth when the objective settles, 1.0 for unchanged.
         /// </summary>
         public static RealmObjectiveReward CalculateReward(
             RealmObjectiveCategorySettings settings,
             double valueFraction,
             bool participated,
             bool sponsored,
-            bool sworn)
+            bool sworn,
+            double relicFactor)
         {
             double multiplier;
 
@@ -216,11 +218,14 @@ namespace DOL.GS
             else
                 return default;
 
+            // The realm's relics move what the reward pays but never the chance it carries an item.
+            double paid = multiplier * relicFactor;
+
             return new RealmObjectiveReward(
-                RealmPoints: Scale(settings.RealmPoints, multiplier),
-                BountyPoints: Scale(settings.BountyPoints, multiplier),
-                Money: Scale(settings.Money, multiplier),
-                ExperienceBubbles: settings.ExperienceBubbles * multiplier,
+                RealmPoints: Scale(settings.RealmPoints, paid),
+                BountyPoints: Scale(settings.BountyPoints, paid),
+                Money: Scale(settings.Money, paid),
+                ExperienceBubbles: settings.ExperienceBubbles * paid,
                 ItemChance: settings.RewardItems == null ? 0.0 : Math.Min(1.0, multiplier));
         }
 

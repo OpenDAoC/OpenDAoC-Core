@@ -1,65 +1,105 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-defenders-epic-15-forged-excellence"
-       version="6"
+       version="11"
        name="Epic - Forged Excellence"
-       startNpcId="868b7a51-f91f-4602-8798-6f886e464f05"
+       startNpcId="99992215"
+       nativeOffer="false"
        minLevel="15"
        maxLevel="50"
        repeatLimit="1"
        category="Epic">
-    <summary>Recover two pieces of the shattered relic Sequence and reforge them at Cornwall Station.</summary>
-    <story>The relic called Sequence was broken and scattered across Albion. Erstal Furlan believes the mud golem Dooben carries one shard, while the ogre seer Vagdush possesses the medallion that binds it. Reuniting both pieces at a true forge will restore a small but potent fragment of Albion's inheritance.</story>
+    <summary>Recover the Shard of Sequence and Vagdush's Seer Amulet, then restore the broken relic at the Forge in Ludlow Village.</summary>
+    <story>Sequence, the sword of Arthur, was broken while Lancelot completed an earlier epic, and its fragments now lie in the keeping of dangerous creatures. Erstal Furlan knows the history of the broken blade and can direct you to Dooben in Salisbury Plains, southeast of the bandit camp near the river, and Vagdush northeast of Stonehenge Barrows near the river in Salisbury Plains, who holds the seer's amulet. Bring both pieces to the Forge in Ludlow Village, where the relic may be made whole enough to serve Albion's greater struggle.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=507, with linked item pages citem=5386, citem=5387, and citem=4940, rechecked 2026-09-29. The archive identifies Forged Excellence as an Albion regular quest for Armsman, Scout, Friar, and Theurgist characters from level 15 through 50. Its walkthrough starts with Lady Nimue's Shard of Sequence choice, sends the player to Erstal Furlan, Dooben, and Vagdush, and ends by combining the two quest items at a forge in Ludlow, Black Mountains South. The authored world placement puts Erstal Furlan at West Downs in Salisbury Plains, Dooben southeast of the bandit camp near the river in Salisbury Plains, and Vagdush northeast of Stonehenge Barrows near the river in Salisbury Plains. The Dooben and Vagdush objectives retain their exact mob IDs, and the player-facing route uses the supplied landmark descriptions rather than unverified coordinates. The Ludlow-area Forge uses WorldObject_ID d228eab0-0118-4beb-8760-be5501956bbb; the area is 734ed8e4-a363-4da6-bb1a-87c09adfbede (Ludlow Village) in Black Mtns. South. This child quest is selected and started by the parent quest's Lady Nimue whisper choice; it is deliberately excluded from native NPC offer windows so the parent can enforce exactly two investigations. A normal multi-spawn objective would use one match=name objective instead of a spawn-ID list. Shard_of_Sequence and Vagdush's_Seer_Amulet are live base templates with model 488, inventory type 40, weight 0, no bonuses, and Albion realm; the archive walkthrough calls their item levels 50 and 40 respectively, so those levels and the archive's level-15 attainment are explicit quest-item overrides. The live dbe_97258 base template is Sequence Ring, but its modern values differ from the archive. The reward therefore explicitly restores the archive values: level 15, quality 100, ring object/item types 41/35, weight 1 (0.10 lb), default bonus 5, Dexterity 3, Thrust resistance 4, Body resistance 4, bonus level 10, attainment level 15, Albion realm, utility 18, and the four eligible Albion classes. The archive confirms XP and coin are granted but does not publish numeric amounts; the existing project values of 91920 XP and 300 coin are retained. Realm points and bounty points remain zero. There is no direct child next quest; completing the parent unlocks albion-defenders-epic-20-legend-of-the-lake-ii at level 20 from Lady Nimue in Campacorentin Forest.</notes>
     <eligibility>
         <realm value="Albion" />
         <class-any value="2, 10, 3, 5" />
         <quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" />
     </eligibility>
     <items>
-        <item id="albion_defenders_epic_15_vagdush_medallion"
-              model="101"
-              name="Vagdush's Sequence Medallion" />
+        <item id="albion_defenders_epic_15_shard_of_sequence"
+              templateId="Shard_of_Sequence"
+              model="488"
+              name="Shard of Sequence">
+            <stats level="50"
+                   levelRequirement="15"
+                   objectType="0"
+                   itemType="40"
+                   weight="0"
+                   realm="1" />
+        </item>
+        <item id="albion_defenders_epic_15_vagdush_seer_amulet"
+              templateId="Vagdush's_Seer_Amulet"
+              model="488"
+              name="Vagdush's Seer Amulet">
+            <stats level="40"
+                   levelRequirement="15"
+                   objectType="0"
+                   itemType="40"
+                   weight="0"
+                   realm="1" />
+        </item>
         <item id="albion_defenders_epic_15_forged_excellence_usable_2"
+              templateId="dbe_97258"
               model="103"
-              name="Sequence Ring" />
+              name="Sequence Ring">
+            <stats level="15"
+                   quality="100"
+                   objectType="41"
+                   itemType="35"
+                   weight="1"
+                   bonus="5"
+                   bonus1="3"
+                   bonus1Type="2"
+                   bonus2="4"
+                   bonus2Type="19"
+                   bonus3="4"
+                   bonus3Type="11"
+                   bonusLevel="10"
+                   levelRequirement="15"
+                   realm="1"
+                   utility="18"
+                   allowedClasses="2,10,3,5" />
+        </item>
     </items>
     <steps>
-    <step id="ask-about-sequence">
-      <title>The Shattered Relic</title>
-      <description>Rumours claim the mud golems possess one of Sequence's shards. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Speak with Erstal Furlan in Llyn Barfog and ask about Sequence.</goal>
+        <step id="ask-about-sequence">
+            <title>Nimue's Smith</title>
+            <description>Lady Nimue has sent you to Erstal Furlan, the smith at West Downs in Salisbury Plains, to learn how the broken shards of Sequence can be recovered and restored.</description>
+            <goal>Ask Erstal Furlan at West Downs about the shards of Sequence.</goal>
             <npc-behaviors>
                 <npc npcId="868b7a51-f91f-4602-8798-6f886e464f05">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Rumours claim the mud golems possess one of [Sequence]'s shards. The wider story begins here: The relic called Sequence was broken and scattered across Albion. The immediate scene is this: Rumours claim the mud golems possess one of Sequence's shards. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Lady Nimue has sent you to my forge at West Downs in Salisbury Plains because the name Sequence still carries a wound through Albion's history. I am Erstal Furlan, the smith she trusts with the account of Arthur's broken sword, and I will not reduce that history to a simple errand for a piece of metal. Ask me about the [shards of Sequence], and I will tell you how Lancelot broke the blade while completing an earlier epic, why Dooben now carries one fragment southeast of the bandit camp near the river, why Vagdush holds the other northeast of Stonehenge Barrows near the river, and why the fragments must be carried with care before they can answer one another at the Forge in Ludlow Village.</say-to-player>
                         </actions>
                     </on-interact>
-                    <on-whisper phrase="Sequence">
+                    <on-whisper phrase="shards of Sequence">
                         <actions>
-                            <say-to-player target="event-player">Their leader Dooben carries it. He was last seen along the lake south of Caer Witrin in Avalon Marsh. Destroy him, recover the shard, and return to me at once. The wider story begins here: The relic called Sequence was broken and scattered across Albion. The immediate scene is this: Rumours claim the mud golems possess one of Sequence's shards. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The shards of Sequence are the remnants of Arthur's sword, broken by Lancelot while he completed an earlier epic quest. The blade's history did not end when its edge was lost: Dooben, a mud golem southeast of the bandit camp near the river in Salisbury Plains, carries one fragment, while Vagdush, an ogre seer northeast of Stonehenge Barrows near the river in Salisbury Plains, guards the other piece bound to the relic's old purpose. Lady Nimue sent you because the fragments may still remember one another, but only if you recover them without mistaking the first victory for the final restoration. Go to Dooben first, defeat him, and bring the Shard of Sequence back to me at West Downs so I can identify the road to Vagdush and the Forge where the broken inheritance may be answered.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
                 <whisper-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05"
-                             phrase="Sequence"
-                             prompt="Erstal Furlan has heard rumours about a shard of [Sequence]. The wider story begins here: The relic called Sequence was broken and scattered across Albion. The immediate scene is this: Rumours claim the mud golems possess one of Sequence's shards. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             phrase="shards of Sequence"
+                             prompt="Erstal Furlan at West Downs in Salisbury Plains has asked you to speak about the [shards of Sequence]. Ask him about Arthur's broken sword and Lancelot's part in the blade's history, then learn why Dooben carries one surviving fragment southeast of the bandit camp near the river and why Vagdush holds the other northeast of Stonehenge Barrows near the river, both in Salisbury Plains. The discussion is the first deliberate exchange of this child quest: after Erstal answers, travel to Dooben, defeat him, recover the Shard of Sequence, return it to Erstal at West Downs, and carry his identification onward toward Vagdush and the Forge in Ludlow Village. Do not treat the whisper as a decorative greeting; it is the question that opens the route Lady Nimue entrusted to you." />
             </objectives>
             <transitions>
                 <transition to="recover-shard" />
             </transitions>
         </step>
-    <step id="recover-shard">
-      <title>Dooben's Shard</title>
-      <description>Locate Dooben along the lake to the south of Caer Witrin in Avalon Marsh and recover the Shard of Sequence.</description>
-            <goal>Defeat Dooben in Avalon Marsh and recover the Shard of Sequence.</goal>
+        <step id="recover-shard">
+            <title>Dooben's Shard</title>
+            <description>Dooben carries the first fragment of Sequence in Salisbury Plains, southeast of the bandit camp near the river. Defeat the named mud golem and recover what remains of the relic.</description>
+            <goal>Defeat Dooben in Salisbury Plains and recover the Shard of Sequence.</goal>
             <objectives>
                 <kill mobId="00700e0c-a57a-47f9-a3ba-5ed3c5226dd9" />
             </objectives>
             <on-complete>
-                <give-item itemId="Shard_of_Sequence"
+                <give-item itemId="albion_defenders_epic_15_shard_of_sequence"
                            count="1" />
                 <message>You recover the Shard of Sequence from Dooben.</message>
             </on-complete>
@@ -69,54 +109,65 @@
         </step>
         <step id="return-to-erstal">
             <title>A Second Fragment</title>
-            <description>You recover the Shard of Sequence from Dooben. Return to Erstal Furlan in Llyn Barfog. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Return to Erstal Furlan in Llyn Barfog.</goal>
+            <description>Carry the Shard of Sequence back to Erstal Furlan at West Downs in Salisbury Plains. He will identify the matching piece and tell you where the two fragments must meet.</description>
+            <goal>Give the Shard of Sequence to Erstal Furlan at West Downs.</goal>
+            <npc-behaviors>
+                <npc npcId="868b7a51-f91f-4602-8798-6f886e464f05">
+                    <on-receive-item itemId="albion_defenders_epic_15_shard_of_sequence">
+                        <actions>
+                            <say-to-player target="event-player">This is no ordinary shard. Erstal Furlan recognizes the old metal by the way its silence seems to gather around it, then returns it to you because the fragment must remain with the one who will carry Sequence to its final joining. He tells you that Vagdush, an ogre seer northeast of Stonehenge Barrows near the river in Salisbury Plains, guards the other piece: Vagdush's Seer Amulet, a jewel bound to the same broken history. Defeat the seer and take the amulet, but do not mistake victory for completion. Only when both pieces reach the Forge in Ludlow Village can the old wound in Arthur's legacy be answered.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
-                <interact-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05" />
+                <deliver-item npcId="868b7a51-f91f-4602-8798-6f886e464f05"
+                              itemId="albion_defenders_epic_15_shard_of_sequence" />
             </objectives>
             <on-complete>
-                <dialogue>Erstal Furlan says, "By Arthur's light, the shard is real! Another fragment passed into the hands of Vagdush, an ogre west of Caer Witrin. Recover his medallion, and the forge may reunite them." The wider story begins here: The relic called Sequence was broken and scattered across Albion. The immediate scene is this: You recover the Shard of Sequence from Dooben. Return to Erstal Furlan in Llyn Barfog. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <give-item itemId="albion_defenders_epic_15_shard_of_sequence"
+                           count="1" />
             </on-complete>
             <transitions>
-                <transition to="recover-medallion" />
+                <transition to="recover-amulet" />
             </transitions>
         </step>
-        <step id="recover-medallion">
-            <title>Vagdush's Medallion</title>
-            <description>Erstal Furlan recognizes the shard as genuine. Its matching fragment passed to Vagdush, an ogre far southwest of Caer Witrin in Avalon Marsh</description>
-            <goal>Slay Vagdush in Avalon Marsh</goal>
+        <step id="recover-amulet">
+            <title>Vagdush's Seer Amulet</title>
+            <description>Erstal has confirmed the shard. Find Vagdush northeast of Stonehenge Barrows near the river in Salisbury Plains, defeat the ogre seer, and recover the amulet that completes the pair.</description>
+            <goal>Defeat Vagdush in Salisbury Plains and recover his Seer Amulet.</goal>
             <objectives>
                 <kill mobId="f5acfa30-1779-4219-9233-b3680926e3f8" />
             </objectives>
             <on-complete>
-                <give-item itemId="albion_defenders_epic_15_vagdush_medallion"
+                <give-item itemId="albion_defenders_epic_15_vagdush_seer_amulet"
                            count="1" />
-                <message>You recover Vagdush's Sequence Medallion.</message>
+                <message>You recover Vagdush's Seer Amulet.</message>
             </on-complete>
             <transitions>
                 <transition to="reforge-sequence" />
             </transitions>
         </step>
-    <step id="reforge-sequence">
-      <title>Forged Excellence</title>
-      <description>You recover Vagdush's Sequence Medallion. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Enter the forge at Cornwall Station.</goal>
+        <step id="reforge-sequence">
+            <title>Forged Excellence</title>
+            <description>Bring the Shard of Sequence and Vagdush's Seer Amulet to the Forge in Ludlow Village, in the southern Black Mountains, where the broken relic can be restored.</description>
+            <goal>Interact with the Forge in Ludlow Village in Black Mountains South.</goal>
             <objectives>
-                <enter-area areaId="734ed8e4-a363-4da6-bb1a-87c09adfbede" />
+                <interact-object target="d228eab0-0118-4beb-8760-be5501956bbb" />
             </objectives>
             <on-complete>
-                <remove-item itemId="Shard_of_Sequence"
+                <remove-item itemId="albion_defenders_epic_15_shard_of_sequence"
                              count="1" />
-                <remove-item itemId="albion_defenders_epic_15_vagdush_medallion"
+                <remove-item itemId="albion_defenders_epic_15_vagdush_seer_amulet"
                              count="1" />
-                <complete-quest />
+                <complete-quest>The two fragments answer one another in the heat of the Forge, and Sequence is restored as a ring worthy of the name it carried through Arthur's age.</complete-quest>
             </on-complete>
         </step>
     </steps>
     <on-abandon>
-        <remove-item itemId="Shard_of_Sequence"
+        <remove-item itemId="albion_defenders_epic_15_shard_of_sequence"
                      count="1" />
-        <remove-item itemId="albion_defenders_epic_15_vagdush_medallion"
+        <remove-item itemId="albion_defenders_epic_15_vagdush_seer_amulet"
                      count="1" />
     </on-abandon>
     <rewards experience="91920"

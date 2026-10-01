@@ -23,9 +23,38 @@ namespace DOL.GS
             [eRealm.Hibernia] = new GameLocation("Druim Ligen", 241, 334342, 419994, 5184, 355)
         };
 
+        /// <summary>
+        /// Whether the player holds the bonus themselves, or shares a group with a holder who is
+        /// in an old frontier RvR zone. One such holder is enough to carry the whole group.
+        /// </summary>
         public static bool HasBonus(GamePlayer player)
         {
+            if (player == null)
+                return false;
+
+            if (HoldsBonus(player))
+                return true;
+
+            if (player.Group is not Group group)
+                return false;
+
+            foreach (GamePlayer member in group.GetPlayersInTheGroup())
+            {
+                if (member != player && IsInFrontier(member) && HoldsBonus(member))
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static bool HoldsBonus(GamePlayer player)
+        {
             return RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.FrontierMobility, value: out _);
+        }
+
+        private static bool IsInFrontier(GamePlayer player)
+        {
+            return player.CurrentZone?.IsOF == true;
         }
 
         /// <summary>The realm's own border keep, or null for a realm that has none.</summary>

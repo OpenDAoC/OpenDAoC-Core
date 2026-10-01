@@ -11,11 +11,13 @@ namespace DOL.GS
     /// A holder names one of their own characters as the target, and from then on every character
     /// on the account playing in that target's realm splits the realm points an enemy player kill
     /// pays them: they keep half, a quarter is set aside for the target, and the last quarter is
-    /// the price of sharing and is simply gone. Playing the target itself shares nothing, so the
-    /// setting can be left standing while its owner plays either end of it.
+    /// the price of sharing and is simply gone. The realm's relics move the price and nothing else:
+    /// what an enemy relic saves the earner keeps, and what a lost home relic costs comes out of
+    /// what they keep. Playing the target itself shares nothing, so the setting can be left
+    /// standing while its owner plays either end of it.
     ///
-    /// The split is taken from what the kill finally paid, after the server rate, the zone and relic
-    /// bonuses and the rested bonus, which is why it lives inside
+    /// The split is taken from what the kill finally paid, after the server rate, the zone bonus
+    /// and the rested bonus, which is why it lives inside
     /// <see cref="GamePlayer.GainRealmPoints(long, bool, bool, bool, ERealmPointGainOptions)"/>
     /// rather than at the reward site. The earner's rested buffer is still drained against the whole
     /// award, so sharing costs rested at the rate the full kill would have. The target's share is
@@ -36,14 +38,26 @@ namespace DOL.GS
     {
         private static readonly Logger log = LoggerManager.Create(typeof(RealmPointSharingPolicy));
 
-        /// <summary>The share of a kill that is lost as the price of sharing.</summary>
+        /// <summary>
+        /// The share of a kill that is lost as the price of sharing, before relics. An enemy relic the
+        /// realm holds shrinks it and a home relic an enemy holds grows it; see <see cref="GetCostShare"/>.
+        /// </summary>
         public const double CostShare = 0.25;
 
-        /// <summary>The share of a kill that is set aside for the target character.</summary>
+        /// <summary>The share of a kill that is set aside for the target character. Relics never change it.</summary>
         public const double TargetShare = 0.25;
 
+        /// <summary>The share of a kill lost to sharing in a realm whose relics make standing worth <paramref name="relicFactor"/>.</summary>
+        public static double GetCostShare(double relicFactor)
+        {
+            return RelicBonusPolicy.ScaleCost(cost: CostShare, factor: relicFactor);
+        }
+
         /// <summary>The share of a kill the earner keeps once the other two are taken.</summary>
-        public const double KeptShare = 1.0 - CostShare - TargetShare;
+        public static double GetKeptShare(double relicFactor)
+        {
+            return 1.0 - TargetShare - GetCostShare(relicFactor);
+        }
 
         /// <summary>
         /// The target a holder has named, resolved once so a kill costs no lookup. A target with a
@@ -76,7 +90,7 @@ namespace DOL.GS
         /// Whatever rounding leaves over stays with the earner, so a share never pays out more than
         /// the kill was worth.
         /// </summary>
-        public static void GetSplit(long finalAmount, out long shared, out long cost)
+        public static void GetSplit(long finalAmount, double relicFactor, out long shared, out long cost)
         {
             if (finalAmount <= 0)
             {
@@ -86,7 +100,10 @@ namespace DOL.GS
             }
 
             shared = (long) (finalAmount * TargetShare);
-            cost = (long) (finalAmount * CostShare);
+
+            // A little allowance for binary noise, so a relic scaled share that is whole on paper,
+            // such as 1000 x 0.05, is not floored to one less.
+            cost = (long) Math.Floor(finalAmount * GetCostShare(relicFactor) + 1e-9);
         }
 
         /// <summary>Whether the player's account holds the bonus in the realm they are playing.</summary>
@@ -119,16 +136,20 @@ namespace DOL.GS
         /// </summary>
         public readonly struct ShareResult
         {
-            public ShareResult(long shared, long cost, string targetName)
+            public ShareResult(long shared, long cost, string targetName, double keptShare)
             {
                 Shared = shared;
                 Cost = cost;
                 TargetName = targetName;
+                KeptShare = keptShare;
             }
 
             public long Shared { get; }
             public long Cost { get; }
             public string TargetName { get; }
+
+            /// <summary>The share of the kill the earner kept, as the realm's relics set the cost.</summary>
+            public double KeptShare { get; }
 
             public long Diverted => Shared + Cost;
 
@@ -165,7 +186,8 @@ namespace DOL.GS
             if (!target.IsSet || target.Realm != player.Realm || string.Equals(target.CharacterId, player.DBCharacter?.ObjectId, StringComparison.Ordinal))
                 return default;
 
-            GetSplit(finalAmount, out long shared, out long cost);
+            double relicFactor = RelicMgr.GetStandingFactor(player.Realm);
+            GetSplit(finalAmount, relicFactor, out long shared, out long cost);
 
             if (shared <= 0 && cost <= 0)
                 return default;
@@ -173,7 +195,7 @@ namespace DOL.GS
             if (shared > 0 && !Bank(target, shared))
                 return default;
 
-            return new ShareResult(shared, cost, target.Name);
+            return new ShareResult(shared, cost, target.Name, GetKeptShare(relicFactor));
         }
 
         /// <summary>

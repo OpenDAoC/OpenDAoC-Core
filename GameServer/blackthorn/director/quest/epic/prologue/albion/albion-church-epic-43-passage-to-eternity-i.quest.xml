@@ -1,18 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-church-epic-43-passage-to-eternity-i"
-       version="3"
+       version="9"
        name="Epic - Passage to Eternity (Level 43)"
        startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
        minLevel="43"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="albion-church-epic-45-passage-to-eternity-ii">
-    <summary>Trace the revived Path of Purity from the frontier Templars to Uther's threatened tomb.</summary>
-    <story>Clerics and paladins have abandoned the Church for an ancient Templar discipline. Sister Deane and Bertie Dracon must help you uncover what called them away.</story>
-    <notes>Sources: Allakhazam quest 278 and the supplied Passage of Eternity DOCX/live log. Production verified: Lady Winchell, Sister Deane, Bertie Dracon, frontier templars, and the Templar Avenger in Stonehenge Barrows. The supplied log records 2,069,325,888 completion XP and the cleric Ring of Defiant Soul. Both ring definitions explicitly preserve their linked Allakhazam magic level, class, bonuses, quality, and level requirement; the supplied capture independently confirms Ring of Defiant Soul.</notes>
+    <summary>Speak with Sister Deane, investigate the revived Path of Purity, and defend Albion from the Templars in Hadrian's Wall and Stonehenge Barrows.</summary>
+    <story>The Church believes a disgraced Templar discipline has returned among Albion's frontier enemies. At Vetusta Abbey, Sister Deane will speak of the new evil only when you ask the right question, and her warning leads you to Bertie Dracon, the neutral Templars in Hadrian's Wall, and the Templar Avenger in Stonehenge Barrows.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=278, its linked reward pages citem=3277 and citem=4329, the archive walkthrough, and its historical comments. The archive identifies an Albion regular quest for Paladins and Clerics, levels 43 through 50, offered by a generic Trainer in Camelot, following the Church epic chain and leading to the level-45 Passage to Eternity chapter. The requested route begins with Sister Deane at Vetusta Abbey, then sends the player to one neutral Templar near the Hibernian portal route in Hadrian's Wall, Bertie Dracon at Swanton Keep, a separate Path of Purity conversation, and the Templar encounter in Stonehenge Barrows before returning to the player's class trainer. The archive's legacy class links are Paladin 6 and Cleric 10; live server trainer classes resolve to Paladin class 1 and Cleric class 6, so the XML uses the live server IDs. Live MariaDB verification on 2026-09-28 through /home/codex/BT-Live.cnf confirms Lady Triss (Mob_ID d72edf22-b0b0-4026-858e-2a9aef82b4d5, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 39283 y 27648 z 8318, NPCTemplateID 60163069, DOL.GS.Trainer.PaladinTrainer) and Lady Winchell (Mob_ID f7732987-a055-4f00-a88e-7996baaba927, level 50, realm 1, region 10 Region010, zone 26 City of Camelot, x 39318 y 27094 z 8318, NPCTemplateID 60163070, DOL.GS.Trainer.ClericTrainer). The other eligible Camelot trainer rows queried were Lord Prydwen (Paladin, Mob_ID 1385aa43-ec85-49ae-a7a5-4c2952351fb5, x 39560 y 27109 z 8382) and Lady Fridwulf (Cleric, Mob_ID 86c57b85-350d-4f98-b42b-7a7ee5c5347a, x 39519 y 27641 z 8382); Lady Triss and Lady Winchell are selected because they are the established Camelot Church trainer pair in the surrounding chapters. Sister Deane is Mob_ID e9359d9a-a8b4-4ea3-9874-eb4c27e6b1f5, level 55, realm 1, region 239 Albion, x 504860 y 496433 z 2460, NPCTemplateID 60166120, DOL.GS.GameNPC, inside the verified Vetusta Abbey area. Bertie Dracon is Mob_ID 59a35560-fd55-4686-bbe3-df0bd31021e4, level 52, realm 1, region 239 Albion, zone 3 Black Mtns. North, x 510209 y 380648 z 8512, NPCTemplateID 60158390, DOL.GS.GameNPC, near the verified Swanton Keep area. The live normal-name population is 34 exact templar rows, all level 50 through 54, realm 0, region 239 Albion, with coordinates in the Hadrian's Wall zone (zone 15; map cells 74:40 and 75:36) and NPCTemplateID 60166895; the objective deliberately uses one name-matched kill rather than a UUID list. The archive also supports the Stonehenge Barrows alternative/continuation: the unique live Templar Avenger is Mob_ID 5ed7d8dc-3b61-4d2a-b58a-455e2ec21d2f, level 54, realm 0, region 20 Region020, zone 19 Stonehenge Barrows, x 27170 y 31744 z 16223, NPCTemplateID 12809, DOL.GS.GameNPC, faction 15. No named live area row exists for the archive's Vigilant Souls wording, so player text uses the verified Stonehenge Barrows zone only. The archive page says XP and coin are granted; the supplied live capture records 2,069,325,888 completion XP, while no source captured a numeric coin amount, so money remains zero rather than using an invented value. The linked reward pages identify Ring of Defiant Soul for Clerics and Ring of the Iron Will for Paladins. MariaDB contains no live templates with those display names; the verified ringofarawn base is Ring of Arawn, level 40, model 103, quality 100, object type 41, item type 35, weight 1, default bonus 30, utility 45.5, realm 0, and no class restriction, so the quest definitions explicitly override the archive reward stats, Albion realm, and class restrictions. The archive comments conflict on Templar locations and version-dependent XP; the implementation follows the route supported by the live population and uses the exact supplied capture XP. The next quest is albion-church-epic-45-passage-to-eternity-ii, whose live definition begins at level 45 and uses the verified Church trainer handoff.</notes>
     <offer-npcs>
-        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+        <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+             class="1" />
+        <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
+             class="6" />
     </offer-npcs>
     <items>
         <item id="albion_church_epic_43_templar_focus_gem"
@@ -38,6 +41,8 @@
                    bonus4Type="9"
                    bonusLevel="27"
                    levelRequirement="43"
+                   realm="1"
+                   utility="32.00"
                    allowedClasses="6" />
         </item>
         <item id="albion_church_epic_43_ring_iron_will"
@@ -60,6 +65,8 @@
                    bonus4Type="11"
                    bonusLevel="27"
                    levelRequirement="43"
+                   realm="1"
+                   utility="44.00"
                    allowedClasses="1" />
         </item>
     </items>
@@ -75,52 +82,80 @@
     <steps>
         <step id="01-deane">
             <title>The New Evil</title>
-            <description>Sister Deane waits at Vetusta Abbey northwest of Camelot. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Sister Deane in Camelot about the new evil.</goal>
+            <description>Speak to Sister Deane at Vetusta Abbey about the new evil that plagues Albion. When she opens the matter to you, answer with the clickable whisper phrase and hear why the Church fears the Path of Purity.</description>
+            <goal>Speak to Sister Deane at Vetusta Abbey about the new evil that plagues Albion.</goal>
             <npc-behaviors>
                 <npc npcId="e9359d9a-a8ba-4ea3-9874-eb4c27e6b1f5">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">I scarcely believed that servants of our own Church could turn upon the light until Templars attacked me on the frontier road. They claim that we are diseased and that only their Path of Purity can cleanse Albion. Once that title was an honor under Uther, but its commander betrayed him and the whole order died in disgrace. Find the Templars who now gather in Hadrian's Wall and force one to reveal what binds this new order together. If you recover any charm or written token, take it to Bertie Dracon at Swanton Keep; he has studied the rites of Uther's age more deeply than I.</say-to-player>
+                            <say-to-player target="event-player">Sister Deane studies you with the weary attention of someone who has carried a warning too long without finding a willing listener. Vetusta Abbey has become a refuge for reports from the frontier, and the newest accounts speak of servants of the Church turning their vows toward a harsher purpose. If you have come to learn why the roads feel changed, ask me about the [new evil]. Speak the words plainly, and I will tell you what I saw, what I fear, and why the name Path of Purity has begun to trouble every faithful heart in Albion.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="new evil">
+                        <actions>
+                            <say-to-player target="event-player">At the words "new evil," Sister Deane lowers her voice and tells you that the danger wears the colors of a discipline the Church believed ended in disgrace. Templars have gathered in Hadrian's Wall, and their certainty has hardened into something that makes every oath sound like a threat. The Path of Purity was once spoken of as a trial of service, but its new followers use the name to justify turning upon those who still serve Albion. Find one of the neutral Templars in Hadrian's Wall and defeat it. If it yields a Templar Focus Gem, carry that proof to Bertie Dracon at Swanton Keep; he may understand what binds the order together and where its renewed hatred will strike next.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="e9359d9a-a8ba-4ea3-9874-eb4c27e6b1f5"
+                             phrase="new evil"
+                             prompt="Sister Deane has carried reports from the frontier into Vetusta Abbey, but she will not trust a passing question with the full account. Ask her about the [new evil] that has begun to trouble the Church, and let her explain how the returned Path of Purity turned old vows into a danger for Albion. Her answer should carry you from the abbey toward Hadrian's Wall, where the first living proof of the threat can be found." />
+            </objectives>
+        </step>
+        <step id="02-templar">
+            <title>A Templar's Challenge</title>
+            <description>Approach any Templar in Hadrian's Wall. It will answer your challenge, then turn upon you; defeat the attacker and recover the focus gem the Church needs for Bertie's account.</description>
+            <goal>Speak with the Templar in Hadrian's Wall, then defeat it.</goal>
+            <npc-behaviors>
+                <npc npcId="templar"
+                     match="name">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Templar turns toward you and answers with a voice emptied of fellowship. You ask why servants who once stood beneath Albion's law now gather beneath the Path of Purity, and it replies that the old order was not destroyed but merely denied the hour of its return. Its followers have chosen the frontier because distance gives certainty room to harden into violence, and every traveler who crosses their path becomes proof that the Church has grown weak. The Templar offers no warning and no chance to carry its answer away; its judgment is already made. It declares that your questions have marked you as an enemy, and then it attacks.</say-to-player>
+                            <start-attack target="event-player" />
                         </actions>
                     </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="e9359d9a-a8ba-4ea3-9874-eb4c27e6b1f5" />
-            </objectives>
-        </step>
-        <step id="02-templar">
-            <title>A Fallen Templar</title>
-            <description>The source places the neutral Templars in Hadrian's Wall near the Hibernian portal route. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Challenge and defeat a frontier templar in Hadrian's Wall.</goal>
-            <objectives>
+                <interact-npc npcId="templar"
+                              match="name" />
                 <kill mobId="templar"
                       match="name" />
             </objectives>
             <on-complete>
                 <give-item itemId="albion_church_epic_43_templar_focus_gem"
                            count="1" />
-                <message>You retrieve a crystal Templar Focus Gem from the fallen churchman.</message>
+                <message>You recover a Templar Focus Gem from the defeated templar.</message>
             </on-complete>
         </step>
         <step id="03-bertie">
             <title>The Path of Purity</title>
-            <description>Bertie Dracon resides at Swanton Keep in the North Black Mountains. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the Templar Focus Gem to Bertie Dracon in Swanton Keep.</goal>
+            <description>Carry the Templar Focus Gem to Bertie Dracon near Swanton Keep in the North Black Mountains. After he receives it, ask him about the Path of Purity using the clickable whisper phrase.</description>
+            <goal>Give the Templar Focus Gem to Bertie Dracon, then ask about the Path of Purity.</goal>
             <npc-behaviors>
                 <npc npcId="59a35560-fd55-4686-bbe3-df0bd31021e4">
                     <on-receive-item itemId="albion_church_epic_43_templar_focus_gem">
                         <actions>
-                            <say-to-player target="event-player">This gem is a binding charm from Uther's reign, when the Path of Purity was the trial by which knights entered his Templar order. Their commander betrayed the Pendragon and every Templar was slain; Uther then named the path treason. If the dead order has returned, its servants may seek revenge against the king who condemned them. They cannot strike Uther in life, but they can profane his tomb. Take the gem back. It will pulse near others carrying the same bond. Descend into Stonehenge Barrows, find the Templar Avenger near Uther's resting place, and destroy the defilers before their rite is finished.</say-to-player>
+                            <say-to-player target="event-player">Bertie Dracon studies the focus gem through narrowed eyes and recognizes the pressure it carries. It belongs to an oath that should have ended with Uther's judgment, yet the Templars in Hadrian's Wall still bear its influence as though the years between then and now were only a breath. This is not proof that every member understands the force guiding them, but it is enough to show that the Path of Purity has been restored by design. The gem must remain with you while we learn what the order intends next. When you are ready, ask me about the [path of purity], and I will tell you what the order's next move demands before you carry this proof toward Stonehenge Barrows.</say-to-player>
                         </actions>
                     </on-receive-item>
+                    <on-whisper phrase="path of purity">
+                        <actions>
+                            <say-to-player target="event-player">Bertie says the gem answers the question that frightened him most: the returned Templars are not merely wandering warriors, but servants gathered beneath a discipline revived from disgrace. Their purpose is aimed at the memory of the king who condemned that order, and the safest place for that hatred is no longer in the frontier. The order has turned toward Stonehenge Barrows, where its followers can threaten Albion through violence and old resentment. Carry the gem into the Barrows, find the Templar Avenger whose name marks the encounter, and defeat it before the gathering can become a lasting danger. If the Path of Purity is allowed to claim another sanctuary, the Church may face an enemy born from its own forgotten judgment.</say-to-player>
+                        </actions>
+                    </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
                 <deliver-item npcId="59a35560-fd55-4686-bbe3-df0bd31021e4"
                               itemId="albion_church_epic_43_templar_focus_gem"
                               count="1" />
+                <whisper-npc npcId="59a35560-fd55-4686-bbe3-df0bd31021e4"
+                             phrase="path of purity"
+                             prompt="Bertie has received the Templar Focus Gem, but the delivery is only the beginning of his account. Ask him about the [path of purity] and let him explain how the returned order's old grievance is turning toward Stonehenge Barrows. His answer will complete the report at Swanton Keep and send you onward to meet the Templar Avenger before the danger can gather strength. Listen for the connection between the gem, the disgraced oath, and the threat now moving beyond the frontier, so the Church's warning becomes knowledge rather than rumor." />
             </objectives>
             <on-complete>
                 <remove-item itemId="albion_church_epic_43_templar_focus_gem"
@@ -130,25 +165,53 @@
             </on-complete>
         </step>
         <step id="04-avenger">
-            <title>Defend Uther's Tomb</title>
-            <description>Carry the focus gem into Stonehenge Barrows; it pulses near the Templar Avenger. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat the Templar Avenger near Uther's tomb.</goal>
+            <title>Defend Stonehenge Barrows</title>
+            <description>Carry the focus gem into Stonehenge Barrows and defeat the Templar Avenger.</description>
+            <goal>Defeat the Templar Avenger in Stonehenge Barrows.</goal>
             <objectives>
                 <kill mobId="5ed7d8dc-3b61-4d2a-b58a-455e2ec21d2f" />
             </objectives>
             <on-complete>
-                <message>The Templar Avenger falls before Uther's tomb can be defiled.</message>
+                <message>The Templar Avenger falls, and the Path of Purity loses its hold on this chapter of the Church's crisis.</message>
             </on-complete>
         </step>
-        <step id="05-winchell">
-            <title>Report to the Church</title>
-            <description>Lady Winchell awaits the result in Camelot. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Report the Templar defeat to Lady Winchell in Camelot.</goal>
+        <step id="05-triss"
+              title="Report to Lady Triss"
+              optional="true">
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <description>Return to Lady Triss in the City of Camelot and report the defeat of the Templar Avenger.</description>
+            <goal>Report to Lady Triss, your Paladin trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lady Triss receives your report without mistaking the victory for an ending. The Templar Avenger has fallen, but the focus gem proves that the Path of Purity was restored by a will that understood how old loyalties could be turned into a weapon. You carried the Church's concern from Vetusta Abbey through Hadrian's Wall and into Stonehenge Barrows, and each step denied the returned order another place to gather strength. Accept this reward as the Church's recognition of your service, then prepare for the level-forty-five chapter, when the next sign of the corruption will be sought beyond Camelot's walls.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
+            </objectives>
+            <on-complete>
+                <complete-quest>You report the Templar defeat and complete the first Passage to Eternity chapter.</complete-quest>
+            </on-complete>
+        </step>
+        <step id="05-winchell"
+              title="Report to Lady Winchell"
+              optional="true">
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <description>Return to Lady Winchell in the City of Camelot and report the defeat of the Templar Avenger.</description>
+            <goal>Report to Lady Winchell, your Cleric trainer, in Camelot.</goal>
             <npc-behaviors>
                 <npc npcId="f7732987-a055-4f00-a88e-7996baaba927">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You chose action when cautious voices urged only study, and Uther's tomb remains inviolate because of it. Yet destroying these Templars does not answer who revived their disgraced path or what power could bind members of our own Church so completely. We will compare Bertie's account with every surviving chronicle while you carry this ring as proof of faithful service. Keep the focus gem as well; its pulse may warn you if the order gathers again. At your forty-fifth season return to me, for Snowdonia's tormented cyhraeth may reveal how this corruption first entered mortal thought.</say-to-player>
+                            <say-to-player target="event-player">Lady Winchell accepts your report with a solemn blessing, for the Templar Avenger's defeat has ended one immediate threat without erasing the question behind it. The focus gem shows that the Path of Purity was restored with purpose, and you carried the Church's warning from Vetusta Abbey through Hadrian's Wall and into Stonehenge Barrows before the order could turn its old grievance into a wider wound. Accept this reward as proof that your faith stood firm under pressure, then prepare for the level-forty-five chapter, when the Church will follow the corruption toward another frontier danger.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -157,7 +220,7 @@
                 <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
             </objectives>
             <on-complete>
-                <complete-quest>You complete the first Passage to Eternity chapter.</complete-quest>
+                <complete-quest>You report the Templar defeat and complete the first Passage to Eternity chapter.</complete-quest>
             </on-complete>
         </step>
     </steps>

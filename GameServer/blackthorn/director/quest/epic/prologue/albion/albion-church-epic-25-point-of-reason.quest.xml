@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-church-epic-25-point-of-reason"
-       version="10"
+       version="11"
        name="Epic - Point of Reason"
        startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
        minLevel="25"
@@ -9,8 +9,9 @@
        repeatLimit="1"
        category="Epic"
        nextQuestId="albion-church-epic-30-chains-of-death">
-    <summary>Carry a dead scout's map to Sir Benitt, follow the Church's orders to Sar Aldar, defeat the heretic Aricoer, and return his sealed magic chest.</summary>
-    <story>A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden near a broken tower. Sir Benitt can identify the place marked on the scout's map. If the report is true, you must cross Albion, find Aricoer among the rising dead, and bring his sealed wizard's chest back unopened.</story>
+    <summary>Begin with your class trainer, carry the scout's map through the Church's investigation, defeat Aricoer near Giant Skeleton Hill, and return his sealed magic chest.</summary>
+    <story>The Church has learned that Aricoer, an elusive assistant who rejects its teachings and practices pagan magic, has been found among the restless dead of Campacorentin Forest. Your own trainer sends you first to Sir Benitt, then through the Church's investigators and the Snowdonia garrison, before Sar Aldar points you toward Aricoer's hidden ground. Defeat the renegade, keep his sealed chest closed, and bring it back to the trainer who entrusted you with the charge.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=140 and linked reward records citem 954 Hammer of Wrath and citem 1392 Blade-Stopper. The archive identifies Albion, Paladin and Cleric, levels 25 through 50, a one-time regular quest, and the route through the player's own trainer, Sir Benitt, the player's trainer again, Sir Gwyn at Snowdonia Fortress, the player's trainer again, Sir Aldar, Aricoer, and the player's trainer. The archive has historical conflicts: older walkthrough wording places Aricoer near a broken tower in Cornwall and gives Sir Aldar at Caer Ulfwych, while the patch 1.75 note moves Aricoer and the Captured Souls to Campacorentin Forest. Live MariaDB on 2026-09-28 verifies Lady Triss as the Paladin trainer, Lady Winchell as the Cleric trainer, Sir Benitt at Castle Sauvage in Forest Sauvage, Sir Gwyn at Snowdonia Fortress in Snowdonia, Sar Aldar at Cornwall Station in Cornwall, and the unique Aricoer row in Campacorentin Forest near the live Giant Skeleton Hill area marker. The live rows are realm Albion except Aricoer, which is neutral; all are region 10 or 239. Aricoer is a unique named target, so the exact verified UUID is retained rather than a normal-mob name match. The map and chest are quest-owned XML items; each is acquired on a reachable step, the map is consumed on delivery to the player's own trainer, the chest is consumed on final delivery, and both are removed on abandonment. The live reward base templates BT_Bramblestrike_Warclub654 and BT_Keltois_Aegis43 exist but do not carry the archive reward names or historical level-25 values, so the explicit reward overrides below preserve the authored classic stats while retaining the verified live base templates. The archive page confirms reward names and class mapping but does not expose the numeric reward stat table in the accessible mirror. Archive numeric XP and coin amounts are not published; the existing live chapter values are retained. The next quest is albion-church-epic-30-chains-of-death, level 30, offered by the same class trainers.</notes>
     <offer-npcs>
         <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
              class="1" />
@@ -23,9 +24,7 @@
         <quest-completed questId="albion-church-epic-20-deserter-amano" />
     </eligibility>
     <on-accept>
-        <give-item itemId="albion_church_epic_25_scout_map"
-                   count="1" />
-        <message>Your trainer gives you the dead scout's map. Take it to Sir Benitt at Castle Sauvage on the Forest Sauvage border.</message>
+        <message>Your class trainer has entrusted you with a Church investigation. Begin by speaking with that trainer, then travel to Sir Benitt at Castle Sauvage.</message>
     </on-accept>
     <items>
         <item id="albion_church_epic_25_scout_map"
@@ -44,6 +43,12 @@
                    quality="100"
                    dpsAf="93"
                    speedAbs="38"
+                   hand="0"
+                   damageType="1"
+                   objectType="2"
+                   itemType="10"
+                   weight="30"
+                   bonus="15"
                    bonus1="12"
                    bonus1Type="6"
                    bonus2="12"
@@ -52,7 +57,9 @@
                    bonus3Type="42"
                    bonus4="6"
                    bonus4Type="9"
-                   levelRequirement="25" />
+                   levelRequirement="25"
+                   realm="1"
+                   utility="19.33" />
         </item>
         <item id="albion_church_epic_25_blade_stopper"
               model="59"
@@ -62,6 +69,12 @@
                    quality="100"
                    dpsAf="93"
                    speedAbs="30"
+                   hand="2"
+                   damageType="1"
+                   objectType="42"
+                   itemType="11"
+                   weight="38"
+                   bonus="15"
                    bonus1="12"
                    bonus1Type="3"
                    bonus2="9"
@@ -70,128 +83,204 @@
                    bonus3Type="42"
                    bonus4="5"
                    bonus4Type="9"
-                   levelRequirement="25" />
+                   levelRequirement="25"
+                   realm="1"
+                   utility="28" />
         </item>
     </items>
     <steps>
-        <step id="show-map-to-sir-benitt">
-            <title>The Dying Scout's Map</title>
-            <description>What you carry now bears the weight of The Dying Scout's Map. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Scout's Map to Sir Benitt in Forest Sauvage.</goal>
+        <step id="speak-with-lady-triss"
+              optional="true">
+            <title>Begin with Lady Triss</title>
+            <description>Your Paladin trainer in Camelot holds the first instruction for this Church investigation.</description>
+            <goal>Speak with Lady Triss, your Paladin trainer, in Camelot.</goal>
+            <conditions>
+                <class value="1" />
+            </conditions>
             <objectives>
-                <deliver-item npcId="5c8055d3-f1fc-4380-bb1f-10bc8c21df1d"
-                              itemId="albion_church_epic_25_scout_map"
-                              count="1" />
+                <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
             </objectives>
             <on-complete>
-                <say npcId="5c8055d3-f1fc-4380-bb1f-10bc8c21df1d">Oh my! I was aware that the report of the injured scout was true, but to see the map he held! This may just be the clue we need to locate this Aricoer. The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. The immediate scene is this: What you carry now bears the weight of The Dying Scout's Map. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
-                <message>Sir Benitt reviews the map.</message>
-                <say npcId="5c8055d3-f1fc-4380-bb1f-10bc8c21df1d">Ah! Yes! I know of this broken tower! It lay in Cornwall, past the first station and just off the main road. The place is said to be infested with evil! Return to Camelot! I am sure the Church will desire you to seek out this place and rid the land of its evil! The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden….</say>
+                <say npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">Lady Triss studies you with the grave patience of a trainer who has watched too many reports arrive after the danger has already spread. The Church has learned that Aricoer, once an assistant trusted with sacred work, now rejects its teaching and shelters among restless dead. You are not being sent to chase a rumor for glory; you are being asked to test a report, preserve what can be proved, and return with whatever truth survives the road. Ride to Sir Benitt at Castle Sauvage in Forest Sauvage. He holds the first account, and his answer will determine what the Church asks of you next.</say>
+                <message>Lady Triss sends you to Sir Benitt at Castle Sauvage.</message>
             </on-complete>
-            <transitions>
-                <transition to="return-to-trainer" />
-            </transitions>
         </step>
-        <step id="return-to-trainer">
-            <title>The Church's Blessing</title>
-            <description>Ah! Yes! This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Lady Winchell in Camelot.</goal>
+        <step id="speak-with-lady-winchell"
+              optional="true">
+            <title>Begin with Lady Winchell</title>
+            <description>Your Cleric trainer in Camelot holds the first instruction for this Church investigation.</description>
+            <goal>Speak with Lady Winchell, your Cleric trainer, in Camelot.</goal>
+            <conditions>
+                <class value="6" />
+            </conditions>
             <objectives>
                 <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
             </objectives>
             <on-complete>
-                <dialogue>Your trainer says, "Your time has arrived! You must leave here with the blessing of the Church and go forth to destroy the evil that infests Cornwall. Speak to Sar Aldar in Cornwall. He will be able to direct you to the broken tower. Do not falter from your course, and should you meet with the holiest of sacrifices, remember that the Church will be with you always! Now go! Let your faith be a well of strength and bravery!"</dialogue>
+                <say npcId="f7732987-a055-4f00-a88e-7996baaba927">Lady Winchell speaks of Aricoer as a wound in the Church's memory rather than a simple enemy to be struck down. He was once an assistant, but he has turned from the Church and practices a pagan art that has drawn the restless dead around him. Your task begins with listening, because a careless report can send faithful people toward the wrong danger. Ride to Sir Benitt at Castle Sauvage in Forest Sauvage. He has the account that began this inquiry, and what he entrusts to you will carry the investigation beyond Camelot.</say>
+                <message>Lady Winchell sends you to Sir Benitt at Castle Sauvage.</message>
             </on-complete>
-            <transitions>
-                <transition to="ask-sar-aldar-about-tower" />
-            </transitions>
         </step>
-        <step id="ask-sar-aldar-about-tower">
-            <title>The Broken Tower</title>
-            <description>Your trainer sends you into Cornwall with the Church's blessing, where Sar Aldar can reveal the road to the broken tower.</description>
-            <goal>Speak with Sar Aldar in Cornwall about the tower.</goal>
-            <npc-behaviors>
-                <npc npcId="2fa89236-6d37-47ca-baf5-785db5f42137">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">Yes? What can I do for you? You seek the broken [tower]? The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. The immediate scene is this: Your trainer sends you into Cornwall with the Church's blessing, where Sar Aldar can reveal the road to the broken tower. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-interact>
-                    <on-whisper phrase="tower">
-                        <actions>
-                            <say-to-player target="event-player">Ah! You seek the broken tower! It's been overrun by ogres lately and the creatures that inhabited it have taken refuge elsewhere. You should be able to find them on a ridge west of here in Cornwall, where the ground is soiled now with the rising undead. You sure you really want to go there? [Yes] [No] The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden….</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
+        <step id="speak-with-sir-benitt">
+            <title>Sir Benitt's Report</title>
+            <description>Sir Benitt waits at Castle Sauvage in Forest Sauvage with the account of a dying scout and the route of the investigation.</description>
+            <goal>Speak with Sir Benitt at Castle Sauvage.</goal>
             <objectives>
-                <whisper-npc npcId="2fa89236-6d37-47ca-baf5-785db5f42137"
-                             phrase="tower"
-                             prompt="Sar Aldar asks what you seek. Ask him about the broken [tower]. The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. The immediate scene is this: Your trainer sends you into Cornwall with the Church's blessing, where Sar Aldar can reveal the road to the broken tower. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                <interact-npc npcId="5c8055d3-f1fc-4380-bb1f-10bc8c21df1d" />
             </objectives>
-            <transitions>
-                <transition to="confirm-with-sar-aldar" />
-            </transitions>
+            <on-complete>
+                <say npcId="5c8055d3-f1fc-4380-bb1f-10bc8c21df1d">The dying scout reached Castle Sauvage with more fear than breath, yet he had enough strength to name Aricoer and to describe the land where the renegade's work had begun. He carried a rough map of the old route and a note that placed the danger beyond the settled roads. I will not send you after a spoken tale alone. Take this Scout's Map back to your trainer in Camelot so the Church can compare it with its own knowledge, then follow the next instruction without opening yourself to every rumor that gathers around the dead.</say>
+                <give-item itemId="albion_church_epic_25_scout_map"
+                           count="1" />
+                <message>Sir Benitt gives you the Scout's Map. Return it to your own trainer in Camelot.</message>
+            </on-complete>
         </step>
-        <step id="confirm-with-sar-aldar">
-            <title>A Point of No Return</title>
-            <description>The ridge lies west of here in Cornwall. Are you sure you really want to go there? This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Answer Sar Aldar in Cornwall: yes.</goal>
-            <npc-behaviors>
-                <npc npcId="2fa89236-6d37-47ca-baf5-785db5f42137">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The ridge lies west of here in Cornwall. Are you sure you really want to go there? [Yes] [No] The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. The immediate scene is this: The ridge lies west of here in Cornwall. Are you sure you really want to go there. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-interact>
-                    <on-whisper phrase="Yes">
-                        <actions>
-                            <say-to-player target="event-player">Well only go during the day! No one returns when it gets dark... The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. The immediate scene is this: The ridge lies west of here in Cornwall. Are you sure you really want to go there. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                    <on-whisper phrase="No">
-                        <actions>
-                            <say-to-player target="event-player">Sounds good to me! Then stay awhile and buy me a drink... The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. The immediate scene is this: The ridge lies west of here in Cornwall. Are you sure you really want to go there. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
+        <step id="return-map-to-lady-triss"
+              optional="true">
+            <title>Return the Map to Lady Triss</title>
+            <description>Carry the Scout's Map back to your Paladin trainer in Camelot so the Church can identify the next road.</description>
+            <goal>Give Scout's Map to Lady Triss in Camelot.</goal>
+            <conditions>
+                <class value="1" />
+            </conditions>
             <objectives>
-                <whisper-npc npcId="2fa89236-6d37-47ca-baf5-785db5f42137"
-                             phrase="Yes"
-                             prompt="Sar Aldar asks if you truly intend to go. Answer [Yes]. The wider story begins here: A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden…. The immediate scene is this: The ridge lies west of here in Cornwall. Are you sure you really want to go there. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                <deliver-item npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+                              itemId="albion_church_epic_25_scout_map"
+                              count="1" />
             </objectives>
-            <transitions>
-                <transition to="defeat-aricoer" />
-            </transitions>
+            <on-complete>
+                <remove-item itemId="albion_church_epic_25_scout_map"
+                             count="1" />
+                <say npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">The map confirms that Sir Benitt's report was not a frightened soldier's invention. Its route reaches beyond the familiar roads, and the Church cannot afford to mistake distance for safety. I will send it to those who know the northern approaches, because Sir Gwyn at Snowdonia Fortress may recognize the place where Aricoer's trail was first noticed. Travel there and ask him to identify the route. When he has answered, return to me; the truth will have to pass through more than one careful witness before you face the renegade himself.</say>
+                <message>Lady Triss keeps the Scout's Map and sends you to Sir Gwyn at Snowdonia Fortress.</message>
+            </on-complete>
+        </step>
+        <step id="return-map-to-lady-winchell"
+              optional="true">
+            <title>Return the Map to Lady Winchell</title>
+            <description>Carry the Scout's Map back to your Cleric trainer in Camelot so the Church can identify the next road.</description>
+            <goal>Give Scout's Map to Lady Winchell in Camelot.</goal>
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <objectives>
+                <deliver-item npcId="f7732987-a055-4f00-a88e-7996baaba927"
+                              itemId="albion_church_epic_25_scout_map"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_church_epic_25_scout_map"
+                             count="1" />
+                <say npcId="f7732987-a055-4f00-a88e-7996baaba927">The map gives shape to the scout's last warning, but it does not yet tell us how to reach the place without mistaking a distant landmark for the true road. The Church has asked Sir Gwyn at Snowdonia Fortress to examine the route from the northern side of Albion. Go to him and listen to the answer he gives you. Then return here, because the map is evidence, not a conclusion, and your next duty will depend on a witness who knows the country beyond Camelot.</say>
+                <message>Lady Winchell keeps the Scout's Map and sends you to Sir Gwyn at Snowdonia Fortress.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-sir-gwyn">
+            <title>Sir Gwyn Identifies the Route</title>
+            <description>Sir Gwyn waits at Snowdonia Fortress and can identify the road described by the Scout's Map.</description>
+            <goal>Speak with Sir Gwyn at Snowdonia Fortress.</goal>
+            <objectives>
+                <interact-npc npcId="5c337c93-2ec0-4e42-889c-dd5f91a66847" />
+            </objectives>
+            <on-complete>
+                <say npcId="5c337c93-2ec0-4e42-889c-dd5f91a66847">I know the country named by that route. The report points toward the southern roads, beyond the Cornwall Station and away from the places where a traveler expects the Church's patrols to be strong. Do not treat the old account as permission to search every ruin or to trust every voice that promises an easy answer. Take what I have identified back to your trainer in Camelot. Your trainer will decide how the Church's authority should meet this threat, and the next instruction will send you to the person who can direct you across the final stretch.</say>
+                <message>Sir Gwyn identifies the route through Cornwall and sends you back to your own trainer.</message>
+            </on-complete>
+        </step>
+        <step id="return-from-sir-gwyn-to-lady-triss"
+              optional="true">
+            <title>Report to Lady Triss</title>
+            <description>Return to your Paladin trainer in Camelot after hearing Sir Gwyn's report.</description>
+            <goal>Speak with Lady Triss in Camelot.</goal>
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
+            </objectives>
+            <on-complete>
+                <say npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">Sir Gwyn's answer completes the map's first purpose, but the Church's work is not finished by knowing a direction. Someone must tell you how to approach the ground where Aricoer now hides and what danger may gather around him. Sar Aldar is stationed at Cornwall Station, where the road enters the country named by the report. Go to him, give him the account you have carried from Benitt and Gwyn, and follow his direction. Do not return with a guess; return with Aricoer's chest sealed and the Church's question answered.</say>
+                <message>Lady Triss sends you to Sar Aldar at Cornwall Station.</message>
+            </on-complete>
+        </step>
+        <step id="return-from-sir-gwyn-to-lady-winchell"
+              optional="true">
+            <title>Report to Lady Winchell</title>
+            <description>Return to your Cleric trainer in Camelot after hearing Sir Gwyn's report.</description>
+            <goal>Speak with Lady Winchell in Camelot.</goal>
+            <conditions>
+                <class value="6" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+            </objectives>
+            <on-complete>
+                <say npcId="f7732987-a055-4f00-a88e-7996baaba927">Sir Gwyn has given us a road, but a road alone cannot tell a faithful servant what waits at its end. Sar Aldar keeps watch at Cornwall Station and knows the approaches beyond the station better than any hurried messenger in Camelot. Go to him with the map's conclusion and ask him to direct you toward Aricoer. Your task is to bring back the sealed wizard's chest, not to pry into its power, and the care with which you finish will matter as much as the strength with which you begin.</say>
+                <message>Lady Winchell sends you to Sar Aldar at Cornwall Station.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-sar-aldar">
+            <title>Sar Aldar's Direction</title>
+            <description>Sar Aldar waits at Cornwall Station. Speak with him before crossing into Campacorentin Forest.</description>
+            <goal>Speak with Sar Aldar at Cornwall Station.</goal>
+            <objectives>
+                <interact-npc npcId="2fa89236-6d37-47ca-baf5-785db5f42137" />
+            </objectives>
+            <on-complete>
+                <say npcId="2fa89236-6d37-47ca-baf5-785db5f42137">The report has reached me before you, and its shape is grim enough that I will give you a direction rather than a comforting story. Aricoer is no longer tied to the old Cornwall rumor; the live trail leads into Campacorentin Forest, near the ground known as Giant Skeleton Hill. The restless dead gather there, and they may answer his call, but your charge is the renegade himself. Travel to that hill, defeat Aricoer, and take the sealed magic chest he guards. Do not open it, do not mistake nearby dead for the heart of the danger, and return to your trainer in Camelot with the chest intact.</say>
+                <message>Sar Aldar directs you to Aricoer near Giant Skeleton Hill in Campacorentin Forest.</message>
+            </on-complete>
         </step>
         <step id="defeat-aricoer">
-            <title>Aricoer and the Rising Dead</title>
-            <description>Find and slay Aricoer in the Tumbled Tower in Cornwall. Nearby undead may answer his call for help, but only Aricoer is required.</description>
-            <goal>Defeat Aricoer in the Tumbled Tower in Cornwall</goal>
+            <title>Aricoer at Giant Skeleton Hill</title>
+            <description>Travel to Giant Skeleton Hill in Campacorentin Forest and defeat the unique named Aricoer. Nearby giant skeletons are not required targets.</description>
+            <goal>Defeat Aricoer near Giant Skeleton Hill in Campacorentin Forest.</goal>
             <objectives>
                 <kill mobId="5727ef87-4521-495b-9022-8f39815a5c2f" />
             </objectives>
             <on-complete>
                 <give-item itemId="albion_church_epic_25_aricoer_chest"
                            count="1" />
-                <message>You receive Aricoer's Magic Chest. It is sealed with evil magic; do not try to open it. Return it to your trainer in Camelot.</message>
+                <message>Aricoer is defeated. You receive his sealed Magic Chest; return it unopened to your own trainer in Camelot.</message>
             </on-complete>
-            <transitions>
-                <transition to="return-aricoers-chest" />
-            </transitions>
         </step>
-        <step id="return-aricoers-chest">
-            <title>Point of Reason</title>
-            <description>What you carry now bears the weight of Point of Reason. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+        <step id="return-chest-to-lady-triss"
+              optional="true">
+            <title>Return the Chest to Lady Triss</title>
+            <description>Carry Aricoer's sealed Magic Chest back to your Paladin trainer in Camelot.</description>
+            <goal>Give Aricoer's Magic Chest to Lady Triss in Camelot.</goal>
+            <conditions>
+                <class value="1" />
+            </conditions>
+            <objectives>
+                <deliver-item npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
+                              itemId="albion_church_epic_25_aricoer_chest"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="albion_church_epic_25_aricoer_chest"
+                             count="1" />
+                <say npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">You have returned with the chest, and the fact that its seal remains whole is the clearest proof that you understood the Church's charge. The wizards of the Academy will have to decide how Aricoer's magic can be broken without letting it loose, while the Church weighs what his betrayal means for those who trusted him. You faced the road, the dead, and the renegade without turning the mission into a hunt for trophies. Accept this gift as the Church's thanks, and carry its purpose into the next danger that waits beyond this chapter.</say>
+                <complete-quest />
+            </on-complete>
+        </step>
+        <step id="return-chest-to-lady-winchell"
+              optional="true">
+            <title>Return the Chest to Lady Winchell</title>
+            <description>Carry Aricoer's sealed Magic Chest back to your Cleric trainer in Camelot.</description>
             <goal>Give Aricoer's Magic Chest to Lady Winchell in Camelot.</goal>
+            <conditions>
+                <class value="6" />
+            </conditions>
             <objectives>
                 <deliver-item npcId="f7732987-a055-4f00-a88e-7996baaba927"
                               itemId="albion_church_epic_25_aricoer_chest"
                               count="1" />
             </objectives>
             <on-complete>
-                <dialogue>Your trainer says, "Ah! A wizard's box, and sealed with his evil spells to be sure. We must consult with those of The Academy for guidance in unlocking its secrets. When we have accomplished this I will have more news for you. The Church thanks you for your service and for the sacrifice; we bestow upon you this gift. Use it to lift the light of Camelot to those who blind themselves from our virtues!"</dialogue>
+                <remove-item itemId="albion_church_epic_25_aricoer_chest"
+                             count="1" />
+                <say npcId="f7732987-a055-4f00-a88e-7996baaba927">You have returned with the chest, and the fact that its seal remains whole is the clearest proof that you understood the Church's charge. The wizards of the Academy will have to decide how Aricoer's magic can be broken without letting it loose, while the Church weighs what his betrayal means for those who trusted him. You faced the road, the dead, and the renegade without turning the mission into a hunt for trophies. Accept this gift as the Church's thanks, and carry its purpose into the next danger that waits beyond this chapter.</say>
                 <complete-quest />
             </on-complete>
         </step>

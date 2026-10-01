@@ -829,10 +829,6 @@ namespace DOL.GS
 				previous = craftingTime;
 			}
 
-			double relicMultiplier = RelicMgr.GetRealmCraftSpeedMultiplier(player.Realm);
-			craftingTime = (int)(craftingTime / relicMultiplier);
-			Trace(step: "Relic bonus", before: previous, factor: relicMultiplier, after: craftingTime);
-			previous = craftingTime;
 
 			if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.CraftingSpeed, value: out double standingCraftSpeed) && standingCraftSpeed > 0)
 			{
@@ -928,9 +924,9 @@ namespace DOL.GS
             // otherwise moving the most load towards 94%, the higher the item con to the crafter skill
             //1.87 patch raises min quality to 96%
 
-            int masterpieceChance = 2;
+            double masterpieceChance = 2;
             if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.MasterpieceChance, value: out double standingMasterpiece))
-                masterpieceChance += (int) standingMasterpiece;
+                masterpieceChance += standingMasterpiece;
 
 
 			if (player.HasPrimaryCraftingBenefits(m_eskill))
@@ -939,7 +935,7 @@ namespace DOL.GS
             // legendary
             if (player.GetCraftingSkillValue(m_eskill) >= 1000)
 			{
-                if (Util.Chance(masterpieceChance))
+                if (Util.Chance(masterpieceChance * 0.01))
 				{
 					return 100;	// 2% chance for master piece
 				}
@@ -949,7 +945,7 @@ namespace DOL.GS
 			var con = GetItemCon(player.GetCraftingSkillValue(m_eskill), recipeLevel);
 			if (con < ConColor.Green)
 			{
-				if (Util.Chance(masterpieceChance))
+				if (Util.Chance(masterpieceChance * 0.01))
 					return 100; // grey items get 2% chance to be master piece
 				return 96 + Util.Random(3); // handle grey items like legendary
 			}

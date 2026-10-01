@@ -2,9 +2,10 @@ import "./../shared.css";
 import BTUIWindow from "../components/BTUIWindow";
 import { BTPanel, BTTextButton } from "../design-system";
 import { WindowType } from "../../util";
-import { CSSProperties, useEffect, useState } from "react";
+import { CSSProperties, useEffect, useRef, useState } from "react";
 import {
   getPlayerBaseStatsInfo,
+  PlayerBaseStats,
   PlayerBaseStatsInfo,
   updatePlayerBaseStats,
 } from "../api/player";
@@ -60,12 +61,39 @@ const getAllocationCost = (allocatedPoints: number) => {
   return 20 + (allocatedPoints - 15) * 3;
 };
 
+/**
+ * Converts a server stat payload, or returns undefined when it is missing or
+ * has an all-zero or unparsable stat, which is not a real set of stats.
+ */
+const toStats = (source?: PlayerBaseStats): Stats | undefined => {
+  if (!source) return undefined;
+  const converted: Stats = {
+    Strength: source.strength,
+    Constitution: source.constitution,
+    Dexterity: source.dexterity,
+    Quickness: source.quickness,
+    Intelligence: source.intelligence,
+    Piety: source.piety,
+    Empathy: source.empathy,
+    Charisma: source.charisma,
+  };
+  const isUsable = STAT_ORDER.every(
+    (stat) => Number.isFinite(converted[stat]) && converted[stat] > 0,
+  );
+  return isUsable ? converted : undefined;
+};
+
+const getSpentPoints = (stats: Stats, floor: Stats) =>
+  STAT_ORDER.reduce(
+    (total, stat) => total + getAllocationCost(stats[stat] - floor[stat]),
+    0,
+  );
+
 function CharacterCustomiser() {
   const { playerInfo } = usePlayerInfo();
+  // The race's starting stats: the floor the creation points are spent on top of.
   const [baseStats, setBaseStats] = useState<Stats>(FALLBACK_BASE_STATS);
   const [stats, setStats] = useState<Stats>(FALLBACK_BASE_STATS);
-  const [hasLoadedBackendDefaults, setHasLoadedBackendDefaults] =
-    useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [saveError, setSaveError] = useState(false);
@@ -75,36 +103,49 @@ function CharacterCustomiser() {
   const [isLoadingPurchaseInfo, setIsLoadingPurchaseInfo] = useState(true);
   const [isConfirmingPurchase, setIsConfirmingPurchase] = useState(false);
 
+  // The CEF window outlives a character switch, so everything is reloaded
+  // whenever the logged-in character changes rather than once on mount.
+  const characterName = playerInfo?.name;
+  const playerStartingStatsRef = useRef(playerInfo?.startingStats);
+  playerStartingStatsRef.current = playerInfo?.startingStats;
+
   useEffect(() => {
+    if (!characterName) return;
+
     let cancelled = false;
+    setIsLoadingPurchaseInfo(true);
+    setPurchaseInfo(null);
+    setSaveMessage("");
+    setSaveError(false);
+
     getPlayerBaseStatsInfo()
       .then((info) => {
         if (cancelled) return;
         setPurchaseInfo(info);
-        if (info?.baseStats) {
-          const serverBaseStats: Stats = {
-            Strength: info.baseStats.strength,
-            Constitution: info.baseStats.constitution,
-            Dexterity: info.baseStats.dexterity,
-            Quickness: info.baseStats.quickness,
-            Intelligence: info.baseStats.intelligence,
-            Piety: info.baseStats.piety,
-            Empathy: info.baseStats.empathy,
-            Charisma: info.baseStats.charisma,
-          };
-          // An all-zero (or unparsable) payload is not a real distribution, so
-          // leave the seed to playerInfo rather than posting zeroed stats back.
-          const isUsable = STAT_ORDER.every(
-            (stat) =>
-              Number.isFinite(serverBaseStats[stat]) &&
-              serverBaseStats[stat] > 0,
-          );
-          if (isUsable) {
-            setBaseStats(serverBaseStats);
-            setStats(serverBaseStats);
-            setHasLoadedBackendDefaults(true);
-          }
+
+        // Older servers do not send startingStats; playerInfo carries the same
+        // race stats.
+        const floor =
+          toStats(info?.startingStats) ??
+          toStats(playerStartingStatsRef.current);
+        if (!floor) {
+          setSaveError(true);
+          setSaveMessage("Could not load your race's starting stats.");
+          return;
         }
+
+        // Open on the character's current distribution when it is a legal one,
+        // so they can move points around rather than starting from scratch.
+        const current = toStats(info?.baseStats);
+        const maxPoints =
+          info?.maxSpendablePoints ?? DEFAULT_MAX_SPENDABLE_POINTS;
+        const currentIsLegal =
+          !!current &&
+          STAT_ORDER.every((stat) => current[stat] >= floor[stat]) &&
+          getSpentPoints(current, floor) === maxPoints;
+
+        setBaseStats(floor);
+        setStats(currentIsLegal ? current : floor);
       })
       .catch(() => {
         if (!cancelled) {
@@ -118,28 +159,7 @@ function CharacterCustomiser() {
     return () => {
       cancelled = true;
     };
-  }, []);
-
-  useEffect(() => {
-    if (hasLoadedBackendDefaults || !playerInfo?.startingStats) {
-      return;
-    }
-
-    const startingStats: Stats = {
-      Strength: playerInfo.startingStats.strength,
-      Constitution: playerInfo.startingStats.constitution,
-      Dexterity: playerInfo.startingStats.dexterity,
-      Quickness: playerInfo.startingStats.quickness,
-      Intelligence: playerInfo.startingStats.intelligence,
-      Piety: playerInfo.startingStats.piety,
-      Empathy: playerInfo.startingStats.empathy,
-      Charisma: playerInfo.startingStats.charisma,
-    };
-
-    setBaseStats(startingStats);
-    setStats(startingStats);
-    setHasLoadedBackendDefaults(true);
-  }, [hasLoadedBackendDefaults, playerInfo]);
+  }, [characterName]);
 
   const maxSpendablePoints =
     purchaseInfo?.maxSpendablePoints ?? DEFAULT_MAX_SPENDABLE_POINTS;
@@ -147,10 +167,7 @@ function CharacterCustomiser() {
   const costText = purchaseInfo?.costText ?? "";
   const canAfford = purchaseInfo ? purchaseInfo.canAfford : true;
 
-  const spentPoints = STAT_ORDER.reduce((total, stat) => {
-    const allocatedPoints = stats[stat] - baseStats[stat];
-    return total + getAllocationCost(allocatedPoints);
-  }, 0);
+  const spentPoints = getSpentPoints(stats, baseStats);
   const remainingPoints = maxSpendablePoints - spentPoints;
 
   const updateStat = (stat: StatKey, delta: number) => {
@@ -163,10 +180,7 @@ function CharacterCustomiser() {
         ...current,
         [stat]: nextValue,
       };
-      const nextSpentPoints = STAT_ORDER.reduce((total, currentStat) => {
-        const allocatedPoints = nextStats[currentStat] - baseStats[currentStat];
-        return total + getAllocationCost(allocatedPoints);
-      }, 0);
+      const nextSpentPoints = getSpentPoints(nextStats, baseStats);
 
       // Prevent going lower than base or spending beyond available points.
       if (nextValue < baseStats[stat]) {

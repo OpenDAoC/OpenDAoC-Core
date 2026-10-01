@@ -5,11 +5,36 @@ using System.Collections.Generic;
 
 namespace Blackthorn.UnitTests;
 
+[CollectionDefinition("XP charges", DisableParallelization = true)]
+public sealed class XpChargesTestCollection { }
+
+[Collection("XP charges")]
 public sealed class XpChargesTests
 {
     [Fact]
     [Trait("Category", "Unit")]
-    public void CampClusteringRequiresMinimumSizeAndPairwiseProximity()
+    public void EarlyRewardAndExamineCallsDoNotInitializeCamps()
+    {
+        bool wasEnabled = DOL.GS.ServerProperties.Properties.XP_CHARGES_ENABLED;
+        try
+        {
+            DOL.GS.ServerProperties.Properties.XP_CHARGES_ENABLED = true;
+            XpChargeService service = new();
+            GameNPC npc = new();
+
+            Assert.False(service.TryConsumeCharge(npc));
+            Assert.Equal("XP charges: waiting for world initialization.", service.GetExamineDiagnostic(npc));
+            Assert.Equal("XP charges: waiting for world initialization.", service.GetExamineDiagnostic(npc));
+        }
+        finally
+        {
+            DOL.GS.ServerProperties.Properties.XP_CHARGES_ENABLED = wasEnabled;
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void CampClusteringRequiresMinimumSizeAndNearbyMember()
     {
         List<XpCampSpawn> spawns =
         [
@@ -27,7 +52,7 @@ public sealed class XpChargesTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void CampClusteringDoesNotMergeAProximityChainIntoOneHugeCamp()
+    public void CampClusteringMergesAProximityChain()
     {
         List<XpCampSpawn> spawns =
         [
@@ -39,7 +64,38 @@ public sealed class XpChargesTests
         List<List<int>> camps = XpCampClusterer.BuildCamps(spawns, 1500, 3, 2);
 
         Assert.Single(camps);
-        Assert.Equal(2, camps[0].Count);
+        Assert.Equal(3, camps[0].Count);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void BridgeJoinsTwoPreviouslySeparateCamps()
+    {
+        List<XpCampSpawn> spawns =
+        [
+            new("a", 1, 0, 0, 0, 30),
+            new("b", 1, 2800, 0, 0, 30),
+            new("bridge", 1, 1400, 0, 0, 30)
+        ];
+
+        List<List<int>> camps = XpCampClusterer.BuildCamps(spawns, 1500, 3, 3);
+
+        Assert.Single(camps);
+        Assert.Equal(3, camps[0].Count);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void NearbySpawnsInOtherZonesOrOutsideLevelToleranceStaySeparate()
+    {
+        List<XpCampSpawn> spawns =
+        [
+            new("a", 1, 0, 0, 0, 30),
+            new("other-zone", 2, 100, 0, 0, 30),
+            new("other-level", 1, 200, 0, 0, 35)
+        ];
+
+        Assert.Empty(XpCampClusterer.BuildCamps(spawns, 1500, 3, 2));
     }
 
     [Fact]
@@ -65,14 +121,27 @@ public sealed class XpChargesTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void ChargeRegenerationRequiresAtLeastOneLivingAndOneDeadMember()
+    public void EmptyCampDoesNotRegenerate()
     {
         XpChargeState state = DepletedState(memberCount: 10);
         XpChargeRegenerationSettings settings = new(30, 60, 120, 300);
 
-        Assert.Equal(0, state.Advance(300, aliveMembers: 10, settings));
         Assert.Equal(0, state.Advance(300, aliveMembers: 0, settings));
         Assert.Equal(0, state.Charges);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void FullyRespawnedCampContinuesRegeneratingToMaximum()
+    {
+        XpChargeState state = DepletedState(memberCount: 10);
+        XpChargeRegenerationSettings settings = new(30, 60, 120, 300);
+
+        Assert.Equal(0, state.Advance(15, aliveMembers: 9, settings));
+        Assert.Equal(1, state.Advance(15, aliveMembers: 10, settings));
+        Assert.Equal(4, state.Advance(120, aliveMembers: 10, settings));
+        Assert.Equal(5, state.Charges);
+        Assert.Equal(0, state.Advance(300, aliveMembers: 10, settings));
     }
 
     [Fact]

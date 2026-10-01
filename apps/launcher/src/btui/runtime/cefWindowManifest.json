@@ -352,6 +352,15 @@
       "aliases": [{ "windowName": "Tips", "toggle": true }]
     },
     {
+      "key": "scoutreport",
+      "path": "/btui/scoutreport",
+      "width": 320,
+      "height": 320,
+      "x": 1100,
+      "y": 160,
+      "aliases": [{ "windowName": "ScoutReport" }]
+    },
+    {
       "key": "floatingui",
       "path": "/btui/floating-ui",
       "width": 520,

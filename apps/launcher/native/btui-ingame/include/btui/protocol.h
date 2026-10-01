@@ -334,6 +334,9 @@ enum class ProfileIniOperation : std::uint32_t
 {
     Save = 1,
     Reload = 2,
+    SaveSpec = 3,
+    ReloadSpec = 4,
+    RestoreSpec = 5,
 };
 
 struct WindowRegistryHeader
