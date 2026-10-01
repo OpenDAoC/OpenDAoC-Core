@@ -1043,6 +1043,23 @@ namespace DOL.GS
             }
         }
 
+        public virtual ushort CompassHeadingOffset
+        {
+            get
+            {
+                switch (Skin)
+                {
+                    case 10: // Camelot City
+                        return 1024;
+                    case 101: // Jordheim
+                    case 201: // Tir na Nog
+                        return 2048;
+                    default:
+                        return 0;
+                }
+            }
+        }
+
         /// <summary>
         /// Check if this region is a housing zone
         /// </summary>
