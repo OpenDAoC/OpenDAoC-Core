@@ -1135,7 +1135,7 @@ namespace DOL.GS
 				MoveCast = true,
 				Uninterruptible = true,
 				Message1 = $"{sourceName} empowers you.",
-				Message2 = $"{sourceName} no longer empowers you.",
+				Message3 = $"{sourceName} no longer empowers you.",
 				PackageID = $"SPELLCRAFT_ENHANCEMENT_{tier}",
 			};
 		}
