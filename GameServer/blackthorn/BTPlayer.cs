@@ -186,12 +186,21 @@ namespace DOL.GS
             set;
         }
 
-        public int HighestRecentGroupSize { get; set; } = 1;
-        public DateTime HighestGroupSizeTime { get; set; } = DateTime.MinValue;
+        public int HighestRecentGroupSize
+        {
+            get => GroupSizeCache.GetState(this).Size;
+            set => GroupSizeCache.SetState(this, value, HighestGroupSizeTime);
+        }
+
+        public DateTime HighestGroupSizeTime
+        {
+            get => GroupSizeCache.GetState(this).Time;
+            set => GroupSizeCache.SetState(this, HighestRecentGroupSize, value);
+        }
 
         /// <summary>
         /// Immediately clears the group size memory back to the player's current
-        /// (or solo) size. Called on zone change, logout, and death+release.
+        /// (or solo) size. Called on death+release.
         /// See <see cref="GroupSizeCache"/> for full documentation.
         /// </summary>
         public void ResetGroupSizeCache() => GroupSizeCache.Reset(this);
@@ -747,9 +756,6 @@ namespace DOL.GS
 
         public override void OnZoneChanged(Zone oldZone, Zone newZone)
         {
-            // Zone transition (loading screen) clears group size memory immediately.
-            ResetGroupSizeCache();
-
             base.OnZoneChanged(oldZone, newZone);
 
             if (newZone?.IsDungeon == true)
@@ -3135,9 +3141,6 @@ namespace DOL.GS
         
         public override bool Quit(bool forced)
         {
-            // Logout clears group size memory immediately.
-            ResetGroupSizeCache();
-
             // Stop the removal timer if it's running
             _thidrankiRemovalTimer?.Stop();
             _thidrankiRemovalTimer = null;
