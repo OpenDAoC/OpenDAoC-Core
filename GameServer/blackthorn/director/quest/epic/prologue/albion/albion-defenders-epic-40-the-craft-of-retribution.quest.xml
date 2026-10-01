@@ -1,18 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-defenders-epic-40-the-craft-of-retribution"
-       version="3"
+       version="4"
        name="Epic - The Craft of Retribution"
-       startNpcId="6fe0cc46-82e9-45f8-9182-359730296e97"
+       startNpcId="72e7471e-7230-4822-a39d-b03310062461"
        minLevel="40"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="albion-defenders-epic-43-feast-of-the-decadent-i">
     <summary>Recover Arawnite death lore, assemble Fasius Previlus's four Roman tokens, and destroy the undead focus in Hadrian's Wall.</summary>
     <story>Morgana is shaping foreign dead into servants. Captain Leri needs the focus named in an Arawnite journal destroyed before the practice spreads.</story>
-    <notes>Sources: Allakhazam quest 187, all fifteen linked reward records, and the supplied level-40 Defenders DOCX/live log. Production verified Lieutenant Kuebler, Captain Leri, Arawnite Shamaness, imaginifer, aquilifer, signifier, draconarius, Cynwik, and Fasius. This corrects the old false claim that aquilifer and imaginifer were absent. Logged XP: 238,401,600 after the journal and 367,656,960 at Fasius. Every reward now explicitly preserves its documented class, weapon type, damage, speed, bonuses, proc or charge, quality, and level requirement; the supplied capture is authoritative for Staff of Enhancements where the later database page differs.</notes>
+    <notes>Sources: Allakhazam quest 187 and its fifteen linked reward records, the archived walkthrough/comments, and the supplied level-40 Defenders DOCX/live log. The archive requires the player's own Armsman, Scout, Friar, or Theurgist trainer before Lieutenant Kuebler. Live MariaDB verification on 2026-10-01 confirms Captain Alphin, Lieutenant Kaherdin, Brother Ethelbald, and Master Cear in Camelot; Lieutenant Kuebler in Forest Sauvage; Captain Leri in Snowdonia; Cynwik the Wizard in Black Mtns. North; the four ordinary Catacombs mobs in Catacombs of Cardova; and unique Fasius Previlus in Hadrian's Wall. The Arawnite Shamaness name match has live populations in Snowdonia, Lyonesse, and Molvik, so the Quest Director's required global name match intentionally cannot enforce the archive's Snowdonia-only placement. The archive confirms experience and coin qualitatively but does not publish numeric amounts; the logged experience adaptation is 606,058,560 and money remains 0 pending a verified numeric coin source. Every reward preserves its documented class, weapon type, damage, speed, bonuses, proc or charge, quality, and level requirement; explicit XML overrides are intentional because the live base templates differ. The supplied capture is authoritative for Staff of Enhancements where a later reward record differs.</notes>
     <offer-npcs>
-        <npc npcId="6fe0cc46-82e9-45f8-9182-359730296e97" />
+        <npc npcId="72e7471e-7230-4822-a39d-b03310062461"
+             class="2" />
+        <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706"
+             class="3" />
+        <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd"
+             class="10" />
+        <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f"
+             class="5" />
     </offer-npcs>
     <items>
         <item id="d40journal"
@@ -418,10 +425,94 @@
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="00-armsman-trainer"
+              optional="true">
+            <title>Your Armsman Trainer</title>
+            <description>Begin this Defenders chapter with Captain Alphin, your Armsman trainer in Camelot. He will send you to Lieutenant Kuebler so the frontier report can become a mission rather than a rumor.</description>
+            <goal>Speak with Captain Alphin, your Armsman trainer, in Camelot.</goal>
+            <conditions>
+                <class value="2" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="72e7471e-7230-4822-a39d-b03310062461">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Captain Alphin has heard enough reports of Morgana's experiments to know that a frontier patrol cannot answer them alone. The Defenders need someone who can carry a warning across hostile roads, listen to the officers who have seen the disturbance, and return with more than a frightened guess. Your strength as an Armsman makes you suited to the first handoff, but courage is only useful when it is directed. Go to Lieutenant Kuebler in Forest Sauvage, hear what the frontier has uncovered, and let his report decide where your blade must be raised next.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="72e7471e-7230-4822-a39d-b03310062461" />
+            </objectives>
+        </step>
+        <step id="00-scout-trainer"
+              optional="true">
+            <title>Your Scout Trainer</title>
+            <description>Begin this Defenders chapter with Lieutenant Kaherdin, your Scout trainer in Camelot. He will send you to Lieutenant Kuebler so the frontier report can become a mission rather than a rumor.</description>
+            <goal>Speak with Lieutenant Kaherdin, your Scout trainer, in Camelot.</goal>
+            <conditions>
+                <class value="3" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lieutenant Kaherdin gives you the kind of assignment that begins with listening rather than loosing an arrow. Reports from the frontier speak of Arawnites studying death and of a power that may be turning foreign remains into servants. A Scout can cross the distance quickly and notice when a story has been bent by fear, yet speed will not matter if the first witness is ignored. Go to Lieutenant Kuebler in Forest Sauvage, receive the verified report, and carry its direction to Captain Leri before the trail disappears into the frontier.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706" />
+            </objectives>
+        </step>
+        <step id="00-friar-trainer"
+              optional="true">
+            <title>Your Friar Trainer</title>
+            <description>Begin this Defenders chapter with Brother Ethelbald, your Friar trainer in Camelot. He will send you to Lieutenant Kuebler so the frontier report can become a mission rather than a rumor.</description>
+            <goal>Speak with Brother Ethelbald, your Friar trainer, in Camelot.</goal>
+            <conditions>
+                <class value="10" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Brother Ethelbald has seen warriors mistake a dangerous mystery for a simple test of force, and he will not let you make that error here. Morgana's work may be teaching the dead to serve a purpose that belongs to no single realm. A Friar's discipline, healing, and willingness to stand where others fall make you a fitting bearer of the first charge. Travel to Lieutenant Kuebler in Forest Sauvage, learn which frontier officer holds the next account, and then carry that purpose to Captain Leri without allowing the long road to turn duty into rumor.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd" />
+            </objectives>
+        </step>
+        <step id="00-theurgist-trainer"
+              optional="true">
+            <title>Your Theurgist Trainer</title>
+            <description>Begin this Defenders chapter with Master Cear, your Theurgist trainer in Camelot. He will send you to Lieutenant Kuebler so the frontier report can become a mission rather than a rumor.</description>
+            <goal>Speak with Master Cear, your Theurgist trainer, in Camelot.</goal>
+            <conditions>
+                <class value="5" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Cear warns that the force moving through the frontier is not merely a spell waiting to be countered. Morgana's craft appears to be testing whether the dead of another people can be gathered into a vessel of obedience, and the first duty is to learn what has already been attempted. Your Theurgist's command of summoned power gives you insight, but insight must be tested against a living witness. Go to Lieutenant Kuebler in Forest Sauvage and bring the frontier account to Captain Leri when he sends you onward.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f" />
+            </objectives>
+        </step>
         <step id="01-kuebler">
             <title>Castle Sauvage</title>
             <description>Your trainer's orders point to Lieutenant Kuebler in Castle Sauvage. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Lieutenant Kuebler in Hadrian's Wall.</goal>
+            <goal>Speak with Lieutenant Kuebler in Castle Sauvage.</goal>
             <npc-behaviors>
                 <npc npcId="6fe0cc46-82e9-45f8-9182-359730296e97">
                     <on-interact>
@@ -454,10 +545,10 @@
         </step>
         <step id="03-shamaness">
             <title>Arawnite Death Lore</title>
-            <description>Find an Arawnite shamaness north of Snowdonia Fortress. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Kill an Arawnite Shamaness in Snowdonia Fortress.</goal>
+            <description>Defeat an Arawnite shamaness in Snowdonia and recover the death lore she carries. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat an Arawnite shamaness in Snowdonia.</goal>
             <objectives>
-                <kill mobId="Arawnite Shamaness"
+                <kill mobId="arawnite shamaness"
                       match="name" />
             </objectives>
             <on-complete>
@@ -469,7 +560,7 @@
         <step id="04-journal">
             <title>The Four Romans</title>
             <description>Captain Leri must read the recovered journal. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the journal to Captain Leri in Hadrian's Wall.</goal>
+            <goal>Give the journal to Captain Leri in Snowdonia Fortress.</goal>
             <objectives>
                 <deliver-item npcId="a69cefd1-b9d1-4644-a992-a17baaf7ab2d"
                               itemId="d40journal"
@@ -483,10 +574,11 @@
         </step>
         <step id="05-imaginifer">
             <title>The Imaginifer</title>
-            <description>Enter the Catacombs and reach the round chamber of four named Romans. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Slay the imaginifer in Hadrian's Wall.</goal>
+            <description>Enter the Catacombs of Cardova and defeat the imaginifer. Its fall yields the first Roman token needed to assemble the amulet that can expose Morgana's undead focus.</description>
+            <goal>Defeat the imaginifer in Catacombs of Cardova.</goal>
             <objectives>
-                <kill mobId="763431a2-b401-409d-97a6-a73f079bce7c" />
+                <kill mobId="imaginifer"
+                      match="name" />
             </objectives>
             <on-complete>
                 <give-item itemId="d40amulet"
@@ -496,10 +588,11 @@
         </step>
         <step id="06-aquilifer">
             <title>The Aquilifer</title>
-            <description>Continue clearing the four named Romans in the round chamber. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Slay the aquilifer in Hadrian's Wall.</goal>
+            <description>Continue through the Catacombs of Cardova and defeat the aquilifer. Its fall yields the second Roman token, bringing the amulet's hidden purpose closer to the living world.</description>
+            <goal>Defeat the aquilifer in Catacombs of Cardova.</goal>
             <objectives>
-                <kill mobId="645038d0-5c96-4050-b39b-7671d923c09d" />
+                <kill mobId="aquilifer"
+                      match="name" />
             </objectives>
             <on-complete>
                 <give-item itemId="d40bracelet"
@@ -509,10 +602,11 @@
         </step>
         <step id="07-signifier">
             <title>The Signifier</title>
-            <description>Continue clearing the four named Romans in the round chamber. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Slay the signifier in Hadrian's Wall.</goal>
+            <description>Continue through the Catacombs of Cardova and defeat the signifier. Its fall yields the third Roman token, and every recovered piece narrows the path toward Fasius Previlus.</description>
+            <goal>Defeat the signifier in Catacombs of Cardova.</goal>
             <objectives>
-                <kill mobId="8ab01d34-b87c-4896-91ae-49c2e54b8e39" />
+                <kill mobId="signifier"
+                      match="name" />
             </objectives>
             <on-complete>
                 <give-item itemId="d40ring"
@@ -522,21 +616,22 @@
         </step>
         <step id="08-draconarius">
             <title>The Draconarius</title>
-            <description>Defeat the last named Roman in the chamber. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Slay the draconarius in Hadrian's Wall.</goal>
+            <description>Complete the Catacombs of Cardova route by defeating the draconarius. Its fall yields the last Roman token; only then can the four pieces be turned into the amulet Captain Leri needs.</description>
+            <goal>Defeat the draconarius in Catacombs of Cardova.</goal>
             <objectives>
-                <kill mobId="d2743119-0413-445e-8808-74e6550370f5" />
+                <kill mobId="draconarius"
+                      match="name" />
             </objectives>
             <on-complete>
                 <give-item itemId="d40belt"
                            count="1" />
-                <message>You recover a Roman belt. Wear the four tokens and activate the belt in the center of their chamber.</message>
+                <message>You recover a Roman belt. Carry all four tokens and use the belt when you are ready to reforge them into the amulet.</message>
             </on-complete>
         </step>
         <step id="09-assemble">
             <title>Amulet of Fasius Previlus</title>
-            <description>In the center of the Romans' round chamber, equip the recovered pieces and use the Roman Belt. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Use the Roman Belt while carrying all four tokens in Hadrian's Wall.</goal>
+            <description>Use the Roman Belt after recovering the four Roman tokens in Catacombs of Cardova. The pieces must be surrendered together so their old purpose can be reforged into the amulet that names Fasius Previlus.</description>
+            <goal>Use the Roman Belt after recovering all four tokens.</goal>
             <objectives>
                 <use-item itemId="d40belt" />
             </objectives>
@@ -573,13 +668,13 @@
         </step>
         <step id="11-cynwik">
             <title>The Amulet's Owner</title>
-            <description>Cynwik the Wizard is also within Snowdonia Fortress. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the Amulet to Cynwik in Snowdonia Fortress.</goal>
+            <description>Cynwik the Wizard stands in Black Mtns. North near the frontier keep. His account will explain how the amulet can draw Fasius Previlus into reach and where the final confrontation must occur.</description>
+            <goal>Give the Amulet to Cynwik the Wizard in Black Mtns. North.</goal>
             <npc-behaviors>
                 <npc npcId="829c7123-4cbf-4656-b4d0-b317d8c6aa16">
                     <on-receive-item itemId="d40fasius">
                         <actions>
-                            <say-to-player target="event-player">This trinket is not merely named for Fasius Previlus; it strains toward him as though every link remembers the hand that once fastened it. Its owner roams the ruins of a Roman temple near the northwestern pass of Hadrian's Wall. Follow the frontier road through the Pennines, enter Hadrian's by the pass, turn at the aqueduct ruins, and continue northwest until the pillars gather in a rough oval. Carry the amulet openly and do not conceal yourself when you arrive. It will glow, then break its binding, and lightning will announce Fasius. Defeat him, preserve the amulet as proof, and take it back to Captain Leri.</say-to-player>
+                            <say-to-player target="event-player">This trinket is not merely named for Fasius Previlus; it strains toward him as though every link remembers the hand that once fastened it. The live frontier account places its owner in Hadrian's Wall, where the amulet's old bond can draw him into the world again. Carry the amulet there and remain ready for the moment its power announces him. When Fasius appears, defeat him and preserve the amulet as proof that Morgana's focus has been broken. Then return to Captain Leri in Snowdonia with the same evidence that began this road.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -598,7 +693,7 @@
         </step>
         <step id="12-fasius">
             <title>Fasius Previlus</title>
-            <description>Carry the amulet to the Roman temple pillars near 40994,29306 in Hadrian's Wall and remain unstealthed.</description>
+            <description>Carry the Amulet of Fasius Previlus into Hadrian's Wall. Its bond will draw Fasius into reach; defeat him and return with the amulet as proof.</description>
             <goal>Defeat Fasius Previlus in Hadrian's Wall.</goal>
             <objectives>
                 <kill mobId="fcdc05be-5d77-4273-8945-1802be1a19b5" />
