@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-defenders-epic-45-feast-of-the-decadent-ii"
-       version="3"
+       version="4"
        name="Epic - Feast of the Decadent (Level 45)"
        startNpcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0"
        minLevel="45"
@@ -10,7 +10,7 @@
        nextQuestId="albion-defenders-epic-48-feast-of-the-decadent-iii">
     <summary>Destroy Dathmul and Wizard Lichas, the two magical foci driving Snowdonia's bwcas into violence.</summary>
     <story>Elvinia's vision has resolved into two enemies: a hollow man in Snowdonia and an undead wizard in Stonehenge Barrows.</story>
-    <notes>Sources: Allakhazam quest 467 and the supplied Feast of the Decadent DOCX/live log. Production verified: Elvinia Dareal, Dathmul, Vera Astyrian, Wizard Lichas, and Arly Camden. The supplied log records 4,706,009,088 completion XP. Reward names, class assignments, magic levels, bonuses, quality, and level requirements are source-authored; the supplied capture's bonus level is retained for Prayer-bound Vestments.</notes>
+    <notes>Archive source: Allakhazam quest 467, its walkthrough and comments, plus the supplied Feast of the Decadent live capture. The canonical route begins by returning to Elvinia Dareal at Caer Witrin; the archive does not require a class-trainer opening, so this chapter deliberately keeps Elvinia as the shared offer NPC. The archive says patch 1.79-era character creation affects eligibility, but that historical account rule is not represented by Quest Director conditions. Live MariaDB verification through /home/codex/BT-Live.cnf on 2026-10-01: Elvinia Dareal is Mob_ID b489f1cd-ee47-4409-84ad-edf70e0c1cd0, level 50, realm 1, region 239, Avalon Marsh, x 437357 y 651336 z 2724, inside Caer Witrin (Area_ID 540db3b1-c53b-4908-893a-cb06c8744f3a); Dathmul is the unique exact-name level-47 named mob 60a6b1e0-1725-42fd-8ba4-9798972d1e0a, realm 0, region 239, Snowdonia, x 548553 y 326268 z 2344; Vera Astyrian is Mob_ID 987f46fc-30aa-417d-81fb-7b447cf1e0c6, level 50, realm 1, region 239, Snowdonia, x 527919 y 360261 z 8320, inside Snowdonia Fortress (Area_ID 8b2d90af-c5c0-4df2-9f7f-962044734ae2); Wizard Lichas is the unique exact-name level-48 named mob ae85563d-683b-4a5d-a3c9-72e60fd39d72, realm 0, region 20, Stonehenge Barrows, x 28411 y 30004 z 15759; and Arly Camden is Mob_ID 726ede61-70ed-4b55-b0a2-1de11fe9867f, level 50, realm 1, region 239, Forest Sauvage, x 585495 y 478359 z 3368, inside Castle Sauvage (Area_ID bef3d815-6acc-4473-9557-472381bd9938). Dathmul and Wizard Lichas are unique named targets, so their exact UUID objectives are intentional; no ordinary name-based mob objective or spawn list is substituted. No live named area or quest-created prop verifies the archive's stone-circle, boulder, or dungeon-landmark descriptions, so player text uses only the verified NPCs, zones, and the quest-owned scroll. The supplied capture records 4,706,009,088 completion XP; the archive confirms XP and class rewards but does not provide a stable numeric coin, realm-point, or bounty-point amount, so the definition pays the captured XP and zero for the other currencies. Glimmering_Mantle is a verified live base template (level 26, quality 97, model 57, object type 41, item type 26, weight 5, bonus 20, utility 28, realm 0, no class restriction); the four quest-local rewards explicitly override the source-authored level 47, quality 100, weight 20, bonuses, bonus levels, level requirement, and class mapping while preserving the verified cloak model and cloth type. Prayer-bound Vestments retains the captured bonus level 27 and its corrected Crush resistance type. The next quest is albion-defenders-epic-48-feast-of-the-decadent-iii, offered by Arly Camden, minimum level 48.</notes>
     <offer-npcs>
         <npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0" />
     </offer-npcs>
@@ -112,36 +112,50 @@
         <class-any value="2, 10, 3, 5" />
         <quest-completed questId="albion-defenders-epic-43-feast-of-the-decadent-i" />
     </eligibility>
-    <on-accept>
-        <give-item itemId="albion_defenders_epic_45_vera_scroll"
-                   count="1" />
-        <say npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0">My vision has separated the two foci. The first is Dathmul, a named hollow man who rises in Snowdonia after nightfall near the stone circles southwest of the second mile gate. Destroy him before carrying this sealed scroll to Vera Astyrian at the Snowdonia border keep. His death will break the nearer disturbance and allow Vera to read the second name from the scroll without its symbols shifting. She will send you into Stonehenge Barrows against Wizard Lichas, whose undead fire sustains the other focus. When both are gone, report to Arly Camden at Castle Sauvage for the Defenders' judgment and reward.</say>
-    </on-accept>
     <on-abandon>
         <remove-item itemId="albion_defenders_epic_45_vera_scroll"
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="00-elvinia">
+            <title>Elvinia's Vision</title>
+            <description>Return to Elvinia Dareal at Caer Witrin in Avalon Marsh. She will name the two foci disrupting the bwcas and set the first duty in motion.</description>
+            <goal>Speak with Elvinia Dareal at Caer Witrin in Avalon Marsh.</goal>
+            <npc-behaviors>
+                <npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned to Caer Witrin, and I can finally give shape to the warning that reached me through the unrest. Two foci are disrupting the bwcas: Dathmul, the named hollow man now present in Snowdonia, and Wizard Lichas, an undead spellcaster in Stonehenge Barrows. Defeat Dathmul first. When that first focus is broken, I will place a scroll in your hands for Vera Astyrian at Snowdonia Fortress; Vera will identify what remains and send you against Lichas. After both foci are silenced, report to Arly Camden at Castle Sauvage in Forest Sauvage so the Defenders can judge the danger and prepare the next chapter.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0" />
+            </objectives>
+        </step>
         <step id="01-dathmul">
             <title>The First Focus</title>
-            <description>Dathmul appears in Snowdonia near the documented stone circle after nightfall. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat Dathmul in Stonehenge Barrows.</goal>
+            <description>Dathmul is the named hollow man Elvinia identified in Snowdonia. His defeat will decide whether the next message can be carried safely to Vera Astyrian.</description>
+            <goal>Defeat Dathmul in Snowdonia.</goal>
             <objectives>
                 <kill mobId="60a6b1e0-1725-42fd-8ba4-9798972d1e0a" />
             </objectives>
             <on-complete>
+                <give-item itemId="albion_defenders_epic_45_vera_scroll"
+                           count="1" />
                 <message>Dathmul's hollow form collapses and the first focus breaks.</message>
             </on-complete>
         </step>
         <step id="02-vera">
             <title>Elvinia's Scroll</title>
-            <description>Vera Astyrian waits at the Snowdonia border keep. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Elvinia's scroll to Vera Astyrian in Stonehenge Barrows.</goal>
+            <description>Vera Astyrian waits at Snowdonia Fortress. Deliver the scroll Elvinia gave you so Vera can name the second focus and send the investigation into its next chapter.</description>
+            <goal>Deliver the Scroll to Vera Astyrian in Snowdonia.</goal>
             <npc-behaviors>
                 <npc npcId="987f46fc-30aa-417d-81fb-7b447cf1e0c6">
                     <on-receive-item itemId="albion_defenders_epic_45_vera_scroll">
                         <actions>
-                            <say-to-player target="event-player">Dathmul's death has stilled the symbols enough to read them. The second focus is Wizard Lichas, an undead spellcaster deep inside Stonehenge Barrows. From the entrance pass the decayed dead, turn into the phantom chamber, and follow the northern corridor to the room where he stands upon the central stone. Lichas hurls powerful fire and may draw nearby spirits into the fight, so do not mistake his isolation for weakness. Destroy him, then go directly to Arly Camden in Castle Sauvage. With both foci ended, Arly can judge whether the bwcas have truly been released or whether a deeper hand is ready to provoke them again.</say-to-player>
+                            <say-to-player target="event-player">Dathmul's defeat has weakened the disturbance enough for the Scroll for Vera Astyrian to give up its message. The second focus is Wizard Lichas, an undead spellcaster in Stonehenge Barrows. Go to the Barrows and defeat Lichas; the threat is not measured by the number of guards around him, but by the power that still answers to his name. When he is gone, report to Arly Camden at Castle Sauvage in Forest Sauvage. Arly is waiting to hear whether both foci have been silenced, and that judgment will determine the cloak or vestment of your class and prepare the Defenders for the stronger danger that follows.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -158,24 +172,24 @@
         </step>
         <step id="03-lichas">
             <title>The Second Focus</title>
-            <description>Wizard Lichas waits in Stonehenge Barrows beyond the phantom chamber. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <description>Wizard Lichas is the second named focus in Stonehenge Barrows. The danger is more than a name in a report; his defeat will decide whether the disturbance can finally be brought under control.</description>
             <goal>Defeat Wizard Lichas in Stonehenge Barrows.</goal>
             <objectives>
                 <kill mobId="ae85563d-683b-4a5d-a3c9-72e60fd39d72" />
             </objectives>
             <on-complete>
-                <message>Lichas's fire goes dark and the second focus is destroyed.</message>
+                <message>Lichas's power is broken and the second focus is destroyed.</message>
             </on-complete>
         </step>
         <step id="04-arly">
             <title>The Defenders' Vestment</title>
-            <description>Arly Camden waits at Castle Sauvage. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Report the destruction of both foci to Arly Camden in Stonehenge Barrows.</goal>
+            <description>Arly Camden waits at Castle Sauvage in Forest Sauvage. Report the destruction of both foci so the Defenders can judge what comes next.</description>
+            <goal>Report to Arly Camden at Castle Sauvage in Forest Sauvage.</goal>
             <npc-behaviors>
                 <npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Both foci are gone, and our scouts report that the angry bwcas have begun scattering instead of striking the outposts in organized bands. You followed Elvinia's vision from Dathmul's night-bound circle into the depths of Stonehenge and silenced an undead wizard whose power had survived every ordinary patrol. Accept the cloak or vestment of your calling. It marks more than two victories; it records your willingness to cross Albion twice over so that hidden magic could not turn a frightened people into another army against us. Return at your forty-eighth season, because a stronger bwca has already begun gathering the remnants.</say-to-player>
+                            <say-to-player target="event-player">Both foci are gone, and our scouts report that the angry bwcas have begun scattering instead of striking the outposts in organized bands. You carried Elvinia's message through Snowdonia, delivered it to Vera Astyrian, and then crossed into Stonehenge Barrows to defeat Wizard Lichas, an undead power that had survived every ordinary patrol. Accept the cloak or vestment of your calling as the Defenders' thanks. It records more than two victories: it marks your willingness to carry a dangerous duty across Albion so fear could not become another army against us. Return when you have reached your forty-eighth season, because a stronger bwca is already gathering what remains.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
