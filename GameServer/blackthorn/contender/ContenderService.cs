@@ -8,7 +8,7 @@ using log4net;
 
 namespace DOL.GS
 {
-    public sealed class PredatorService : GameServiceBase
+    public sealed class ContenderService : GameServiceBase
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -17,9 +17,9 @@ namespace DOL.GS
         private static long lastResetTick = 0;
         private static long lastBoundsCheck = 0;
 
-        public static PredatorService Instance { get; }
+        public static ContenderService Instance { get; }
 
-        static PredatorService()
+        static ContenderService()
         {
             Instance = new();
         }
@@ -29,24 +29,22 @@ namespace DOL.GS
         /// </summary>
         internal static long GetCycleTimeRemaining()
         {
-            return lastResetTick + (Properties.PREDATOR_RESET_INTERVAL * 60000) - GameLoop.GameLoopTime;
+            return lastResetTick + (Properties.CONTENDER_RESET_INTERVAL * 60000) - GameLoop.GameLoopTime;
         }
 
         public override void Tick()
         {
             long currentTime = GameLoop.GameLoopTime;
 
-            PredatorAbuseTracker.ClearProcessedKills();
-
             if (HandleTaskmasterInactive())
                 return;
 
-            if (lastMatchTick + Properties.PREDATOR_MATCH_INTERVAL * 1000 <= currentTime)
+            if (lastMatchTick + Properties.CONTENDER_MATCH_INTERVAL * 1000 <= currentTime)
             {
                 try
                 {
-                    PredatorRoster.FillWaitingPlayers();
-                    PredatorMatchmaker.MatchPlayers();
+                    ContenderRoster.FillWaitingPlayers();
+                    ContenderMatchmaker.MatchPlayers();
                 }
                 catch (Exception e)
                 {
@@ -56,7 +54,7 @@ namespace DOL.GS
                 lastMatchTick = currentTime;
             }
 
-            if (lastResetTick + Properties.PREDATOR_RESET_INTERVAL * 60000 <= currentTime) // minutes
+            if (lastResetTick + Properties.CONTENDER_RESET_INTERVAL * 60000 <= currentTime) // minutes
             {
                 try
                 {
@@ -64,19 +62,19 @@ namespace DOL.GS
                 }
                 catch (Exception e)
                 {
-                    log.Error($"Error when trying to reset PredatorManager: {e}");
+                    log.Error($"Error when trying to reset ContenderManager: {e}");
                 }
 
                 lastResetTick = currentTime;
             }
 
-            PredatorCallingCards.CleanupExpiredDeathLocations();
+            ContenderCallingCards.CleanupExpiredDeathLocations();
 
-            List<PredatorBounty> bountiesToProcess = PredatorHuntState.SnapshotBounties();
+            List<ContenderBounty> bountiesToProcess = ContenderHuntState.SnapshotBounties();
 
-            var bountiesToRemove = new List<PredatorBounty>();
+            var bountiesToRemove = new List<ContenderBounty>();
 
-            bool boundsPassDue = lastBoundsCheck + PredatorBoundsEnforcer.boundsCheckInterval * 1000 <= currentTime;
+            bool boundsPassDue = lastBoundsCheck + ContenderBoundsEnforcer.boundsCheckInterval * 1000 <= currentTime;
 
             foreach (var bounty in bountiesToProcess)
             {
@@ -84,13 +82,13 @@ namespace DOL.GS
 
                 try
                 {
-                    PredatorHuntState.IsHunterMessagingOnCooldown(leader, out long lastHunterMessage);
+                    ContenderHuntState.IsHunterMessagingOnCooldown(leader, out long lastHunterMessage);
 
-                    var messageCooldown = PredatorTracking.GetTrackingMessageCooldown(bounty.GetCurrentTrackingStage());
+                    var messageCooldown = ContenderTracking.GetTrackingMessageCooldown(bounty.GetCurrentTrackingStage());
                     if (lastHunterMessage + messageCooldown * 1000 <= currentTime)
                     {
-                        PredatorTracking.BroadcastPreyMessage(bounty);
-                        PredatorHuntState.SetHunterMessagingCooldown(leader, currentTime + (Util.Random(2000) - 1000));
+                        ContenderTracking.BroadcastPreyMessage(bounty);
+                        ContenderHuntState.SetHunterMessagingCooldown(leader, currentTime + (Util.Random(2000) - 1000));
                     }
 
                     // Group-size cache entries expire, so the cached unit size has to be re-checked here.
@@ -99,14 +97,14 @@ namespace DOL.GS
 
                     if (bounty.Size != previousSize)
                     {
-                        log.Info($"[PREDATOR] {bounty.GetDisplayName()} size changed from {previousSize} to {bounty.Size}");
-                        PredatorRoster.OnUnitSizeChanged(bounty);
+                        log.Info($"[CONTENDER] {bounty.GetDisplayName()} size changed from {previousSize} to {bounty.Size}");
+                        ContenderRoster.OnUnitSizeChanged(bounty);
                     }
 
-                    PredatorEngagement.UpdateEngagement(bounty, currentTime);
+                    ContenderEngagement.UpdateEngagement(bounty, currentTime);
 
-                    if (boundsPassDue && PredatorBoundsEnforcer.Enforce(bounty, leader, currentTime, bountiesToRemove))
-                        PredatorStealth.UpdateProximity(bounty, currentTime);
+                    if (boundsPassDue && ContenderBoundsEnforcer.Enforce(bounty, leader, currentTime, bountiesToRemove))
+                        ContenderStealth.UpdateProximity(bounty, currentTime);
                 }
                 catch (Exception e)
                 {
@@ -122,7 +120,7 @@ namespace DOL.GS
 
             foreach (var bounty in bountiesToRemove)
             {
-                PredatorRoster.RemovePlayer(bounty.Leader);
+                ContenderRoster.RemovePlayer(bounty.Leader);
             }
         }
 
@@ -134,17 +132,17 @@ namespace DOL.GS
             if (TaskmasterService.IsTaskmasterActive && TaskmasterService.ActiveTaskmasterBt != null)
                 return false;
 
-            if (PredatorHuntState.BountyCount() == 0 && PredatorHuntState.QueuedCount() == 0)
+            if (ContenderHuntState.BountyCount() == 0 && ContenderHuntState.QueuedCount() == 0)
                 return false;
 
-            List<PredatorBounty> bountiesToNotify = PredatorHuntState.SnapshotBounties();
-            List<GamePlayer> queuedToNotify = PredatorHuntState.SnapshotQueue();
+            List<ContenderBounty> bountiesToNotify = ContenderHuntState.SnapshotBounties();
+            List<GamePlayer> queuedToNotify = ContenderHuntState.SnapshotQueue();
 
-            log.Info($"[PREDATOR] Taskmaster has become inactive. Gracefully ending all active hunts.");
+            log.Info($"[CONTENDER] Taskmaster has become inactive. Gracefully ending all active hunts.");
 
             foreach (var bounty in bountiesToNotify)
             {
-                PredatorMessages.MessageUnit(bounty, "The Taskmaster withdraws from the frontiers. Your mark fades.", eChatType.CT_Important);
+                ContenderMessages.MessageUnit(bounty, "The Taskmaster withdraws from the frontiers. Your mark fades.", eChatType.CT_Important);
             }
 
             foreach (var queuedPlayer in queuedToNotify)
@@ -158,14 +156,14 @@ namespace DOL.GS
                 }
             }
 
-            PredatorHuntState.ClearBounties();
-            PredatorHuntState.ClearQueue();
+            ContenderHuntState.ClearBounties();
+            ContenderHuntState.ClearQueue();
 
-            PredatorHuntState.ClearAllCooldowns();
-            PredatorHuntState.ClearAllHunterMessagingCooldowns();
-            PredatorHuntState.ClearAllOutOfBoundsMessagingCooldowns();
+            ContenderHuntState.ClearAllCooldowns();
+            ContenderHuntState.ClearAllHunterMessagingCooldowns();
+            ContenderHuntState.ClearAllOutOfBoundsMessagingCooldowns();
 
-            log.Info($"[PREDATOR] All hunts ended gracefully due to Taskmaster departure");
+            log.Info($"[CONTENDER] All hunts ended gracefully due to Taskmaster departure");
             return true;
         }
 
@@ -174,19 +172,19 @@ namespace DOL.GS
             // Process cycle rewards BEFORE clearing bounties
             try
             {
-                PredatorRewards.ProcessCycleRewards();
+                ContenderRewards.ProcessCycleRewards();
             }
             catch (Exception e)
             {
-                log.Error($"[PREDATOR:CYCLE] Error processing cycle rewards during reset: {e.Message}", e);
+                log.Error($"[CONTENDER:CYCLE] Error processing cycle rewards during reset: {e.Message}", e);
             }
 
             // Reset normal bounties
-            List<PredatorBounty> bountySnapshot = PredatorHuntState.SnapshotBounties();
+            List<ContenderBounty> bountySnapshot = ContenderHuntState.SnapshotBounties();
 
-            int queuedCount = PredatorHuntState.QueuedCount();
+            int queuedCount = ContenderHuntState.QueuedCount();
 
-            log.Info($"[PREDATOR] Performing full reset - {bountySnapshot.Count} active hunters, {queuedCount} queued players");
+            log.Info($"[CONTENDER] Performing full reset - {bountySnapshot.Count} active hunters, {queuedCount} queued players");
 
             foreach (var active in bountySnapshot)
             {
@@ -196,26 +194,26 @@ namespace DOL.GS
 
                 if (IsPlayerValid(active.Leader))
                 {
-                    PredatorHuntState.EnqueuePlayer(active.Leader);
+                    ContenderHuntState.EnqueuePlayer(active.Leader);
                 }
                 else
                 {
-                    log.Info($"[PREDATOR] Not re-queueing invalid player {active.Leader?.Name ?? "Unknown"} during reset");
+                    log.Info($"[CONTENDER] Not re-queueing invalid player {active.Leader?.Name ?? "Unknown"} during reset");
                 }
             }
 
-            PredatorRoster.CleanupQueuedPlayers();
+            ContenderRoster.CleanupQueuedPlayers();
 
-            PredatorHuntState.RemoveBountiesWhere(b => b.Members.Count <= 1);
+            ContenderHuntState.RemoveBountiesWhere(b => b.Members.Count <= 1);
 
-            foreach (var remaining in PredatorHuntState.SnapshotBounties())
+            foreach (var remaining in ContenderHuntState.SnapshotBounties())
                 remaining.PreyUnit = null;
 
             // Rebuild both systems
-            PredatorRoster.FillWaitingPlayers();
-            PredatorMatchmaker.MatchPlayers();
+            ContenderRoster.FillWaitingPlayers();
+            ContenderMatchmaker.MatchPlayers();
 
-            log.Info($"[PREDATOR] Reset completed");
+            log.Info($"[CONTENDER] Reset completed");
         }
 
         internal static bool IsPlayerValid(GamePlayer player)
@@ -233,7 +231,7 @@ namespace DOL.GS
         /// <summary>
         /// A unit is valid while at least one member is valid; the leader may be dead.
         /// </summary>
-        internal static bool IsUnitValid(PredatorBounty unit)
+        internal static bool IsUnitValid(ContenderBounty unit)
         {
             if (unit == null) return false;
 
@@ -243,7 +241,7 @@ namespace DOL.GS
         /// <summary>
         /// The member whose position stands for the unit. The leader unless the leader is down.
         /// </summary>
-        internal static GamePlayer GetAnchor(PredatorBounty unit)
+        internal static GamePlayer GetAnchor(ContenderBounty unit)
         {
             if (unit == null) return null;
             if (IsPlayerValid(unit.Leader)) return unit.Leader;
@@ -254,7 +252,7 @@ namespace DOL.GS
         /// <summary>
         /// The living member of the unit closest to the given player, null when none share their region.
         /// </summary>
-        internal static GamePlayer GetNearestLivingMember(PredatorBounty unit, GamePlayer from)
+        internal static GamePlayer GetNearestLivingMember(ContenderBounty unit, GamePlayer from)
         {
             if (unit == null || from == null) return null;
 
@@ -281,7 +279,7 @@ namespace DOL.GS
         /// <summary>
         /// Shortest distance between living members of the two units, double.MaxValue when no pair shares a region.
         /// </summary>
-        internal static double GetUnitDistance(PredatorBounty a, PredatorBounty b)
+        internal static double GetUnitDistance(ContenderBounty a, ContenderBounty b)
         {
             double best = double.MaxValue;
 

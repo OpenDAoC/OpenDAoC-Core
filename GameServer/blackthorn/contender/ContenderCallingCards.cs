@@ -10,12 +10,12 @@ namespace DOL.GS
     /// <summary>
     /// Death locations left behind by successful hunts and the calling card messages attached to them.
     /// </summary>
-    public static class PredatorCallingCards
+    public static class ContenderCallingCards
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
         // Death Location Tracking System
-        private static readonly List<PredatorDeathLocation> _deathLocations = new();
+        private static readonly List<ContenderDeathLocation> _deathLocations = new();
         private static readonly Lock _deathLocationsLock = new();
 
         // Session-based discovery tracking - tracks cards discovered by each player this session
@@ -29,13 +29,13 @@ namespace DOL.GS
 
         internal static void CreateDeathLocation(GamePlayer hunter, GamePlayer victim, Point3D location, ushort zoneID, ushort regionID)
         {
-            var reputation = PredatorReputation.GetOrCreateReputation(hunter);
+            var reputation = ContenderReputation.GetOrCreateReputation(hunter);
             var unlockedCards = reputation.GetUnlockedCallingCards();
             string selectedMessage = reputation.SelectedCallingCard ?? unlockedCards.FirstOrDefault() ?? "The hunt continues.";
             string rankTitle = reputation.GetRankTitle();
             int rank = (int)reputation.GetCurrentRank();
 
-            var deathLocation = new PredatorDeathLocation(hunter.Name, hunter.Realm, victim.Name, victim.Realm,
+            var deathLocation = new ContenderDeathLocation(hunter.Name, hunter.Realm, victim.Name, victim.Realm,
                 selectedMessage, location, zoneID, regionID, rankTitle, rank);
 
             lock (_deathLocationsLock)
@@ -48,12 +48,12 @@ namespace DOL.GS
 
             // Broadcast the kill to all active hunters remains the same...
 
-            log.Info($"[PREDATOR] Death location created: {hunter.Name} -> {victim.Name} in zone {zoneID} with message: '{selectedMessage}'");
+            log.Info($"[CONTENDER] Death location created: {hunter.Name} -> {victim.Name} in zone {zoneID} with message: '{selectedMessage}'");
         }
 
         internal static void CleanupExpiredDeathLocations()
         {
-            List<PredatorDeathLocation> expiredLocations;
+            List<ContenderDeathLocation> expiredLocations;
             lock (_deathLocationsLock)
             {
                 expiredLocations = _deathLocations.Where(loc => loc.IsExpired()).ToList();
@@ -66,7 +66,7 @@ namespace DOL.GS
             foreach (var expiredLocation in expiredLocations)
             {
                 expiredLocation.DestroyDecorativeObjects();
-                log.Debug($"[PREDATOR] Removed expired death location {expiredLocation.ID}");
+                log.Debug($"[CONTENDER] Removed expired death location {expiredLocation.ID}");
             }
         }
 
@@ -74,7 +74,7 @@ namespace DOL.GS
         /// Get death locations near a game object within specified radius
         /// Optimized to calculate distance only once per location
         /// </summary>
-        public static List<PredatorDeathLocation> GetNearbyDeathLocations(GameObject source, int radius = 2000)
+        public static List<ContenderDeathLocation> GetNearbyDeathLocations(GameObject source, int radius = 2000)
         {
             lock (_deathLocationsLock)
             {
@@ -93,7 +93,7 @@ namespace DOL.GS
             var result = new List<string>();
 
             // Permission check for non-admin players
-            if (!PredatorHuntState.PlayerIsActive(player) && !PredatorHuntState.IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
+            if (!ContenderHuntState.PlayerIsActive(player) && !ContenderHuntState.IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
             {
                 result.Add("You must be participating in the hunt to view calling cards.");
                 return result;
@@ -118,7 +118,7 @@ namespace DOL.GS
                 foreach (var location in nearbyUndiscovered)
                 {
                     var distance = player.GetDistanceTo(location.Location);
-                    var heading = PredatorTracking.GetCardinalDirection(location.Location.GetHeading(player));
+                    var heading = ContenderTracking.GetCardinalDirection(location.Location.GetHeading(player));
 
                     string locationInfo = $"[{heading}";
                     if (distance <= 10000)
@@ -162,7 +162,7 @@ namespace DOL.GS
             return result;
         }
 
-        private static List<PredatorDeathLocation> GetUndiscoveredCardsInZone(GamePlayer player)
+        private static List<ContenderDeathLocation> GetUndiscoveredCardsInZone(GamePlayer player)
         {
             return _deathLocations
                 .Where(loc => loc.ZoneID == player.CurrentZone.ID) // Same zone only
@@ -182,7 +182,7 @@ namespace DOL.GS
                 .ToList();
         }
 
-        private static bool IsCardDiscoveredByPlayer(GamePlayer player, PredatorDeathLocation location)
+        private static bool IsCardDiscoveredByPlayer(GamePlayer player, ContenderDeathLocation location)
         {
             // Check if the orb NPC has marked this player as discovered
             if (location.OrbNPC != null)
@@ -192,7 +192,7 @@ namespace DOL.GS
             return false;
         }
 
-        public static void RecordCardDiscovery(GamePlayer player, PredatorDeathLocation location)
+        public static void RecordCardDiscovery(GamePlayer player, ContenderDeathLocation location)
         {
             string playerKey = $"{player.Name}_{player.Realm}";
 
@@ -226,19 +226,19 @@ namespace DOL.GS
         public static bool SelectCallingCardTemplate(GamePlayer player, int templateNumber)
         {
             // Permission check for non-admin players
-            if (!PredatorHuntState.PlayerIsActive(player) && !PredatorHuntState.IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
+            if (!ContenderHuntState.PlayerIsActive(player) && !ContenderHuntState.IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
             {
                 return false;
             }
 
-            var reputation = PredatorReputation.GetOrCreateReputation(player);
+            var reputation = ContenderReputation.GetOrCreateReputation(player);
             var unlockedCards = reputation.GetUnlockedCallingCards();
 
             if (templateNumber < 1 || templateNumber > unlockedCards.Count)
                 return false;
 
             reputation.SelectedCallingCard = unlockedCards[templateNumber - 1];
-            log.Info($"[PREDATOR] {player.Name} selected template #{templateNumber}: '{reputation.SelectedCallingCard}'");
+            log.Info($"[CONTENDER] {player.Name} selected template #{templateNumber}: '{reputation.SelectedCallingCard}'");
             return true;
         }
 
@@ -247,18 +247,18 @@ namespace DOL.GS
             var result = new List<string>();
 
             // Permission check for non-admin players
-            if (!PredatorHuntState.PlayerIsActive(player) && !PredatorHuntState.IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
+            if (!ContenderHuntState.PlayerIsActive(player) && !ContenderHuntState.IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
             {
                 result.Add("You must be participating in the hunt to manage calling card messages.");
                 return result;
             }
 
-            var reputation = PredatorReputation.GetOrCreateReputation(player);
+            var reputation = ContenderReputation.GetOrCreateReputation(player);
             var unlockedCards = reputation.GetUnlockedCallingCards();
 
             result.Add("AVAILABLE CALLING CARD MESSAGES:");
             result.Add("");
-            result.Add("Use '/predator message #<number>' to select your calling card:");
+            result.Add("Use '/contender message #<number>' to select your calling card:");
             result.Add("");
 
             for (int i = 0; i < unlockedCards.Count; i++)
@@ -296,7 +296,7 @@ namespace DOL.GS
             var testTitles = new[]
             {
                 "Novice Hunter", "Proven Hunter", "Experienced Tracker", "Skilled Hunter",
-                "Veteran Stalker", "Master Hunter", "Apex Predator"
+                "Veteran Stalker", "Master Hunter", "Apex Contender"
             };
 
             var testMessages = new[]
@@ -329,7 +329,7 @@ namespace DOL.GS
 
             if (!suitableNPCs.Any())
             {
-                log.Info($"[PREDATOR] No suitable NPCs found in range 2000-9000 units from {admin.Name}, using fallback positioning");
+                log.Info($"[CONTENDER] No suitable NPCs found in range 2000-9000 units from {admin.Name}, using fallback positioning");
                 // Fallback: create cards at random positions within the specified range
                 for (int i = 0; i < count; i++)
                 {
@@ -338,7 +338,7 @@ namespace DOL.GS
             }
             else
             {
-                log.Info($"[PREDATOR] Found {suitableNPCs.Count} suitable NPC locations for calling card placement (range: 2000-9000 units)");
+                log.Info($"[CONTENDER] Found {suitableNPCs.Count} suitable NPC locations for calling card placement (range: 2000-9000 units)");
 
                 for (int i = 0; i < count && i < suitableNPCs.Count; i++)
                 {
@@ -346,7 +346,7 @@ namespace DOL.GS
                     var npcLocation = new Point3D(npc.X, npc.Y, npc.Z);
                     var distance = admin.GetDistanceTo(npcLocation);
 
-                    log.Info($"[PREDATOR] Using NPC location at {distance:N0} units from admin for test card #{i + 1}");
+                    log.Info($"[CONTENDER] Using NPC location at {distance:N0} units from admin for test card #{i + 1}");
                     CreateTestCardAtLocation(npcLocation, i);
                 }
             }
@@ -364,7 +364,7 @@ namespace DOL.GS
                 var rank = Util.Random(1, 10); // Random rank between 1-10 for test data
 
                 // Create the test death location with random age (0-30 minutes ago)
-                var deathLocation = new PredatorDeathLocation(hunterName, hunterRealm, victimName, victimRealm,
+                var deathLocation = new ContenderDeathLocation(hunterName, hunterRealm, victimName, victimRealm,
                                           message, npcLocation, admin.CurrentZone.ID, admin.CurrentRegionID, title, rank);
 
                 // Make some locations appear older for testing
@@ -382,7 +382,7 @@ namespace DOL.GS
                 }
 
                 var distanceFromAdmin = admin.GetDistanceTo(npcLocation);
-                log.Info($"[PREDATOR] Test calling card created by {admin.Name}: {hunterName} -> {victimName} at distance {distanceFromAdmin:N0} from admin");
+                log.Info($"[CONTENDER] Test calling card created by {admin.Name}: {hunterName} -> {victimName} at distance {distanceFromAdmin:N0} from admin");
             }
 
             // Fallback method for random positioning when no suitable NPCs are found
@@ -408,7 +408,7 @@ namespace DOL.GS
                 var rank = Util.Random(1, 10); // Random rank between 1-10 for test data
 
                 // Create the test death location with random age (0-30 minutes ago)
-                var deathLocation = new PredatorDeathLocation(hunterName, hunterRealm, victimName, victimRealm,
+                var deathLocation = new ContenderDeathLocation(hunterName, hunterRealm, victimName, victimRealm,
                                           message, cardLocation, admin.CurrentZone.ID, admin.CurrentRegionID, title, rank);
 
                 // Make some locations appear older for testing
@@ -426,7 +426,7 @@ namespace DOL.GS
                 }
 
                 // Log each test card creation
-                log.Info($"[PREDATOR] Test calling card created at random location: {hunterName} ({hunterRealm}) -> {victimName} ({victimRealm}) at distance {admin.GetDistanceTo(cardLocation):N0}");
+                log.Info($"[CONTENDER] Test calling card created at random location: {hunterName} ({hunterRealm}) -> {victimName} ({victimRealm}) at distance {admin.GetDistanceTo(cardLocation):N0}");
             }
 
             // No longer needed - death locations handle their own visibility automatically

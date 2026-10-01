@@ -937,6 +937,7 @@ namespace DOL.GS.Keeps
 			Guild.ClaimedKeeps.Remove(this);
 			PlayerMgr.BroadcastRelease(this);
 			Guild = null;
+			FrontierResourceStore.SetReforgeAccess(this, ReforgeAccessLevel.Nobody);
 			StopDeductionTimer();
 			StopChangeLevelTimer();
 			ChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_LEVEL);

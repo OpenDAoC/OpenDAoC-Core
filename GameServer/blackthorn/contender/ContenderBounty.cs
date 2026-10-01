@@ -4,12 +4,12 @@ using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
-    public class PredatorBounty
+    public class ContenderBounty
     {
         public GamePlayer Leader;
         // Copy-on-write: mutators replace the list under _bountyLock so readers can enumerate without it.
         public List<GamePlayer> Members = new();
-        public PredatorBounty PreyUnit;
+        public ContenderBounty PreyUnit;
         public int Size { get; private set; } = 1;
         public int Reward;
         public eRealm PrimaryRealm => Leader.Realm;
@@ -36,10 +36,12 @@ namespace DOL.GS
         // Abandonment tracking - player wants to leave but remains as prey until death/OOB
         public bool IsAbandoning = false; // When true, player can't hunt but is still valid prey
 
+        public ushort OtherRegionNoticeRegion = 0;
+
         // Engagement tracking - unit-scale fights resolve on a wipe or a contact timeout, not per kill
         public long EngagementStart = 0;
         public long EngagementLastContact = 0;
-        public bool EngagementTainted = false;
+        public readonly HashSet<GamePlayer> EngagementAddIns = new();
         // Set when an engagement pays out; blocks re-arming until the combat sessions between the two units expire.
         public bool EngagementResolved = false;
         public readonly HashSet<GamePlayer> EngagedHunters = new();
@@ -50,11 +52,11 @@ namespace DOL.GS
         public bool InStealthGracePeriod = false; // Whether stealth opener grace period (2 min) is active
         public long LastProximityMessageTime = 0; // Last time we sent a proximity warning message
 
-        public PredatorBounty(GamePlayer leader, PredatorBounty preyUnit) : this(new[] { leader }, leader, preyUnit)
+        public ContenderBounty(GamePlayer leader, ContenderBounty preyUnit) : this(new[] { leader }, leader, preyUnit)
         {
         }
 
-        public PredatorBounty(IEnumerable<GamePlayer> members, GamePlayer leader, PredatorBounty preyUnit)
+        public ContenderBounty(IEnumerable<GamePlayer> members, GamePlayer leader, ContenderBounty preyUnit)
         {
             Leader = leader;
             Members.AddRange(members);
@@ -63,7 +65,7 @@ namespace DOL.GS
                 Members.Insert(0, leader);
 
             PreyUnit = preyUnit;
-            Reward = Properties.PREDATOR_BASE_REWARD;
+            Reward = Properties.CONTENDER_BASE_REWARD;
             HuntStartTime = GameLoop.GameLoopTime;
             PreyAssignedTime = preyUnit != null ? GameLoop.GameLoopTime : 0;
             RecalculateSize();
@@ -92,10 +94,11 @@ namespace DOL.GS
             return Size > 1 ? $"{Leader.Name}'s band of {Size}" : Leader.Name;
         }
 
-        public void AssignPrey(PredatorBounty newPrey)
+        public void AssignPrey(ContenderBounty newPrey)
         {
             PreyUnit = newPrey;
             PreyAssignedTime = GameLoop.GameLoopTime;
+            OtherRegionNoticeRegion = 0;
             ResetEngagement();
         }
 
@@ -112,7 +115,7 @@ namespace DOL.GS
         {
             EngagementStart = 0;
             EngagementLastContact = 0;
-            EngagementTainted = false;
+            EngagementAddIns.Clear();
             EngagedHunters.Clear();
             EngagedPrey.Clear();
         }

@@ -11,53 +11,53 @@ namespace DOL.GS
     /// <summary>
     /// Cross-realm prey assignment and the size/strength gates that govern it.
     /// </summary>
-    public static class PredatorMatchmaker
+    public static class ContenderMatchmaker
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
         public static void MatchPlayers()
         {
-            List<PredatorBounty> bountySnapshot = PredatorHuntState.SnapshotBounties();
+            List<ContenderBounty> bountySnapshot = ContenderHuntState.SnapshotBounties();
 
-            var unassignedPredators = bountySnapshot
-                .Where(b => PredatorService.IsUnitValid(b) && b.PreyUnit == null && !b.IsPaused && !b.IsAbandoning)
+            var unassignedContenders = bountySnapshot
+                .Where(b => ContenderService.IsUnitValid(b) && b.PreyUnit == null && !b.IsPaused && !b.IsAbandoning)
                 .GroupBy(b => b.PrimaryRealm)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
-            var totalUnassigned = unassignedPredators.Values.SelectMany(list => list).Count();
-            var totalActive = bountySnapshot.Count(b => PredatorService.IsUnitValid(b) && !b.IsPaused);
+            var totalUnassigned = unassignedContenders.Values.SelectMany(list => list).Count();
+            var totalActive = bountySnapshot.Count(b => ContenderService.IsUnitValid(b) && !b.IsPaused);
 
             if (totalUnassigned == 0)
             {
                 // No unassigned hunters need prey
-                log.Debug($"[PREDATOR] MatchPlayers: No unassigned hunters ({totalActive} total active)");
+                log.Debug($"[CONTENDER] MatchPlayers: No unassigned hunters ({totalActive} total active)");
                 return;
             }
 
-            log.Info($"[PREDATOR] MatchPlayers: {totalUnassigned} unassigned hunters out of {totalActive} total active");
+            log.Info($"[CONTENDER] MatchPlayers: {totalUnassigned} unassigned hunters out of {totalActive} total active");
 
-            if (unassignedPredators.Count < 2)
+            if (unassignedContenders.Count < 2)
             {
                 // Need at least 2 realms to create cross-realm matches
-                // Try to assign from all active predators instead
-                log.Info($"[PREDATOR] Only {unassignedPredators.Count} realm(s) have unassigned hunters, using fallback assignment");
-                AssignPreyFromAllActivePredators(unassignedPredators);
+                // Try to assign from all active contenders instead
+                log.Info($"[CONTENDER] Only {unassignedContenders.Count} realm(s) have unassigned hunters, using fallback assignment");
+                AssignPreyFromAllActiveContenders(unassignedContenders);
                 return;
             }
 
             // Create assignments for unassigned hunters only
-            log.Info($"[PREDATOR] Creating cross-realm assignments for {unassignedPredators.Count} realms");
-            CreateOptimalCrossRealmChains(unassignedPredators);
+            log.Info($"[CONTENDER] Creating cross-realm assignments for {unassignedContenders.Count} realms");
+            CreateOptimalCrossRealmChains(unassignedContenders);
         }
 
-        private static void CreateOptimalCrossRealmChains(Dictionary<eRealm, List<PredatorBounty>> predatorsByRealm, bool fullReset = false)
+        private static void CreateOptimalCrossRealmChains(Dictionary<eRealm, List<ContenderBounty>> contendersByRealm, bool fullReset = false)
         {
-            var realms = predatorsByRealm.Keys.ToList();
+            var realms = contendersByRealm.Keys.ToList();
 
             if (fullReset)
             {
                 // Clear existing prey assignments to rebuild optimal chains
-                foreach (var bounty in PredatorHuntState.SnapshotBounties())
+                foreach (var bounty in ContenderHuntState.SnapshotBounties())
                 {
                     bounty.PreyUnit = null;
                 }
@@ -66,7 +66,7 @@ namespace DOL.GS
             // Assign prey for each realm from the other two realms randomly
             foreach (var currentRealm in realms)
             {
-                var hunters = predatorsByRealm[currentRealm];
+                var hunters = contendersByRealm[currentRealm];
 
                 if (!hunters.Any())
                     continue;
@@ -85,7 +85,10 @@ namespace DOL.GS
                     var availablePrey = GetExpandedPreyPool(hunter);
 
                     if (!availablePrey.Any())
+                    {
+                        NotifyPreyInOtherRegions(hunter);
                         continue;
+                    }
 
                     // Randomize available prey
                     availablePrey = availablePrey.OrderBy(_ => Guid.NewGuid()).ToList();
@@ -103,20 +106,20 @@ namespace DOL.GS
                             hunter.AssignPrey(assignedPrey);
 
                             if (isMutualHunt && allowMutualHunt)
-                                log.Info($"[PREDATOR] Allowing mutual hunt {hunter.Leader.Name} <-> {assignedPrey.Leader.Name} (only available pair)");
+                                log.Info($"[CONTENDER] Allowing mutual hunt {hunter.Leader.Name} <-> {assignedPrey.Leader.Name} (only available pair)");
 
-                            PredatorMessages.MessageUnit(hunter,
-                                PredatorMessages.GetAssignmentMessage(hunter.PrimaryRealm, assignedPrey.GetDisplayName(), PredatorService.GetAnchor(assignedPrey).CurrentZone.Description),
+                            ContenderMessages.MessageUnit(hunter,
+                                ContenderMessages.GetAssignmentMessage(hunter.PrimaryRealm, assignedPrey.GetDisplayName(), ContenderService.GetAnchor(assignedPrey).CurrentZone.Description),
                                 eChatType.CT_ScreenCenterSmaller_And_CT_System);
 
-                            log.Info($"[PREDATOR] Assigned {assignedPrey.GetDisplayName()} (size {assignedPrey.Size}) as prey for {hunter.GetDisplayName()} (size {hunter.Size}), win={GetWinProbability(hunter, assignedPrey):P0}");
+                            log.Info($"[CONTENDER] Assigned {assignedPrey.GetDisplayName()} (size {assignedPrey.Size}) as prey for {hunter.GetDisplayName()} (size {hunter.Size}), win={GetWinProbability(hunter, assignedPrey):P0}");
                         }
                     }
                 }
             }
         }
 
-        private static PredatorBounty SelectOptimalPreyRandomly(PredatorBounty hunter, List<PredatorBounty> availablePrey)
+        private static ContenderBounty SelectOptimalPreyRandomly(ContenderBounty hunter, List<ContenderBounty> availablePrey)
         {
             if (!availablePrey.Any())
                 return null;
@@ -159,9 +162,9 @@ namespace DOL.GS
             return normalizedPrey.First().Player;
         }
 
-        private static void AssignPreyFromAllActivePredators(Dictionary<eRealm, List<PredatorBounty>> unassignedPredatorsByRealm)
+        private static void AssignPreyFromAllActiveContenders(Dictionary<eRealm, List<ContenderBounty>> unassignedContendersByRealm)
         {
-            var allUnassignedHunters = unassignedPredatorsByRealm.Values
+            var allUnassignedHunters = unassignedContendersByRealm.Values
                 .SelectMany(list => list)
                 .ToList();
 
@@ -170,7 +173,10 @@ namespace DOL.GS
                 var availablePrey = GetExpandedPreyPool(hunter);
 
                 if (!availablePrey.Any())
+                {
+                    NotifyPreyInOtherRegions(hunter);
                     continue;
+                }
 
                 var bestPrey = SelectOptimalPreyRandomly(hunter, availablePrey);
                 if (bestPrey != null)
@@ -183,25 +189,25 @@ namespace DOL.GS
                         hunter.AssignPrey(bestPrey);
 
                         if (isMutualHunt && allowMutualHunt)
-                            log.Info($"[PREDATOR] Allowing mutual hunt (fallback) {hunter.Leader.Name} <-> {bestPrey.Leader.Name} (only available pair)");
+                            log.Info($"[CONTENDER] Allowing mutual hunt (fallback) {hunter.Leader.Name} <-> {bestPrey.Leader.Name} (only available pair)");
 
-                        PredatorMessages.MessageUnit(hunter,
-                            PredatorMessages.GetAssignmentMessage(hunter.PrimaryRealm, bestPrey.GetDisplayName(), PredatorService.GetAnchor(bestPrey).CurrentZone.Description),
+                        ContenderMessages.MessageUnit(hunter,
+                            ContenderMessages.GetAssignmentMessage(hunter.PrimaryRealm, bestPrey.GetDisplayName(), ContenderService.GetAnchor(bestPrey).CurrentZone.Description),
                             eChatType.CT_ScreenCenterSmaller_And_CT_System);
 
-                        log.Info($"[PREDATOR] Single-realm assigned {bestPrey.GetDisplayName()} (size {bestPrey.Size}) as prey for {hunter.GetDisplayName()} (size {hunter.Size}), win={GetWinProbability(hunter, bestPrey):P0}");
+                        log.Info($"[CONTENDER] Single-realm assigned {bestPrey.GetDisplayName()} (size {bestPrey.Size}) as prey for {hunter.GetDisplayName()} (size {hunter.Size}), win={GetWinProbability(hunter, bestPrey):P0}");
                     }
                 }
             }
         }
 
-        private static bool WouldCreateMutualHunt(PredatorBounty hunter, PredatorBounty potentialPrey)
+        private static bool WouldCreateMutualHunt(ContenderBounty hunter, ContenderBounty potentialPrey)
         {
             // Check if the potential prey is already hunting the hunter
-            return PredatorHuntState.IsHunting(potentialPrey, hunter);
+            return ContenderHuntState.IsHunting(potentialPrey, hunter);
         }
 
-        internal static PredatorBounty FindBestPreyMatchFallback(PredatorBounty bounty)
+        internal static ContenderBounty FindBestPreyMatchFallback(ContenderBounty bounty)
         {
             var availableUnits = GetExpandedPreyPool(bounty)
                 .Where(u => u != bounty)
@@ -219,23 +225,23 @@ namespace DOL.GS
             return scoredPrey.OrderByDescending(x => x.Score).First().Player;
         }
 
-        private static double CalculateBalancedPreyScore(PredatorBounty hunterUnit, PredatorBounty potentialPreyUnit)
+        private static double CalculateBalancedPreyScore(ContenderBounty hunterUnit, ContenderBounty potentialPreyUnit)
         {
             // Check if either unit is offline or invalid
-            if (!PredatorService.IsUnitValid(hunterUnit))
+            if (!ContenderService.IsUnitValid(hunterUnit))
             {
-                PredatorRoster.RemovePlayer(hunterUnit.Leader);
+                ContenderRoster.RemovePlayer(hunterUnit.Leader);
                 return -9999;
             }
 
             if (!IsValidPreyUnit(potentialPreyUnit))
             {
-                PredatorRoster.RemovePlayer(potentialPreyUnit.Leader);
+                ContenderRoster.RemovePlayer(potentialPreyUnit.Leader);
                 return -9999;
             }
 
-            GamePlayer hunter = PredatorService.GetAnchor(hunterUnit);
-            GamePlayer potentialPrey = PredatorService.GetAnchor(potentialPreyUnit);
+            GamePlayer hunter = ContenderService.GetAnchor(hunterUnit);
+            GamePlayer potentialPrey = ContenderService.GetAnchor(potentialPreyUnit);
 
             double score = 100; // Base score
 
@@ -251,28 +257,28 @@ namespace DOL.GS
                 score -= 200; // Cross-region = Penalty (only use as last resort)
 
             // Heavily penalize if the prey is already hunting the hunter (mutual hunt)
-            if (PredatorHuntState.IsHunting(potentialPreyUnit, hunterUnit))
+            if (ContenderHuntState.IsHunting(potentialPreyUnit, hunterUnit))
                 score -= 1000;
 
             // Light penalty if the prey is already being hunted (we want balanced distribution)
-            if (PredatorHuntState.IsBeingHunted(potentialPreyUnit))
+            if (ContenderHuntState.IsBeingHunted(potentialPreyUnit))
                 score -= 100; // Reduced from 500 to allow better distribution
 
             // Bonus if the prey isn't hunting anyone yet
-            if (!PredatorHuntState.HasActivePrey(potentialPreyUnit))
+            if (!ContenderHuntState.HasActivePrey(potentialPreyUnit))
                 score += 150;
 
             // Bigger bonus if the prey isn't being hunted yet
-            if (!PredatorHuntState.IsBeingHunted(potentialPreyUnit))
+            if (!ContenderHuntState.IsBeingHunted(potentialPreyUnit))
                 score += 200;
 
             // Penalty based on how many hunters this prey already has
-            int hunterCount = PredatorHuntState.GetHuntersFor(potentialPreyUnit).Count;
+            int hunterCount = ContenderHuntState.GetHuntersFor(potentialPreyUnit).Count;
             score -= hunterCount * 50;
 
             // Strength term - an even fight costs nothing, a lopsided one is penalised
             double p = GetWinProbability(hunterUnit, potentialPreyUnit);
-            score -= Math.Abs(p - 0.5) * 2 * Properties.PREDATOR_STRENGTH_WEIGHT;
+            score -= Math.Abs(p - 0.5) * 2 * Properties.CONTENDER_STRENGTH_WEIGHT;
 
             // Add randomness to prevent static patterns (smaller range to preserve locality priority)
             score += Util.RandomDouble() * 25;
@@ -280,57 +286,86 @@ namespace DOL.GS
             return score;
         }
 
-        private static List<PredatorBounty> GetExpandedPreyPool(PredatorBounty hunterUnit)
+        private static List<ContenderBounty> GetExpandedPreyPool(ContenderBounty hunterUnit)
         {
             if (hunterUnit?.Leader == null)
-                return new List<PredatorBounty>();
+                return new List<ContenderBounty>();
 
-            eRealm excludeRealm = hunterUnit.PrimaryRealm;
-            ushort hunterRegion = PredatorService.GetAnchor(hunterUnit).CurrentRegionID;
+            ushort hunterRegion = ContenderService.GetAnchor(hunterUnit).CurrentRegionID;
 
-            List<PredatorBounty> bountySnapshot = PredatorHuntState.SnapshotBounties();
-
-            // SECONDARY QUEUE DISABLED - Only return active predators (opt-in only)
-            var activePredators = bountySnapshot
-                .Where(b => b != hunterUnit && IsValidPreyUnit(b) && !b.IsPaused && b.PrimaryRealm != excludeRealm)
-                .Where(b => PredatorService.GetAnchor(b).CurrentRegionID == hunterRegion)
-                .Where(b => UnitsSizeCompatible(hunterUnit, b))
+            return GetMatchablePrey(hunterUnit)
+                .Where(b => ContenderService.GetAnchor(b).CurrentRegionID == hunterRegion)
                 .ToList();
-
-            return activePredators;
         }
 
         /// <summary>
-        /// Hard size gates for matching: the size gap cap, plus solos only facing solos when strict.
+        /// Every enemy unit the hunter could be matched with, in any region.
         /// </summary>
-        public static bool UnitsSizeCompatible(PredatorBounty a, PredatorBounty b)
+        private static IEnumerable<ContenderBounty> GetMatchablePrey(ContenderBounty hunterUnit)
+        {
+            eRealm excludeRealm = hunterUnit.PrimaryRealm;
+
+            return ContenderHuntState.SnapshotBounties()
+                .Where(b => b != hunterUnit && IsValidPreyUnit(b) && !b.IsPaused && b.PrimaryRealm != excludeRealm)
+                .Where(b => UnitsMatchable(hunterUnit, b));
+        }
+
+        /// <summary>
+        /// Tells a unit with no prey in its region where matchable enemies are, once per region it waits in.
+        /// </summary>
+        private static void NotifyPreyInOtherRegions(ContenderBounty hunterUnit)
+        {
+            if (hunterUnit?.Leader == null)
+                return;
+
+            GamePlayer anchor = ContenderService.GetAnchor(hunterUnit);
+
+            if (hunterUnit.OtherRegionNoticeRegion == anchor.CurrentRegionID)
+                return;
+
+            List<string> regions = GetMatchablePrey(hunterUnit)
+                .Select(b => ContenderService.GetAnchor(b).CurrentRegion)
+                .Where(r => r != null && r.ID != anchor.CurrentRegionID)
+                .Select(r => r.Description)
+                .Distinct()
+                .ToList();
+
+            if (regions.Count == 0)
+                return;
+
+            hunterUnit.OtherRegionNoticeRegion = anchor.CurrentRegionID;
+            ContenderMessages.MessageUnit(hunterUnit,
+                $"No opponents match you in {anchor.CurrentRegion.Description}, but there are opponents for you in {string.Join(", ", regions)}.",
+                eChatType.CT_Important);
+        }
+
+        /// <summary>
+        /// Hard gate for matching: neither unit's predicted win chance may fall below the configured minimum.
+        /// </summary>
+        public static bool UnitsMatchable(ContenderBounty a, ContenderBounty b)
         {
             if (a == null || b == null)
                 return false;
 
-            if (Math.Abs(a.Size - b.Size) > Properties.PREDATOR_MAX_SIZE_GAP)
-                return false;
+            double p = GetWinProbability(a, b);
 
-            if (Properties.PREDATOR_SOLO_STRICT && (a.Size == 1 || b.Size == 1) && a.Size != b.Size)
-                return false;
-
-            return true;
+            return p >= Properties.CONTENDER_MIN_WIN_CHANCE && p <= 1 - Properties.CONTENDER_MIN_WIN_CHANCE;
         }
 
-        internal static bool IsValidPreyUnit(PredatorBounty unit)
+        internal static bool IsValidPreyUnit(ContenderBounty unit)
         {
-            return PredatorService.IsUnitValid(unit) && !PredatorZones.IsPlayerOutOfBounds(PredatorService.GetAnchor(unit));
+            return ContenderService.IsUnitValid(unit) && !ContenderZones.IsPlayerOutOfBounds(ContenderService.GetAnchor(unit));
         }
 
         /// <summary>
         /// Modelled chance that the hunter unit beats the prey unit.
         /// </summary>
-        internal static double GetWinProbability(PredatorBounty hunterUnit, PredatorBounty preyUnit)
+        internal static double GetWinProbability(ContenderBounty hunterUnit, ContenderBounty preyUnit)
         {
             if (hunterUnit == null || preyUnit == null)
                 return 0.5;
 
-            return PredatorEngagement.SkillModel.PredictWin([PredatorEngagement.BuildTeam(hunterUnit.Members), PredatorEngagement.BuildTeam(preyUnit.Members)]).First();
+            return ContenderEngagement.SkillModel.PredictWin([ContenderEngagement.BuildTeam(hunterUnit.Members), ContenderEngagement.BuildTeam(preyUnit.Members)]).First();
         }
     }
 }

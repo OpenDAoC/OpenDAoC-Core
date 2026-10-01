@@ -6,7 +6,7 @@ using log4net;
 
 namespace DOL.GS
 {
-    public class PredatorDeathLocation
+    public class ContenderDeathLocation
     {
         public string ID { get; set; }
         public string HunterName { get; set; }
@@ -22,10 +22,10 @@ namespace DOL.GS
         public int HunterRank { get; set; }
 
         // Decorative objects
-        public PredatorSkeletonObject SkeletonObject { get; set; }
-        public PredatorOrbNPC OrbNPC { get; set; }
+        public ContenderSkeletonObject SkeletonObject { get; set; }
+        public ContenderOrbNPC OrbNPC { get; set; }
 
-        public PredatorDeathLocation(string hunterName, eRealm hunterRealm, string victimName, eRealm victimRealm,
+        public ContenderDeathLocation(string hunterName, eRealm hunterRealm, string victimName, eRealm victimRealm,
                           string message, Point3D location, ushort zoneID, ushort regionID, string hunterTitle, int hunterRank)
         {
             ID = $"{hunterName}_{victimName}_{GameLoop.GameLoopTime}_{Util.Random(1000)}";
@@ -60,7 +60,7 @@ namespace DOL.GS
                 ? $"{timeAgo.Hours}h {timeAgo.Minutes}m ago"
                 : $"{timeAgo.Minutes}m ago";
 
-            return $"{HunterTitle} ({HunterRank}) {HunterName} ({PredatorMessages.GetRealmDisplayName(HunterRealm)}) claimed {VictimName} ({PredatorMessages.GetRealmDisplayName(VictimRealm)}) {timeDesc}\n\"{Message}\"";
+            return $"{HunterTitle} ({HunterRank}) {HunterName} ({ContenderMessages.GetRealmDisplayName(HunterRealm)}) claimed {VictimName} ({ContenderMessages.GetRealmDisplayName(VictimRealm)}) {timeDesc}\n\"{Message}\"";
         }
 
         public void SpawnDecorativeObjects()
@@ -73,12 +73,12 @@ namespace DOL.GS
                 var region = WorldMgr.GetRegion(RegionID);
                 if (region == null)
                 {
-                    log.Warn($"[PREDATOR] Cannot find region {RegionID} for death location {ID}");
+                    log.Warn($"[CONTENDER] Cannot find region {RegionID} for death location {ID}");
                     return;
                 }
 
                 // Create skeleton prop (permanent marker) - following object fastcreate pattern
-                SkeletonObject = new PredatorSkeletonObject(this);
+                SkeletonObject = new ContenderSkeletonObject(this);
                 SkeletonObject.LoadedFromScript = true;
                 SkeletonObject.X = Location.X;
                 SkeletonObject.Y = Location.Y;
@@ -92,10 +92,10 @@ namespace DOL.GS
                 SkeletonObject.AddToWorld();
                 //SkeletonObject.SaveIntoDatabase();
 
-                log.Debug($"[PREDATOR] Created skeleton object for death location {ID} at {Location.X},{Location.Y},{Location.Z} in region {ZoneID}");
+                log.Debug($"[CONTENDER] Created skeleton object for death location {ID} at {Location.X},{Location.Y},{Location.Z} in region {ZoneID}");
 
                 // Create realm-specific floating orb NPC (interactive object) - following NPC creation pattern
-                OrbNPC = new PredatorOrbNPC(this);
+                OrbNPC = new ContenderOrbNPC(this);
                 OrbNPC.X = Location.X;
                 OrbNPC.Y = Location.Y;
                 OrbNPC.Z = Location.Z + 1; // Floating above skeleton
@@ -103,13 +103,13 @@ namespace DOL.GS
                 OrbNPC.Heading = 0;
                 OrbNPC.AddToWorld();
 
-                log.Debug($"[PREDATOR] Created orb NPC for death location {ID} at {Location.X},{Location.Y},{Location.Z + 20} in region {ZoneID}");
+                log.Debug($"[CONTENDER] Created orb NPC for death location {ID} at {Location.X},{Location.Y},{Location.Z + 20} in region {ZoneID}");
             }
             catch (Exception ex)
             {
                 // Log error but don't break death location creation
                 var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-                log.Error($"[PREDATOR] Failed to create decorative objects for death location {ID}: {ex.Message}");
+                log.Error($"[CONTENDER] Failed to create decorative objects for death location {ID}: {ex.Message}");
 
                 // Clean up any partially created objects
                 if (SkeletonObject != null)
@@ -152,7 +152,7 @@ namespace DOL.GS
             catch (Exception ex)
             {
                 var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-                log.Warn($"[PREDATOR] Failed to destroy decorative objects for death location {ID}: {ex.Message}");
+                log.Warn($"[CONTENDER] Failed to destroy decorative objects for death location {ID}: {ex.Message}");
 
                 // Force cleanup even if RemoveFromWorld failed
                 SkeletonObject = null;
@@ -162,13 +162,13 @@ namespace DOL.GS
     }
 
     /// <summary>
-    /// Skeleton object that serves as a permanent marker, visible only to active predator players and admins
+    /// Skeleton object that serves as a permanent marker, visible only to active contender players and admins
     /// </summary>
-    public class PredatorSkeletonObject : GameStaticItem
+    public class ContenderSkeletonObject : GameStaticItem
     {
-        private PredatorDeathLocation _parentLocation;
+        private ContenderDeathLocation _parentLocation;
 
-        public PredatorSkeletonObject(PredatorDeathLocation parentLocation)
+        public ContenderSkeletonObject(ContenderDeathLocation parentLocation)
         {
             _parentLocation = parentLocation;
         }
@@ -176,20 +176,20 @@ namespace DOL.GS
         public override bool IsVisibleTo(GameObject checkObject)
         {
             // Skeleton is visible to everyone - permanent marker
-            return checkObject is GamePlayer playerCheck && (PredatorHuntState.PlayerIsActive(playerCheck) || playerCheck.Client.Account.PrivLevel > 1);
+            return checkObject is GamePlayer playerCheck && (ContenderHuntState.PlayerIsActive(playerCheck) || playerCheck.Client.Account.PrivLevel > 1);
         }
     }
 
     /// <summary>
     /// Floating orb NPC that handles proximity detection and messaging
     /// </summary>
-    public class PredatorOrbNPC : GameNPC
+    public class ContenderOrbNPC : GameNPC
     {
-        private PredatorDeathLocation _parentLocation;
+        private ContenderDeathLocation _parentLocation;
         private HashSet<string> _discoveredPlayers = new HashSet<string>(); // Track players who discovered this orb
         private ECSGameTimer _proximityTimer;
 
-        public PredatorOrbNPC(PredatorDeathLocation parentLocation)
+        public ContenderOrbNPC(ContenderDeathLocation parentLocation)
         {
             _parentLocation = parentLocation;
 
@@ -236,8 +236,8 @@ namespace DOL.GS
                 if (player == null || !player.IsAlive)
                     continue;
 
-                // Only allow discovery by active predator players or admins
-                if (!PredatorHuntState.PlayerIsActive(player) && player.Client.Account.PrivLevel <= 1)
+                // Only allow discovery by active contender players or admins
+                if (!ContenderHuntState.PlayerIsActive(player) && player.Client.Account.PrivLevel <= 1)
                     continue;
 
                 // Skip if this player already discovered this orb
@@ -259,7 +259,7 @@ namespace DOL.GS
             _discoveredPlayers.Add(playerKey);
 
             // Record this discovery in the session tracking system
-            PredatorCallingCards.RecordCardDiscovery(player, _parentLocation);
+            ContenderCallingCards.RecordCardDiscovery(player, _parentLocation);
 
             // Send the calling card message
             var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - _parentLocation.CreatedTime);
@@ -282,7 +282,7 @@ namespace DOL.GS
             }
 
             var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-            log.Info($"[PREDATOR] Player {player.Name} discovered death location: {_parentLocation.HunterName} -> {_parentLocation.VictimName}");
+            log.Info($"[CONTENDER] Player {player.Name} discovered death location: {_parentLocation.HunterName} -> {_parentLocation.VictimName}");
         }
 
         public override bool IsVisibleTo(GameObject checkObject)
@@ -301,7 +301,7 @@ namespace DOL.GS
                 return false;
 
             // Show to active players who haven't discovered it yet
-            return PredatorHuntState.PlayerIsActive(player);
+            return ContenderHuntState.PlayerIsActive(player);
         }
 
         public bool HasPlayerDiscovered(GamePlayer player)

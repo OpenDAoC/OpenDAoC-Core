@@ -47,6 +47,7 @@ import {
   cancelKeepReforge,
   createKeepReforge,
   depositKeepReforgeMaterials,
+  depositKeepReforgeStorage,
   getKeepReforgeState,
   startKeepReforge,
 } from "./keepReforge";
@@ -218,6 +219,10 @@ describe("BTUI API request contracts", () => {
     await getKeepReforgeState();
     await createKeepReforge("item", []);
     await depositKeepReforgeMaterials("order");
+    await depositKeepReforgeStorage("order");
+    expect(httpPost).toHaveBeenLastCalledWith("keep-reforge/deposit-storage", {
+      orderId: "order",
+    });
     await startKeepReforge("order");
     await cancelKeepReforge("order");
     expect(httpGet).toHaveBeenLastCalledWith("keep-reforge/state");

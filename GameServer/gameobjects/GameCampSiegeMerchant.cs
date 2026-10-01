@@ -205,33 +205,10 @@ namespace DOL.GS
             if (source is not GamePlayer player || !IsCustomer(player))
                 return false;
 
-            switch (text.ToLower())
-            {
-                case "mini ram blueprint":
-                    PurchaseBlueprint(player, eObjectType.SiegeRam, 0);
-                    break;
-                case "light ram blueprint":
-                    PurchaseBlueprint(player, eObjectType.SiegeRam, 1);
-                    break;
-                case "medium ram blueprint":
-                    PurchaseBlueprint(player, eObjectType.SiegeRam, 2);
-                    break;
-                case "heavy ram blueprint":
-                    PurchaseBlueprint(player, eObjectType.SiegeRam, 3);
-                    break;
-                case "ballista blueprint":
-                    PurchaseBlueprint(player, eObjectType.SiegeBalista, 0);
-                    break;
-                case "catapult blueprint":
-                    PurchaseBlueprint(player, eObjectType.SiegeCatapult, 0);
-                    break;
-                case "trebuchet blueprint":
-                    PurchaseBlueprint(player, eObjectType.SiegeTrebuchet, 0);
-                    break;
-                default:
-                    ShowBlueprintMenu(player);
-                    break;
-            }
+            if (text.ToLower() == "collect resources")
+                FrontierResourceStore.CollectFromCamp(player, Camp);
+            else if (!SiegeBlueprintShop.TryPurchase(this, player, text))
+                ShowBlueprintMenu(player);
 
             return true;
         }
@@ -244,73 +221,8 @@ namespace DOL.GS
         private void ShowBlueprintMenu(GamePlayer player)
         {
             SayTo(player, "I keep the siege plans for this camp. Tell me which one you need.\n\n" +
-                "=== Battering Rams ===\n" +
-                $"[Mini Ram Blueprint] - {Money.GetString(GetBasePrice(eObjectType.SiegeRam, 0))}\n" +
-                $"[Light Ram Blueprint] - {Money.GetString(GetBasePrice(eObjectType.SiegeRam, 1))}\n" +
-                $"[Medium Ram Blueprint] - {Money.GetString(GetBasePrice(eObjectType.SiegeRam, 2))}\n" +
-                $"[Heavy Ram Blueprint] - {Money.GetString(GetBasePrice(eObjectType.SiegeRam, 3))}\n\n" +
-                "=== Ranged Siege ===\n" +
-                $"[Ballista Blueprint] - {Money.GetString(GetBasePrice(eObjectType.SiegeBalista, 0))}\n" +
-                $"[Catapult Blueprint] - {Money.GetString(GetBasePrice(eObjectType.SiegeCatapult, 0))}\n" +
-                $"[Trebuchet Blueprint] - {Money.GetString(GetBasePrice(eObjectType.SiegeTrebuchet, 0))}");
-        }
-
-        private void PurchaseBlueprint(GamePlayer player, eObjectType siegeType, byte level)
-        {
-            long price = GetBasePrice(siegeType, level);
-
-            if (price <= 0)
-            {
-                SayTo(player, "I have no plans for that.");
-                return;
-            }
-
-            if (player.GetCurrentMoney() < price)
-            {
-                SayTo(player, $"That blueprint costs {Money.GetString(price)}.");
-                return;
-            }
-
-            if (player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) == eInventorySlot.Invalid)
-            {
-                SayTo(player, "Your inventory is full!");
-                return;
-            }
-
-            GameSiegeBlueprint blueprint = GameSiegeBlueprint.Create(siegeType, level);
-
-            if (blueprint == null)
-            {
-                SayTo(player, "I could not find those plans.");
-                return;
-            }
-
-            if (!player.RemoveMoney(price, $"You buy a {blueprint.Name} for {Money.GetString(price)}."))
-            {
-                SayTo(player, "I could not complete that sale.");
-                return;
-            }
-
-            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprint);
-            SayTo(player, "Use the blueprint where you want the engine built.");
-        }
-
-        private static long GetBasePrice(eObjectType siegeType, byte level)
-        {
-            return siegeType switch
-            {
-                eObjectType.SiegeRam => level switch
-                {
-                    0 => Properties.CAMP_SIEGE_PRICE_RAM_MINI,
-                    1 => Properties.CAMP_SIEGE_PRICE_RAM_LIGHT,
-                    2 => Properties.CAMP_SIEGE_PRICE_RAM_MEDIUM,
-                    _ => Properties.CAMP_SIEGE_PRICE_RAM_HEAVY
-                },
-                eObjectType.SiegeBalista => Properties.CAMP_SIEGE_PRICE_BALLISTA,
-                eObjectType.SiegeCatapult => Properties.CAMP_SIEGE_PRICE_CATAPULT,
-                eObjectType.SiegeTrebuchet => Properties.CAMP_SIEGE_PRICE_TREBUCHET,
-                _ => 0
-            };
+                SiegeBlueprintShop.GetMenu() + "\n\n" +
+                "[Collect Resources]");
         }
     }
 }

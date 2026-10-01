@@ -6,13 +6,13 @@ using System.Threading;
 namespace DOL.GS
 {
     /// <summary>
-    /// Sole owner of the shared predator hunt state: the join queue, the active bounties and the cooldown maps.
+    /// Sole owner of the shared contender hunt state: the join queue, the active bounties and the cooldown maps.
     /// The queue and bounty lists are lock-guarded; the cooldown maps are not, as before the split.
     /// </summary>
-    public static class PredatorHuntState
+    public static class ContenderHuntState
     {
         private static readonly List<GamePlayer> _queuedPlayers = new(); // Unified queue - all classes join here
-        private static readonly List<PredatorBounty> _bounties = new(); // Unified bounties - includes all classes
+        private static readonly List<ContenderBounty> _bounties = new(); // Unified bounties - includes all classes
 
         private static readonly Dictionary<string, long> _playersOnCooldown = new(); // Key: Character InternalID (database ID - persists across sessions)
         private static readonly Dictionary<GamePlayer, long> _hunterMessagingCooldowns = new();
@@ -110,7 +110,7 @@ namespace DOL.GS
 
         // ============= BOUNTIES =============
 
-        public static void AddBounty(PredatorBounty bounty)
+        public static void AddBounty(ContenderBounty bounty)
         {
             lock (_bountyLock)
             {
@@ -121,7 +121,7 @@ namespace DOL.GS
         /// <summary>
         /// Removes a unit and returns the units that were hunting it.
         /// </summary>
-        public static List<PredatorBounty> RemoveBounty(PredatorBounty unit)
+        public static List<ContenderBounty> RemoveBounty(ContenderBounty unit)
         {
             lock (_bountyLock)
             {
@@ -130,7 +130,7 @@ namespace DOL.GS
             }
         }
 
-        public static void RemoveBountiesWhere(Predicate<PredatorBounty> match)
+        public static void RemoveBountiesWhere(Predicate<ContenderBounty> match)
         {
             lock (_bountyLock)
             {
@@ -138,11 +138,11 @@ namespace DOL.GS
             }
         }
 
-        public static List<PredatorBounty> SnapshotBounties()
+        public static List<ContenderBounty> SnapshotBounties()
         {
             lock (_bountyLock)
             {
-                return new List<PredatorBounty>(_bounties);
+                return new List<ContenderBounty>(_bounties);
             }
         }
 
@@ -162,7 +162,7 @@ namespace DOL.GS
             }
         }
 
-        public static void AddUnitMember(PredatorBounty unit, GamePlayer player)
+        public static void AddUnitMember(ContenderBounty unit, GamePlayer player)
         {
             lock (_bountyLock)
             {
@@ -170,7 +170,7 @@ namespace DOL.GS
             }
         }
 
-        public static bool RemoveUnitMember(PredatorBounty unit, GamePlayer player)
+        public static bool RemoveUnitMember(ContenderBounty unit, GamePlayer player)
         {
             lock (_bountyLock)
             {
@@ -184,11 +184,11 @@ namespace DOL.GS
             }
         }
 
-        public static PredatorBounty GetBountyForPredator(GamePlayer predator)
+        public static ContenderBounty GetBountyForContender(GamePlayer contender)
         {
             lock (_bountyLock)
             {
-                return _bounties.FirstOrDefault(bounty => bounty.Contains(predator));
+                return _bounties.FirstOrDefault(bounty => bounty.Contains(contender));
             }
         }
 
@@ -203,7 +203,7 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Checks if player is an active hunter (has predator role).
+        /// Checks if player is an active hunter (has contender role).
         /// Secondary queue prey will return false.
         /// </summary>
         public static bool IsActiveHunter(GamePlayer player)
@@ -215,7 +215,7 @@ namespace DOL.GS
             }
         }
 
-        public static List<PredatorBounty> GetHuntersFor(PredatorBounty prey)
+        public static List<ContenderBounty> GetHuntersFor(ContenderBounty prey)
         {
             lock (_bountyLock)
             {
@@ -223,7 +223,7 @@ namespace DOL.GS
             }
         }
 
-        public static List<PredatorBounty> GetUnhunted()
+        public static List<ContenderBounty> GetUnhunted()
         {
             lock (_bountyLock)
             {
@@ -232,7 +232,7 @@ namespace DOL.GS
             }
         }
 
-        public static List<PredatorBounty> GetOverhunted()
+        public static List<ContenderBounty> GetOverhunted()
         {
             lock (_bountyLock)
             {
@@ -244,12 +244,12 @@ namespace DOL.GS
             }
         }
 
-        internal static bool IsHunting(PredatorBounty hunterUnit, PredatorBounty preyUnit)
+        internal static bool IsHunting(ContenderBounty hunterUnit, ContenderBounty preyUnit)
         {
             return hunterUnit != null && hunterUnit.PreyUnit == preyUnit;
         }
 
-        internal static bool IsBeingHunted(PredatorBounty unit)
+        internal static bool IsBeingHunted(ContenderBounty unit)
         {
             lock (_bountyLock)
             {
@@ -257,7 +257,7 @@ namespace DOL.GS
             }
         }
 
-        internal static bool HasActivePrey(PredatorBounty unit)
+        internal static bool HasActivePrey(ContenderBounty unit)
         {
             return unit?.PreyUnit != null;
         }

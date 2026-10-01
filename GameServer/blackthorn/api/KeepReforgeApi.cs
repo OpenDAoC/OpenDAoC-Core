@@ -228,6 +228,13 @@ namespace DOL.GS
                     realm = (int)keep.Realm,
                     isExposed = ExposedKeepService.Instance.IsExposed(keep, player.Realm),
                     reforgeIntel = KeepReforgeService.GetIntelForKeep(keep),
+                    storedResources = new
+                    {
+                        albion = FrontierResourceStore.GetKeepRealmCount(keep, eRealm.Albion),
+                        midgard = FrontierResourceStore.GetKeepRealmCount(keep, eRealm.Midgard),
+                        hibernia = FrontierResourceStore.GetKeepRealmCount(keep, eRealm.Hibernia),
+                    },
+                    canUseStorage = FrontierResourceStore.CanUseForReforge(player, keep),
                 },
                 maxLines = KeepReforgeService.MaxLines,
                 reforgeHours = KeepReforgeService.ActiveReforgeHours,
@@ -331,6 +338,24 @@ namespace DOL.GS
             KeepReforgeRequestDto dto = await KeepReforgePreviewRoute.ReadDto(c);
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(c.Request.Headers["BT"]);
             bool success = KeepReforgeService.DepositMaterials(player, dto.orderId, out string error);
+            await c.Response.WriteAsJsonAsync(new { success, error });
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/keep-reforge/deposit-storage", "Fill keep reforge resources from keep storage")]
+    public class KeepReforgeDepositStorageRoute : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            if (!KeepReforgeService.IsEnabled)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Keep reforging is not enabled." });
+                return;
+            }
+
+            KeepReforgeRequestDto dto = await KeepReforgePreviewRoute.ReadDto(c);
+            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(c.Request.Headers["BT"]);
+            bool success = KeepReforgeService.DepositKeepStorage(player, dto.orderId, out string error);
             await c.Response.WriteAsJsonAsync(new { success, error });
         }
     }

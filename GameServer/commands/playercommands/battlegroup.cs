@@ -1246,8 +1246,8 @@ namespace DOL.GS.Commands
                         lock (battlegroup.Lock)
                         {
                             battlegroup.SetBGLeader(leader);
-                            battlegroup.AddBattlePlayer(leader, true);
-                            battlegroup.AddBattlePlayer(player, false);
+                            if (battlegroup.AddBattlePlayer(leader, true))
+                                battlegroup.AddBattlePlayer(player, false);
                         }
                     }
                     else

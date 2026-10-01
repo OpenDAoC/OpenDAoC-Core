@@ -10,15 +10,15 @@ using log4net;
 namespace DOL.GS
 {
     /// <summary>
-    /// Owns predator combat reputation: the in-memory ladder records, their persistence and the win/loss credit.
+    /// Owns contender combat reputation: the in-memory ladder records, their persistence and the win/loss credit.
     /// </summary>
-    public static class PredatorReputation
+    public static class ContenderReputation
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
         private static readonly Dictionary<string, CombatReputation> _combatReputations = new();
         // Reuse records loaded on login so periodic saves do not query before every update.
-        private static readonly Dictionary<string, DbPredatorProgression> _progressionRecords = new();
+        private static readonly Dictionary<string, DbContenderProgression> _progressionRecords = new();
 
         private static readonly Lock _reputationsLock = new();
 
@@ -37,18 +37,18 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Load predator progression data from database when player enters world
+        /// Load contender progression data from database when player enters world
         /// </summary>
         public static void LoadProgression(GamePlayer player)
         {
             try
             {
-                var dbProgression = GameServer.Database.SelectObject<DbPredatorProgression>(
+                var dbProgression = GameServer.Database.SelectObject<DbContenderProgression>(
                     DB.Column("PlayerName").IsEqualTo(player.Name)
                     .And(DB.Column("Realm").IsEqualTo((int)player.Realm)));
                 string key = $"{player.Name}_{player.Realm}";
 
-                dbProgression ??= new DbPredatorProgression
+                dbProgression ??= new DbContenderProgression
                 {
                     PlayerName = player.Name,
                     Realm = (int)player.Realm
@@ -79,22 +79,22 @@ namespace DOL.GS
                         }
 
                         _combatReputations[key] = reputation;
-                        log.Info($"[PREDATOR] Loaded progression for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
+                        log.Info($"[CONTENDER] Loaded progression for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
                     }
                     else
                     {
-                        log.Debug($"[PREDATOR] No existing progression found for {player.Name}, will create on first activity");
+                        log.Debug($"[CONTENDER] No existing progression found for {player.Name}, will create on first activity");
                     }
                 }
             }
             catch (Exception e)
             {
-                log.Error($"[PREDATOR] Failed to load progression for {player.Name}: {e.Message}", e);
+                log.Error($"[CONTENDER] Failed to load progression for {player.Name}: {e.Message}", e);
             }
         }
 
         /// <summary>
-        /// Save predator progression data to database when player leaves world or after significant changes
+        /// Save contender progression data to database when player leaves world or after significant changes
         /// </summary>
         public static void SaveProgression(GamePlayer player)
         {
@@ -102,7 +102,7 @@ namespace DOL.GS
             {
                 string key = $"{player.Name}_{player.Realm}";
                 CombatReputation reputation;
-                DbPredatorProgression dbProgression;
+                DbContenderProgression dbProgression;
 
                 lock (_reputationsLock)
                 {
@@ -118,9 +118,9 @@ namespace DOL.GS
                 // Defensive fallback for callers that save without a successful load.
                 if (dbProgression == null)
                 {
-                    dbProgression = GameServer.Database.SelectObject<DbPredatorProgression>(
+                    dbProgression = GameServer.Database.SelectObject<DbContenderProgression>(
                         DB.Column("PlayerName").IsEqualTo(player.Name)
-                        .And(DB.Column("Realm").IsEqualTo((int)player.Realm))) ?? new DbPredatorProgression
+                        .And(DB.Column("Realm").IsEqualTo((int)player.Realm))) ?? new DbContenderProgression
                     {
                         PlayerName = player.Name,
                         Realm = (int)player.Realm
@@ -128,7 +128,7 @@ namespace DOL.GS
 
                     lock (_reputationsLock)
                     {
-                        if (_progressionRecords.TryGetValue(key, out DbPredatorProgression cachedProgression))
+                        if (_progressionRecords.TryGetValue(key, out DbContenderProgression cachedProgression))
                             dbProgression = cachedProgression;
                         else
                             _progressionRecords[key] = dbProgression;
@@ -150,15 +150,15 @@ namespace DOL.GS
                 if (dbProgression.IsPersisted)
                 {
                     GameServer.Database.SaveObject(dbProgression);
-                    log.Debug($"[PREDATOR] Updated progression for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
+                    log.Debug($"[CONTENDER] Updated progression for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
                 }
                 else
                 {
                     GameServer.Database.AddObject(dbProgression);
-                    log.Info($"[PREDATOR] Created progression record for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
+                    log.Info($"[CONTENDER] Created progression record for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
                 }
 
-                if (!PredatorHuntState.PlayerIsActive(player) && !PredatorHuntState.IsPlayerQueued(player))
+                if (!ContenderHuntState.PlayerIsActive(player) && !ContenderHuntState.IsPlayerQueued(player))
                 {
                     lock (_reputationsLock)
                     {
@@ -169,122 +169,55 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                log.Error($"[PREDATOR] Failed to save progression for {player.Name}: {e.Message}", e);
+                log.Error($"[CONTENDER] Failed to save progression for {player.Name}: {e.Message}", e);
             }
         }
 
         public static void CleanupSessionData(GamePlayer player)
         {
-            PredatorCallingCards.ClearSession(player);
+            ContenderCallingCards.ClearSession(player);
 
-            if (!PredatorHuntState.PlayerIsActive(player) && !PredatorHuntState.IsPlayerQueued(player))
+            if (!ContenderHuntState.PlayerIsActive(player) && !ContenderHuntState.IsPlayerQueued(player))
             {
-                PredatorRewards.ClearSessionStats(player);
+                ContenderRewards.ClearSessionStats(player);
             }
         }
 
         /// <summary>
-        /// Validate that this was a legitimate 1v1 fight between predator and prey
-        /// Allows pets and NPCs, but rejects if other players were involved
+        /// Rank ladder credit for a solo kill. Only clean fights, with no outside involvement, are credited.
         /// </summary>
-        private static bool IsValid1v1Fight(GamePlayer predator, GamePlayer prey)
+        public static void UpdateCombatReputation(GamePlayer contender, GamePlayer prey, bool contenderWon, bool clean)
         {
-            var involvedPlayers = new HashSet<string>();
+            GamePlayer winner = contenderWon ? contender : prey;
+            GamePlayer loser = contenderWon ? prey : contender;
 
-            // Use combat session participants (already filters out NPCs/pets)
-            foreach (var participant in prey.GetCombatSessionParticipants())
+            if (clean)
             {
-                involvedPlayers.Add(participant.Name);
+                CreditWin(winner, contenderWon);
+                CreditLoss(loser);
             }
 
-            foreach (var participant in predator.GetCombatSessionParticipants())
-            {
-                involvedPlayers.Add(participant.Name);
-            }
-
-            // Valid 1v1 means exactly 2 players involved: predator and prey
-            return involvedPlayers.Count == 2 &&
-                   involvedPlayers.Contains(predator.Name) &&
-                   involvedPlayers.Contains(prey.Name);
-        }
-
-        public static void UpdateCombatReputation(GamePlayer predator, GamePlayer prey, bool predatorWon)
-        {
-            var predatorRep = GetOrCreateReputation(predator);
-            var preyRep = GetOrCreateReputation(prey);
-
-            // Validate this was a true 1v1 fight (no other players involved)
-            // Pets and NPCs are allowed and won't invalidate the fight
-            bool isValid1v1 = IsValid1v1Fight(predator, prey);
-
-            GamePlayer winner = predatorWon ? predator : prey;
-            GamePlayer loser = predatorWon ? prey : predator;
-
-            if (isValid1v1)
-            {
-                var rated = PredatorEngagement.SkillModel.Rate([PredatorEngagement.BuildTeam(new[] { winner }), PredatorEngagement.BuildTeam(new[] { loser })]).ToList();
-
-                if (rated.Count >= 2)
-                {
-                    PredatorEngagement.WriteBackRatings(new[] { winner }, rated[0].Players);
-                    PredatorEngagement.WriteBackRatings(new[] { loser }, rated[1].Players);
-                }
-            }
-
-            if (predatorWon)
-            {
-                if (isValid1v1)
-                {
-                    CreditWin(predator, true);
-                    CreditLoss(prey);
-                }
-                else
-                {
-                    // ABUSE DETECTION: Predator won but it wasn't a fair 1v1
-                    // Track this as potential ganking/abuse by the predator
-                    predatorRep.SuccessfulHunts++;
-                    preyRep.KillStreak = 0;
-                    PredatorAbuseTracker.TrackSuspiciousKill(predator, prey);
-                }
-
-                log.Info($"[PREDATOR] Reputation updated: {predator.Name} successful hunt (Total: {predatorRep.TotalKills}, Rank: {predatorRep.GetCurrentRank()}, Streak: {predatorRep.KillStreak}, Valid1v1: {isValid1v1})");
-            }
-            else
-            {
-                if (isValid1v1)
-                {
-                    CreditWin(prey, false);
-                    CreditLoss(predator);
-                }
-                else
-                {
-                    // ABUSE DETECTION: Prey won but it wasn't a fair 1v1
-                    // Track this as potential ganking/abuse by the prey
-                    predatorRep.KillStreak = 0;
-                    PredatorAbuseTracker.TrackSuspiciousKill(prey, predator);
-                }
-
-                log.Info($"[PREDATOR] Reputation updated: {prey.Name} defensive victory (Total: {preyRep.TotalKills}, Rank: {preyRep.GetCurrentRank()}, Streak: {preyRep.KillStreak}, Valid1v1: {isValid1v1})");
-            }
+            var winnerRep = GetOrCreateReputation(winner);
+            log.Info($"[CONTENDER] Reputation updated: {winner.Name} {(contenderWon ? "successful hunt" : "defensive victory")} (Total: {winnerRep.TotalKills}, Rank: {winnerRep.GetCurrentRank()}, Streak: {winnerRep.KillStreak}, Clean: {clean})");
         }
 
         /// <summary>
-        /// Rank ladder credit for a winner. asPredator marks the hunting side, which also banks a successful hunt.
+        /// Rank ladder credit for a winner. asContender marks the hunting side, which also banks a successful hunt.
         /// </summary>
-        internal static void CreditWin(GamePlayer player, bool asPredator)
+        internal static void CreditWin(GamePlayer player, bool asContender)
         {
             var rep = GetOrCreateReputation(player);
             bool firstWin = rep.TotalKills == 0;
             var previousRank = rep.GetCurrentRank();
 
-            if (asPredator)
+            if (asContender)
                 rep.SuccessfulHunts++;
 
             rep.TotalKills++;
             rep.KillStreak++;
             rep.BestStreak = Math.Max(rep.BestStreak, rep.KillStreak);
 
-            var cycleStats = PredatorRewards.GetOrCreateCycleStats(player);
+            var cycleStats = ContenderRewards.GetOrCreateCycleStats(player);
             cycleStats.KillsThisCycle++;
             cycleStats.ValidParticipationsThisCycle++;
 
@@ -292,9 +225,9 @@ namespace DOL.GS
 
             if (firstWin && player is BTPlayer btFirstWin)
             {
-                btFirstWin.AddTitle(new DOL.GS.PlayerTitles.PredatorTitle());
+                btFirstWin.AddTitle(new DOL.GS.PlayerTitles.ContenderTitle());
                 btFirstWin.Out.SendMessage(
-                    $"You have unlocked the Predator title: {rep.GetRankTitle()}!",
+                    $"You have unlocked the Contender title: {rep.GetRankTitle()}!",
                     eChatType.CT_ScreenCenterSmaller,
                     eChatLoc.CL_SystemWindow);
             }
@@ -304,7 +237,7 @@ namespace DOL.GS
                     $"You have advanced to rank {(int)newRank}: {rep.GetRankTitle()}!",
                     eChatType.CT_ScreenCenterSmaller,
                     eChatLoc.CL_SystemWindow);
-                log.Info($"[PREDATOR] {player.Name} advanced to rank {(int)newRank}: {rep.GetRankTitle()}");
+                log.Info($"[CONTENDER] {player.Name} advanced to rank {(int)newRank}: {rep.GetRankTitle()}");
             }
         }
 
@@ -314,7 +247,7 @@ namespace DOL.GS
             rep.TotalDeaths++;
             rep.KillStreak = 0;
 
-            PredatorRewards.GetOrCreateCycleStats(player).ValidParticipationsThisCycle++;
+            ContenderRewards.GetOrCreateCycleStats(player).ValidParticipationsThisCycle++;
         }
 
         public static double GetRankMultiplier(GamePlayer player)
@@ -337,7 +270,7 @@ namespace DOL.GS
             if (reputation == null)
                 return 0;
 
-            return PredatorEngagement.SkillModel.Rating(reputation.SkillMu, reputation.SkillSigma).Ordinal;
+            return ContenderEngagement.SkillModel.Rating(reputation.SkillMu, reputation.SkillSigma).Ordinal;
         }
 
         public static IList<string> GetReputationStatus(GamePlayer player)
@@ -345,7 +278,7 @@ namespace DOL.GS
             var result = new List<string>();
 
             // Permission check for non-admin players
-            if (!PredatorHuntState.PlayerIsActive(player) && !PredatorHuntState.IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
+            if (!ContenderHuntState.PlayerIsActive(player) && !ContenderHuntState.IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
             {
                 result.Add("You must be participating to view combat reputation.");
                 return result;

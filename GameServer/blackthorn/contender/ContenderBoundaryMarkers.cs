@@ -9,9 +9,9 @@ using log4net;
 namespace DOL.GS
 {
     /// <summary>
-    /// Boundary marker NPC visible only to active predators
+    /// Boundary marker NPC visible only to active contenders
     /// </summary>
-    public class PredatorBoundaryMarkerNPC : GameNPC
+    public class ContenderBoundaryMarkerNPC : GameNPC
     {
         private const byte MARKER_SIZE = 40;
 
@@ -20,7 +20,7 @@ namespace DOL.GS
         private const ushort MIDGARD_MARKER_MODEL = 410;
         private const ushort HIBERNIA_MARKER_MODEL = 411;
 
-        public PredatorBoundaryMarkerNPC() : base()
+        public ContenderBoundaryMarkerNPC() : base()
         {
             // Default constructor
         }
@@ -58,11 +58,11 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Override visibility - only active predators can see boundary markers
+        /// Override visibility - only active contenders can see boundary markers
         /// </summary>
         public override bool IsVisibleTo(GameObject player)
         {
-            return player is GamePlayer gp && PredatorHuntState.PlayerIsActive(gp) && base.IsVisibleTo(player);
+            return player is GamePlayer gp && ContenderHuntState.PlayerIsActive(gp) && base.IsVisibleTo(player);
         }
 
         /// <summary>
@@ -104,19 +104,19 @@ namespace DOL.GS
     }
 
     /// <summary>
-    /// Creates and destroys the perimeter markers that show hunting zone edges to active predators.
+    /// Creates and destroys the perimeter markers that show hunting zone edges to active contenders.
     /// </summary>
-    public static class PredatorBoundaryMarkers
+    public static class ContenderBoundaryMarkers
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
-        // Boundary marker system - single set of markers visible to all active predators
-        private static readonly List<PredatorBoundaryMarkerNPC> _boundaryMarkers = new();
+        // Boundary marker system - single set of markers visible to all active contenders
+        private static readonly List<ContenderBoundaryMarkerNPC> _boundaryMarkers = new();
         private const int BOUNDARY_MARKER_COUNT = 1000;
 
         /// <summary>
         /// Creates boundary marker NPCs around the perimeter of all hunting zones across all realms.
-        /// These markers are visible only to active predators and indicate the hunting zone boundaries.
+        /// These markers are visible only to active contenders and indicate the hunting zone boundaries.
         /// Markers are realm-specific and always active.
         /// </summary>
         public static void CreateBoundaryMarkers()
@@ -132,28 +132,28 @@ namespace DOL.GS
                 // Hibernia - Emain Macha & Breifine
                 (eRealm.Hibernia, 241, new List<(int, int, int, int, string)>
                 {
-                    (PredatorZones.BREIFINE_MIN_X, PredatorZones.BREIFINE_MIN_Y, PredatorZones.BREIFINE_MIN_X, PredatorZones.BREIFINE_MAX_Y, "West edge of Breifine"),
-                    (PredatorZones.BREIFINE_MIN_X, PredatorZones.BREIFINE_MAX_Y, PredatorZones.BREIFINE_MAX_X, PredatorZones.BREIFINE_MAX_Y, "South edge of Breifine")
+                    (ContenderZones.BREIFINE_MIN_X, ContenderZones.BREIFINE_MIN_Y, ContenderZones.BREIFINE_MIN_X, ContenderZones.BREIFINE_MAX_Y, "West edge of Breifine"),
+                    (ContenderZones.BREIFINE_MIN_X, ContenderZones.BREIFINE_MAX_Y, ContenderZones.BREIFINE_MAX_X, ContenderZones.BREIFINE_MAX_Y, "South edge of Breifine")
                 }),
 
                 // Albion - Pennine Mountains only (Hadrian's Wall is a pocket zone, no separate markers needed)
                 (eRealm.Albion, 239, new List<(int, int, int, int, string)>
                 {
                     // Pennine - South and West only (East is natural wall, North connects to Hadrian)
-                    (PredatorZones.PENNINE_MIN_X, PredatorZones.PENNINE_MAX_Y, PredatorZones.PENNINE_MAX_X, PredatorZones.PENNINE_MAX_Y, "South edge of Pennine"),
-                    (PredatorZones.PENNINE_MIN_X, PredatorZones.PENNINE_MIN_Y, PredatorZones.PENNINE_MIN_X, PredatorZones.PENNINE_MAX_Y, "West edge of Pennine")
+                    (ContenderZones.PENNINE_MIN_X, ContenderZones.PENNINE_MAX_Y, ContenderZones.PENNINE_MAX_X, ContenderZones.PENNINE_MAX_Y, "South edge of Pennine"),
+                    (ContenderZones.PENNINE_MIN_X, ContenderZones.PENNINE_MIN_Y, ContenderZones.PENNINE_MIN_X, ContenderZones.PENNINE_MAX_Y, "West edge of Pennine")
                 }),
 
                 // Midgard - Jamtland Mountains & Odin's Gate
                 (eRealm.Midgard, 240, new List<(int, int, int, int, string)>
                 {
                     // Jamtland - East and South only (North is natural wall, West connects to Odin)
-                    (PredatorZones.JAMTLAND_MAX_X, PredatorZones.JAMTLAND_MIN_Y, PredatorZones.JAMTLAND_MAX_X, PredatorZones.JAMTLAND_MAX_Y, "East edge of Jamtland"),
-                    (PredatorZones.JAMTLAND_MIN_X, PredatorZones.JAMTLAND_MAX_Y, PredatorZones.JAMTLAND_MAX_X, PredatorZones.JAMTLAND_MAX_Y, "South edge of Jamtland")
+                    (ContenderZones.JAMTLAND_MAX_X, ContenderZones.JAMTLAND_MIN_Y, ContenderZones.JAMTLAND_MAX_X, ContenderZones.JAMTLAND_MAX_Y, "East edge of Jamtland"),
+                    (ContenderZones.JAMTLAND_MIN_X, ContenderZones.JAMTLAND_MAX_Y, ContenderZones.JAMTLAND_MAX_X, ContenderZones.JAMTLAND_MAX_Y, "South edge of Jamtland")
                 })
             };
 
-            log.Info($"[PREDATOR] Creating boundary markers for all three realms ({BOUNDARY_MARKER_COUNT} per realm)");
+            log.Info($"[CONTENDER] Creating boundary markers for all three realms ({BOUNDARY_MARKER_COUNT} per realm)");
 
             // Create markers for each realm
             foreach (var (realm, regionID, edges) in realmBoundaries)
@@ -185,7 +185,7 @@ namespace DOL.GS
                             int markerZ = 0; // Ground level
 
                             // Create and initialize marker with realm-specific model
-                            var marker = new PredatorBoundaryMarkerNPC();
+                            var marker = new ContenderBoundaryMarkerNPC();
                             marker.Initialize(realm);
 
                             // Set position
@@ -203,21 +203,21 @@ namespace DOL.GS
                             }
                             else
                             {
-                                log.Warn($"[PREDATOR] Failed to add {realm} boundary marker on {edge.edgeName}");
+                                log.Warn($"[CONTENDER] Failed to add {realm} boundary marker on {edge.edgeName}");
                             }
                         }
                         catch (Exception ex)
                         {
-                            log.Error($"[PREDATOR] Error creating {realm} boundary marker on {edge.edgeName}: {ex.Message}", ex);
+                            log.Error($"[CONTENDER] Error creating {realm} boundary marker on {edge.edgeName}: {ex.Message}", ex);
                         }
                     }
                 }
 
                 totalMarkersCreated += markersForRealm;
-                log.Info($"[PREDATOR] Created {markersForRealm} boundary markers for {realm}");
+                log.Info($"[CONTENDER] Created {markersForRealm} boundary markers for {realm}");
             }
 
-            log.Info($"[PREDATOR] Successfully created {totalMarkersCreated} total boundary markers across all realms");
+            log.Info($"[CONTENDER] Successfully created {totalMarkersCreated} total boundary markers across all realms");
         }
 
         /// <summary>
@@ -229,7 +229,7 @@ namespace DOL.GS
             if (_boundaryMarkers.Count == 0)
                 return;
 
-            log.Info($"[PREDATOR] Destroying {_boundaryMarkers.Count} boundary markers");
+            log.Info($"[CONTENDER] Destroying {_boundaryMarkers.Count} boundary markers");
 
             foreach (var marker in _boundaryMarkers.ToList())
             {
@@ -243,12 +243,12 @@ namespace DOL.GS
                 }
                 catch (Exception ex)
                 {
-                    log.Error($"[PREDATOR] Error destroying boundary marker: {ex.Message}", ex);
+                    log.Error($"[CONTENDER] Error destroying boundary marker: {ex.Message}", ex);
                 }
             }
 
             _boundaryMarkers.Clear();
-            log.Info("[PREDATOR] All boundary markers destroyed");
+            log.Info("[CONTENDER] All boundary markers destroyed");
         }
     }
 }

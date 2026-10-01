@@ -247,14 +247,30 @@ namespace DOL.GS.Commands
 				return false;
 			}
 
-			int repairamount = GetNeededWoodForOneTick(obj.Level);
-			int playerswood = CalculatePlayersWood(player);
-			int woodDifference = repairamount - playerswood;
+			AbstractGameKeep resourceKeep = GetResourceKeep(obj);
 
-			if (woodDifference > 0)
+			if (resourceKeep != null)
 			{
-				DisplayMessage(player, "You need another " + woodDifference + " unit" + (woodDifference > 1 ? "s" : "") + " of wood!");
-				return false;
+				int resourceCost = GetResourcesForOneTick(resourceKeep);
+				int resourceDifference = resourceCost - FrontierResourceStore.CountCarried(player) - FrontierResourceStore.GetAvailable(resourceKeep, player.Realm);
+
+				if (resourceDifference > 0)
+				{
+					DisplayMessage(player, $"You need another {resourceDifference} resource{(resourceDifference > 1 ? "s" : "")}! Each repair needs {resourceCost}, taken from your pack first and then from keep storage.");
+					return false;
+				}
+			}
+			else
+			{
+				int repairamount = GetNeededWoodForOneTick(obj.Level);
+				int playerswood = CalculatePlayersWood(player);
+				int woodDifference = repairamount - playerswood;
+
+				if (woodDifference > 0)
+				{
+					DisplayMessage(player, "You need another " + woodDifference + " unit" + (woodDifference > 1 ? "s" : "") + " of wood!");
+					return false;
+				}
 			}
 
 			if (player.GetCraftingSkillValue(eCraftingSkill.WoodWorking) < 1)
@@ -301,6 +317,14 @@ namespace DOL.GS.Commands
 
 			if (Util.Chance(CalculateRepairChance(player,obj)))
 			{
+				AbstractGameKeep resourceKeep = GetResourceKeep(obj);
+
+				if (resourceKeep != null && !TryConsumeResources(player, resourceKeep, GetResourcesForOneTick(resourceKeep)))
+				{
+					DisplayMessage(player, "You do not have enough resources to repair the component!");
+					return 0;
+				}
+
 				if (obj is GameKeepDoor)
 				{
 					GameKeepDoor door = obj as GameKeepDoor;
@@ -322,7 +346,9 @@ namespace DOL.GS.Commands
 					return 0;
 				}
 
-				RemoveWU(player, GetNeededWoodForOneTick(obj.Level));
+				if (resourceKeep == null)
+					RemoveWU(player, GetNeededWoodForOneTick(obj.Level));
+
 				DisplayMessage(player, "You successfully repair the component by 5%!");
 
 				// Award participation points for repairing keep walls
@@ -390,6 +416,28 @@ namespace DOL.GS.Commands
 			int skillneeded = (obj.Level + 1) * 50;
 			double chance = skill / skillneeded;
 			return chance;
+		}
+
+		private static AbstractGameKeep GetResourceKeep(GameLiving obj)
+		{
+			AbstractGameKeep keep = GetKeepFromTarget(obj);
+			return FrontierResourceStore.IsStorageKeep(keep) ? keep : null;
+		}
+
+		private static int GetResourcesForOneTick(AbstractGameKeep keep)
+		{
+			return FrontierResourceStore.GetOwnedLinkedCamp(keep, keep.Realm) != null ? 3 : 5;
+		}
+
+		private static bool TryConsumeResources(GamePlayer player, AbstractGameKeep keep, int cost)
+		{
+			int carried = Math.Min(FrontierResourceStore.CountCarried(player), cost);
+
+			if (!FrontierResourceStore.TryConsume(keep, player.Realm, cost - carried))
+				return false;
+
+			FrontierResourceStore.TakeCarried(player, carried);
+			return true;
 		}
 
 		private static int GetNeededWoodForOneTick(int level)

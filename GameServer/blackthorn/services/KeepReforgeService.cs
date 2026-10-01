@@ -134,6 +134,8 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static readonly Dictionary<string, DbItemTemplate> _frontierResourceTemplates = new Dictionary<string, DbItemTemplate>();
         private static readonly object _frontierResourceTemplateLock = new object();
+        private static readonly Dictionary<string, DbFrontierResourceStorage> _resourceStorages = new Dictionary<string, DbFrontierResourceStorage>();
+        private static readonly object _resourceStorageLock = new object();
 
         public const int MaxLines = 10;
         public const int NearbyKeepRadius = 4500;
@@ -1301,6 +1303,81 @@ namespace DOL.GS
                     && needsStartResources;
         }
 
+        private static bool NeedsRealmResources(DbKeepReforgeOrder order)
+        {
+            return order.AlbionResourcesStored < order.AlbionResourcesRequired
+                || order.MidgardResourcesStored < order.MidgardResourcesRequired
+                || order.HiberniaResourcesStored < order.HiberniaResourcesRequired;
+        }
+
+        public static bool DepositKeepStorage(BTPlayer player, string orderId, out string error)
+        {
+            error = null;
+            if (!IsEnabled)
+            {
+                error = "Keep reforging is not enabled.";
+                return false;
+            }
+
+            DbKeepReforgeOrder order = GetOrder(orderId);
+            bool requireExposed = order?.Status == (int)KeepReforgeOrderStatus.InProgress;
+            if (!CanUseOrderAtCurrentKeep(player, order, requireExposed, out error))
+                return false;
+
+            AbstractGameKeep keep = GetNearbyFriendlyKeep(player);
+            if (order.Status == (int)KeepReforgeOrderStatus.InProgress
+                || !CanDepositResources((KeepReforgeOrderStatus)order.Status, NeedsRealmResources(order), ExposedKeepService.Instance.IsExposed(keep, player.Realm)))
+            {
+                error = "That order does not need resources from keep storage";
+                return false;
+            }
+
+            if (!FrontierResourceStore.CanUseForReforge(player, keep))
+            {
+                error = $"You may not use {keep.Name}'s resource storage";
+                return false;
+            }
+
+            int albion = FrontierResourceStore.ConsumeKeepRealm(keep, eRealm.Albion, Math.Min(RealmResourcesPerSet, order.AlbionResourcesRequired - order.AlbionResourcesStored));
+            int midgard = FrontierResourceStore.ConsumeKeepRealm(keep, eRealm.Midgard, Math.Min(RealmResourcesPerSet, order.MidgardResourcesRequired - order.MidgardResourcesStored));
+            int hibernia = FrontierResourceStore.ConsumeKeepRealm(keep, eRealm.Hibernia, Math.Min(RealmResourcesPerSet, order.HiberniaResourcesRequired - order.HiberniaResourcesStored));
+            int deposited = albion + midgard + hibernia;
+            if (deposited <= 0)
+            {
+                error = $"{keep.Name}'s storage has none of the resources this order needs.";
+                return false;
+            }
+
+            order.AlbionResourcesStored += albion;
+            order.MidgardResourcesStored += midgard;
+            order.HiberniaResourcesStored += hibernia;
+            GameServer.Database.SaveObject(order);
+
+            AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesDeposited, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                order = SnapshotOrder(order),
+                deliveryTarget = "keepStorage",
+                keep = SnapshotKeep(keep),
+                phase = "initial",
+                resources = SnapshotResourceCounts(albion, midgard, hibernia),
+                totalDeposited = deposited,
+                storedResources = SnapshotResourceCounts(order.AlbionResourcesStored, order.MidgardResourcesStored, order.HiberniaResourcesStored, order.VeilDustResourcesStored),
+                requiredResources = SnapshotResourceCounts(order.AlbionResourcesRequired, order.MidgardResourcesRequired, order.HiberniaResourcesRequired, order.VeilDustResourcesRequired),
+            });
+            player.Out.SendMessage($"You add {deposited} frontier resources from {keep.Name}'s storage to {order.ItemName}: {FormatResourceCounts(albion, midgard, hibernia)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            if (OrderHasInitialResources(order))
+            {
+                order.Status = (int)KeepReforgeOrderStatus.ReadyForCrafter;
+                GameServer.Database.SaveObject(order);
+                player.Out.SendMessage($"{order.ItemName} has all frontier resources. A {CraftingMgr.GetSkillFriendlyName((eCraftingSkill)order.RequiredCraftSkill)} crafter can now start it.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                NotifyOwnerExcept(order, $"{order.ItemName} is ready for a crafter at {order.KeepName}.", player.ObjectId);
+            }
+
+            return true;
+        }
+
         public static bool UpdateStats(BTPlayer player, string orderId, IEnumerable<KeepReforgeStatLine> stats, out string error)
         {
             error = null;
@@ -2239,19 +2316,30 @@ namespace DOL.GS
         private static DbFrontierResourceStorage GetResourceStorage(string storageType, int storageKey)
         {
             string id = $"{storageType}:{storageKey}";
-            DbFrontierResourceStorage storage = GameServer.Database.FindObjectByKey<DbFrontierResourceStorage>(id);
-            if (storage != null)
-                return storage;
 
-            storage = new DbFrontierResourceStorage
+            lock (_resourceStorageLock)
             {
-                StorageId = id,
-                StorageType = storageType,
-                StorageKey = storageKey,
-                LastUpdated = DateTime.UtcNow,
-            };
-            GameServer.Database.AddObject(storage);
-            return storage;
+                if (_resourceStorages.TryGetValue(id, out DbFrontierResourceStorage storage))
+                    return storage;
+
+                storage = GameServer.Database.FindObjectByKey<DbFrontierResourceStorage>(id);
+                if (storage == null)
+                {
+                    storage = new DbFrontierResourceStorage
+                    {
+                        StorageId = id,
+                        StorageType = storageType,
+                        StorageKey = storageKey,
+                        LastUpdated = DateTime.UtcNow,
+                    };
+
+                    if (!GameServer.Database.AddObject(storage))
+                        return storage;
+                }
+
+                _resourceStorages[id] = storage;
+                return storage;
+            }
         }
 
         private static int TakeCarriedResources(BTPlayer player, DbFrontierResourceStorage storage, out int albion, out int midgard, out int hibernia)
@@ -2889,15 +2977,7 @@ namespace DOL.GS
             if (keep == null || capturedByRealm is not (eRealm.Albion or eRealm.Midgard or eRealm.Hibernia))
                 return;
 
-            DbFrontierResourceStorage storage = GameServer.Database.FindObjectByKey<DbFrontierResourceStorage>($"{StorageTypeKeep}:{keep.KeepID}");
-            if (storage != null && storage.AlbionResources + storage.MidgardResources + storage.HiberniaResources > 0)
-            {
-                storage.AlbionResources = 0;
-                storage.MidgardResources = 0;
-                storage.HiberniaResources = 0;
-                storage.LastUpdated = DateTime.UtcNow;
-                GameServer.Database.SaveObject(storage);
-            }
+            FrontierResourceStore.ClearKeep(keep);
 
             DbKeepReforgeOrder sourceOrder = null;
             if (orders != null)

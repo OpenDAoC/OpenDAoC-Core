@@ -8,9 +8,9 @@ using log4net;
 namespace DOL.GS
 {
     /// <summary>
-    /// Stealth-class detection and hunter/prey proximity tracking for the predator hunt.
+    /// Stealth-class detection and hunter/prey proximity tracking for the contender hunt.
     /// </summary>
-    public static class PredatorStealth
+    public static class ContenderStealth
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -33,10 +33,10 @@ namespace DOL.GS
                 return 0;
 
             // Find the bounty where these two players are in a hunting pair (unified system)
-            List<PredatorBounty> bountySnapshot = PredatorHuntState.SnapshotBounties();
+            List<ContenderBounty> bountySnapshot = ContenderHuntState.SnapshotBounties();
 
             // Check if observer is hunting the stealther
-            PredatorBounty bounty = bountySnapshot.FirstOrDefault(b => b.Contains(observer) && b.PreyUnit != null && b.PreyUnit.Contains(stealthTarget));
+            ContenderBounty bounty = bountySnapshot.FirstOrDefault(b => b.Contains(observer) && b.PreyUnit != null && b.PreyUnit.Contains(stealthTarget));
             if (bounty == null)
             {
                 // Check if stealther is hunting the observer
@@ -59,7 +59,7 @@ namespace DOL.GS
 
         /// <summary>
         /// Checks if a player is a stealth class (Infiltrator, Scout, Shadowblade, Hunter, Nightshade, Ranger).
-        /// Stealth classes have separate queue and matching logic in the predator system.
+        /// Stealth classes have separate queue and matching logic in the contender system.
         /// </summary>
         internal static bool IsStealthClass(GamePlayer player)
         {
@@ -75,18 +75,18 @@ namespace DOL.GS
                 eCharacterClass.Ranger;
         }
 
-        private static bool UnitHasStealthClass(PredatorBounty unit)
+        private static bool UnitHasStealthClass(ContenderBounty unit)
         {
             return unit != null && unit.Members.Any(IsStealthClass);
         }
 
-        internal static void UpdateProximity(PredatorBounty bounty, long currentTime)
+        internal static void UpdateProximity(ContenderBounty bounty, long currentTime)
         {
             // STEALTH PROXIMITY TRACKING - Prevent stealthers from kiting indefinitely
             // Only track if either hunter or prey is a stealth class
             if (bounty.PreyUnit != null && (UnitHasStealthClass(bounty) || UnitHasStealthClass(bounty.PreyUnit)))
             {
-                double distance = PredatorService.GetUnitDistance(bounty, bounty.PreyUnit);
+                double distance = ContenderService.GetUnitDistance(bounty, bounty.PreyUnit);
                 bool inProximityRange = distance <= STEALTH_PROXIMITY_RANGE;
 
                 if (inProximityRange)
@@ -96,7 +96,7 @@ namespace DOL.GS
                     {
                         bounty.ProximityStartTime = currentTime;
                         bounty.InStealthGracePeriod = true;
-                        log.Info($"[PREDATOR:STEALTH] Proximity tracking started for {bounty.GetDisplayName()} <-> {bounty.PreyUnit.GetDisplayName()} (distance: {distance:N0}u)");
+                        log.Info($"[CONTENDER:STEALTH] Proximity tracking started for {bounty.GetDisplayName()} <-> {bounty.PreyUnit.GetDisplayName()} (distance: {distance:N0}u)");
                     }
 
                     // Check if grace period has expired
@@ -104,18 +104,18 @@ namespace DOL.GS
                     if (bounty.InStealthGracePeriod && proximityDuration >= STEALTH_GRACE_PERIOD_SECONDS)
                     {
                         bounty.InStealthGracePeriod = false;
-                        log.Info($"[PREDATOR:STEALTH] Grace period expired for {bounty.GetDisplayName()} <-> {bounty.PreyUnit.GetDisplayName()} - enhanced detection now active");
+                        log.Info($"[CONTENDER:STEALTH] Grace period expired for {bounty.GetDisplayName()} <-> {bounty.PreyUnit.GetDisplayName()} - enhanced detection now active");
 
                         if (UnitHasStealthClass(bounty))
                         {
-                            PredatorMessages.MessageUnit(bounty, "You've lingered too long in proximity. Your opponent's senses sharpen.", eChatType.CT_Important);
-                            PredatorMessages.MessageUnit(bounty.PreyUnit, "Your opponent hesitates. Your senses sharpen, making them easier to detect.", eChatType.CT_System);
+                            ContenderMessages.MessageUnit(bounty, "You've lingered too long in proximity. Your opponent's senses sharpen.", eChatType.CT_Important);
+                            ContenderMessages.MessageUnit(bounty.PreyUnit, "Your opponent hesitates. Your senses sharpen, making them easier to detect.", eChatType.CT_System);
                         }
 
                         if (UnitHasStealthClass(bounty.PreyUnit))
                         {
-                            PredatorMessages.MessageUnit(bounty.PreyUnit, "You've lingered too long in proximity. Your opponent's senses sharpen.", eChatType.CT_Important);
-                            PredatorMessages.MessageUnit(bounty, "Your opponent hesitates. Your senses sharpen, making them easier to detect.", eChatType.CT_System);
+                            ContenderMessages.MessageUnit(bounty.PreyUnit, "You've lingered too long in proximity. Your opponent's senses sharpen.", eChatType.CT_Important);
+                            ContenderMessages.MessageUnit(bounty, "Your opponent hesitates. Your senses sharpen, making them easier to detect.", eChatType.CT_System);
                         }
                     }
 
@@ -126,10 +126,10 @@ namespace DOL.GS
                         if (timeLeft > 0 && timeLeft <= 60) // Only warn in last minute
                         {
                             if (UnitHasStealthClass(bounty))
-                                PredatorMessages.MessageUnit(bounty, $"Proximity warning: {timeLeft}s until enhanced detection activates.", eChatType.CT_System);
+                                ContenderMessages.MessageUnit(bounty, $"Proximity warning: {timeLeft}s until enhanced detection activates.", eChatType.CT_System);
 
                             if (UnitHasStealthClass(bounty.PreyUnit))
-                                PredatorMessages.MessageUnit(bounty.PreyUnit, $"Proximity warning: {timeLeft}s until enhanced detection activates.", eChatType.CT_System);
+                                ContenderMessages.MessageUnit(bounty.PreyUnit, $"Proximity warning: {timeLeft}s until enhanced detection activates.", eChatType.CT_System);
                         }
                         bounty.LastProximityMessageTime = currentTime;
                     }

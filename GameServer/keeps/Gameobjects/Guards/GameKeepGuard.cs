@@ -22,6 +22,9 @@ namespace DOL.GS.Keeps
         private const ushort THIDRANKI_ZONE_ID = 299;
         private const int THIDRANKI_RESPAWN_MINUTES = 8;
         private const int THIDRANKI_RESPAWN_VARIANCE_MINUTES = 2;
+        private const int GUARD_RESPAWN_RESOURCE_COST = 1;
+        private const int GUARD_RESPAWN_RESOURCE_RECHECK_MS = 60 * 1000;
+        private bool m_awaitingResourcesForRespawn;
         private readonly HashSet<eInventorySlot> m_suppliedCraftedSlots = new();
         private static readonly string[] GuardSupplyWeaponPraiseMessages =
         {
@@ -334,10 +337,33 @@ namespace DOL.GS.Keeps
 
         public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
         {
+            if (source is GamePlayer resourcePlayer
+                && resourcePlayer.Realm == Realm
+                && FrontierResourceStore.IsResource(item)
+                && FrontierResourceStore.IsStorageKeep(Component?.Keep))
+            {
+                return HandleFrontierResourceDeposit(resourcePlayer, item);
+            }
+
             if (GuardSupplyService.IsEnabled && HandleCraftedKeepGuardSupplyTurnIn(source, item))
                 return true;
 
             return base.ReceiveItem(source, item);
+        }
+
+        private bool HandleFrontierResourceDeposit(GamePlayer player, DbInventoryItem item)
+        {
+            AbstractGameKeep keep = Component.Keep;
+            int accepted = FrontierResourceStore.DepositToKeep(player, item, keep);
+
+            if (accepted <= 0)
+            {
+                player.Out.SendMessage($"{keep.Name} cannot hold any more resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            player.Out.SendMessage($"You hand over {accepted} resources. The keep now holds {FrontierResourceStore.GetKeepTotal(keep)}/{FrontierResourceStore.GetKeepCapacity()} resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            return true;
         }
 
         private bool HandleCraftedKeepGuardSupplyTurnIn(GameLiving source, DbInventoryItem item)
@@ -761,6 +787,23 @@ namespace DOL.GS.Keeps
         /// <returns></returns>
         public override int RespawnTimerCallback(ECSGameTimer respawnTimer)
         {
+            AbstractGameKeep keep = Component?.Keep;
+
+            if (keep != null && FrontierResourceStore.IsStorageKeep(keep) && this is not GuardLord && this is not FrontierHastener && this is not GateKeeperIn && this is not GateKeeperOut
+                && !FrontierResourceStore.TryConsume(keep, keep.Realm, GUARD_RESPAWN_RESOURCE_COST))
+            {
+                if (!m_awaitingResourcesForRespawn)
+                {
+                    m_awaitingResourcesForRespawn = true;
+
+                    if (keep.Guild != null)
+                        KeepGuildMgr.SendMessageToGuild($"{keep.Name} lacks the resources to respawn its guards.", keep.Guild);
+                }
+
+                return GUARD_RESPAWN_RESOURCE_RECHECK_MS;
+            }
+
+            m_awaitingResourcesForRespawn = false;
             int temp = base.RespawnTimerCallback(respawnTimer);
             RefreshTemplate();
             return temp;

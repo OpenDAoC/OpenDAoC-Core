@@ -17,6 +17,8 @@ export const MOCK_STATE: KeepReforgeState = {
       completionSoonCount: 1,
       nextCompletionSeconds: 1260,
     },
+    storedResources: { albion: 4, midgard: 12, hibernia: 0 },
+    canUseStorage: true,
   },
   maxLines: 10,
   reforgeHours: 4,

@@ -221,10 +221,9 @@ namespace DOL.GS
 			bool tooClose = false;
 			for (int i = 0; i < nearbyNpcs.Count; i++)
 			{
-				if (nearbyNpcs[i] is GameSiegeWeapon existingSiege
-					&& existingSiege is not GameSiegeRam
-					&& existingSiege.HookPoint == null
-					&& existingSiege.IsWithinRadius(placementPosition, FIELD_SIEGE_PLACEMENT_DISTANCE, true))
+				if ((nearbyNpcs[i] is GameSiegeWeapon { HookPoint: null } and not GameSiegeRam
+						|| nearbyNpcs[i] is GameSiegeBuildSite { SiegeType: not eObjectType.SiegeRam })
+					&& nearbyNpcs[i].IsWithinRadius(placementPosition, FIELD_SIEGE_PLACEMENT_DISTANCE, true))
 				{
 					tooClose = true;
 					break;
@@ -245,7 +244,8 @@ namespace DOL.GS
 			{
 				for (int i = 0; i < nearbyNpcs.Count; i++)
 				{
-					if (nearbyNpcs[i] is GameSiegeRam existingRam && existingRam.Realm == realm)
+					if ((nearbyNpcs[i] is GameSiegeRam || nearbyNpcs[i] is GameSiegeBuildSite { SiegeType: eObjectType.SiegeRam })
+						&& nearbyNpcs[i].Realm == realm)
 						return true;
 				}
 
@@ -254,25 +254,6 @@ namespace DOL.GS
 			finally
 			{
 				nearbyNpcs.Clear();
-			}
-		}
-
-		private static GameSiegeWeapon CreateSiegeWeapon(eObjectType siegeType)
-		{
-			switch (siegeType)
-			{
-				case eObjectType.SiegeBalista:
-					return new GameSiegeBallista();
-				case eObjectType.SiegeCatapult:
-					return new GameSiegeCatapult();
-				case eObjectType.SiegeCauldron:
-					return new GameSiegeCauldron();
-				case eObjectType.SiegeRam:
-					return new GameSiegeRam();
-				case eObjectType.SiegeTrebuchet:
-					return new GameSiegeTrebuchet();
-				default:
-					return null;
 			}
 		}
 
@@ -389,77 +370,49 @@ namespace DOL.GS
 				return true;
 			}
 
-			GameSiegeWeapon siege = CreateSiegeWeapon(siegeType);
+			GameMovingObject deployed;
 
-			if (siege == null)
+			if (siegeType == eObjectType.SiegeCauldron)
 			{
-				player.Out.SendMessage("Invalid siege blueprint!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return true;
+				deployed = new GameSiegeCauldron
+				{
+					Name = "cauldron of boiling oil",
+					Model = 0xA2F,
+					Level = SiegeLevel
+				};
+			}
+			else
+			{
+				deployed = new GameSiegeBuildSite
+				{
+					SiegeType = siegeType,
+					SiegeLevel = SiegeLevel,
+					ResourcesRequired = GameSiegeBuildSite.GetResourceCost(siegeType, SiegeLevel),
+					Name = $"{GetSiegeName(siegeType, SiegeLevel)} Build Site"
+				};
 			}
 
-			siege.X = placementPosition.X;
-			siege.Y = placementPosition.Y;
-			siege.Z = placementPosition.Z;
-			siege.Heading = siegeType == eObjectType.SiegeRam && nearbyKeepDoor != null
+			deployed.X = placementPosition.X;
+			deployed.Y = placementPosition.Y;
+			deployed.Z = placementPosition.Z;
+			deployed.Heading = siegeType == eObjectType.SiegeRam && nearbyKeepDoor != null
 				? placementPosition.GetHeading(nearbyKeepDoor.X, nearbyKeepDoor.Y)
 				: player.Heading;
-			siege.CurrentRegion = player.CurrentRegion;
-			siege.Realm = player.Realm;
-			siege.Level = SiegeLevel;
+			deployed.CurrentRegion = player.CurrentRegion;
+			deployed.Realm = player.Realm;
 
-			switch (siegeType)
-			{
-				case eObjectType.SiegeRam:
-					switch (SiegeLevel)
-					{
-						case 0:
-							siege.Name = "mini siege ram";
-							siege.Model = 2605;
-							break;
-						case 1:
-							siege.Name = "light siege ram";
-							siege.Model = 2600;
-							break;
-						case 2:
-							siege.Name = "medium siege ram";
-							siege.Model = 2601;
-							break;
-						case 3:
-							siege.Name = "heavy siege ram";
-							siege.Model = 2602;
-							break;
-					}
-					break;
-
-				case eObjectType.SiegeBalista:
-					siege.Name = "field ballista";
-					siege.Model = 0x0A55;
-					break;
-
-				case eObjectType.SiegeCatapult:
-					siege.Name = "catapult";
-					siege.Model = 0xA26;
-					break;
-
-				case eObjectType.SiegeTrebuchet:
-					siege.Name = "trebuchet";
-					siege.Model = 0xA2E;
-					break;
-
-				case eObjectType.SiegeCauldron:
-					siege.Name = "cauldron of boiling oil";
-					siege.Model = 0xA2F;
-					break;
-			}
-
-			if (!siege.AddToWorld())
+			if (!deployed.AddToWorld())
 			{
 				player.Out.SendMessage("The siege weapon could not be deployed here.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return true;
 			}
 
 			player.Inventory.RemoveCountFromStack(this, 1);
-			player.Out.SendMessage($"You deployed a {siege.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+			if (deployed is GameSiegeBuildSite buildSite)
+				player.Out.SendMessage($"You placed a {buildSite.Name}. It needs {buildSite.ResourcesRequired} resources to build.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			else
+				player.Out.SendMessage($"You deployed a {deployed.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 			return true;
 		}

@@ -6,7 +6,7 @@ namespace DOL.GS
     /// <summary>
     /// Realm-flavoured hunt messaging and unit-wide delivery.
     /// </summary>
-    public static class PredatorMessages
+    public static class ContenderMessages
     {
         // Realm-specific message helper methods
         internal static string GetJoinMessage(eRealm realm)
@@ -31,25 +31,25 @@ namespace DOL.GS
             };
         }
 
-        internal static string GetPredatorVictoryBroadcast(eRealm predatorRealm, string predatorName, string preyName, string locationMessage)
+        internal static string GetContenderVictoryBroadcast(eRealm contenderRealm, string contenderName, string preyName, string locationMessage)
         {
-            return predatorRealm switch
+            return contenderRealm switch
             {
-                eRealm.Albion => $"The King's Blade strikes! {predatorName} claims {preyName} in {locationMessage}!",
-                eRealm.Hibernia => $"Thread severed! {predatorName} cuts {preyName}'s fate in {locationMessage}!",
-                eRealm.Midgard => $"Winter's Teeth claim another! {predatorName} drags {preyName} to Hel's frozen realm in {locationMessage}!",
-                _ => $"{predatorName} has defeated {preyName} in {locationMessage}!"
+                eRealm.Albion => $"The King's Blade strikes! {contenderName} claims {preyName} in {locationMessage}!",
+                eRealm.Hibernia => $"Thread severed! {contenderName} cuts {preyName}'s fate in {locationMessage}!",
+                eRealm.Midgard => $"Winter's Teeth claim another! {contenderName} drags {preyName} to Hel's frozen realm in {locationMessage}!",
+                _ => $"{contenderName} has defeated {preyName} in {locationMessage}!"
             };
         }
 
-        internal static string GetPreyVictoryBroadcast(eRealm preyRealm, string preyName, string predatorName, string locationMessage)
+        internal static string GetPreyVictoryBroadcast(eRealm preyRealm, string preyName, string contenderName, string locationMessage)
         {
             return preyRealm switch
             {
-                eRealm.Albion => $"The blade breaks! {preyName} shatters {predatorName} in {locationMessage}!",
-                eRealm.Hibernia => $"The thread tangles! {preyName} severs {predatorName} instead in {locationMessage}!",
-                eRealm.Midgard => $"The tooth breaks! {preyName} shatters {predatorName} and defies winter's claim in {locationMessage}!",
-                _ => $"{preyName} has defeated their hunter {predatorName} in {locationMessage}!"
+                eRealm.Albion => $"The blade breaks! {preyName} shatters {contenderName} in {locationMessage}!",
+                eRealm.Hibernia => $"The thread tangles! {preyName} severs {contenderName} instead in {locationMessage}!",
+                eRealm.Midgard => $"The tooth breaks! {preyName} shatters {contenderName} and defies winter's claim in {locationMessage}!",
+                _ => $"{preyName} has defeated their hunter {contenderName} in {locationMessage}!"
             };
         }
 
@@ -64,7 +64,7 @@ namespace DOL.GS
             };
         }
 
-        internal static void MessageUnit(PredatorBounty unit, string message, eChatType chatType)
+        internal static void MessageUnit(ContenderBounty unit, string message, eChatType chatType)
         {
             if (unit == null)
                 return;

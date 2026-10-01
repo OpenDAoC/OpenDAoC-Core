@@ -10,18 +10,18 @@ using log4net;
 namespace DOL.GS
 {
     /// <summary>
-    /// Cycle participation tracking and every realm point payout of the predator hunt.
+    /// Cycle participation tracking and every realm point payout of the contender hunt.
     /// </summary>
-    public static class PredatorRewards
+    public static class ContenderRewards
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
         // Cycle-based reward tracking (15-minute cycles)
-        private static readonly Dictionary<string, PredatorCycleStats> _cycleStats = new(); // Key: PlayerName_Realm
+        private static readonly Dictionary<string, ContenderCycleStats> _cycleStats = new(); // Key: PlayerName_Realm
         private static readonly Lock _cycleStatsLock = new();
 
         // Cycle reward configuration
-        private const int CYCLE_BASE_PARTICIPATION_AWARD = 50; // Base RP per valid 1v1 participation (win OR loss)
+        private const int CYCLE_BASE_PARTICIPATION_AWARD = 50; // Base RP per credited participation (win OR loss)
         private const int CYCLE_POOL_PER_PARTICIPANT = 50; // RP added to top hunter pool per active participant
         private const int CYCLE_POOL_PER_KILL = 15; // RP added to top hunter pool per kill across all hunters
         private const int CYCLE_TOP_HUNTER_COUNT = 5; // Top N hunters get bonus from pool
@@ -29,7 +29,7 @@ namespace DOL.GS
         /// <summary>
         /// Gets or creates cycle stats for a player. Thread-safe.
         /// </summary>
-        internal static PredatorCycleStats GetOrCreateCycleStats(GamePlayer player)
+        internal static ContenderCycleStats GetOrCreateCycleStats(GamePlayer player)
         {
             string key = $"{player.Name}_{(int)player.Realm}";
 
@@ -37,11 +37,11 @@ namespace DOL.GS
             {
                 if (!_cycleStats.ContainsKey(key))
                 {
-                    _cycleStats[key] = new PredatorCycleStats(player.Name, player.Realm);
+                    _cycleStats[key] = new ContenderCycleStats(player.Name, player.Realm);
                 }
 
                 // Mark as participating this cycle if they're an active hunter
-                if (PredatorHuntState.PlayerIsActive(player))
+                if (ContenderHuntState.PlayerIsActive(player))
                 {
                     _cycleStats[key].ParticipatedThisCycle = true;
                 }
@@ -53,7 +53,7 @@ namespace DOL.GS
         /// <summary>
         /// Reads a player's cycle stats without creating them. Thread-safe.
         /// </summary>
-        internal static bool TryGetCycleStats(GamePlayer player, out PredatorCycleStats stats)
+        internal static bool TryGetCycleStats(GamePlayer player, out ContenderCycleStats stats)
         {
             lock (_cycleStatsLock)
             {
@@ -82,10 +82,10 @@ namespace DOL.GS
         /// </summary>
         internal static void ProcessCycleRewards()
         {
-            List<PredatorCycleStats> cycleStatsSnapshot;
+            List<ContenderCycleStats> cycleStatsSnapshot;
             lock (_cycleStatsLock)
             {
-                cycleStatsSnapshot = new List<PredatorCycleStats>(_cycleStats.Values);
+                cycleStatsSnapshot = new List<ContenderCycleStats>(_cycleStats.Values);
             }
 
             // Filter to only participants who were active this cycle
@@ -95,7 +95,7 @@ namespace DOL.GS
 
             if (!participants.Any())
             {
-                log.Info("[PREDATOR:CYCLE] No participants this cycle - skipping rewards");
+                log.Info("[CONTENDER:CYCLE] No participants this cycle - skipping rewards");
                 return;
             }
 
@@ -109,7 +109,7 @@ namespace DOL.GS
             // Calculate the bonus pool for top hunters (reduced ceiling)
             int bonusPool = (CYCLE_POOL_PER_PARTICIPANT * participants.Count) + (CYCLE_POOL_PER_KILL * totalCycleKills);
 
-            log.Info($"[PREDATOR:CYCLE] Processing rewards for {participants.Count} participants, {totalParticipations} participations, {totalCycleKills} kills, bonus pool: {bonusPool} RP");
+            log.Info($"[CONTENDER:CYCLE] Processing rewards for {participants.Count} participants, {totalParticipations} participations, {totalCycleKills} kills, bonus pool: {bonusPool} RP");
 
             // Get top hunters sorted by kills
             var topHunters = participants
@@ -143,7 +143,7 @@ namespace DOL.GS
                 if (player == null || player.Client?.IsPlaying != true)
                     continue;
 
-                // Calculate base participation award (per valid 1v1 participation - wins AND losses)
+                // Calculate base participation award (per credited participation - wins AND losses)
                 int baseAward = CYCLE_BASE_PARTICIPATION_AWARD * stats.ValidParticipationsThisCycle;
 
                 // Apply RR scaling to base award
@@ -179,7 +179,7 @@ namespace DOL.GS
                     player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
 
-                log.Info($"[PREDATOR:CYCLE] Awarded {player.Name} (RR{player.RealmLevel}): {totalAward} RP (base: {baseAward}, pool: {poolBonus}, participations: {stats.ValidParticipationsThisCycle}, kills: {stats.KillsThisCycle})");
+                log.Info($"[CONTENDER:CYCLE] Awarded {player.Name} (RR{player.RealmLevel}): {totalAward} RP (base: {baseAward}, pool: {poolBonus}, participations: {stats.ValidParticipationsThisCycle}, kills: {stats.KillsThisCycle})");
             }
 
             // Award Frontier Participation points
@@ -191,7 +191,7 @@ namespace DOL.GS
 
                 // Top 5 hunters get max participation (100), others get half (50)
                 int participationAward = topHunterKeys.Contains(stats.GetStatsKey()) ? 100 : 50;
-                FrontierParticipationService.AwardPredatorCycleParticipation(player, participationAward);
+                FrontierParticipationService.AwardContenderCycleParticipation(player, participationAward);
             }
 
             // Broadcast top hunter leaderboard to all active hunters
@@ -205,7 +205,7 @@ namespace DOL.GS
             {
                 var activeKeys = new HashSet<string>();
 
-                foreach (var bounty in PredatorHuntState.SnapshotBounties())
+                foreach (var bounty in ContenderHuntState.SnapshotBounties())
                 {
                     foreach (var member in bounty.Members)
                     {
@@ -227,7 +227,7 @@ namespace DOL.GS
                     _cycleStats.Remove(key);
             }
 
-            log.Info($"[PREDATOR:CYCLE] Cycle rewards complete - stats reset for next cycle");
+            log.Info($"[CONTENDER:CYCLE] Cycle rewards complete - stats reset for next cycle");
         }
 
         /// <summary>
@@ -238,7 +238,7 @@ namespace DOL.GS
         {
             var lookup = new Dictionary<string, GamePlayer>();
 
-            foreach (var bounty in PredatorHuntState.SnapshotBounties())
+            foreach (var bounty in ContenderHuntState.SnapshotBounties())
             {
                 foreach (var member in bounty.Members)
                 {
@@ -267,7 +267,7 @@ namespace DOL.GS
         /// <summary>
         /// Broadcast the top hunter leaderboard to all active hunters
         /// </summary>
-        private static void BroadcastTopHunters(List<PredatorCycleStats> topHunters)
+        private static void BroadcastTopHunters(List<ContenderCycleStats> topHunters)
         {
             // Build trophy message
             var trophyMessage = "=== CYCLE COMPLETE - TOP HUNTERS ===\n";
@@ -285,16 +285,16 @@ namespace DOL.GS
                     _ => $"{i + 1}th"
                 };
 
-                trophyMessage += $"{medal}: {hunter.PlayerName} ({PredatorMessages.GetRealmDisplayName(hunter.Realm)}) - {hunter.KillsThisCycle} kills\n";
+                trophyMessage += $"{medal}: {hunter.PlayerName} ({ContenderMessages.GetRealmDisplayName(hunter.Realm)}) - {hunter.KillsThisCycle} kills\n";
             }
 
             // Broadcast to all active hunters
-            foreach (var bounty in PredatorHuntState.SnapshotBounties())
+            foreach (var bounty in ContenderHuntState.SnapshotBounties())
             {
-                PredatorMessages.MessageUnit(bounty, trophyMessage, eChatType.CT_Broadcast);
+                ContenderMessages.MessageUnit(bounty, trophyMessage, eChatType.CT_Broadcast);
             }
 
-            log.Info($"[PREDATOR:CYCLE] Top hunters broadcast: {string.Join(", ", topHunters.Select(h => $"{h.PlayerName}:{h.KillsThisCycle}"))}");
+            log.Info($"[CONTENDER:CYCLE] Top hunters broadcast: {string.Join(", ", topHunters.Select(h => $"{h.PlayerName}:{h.KillsThisCycle}"))}");
         }
 
         /// <summary>
@@ -322,7 +322,15 @@ namespace DOL.GS
             return (int)Math.Round(calculatedReward);
         }
 
-        internal static void PayEngagementSide(IEnumerable<GamePlayer> engaged, double roleFactor, int enemySize, int ownSize, string prefix)
+        /// <summary>
+        /// Appended to a reward message when outside help reduced the payout.
+        /// </summary>
+        internal static string GetAddInNote(double addInFactor)
+        {
+            return addInFactor < 1.0 ? $" Outside help cut this reward to {addInFactor:P0}." : string.Empty;
+        }
+
+        internal static void PayEngagementSide(IEnumerable<GamePlayer> engaged, double roleFactor, int enemySize, int ownSize, string prefix, double addInFactor)
         {
             if (ownSize <= 0)
                 ownSize = 1;
@@ -331,31 +339,35 @@ namespace DOL.GS
             {
                 if (member == null) continue;
 
-                double rankMultiplier = PredatorReputation.GetRankMultiplier(member);
-                int reward = CalculateRPReward(Properties.PREDATOR_BASE_REWARD, 1.0, rankMultiplier, roleFactor * enemySize / (double)ownSize);
+                double rankMultiplier = ContenderReputation.GetRankMultiplier(member);
+                int reward = CalculateRPReward(Properties.CONTENDER_BASE_REWARD, 1.0, rankMultiplier, roleFactor * enemySize / (double)ownSize);
 
-                if (reward <= 0) continue;
+                if (reward <= 0)
+                {
+                    member.Out.SendMessage($"{prefix}{GetAddInNote(addInFactor)}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    continue;
+                }
 
                 member.GainRealmPoints(reward, false, false);
-                member.Out.SendMessage($"{prefix} You receive {reward} realm points. (Rank bonus: {rankMultiplier:F2}x)",
+                member.Out.SendMessage($"{prefix} You receive {reward} realm points. (Rank bonus: {rankMultiplier:F2}x){GetAddInNote(addInFactor)}",
                     eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
         }
     }
 
     /// <summary>
-    /// Tracks individual player statistics for a 15-minute predator hunting cycle.
+    /// Tracks individual player statistics for a 15-minute contender hunting cycle.
     /// Used for supplemental cycle-based rewards that complement per-kill RP awards.
     /// </summary>
-    public class PredatorCycleStats
+    public class ContenderCycleStats
     {
         public string PlayerName { get; set; }
         public eRealm Realm { get; set; }
         public int KillsThisCycle { get; set; } // Wins only - used for top hunter pool distribution
-        public int ValidParticipationsThisCycle { get; set; } // All valid 1v1s (wins AND losses) - used for base award
+        public int ValidParticipationsThisCycle { get; set; } // Credited wins AND losses - used for base award
         public bool ParticipatedThisCycle { get; set; }
 
-        public PredatorCycleStats(string playerName, eRealm realm)
+        public ContenderCycleStats(string playerName, eRealm realm)
         {
             PlayerName = playerName;
             Realm = realm;

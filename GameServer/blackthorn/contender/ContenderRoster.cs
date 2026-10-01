@@ -8,19 +8,19 @@ using log4net;
 namespace DOL.GS
 {
     /// <summary>
-    /// Membership of the predator hunt: joining, queueing, unit composition and removal.
+    /// Membership of the contender hunt: joining, queueing, unit composition and removal.
     /// </summary>
-    public static class PredatorRoster
+    public static class ContenderRoster
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
         public static void AddPlayer(GamePlayer player)
         {
-            // Check if player is banned from predator system
-            if (PredatorAbuseTracker.IsPlayerBannedFromPredator(player, out string banReason))
+            // Check if player is banned from contender system
+            if (ContenderAbuseTracker.IsPlayerBannedFromContender(player, out string banReason))
             {
                 player.Out.SendMessage(banReason, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                log.Info($"[PREDATOR] Banned player {player.Name} ({player.Realm}) tried to join predator system");
+                log.Info($"[CONTENDER] Banned player {player.Name} ({player.Realm}) tried to join contender system");
                 return;
             }
 
@@ -29,7 +29,7 @@ namespace DOL.GS
             {
                 player.Out.SendMessage("The Taskmaster is not yet in the field. You have joined the queue and will be activated when they establish operations.",
                     eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) joined queue while Taskmaster inactive");
+                log.Info($"[CONTENDER] Player {player.Name} ({player.Realm}) joined queue while Taskmaster inactive");
             }
 
             if (player.Group != null)
@@ -38,51 +38,57 @@ namespace DOL.GS
                 return;
             }
 
+            if (player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY) != null)
+            {
+                player.Out.SendMessage("You cannot join the hunt while in a battle group.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             // Block players who recently left a group — disbanding to bypass the solo
             // requirement is not allowed. Cache clears on zone change, logout, or release.
-            if (player is BTPlayer btPredatorJoiner && GroupSizeCache.IsRecentGroupMember(btPredatorJoiner))
+            if (player is BTPlayer btContenderJoiner && GroupSizeCache.IsRecentGroupMember(btContenderJoiner))
             {
                 player.Out.SendMessage($"You recently left a group. The hunt requires a clear mind, wait {Properties.GROUP_SIZE_CACHE_DURATION} minute(s).",
                     eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-            if (PredatorHuntState.IsOnCooldown(player.InternalID, out long cooldownTick))
+            if (ContenderHuntState.IsOnCooldown(player.InternalID, out long cooldownTick))
             {
-                if (cooldownTick + Properties.PREDATOR_DISQUALIFICATION_COOLDOWN * 60000 >=
+                if (cooldownTick + Properties.CONTENDER_DISQUALIFICATION_COOLDOWN * 60000 >=
                     GameLoop.GameLoopTime)
                 {
-                    long timeLeft = Math.Abs(Properties.PREDATOR_DISQUALIFICATION_COOLDOWN * 60000 + cooldownTick -
+                    long timeLeft = Math.Abs(Properties.CONTENDER_DISQUALIFICATION_COOLDOWN * 60000 + cooldownTick -
                                              GameLoop.GameLoopTime);
                     player.Out.SendMessage("You recently abandoned the hunt. " +
                                            "Your body needs " + TimeSpan.FromMilliseconds(timeLeft).Minutes + "m "
                                            + TimeSpan.FromMilliseconds(timeLeft).Seconds + "s" +
                                            " to recover before you may rejoin.", eChatType.CT_System,
                         eChatLoc.CL_SystemWindow);
-                    log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is on cooldown for {TimeSpan.FromMilliseconds(timeLeft).Minutes}m {TimeSpan.FromMilliseconds(timeLeft).Seconds}s");
+                    log.Info($"[CONTENDER] Player {player.Name} ({player.Realm}) tried to join but is on cooldown for {TimeSpan.FromMilliseconds(timeLeft).Minutes}m {TimeSpan.FromMilliseconds(timeLeft).Seconds}s");
                     return;
                 }
 
-                PredatorHuntState.ClearCooldown(player.InternalID);
-                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) cooldown expired, allowing rejoin");
+                ContenderHuntState.ClearCooldown(player.InternalID);
+                log.Info($"[CONTENDER] Player {player.Name} ({player.Realm}) cooldown expired, allowing rejoin");
             }
 
-            bool isActive = PredatorHuntState.PlayerIsActive(player);
+            bool isActive = ContenderHuntState.PlayerIsActive(player);
 
             if (isActive)
             {
-                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is already active");
+                log.Info($"[CONTENDER] Player {player.Name} ({player.Realm}) tried to join but is already active");
             }
-            else if (PredatorHuntState.EnqueuePlayer(player))
+            else if (ContenderHuntState.EnqueuePlayer(player))
             {
-                player.Out.SendMessage(PredatorMessages.GetJoinMessage(player.Realm), eChatType.CT_ScreenCenterSmaller_And_CT_System,
+                player.Out.SendMessage(ContenderMessages.GetJoinMessage(player.Realm), eChatType.CT_ScreenCenterSmaller_And_CT_System,
                     eChatLoc.CL_SystemWindow);
 
-                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) joined the hunt queue from {player.CurrentZone?.Description ?? "Unknown Zone"}");
+                log.Info($"[CONTENDER] Player {player.Name} ({player.Realm}) joined the hunt queue from {player.CurrentZone?.Description ?? "Unknown Zone"}");
             }
             else
             {
-                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is already queued");
+                log.Info($"[CONTENDER] Player {player.Name} ({player.Realm}) tried to join but is already queued");
             }
         }
 
@@ -95,19 +101,19 @@ namespace DOL.GS
             if (!ValidateGroupJoin(player, out List<GamePlayer> members))
                 return;
 
-            if (!PredatorHuntState.EnqueuePlayer(player))
+            if (!ContenderHuntState.EnqueuePlayer(player))
             {
-                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join with their group but is already queued");
+                log.Info($"[CONTENDER] Player {player.Name} ({player.Realm}) tried to join with their group but is already queued");
                 return;
             }
 
             foreach (GamePlayer member in members)
             {
-                member.Out.SendMessage(PredatorMessages.GetJoinMessage(member.Realm), eChatType.CT_ScreenCenterSmaller_And_CT_System,
+                member.Out.SendMessage(ContenderMessages.GetJoinMessage(member.Realm), eChatType.CT_ScreenCenterSmaller_And_CT_System,
                     eChatLoc.CL_SystemWindow);
             }
 
-            log.Info($"[PREDATOR] {player.Name} ({player.Realm}) queued a band of {members.Count} for the hunt from {player.CurrentZone?.Description ?? "Unknown Zone"}");
+            log.Info($"[CONTENDER] {player.Name} ({player.Realm}) queued a band of {members.Count} for the hunt from {player.CurrentZone?.Description ?? "Unknown Zone"}");
         }
 
         /// <summary>
@@ -133,9 +139,9 @@ namespace DOL.GS
 
             members = new List<GamePlayer>(group.GetPlayersInTheGroup());
 
-            if (members.Count > Properties.PREDATOR_MAX_UNIT_SIZE)
+            if (members.Count > Properties.CONTENDER_MAX_UNIT_SIZE)
             {
-                player.Out.SendMessage($"Your group is too large for the hunt. The limit is {Properties.PREDATOR_MAX_UNIT_SIZE}.",
+                player.Out.SendMessage($"Your group is too large for the hunt. The limit is {Properties.CONTENDER_MAX_UNIT_SIZE}.",
                     eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 members = null;
                 return false;
@@ -147,7 +153,7 @@ namespace DOL.GS
                 {
                     player.Out.SendMessage($"{member.Name} cannot join the hunt: {reason}",
                         eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    log.Info($"[PREDATOR] Group join by {player.Name} blocked - {member.Name}: {reason}");
+                    log.Info($"[CONTENDER] Group join by {player.Name} blocked - {member.Name}: {reason}");
                     members = null;
                     return false;
                 }
@@ -164,14 +170,14 @@ namespace DOL.GS
         {
             if (!ValidateGroupJoin(leader, out List<GamePlayer> members))
             {
-                log.Info($"[PREDATOR] Dropping {leader.Name} from the queue - group no longer eligible");
+                log.Info($"[CONTENDER] Dropping {leader.Name} from the queue - group no longer eligible");
                 return;
             }
 
-            var bounty = new PredatorBounty(members, leader, null);
+            var bounty = new ContenderBounty(members, leader, null);
             ActivateUnit(bounty);
 
-            log.Info($"[PREDATOR] Moved {leader.Name}'s band of {bounty.Size} from queue to active hunt");
+            log.Info($"[CONTENDER] Moved {leader.Name}'s band of {bounty.Size} from queue to active hunt");
         }
 
         /// <summary>
@@ -199,22 +205,28 @@ namespace DOL.GS
                 return false;
             }
 
-            if (PredatorHuntState.IsOnCooldown(player.InternalID, out long cooldownStart) &&
-                cooldownStart + Properties.PREDATOR_DISQUALIFICATION_COOLDOWN * 60000 >= GameLoop.GameLoopTime)
+            if (ContenderHuntState.IsOnCooldown(player.InternalID, out long cooldownStart) &&
+                cooldownStart + Properties.CONTENDER_DISQUALIFICATION_COOLDOWN * 60000 >= GameLoop.GameLoopTime)
             {
                 reason = "still recovering from abandoning the hunt";
                 return false;
             }
 
-            if (PredatorAbuseTracker.IsPlayerBannedFromPredator(player, out string banReason))
+            if (ContenderAbuseTracker.IsPlayerBannedFromContender(player, out string banReason))
             {
                 reason = banReason;
                 return false;
             }
 
-            if (PredatorHuntState.IsPlayerQueued(player) || PredatorHuntState.PlayerIsActive(player))
+            if (ContenderHuntState.IsPlayerQueued(player) || ContenderHuntState.PlayerIsActive(player))
             {
                 reason = "already in the hunt";
+                return false;
+            }
+
+            if (player.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY) != null)
+            {
+                reason = "in a battle group";
                 return false;
             }
 
@@ -224,51 +236,51 @@ namespace DOL.GS
         /// <summary>
         /// Adds a newly created unit to the active bounty list, starting it paused if it is out of bounds.
         /// </summary>
-        private static void ActivateUnit(PredatorBounty bounty)
+        private static void ActivateUnit(ContenderBounty bounty)
         {
-            if (PredatorZones.IsPlayerOutOfBounds(bounty.Leader))
+            if (ContenderZones.IsPlayerOutOfBounds(bounty.Leader))
             {
                 bounty.IsPaused = true;
                 bounty.PauseStartTime = GameLoop.GameLoopTime;
                 bounty.LastPauseNotificationTime = GameLoop.GameLoopTime;
 
-                PredatorMessages.MessageUnit(bounty,
-                    $"You have joined the hunt, but you are outside the hunting grounds. Enter {PredatorZones.GetValidZoneNamesForRegion(bounty.Leader.CurrentRegionID)} to begin.",
+                ContenderMessages.MessageUnit(bounty,
+                    $"You have joined the hunt, but you are outside the hunting grounds. Enter {ContenderZones.GetValidZoneNamesForRegion(bounty.Leader.CurrentRegionID)} to begin.",
                     eChatType.CT_Important);
 
-                log.Info($"[PREDATOR] {bounty.Leader.Name} ({bounty.PrimaryRealm}) activated but paused (out of bounds)");
+                log.Info($"[CONTENDER] {bounty.Leader.Name} ({bounty.PrimaryRealm}) activated but paused (out of bounds)");
             }
 
-            PredatorHuntState.AddBounty(bounty);
+            ContenderHuntState.AddBounty(bounty);
         }
 
         /// <summary>
         /// Enrols a player who joined a group that is already hunting.
         /// </summary>
-        public static void AddMemberToUnit(PredatorBounty unit, GamePlayer player)
+        public static void AddMemberToUnit(ContenderBounty unit, GamePlayer player)
         {
             if (unit == null || player == null || unit.Contains(player))
                 return;
 
-            PredatorHuntState.AddUnitMember(unit, player);
+            ContenderHuntState.AddUnitMember(unit, player);
 
-            player.Out.SendMessage(PredatorMessages.GetJoinMessage(player.Realm), eChatType.CT_ScreenCenterSmaller_And_CT_System,
+            player.Out.SendMessage(ContenderMessages.GetJoinMessage(player.Realm), eChatType.CT_ScreenCenterSmaller_And_CT_System,
                 eChatLoc.CL_SystemWindow);
 
             OnUnitSizeChanged(unit);
-            PredatorMessages.MessageUnit(unit, $"{player.Name} joins the hunt. Your band now numbers {unit.Size}.", eChatType.CT_System);
-            log.Info($"[PREDATOR] {player.Name} enrolled into {unit.Leader.Name}'s unit (size {unit.Size})");
+            ContenderMessages.MessageUnit(unit, $"{player.Name} joins the hunt. Your band now numbers {unit.Size}.", eChatType.CT_System);
+            log.Info($"[CONTENDER] {player.Name} enrolled into {unit.Leader.Name}'s unit (size {unit.Size})");
         }
 
         /// <summary>
         /// Removes a single member from a hunting unit. A voluntary departure carries the disqualification cooldown.
         /// </summary>
-        public static void RemoveMemberFromUnit(PredatorBounty unit, GamePlayer player, bool voluntary)
+        public static void RemoveMemberFromUnit(ContenderBounty unit, GamePlayer player, bool voluntary)
         {
             if (unit == null || player == null)
                 return;
 
-            bool removed = PredatorHuntState.RemoveUnitMember(unit, player);
+            bool removed = ContenderHuntState.RemoveUnitMember(unit, player);
 
             if (!removed)
                 return;
@@ -276,8 +288,8 @@ namespace DOL.GS
             if (voluntary)
                 CleanupAndDisqualifyPlayer(player, null);
 
-            PredatorHuntState.ClearHunterMessagingCooldown(player);
-            PredatorHuntState.ClearOutOfBoundsMessagingCooldown(player);
+            ContenderHuntState.ClearHunterMessagingCooldown(player);
+            ContenderHuntState.ClearOutOfBoundsMessagingCooldown(player);
 
             if (unit.Members.Count == 0)
             {
@@ -292,34 +304,34 @@ namespace DOL.GS
             }
 
             OnUnitSizeChanged(unit);
-            PredatorMessages.MessageUnit(unit, $"{player.Name} has left the hunt. Your band now numbers {unit.Size}.", eChatType.CT_System);
-            log.Info($"[PREDATOR] {player.Name} removed from {unit.Leader.Name}'s unit (size {unit.Size}, voluntary: {voluntary})");
+            ContenderMessages.MessageUnit(unit, $"{player.Name} has left the hunt. Your band now numbers {unit.Size}.", eChatType.CT_System);
+            log.Info($"[CONTENDER] {player.Name} removed from {unit.Leader.Name}'s unit (size {unit.Size}, voluntary: {voluntary})");
         }
 
         /// <summary>
         /// Recalculates a unit's size and drops any assignment that no longer fits the size gate,
         /// on this unit and on every unit hunting it.
         /// </summary>
-        public static void OnUnitSizeChanged(PredatorBounty unit)
+        public static void OnUnitSizeChanged(ContenderBounty unit)
         {
             if (unit == null)
                 return;
 
             unit.RecalculateSize();
 
-            if (unit.PreyUnit != null && !PredatorMatchmaker.UnitsSizeCompatible(unit, unit.PreyUnit))
+            if (unit.PreyUnit != null && !ContenderMatchmaker.UnitsMatchable(unit, unit.PreyUnit))
             {
                 unit.PreyUnit = null;
-                PredatorMessages.MessageUnit(unit, "Your quarry no longer matches your band; the hunt seeks new prey.", eChatType.CT_Important);
+                ContenderMessages.MessageUnit(unit, "Your quarry no longer matches your band; the hunt seeks new prey.", eChatType.CT_Important);
             }
 
-            foreach (PredatorBounty hunter in PredatorHuntState.GetHuntersFor(unit))
+            foreach (ContenderBounty hunter in ContenderHuntState.GetHuntersFor(unit))
             {
-                if (PredatorMatchmaker.UnitsSizeCompatible(hunter, unit))
+                if (ContenderMatchmaker.UnitsMatchable(hunter, unit))
                     continue;
 
                 hunter.PreyUnit = null;
-                PredatorMessages.MessageUnit(hunter, "Your quarry no longer matches your band; the hunt seeks new prey.", eChatType.CT_Important);
+                ContenderMessages.MessageUnit(hunter, "Your quarry no longer matches your band; the hunt seeks new prey.", eChatType.CT_Important);
             }
         }
 
@@ -327,63 +339,63 @@ namespace DOL.GS
         {
             if (player == null) return;
 
-            PredatorHuntState.DequeuePlayer(player);
+            ContenderHuntState.DequeuePlayer(player);
 
-            PredatorBounty predatorBounty = PredatorHuntState.GetBountyForPredator(player);
+            ContenderBounty contenderBounty = ContenderHuntState.GetBountyForContender(player);
 
-            if (predatorBounty != null)
+            if (contenderBounty != null)
             {
-                log.Info($"[PREDATOR] Removed {player.Name} ({player.Realm}) as active predator");
-                RemoveUnit(predatorBounty);
+                log.Info($"[CONTENDER] Removed {player.Name} ({player.Realm}) as active contender");
+                RemoveUnit(contenderBounty);
             }
 
-            PredatorHuntState.ClearHunterMessagingCooldown(player);
-            PredatorHuntState.ClearOutOfBoundsMessagingCooldown(player);
+            ContenderHuntState.ClearHunterMessagingCooldown(player);
+            ContenderHuntState.ClearOutOfBoundsMessagingCooldown(player);
         }
 
         /// <summary>
         /// Removes a whole unit from the hunt and re-targets anyone who was hunting it.
         /// </summary>
-        private static void RemoveUnit(PredatorBounty unit)
+        private static void RemoveUnit(ContenderBounty unit)
         {
             if (unit == null) return;
 
-            List<PredatorBounty> preyBounties = PredatorHuntState.RemoveBounty(unit);
+            List<ContenderBounty> preyBounties = ContenderHuntState.RemoveBounty(unit);
 
             foreach (var bounty in preyBounties)
             {
                 bounty.PreyUnit = null;
-                log.Info($"[PREDATOR] Removed {unit.Leader?.Name} ({unit.PrimaryRealm}) as prey for {bounty.Leader.Name}");
+                log.Info($"[CONTENDER] Removed {unit.Leader?.Name} ({unit.PrimaryRealm}) as prey for {bounty.Leader.Name}");
 
-                var bestPrey = PredatorMatchmaker.FindBestPreyMatchFallback(bounty);
+                var bestPrey = ContenderMatchmaker.FindBestPreyMatchFallback(bounty);
                 if (bestPrey != null)
                 {
                     bounty.AssignPrey(bestPrey);
-                    PredatorMessages.MessageUnit(bounty, $"Your prey had fled the frontiers. Your sights turn instead to {bestPrey.GetDisplayName()} in {PredatorService.GetAnchor(bestPrey)?.CurrentZone?.Description ?? "parts unknown"}.",
+                    ContenderMessages.MessageUnit(bounty, $"Your prey had fled the frontiers. Your sights turn instead to {bestPrey.GetDisplayName()} in {ContenderService.GetAnchor(bestPrey)?.CurrentZone?.Description ?? "parts unknown"}.",
                         eChatType.CT_ScreenCenterSmaller_And_CT_System);
-                    log.Info($"[PREDATOR] Reassigned {bounty.Leader.Name}'s target to {bestPrey.Leader.Name}");
+                    log.Info($"[CONTENDER] Reassigned {bounty.Leader.Name}'s target to {bestPrey.Leader.Name}");
                 }
                 else
                 {
-                    log.Info($"[PREDATOR] Could not find replacement prey for {bounty.Leader.Name}");
+                    log.Info($"[CONTENDER] Could not find replacement prey for {bounty.Leader.Name}");
                 }
             }
 
             foreach (GamePlayer member in unit.Members)
             {
-                PredatorHuntState.ClearHunterMessagingCooldown(member);
-                PredatorHuntState.ClearOutOfBoundsMessagingCooldown(member);
+                ContenderHuntState.ClearHunterMessagingCooldown(member);
+                ContenderHuntState.ClearOutOfBoundsMessagingCooldown(member);
             }
         }
 
         internal static void CleanupAndDisqualifyPlayer(GamePlayer player, string customMessage)
         {
             // Add to cooldown to prevent immediate rejoin (using InternalID so it persists across logout/login)
-            PredatorHuntState.SetCooldown(player.InternalID, GameLoop.GameLoopTime);
+            ContenderHuntState.SetCooldown(player.InternalID, GameLoop.GameLoopTime);
 
             // Clean up tracking dictionaries
-            PredatorHuntState.ClearOutOfBoundsMessagingCooldown(player);
-            PredatorHuntState.ClearHunterMessagingCooldown(player);
+            ContenderHuntState.ClearOutOfBoundsMessagingCooldown(player);
+            ContenderHuntState.ClearHunterMessagingCooldown(player);
 
             // Send custom message if provided
             if (!string.IsNullOrEmpty(customMessage) && player.Client != null && player.Client.IsPlaying)
@@ -394,33 +406,33 @@ namespace DOL.GS
                 }
                 catch (Exception ex)
                 {
-                    log.Warn($"[PREDATOR] Failed to send message to disqualified player {player.Name}: {ex.Message}");
+                    log.Warn($"[CONTENDER] Failed to send message to disqualified player {player.Name}: {ex.Message}");
                 }
             }
         }
 
         internal static void CleanupQueuedPlayers()
         {
-            var invalidPlayers = PredatorHuntState.RemoveQueuedWhere(p => !PredatorService.IsPlayerValid(p));
+            var invalidPlayers = ContenderHuntState.RemoveQueuedWhere(p => !ContenderService.IsPlayerValid(p));
             foreach (var invalidPlayer in invalidPlayers)
             {
-                log.Info($"[PREDATOR] Removed invalid player {invalidPlayer?.Name ?? "Unknown"} from queue");
+                log.Info($"[CONTENDER] Removed invalid player {invalidPlayer?.Name ?? "Unknown"} from queue");
             }
         }
 
         internal static void FillWaitingPlayers()
         {
             // Process normal queue
-            if (PredatorHuntState.QueuedCount() == 0)
+            if (ContenderHuntState.QueuedCount() == 0)
                 return;
 
             CleanupQueuedPlayers();
 
-            List<GamePlayer> queueSnapshot = PredatorHuntState.DrainQueue();
+            List<GamePlayer> queueSnapshot = ContenderHuntState.DrainQueue();
 
             foreach (var queuedPlayer in queueSnapshot)
             {
-                if (PredatorService.IsPlayerValid(queuedPlayer) && PredatorHuntState.GetBountyForPredator(queuedPlayer) == null)
+                if (ContenderService.IsPlayerValid(queuedPlayer) && ContenderHuntState.GetBountyForContender(queuedPlayer) == null)
                 {
                     if (queuedPlayer.Group != null)
                     {
@@ -428,10 +440,10 @@ namespace DOL.GS
                         continue;
                     }
 
-                    var newBounty = new PredatorBounty(queuedPlayer, null);
+                    var newBounty = new ContenderBounty(queuedPlayer, null);
 
                     // Check if player is out of bounds - if so, start them paused
-                    bool isOutOfBounds = PredatorZones.IsPlayerOutOfBounds(queuedPlayer);
+                    bool isOutOfBounds = ContenderZones.IsPlayerOutOfBounds(queuedPlayer);
                     if (isOutOfBounds)
                     {
                         newBounty.IsPaused = true;
@@ -439,28 +451,28 @@ namespace DOL.GS
                         newBounty.LastPauseNotificationTime = GameLoop.GameLoopTime;
 
                         queuedPlayer.Out.SendMessage(
-                            $"You have joined the hunt, but you are outside the hunting grounds. Enter {PredatorZones.GetValidZoneNamesForRegion(queuedPlayer.CurrentRegionID)} to begin.",
+                            $"You have joined the hunt, but you are outside the hunting grounds. Enter {ContenderZones.GetValidZoneNamesForRegion(queuedPlayer.CurrentRegionID)} to begin.",
                             eChatType.CT_Important,
                             eChatLoc.CL_SystemWindow);
 
-                        log.Info($"[PREDATOR] {queuedPlayer.Name} ({queuedPlayer.Realm}) activated but paused (out of bounds)");
+                        log.Info($"[CONTENDER] {queuedPlayer.Name} ({queuedPlayer.Realm}) activated but paused (out of bounds)");
                     }
                     else
                     {
-                        log.Info($"[PREDATOR] Moved {queuedPlayer.Name} ({queuedPlayer.Realm}) from queue to active hunt");
+                        log.Info($"[CONTENDER] Moved {queuedPlayer.Name} ({queuedPlayer.Realm}) from queue to active hunt");
                     }
 
-                    PredatorHuntState.AddBounty(newBounty);
+                    ContenderHuntState.AddBounty(newBounty);
                 }
-                else if (!PredatorService.IsPlayerValid(queuedPlayer))
+                else if (!ContenderService.IsPlayerValid(queuedPlayer))
                 {
-                    log.Info($"[PREDATOR] Skipping invalid queued player {queuedPlayer?.Name ?? "Unknown"}");
+                    log.Info($"[CONTENDER] Skipping invalid queued player {queuedPlayer?.Name ?? "Unknown"}");
                 }
             }
         }
 
         /// <summary>
-        /// Called when a player voluntarily abandons the hunt via /predator abandon.
+        /// Called when a player voluntarily abandons the hunt via /contender abandon.
         /// The player stops hunting but remains as valid prey for anyone hunting them.
         /// They will be fully removed when they die or go out of bounds.
         /// </summary>
@@ -468,12 +480,12 @@ namespace DOL.GS
         {
             if (player == null) return;
 
-            PredatorBounty bounty = PredatorHuntState.GetBountyForPredator(player);
+            ContenderBounty bounty = ContenderHuntState.GetBountyForContender(player);
 
             if (bounty == null)
             {
                 // Not an active hunter, just remove from queue if present
-                PredatorHuntState.DequeuePlayer(player);
+                ContenderHuntState.DequeuePlayer(player);
                 return;
             }
 
@@ -484,7 +496,7 @@ namespace DOL.GS
             }
 
             // Check if anyone is currently hunting this unit
-            bool isBeingHunted = PredatorHuntState.IsBeingHunted(bounty);
+            bool isBeingHunted = ContenderHuntState.IsBeingHunted(bounty);
 
             if (isBeingHunted)
             {
@@ -492,19 +504,19 @@ namespace DOL.GS
                 bounty.IsAbandoning = true;
                 bounty.PreyUnit = null; // Stop them from hunting
 
-                PredatorMessages.MessageUnit(bounty,
+                ContenderMessages.MessageUnit(bounty,
                     "You signal your intent to abandon the hunt. However, you are still being hunted! " +
                     "You will be removed from the hunt when you die or leave the hunting grounds.",
                     eChatType.CT_Important);
 
-                log.Info($"[PREDATOR] {player.Name} ({player.Realm}) marked as abandoning - still being hunted, will be removed on death/OOB");
+                log.Info($"[CONTENDER] {player.Name} ({player.Realm}) marked as abandoning - still being hunted, will be removed on death/OOB");
             }
             else
             {
                 // No one is hunting them - can be immediately removed
-                log.Info($"[PREDATOR] {player.Name} ({player.Realm}) abandoned hunt - no active hunters, removing immediately");
+                log.Info($"[CONTENDER] {player.Name} ({player.Realm}) abandoned hunt - no active hunters, removing immediately");
 
-                PredatorMessages.MessageUnit(bounty, "You have abandoned the hunt.", eChatType.CT_Important);
+                ContenderMessages.MessageUnit(bounty, "You have abandoned the hunt.", eChatType.CT_Important);
 
                 foreach (GamePlayer member in bounty.Members)
                     CleanupAndDisqualifyPlayer(member, null);
@@ -518,7 +530,7 @@ namespace DOL.GS
         /// </summary>
         public static void DisqualifyPlayer(GamePlayer player)
         {
-            log.Info($"[PREDATOR] Disqualifying player {player.Name} ({player.Realm}) - violation or forced removal");
+            log.Info($"[CONTENDER] Disqualifying player {player.Name} ({player.Realm}) - violation or forced removal");
             CleanupAndDisqualifyPlayer(player, null);
             RemovePlayer(player);
         }

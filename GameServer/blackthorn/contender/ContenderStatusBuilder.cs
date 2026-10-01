@@ -5,33 +5,33 @@ using System.Linq;
 namespace DOL.GS
 {
     /// <summary>
-    /// Builds the text windows the predator commands show: hunt status, current prey and hunt statistics.
+    /// Builds the text windows the contender commands show: hunt status, current prey and hunt statistics.
     /// </summary>
-    public static class PredatorStatusBuilder
+    public static class ContenderStatusBuilder
     {
         public static IList<string> GetStatus()
         {
             List<string> temp = new List<string>();
-            List<PredatorBounty> bountySnapshot = PredatorHuntState.SnapshotBounties();
+            List<ContenderBounty> bountySnapshot = ContenderHuntState.SnapshotBounties();
 
-            temp.Add($"Active Hunters: {bountySnapshot.Count} | Queued: {PredatorHuntState.QueuedCount()} | Unhunted: {PredatorHuntState.GetUnhunted().Count} | Overhunted: {PredatorHuntState.GetOverhunted().Count} \n");
+            temp.Add($"Active Hunters: {bountySnapshot.Count} | Queued: {ContenderHuntState.QueuedCount()} | Unhunted: {ContenderHuntState.GetUnhunted().Count} | Overhunted: {ContenderHuntState.GetOverhunted().Count} \n");
 
             foreach (var activeBounty in bountySnapshot)
             {
-                temp.Add($"Predator: {activeBounty.GetDisplayName()} | Prey: {activeBounty.PreyUnit?.GetDisplayName()} | Reward: {activeBounty.Reward}");
+                temp.Add($"Hunter: {activeBounty.GetDisplayName()} | Prey: {activeBounty.PreyUnit?.GetDisplayName()} | Reward: {activeBounty.Reward}");
             }
 
             return temp;
         }
 
-        public static IList<string> GetActivePrey(GamePlayer predator)
+        public static IList<string> GetActivePrey(GamePlayer contender)
         {
-            if (!PredatorHuntState.PlayerIsActive(predator)) return null;
+            if (!ContenderHuntState.PlayerIsActive(contender)) return null;
 
             // Normal hunter - full tracking
             List<string> temp = new List<string>();
 
-            PredatorBounty activeBounty = PredatorHuntState.GetBountyForPredator(predator);
+            ContenderBounty activeBounty = ContenderHuntState.GetBountyForContender(contender);
 
             if (activeBounty == null) return null;
 
@@ -46,30 +46,30 @@ namespace DOL.GS
             }
             else
             {
-                GamePlayer prey = PredatorService.GetNearestLivingMember(activeBounty.PreyUnit, predator) ?? PredatorService.GetAnchor(activeBounty.PreyUnit);
+                GamePlayer prey = ContenderService.GetNearestLivingMember(activeBounty.PreyUnit, contender) ?? ContenderService.GetAnchor(activeBounty.PreyUnit);
                 var trackingStage = activeBounty.GetCurrentTrackingStage();
                 var trackingDuration = activeBounty.GetPreyTrackingDuration();
-                var stageDescription = PredatorTracking.GetTrackingStageDescription(trackingStage);
+                var stageDescription = ContenderTracking.GetTrackingStageDescription(trackingStage);
 
-                var directionInfo = prey.CurrentZone == predator.CurrentZone ?
-                    $" ({PredatorTracking.GetCardinalDirection(prey.GetHeading(predator))})" : "";
+                var directionInfo = prey.CurrentZone == contender.CurrentZone ?
+                    $" ({ContenderTracking.GetCardinalDirection(prey.GetHeading(contender))})" : "";
 
-                var rankTitle = PredatorReputation.GetRankTitle(prey);
-                var nearbyLocations = PredatorCallingCards.GetNearbyDeathLocations(predator, 3000);
+                var rankTitle = ContenderReputation.GetRankTitle(prey);
+                var nearbyLocations = ContenderCallingCards.GetNearbyDeathLocations(contender, 3000);
 
                 var baseInfo = $"TARGET: {activeBounty.PreyUnit.GetDisplayName()} ({prey.RaceName})\n" +
                               $"LOCATION: {prey.CurrentZone.Description}{directionInfo}\n" +
                               $"TRACKING: {stageDescription} {trackingDuration.Minutes}m {trackingDuration.Seconds}s\n" +
                               $"RANK: {rankTitle}\n" +
                               $"\n" +
-                              PredatorTracking.GetDetailedTrackingInfo(activeBounty, predator, prey);
+                              ContenderTracking.GetDetailedTrackingInfo(activeBounty, contender, prey);
 
                 if (nearbyLocations.Any())
                 {
                     baseInfo += $"\n\nECHOES OF THE HUNT:";
                     foreach (var location in nearbyLocations.Take(3)) // Limit to 3 most recent
                     {
-                        var distance = predator.GetDistanceTo(location.Location);
+                        var distance = contender.GetDistanceTo(location.Location);
                         var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - location.CreatedTime);
                         var timeDesc = timeAgo.TotalHours >= 1 ? $"{timeAgo.Hours}h ago" : $"{timeAgo.Minutes}m ago";
 
@@ -86,7 +86,7 @@ namespace DOL.GS
                 temp.Add(baseInfo);
             }
 
-            var preyCountsDisplay = GetPreyCountsByRegion(predator);
+            var preyCountsDisplay = GetPreyCountsByRegion(contender);
             if (!string.IsNullOrEmpty(preyCountsDisplay))
             {
                 temp.Add(preyCountsDisplay);
@@ -102,20 +102,20 @@ namespace DOL.GS
             // Block Minstrels from viewing hunt information
             if (player.CharacterClass?.ID == (int)eCharacterClass.Minstrel)
             {
-                result.Add("=== PREDATOR SYSTEM ===");
+                result.Add("=== CONTENDER SYSTEM ===");
                 result.Add("");
                 result.Add("Minstrels are not permitted to participate in the hunt.");
                 return result;
             }
 
-            var reputation = PredatorReputation.GetOrCreateReputation(player);
+            var reputation = ContenderReputation.GetOrCreateReputation(player);
             var currentRank = reputation.GetCurrentRank();
             var progress = reputation.GetRankProgress();
             var progressPercent = (int)(progress * 100);
             var killsToNext = reputation.GetKillsToNextRank();
 
             // Header
-            result.Add("=== PREDATOR STATISTICS ===");
+            result.Add("=== CONTENDER STATISTICS ===");
             result.Add("");
 
             // Core stats (matching Huntmaster format)
@@ -125,7 +125,7 @@ namespace DOL.GS
             result.Add($"Current Streak: {reputation.KillStreak}");
             result.Add($"Best Streak: {reputation.BestStreak}");
             result.Add($"Successful Hunts: {reputation.SuccessfulHunts}");
-            result.Add($"Skill: {PredatorReputation.GetSkillOrdinal(reputation):F0}");
+            result.Add($"Skill: {ContenderReputation.GetSkillOrdinal(reputation):F0}");
 
             // Rank progress
             if (killsToNext > 0)
@@ -146,15 +146,15 @@ namespace DOL.GS
                 : reputation.TotalKills;
 
             result.Add($"Kill/Death Ratio: {kdr}");
-            result.Add($"Hunt Rank Bonus: +{((reputation.GetRankMultiplier() - 1.0) * 100):F0}% to predator RP");
+            result.Add($"Hunt Rank Bonus: +{((reputation.GetRankMultiplier() - 1.0) * 100):F0}% to contender RP");
 
             // Current hunt status section
             result.Add("");
             result.Add("--- CURRENT HUNT STATUS ---");
 
-            if (PredatorHuntState.PlayerIsActive(player))
+            if (ContenderHuntState.PlayerIsActive(player))
             {
-                PredatorBounty activeBounty = PredatorHuntState.GetBountyForPredator(player);
+                ContenderBounty activeBounty = ContenderHuntState.GetBountyForContender(player);
 
                 if (activeBounty != null)
                 {
@@ -168,7 +168,7 @@ namespace DOL.GS
 
                     if (activeBounty.PreyUnit != null)
                     {
-                        string preyZone = PredatorService.GetAnchor(activeBounty.PreyUnit)?.CurrentZone?.Description ?? "parts unknown";
+                        string preyZone = ContenderService.GetAnchor(activeBounty.PreyUnit)?.CurrentZone?.Description ?? "parts unknown";
                         result.Add($"Target: {activeBounty.PreyUnit.GetDisplayName()} in {preyZone}");
                     }
                     else
@@ -181,7 +181,7 @@ namespace DOL.GS
                     result.Add("Status: Active Hunter");
                 }
             }
-            else if (PredatorHuntState.IsPlayerQueued(player))
+            else if (ContenderHuntState.IsPlayerQueued(player))
             {
                 result.Add("Status: Queued (awaiting matching)");
             }
@@ -189,7 +189,7 @@ namespace DOL.GS
             {
                 result.Add("Status: Not participating");
                 result.Add("");
-                result.Add("Use '/predator join' to enter the hunt!");
+                result.Add("Use '/contender join' to enter the hunt!");
             }
 
             // Prey availability section
@@ -221,7 +221,7 @@ namespace DOL.GS
                 result.Add("Active: None selected");
                 if (unlockedCards.Count > 0)
                 {
-                    result.Add("Use '/predator message' to select one");
+                    result.Add("Use '/contender message' to select one");
                 }
             }
 
@@ -229,10 +229,10 @@ namespace DOL.GS
             result.Add("");
             result.Add("--- CURRENT CYCLE ---");
 
-            PredatorRewards.TryGetCycleStats(player, out PredatorCycleStats cycleStats);
+            ContenderRewards.TryGetCycleStats(player, out ContenderCycleStats cycleStats);
 
             // Calculate time remaining until cycle end
-            long timeRemainingMs = PredatorService.GetCycleTimeRemaining();
+            long timeRemainingMs = ContenderService.GetCycleTimeRemaining();
             int minutesRemaining = (int)(timeRemainingMs / 60000);
             int secondsRemaining = (int)((timeRemainingMs % 60000) / 1000);
 
@@ -251,10 +251,10 @@ namespace DOL.GS
             // Related commands section
             result.Add("");
             result.Add("--- RELATED COMMANDS ---");
-            result.Add("/predator prey - View current target");
-            result.Add("/predator cards - View nearby calling cards");
-            result.Add("/predator message - Change calling card");
-            result.Add("/predator reputation - Full reputation details");
+            result.Add("/contender prey - View current target");
+            result.Add("/contender cards - View nearby calling cards");
+            result.Add("/contender message - Change calling card");
+            result.Add("/contender reputation - Full reputation details");
 
             result.Add("");
             result.Add("===========================");
@@ -262,11 +262,11 @@ namespace DOL.GS
             return result;
         }
 
-        private static string GetPreyCountsByRegion(GamePlayer predator)
+        private static string GetPreyCountsByRegion(GamePlayer contender)
         {
-            var albionCount = CountValidPreyInRegion(predator, 239);
-            var midgardCount = CountValidPreyInRegion(predator, 240);
-            var hiberniaCount = CountValidPreyInRegion(predator, 241);
+            var albionCount = CountValidPreyInRegion(contender, 239);
+            var midgardCount = CountValidPreyInRegion(contender, 240);
+            var hiberniaCount = CountValidPreyInRegion(contender, 241);
 
             string preyType = "prey";
 
@@ -277,17 +277,17 @@ namespace DOL.GS
                    $"Targets are only assigned within your current frontier.";
         }
 
-        private static int CountValidPreyInRegion(GamePlayer predator, ushort regionId)
+        private static int CountValidPreyInRegion(GamePlayer contender, ushort regionId)
         {
-            eRealm excludeRealm = predator.Realm;
+            eRealm excludeRealm = contender.Realm;
             // SECONDARY QUEUE DISABLED - Normal hunters count only active hunters (opt-in only)
-            List<PredatorBounty> bountySnapshot = PredatorHuntState.SnapshotBounties();
+            List<ContenderBounty> bountySnapshot = ContenderHuntState.SnapshotBounties();
 
-            var activePredators = bountySnapshot
-                .Where(b => PredatorMatchmaker.IsValidPreyUnit(b) && !b.IsPaused && b.PrimaryRealm != excludeRealm)
-                .Count(b => PredatorService.GetAnchor(b)?.CurrentRegionID == regionId);
+            var activeContenders = bountySnapshot
+                .Where(b => ContenderMatchmaker.IsValidPreyUnit(b) && !b.IsPaused && b.PrimaryRealm != excludeRealm)
+                .Count(b => ContenderService.GetAnchor(b)?.CurrentRegionID == regionId);
 
-            return activePredators;
+            return activeContenders;
         }
     }
 }

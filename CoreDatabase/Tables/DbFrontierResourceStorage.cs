@@ -19,6 +19,7 @@ namespace DOL.Database
         private int m_midgardResources;
         private int m_hiberniaResources;
         private int m_supplies;
+        private int m_reforgeAccess;
         private DateTime m_lastUpdated;
 
         [PrimaryKey]
@@ -42,6 +43,9 @@ namespace DOL.Database
 
         [DataElement(AllowDbNull = false)]
         public int Supplies { get => m_supplies; set { Dirty = true; m_supplies = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int ReforgeAccess { get => m_reforgeAccess; set { Dirty = true; m_reforgeAccess = value; } }
 
         [DataElement(AllowDbNull = false)]
         public DateTime LastUpdated { get => m_lastUpdated; set { Dirty = true; m_lastUpdated = value; } }
