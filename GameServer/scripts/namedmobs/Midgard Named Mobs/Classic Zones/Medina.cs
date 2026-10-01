@@ -11,13 +11,19 @@ using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Scripts
 {
-    public class Medina : GameEpicNPC
+    public class Medina : GameGroupBoss
     {
         private static readonly List<int> _spawnedAtHealthPercents = new List<int>();
         private static int medinamult = 2;
         private static int fastspiders = 3;
 
+        public Medina() : base()
+        {
+            DamageFactor = 1.5;
+        }
+
         public override short MaxSpeedBase => (short)(191 * medinamult);
+        public override int MaxHealth => 10000 + Level * 125;
 
         public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
         {
@@ -115,6 +121,7 @@ namespace DOL.GS.Scripts
 
             mob.AddToWorld();
             mob.RespawnInterval = -1;
+            (Brain as StandardMobBrain)?.RaidEncounter?.RegisterAdd(mob);
 
             if (this.Brain is StandardMobBrain medinaBrain && medinaBrain.HasAggro)
             {

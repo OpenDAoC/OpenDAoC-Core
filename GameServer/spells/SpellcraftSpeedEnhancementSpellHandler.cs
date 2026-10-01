@@ -97,6 +97,9 @@ namespace DOL.GS.Spells
 
 		public override bool Enable()
 		{
+			if (Owner.InCombat || Owner is GameNPC { Brain: IControlledBrain brain } && brain.GetPlayerOwner()?.InCombat == true)
+				return false;
+
 			if (Owner is GamePlayer rvrPlayer && SpellcraftSpeedEnhancementSpellHandler.IsInRvRZone(rvrPlayer))
 				return false;
 

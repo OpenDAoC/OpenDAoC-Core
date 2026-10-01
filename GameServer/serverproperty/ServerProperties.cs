@@ -3826,6 +3826,24 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("atlas_rog", "group_boss_rog_chance", "chance for a group boss to drop an endgame ROG (in %)", 1.0)]
         public static double GROUP_BOSS_ROG_CHANCE;
 
+        [ServerProperty("atlas_rog", "fz50_unnamed_rog_chance", "chance for an unnamed level 50+ frontier mob to drop an endgame ROG (in %)", 1.0)]
+        public static double FZ50_UNNAMED_ROG_CHANCE;
+
+        [ServerProperty("atlas_rog", "fz50_named_rog_chance", "chance for a named level 50+ frontier mob to drop an endgame ROG (in %)", 1.0)]
+        public static double FZ50_NAMED_ROG_CHANCE;
+
+        [ServerProperty("atlas_rog", "fz_boss_rog_chance", "chance for a frontier epic boss to drop an endgame ROG (in %)", 1.0)]
+        public static double FZ_BOSS_ROG_CHANCE;
+
+        [ServerProperty("atlas_rog", "df_prince_rog_chance", "chance for a Darkness Falls prince to drop an endgame ROG (in %)", 1.0)]
+        public static double DF_PRINCE_ROG_CHANCE;
+
+        [ServerProperty("atlas_rog", "legion_dragon_rog_chance", "chance for Legion or a dragon to drop an endgame ROG (in %)", 1.0)]
+        public static double LEGION_DRAGON_ROG_CHANCE;
+
+        [ServerProperty("atlas_rog", "kings_order_rog_chance", "chance for a King's Order mob to drop an endgame ROG (in %)", 1.0)]
+        public static double KINGS_ORDER_ROG_CHANCE;
+
         #endregion
 
         #region CONTROLS_AUTOMATION

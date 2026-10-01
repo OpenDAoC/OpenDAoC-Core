@@ -133,15 +133,9 @@ namespace DOL.AI.Brain
 #region Luriquay
 namespace DOL.GS
 {
-	public class Luriquay : GameGroupBoss
+	public class Luriquay : GameEpicNPC
 	{
-		public Luriquay() : base()
-		{
-			DamageFactor = 1.5;
-		}
-
-		public override short MaxSpeedBase => (short) (191 + Level * 2);
-		public override int RespawnInterval { get => base.RespawnInterval; set => base.RespawnInterval = value; }
+		public Luriquay() : base() { }
 
 		[ScriptLoadedEvent]
 		public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)

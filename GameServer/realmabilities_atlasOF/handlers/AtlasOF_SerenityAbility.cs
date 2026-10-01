@@ -115,7 +115,7 @@ namespace DOL.GS.RealmAbilities
         /// Recalculate the bonus if MaxMana has changed.
         /// Uses throttling to prevent excessive recalculations.
         /// </summary>
-        private void RecalculateBonus(bool force = false)
+        public void RecalculateBonus(bool force = false)
         {
             if (m_activeLiving is not GamePlayer player)
                 return;

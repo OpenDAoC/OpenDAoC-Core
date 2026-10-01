@@ -631,6 +631,11 @@ namespace DOL.GS
                 return true;
             }
 
+            if (zone.IsRvR)
+            {
+                return true;
+            }
+
             if (IsPlayerRealm(zone.Realm))
             {
                 return zone.Realm == playerRealm.Value;

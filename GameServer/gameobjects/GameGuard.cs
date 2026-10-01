@@ -221,7 +221,7 @@ namespace DOL.GS
                 {
                     if (npc.GuildName == str)
                     {
-                        ushort heading = this.GetHeading(npc);
+                        ushort heading = (ushort)((this.GetHeading(npc) + 4096 - CurrentRegion.CompassHeadingOffset) % 4096);
                         string directionstring = GetDirectionFromHeading(heading);
                         this.SayTo(player, eChatLoc.CL_SystemWindow, npc.Name + " is in the " + directionstring);
                         this.TurnTo(npc, 10000);
