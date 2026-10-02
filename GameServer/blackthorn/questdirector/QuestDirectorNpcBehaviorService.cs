@@ -300,9 +300,10 @@ public static class QuestDirectorNpcBehaviorService
         {
             for (int i = bindings.Runtimes.Count - 1; i >= 0; i--)
             {
-                string prompt = FormatCurrentWhisperPrompt(bindings.Runtimes[i], npcIds);
-                if (string.IsNullOrWhiteSpace(prompt)) continue;
-                npc.SayTo(player, prompt);
+                IReadOnlyList<string> prompts = FormatCurrentWhisperPrompts(bindings.Runtimes[i], npcIds);
+                if (prompts.Count == 0) continue;
+                for (int promptIndex = 0; promptIndex < prompts.Count; promptIndex++)
+                    npc.SayTo(player, prompts[promptIndex]);
                 return true;
             }
         }
@@ -311,29 +312,32 @@ public static class QuestDirectorNpcBehaviorService
 
     internal static string FormatCurrentWhisperPrompt(QuestDirectorRuntimeState runtime, IReadOnlyCollection<string> npcIds)
     {
-        if (runtime?.Status != QuestDirectorRuntimeStatus.Active || runtime.CurrentStep == null || npcIds == null || npcIds.Count == 0)
-            return null;
+        IReadOnlyList<string> prompts = FormatCurrentWhisperPrompts(runtime, npcIds);
+        return prompts.Count == 0 ? null : string.Join(" ", prompts);
+    }
 
-        List<(string Phrase, string Prompt)> phrases = new();
+    internal static IReadOnlyList<string> FormatCurrentWhisperPrompts(
+        QuestDirectorRuntimeState runtime,
+        IReadOnlyCollection<string> npcIds)
+    {
+        if (runtime?.Status != QuestDirectorRuntimeStatus.Active || runtime.CurrentStep == null || npcIds == null || npcIds.Count == 0)
+            return Array.Empty<string>();
+
+        List<string> prompts = new();
+        HashSet<string> phrases = new(StringComparer.OrdinalIgnoreCase);
         foreach (QuestDirectorObjective objective in runtime.CurrentStep.Objectives)
         {
             if (!objective.Type.Equals("whisper-npc", StringComparison.OrdinalIgnoreCase) ||
                 string.IsNullOrWhiteSpace(objective.Phrase) ||
                 !npcIds.Contains(objective.Target, StringComparer.OrdinalIgnoreCase)) continue;
             string phrase = objective.Phrase.Trim().Trim('[', ']');
-            if (phrase.Length > 0 && !phrases.Any(entry => entry.Phrase.Equals(phrase, StringComparison.OrdinalIgnoreCase)))
-                phrases.Add((phrase, objective.Prompt?.Trim() ?? string.Empty));
+            if (phrase.Length == 0 || !phrases.Add(phrase)) continue;
+            prompts.Add(string.IsNullOrWhiteSpace(objective.Prompt)
+                ? $"Ask me about [{phrase}]."
+                : objective.Prompt.Trim());
         }
 
-        return phrases.Count switch
-        {
-            0 => null,
-            1 when !string.IsNullOrWhiteSpace(phrases[0].Prompt) => phrases[0].Prompt,
-            1 => $"Ask me about [{phrases[0].Phrase}].",
-            _ => string.Join(" ", phrases.Select(entry => !string.IsNullOrWhiteSpace(entry.Prompt)
-                ? entry.Prompt
-                : $"Ask me about [{entry.Phrase}]."))
-        };
+        return prompts;
     }
 
     public static bool Progress(GamePlayer player, QuestDirectorObjectiveSignal signal) => Progress(player, signal, null);
