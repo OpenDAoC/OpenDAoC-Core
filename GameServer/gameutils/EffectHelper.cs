@@ -625,6 +625,10 @@ namespace DOL.GS
 
                 ISpellHandler handler = ScriptMgr.CreateSpellHandler(player, spell, line);
                 handler.Spell.Duration = savedEffect.Duration;
+
+                if (handler is SpellHandler spellHandler)
+                    spellHandler.IsRestoringSavedEffect = true;
+
                 handler.StartSpell(player);
             }
         }
