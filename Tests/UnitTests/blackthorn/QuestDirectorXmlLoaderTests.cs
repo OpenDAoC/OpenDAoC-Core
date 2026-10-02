@@ -620,7 +620,7 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
-    public void GuildOfShadowsSupplyRunPreservesTheCapturedClassicRoute()
+    public void GuildOfShadowsSupplyRunUsesTheVerifiedClassicRoute()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-shadows-epic-07-supply-run.quest.xml")))
@@ -630,13 +630,18 @@ public sealed class QuestDirectorXmlLoaderTests
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-shadows-epic-07-supply-run.quest.xml"));
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
 
-        Assert.Equal("f6994910-bfcd-4be7-9c66-6e8df1b6d46a", definition.StartNpcId); // Production Lundeg Tranyth
-        Assert.Contains(definition.Eligibility, condition => condition.Type == "class-any" && condition.Value.Split(',').Any(value => value.Trim() == "33"));
+        Assert.Equal("15d9eccd-1c32-44a6-9c2e-40ced10783da", definition.StartNpcId); // Production Magus Agyfen; offer-npcs route each class.
+        Assert.Equal("13, 9, 11, 19, 33", definition.Eligibility.Single(condition => condition.Type == "class-any").Value);
+        Assert.Equal(6, definition.OfferNpcs.Count);
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "fcd77d06-acf8-4b23-8183-9dca12b9abd9" && npc.ClassName == "33");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "3b653576-45d1-412a-b9de-436492740fa6" && npc.ClassName == "33");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "f6994910-bfcd-4be7-9c66-6e8df1b6d46a" && objective.Phrase == "deliver supplies");
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "d22717e1-17ab-4735-be6b-f7945c1f8db8");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "a7bddcd9-79d0-4863-ab93-cae615f0717d" && objective.ItemId == "albion_shadows_epic_07_supplies");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "a7bddcd9-79d0-4863-ab93-cae615f0717d" && objective.Phrase == "Salisbury Plains");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_shadows_epic_07_supply_run_usable_11" && reward.ClassName == "11");
+        Assert.Equal(5, definition.Rewards.Items.Count);
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_shadows_epic_07_reward_mercenary_sleeves" && reward.ClassName == "11");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_shadows_epic_07_reward_heretic_boots" && reward.ClassName == "33");
         Assert.DoesNotContain(objectives, objective => objective.Type == "kill");
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
         Assert.DoesNotContain("Broker Ysabel", playerText, StringComparison.OrdinalIgnoreCase);
@@ -654,17 +659,27 @@ public sealed class QuestDirectorXmlLoaderTests
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-shadows-epic-11-entry-into-tomorrow.quest.xml"));
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
 
-        Assert.Equal("a0ed2247-cac8-4e85-8b44-1282b6a7df2c", definition.StartNpcId);
-        Assert.Contains(definition.Eligibility, condition => condition.Type == "class-any" && condition.Value.Split(',').Any(value => value.Trim() == "33"));
+        Assert.Equal("15d9eccd-1c32-44a6-9c2e-40ced10783da", definition.StartNpcId);
+        Assert.Equal("albion-shadows-epic-15-rebellion-accepted", definition.NextQuestId);
+        Assert.Equal(0, definition.Rewards.Experience);
+        Assert.Equal(0, definition.Rewards.Money);
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "class-any" && condition.Value == "13, 9, 11, 12, 19, 33");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "15d9eccd-1c32-44a6-9c2e-40ced10783da" && npc.ClassName == "13");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" && npc.ClassName == "9");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "99992240" && npc.ClassName == "11");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "28981c35-381d-4600-a37f-d3ec378b7855" && npc.ClassName == "12");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "8a5ed225-fcfb-4c5b-94d9-29cf46e8a186" && npc.ClassName == "19");
+        Assert.Equal(7, definition.OfferNpcs.Count);
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "3ce2271f-b9f6-4504-b55a-250da35504ba");
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "23288262-3dde-40ea-9b58-6e2ab612f326");
         Assert.Equal(2, objectives.Count(objective => objective.Type == "deliver-item" && objective.Target == "5eddf464-2886-4084-8607-5a7c5aaff750"));
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "dab4b582-ce93-4f91-ae77-26b8536f652b");
         Assert.Contains(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "remove-item" && action.Value == "albion_shadows_epic_11_crediac");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_shadows_epic_11_entry_into_tomorrow_usable_13" && reward.ClassName == "13");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_886189" && reward.ClassName == "11");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_515737" && reward.ClassName == "19");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_shadows_epic_11_entry_into_tomorrow_usable_12" && reward.ClassName == "12");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_shadows_epic_11_reward_cabalist_bookworm" && reward.ClassName == "13");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_shadows_epic_11_reward_mercenary_might" && reward.ClassName == "11");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_shadows_epic_11_reward_reaver_gem" && reward.ClassName == "19");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_shadows_epic_11_reward_necromancer_flayed" && reward.ClassName == "12");
+        Assert.DoesNotContain(definition.Rewards.Items, reward => reward.ItemId.StartsWith("dbe_", StringComparison.Ordinal));
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
         Assert.DoesNotContain("Broker Ysabel", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Avalon Marsh", playerText, StringComparison.OrdinalIgnoreCase);
@@ -679,46 +694,234 @@ public sealed class QuestDirectorXmlLoaderTests
             directory = directory.Parent;
         Assert.NotNull(directory);
 
-        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-shadows-epic-15-rebellion-accepted.quest.xml"));
+        string path = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-shadows-epic-15-rebellion-accepted.quest.xml");
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
+        XDocument xml = XDocument.Load(path);
 
-        Assert.Equal("45d3ac8c-b693-4acf-af70-e0f36585e1d4", definition.StartNpcId);
-        Assert.Contains(definition.Eligibility, condition => condition.Type == "class-any" && condition.Value.Split(',').Any(value => value.Trim() == "33"));
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "18605038-b27f-40b6-8e44-d129f54d7a43" && objective.Phrase == "locals");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "a6153163-10c7-4afd-89a2-139256ab7d1d" && objective.Phrase == "Barfog");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "a6153163-10c7-4afd-89a2-139256ab7d1d" && objective.Phrase == "Renegade");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "45d3ac8c-b693-4acf-af70-e0f36585e1d4" && objective.Phrase == "Renegade");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "45d3ac8c-b693-4acf-af70-e0f36585e1d4" && objective.Phrase == "Sir Dillus");
+        Assert.Equal("albion-shadows-epic-15-rebellion-accepted", definition.Id);
+        Assert.Equal("Epic - Rebellion Accepted", definition.Name);
+        Assert.Equal(7, definition.Version);
+        Assert.Equal("15d9eccd-1c32-44a6-9c2e-40ced10783da", definition.StartNpcId);
+        Assert.Equal(15, definition.MinLevel);
+        Assert.Equal(50, definition.MaxLevel);
+        Assert.Equal(1, definition.RepeatLimit);
+        Assert.Equal("albion-shadows-epic-20-path-of-the-renegade", definition.NextQuestId);
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "realm" && condition.Value == "Albion");
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "class-any" && condition.Value == "13, 9, 11, 12, 19");
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "quest-completed" && condition.Value == "albion-shadows-epic-11-entry-into-tomorrow");
+        Assert.Equal(5, definition.OfferNpcs.Count);
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "15d9eccd-1c32-44a6-9c2e-40ced10783da" && npc.ClassName == "13");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" && npc.ClassName == "9");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "99992240" && npc.ClassName == "11");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "28981c35-381d-4600-a37f-d3ec378b7855" && npc.ClassName == "12");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "8a5ed225-fcfb-4c5b-94d9-29cf46e8a186" && npc.ClassName == "19");
+        Assert.Equal(new[]
+        {
+            "speak-with-cabalist-trainer", "speak-with-infiltrator-trainer", "speak-with-mercenary-trainer",
+            "speak-with-necromancer-trainer", "speak-with-reaver-trainer", "speak-with-captain-rhodri",
+            "question-elrigh", "ask-andri-about-barfog-and-renegades", "report-the-renegades-and-name-sir-dillus"
+        }, definition.Steps.Select(step => step.Id));
+        Assert.Equal(5, definition.Steps.Count(step => step.Optional));
+        Assert.All(definition.Steps.Take(5), step => Assert.True(step.Optional));
+        Assert.All(definition.Steps.Skip(5), step => Assert.False(step.Optional));
+
+        (string ClassId, string StepId, string NpcId)[] branches =
+        {
+            ("13", "speak-with-cabalist-trainer", "15d9eccd-1c32-44a6-9c2e-40ced10783da"),
+            ("9", "speak-with-infiltrator-trainer", "3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"),
+            ("11", "speak-with-mercenary-trainer", "99992240"),
+            ("12", "speak-with-necromancer-trainer", "28981c35-381d-4600-a37f-d3ec378b7855"),
+            ("19", "speak-with-reaver-trainer", "8a5ed225-fcfb-4c5b-94d9-29cf46e8a186")
+        };
+        foreach ((string classId, string stepId, string npcId) in branches)
+        {
+            QuestDirectorRuntimeState runtime = new(definition, conditionEvaluator: condition => condition.Type == "class" && condition.Value == classId);
+            Assert.Equal(stepId, runtime.CurrentStepId);
+            QuestDirectorProgressResult progress = runtime.ApplyObjectiveSignal(new("interact-npc", npcId));
+            Assert.True(progress.Matched);
+            Assert.True(progress.StepCompleted);
+            Assert.Equal("speak-with-captain-rhodri", runtime.CurrentStepId);
+            Assert.True(runtime.ApplyObjectiveSignal(new("interact-npc", "45d3ac8c-b693-4acf-af70-e0f36585e1d4")).StepCompleted);
+            Assert.Equal("question-elrigh", runtime.CurrentStepId);
+        }
+
+        QuestDirectorStep witnessStep = definition.Steps.Single(step => step.Id == "ask-andri-about-barfog-and-renegades");
+        Assert.Equal(2, witnessStep.RequiredObjectives);
+        Assert.Equal(new[] { "Barfog", "Renegade" }, witnessStep.Objectives.Select(objective => objective.Phrase));
+        QuestDirectorRuntimeState witnessRuntime = new(definition, currentStepId: witnessStep.Id);
+        QuestDirectorProgressResult firstWitness = witnessRuntime.ApplyObjectiveSignal(new("whisper-npc", "a6153163-10c7-4afd-89a2-139256ab7d1d", Phrase: "Barfog"));
+        Assert.True(firstWitness.Matched);
+        Assert.True(firstWitness.ObjectiveCompleted);
+        Assert.False(firstWitness.StepCompleted);
+        Assert.Equal(witnessStep.Id, witnessRuntime.CurrentStepId);
+        QuestDirectorProgressResult secondWitness = witnessRuntime.ApplyObjectiveSignal(new("whisper-npc", "a6153163-10c7-4afd-89a2-139256ab7d1d", Phrase: "Renegade"));
+        Assert.True(secondWitness.Matched);
+        Assert.True(secondWitness.StepCompleted);
+        Assert.Equal("report-the-renegades-and-name-sir-dillus", witnessRuntime.CurrentStepId);
+
+        QuestDirectorStep reportStep = definition.Steps.Single(step => step.Id == "report-the-renegades-and-name-sir-dillus");
+        Assert.Equal(2, reportStep.RequiredObjectives);
+        Assert.Equal(new[] { "Renegade", "Sir Dillus" }, reportStep.Objectives.Select(objective => objective.Phrase));
+        QuestDirectorRuntimeState reportRuntime = new(definition, currentStepId: reportStep.Id);
+        QuestDirectorProgressResult firstReport = reportRuntime.ApplyObjectiveSignal(new("whisper-npc", "45d3ac8c-b693-4acf-af70-e0f36585e1d4", Phrase: "Renegade"));
+        Assert.True(firstReport.Matched);
+        Assert.True(firstReport.ObjectiveCompleted);
+        Assert.False(firstReport.StepCompleted);
+        Assert.Equal(reportStep.Id, reportRuntime.CurrentStepId);
+        QuestDirectorProgressResult secondReport = reportRuntime.ApplyObjectiveSignal(new("whisper-npc", "45d3ac8c-b693-4acf-af70-e0f36585e1d4", Phrase: "Sir Dillus"));
+        Assert.True(secondReport.Matched);
+        Assert.True(secondReport.StepCompleted);
+        Assert.False(secondReport.QuestCompleted);
+        Assert.Equal(QuestDirectorRuntimeStatus.AwaitingRewardChoice, reportRuntime.Status);
+        Assert.Equal(reportStep.Id, reportRuntime.CurrentStepId);
+
+        Assert.Equal(new[]
+        {
+            "18605038-b27f-40b6-8e44-d129f54d7a43:locals",
+            "a6153163-10c7-4afd-89a2-139256ab7d1d:Barfog",
+            "a6153163-10c7-4afd-89a2-139256ab7d1d:Renegade",
+            "45d3ac8c-b693-4acf-af70-e0f36585e1d4:Renegade",
+            "45d3ac8c-b693-4acf-af70-e0f36585e1d4:Sir Dillus"
+        }, definition.Steps.Skip(6).SelectMany(step => step.Objectives).Where(objective => objective.Type == "whisper-npc").Select(objective => $"{objective.Target}:{objective.Phrase}"));
         Assert.DoesNotContain(objectives, objective => objective.Type == "kill");
-        string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
-        Assert.DoesNotContain("Broker Ysabel", playerText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Avalon Marsh", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(5, definition.Items.Count);
+        Assert.DoesNotContain(xml.Root!.Value, "Heretic", StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("Boneshaper's Ring", definition.Items.Single(item => item.Id.EndsWith("_13", StringComparison.Ordinal)).Name);
+        Assert.Equal("Gem of Shadowy Intentions", definition.Items.Single(item => item.Id.EndsWith("_9", StringComparison.Ordinal)).Name);
+        Assert.Equal("Fury", definition.Items.Single(item => item.Id.EndsWith("_11", StringComparison.Ordinal)).Name);
+        Assert.Equal("Choker of Dark Deeds", definition.Items.Single(item => item.Id.EndsWith("_12", StringComparison.Ordinal)).Name);
+        Assert.Equal("Sleeves of Despair", definition.Items.Single(item => item.Id.EndsWith("_19", StringComparison.Ordinal)).Name);
+        Assert.Equal("13", definition.Items.Single(item => item.Id.EndsWith("_13", StringComparison.Ordinal)).Stats!.AllowedClasses);
+        Assert.Equal("9", definition.Items.Single(item => item.Id.EndsWith("_9", StringComparison.Ordinal)).Stats!.AllowedClasses);
+        Assert.Equal("11", definition.Items.Single(item => item.Id.EndsWith("_11", StringComparison.Ordinal)).Stats!.AllowedClasses);
+        Assert.Equal("12", definition.Items.Single(item => item.Id.EndsWith("_12", StringComparison.Ordinal)).Stats!.AllowedClasses);
+        Assert.Equal("19", definition.Items.Single(item => item.Id.EndsWith("_19", StringComparison.Ordinal)).Stats!.AllowedClasses);
+        Assert.Equal(22.70, definition.Items.Single(item => item.Id.EndsWith("_13", StringComparison.Ordinal)).Stats!.Utility);
+        Assert.Equal(27, definition.Items.Single(item => item.Id.EndsWith("_9", StringComparison.Ordinal)).Stats!.Utility);
+        Assert.Equal(21.70, definition.Items.Single(item => item.Id.EndsWith("_11", StringComparison.Ordinal)).Stats!.Utility);
+        Assert.Equal(14.70, definition.Items.Single(item => item.Id.EndsWith("_12", StringComparison.Ordinal)).Stats!.Utility);
+        Assert.Equal(19, definition.Items.Single(item => item.Id.EndsWith("_19", StringComparison.Ordinal)).Stats!.Utility);
+        Assert.DoesNotContain(QuestDirectorEpicStructureValidator.Validate(xml.Root!), issue => issue.Severity == QuestDirectorStructureSeverity.Error);
+        Assert.All(xml.Descendants().Where(element => element.Name.LocalName is "say" or "say-to-player" or "prompt" or "response"), dialogue =>
+            Assert.True(dialogue.Value.Trim().Length >= 400, $"Short dialogue in {dialogue.Name.LocalName}: {dialogue.Value.Length} characters."));
+        string[] plainTextNames = { "summary", "story", "title", "description", "goal", "message", "complete-quest", "notes" };
+        Assert.DoesNotContain(xml.Descendants().Where(element => plainTextNames.Contains(element.Name.LocalName)), element => element.Value.Contains('[') || element.Value.Contains(']'));
     }
 
     [Fact]
-    public void GuildOfShadowsPathOfTheRenegadeRestoresTheCapturedEvidenceTrail()
+    public void GuildOfShadowsPathOfTheRenegadeRestoresTheVerifiedEvidenceTrail()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-shadows-epic-20-path-of-the-renegade.quest.xml")))
             directory = directory.Parent;
         Assert.NotNull(directory);
 
-        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-shadows-epic-20-path-of-the-renegade.quest.xml"));
+        string path = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-shadows-epic-20-path-of-the-renegade.quest.xml");
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
+        XDocument xml = XDocument.Load(path);
 
+        Assert.Equal("albion-shadows-epic-20-path-of-the-renegade", definition.Id);
+        Assert.Equal("Epic - Path of the Renegade", definition.Name);
+        Assert.Equal(9, definition.Version);
         Assert.Equal("45d3ac8c-b693-4acf-af70-e0f36585e1d4", definition.StartNpcId);
-        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "epic-albion-renegade-guard");
-        Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "45d3ac8c-b693-4acf-af70-e0f36585e1d4" && objective.ItemId == "albion_shadows_epic_20_guards_diary");
-        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "arawnite messenger" && objective.Match == "name");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "45d3ac8c-b693-4acf-af70-e0f36585e1d4" && objective.Phrase == "strange language");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "5eddf464-2886-4084-8607-5a7c5aaff750" && objective.Phrase == "Rhodri");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "5eddf464-2886-4084-8607-5a7c5aaff750" && objective.Phrase == "secrets");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "5eddf464-2886-4084-8607-5a7c5aaff750" && objective.Phrase == "payments");
-        Assert.True(definition.Rewards.Experience >= 3557893);
-        Assert.Equal(5, definition.Rewards.Items.Count);
-        string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
-        Assert.DoesNotContain("Broker Ysabel", playerText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Avalon Marsh", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(20, definition.MinLevel);
+        Assert.Equal(50, definition.MaxLevel);
+        Assert.Equal(1, definition.RepeatLimit);
+        Assert.Equal("albion-shadows-epic-25-regal-nobility-i", definition.NextQuestId);
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "realm" && condition.Value == "Albion");
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "class-any" && condition.Value == "13, 9, 11, 12, 19, 33");
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "quest-completed" && condition.Value == "albion-shadows-epic-15-rebellion-accepted");
+        Assert.Empty(definition.OfferNpcs);
+        Assert.Equal(new[]
+        {
+            "defeat-renegade-guard", "return-guard-diary", "defeat-arawnite-messenger",
+            "return-orders-to-rhodri", "give-orders-to-omis", "return-translated-orders"
+        }, definition.Steps.Select(step => step.Id));
+
+        QuestDirectorStep guard = definition.Steps[0];
+        QuestDirectorObjective guardObjective = Assert.Single(guard.Objectives);
+        Assert.Equal("kill", guardObjective.Type);
+        Assert.Equal("renegade guard", guardObjective.Target);
+        Assert.Equal("name", guardObjective.Match);
+        Assert.Contains(guard.OnComplete, action => action.Type == "give-item" && action.Value == "albion_shadows_epic_20_guards_diary" && action.Amount == 1);
+
+        QuestDirectorStep diary = definition.Steps[1];
+        Assert.Equal("deliver-item", Assert.Single(diary.Objectives).Type);
+        Assert.Equal("45d3ac8c-b693-4acf-af70-e0f36585e1d4", diary.Objectives[0].Target);
+        Assert.Equal("albion_shadows_epic_20_guards_diary", diary.Objectives[0].ItemId);
+        Assert.Contains(diary.OnComplete, action => action.Type == "remove-item" && action.Value == "albion_shadows_epic_20_guards_diary" && action.Amount == 1);
+
+        QuestDirectorStep messenger = definition.Steps[2];
+        QuestDirectorObjective messengerObjective = Assert.Single(messenger.Objectives);
+        Assert.Equal("kill", messengerObjective.Type);
+        Assert.Equal("arawnite messenger", messengerObjective.Target);
+        Assert.Equal("name", messengerObjective.Match);
+        Assert.Contains(messenger.OnComplete, action => action.Type == "give-item" && action.Value == "albion_shadows_epic_20_arawnite_orders" && action.Amount == 1);
+
+        Assert.Equal("45d3ac8c-b693-4acf-af70-e0f36585e1d4", definition.Steps[3].Objectives[0].Target);
+        Assert.Equal("5eddf464-2886-4084-8607-5a7c5aaff750", definition.Steps[4].Objectives[0].Target);
+        Assert.Equal("45d3ac8c-b693-4acf-af70-e0f36585e1d4", definition.Steps[5].Objectives[0].Target);
+        Assert.Equal("Give the Arawnite Orders to Captain Rhodri in Snowdonia Fortress.", definition.Steps[3].Goal);
+        Assert.Equal("Give the Arawnite Orders to Omis in Swanton Keep.", definition.Steps[4].Goal);
+        Assert.Equal("Return the translated Arawnite Orders to Captain Rhodri in Snowdonia Fortress.", definition.Steps[5].Goal);
+        Assert.All(new[] { definition.Steps[3], definition.Steps[4], definition.Steps[5] }, step =>
+        {
+            QuestDirectorObjective delivery = Assert.Single(step.Objectives);
+            Assert.Equal("deliver-item", delivery.Type);
+            Assert.Equal("albion_shadows_epic_20_arawnite_orders", delivery.ItemId);
+        });
+        Assert.Contains(definition.Steps[3].OnComplete, action => action.Type == "remove-item" && action.Value == "albion_shadows_epic_20_arawnite_orders");
+        Assert.Contains(definition.Steps[3].OnComplete, action => action.Type == "give-item" && action.Value == "albion_shadows_epic_20_arawnite_orders");
+        Assert.Contains(definition.Steps[4].OnComplete, action => action.Type == "remove-item" && action.Value == "albion_shadows_epic_20_arawnite_orders");
+        Assert.Contains(definition.Steps[4].OnComplete, action => action.Type == "give-item" && action.Value == "albion_shadows_epic_20_arawnite_orders");
+        Assert.Contains(definition.Steps[5].OnComplete, action => action.Type == "remove-item" && action.Value == "albion_shadows_epic_20_arawnite_orders");
+
+        Assert.Single(definition.OnAbandon, action => action.Type == "remove-item" && action.Value == "albion_shadows_epic_20_guards_diary" && action.Amount == 1);
+        Assert.Single(definition.OnAbandon, action => action.Type == "remove-item" && action.Value == "albion_shadows_epic_20_arawnite_orders" && action.Amount == 1);
+        Assert.Equal(3557893, definition.Rewards.Experience);
+        Assert.Equal(6000, definition.Rewards.Money);
+        Assert.Equal(0, definition.Rewards.RealmPoints);
+        Assert.Equal(0, definition.Rewards.BountyPoints);
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_97437" && reward.ClassName == "13");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_820909" && reward.ClassName == "11");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_604497" && reward.ClassName == "9");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_40474" && reward.ClassName == "12");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_910456" && reward.ClassName == "19");
+        Assert.DoesNotContain(definition.Rewards.Items, reward => reward.ClassName == "33");
+        Assert.Contains("Cloak of Heresy", definition.Notes, StringComparison.Ordinal);
+        Assert.Contains("no matching itemtemplate", definition.Notes, StringComparison.OrdinalIgnoreCase);
+
+        Assert.DoesNotContain(QuestDirectorEpicStructureValidator.Validate(xml.Root!), issue => issue.Severity == QuestDirectorStructureSeverity.Error);
+        foreach (XElement text in xml.Root!.DescendantsAndSelf().Where(element => element.Name.LocalName is "title" or "description" or "goal" or "summary" or "story" or "message" or "complete-quest"))
+        {
+            Assert.DoesNotContain('[', text.Value);
+            Assert.DoesNotContain(']', text.Value);
+            Assert.DoesNotContain("whisper", text.Value, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("UUID", text.Value, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("coordinate", text.Value, StringComparison.OrdinalIgnoreCase);
+        }
+        Assert.All(xml.Descendants("say").Concat(xml.Descendants("say-to-player")), dialogue =>
+            Assert.True(dialogue.Value.Length >= 400, $"Dialogue was {dialogue.Value.Length} characters."));
+
+        QuestDirectorRuntimeState runtime = new(definition);
+        Assert.Equal("defeat-renegade-guard", runtime.CurrentStepId);
+        Assert.False(runtime.ApplyObjectiveSignal(new("kill", "unrelated", TargetName: "unrelated mob")).Matched);
+        Assert.True(runtime.ApplyObjectiveSignal(new("kill", "live-guard", TargetName: "renegade guard")).StepCompleted);
+        Assert.Equal("return-guard-diary", runtime.CurrentStepId);
+        Assert.False(runtime.ApplyObjectiveSignal(new("deliver-item", "wrong-npc", ItemId: "albion_shadows_epic_20_guards_diary")).Matched);
+        Assert.True(runtime.ApplyObjectiveSignal(new("deliver-item", "45d3ac8c-b693-4acf-af70-e0f36585e1d4", ItemId: "albion_shadows_epic_20_guards_diary")).StepCompleted);
+        Assert.Equal("defeat-arawnite-messenger", runtime.CurrentStepId);
+        Assert.True(runtime.ApplyObjectiveSignal(new("kill", "live-messenger", TargetName: "arawnite messenger")).StepCompleted);
+        Assert.Equal("return-orders-to-rhodri", runtime.CurrentStepId);
+        Assert.True(runtime.ApplyObjectiveSignal(new("deliver-item", "45d3ac8c-b693-4acf-af70-e0f36585e1d4", ItemId: "albion_shadows_epic_20_arawnite_orders")).StepCompleted);
+        Assert.Equal("give-orders-to-omis", runtime.CurrentStepId);
+        Assert.True(runtime.ApplyObjectiveSignal(new("deliver-item", "5eddf464-2886-4084-8607-5a7c5aaff750", ItemId: "albion_shadows_epic_20_arawnite_orders")).StepCompleted);
+        Assert.Equal("return-translated-orders", runtime.CurrentStepId);
+        QuestDirectorProgressResult completed = runtime.ApplyObjectiveSignal(new("deliver-item", "45d3ac8c-b693-4acf-af70-e0f36585e1d4", ItemId: "albion_shadows_epic_20_arawnite_orders"));
+        Assert.True(completed.StepCompleted);
+        Assert.Equal(QuestDirectorRuntimeStatus.AwaitingRewardChoice, runtime.Status);
     }
 
     [Fact]
@@ -2627,6 +2830,30 @@ public sealed class QuestDirectorXmlLoaderTests
             ["epic-albion-defenders-marshal"]);
 
         Assert.Equal("The drowned company left one sign. Ask what I know of [the mailed hand].", prompt);
+    }
+
+    [Fact]
+    public void CurrentWhisperObjectivesRemainSeparateForPacketSafeNpcDialogue()
+    {
+        const string xml = """
+            <quest id="legend-two" version="1" name="Legend of the Lake II" startNpcId="epic-albion-defenders-marshal" minLevel="15" maxLevel="19">
+              <summary>Follow the drowned company.</summary><story>Marshal Edric recognizes the mark.</story>
+              <steps><step id="learn-the-mark"><title>Learn the mark</title><description>Ask about [the mailed hand] and [the drowned bell].</description><objectives>
+                <whisper-npc npcId="epic-albion-defenders-marshal" phrase="the mailed hand" prompt="Ask what I know of [the mailed hand]." />
+                <whisper-npc npcId="epic-albion-defenders-marshal" phrase="the drowned bell" prompt="Ask what I know of [the drowned bell]." />
+              </objectives><on-complete><dialogue>Marshal Edric explains the mark.</dialogue></on-complete></step></steps>
+              <rewards experience="1" />
+            </quest>
+            """;
+        QuestDirectorRuntimeState runtime = new(QuestDirectorXmlLoader.Parse(xml));
+
+        IReadOnlyList<string> prompts = QuestDirectorNpcBehaviorService.FormatCurrentWhisperPrompts(
+            runtime,
+            ["epic-albion-defenders-marshal"]);
+
+        Assert.Equal(
+            ["Ask what I know of [the mailed hand].", "Ask what I know of [the drowned bell]."],
+            prompts);
     }
 
     [Fact]

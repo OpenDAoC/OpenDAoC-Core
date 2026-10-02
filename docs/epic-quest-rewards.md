@@ -42,10 +42,10 @@ The amounts below exclude intermediate payouts. An item count includes all class
 | [albion-defenders-epic-20-legend-of-the-lake-ii](../GameServer/blackthorn/director/quest/epic/prologue/albion/albion-defenders-epic-20-legend-of-the-lake-ii.quest.xml) | 20 | 5,055,954 | 6,000 | 4 |
 | [albion-defenders-epic-25-legend-of-the-lake-iii](../GameServer/blackthorn/director/quest/epic/prologue/albion/albion-defenders-epic-25-legend-of-the-lake-iii.quest.xml) | 25 | 17,976,711 | 10,000 | 4 |
 | [albion-defenders-epic-30-hands-of-fate](../GameServer/blackthorn/director/quest/epic/prologue/albion/albion-defenders-epic-30-hands-of-fate.quest.xml) | 30 | 76,562,168 | 20,000 | 4 |
-| [albion-shadows-epic-07-supply-run](../GameServer/blackthorn/director/quest/epic/prologue/albion/albion-shadows-epic-07-supply-run.quest.xml) | 7 | 4,600 | 500 | 6 |
+| [albion-shadows-epic-07-supply-run](../GameServer/blackthorn/director/quest/epic/prologue/albion/albion-shadows-epic-07-supply-run.quest.xml) | 7 | 4,600 | 500 | 5 |
 | [albion-shadows-epic-11-entry-into-tomorrow](../GameServer/blackthorn/director/quest/epic/prologue/albion/albion-shadows-epic-11-entry-into-tomorrow.quest.xml) | 11 | 76,000 | 1,500 | 6 |
-| [albion-shadows-epic-15-rebellion-accepted](../GameServer/blackthorn/director/quest/epic/prologue/albion/albion-shadows-epic-15-rebellion-accepted.quest.xml) | 15 | 367,680 | 3,000 | 6 |
-| [albion-shadows-epic-20-path-of-the-renegade](../GameServer/blackthorn/director/quest/epic/prologue/albion/albion-shadows-epic-20-path-of-the-renegade.quest.xml) | 20 | 3,557,893 | 6,000 | 6 |
+| [albion-shadows-epic-15-rebellion-accepted](../GameServer/blackthorn/director/quest/epic/prologue/albion/albion-shadows-epic-15-rebellion-accepted.quest.xml) | 15 | 367,680 | 3,000 | 5 |
+| [albion-shadows-epic-20-path-of-the-renegade](../GameServer/blackthorn/director/quest/epic/prologue/albion/albion-shadows-epic-20-path-of-the-renegade.quest.xml) | 20 | 3,557,893 | 6,000 | 5 |
 | [albion-shadows-epic-25-regal-nobility-i](../GameServer/blackthorn/director/quest/epic/prologue/albion/albion-shadows-epic-25-regal-nobility-i.quest.xml) | 25 | 23,719,272 | 20,000 | 6 |
 | [albion-shadows-epic-30-regal-nobility-ii](../GameServer/blackthorn/director/quest/epic/prologue/albion/albion-shadows-epic-30-regal-nobility-ii.quest.xml) | 30 | 136,925,760 | 20,000 | 6 |
 | [albion-defenders-epic-15-barbaric-tales](../GameServer/blackthorn/director/quest/epic/prologue/albion/subquests/albion-defenders-epic-15-barbaric-tales.quest.xml) (nested) | 15 | 91,920 | 300 | 0 |
@@ -140,19 +140,18 @@ Each base ID below was read from production MariaDB on 2026-09-12. `templateId` 
 | `albion_defenders_epic_30_hands_of_fate_reward_10` | Defenders Champion's Cloak (Friar) | `Boogieman_Mantle` | 32 | Missing class payout |
 | `albion_defenders_epic_30_hands_of_fate_reward_3` | Defenders Champion's Cloak (Scout) | `Boogieman_Mantle` | 32 | Missing class payout |
 | `albion_defenders_epic_30_hands_of_fate_reward_5` | Defenders Champion's Cloak (Theurgist) | `dbe_350767` | 31 | Missing class payout |
-| `albion_shadows_epic_07_supply_run_reward_13` | Shadows Initiate's Jewel (Cabalist) | `BT_Bogmire_Trinket740` | 8 | Missing class payout |
-| `albion_shadows_epic_07_supply_run_reward_9` | Shadows Initiate's Jewel (Infiltrator) | `BT_Glimmering_Eye608` | 8 | Missing class payout |
-| `albion_shadows_epic_07_supply_run_reward_12` | Shadows Initiate's Jewel (Necromancer) | `BT_Bogmire_Trinket740` | 8 | Missing class payout |
-| `albion_shadows_epic_07_supply_run_reward_19` | Shadows Initiate's Jewel (Reaver) | `BT_Glimmering_Eye608` | 8 | Missing class payout |
-| `albion_shadows_epic_07_supply_run_reward_33` | Shadows Initiate's Jewel (Heretic) | `BT_Glimmering_Eye608` | 8 | Missing class payout |
+| `albion_shadows_epic_07_reward_cabalist_cap` | Silvered Cap of the Intuit | `BT_Soulweave_Cowl906` | 7 | Archive armor and bonuses overridden |
+| `albion_shadows_epic_07_reward_mercenary_sleeves` | Sleeves of Might | `BT_Aqua_Hopper549` | 7 | Archive armor and bonuses overridden |
+| `albion_shadows_epic_07_reward_infiltrator_pin` | Falconheaded Cloak Pin | `BT_Bogmire_Trinket740` | 9 | Archive bonuses overridden |
+| `albion_shadows_epic_07_reward_reaver_bracelet` | Twisted Bone Bracelet | `BT_Aithnes_Bracelet301` | 9 | Archive bonuses overridden |
+| `albion_shadows_epic_07_reward_heretic_boots` | Heretical Boots of Ire | `Aged_Mithrian_Cloth_Boots` | 7 | Archive armor and bonuses overridden |
 | `albion_shadows_epic_11_entry_into_tomorrow_reward_9` | Shadows Envoy's Bracer (Infiltrator) | `BT_Spectral_Bracer709` | 12 | Missing class payout |
 | `albion_shadows_epic_11_entry_into_tomorrow_reward_33` | Shadows Envoy's Bracer (Heretic) | `BT_Spectral_Bracer709` | 12 | Missing class payout |
-| `albion_shadows_epic_15_rebellion_accepted_reward_13` | Shadows Adept's Ring (Cabalist) | `BT_Cubs_Embrace913` | 16 | Missing class payout |
-| `albion_shadows_epic_15_rebellion_accepted_reward_9` | Shadows Adept's Ring (Infiltrator) | `BT_Cubs_Embrace913` | 16 | Missing class payout |
-| `albion_shadows_epic_15_rebellion_accepted_reward_11` | Shadows Adept's Ring (Mercenary) | `BT_Cubs_Embrace913` | 16 | Missing class payout |
-| `albion_shadows_epic_15_rebellion_accepted_reward_12` | Shadows Adept's Ring (Necromancer) | `BT_Cubs_Embrace913` | 16 | Missing class payout |
-| `albion_shadows_epic_15_rebellion_accepted_reward_19` | Shadows Adept's Ring (Reaver) | `BT_Cubs_Embrace913` | 16 | Missing class payout |
-| `albion_shadows_epic_15_rebellion_accepted_reward_33` | Shadows Adept's Ring (Heretic) | `BT_Cubs_Embrace913` | 16 | Missing class payout |
+| `albion_shadows_epic_15_rebellion_accepted_reward_13` | Boneshaper's Ring | `BT_Cubs_Embrace913` | 17 | Archive stats overridden |
+| `albion_shadows_epic_15_rebellion_accepted_reward_9` | Gem of Shadowy Intentions | `BT_Cubs_Embrace913` | 17 | Archive stats overridden |
+| `albion_shadows_epic_15_rebellion_accepted_reward_11` | Fury | `BT_Cubs_Embrace913` | 17 | Archive stats overridden |
+| `albion_shadows_epic_15_rebellion_accepted_reward_12` | Choker of Dark Deeds | `BT_Cubs_Embrace913` | 17 | Archive stats overridden |
+| `albion_shadows_epic_15_rebellion_accepted_reward_19` | Sleeves of Despair | `Incorporeal_Sleeves` | 17 | Archive stats overridden |
 | `albion_shadows_epic_20_path_of_the_renegade_reward_33` | Shadows Defender's Cloak (Heretic) | `BT_Crystaline_Furs613` | 21 | Missing class payout |
 | `albion_shadows_epic_25_regal_nobility_i_reward_13` | Shadows Exemplar's Necklace (Cabalist) | `dbe_615057` | 26 | Missing class payout |
 | `albion_shadows_epic_25_regal_nobility_i_reward_9` | Shadows Exemplar's Necklace (Infiltrator) | `dbe_615057` | 26 | Missing class payout |
@@ -231,7 +230,6 @@ Each base ID below was read from production MariaDB on 2026-09-12. `templateId` 
 | `albion_church_epic_20_vambraces_of_the_defender` | Vambraces of the Defender | `dbe_651830` | 22 | Paladin plate armor; archive statistics overridden in quest XML |
 | `albion_defenders_epic_07_dwarf_raid_usable_5` | Cap of the Quickthinker | `BT_Whispering_Grove183` | 8 | Correct level restriction |
 | `albion_defenders_epic_07_dwarf_raid_usable_3` | Ring of Flight | `BT_Whispering_Vow289` | 8 | Correct realm restriction |
-| `albion_shadows_epic_07_supply_run_usable_11` | Sleeves of Might | `BT_Arachnid_Grasp809` | 8 | Correct realm restriction |
 | `albion_shadows_epic_11_entry_into_tomorrow_usable_13` | Bookworm's Ring | `BT_Grimshadow_Band25` | 12 | Correct realm restriction |
 | `albion_shadows_epic_11_entry_into_tomorrow_usable_12` | Flayed Skin Necklace | `WispHeartAmulet` | 12 | Correct realm restriction, level restriction |
 | `albion_defenders_epic_15_forged_excellence_usable_2` | Sequence Ring | `BT_Cubs_Embrace913` | 16 | Correct realm restriction, level restriction |

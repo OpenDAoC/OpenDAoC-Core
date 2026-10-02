@@ -24,6 +24,9 @@ public sealed class EpicQuestRewardTests
             ["BT_Whispering_Grove183"] = 822,
             ["Ancient_Breastplate"] = 86,
             ["BT_Arachnid_Grasp809"] = 33,
+            ["BT_Aqua_Hopper549"] = 53,
+            ["BT_Soulweave_Cowl906"] = 822,
+            ["Aged_Mithrian_Cloth_Boots"] = 143,
             ["BT_Swiftscale_Mien835"] = 839,
             ["BT_Churlfilcher_Cuff595"] = 376,
             ["Spectral_Tunic"] = 423,
@@ -104,6 +107,13 @@ public sealed class EpicQuestRewardTests
         foreach (string classId in classes.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
             var rewards = definition.Rewards.Items.Where(item => item.ClassName == "" || item.ClassName == classId).ToArray();
+            // The archive lists Cloak of Heresy for Heretic, but the live database has no matching
+            // template and the quest notes deliberately reject an invented substitute.
+            if (definition.Id == "albion-shadows-epic-20-path-of-the-renegade" && classId == "33")
+            {
+                Assert.Empty(rewards);
+                continue;
+            }
             // Nested quests contribute XP/coin to their parent's budget; equipment belongs to the main chapter.
             if (!relativePath.Contains("subquests")) Assert.NotEmpty(rewards);
             foreach (var reward in rewards)
@@ -152,7 +162,7 @@ public sealed class EpicQuestRewardTests
     }
 
     [Fact]
-    public void PathOfTheRenegadeOffersOneAlbionChoicePerClassicClass()
+    public void PathOfTheRenegadePreservesArchiveClassesAndVerifiedChoices()
     {
         const string questId = "albion-shadows-epic-20-path-of-the-renegade";
         string path = Directory.GetFiles(Path.Combine(Root, "GameServer", "blackthorn", "director", "quest", "epic"),
@@ -161,11 +171,17 @@ public sealed class EpicQuestRewardTests
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.Parse(File.ReadAllText(path), path);
 
         Assert.Equal("Albion", definition.Eligibility.First(condition => condition.Type == "realm").Value);
+        Assert.Equal(new[] { "11", "12", "13", "19", "33", "9" },
+            definition.Eligibility.First(condition => condition.Type == "class-any").Value
+                .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .OrderBy(value => value)
+                .ToArray());
         var rewards = definition.Rewards.Items;
         Assert.Equal(new[] { "11", "12", "13", "19", "9" },
             rewards.Select(reward => reward.ClassName).OrderBy(value => value).ToArray());
         Assert.All(rewards, reward => Assert.True(reward.Choice));
         Assert.DoesNotContain(rewards, reward => reward.ClassName == "33");
+        Assert.Contains("Cloak of Heresy", definition.Notes, StringComparison.Ordinal);
     }
 
     [Theory]

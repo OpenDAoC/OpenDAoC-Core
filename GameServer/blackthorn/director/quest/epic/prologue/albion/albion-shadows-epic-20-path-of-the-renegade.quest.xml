@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-shadows-epic-20-path-of-the-renegade"
-       version="8"
+       version="9"
        name="Epic - Path of the Renegade"
        startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
        minLevel="20"
@@ -9,16 +9,9 @@
        repeatLimit="1"
        category="Epic"
        nextQuestId="albion-shadows-epic-25-regal-nobility-i">
-    <summary>Infiltrate Sir Dillus's tower, seize a guard's diary, intercept the Arawnite messenger, and have Omis decipher the stolen orders.</summary>
-    <story>Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The renegades leave Llyn Barfog's people to hobgoblin raids while sealing the valley against anyone who might help. Under cover of darkness, you must take evidence from the tower itself. The diary you find reveals a second danger: an Arawnite messenger is carrying secret orders through the mountain pass. Those orders may prove whether Dillus is merely neglectful - or being paid to betray the realm.</story>
-    <eligibility>
-        <realm value="Albion" />
-        <class-any value="13, 9, 11, 12, 19" />
-        <quest-completed questId="albion-shadows-epic-15-rebellion-accepted" />
-    </eligibility>
-    <on-accept>
-        <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">Hail! We are glad you have returned. The locals complain of hobgoblins who [terrorize] their homes and lands. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: Infiltrate Sir Dillus's tower, seize a guard's diary, intercept the Arawnite messenger, and have Omis decipher the stolen orders. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
-    </on-accept>
+    <summary>Expose Sir Dillus's treason by recovering a guard's diary and translating Arawnite orders for Captain Rhodri.</summary>
+    <story>Captain Rhodri has enough testimony to suspect Sir Dillus, but suspicion cannot move Camelot against an Albion officer. You must take evidence from the renegade guard in Llyn Barfog, intercept the Arawnite Messenger who carries orders through Black Mtns. North, return those orders to Rhodri, and then carry them to Omis at Swanton Keep when Rhodri admits he cannot read them. If Omis can decipher the message and add his notes, Rhodri will have proof that the isolation of Barfog was bought rather than accidental.</story>
+    <notes>Archive source: Allakhazam quest 284, Path of the Renegade. The archive identifies Captain Rhodri as the shared start NPC, Albion as the realm, Mercenary, Cabalist, Infiltrator, Reaver, Necromancer, and Heretic as the eligible classes, level 20 through 50, and Rebellion Accepted as the preceding chapter. Live MariaDB verification: Captain Rhodri is level 50, realm Albion, region 239, Snowdonia zone, Snowdonia Fortress area; Omis is level 8, realm Albion, region 239, Black Mtns. North zone, Swanton Keep area; the live renegade guard is level 20, realm None, region 239, Llyn Barfog; seven level-19 realm-none Arawnite Messenger rows are present in region 239, Black Mtns. North. The archive lists Cloak of Heresy for Heretic, but the live database has no matching itemtemplate by ID or name, so no unverified substitute is granted. The five other archive rewards use the exact verified live templates dbe_97437, dbe_820909, dbe_604497, dbe_40474, and dbe_910456. The archive confirms experience and coin rewards but does not state an exact coin amount; the existing level-20 server reward policy uses 6000 copper, while the captured quest award verifies 3557893 experience. Realm points and bounty points are not awarded.</notes>
     <items>
         <item id="albion_shadows_epic_20_guards_diary"
               model="498"
@@ -29,90 +22,44 @@
               name="Arawnite Orders"
               description="THIS ITEM IS PART OF THE PATH OF THE RENEGADE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     </items>
+    <eligibility>
+        <realm value="Albion" />
+        <class-any value="13, 9, 11, 12, 19, 33" />
+        <quest-completed questId="albion-shadows-epic-15-rebellion-accepted" />
+    </eligibility>
+    <on-accept>
+        <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">We cannot actively move on the Renegades without a reason, and suspicion alone will not persuade Camelot to challenge an officer who still claims to serve Albion. We have decided to send you to their tower under the Cover of Darkness. There you will subdue one of the Renegade guards and learn all you can about the orders that keep Llyn Barfog isolated. Do not spend much time in the Vicinity or allow their patrols to gather around you. The moment you gain evidence, return to Snowdonia Fortress and place it in Captain Rhodri's hands; the next step of this investigation will depend upon what survives your journey home.</say>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="albion_shadows_epic_20_guards_diary"
+                     count="1" />
+        <remove-item itemId="albion_shadows_epic_20_arawnite_orders"
+                     count="1" />
+    </on-abandon>
     <steps>
-        <step id="ask-who-terrorizes-barfog">
-            <title>The Terror in Barfog</title>
-            <description>The locals complain of hobgoblins who terrorize their homes and lands. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Captain Rhodri in Snowdonia about the terrorize.</goal>
-            <npc-behaviors>
-                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The locals complain of hobgoblins who [terrorize] their homes and lands. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The locals complain of hobgoblins who terrorize their homes and lands. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
-                        </actions>
-                    </on-interact>
-                    <on-whisper phrase="terrorize">
-                        <actions>
-                            <say-to-player target="event-player">Aye, and the renegades have done little to assist them. The most the [guards] have accomplished is denying outsiders the chance to help. That is why we need you again. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The locals complain of hobgoblins who terrorize their homes and lands. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
+        <step id="defeat-renegade-guard">
+            <title>Evidence in Barfog</title>
+            <description>Rhodri needs proof of Sir Dillus's betrayal. A renegade guard in Llyn Barfog may carry the first evidence.</description>
+            <goal>Defeat a Renegade Guard in Llyn Barfog.</goal>
             <objectives>
-                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
-                             phrase="terrorize"
-                             prompt="Rhodri says hobgoblins [terrorize] the homes and lands of Llyn Barfog. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The locals complain of hobgoblins who terrorize their homes and lands. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
-            </objectives>
-            <transitions>
-                <transition to="accept-the-infiltration" />
-            </transitions>
-        </step>
-        <step id="accept-the-infiltration">
-            <title>Under Cover of Darkness</title>
-            <description>The guards keep help out of Barfog. Ask what must be done before they silence another witness. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Captain Rhodri in Snowdonia about the guards.</goal>
-            <npc-behaviors>
-                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The [guards] keep help out of Barfog. Ask what must be done before they silence another witness. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The guards keep help out of Barfog. Ask what must be done before they silence another witness. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-interact>
-                    <on-whisper phrase="guards">
-                        <actions>
-                            <say-to-player target="event-player">We cannot actively move on the renegades without a reason. Go to their tower under cover of darkness, subdue one guard, and learn all you can. The moment you find evidence, return to me. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The guards keep help out of Barfog. Ask what must be done before they silence another witness. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                            <spawn-npc-director count="1"
-                                                radius="200"
-                                                target="current-target"
-                                                definitionId="epic-albion-renegade-guard" />
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
-                             phrase="guards"
-                             prompt="The renegade [guards] prevent anyone outside Sir Dillus's command from helping Barfog. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The guards keep help out of Barfog. Ask what must be done before they silence another witness. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
-            </objectives>
-            <transitions>
-                <transition to="take-the-guards-diary" />
-            </transitions>
-        </step>
-        <step id="take-the-guards-diary">
-            <title>A Book at the Guard's Belt</title>
-            <description>Move quietly to Sir Dillus's tower uphill from the local encampment in western Llyn Barfog. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat a renegade guard in Llyn Barfog.</goal>
-            <objectives>
-                <kill mobId="epic-albion-renegade-guard" />
+                <kill mobId="renegade guard"
+                      match="name" />
             </objectives>
             <on-complete>
                 <give-item itemId="albion_shadows_epic_20_guards_diary"
                            count="1" />
-                <message>You notice a small book lashed to the fallen guard's belt and recover the Guard's Diary.</message>
+                <message>You recover a Guard's Diary from the defeated renegade guard.</message>
             </on-complete>
-            <transitions>
-                <transition to="deliver-the-diary" />
-            </transitions>
         </step>
-        <step id="deliver-the-diary">
-            <title>The Messenger Named Within</title>
-            <description>What you carry now bears the weight of The Messenger Named Within. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Guard's Diary to Captain Rhodri in Snowdonia.</goal>
+        <step id="return-guard-diary">
+            <title>The Guard's Diary</title>
+            <description>The diary may show why the renegades keep Llyn Barfog closed to Albion's aid. Return it to Captain Rhodri in Snowdonia Fortress.</description>
+            <goal>Give the Guard's Diary to Captain Rhodri in Snowdonia Fortress.</goal>
             <npc-behaviors>
                 <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">What news have you? Give me whatever you recovered from the renegade tower. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: What you carry now bears the weight of The Messenger Named Within. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Rhodri receives the diary with the care of a man handling the first solid proof in a case that has rested too long on frightened voices. Its contents describe more than neglect: an Arawnite Messenger is expected to bring orders through Black Mtns. North, and the renegades are waiting for that message. You have already shown that you can reach their guarded country. Now move before the courier disappears, defeat the messenger, and return with the orders before they can be delivered to Sir Dillus.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -124,55 +71,36 @@
             <on-complete>
                 <remove-item itemId="albion_shadows_epic_20_guards_diary"
                              count="1" />
-                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You must move with haste! The diary says a [messenger] is delivering orders to the renegades through the pass between Barfog and the Black Mountains. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: What you carry now bears the weight of The Messenger Named Within. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">The diary gives us the urgency we lacked. It names an Arawnite Messenger who carries fresh orders through Black Mtns. North, where the mountain road opens toward Llyn Barfog. If that courier reaches the renegades, the evidence you recovered may be hidden or destroyed before Camelot can act. Find the messenger among the Arawnite couriers, defeat him, and take the orders he carries. Bring them straight back to me; do not let the trail end with the diary.</say>
             </on-complete>
-            <transitions>
-                <transition to="hunt-the-messenger" />
-            </transitions>
         </step>
-        <step id="hunt-the-messenger">
-            <title>Orders Through the Pass</title>
-            <description>You must move with haste! The diary says a messenger is delivering orders to the renegades through the pass between Barfog and the Black Mountains.</description>
-            <goal>Speak with Captain Rhodri in Snowdonia about the messenger.</goal>
-            <npc-behaviors>
-                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
-                    <on-whisper phrase="messenger">
-                        <actions>
-                            <say-to-player target="event-player">The messenger usually reaches the renegades through the pass between Barfog and the Black Mountains. Take the orders and return them to me immediately. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: You must move with haste! The diary says a messenger is delivering orders to the renegades through the pass between Barfog and the Black….</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
-                             phrase="messenger"
-                             prompt="The diary reveals an Arawnite [messenger] carrying orders through the mountain pass. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: You must move with haste! The diary says a messenger is delivering orders to the renegades through the pass between Barfog and the Black…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
-            </objectives>
-            <transitions>
-                <transition to="seize-the-arawnite-orders" />
-            </transitions>
-        </step>
-        <step id="seize-the-arawnite-orders">
+        <step id="defeat-arawnite-messenger">
             <title>The Arawnite Courier</title>
-            <description>Recover the Arawnite Orders. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat an arawnite messenger in Llyn Barfog.</goal>
+            <description>The diary names an Arawnite Messenger carrying fresh orders through Black Mtns. North. Intercept him before the message reaches the renegades.</description>
+            <goal>Defeat an Arawnite Messenger in Black Mtns. North.</goal>
             <objectives>
-                <kill target="arawnite messenger"
+                <kill mobId="arawnite messenger"
                       match="name" />
             </objectives>
             <on-complete>
                 <give-item itemId="albion_shadows_epic_20_arawnite_orders"
                            count="1" />
-                <message>The Arawnite messenger welcomes death as peace. You take the sealed Arawnite Orders.</message>
+                <message>You recover the Arawnite Orders from the defeated messenger.</message>
             </on-complete>
-            <transitions>
-                <transition to="show-rhodri-the-orders" />
-            </transitions>
         </step>
-        <step id="show-rhodri-the-orders">
-            <title>A Strange Language</title>
-            <description>What you carry now bears the weight of A Strange Language. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Arawnite Orders to Captain Rhodri in Snowdonia.</goal>
+        <step id="return-orders-to-rhodri">
+            <title>Orders No One Can Read</title>
+            <description>Return the Arawnite Orders taken from the messenger to Captain Rhodri at Snowdonia Fortress.</description>
+            <goal>Give the Arawnite Orders to Captain Rhodri in Snowdonia Fortress.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Rhodri accepts the Arawnite Orders, but the relief in his face fades as he studies the unfamiliar script. The courier carried exactly the evidence the diary promised, yet the words remain closed to every officer he can trust at Snowdonia Fortress. Rhodri can judge that the message is important without pretending to understand whether it contains payment, threats, or instructions for Sir Dillus's renegades. He tells you to take the orders to Omis, a vendor at Swanton Keep just south of Snowdonia, because Omis may be able to decipher the letter and write notes for the Captain.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
                               itemId="albion_shadows_epic_20_arawnite_orders" />
@@ -182,43 +110,18 @@
                              count="1" />
                 <give-item itemId="albion_shadows_epic_20_arawnite_orders"
                            count="1" />
-                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">I cannot read this. It appears to be written in a [strange language]! The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: What you carry now bears the weight of A Strange Language. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say>
+                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">I cannot read the Arawnite language, and I will not turn a guess into evidence before Sir Bors or the Court of Camelot. Keep the orders with you while you travel to Omis at Swanton Keep, the keep just south of Snowdonia. He is a vendor, but his knowledge of foreign letters may allow him to read what our officers cannot. Ask him to decipher the message and put his notes on the paper for me. Then bring these same orders back here, because the original words and Omis's explanation must remain together when I present the proof of treason.</say>
             </on-complete>
-            <transitions>
-                <transition to="seek-the-gemcutter" />
-            </transitions>
-        </step>
-        <step id="seek-the-gemcutter">
-            <title>Omis Reads More Than Stones</title>
-            <description>Captain Rhodri cannot read the captured orders. Their strange script requires someone with rarer knowledge.</description>
-            <goal>Speak with Captain Rhodri in Snowdonia about the strange language.</goal>
-            <npc-behaviors>
-                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
-                    <on-whisper phrase="strange language">
-                        <actions>
-                            <say-to-player target="event-player">Omis at Swanton Keep may decipher them. Take the scroll to him and say that Rhodri sent you. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: Captain Rhodri cannot read the captured orders. Their strange script requires someone with rarer knowledge. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
-                             phrase="strange language"
-                             prompt="Rhodri cannot read the orders' [strange language]. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: Captain Rhodri cannot read the captured orders. Their strange script requires someone with rarer knowledge. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
-            </objectives>
-            <transitions>
-                <transition to="give-orders-to-omis" />
-            </transitions>
         </step>
         <step id="give-orders-to-omis">
-            <title>The Pretty Parchment</title>
-            <description>What you carry now bears the weight of The Pretty Parchment. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Arawnite Orders to Omis in Black Mountains North.</goal>
+            <title>Omis Deciphers the Orders</title>
+            <description>Captain Rhodri cannot read the Arawnite Orders. Take them to Omis, a vendor in Swanton Keep just south of Snowdonia, so he can decipher the letter and add notes for the Captain.</description>
+            <goal>Give the Arawnite Orders to Omis in Swanton Keep.</goal>
             <npc-behaviors>
                 <npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Oh! What a pretty piece of parchment. Who sent you with it? The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: What you carry now bears the weight of The Pretty Parchment. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Omis turns the Arawnite Orders over in his hands and listens while you explain that Captain Rhodri needs their meaning, not merely their delivery. The courier was moving toward the renegade country, and the diary already proves that the message belongs to a larger design. Omis agrees to decipher the writing and set his explanation alongside the original orders so Rhodri can judge the evidence for himself. Wait for his reading, then carry the same orders back to Rhodri without losing the chain of proof.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -230,96 +133,24 @@
             <on-complete>
                 <remove-item itemId="albion_shadows_epic_20_arawnite_orders"
                              count="1" />
-            </on-complete>
-            <transitions>
-                <transition to="name-rhodri" />
-            </transitions>
-        </step>
-        <step id="name-rhodri">
-            <title>Rhodri's Urgency</title>
-            <description>Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Omis in Black Mountains North about Rhodri.</goal>
-            <npc-behaviors>
-                <npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750">
-                    <on-whisper phrase="Rhodri">
-                        <actions>
-                            <say-to-player target="event-player">Oh! Then it must be urgent if he wishes my help. I have learned the [secrets] of this scroll. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <whisper-npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750"
-                             phrase="Rhodri"
-                             prompt="Omis asks who sent you. Answer [Rhodri]. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
-            </objectives>
-            <transitions>
-                <transition to="hear-the-scrolls-secrets" />
-            </transitions>
-        </step>
-        <step id="hear-the-scrolls-secrets">
-            <title>Payment for Treason</title>
-            <description>The script is strange, but its secrets are plain enough now. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Omis in Black Mountains North about the secrets.</goal>
-            <npc-behaviors>
-                <npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The script is strange, but its [secrets] are plain enough now. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The script is strange, but its secrets are plain enough now. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
-                        </actions>
-                    </on-interact>
-                    <on-whisper phrase="secrets">
-                        <actions>
-                            <say-to-player target="event-player">The Arawnite host seeks death and destruction throughout Barfog. More importantly, this scroll records [payments] to Sir Dillus so his renegades will keep outsiders away. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The script is strange, but its secrets are plain enough now. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <whisper-npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750"
-                             phrase="secrets"
-                             prompt="Omis has learned the [secrets] of the Arawnite Orders. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The script is strange, but its secrets are plain enough now. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
-            </objectives>
-            <transitions>
-                <transition to="take-omis-notes" />
-            </transitions>
-        </step>
-        <step id="take-omis-notes">
-            <title>The Proof Rhodri Needs</title>
-            <description>The scroll records payments for treason. Rhodri must see this. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Omis in Black Mountains North about the payments.</goal>
-            <npc-behaviors>
-                <npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The scroll records [payments] for treason. Rhodri must see this. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The scroll records payments for treason. Rhodri must see this. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
-                        </actions>
-                    </on-interact>
-                    <on-whisper phrase="payments">
-                        <actions>
-                            <say-to-player target="event-player">The Arawnites paid Sir Dillus to keep people from entering Llyn Barfog. I have written notes upon the scroll. Take it back to Rhodri, and good luck if you continue this mission. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The scroll records payments for treason. Rhodri must see this. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <whisper-npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750"
-                             phrase="payments"
-                             prompt="The orders record [payments] made so the renegades would isolate Llyn Barfog. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: The scroll records payments for treason. Rhodri must see this. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
-            </objectives>
-            <on-complete>
                 <give-item itemId="albion_shadows_epic_20_arawnite_orders"
                            count="1" />
-                <message>Omis returns the Arawnite Orders with his translation written upon them.</message>
+                <say npcId="5eddf464-2886-4084-8607-5a7c5aaff750">I have read the letter and written my notes upon the same paper so Captain Rhodri can weigh the original orders against their meaning without losing either part of the evidence. The Arawnites are not merely passing through Barfog: the message describes payments made so Sir Dillus's renegades will keep outsiders from reaching the valley. Carry these annotated orders back to Rhodri at Snowdonia Fortress. He must see the words and my explanation together before he can bring the charge of treason to Sir Bors and the Court of Camelot.</say>
             </on-complete>
-            <transitions>
-                <transition to="return-the-translated-orders" />
-            </transitions>
         </step>
-        <step id="return-the-translated-orders">
-            <title>Grave News for Sir Bors</title>
-            <description>What you carry now bears the weight of Grave News for Sir Bors. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Arawnite Orders to Captain Rhodri in Snowdonia.</goal>
+        <step id="return-translated-orders">
+            <title>Proof of Treason</title>
+            <description>Omis has deciphered the orders. Return them to Captain Rhodri so Camelot can act against Sir Dillus.</description>
+            <goal>Return the translated Arawnite Orders to Captain Rhodri in Snowdonia Fortress.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The translated orders give Rhodri what testimony could not: a direct account of the bargain that left Llyn Barfog cut off from help. The diary showed the renegades were waiting for Arawnite direction; Omis has now shown that the direction was purchased. By carrying the orders back through every hand that could verify them, you have kept the evidence intact and made it possible for Sir Bors to act without condemning loyal soldiers on a rumour. Rhodri will take the proof to Camelot and remember who brought it home.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
                               itemId="albion_shadows_epic_20_arawnite_orders" />
@@ -327,17 +158,11 @@
             <on-complete>
                 <remove-item itemId="albion_shadows_epic_20_arawnite_orders"
                              count="1" />
-                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">This is grave news indeed. I will pass it to Sir Bors immediately. Continue your training; at level 25, return here and we will finish this matter with the renegades. The wider story begins here: Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The immediate scene is this: What you carry now bears the weight of Grave News for Sir Bors. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
-                <complete-quest />
+                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">This is the proof we needed. The diary established that the renegades were waiting for an Arawnite message, and Omis's deciphering establishes that Sir Dillus accepted payment to keep Albion's help away from Llyn Barfog. I will place the orders before Sir Bors and see that Camelot answers the betrayal. You have carried the evidence through danger without allowing it to vanish into rumour. Continue your training, and when you reach level 25, return here so we can finish the matter with the renegades.</say>
+                <complete-quest>Captain Rhodri carries the translated orders to Sir Bors. At level 25, return to Captain Rhodri at Snowdonia Fortress for Regal Nobility.</complete-quest>
             </on-complete>
         </step>
     </steps>
-    <on-abandon>
-        <remove-item itemId="albion_shadows_epic_20_guards_diary"
-                     count="1" />
-        <remove-item itemId="albion_shadows_epic_20_arawnite_orders"
-                     count="1" />
-    </on-abandon>
     <rewards experience="3557893"
              money="6000"
              realmPoints="0"
