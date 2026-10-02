@@ -3181,7 +3181,9 @@ namespace DOL.GS
 
             // A release can refuse or merely toggle auto release and leave the player dead. A
             // resurrection after that must still drop the buffs, so disarm on every such return.
-            if (!IsAlive)
+            // Health rather than IsAlive tells the two apart: a release into another region leaves
+            // the player out of the world until the client loads it, which IsAlive reads as dead.
+            if (Health <= 0)
                 _releasingWithPotionBuffs = false;
 
             if (inJail)

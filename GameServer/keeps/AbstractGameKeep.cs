@@ -222,7 +222,7 @@ namespace DOL.GS.Keeps
 
 				foreach (GameKeepDoor door in this.Doors.Values)
 				{
-					if (door.MaxHealth <= 0)
+					if (!door.IsAttackableDoor || door.MaxHealth <= 0)
 						continue;
 
 					if (door.Health * 100 < door.MaxHealth * SIEGE_STRUCTURE_HEALTH_PERCENT)
