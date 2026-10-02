@@ -594,8 +594,9 @@ namespace DOL.GS.PacketHandler
                 }
 
                 pak.WriteShort(clientQuestId);
-                pak.WriteByte((byte)quest.Goals.Count); // #goals count
-                foreach (DQRQuestGoal goal in quest.Goals)
+                IReadOnlyList<DQRQuestGoal> rewardWindowGoals = quest.RewardWindowGoals ?? quest.Goals;
+                pak.WriteByte((byte)rewardWindowGoals.Count); // #goals count
+                foreach (DQRQuestGoal goal in rewardWindowGoals)
                 {
 					if (!goal.HideFromJournal) 
                     {
