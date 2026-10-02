@@ -5,7 +5,7 @@
        name="Epic - Fortune of Few"
        startNpcId="72e7471e-7230-4822-a39d-b03310062461"
        minLevel="11"
-       maxLevel="16"
+       maxLevel="50"
        repeatLimit="1"
        nextQuestId="albion-defenders-epic-15-legend-of-the-lake-i">
     <summary>Begin with your class trainer, supply Master Graent with five bronze war mattocks, deliver food to Sergeant Grum, and report back to Graent.</summary>
