@@ -2360,14 +2360,21 @@ namespace DOL.GS.Spells
 		}
 
 		/// <summary>
+		/// True while an effect saved at logout is being started again at login with the time it had
+		/// left. That time already carries any bonus the original cast was given.
+		/// </summary>
+		public bool IsRestoringSavedEffect { get; set; }
+
+		/// <summary>
 		/// What a potion buff's duration becomes once <see cref="EStandingBonus.NeverWasteADrop"/> has
-		/// had its say, and the duration unchanged for anything that is not a potion. Every override of
-		/// <see cref="CalculateEffectDuration"/> that returns a positive effect's duration without
-		/// calling this one has to pass it through here as well, since a potion buff is one.
+		/// had its say, and the duration unchanged for anything that is not a freshly drunk potion.
+		/// Every override of <see cref="CalculateEffectDuration"/> that returns a positive effect's
+		/// duration without calling this one has to pass it through here as well, since a potion buff
+		/// is one.
 		/// </summary>
 		protected int ApplyPotionDurationBonus(int duration)
 		{
-			if (SpellLine?.KeyName != GlobalSpellsLines.Potions_Effects)
+			if (IsRestoringSavedEffect || SpellLine?.KeyName != GlobalSpellsLines.Potions_Effects)
 				return duration;
 
 			GamePlayer drinker = m_caster as GamePlayer;
