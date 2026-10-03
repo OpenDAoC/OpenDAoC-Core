@@ -38,7 +38,6 @@
               model="498" />
         <item id="s40dt"
               name="Death's Touch"
-              templateId="286c5656-1e2d-47c3-a3c3-813196f37acf"
               model="22">
             <stats level="43"
                    quality="100"
@@ -60,8 +59,7 @@
                    allowedClasses="9" />
         </item>
         <item id="s40dd"
-              name="Death Dancer"
-              templateId="fd69197e-2865-4107-b638-fd7ff9b8e385">
+              name="Death Dancer">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -85,8 +83,7 @@
                    allowedClasses="9" />
         </item>
         <item id="s40sm"
-              name="Spark of Midnight"
-              templateId="4910b74f-84cc-4581-9b8a-8920820b2ea9">
+              name="Spark of Midnight">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -111,8 +108,7 @@
                    allowedClasses="9" />
         </item>
         <item id="s40ci"
-              name="Crackling Impaler"
-              templateId="c8d23b5f-096a-4275-8cc3-c892a019f48d">
+              name="Crackling Impaler">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -137,8 +133,7 @@
                    allowedClasses="9,11" />
         </item>
         <item id="s40gl"
-              name="Glitter"
-              templateId="5522ac3f-acb5-4330-9dce-eb263e93c93f">
+              name="Glitter">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -159,8 +154,7 @@
                    allowedClasses="11" />
         </item>
         <item id="s40sp"
-              name="Spark"
-              templateId="9582e5b6-d64c-447b-b922-c26b1168c28b">
+              name="Spark">
             <stats level="43"
                    quality="100"
                    dpsAf="140"
@@ -183,8 +177,7 @@
                    allowedClasses="11" />
         </item>
         <item id="s40dz"
-              name="Dazzle"
-              templateId="9c6fd4f7-bb36-4c04-8557-24531b310d5b">
+              name="Dazzle">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -208,8 +201,7 @@
                    allowedClasses="11" />
         </item>
         <item id="s40arc"
-              name="Arcing Bludgeoner"
-              templateId="bdc9f0cc-afec-4035-9bf4-02a87947477f">
+              name="Arcing Bludgeoner">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -235,8 +227,7 @@
         </item>
         <item id="s40cb"
               name="Staff of Cursed Bondage"
-              model="961"
-              templateId="4661bfb1-4af9-4dc7-9541-6df3763eb863">
+              model="961">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -266,8 +257,7 @@
         </item>
         <item id="s40cv"
               name="Staff of Clouded Vision"
-              model="961"
-              templateId="409cffca-b4da-4ef8-bf58-60dac1a045e8">
+              model="961">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -298,8 +288,7 @@
         </item>
         <item id="s40ca"
               name="Staff of Ceaseless Agony"
-              model="961"
-              templateId="9ecc6ad9-7258-467b-8219-38dd13764818">
+              model="961">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -329,8 +318,7 @@
                    allowedClasses="12" />
         </item>
         <item id="s40el"
-              name="Staff of Eternal Lifeforce"
-              templateId="43dbf9f2-2a77-4ddb-872a-ad771c910dba">
+              name="Staff of Eternal Lifeforce">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -360,8 +348,7 @@
                    allowedClasses="13" />
         </item>
         <item id="s40ec"
-              name="Staff of Earth Channeling"
-              templateId="f7f0a471-ea04-496b-946e-a1d6661af0e7">
+              name="Staff of Earth Channeling">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -390,8 +377,7 @@
                    allowedClasses="13" />
         </item>
         <item id="s40sc"
-              name="Staff of Spirit Consumption"
-              templateId="414a0148-974f-481d-bdec-053ca20d6857">
+              name="Staff of Spirit Consumption">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -419,8 +405,7 @@
                    allowedClasses="13" />
         </item>
         <item id="s40lec"
-              name="Lustrous Staff of Eternal Channeling"
-              templateId="2ddc574f-59fa-4e6a-9763-26ecb19e3c1b">
+              name="Lustrous Staff of Eternal Channeling">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -450,8 +435,7 @@
                    allowedClasses="13" />
         </item>
         <item id="s40bew"
-              name="Blood Encrusted Whip"
-              templateId="dfef7c94-52a3-4ece-b239-da87273df4db">
+              name="Blood Encrusted Whip">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -472,15 +456,13 @@
                    allowedClasses="19" />
         </item>
         <item id="s40kd"
-              name="Kiss of Death"
-              templateId="35b40ec8-4e50-4bfe-af76-1cf87f5291a7">
+              name="Kiss of Death">
             <stats damageType="3"
                    objectType="4"
                    allowedClasses="19" />
         </item>
         <item id="s40slw"
-              name="Sap of Lost Will"
-              templateId="d246f524-d951-46eb-9b45-c4a0c21373ab">
+              name="Sap of Lost Will">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -501,8 +483,7 @@
                    allowedClasses="19" />
         </item>
         <item id="s40bl"
-              name="Bloodletter"
-              templateId="e6159abc-8d59-4ab4-9363-4a284e20eeb0">
+              name="Bloodletter">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
@@ -523,8 +504,7 @@
                    allowedClasses="19" />
         </item>
         <item id="s40ffg"
-              name="Flail of Fallen Graces"
-              templateId="c7afe60f-5797-4b49-881a-16f30a84a799">
+              name="Flail of Fallen Graces">
             <stats level="43"
                    quality="100"
                    dpsAf="141"
