@@ -810,6 +810,129 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void LordOfDeceitUsesVerifiedTrainerBranchesAndCompletesTheTranslationReturn()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-shadows-epic-43-lord-of-deceit-i.quest.xml")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        string path = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-shadows-epic-43-lord-of-deceit-i.quest.xml");
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
+        XDocument xml = XDocument.Load(path);
+
+        Assert.Equal("albion-shadows-epic-43-lord-of-deceit-i", definition.Id);
+        Assert.Equal("Epic - Lord of Deceit (Level 43)", definition.Name);
+        Assert.Equal(4, definition.Version);
+        Assert.Equal("15d9eccd-1c32-44a6-9c2e-40ced10783da", definition.StartNpcId);
+        Assert.Equal(43, definition.MinLevel);
+        Assert.Equal(50, definition.MaxLevel);
+        Assert.Equal(1, definition.RepeatLimit);
+        Assert.Equal("albion-shadows-epic-45-lord-of-deceit-ii", definition.NextQuestId);
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "realm" && condition.Value == "Albion");
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "class-any" && condition.Value == "13, 9, 11, 12, 19");
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "quest-completed" && condition.Value == "albion-shadows-epic-40-hidden-insurrection");
+
+        (string ClassId, string StepId, string NpcId)[] branches =
+        {
+            ("13", "speak-with-cabalist-trainer", "15d9eccd-1c32-44a6-9c2e-40ced10783da"),
+            ("9", "speak-with-infiltrator-trainer", "3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"),
+            ("11", "speak-with-mercenary-trainer", "99992240"),
+            ("12", "speak-with-necromancer-trainer", "28981c35-381d-4600-a37f-d3ec378b7855"),
+            ("19", "speak-with-reaver-trainer", "8a5ed225-fcfb-4c5b-94d9-29cf46e8a186")
+        };
+
+        Assert.Equal(5, definition.OfferNpcs.Count);
+        foreach ((string classId, string stepId, string npcId) in branches)
+        {
+            Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == npcId && npc.ClassName == classId);
+            QuestDirectorStep trainerStep = definition.Steps.Single(step => step.Id == stepId);
+            Assert.True(trainerStep.Optional);
+            Assert.Contains(trainerStep.Conditions, condition => condition.Type == "class" && condition.Value == classId);
+            QuestDirectorRuntimeState runtime = new(definition, conditionEvaluator: condition => condition.Type == "class" && condition.Value == classId);
+            Assert.Equal(stepId, runtime.CurrentStepId);
+            QuestDirectorProgressResult trainerResult = runtime.ApplyObjectiveSignal(new("whisper-npc", npcId, Phrase: "interested"));
+            Assert.True(trainerResult.StepCompleted);
+            Assert.Equal("01-rhodri", runtime.CurrentStepId);
+        }
+
+        Assert.Equal(new[]
+        {
+            "speak-with-cabalist-trainer", "speak-with-infiltrator-trainer", "speak-with-mercenary-trainer",
+            "speak-with-necromancer-trainer", "speak-with-reaver-trainer", "01-rhodri", "02-tepok",
+            "03-bag", "04-twr", "05-rhodri", "05-scouts-spotted", "05-venture-into-camps",
+            "05-willing-to-assist", "06-delfina", "07-reports", "08-translation", "09-translation-return"
+        }, definition.Steps.Select(step => step.Id));
+
+        QuestDirectorRuntimeState route = new(definition, currentStepId: "01-rhodri");
+        Assert.True(route.ApplyObjectiveSignal(new("whisper-npc", "45d3ac8c-b693-4acf-af70-e0f36585e1d4", Phrase: "assist us")).StepCompleted);
+        Assert.Equal("02-tepok", route.CurrentStepId);
+        Assert.True(route.ApplyObjectiveSignal(new("kill", "5db51516-1a8b-4db9-9e77-de01c329665e")).StepCompleted);
+        Assert.Equal("03-bag", route.CurrentStepId);
+        Assert.True(route.ApplyObjectiveSignal(new("deliver-item", "45d3ac8c-b693-4acf-af70-e0f36585e1d4", "s43bag")).ObjectiveCompleted);
+        Assert.Equal("03-bag", route.CurrentStepId);
+        Assert.True(route.ApplyObjectiveSignal(new("whisper-npc", "45d3ac8c-b693-4acf-af70-e0f36585e1d4", Phrase: "Twr ap Alsig")).StepCompleted);
+        Assert.Equal("04-twr", route.CurrentStepId);
+        Assert.True(route.ApplyObjectiveSignal(new("deliver-item", "0acf83c7-1577-419d-9b18-fc03bce1f8b3", "s43dispatch")).StepCompleted);
+        Assert.Equal("05-rhodri", route.CurrentStepId);
+        Assert.True(route.ApplyObjectiveSignal(new("interact-npc", "45d3ac8c-b693-4acf-af70-e0f36585e1d4")).ObjectiveCompleted);
+        Assert.Equal("05-rhodri", route.CurrentStepId);
+        Assert.True(route.ApplyObjectiveSignal(new("whisper-npc", "45d3ac8c-b693-4acf-af70-e0f36585e1d4", Phrase: "work is done")).StepCompleted);
+        Assert.Equal("05-scouts-spotted", route.CurrentStepId);
+        Assert.True(route.ApplyObjectiveSignal(new("whisper-npc", "45d3ac8c-b693-4acf-af70-e0f36585e1d4", Phrase: "scouts were spotted")).StepCompleted);
+        Assert.Equal("05-venture-into-camps", route.CurrentStepId);
+        Assert.True(route.ApplyObjectiveSignal(new("whisper-npc", "45d3ac8c-b693-4acf-af70-e0f36585e1d4", Phrase: "venture into the camps")).StepCompleted);
+        Assert.Equal("05-willing-to-assist", route.CurrentStepId);
+        Assert.True(route.ApplyObjectiveSignal(new("whisper-npc", "45d3ac8c-b693-4acf-af70-e0f36585e1d4", Phrase: "willing to assist")).StepCompleted);
+        Assert.Equal("06-delfina", route.CurrentStepId);
+        Assert.True(route.ApplyObjectiveSignal(new("kill", "d3a5f1d4-07b8-458c-b5ff-9b463a86f668")).StepCompleted);
+        Assert.Equal("07-reports", route.CurrentStepId);
+        Assert.True(route.ApplyObjectiveSignal(new("deliver-item", "45d3ac8c-b693-4acf-af70-e0f36585e1d4", "s43reports")).StepCompleted);
+        Assert.Equal("08-translation", route.CurrentStepId);
+        Assert.True(route.ApplyObjectiveSignal(new("deliver-item", "0acf83c7-1577-419d-9b18-fc03bce1f8b3", "s43translation")).StepCompleted);
+        Assert.Equal("09-translation-return", route.CurrentStepId);
+        QuestDirectorProgressResult finalResult = route.ApplyObjectiveSignal(new("deliver-item", "45d3ac8c-b693-4acf-af70-e0f36585e1d4", "s43translated"));
+        Assert.True(finalResult.StepCompleted);
+        Assert.Equal(QuestDirectorRuntimeStatus.AwaitingRewardChoice, route.Status);
+
+        QuestDirectorObjective[] objectives = definition.Steps.SelectMany(step => step.Objectives).ToArray();
+        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "5db51516-1a8b-4db9-9e77-de01c329665e");
+        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "d3a5f1d4-07b8-458c-b5ff-9b463a86f668");
+        Assert.DoesNotContain(objectives, objective => objective.Type == "kill" && objective.Target == "giant spider");
+        Assert.Equal(10, definition.Items.Count);
+        Assert.Equal(5, definition.Rewards.Items.Count);
+        Assert.Contains(definition.Items, item => item.Id == "s43translation" && item.Name == "Tylwyth Teg Reports for Translation");
+        Assert.Contains(definition.Items, item => item.Id == "s43translated" && item.Name == "Translated Tylwyth Teg Reports");
+        Assert.Equal(1, definition.Steps.SelectMany(step => step.OnComplete).Count(action => action.Type == "remove-item" && action.Value == "s43reports"));
+        Assert.Equal(1, definition.Steps.SelectMany(step => step.OnComplete).Count(action => action.Type == "remove-item" && action.Value == "s43translation"));
+        Assert.Equal(1, definition.Steps.SelectMany(step => step.OnComplete).Count(action => action.Type == "remove-item" && action.Value == "s43translated"));
+        Assert.Contains(definition.OnAbandon, action => action.Type == "remove-item" && action.Value == "s43translation");
+        Assert.Contains(definition.OnAbandon, action => action.Type == "remove-item" && action.Value == "s43translated");
+        foreach (string questItemId in new[] { "s43bag", "s43dispatch", "s43reports", "s43translation", "s43translated" })
+        {
+            Assert.Equal(1, objectives.Count(objective => objective.Type == "deliver-item" && objective.ItemId == questItemId));
+            Assert.Equal(1, definition.Steps.SelectMany(step => step.OnComplete).Count(action => action.Type == "give-item" && action.Value == questItemId));
+            Assert.Equal(1, definition.Steps.SelectMany(step => step.OnComplete).Count(action => action.Type == "remove-item" && action.Value == questItemId));
+        }
+        Assert.Equal(2956179840, definition.Rewards.Experience);
+        Assert.Equal(0, definition.Rewards.Money);
+        Assert.All(definition.Rewards.Items, reward => Assert.Equal(1, definition.Items.Single(item => item.Id == reward.ItemId).Stats!.Realm));
+        Assert.Equal(52.00, definition.Items.Single(item => item.Id == "s43i").Stats!.Utility);
+        Assert.Equal(26.70, definition.Items.Single(item => item.Id == "s43m").Stats!.Utility);
+        Assert.Equal(57.00, definition.Items.Single(item => item.Id == "s43c").Stats!.Utility);
+        Assert.Equal(57.00, definition.Items.Single(item => item.Id == "s43n").Stats!.Utility);
+        Assert.Equal(52.00, definition.Items.Single(item => item.Id == "s43r").Stats!.Utility);
+        Assert.DoesNotContain(xml.Root!.Value, "Heretic", StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(QuestDirectorEpicStructureValidator.Validate(xml.Root!), issue => issue.Severity == QuestDirectorStructureSeverity.Error);
+        Assert.All(xml.Descendants().Where(element => element.Name.LocalName is "say" or "say-to-player" or "prompt" or "response"), dialogue =>
+            Assert.True(dialogue.Value.Trim().Length >= 400, $"Short dialogue in {dialogue.Name.LocalName}: {dialogue.Value.Length} characters."));
+        string[] plainTextNames = { "summary", "story", "title", "description", "goal", "message", "complete-quest", "notes" };
+        Assert.DoesNotContain(xml.Descendants().Where(element => plainTextNames.Contains(element.Name.LocalName)), element => element.Value.Contains('[') || element.Value.Contains(']'));
+        Assert.DoesNotContain(xml.Root!.Value, "Delphina", StringComparison.Ordinal);
+        Assert.DoesNotContain(xml.Root!.Value, "Caer Boldiam", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void GuildOfShadowsPathOfTheRenegadeRestoresTheVerifiedEvidenceTrail()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
