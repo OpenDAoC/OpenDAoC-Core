@@ -8,7 +8,6 @@ using DOL.Database;
 using DOL.Language;
 using DOL.Logging;
 using DOL.GS.Services;
-using DOL.GS.Keeps;
 
 namespace DOL.GS.Housing
 {
