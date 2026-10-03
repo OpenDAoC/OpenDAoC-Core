@@ -4,12 +4,12 @@ using DOL.Database.Attributes;
 namespace DOL.Database
 {
 	/// <summary>
-	/// Tracks ONLY suspicious predator kills (non-1v1) to detect group ganking abuse
+	/// Tracks ONLY suspicious contender kills to detect group ganking abuse
 	/// Records all friendly players involved in outnumbered kills for pattern analysis
 	/// Only created when a kill was NOT a valid 1v1 fight
 	/// </summary>
 	[DataTable(TableName = "PredatorKillParticipation")]
-	public class DbPredatorKillParticipation : DataObject
+	public class DbContenderKillParticipation : DataObject
 	{
 		// Primary key
 		private int m_killParticipation_ID;
@@ -21,9 +21,9 @@ namespace DOL.Database
 		private int m_preyRealm;
 		private long m_killTimestamp;
 
-		// Participation tracking (friendly players on predator's side)
+		// Participation tracking (friendly players on contender's side)
 		private string m_friendlyParticipants; // Comma-separated list of friendly player names involved in the kill
-		private int m_friendlyCount; // Total number of friendly participants (including predator)
+		private int m_friendlyCount; // Total number of friendly participants (including contender)
 
 		// Enemy participation (players who helped the prey)
 		private string m_enemyParticipants; // Comma-separated list of enemy player names who helped prey
@@ -40,7 +40,7 @@ namespace DOL.Database
 		private int m_outnumberRatio; // How much did friendlies outnumber enemies? (friendlyCount - enemyCount)
 		private string m_notes; // Additional context for admins
 
-		public DbPredatorKillParticipation()
+		public DbContenderKillParticipation()
 		{
 			m_killTimestamp = 0;
 			m_friendlyParticipants = "";
@@ -66,7 +66,7 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Predator Name - indexed for fast lookups
+		/// Contender Name - indexed for fast lookups
 		/// </summary>
 		[DataElement(AllowDbNull = false, Index = true, Varchar = 255)]
 		public string PredatorName
@@ -80,7 +80,7 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Predator Realm (1=Albion, 2=Midgard, 3=Hibernia)
+		/// Contender Realm (1=Albion, 2=Midgard, 3=Hibernia)
 		/// </summary>
 		[DataElement(AllowDbNull = false, Index = true)]
 		public int PredatorRealm
@@ -136,7 +136,7 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Comma-separated list of friendly participant names (predator's allies)
+		/// Comma-separated list of friendly participant names (contender's allies)
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
 		public string FriendlyParticipants
@@ -150,7 +150,7 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Total number of friendly participants (including predator)
+		/// Total number of friendly participants (including contender)
 		/// </summary>
 		[DataElement(AllowDbNull = false, Index = true)]
 		public int FriendlyCount

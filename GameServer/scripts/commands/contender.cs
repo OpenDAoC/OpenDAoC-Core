@@ -9,10 +9,10 @@ using DOL.GS.ServerProperties;
 namespace DOL.GS.Scripts
 {
     [CmdAttribute(
-        "&predator",
+        "&contender",
         ePrivLevel.Player,
-        "Join the hunt or view your current prey. Use '/predator help' for all commands.")]
-    public class PredatorCommandHandler : AbstractCommandHandler, ICommandHandler
+        "Join the hunt or view your current prey. Use '/contender help' for all commands.")]
+    public class ContenderCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private int amount;
         private GamePlayer killerPlayer;
@@ -20,7 +20,7 @@ namespace DOL.GS.Scripts
         public void OnCommand(GameClient client, string[] args)
         {
             
-            if (IsSpammingCommand(client.Player, "Predator"))
+            if (IsSpammingCommand(client.Player, "Contender"))
                 return;
 
             if (args.Length < 2)
@@ -37,14 +37,14 @@ namespace DOL.GS.Scripts
 
             if (args[1] == "info")
             {
-                // Show comprehensive predator status - available to all players
-                client.Out.SendCustomTextWindow("Hunt Status", PredatorService.GetHuntInfo(client.Player));
+                // Show comprehensive contender status - available to all players
+                client.Out.SendCustomTextWindow("Hunt Status", ContenderStatusBuilder.GetHuntInfo(client.Player));
             }
             else if (args[1] == "prey")
             {
-                if (!PredatorService.IsActiveHunter(client.Player))
+                if (!ContenderHuntState.IsActiveHunter(client.Player))
                 {
-                    if (PredatorService.IsPlayerQueued(client.Player))
+                    if (ContenderHuntState.IsPlayerQueued(client.Player))
                     {
                         client.Out.SendMessage("You are queued to join the hunt soon!", eChatType.CT_Important,
                             eChatLoc.CL_SystemWindow);
@@ -58,14 +58,14 @@ namespace DOL.GS.Scripts
                     return;
                 }
 
-                client.Out.SendCustomTextWindow("Your Prey", PredatorService.GetActivePrey(client.Player));
+                client.Out.SendCustomTextWindow("Your Prey", ContenderStatusBuilder.GetActivePrey(client.Player));
             }
             else if (args[1] == "join")
             {
-                // Check if player is already queued or active in the predator system
-                if (PredatorService.IsPlayerQueued(client.Player) || PredatorService.PlayerIsActive(client.Player))
+                // Check if player is already queued or active in the contender system
+                if (ContenderHuntState.IsPlayerQueued(client.Player) || ContenderHuntState.PlayerIsActive(client.Player))
                 {
-                    client.Out.SendMessage("You are already part of the hunt! Use '/predator prey' to check your status.", eChatType.CT_Important,
+                    client.Out.SendMessage("You are already part of the hunt! Use '/contender prey' to check your status.", eChatType.CT_Important,
                         eChatLoc.CL_SystemWindow);
                     return;
                 }
@@ -77,13 +77,6 @@ namespace DOL.GS.Scripts
                     return;
                 }
                 
-                if (client.Player.Group != null && client.Player.Group.GetPlayersInTheGroup().Count > 0)
-                {
-                    client.Out.SendMessage("The mightiest predators hunt alone! Leave your group to join the hunt.", eChatType.CT_Important,
-                        eChatLoc.CL_SystemWindow);
-                    return;
-                }
-
                 // Darkness Falls is prohibited
                 if (client.Player.CurrentZone.ID == 249)
                 {
@@ -93,19 +86,19 @@ namespace DOL.GS.Scripts
                 }
 
                 // AddPlayer will check for Taskmaster and valid hunting area
-                PredatorService.AddPlayer(client.Player);
+                ContenderRoster.AddPlayer(client.Player);
             }
             else if (args[1] == "reset" && client.Account.PrivLevel > 1)
             {
-                PredatorService.FullReset();
+                ContenderService.FullReset();
             }
             else if (args[1] == "insert" && client.Account.PrivLevel > 1)
             {
-                PredatorService.MatchPlayers();  
+                ContenderMatchmaker.MatchPlayers();
             }
             else if (args[1] == "status" && client.Account.PrivLevel > 1)
             {
-                client.Out.SendCustomTextWindow("Active Hunts", PredatorService.GetStatus());
+                client.Out.SendCustomTextWindow("Active Hunts", ContenderStatusBuilder.GetStatus());
             }
             else if (args[1] == "testcards" && client.Account.PrivLevel > 1)
             {
@@ -115,7 +108,7 @@ namespace DOL.GS.Scripts
                     cardCount = Math.Min(Math.Max(requestedCount, 1), 10); // Limit between 1-10
                 }
                 
-                var testResults = PredatorService.CreateTestDeathLocations(client.Player, cardCount);
+                var testResults = ContenderCallingCards.CreateTestDeathLocations(client.Player, cardCount);
                 
                 client.Out.SendMessage($"✓ Created {testResults.CardsCreated} test calling cards in {client.Player.CurrentZone.Description}!", 
                     eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -132,50 +125,50 @@ namespace DOL.GS.Scripts
                 client.Out.SendMessage("Decorative objects will be visible until you discover each card.", 
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     
-                client.Out.SendMessage("Use '/predator cards' to view nearby cards or join the hunt to see discovery messages.", 
+                client.Out.SendMessage("Use '/contender cards' to view nearby cards or join the hunt to see discovery messages.", 
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     
                 // Update visibility for the admin who created the cards
                 // No longer needed - death locations handle their own visibility
             }
-            else if (args[1] == "abandon")
+            else if (args[1] == "abandon" || args[1] == "leave")
             {
-                if (!PredatorService.IsActiveHunter(client.Player) && !PredatorService.IsPlayerQueued(client.Player))
+                if (!ContenderHuntState.IsActiveHunter(client.Player) && !ContenderHuntState.IsPlayerQueued(client.Player))
                 {
                     client.Out.SendMessage("You are not a part of the hunt.", eChatType.CT_Important,
                         eChatLoc.CL_SystemWindow);
                     return;
                 }
-                PredatorService.AbandonHunt(client.Player);
+                ContenderRoster.AbandonHunt(client.Player);
             }
             else if (args[1] == "reputation")
             {
-                // Only allow active predator players or admins to view reputation
-                if (!PredatorService.PlayerIsActive(client.Player) && !PredatorService.IsPlayerQueued(client.Player) && client.Account.PrivLevel <= 1)
+                // Only allow active contender players or admins to view reputation
+                if (!ContenderHuntState.PlayerIsActive(client.Player) && !ContenderHuntState.IsPlayerQueued(client.Player) && client.Account.PrivLevel <= 1)
                 {
                     client.Out.SendMessage("You must be participating in the hunt to view reputation information.", eChatType.CT_Important,
                         eChatLoc.CL_SystemWindow);
                     return;
                 }
                 
-                client.Out.SendCustomTextWindow("Hunter Reputation", PredatorService.GetReputationStatus(client.Player));
+                client.Out.SendCustomTextWindow("Hunter Reputation", ContenderReputation.GetReputationStatus(client.Player));
             }
             else if (args[1] == "cards")
             {
-                // Only allow active predator players or admins to view calling cards
-                if (!PredatorService.PlayerIsActive(client.Player) && !PredatorService.IsPlayerQueued(client.Player) && client.Account.PrivLevel <= 1)
+                // Only allow active contender players or admins to view calling cards
+                if (!ContenderHuntState.PlayerIsActive(client.Player) && !ContenderHuntState.IsPlayerQueued(client.Player) && client.Account.PrivLevel <= 1)
                 {
                     client.Out.SendMessage("You must be participating in the hunt to view calling cards.", eChatType.CT_Important,
                         eChatLoc.CL_SystemWindow);
                     return;
                 }
                 
-                client.Out.SendCustomTextWindow("Hunt Records", PredatorService.GetDeathLocationStatus(client.Player));
+                client.Out.SendCustomTextWindow("Hunt Records", ContenderCallingCards.GetDeathLocationStatus(client.Player));
             }
             else if (args[1] == "message")
             {
-                // Only allow active predator players or admins to manage calling card messages
-                if (!PredatorService.PlayerIsActive(client.Player) && !PredatorService.IsPlayerQueued(client.Player) && client.Account.PrivLevel <= 1)
+                // Only allow active contender players or admins to manage calling card messages
+                if (!ContenderHuntState.PlayerIsActive(client.Player) && !ContenderHuntState.IsPlayerQueued(client.Player) && client.Account.PrivLevel <= 1)
                 {
                     client.Out.SendMessage("You must be participating in the hunt to manage calling card messages.", eChatType.CT_Important,
                         eChatLoc.CL_SystemWindow);
@@ -185,7 +178,7 @@ namespace DOL.GS.Scripts
                 if (args.Length < 3)
                 {
                     // Show available options
-                    client.Out.SendCustomTextWindow("Calling Card Messages", PredatorService.GetCallingCardOptions(client.Player));
+                    client.Out.SendCustomTextWindow("Calling Card Messages", ContenderCallingCards.GetCallingCardOptions(client.Player));
                     return;
                 }
 
@@ -195,29 +188,29 @@ namespace DOL.GS.Scripts
                 if (int.TryParse(messageInput, out int templateNumber))
                 {
 
-                    if (PredatorService.SelectCallingCardTemplate(client.Player, templateNumber))
+                    if (ContenderCallingCards.SelectCallingCardTemplate(client.Player, templateNumber))
                     {
                         client.Out.SendMessage($"Calling card message #{templateNumber} selected successfully!",
                             eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     }
                     else
                     {
-                        client.Out.SendMessage("Invalid message number. Use '/predator message' to see available options.",
+                        client.Out.SendMessage("Invalid message number. Use '/contender message' to see available options.",
                             eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     }
                 }
                 else
                 {
-                    client.Out.SendMessage("You can only select from pre-set messages. Use '/predator message' to see available options.",
+                    client.Out.SendMessage("You can only select from pre-set messages. Use '/contender message' to see available options.",
                         eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
             }
-            // ========== GM ABUSE TRACKING COMMANDS ==========
+            // ========== GM MODERATION COMMANDS ==========
             else if (args[1] == "abuse" && client.Account.PrivLevel > 1)
             {
                 if (args.Length < 3)
                 {
-                    client.Out.SendMessage("Usage: /predator abuse <playername>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    client.Out.SendMessage("Usage: /contender abuse <playername>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
@@ -230,25 +223,14 @@ namespace DOL.GS.Scripts
                     return;
                 }
 
-                var abuseStats = PredatorService.GetAbuseStatistics(targetPlayer);
-                client.Out.SendCustomTextWindow($"Abuse Record: {targetPlayer.Name}", abuseStats);
-            }
-            else if (args[1] == "kills" && client.Account.PrivLevel > 1)
-            {
-                int limit = 20; // Default
-                if (args.Length > 2 && int.TryParse(args[2], out int requestedLimit))
-                {
-                    limit = Math.Min(Math.Max(requestedLimit, 1), 100); // Limit between 1-100
-                }
-
-                var recentKills = PredatorService.GetRecentSuspiciousKills(limit);
-                client.Out.SendCustomTextWindow("Recent Suspicious Kills", recentKills);
+                var abuseStats = ContenderAbuseTracker.GetAbuseStatistics(targetPlayer);
+                client.Out.SendCustomTextWindow($"Moderation Record: {targetPlayer.Name}", abuseStats);
             }
             else if (args[1] == "ban" && client.Account.PrivLevel > 1)
             {
                 if (args.Length < 4)
                 {
-                    client.Out.SendMessage("Usage: /predator ban <playername> <hours> (use 0 for permanent ban)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    client.Out.SendMessage("Usage: /contender ban <playername> <hours> (use 0 for permanent ban)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
@@ -267,18 +249,18 @@ namespace DOL.GS.Scripts
                     return;
                 }
 
-                bool success = PredatorService.ManualBanPlayer(targetPlayer, hours, client.Player.Name);
+                bool success = ContenderAbuseTracker.ManualBanPlayer(targetPlayer, hours, client.Player.Name);
                 if (success)
                 {
                     string banType = hours == 0 ? "permanently banned" : $"banned for {hours} hours";
-                    client.Out.SendMessage($"{targetPlayer.Name} has been {banType} from the predator system.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    client.Out.SendMessage($"{targetPlayer.Name} has been {banType} from the contender system.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
                     // Notify the banned player if online
-                    if (PredatorService.PlayerIsActive(targetPlayer) || PredatorService.IsPlayerQueued(targetPlayer))
+                    if (ContenderHuntState.PlayerIsActive(targetPlayer) || ContenderHuntState.IsPlayerQueued(targetPlayer))
                     {
                         string message = hours == 0
-                            ? $"You have been permanently banned from the predator system by {client.Player.Name}."
-                            : $"You have been banned from the predator system for {hours} hours by {client.Player.Name}.";
+                            ? $"You have been permanently banned from the contender system by {client.Player.Name}."
+                            : $"You have been banned from the contender system for {hours} hours by {client.Player.Name}.";
                         targetPlayer.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     }
                 }
@@ -291,7 +273,7 @@ namespace DOL.GS.Scripts
             {
                 if (args.Length < 3)
                 {
-                    client.Out.SendMessage("Usage: /predator unban <playername>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    client.Out.SendMessage("Usage: /contender unban <playername>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
@@ -304,54 +286,24 @@ namespace DOL.GS.Scripts
                     return;
                 }
 
-                bool success = PredatorService.ManualUnbanPlayer(targetPlayer, client.Player.Name);
+                bool success = ContenderAbuseTracker.ManualUnbanPlayer(targetPlayer, client.Player.Name);
                 if (success)
                 {
-                    client.Out.SendMessage($"{targetPlayer.Name} has been unbanned from the predator system.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    client.Out.SendMessage($"{targetPlayer.Name} has been unbanned from the contender system.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
                     // Notify the player if online
-                    targetPlayer.Out.SendMessage($"Your predator system ban has been lifted by {client.Player.Name}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    targetPlayer.Out.SendMessage($"Your contender system ban has been lifted by {client.Player.Name}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
                 else
                 {
                     client.Out.SendMessage($"{targetPlayer.Name} is not currently banned.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
             }
-            else if (args[1] == "clear" && client.Account.PrivLevel > 1)
-            {
-                if (args.Length < 3)
-                {
-                    client.Out.SendMessage("Usage: /predator clear <playername>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return;
-                }
-
-                string targetName = args[2];
-                GamePlayer targetPlayer = ClientService.Instance.GetPlayerByPartialName(targetName, out _);
-
-                if (targetPlayer == null)
-                {
-                    client.Out.SendMessage($"Player '{targetName}' not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return;
-                }
-
-                bool success = PredatorService.ClearViolations(targetPlayer, client.Player.Name);
-                if (success)
-                {
-                    client.Out.SendMessage($"All violations cleared for {targetPlayer.Name}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-
-                    // Notify the player if online
-                    targetPlayer.Out.SendMessage($"Your predator violation record has been cleared by {client.Player.Name}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                }
-                else
-                {
-                    client.Out.SendMessage($"No violations found for {targetPlayer.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-            }
             else if (args[1] == "note" && client.Account.PrivLevel > 1)
             {
                 if (args.Length < 4)
                 {
-                    client.Out.SendMessage("Usage: /predator note <playername> <note text>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    client.Out.SendMessage("Usage: /contender note <playername> <note text>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
@@ -367,7 +319,7 @@ namespace DOL.GS.Scripts
                 // Combine remaining args as the note text
                 string noteText = string.Join(" ", args.Skip(3));
 
-                bool success = PredatorService.AddAdminNote(targetPlayer, client.Player.Name, noteText);
+                bool success = ContenderAbuseTracker.AddAdminNote(targetPlayer, client.Player.Name, noteText);
                 if (success)
                 {
                     client.Out.SendMessage($"Admin note added to {targetPlayer.Name}'s record.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -388,35 +340,34 @@ namespace DOL.GS.Scripts
             var commands = new List<string>();
             bool isGM = client.Account.PrivLevel > 1;
 
-            commands.Add("PREDATOR SYSTEM COMMANDS");
+            commands.Add("CONTENDER SYSTEM COMMANDS");
             commands.Add("");
             commands.Add("Player Commands:");
-            commands.Add("  /predator info - View hunt status and statistics");
-            commands.Add("  /predator join - Join the hunt");
-            commands.Add("  /predator prey - View your current prey");
-            commands.Add("  /predator abandon - Leave the hunt");
-            commands.Add("  /predator reputation - View your hunter reputation");
-            commands.Add("  /predator cards - View nearby calling cards");
-            commands.Add("  /predator message [number] - Select calling card message");
-            commands.Add("  /predator help - Show this help");
+            commands.Add("  /contender info - View hunt status and statistics");
+            commands.Add("  /contender join - Join the hunt (a group leader brings the whole group)");
+            commands.Add("  /contender prey - View your current prey");
+            commands.Add("  /contender leave - Leave the hunt (a member leaves the group instead)");
+            commands.Add("  /contender abandon - Leave the hunt");
+            commands.Add("  /contender reputation - View your hunter reputation");
+            commands.Add("  /contender cards - View nearby calling cards");
+            commands.Add("  /contender message [number] - Select calling card message");
+            commands.Add("  /contender help - Show this help");
 
             if (isGM)
             {
                 commands.Add("");
                 commands.Add("GM Commands:");
-                commands.Add("  /predator abuse <playername> - View abuse record");
-                commands.Add("  /predator kills [limit] - View recent suspicious kills");
-                commands.Add("  /predator ban <playername> <hours> - Ban account (0 = permanent)");
-                commands.Add("  /predator unban <playername> - Remove ban from account");
-                commands.Add("  /predator clear <playername> - Clear violations");
-                commands.Add("  /predator note <playername> <text> - Add admin notes");
-                commands.Add("  /predator reset - Full system reset");
-                commands.Add("  /predator insert - Force player matching");
-                commands.Add("  /predator status - View active hunts");
-                commands.Add("  /predator testcards [count] - Create test calling cards");
+                commands.Add("  /contender abuse <playername> - View ban status and admin notes");
+                commands.Add("  /contender ban <playername> <hours> - Ban account (0 = permanent)");
+                commands.Add("  /contender unban <playername> - Remove ban from account");
+                commands.Add("  /contender note <playername> <text> - Add admin notes");
+                commands.Add("  /contender reset - Full system reset");
+                commands.Add("  /contender insert - Force player matching");
+                commands.Add("  /contender status - View active hunts");
+                commands.Add("  /contender testcards [count] - Create test calling cards");
             }
 
-            client.Out.SendCustomTextWindow("Predator System Help", commands);
+            client.Out.SendCustomTextWindow("Contender System Help", commands);
         }
     }
 }

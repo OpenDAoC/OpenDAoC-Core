@@ -4,14 +4,14 @@ using DOL.Database.Attributes;
 namespace DOL.Database
 {
 	/// <summary>
-	/// Table that holds Predator system progression data for players
+	/// Table that holds Contender system progression data for players
 	/// Tracks kills, deaths, streaks, and rank progression across sessions
 	/// </summary>
-	[DataTable(TableName = "PredatorProgression")]
-	public class DbPredatorProgression : DataObject
+	[DataTable(TableName = "ContenderProgression")]
+	public class DbContenderProgression : DataObject
 	{
 		// Primary key
-		private int m_predatorProgression_ID;
+		private int m_contenderProgression_ID;
 
 		// Player identification
 		private string m_playerName;
@@ -24,13 +24,17 @@ namespace DOL.Database
 		private int m_totalKills;
 		private int m_totalDeaths;
 
+		// OpenSkill rating
+		private double m_skillMu;
+		private double m_skillSigma;
+
 		// Calling card system
 		private string m_selectedCallingCard;
 
 		// Tracking
 		private long m_lastActiveTime;
 
-		public DbPredatorProgression()
+		public DbContenderProgression()
 		{
 			m_lastActiveTime = 0;
 			m_successfulHunts = 0;
@@ -38,6 +42,8 @@ namespace DOL.Database
 			m_bestStreak = 0;
 			m_totalKills = 0;
 			m_totalDeaths = 0;
+			m_skillMu = 0;
+			m_skillSigma = 0;
 			m_selectedCallingCard = "";
 		}
 
@@ -45,13 +51,13 @@ namespace DOL.Database
 		/// Primary Key Auto Increment
 		/// </summary>
 		[PrimaryKey(AutoIncrement = true)]
-		public int PredatorProgression_ID
+		public int ContenderProgression_ID
 		{
-			get { return m_predatorProgression_ID; }
+			get { return m_contenderProgression_ID; }
 			set
 			{
 				Dirty = true;
-				m_predatorProgression_ID = value;
+				m_contenderProgression_ID = value;
 			}
 		}
 
@@ -84,7 +90,7 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Number of successful hunts as predator
+		/// Number of successful hunts as contender
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
 		public int SuccessfulHunts
@@ -140,7 +146,7 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Total deaths in predator system
+		/// Total deaths in contender system
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
 		public int TotalDeaths
@@ -150,6 +156,34 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_totalDeaths = value;
+			}
+		}
+
+		/// <summary>
+		/// OpenSkill rating mean. A SkillSigma of 0 means no rating has been stored yet.
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public double SkillMu
+		{
+			get { return m_skillMu; }
+			set
+			{
+				Dirty = true;
+				m_skillMu = value;
+			}
+		}
+
+		/// <summary>
+		/// OpenSkill rating standard deviation
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public double SkillSigma
+		{
+			get { return m_skillSigma; }
+			set
+			{
+				Dirty = true;
+				m_skillSigma = value;
 			}
 		}
 
@@ -168,7 +202,7 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Last time player was active in predator system (GameLoopTime)
+		/// Last time player was active in contender system (GameLoopTime)
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
 		public long LastActiveTime

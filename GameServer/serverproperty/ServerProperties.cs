@@ -2319,46 +2319,73 @@ namespace DOL.GS.ServerProperties
 		public static int CAMP_SIEGE_RADIUS;
 
 		/// <summary>
-		/// Mini ram blueprint price at the camp siege merchant, in copper
+		/// Maximum frontier resources a supply camp can store
 		/// </summary>
-		[ServerProperty("camp", "camp_siege_price_ram_mini", "Mini ram blueprint price at the camp siege merchant, in copper", 250000)]
-		public static int CAMP_SIEGE_PRICE_RAM_MINI;
+		[ServerProperty("camp", "camp_resource_cap", "Maximum frontier resources a supply camp can store", 100)]
+		public static int CAMP_RESOURCE_CAP;
 
 		/// <summary>
-		/// Light ram blueprint price at the camp siege merchant, in copper
+		/// Seconds between each frontier resource a held supply camp generates
 		/// </summary>
-		[ServerProperty("camp", "camp_siege_price_ram_light", "Light ram blueprint price at the camp siege merchant, in copper", 500000)]
-		public static int CAMP_SIEGE_PRICE_RAM_LIGHT;
+		[ServerProperty("camp", "camp_resource_interval", "Seconds between each frontier resource a held supply camp generates", 60)]
+		public static int CAMP_RESOURCE_INTERVAL;
 
 		/// <summary>
-		/// Medium ram blueprint price at the camp siege merchant, in copper
+		/// Maximum frontier resources a keep can store
 		/// </summary>
-		[ServerProperty("camp", "camp_siege_price_ram_medium", "Medium ram blueprint price at the camp siege merchant, in copper", 1000000)]
-		public static int CAMP_SIEGE_PRICE_RAM_MEDIUM;
+		[ServerProperty("camp", "keep_resource_cap", "Maximum frontier resources a keep can store", 250)]
+		public static int KEEP_RESOURCE_CAP;
+
+		[ServerProperty("camp", "keep_resource_alert_interval", "Minutes between guild reminders while a keep's guards are waiting for resources to respawn", 15)]
+		public static int KEEP_RESOURCE_ALERT_INTERVAL;
 
 		/// <summary>
-		/// Heavy ram blueprint price at the camp siege merchant, in copper
+		/// Siege blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("camp", "camp_siege_price_ram_heavy", "Heavy ram blueprint price at the camp siege merchant, in copper", 2000000)]
-		public static int CAMP_SIEGE_PRICE_RAM_HEAVY;
+		[ServerProperty("camp", "siege_blueprint_price", "Siege blueprint price at the camp siege merchant, in copper", 50000)]
+		public static int SIEGE_BLUEPRINT_PRICE;
 
 		/// <summary>
-		/// Ballista blueprint price at the camp siege merchant, in copper
+		/// Frontier resources needed to build a mini ram
 		/// </summary>
-		[ServerProperty("camp", "camp_siege_price_ballista", "Ballista blueprint price at the camp siege merchant, in copper", 500000)]
-		public static int CAMP_SIEGE_PRICE_BALLISTA;
+		[ServerProperty("camp", "siege_resource_cost_mini_ram", "Frontier resources needed to build a mini ram", 10)]
+		public static int SIEGE_RESOURCE_COST_MINI_RAM;
 
 		/// <summary>
-		/// Catapult blueprint price at the camp siege merchant, in copper
+		/// Frontier resources needed to build a light ram
 		/// </summary>
-		[ServerProperty("camp", "camp_siege_price_catapult", "Catapult blueprint price at the camp siege merchant, in copper", 1000000)]
-		public static int CAMP_SIEGE_PRICE_CATAPULT;
+		[ServerProperty("camp", "siege_resource_cost_light_ram", "Frontier resources needed to build a light ram", 15)]
+		public static int SIEGE_RESOURCE_COST_LIGHT_RAM;
 
 		/// <summary>
-		/// Trebuchet blueprint price at the camp siege merchant, in copper
+		/// Frontier resources needed to build a medium ram
 		/// </summary>
-		[ServerProperty("camp", "camp_siege_price_trebuchet", "Trebuchet blueprint price at the camp siege merchant, in copper", 2000000)]
-		public static int CAMP_SIEGE_PRICE_TREBUCHET;
+		[ServerProperty("camp", "siege_resource_cost_medium_ram", "Frontier resources needed to build a medium ram", 20)]
+		public static int SIEGE_RESOURCE_COST_MEDIUM_RAM;
+
+		/// <summary>
+		/// Frontier resources needed to build a heavy ram
+		/// </summary>
+		[ServerProperty("camp", "siege_resource_cost_heavy_ram", "Frontier resources needed to build a heavy ram", 25)]
+		public static int SIEGE_RESOURCE_COST_HEAVY_RAM;
+
+		/// <summary>
+		/// Frontier resources needed to build a catapult
+		/// </summary>
+		[ServerProperty("camp", "siege_resource_cost_catapult", "Frontier resources needed to build a catapult", 15)]
+		public static int SIEGE_RESOURCE_COST_CATAPULT;
+
+		/// <summary>
+		/// Frontier resources needed to build a ballista
+		/// </summary>
+		[ServerProperty("camp", "siege_resource_cost_ballista", "Frontier resources needed to build a ballista", 15)]
+		public static int SIEGE_RESOURCE_COST_BALLISTA;
+
+		/// <summary>
+		/// Frontier resources needed to build a trebuchet
+		/// </summary>
+		[ServerProperty("camp", "siege_resource_cost_trebuchet", "Frontier resources needed to build a trebuchet", 30)]
+		public static int SIEGE_RESOURCE_COST_TREBUCHET;
 
 		#endregion
 
@@ -3489,37 +3516,55 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "mark_enemy_duration_minutes", "Minutes a /mark on an enemy group lasts before it expires. Marking the group again refreshes it.", 10)]
         public static int MARK_ENEMY_DURATION_MINUTES;
 
-        // Predator System - Disqualification & Cooldowns
-        [ServerProperty("predator", "predator_disqualification_cooldown", "How long in minutes before a disqualified player can rejoin the hunt", 5)]
-        public static int PREDATOR_DISQUALIFICATION_COOLDOWN;
+        // Contender System - Disqualification & Cooldowns
+        [ServerProperty("contender", "contender_disqualification_cooldown", "How long in minutes before a disqualified player can rejoin the hunt", 5)]
+        public static int CONTENDER_DISQUALIFICATION_COOLDOWN;
 
-        // Predator System - Grace Periods (time before warnings/penalties start)
-        [ServerProperty("predator", "predator_grace_keep_camping", "Grace period in seconds before timeout starts for friendly keep proximity", 15)]
-        public static int PREDATOR_GRACE_KEEP_CAMPING;
+        // Contender System - Grace Periods (time before warnings/penalties start)
+        [ServerProperty("contender", "contender_grace_keep_camping", "Grace period in seconds before timeout starts for friendly keep proximity", 15)]
+        public static int CONTENDER_GRACE_KEEP_CAMPING;
 
-        [ServerProperty("predator", "predator_grace_out_of_rvr", "Grace period in seconds before timeout starts for leaving RvR zones", 45)]
-        public static int PREDATOR_GRACE_OUT_OF_RVR;
+        [ServerProperty("contender", "contender_grace_out_of_rvr", "Grace period in seconds before timeout starts for leaving RvR zones", 45)]
+        public static int CONTENDER_GRACE_OUT_OF_RVR;
 
-        // Predator System - Active Timeouts (after grace expires, how long until kicked)
-        [ServerProperty("predator", "predator_timeout_keep_camping", "Timeout in seconds after grace expires for keep camping before disqualification", 45)]
-        public static int PREDATOR_TIMEOUT_KEEP_CAMPING;
+        // Contender System - Active Timeouts (after grace expires, how long until kicked)
+        [ServerProperty("contender", "contender_timeout_keep_camping", "Timeout in seconds after grace expires for keep camping before disqualification", 45)]
+        public static int CONTENDER_TIMEOUT_KEEP_CAMPING;
 
-        [ServerProperty("predator", "predator_timeout_out_of_rvr", "Timeout in seconds after grace expires for being out of RvR before disqualification", 120)]
-        public static int PREDATOR_TIMEOUT_OUT_OF_RVR;
+        [ServerProperty("contender", "contender_timeout_out_of_rvr", "Timeout in seconds after grace expires for being out of RvR before disqualification", 120)]
+        public static int CONTENDER_TIMEOUT_OUT_OF_RVR;
 
-        // Predator System - Cumulative Anti-Abuse
-        [ServerProperty("predator", "predator_max_total_oob_time", "Maximum total out-of-bounds time in seconds across entire hunt session before auto-disqualification", 300)]
-        public static int PREDATOR_MAX_TOTAL_OOB_TIME;
+        // Contender System - Cumulative Anti-Abuse
+        [ServerProperty("contender", "contender_max_total_oob_time", "Maximum total out-of-bounds time in seconds across entire hunt session before auto-disqualification", 300)]
+        public static int CONTENDER_MAX_TOTAL_OOB_TIME;
 
-        // Predator System - Matchmaking & Rewards
-        [ServerProperty("predator", "predator_reset_interval", "How long in minutes between full matchmaking resets", 30)]
-        public static int PREDATOR_RESET_INTERVAL;
+        // Contender System - Matchmaking & Rewards
+        [ServerProperty("contender", "contender_reset_interval", "How long in minutes between full matchmaking resets", 30)]
+        public static int CONTENDER_RESET_INTERVAL;
 
-        [ServerProperty("predator", "predator_match_interval", "How long in seconds between predator matchmaking ticks", 30)]
-        public static int PREDATOR_MATCH_INTERVAL;
+        [ServerProperty("contender", "contender_match_interval", "How long in seconds between contender matchmaking ticks", 30)]
+        public static int CONTENDER_MATCH_INTERVAL;
 
-        [ServerProperty("predator", "predator_base_reward", "How many RPs to award as base value", 600)]
-        public static int PREDATOR_BASE_REWARD;
+        [ServerProperty("contender", "contender_base_reward", "How many RPs to award as base value", 600)]
+        public static int CONTENDER_BASE_REWARD;
+
+        [ServerProperty("contender", "contender_skill_beta", "OpenSkill beta (per-player performance noise) used for contender unit strength and rating updates", 4.1667)]
+        public static double CONTENDER_SKILL_BETA;
+
+        [ServerProperty("contender", "contender_max_unit_size", "Maximum number of players in a single contender hunt unit", 8)]
+        public static int CONTENDER_MAX_UNIT_SIZE;
+
+        [ServerProperty("contender", "contender_min_win_chance", "Lowest predicted win chance either side may have for two contender units to be matched (0.25 allows 25%-75%)", 0.25)]
+        public static double CONTENDER_MIN_WIN_CHANCE;
+
+        [ServerProperty("contender", "contender_addin_zero_shift", "Win chance gained from outside help at which a side's contender rewards reach zero", 0.25)]
+        public static double CONTENDER_ADDIN_ZERO_SHIFT;
+
+        [ServerProperty("contender", "contender_strength_weight", "Score penalty applied to a contender match at maximum predicted imbalance", 500.0)]
+        public static double CONTENDER_STRENGTH_WEIGHT;
+
+        [ServerProperty("contender", "contender_engagement_timeout", "Seconds without contact between two contender units before their engagement is discarded", 60)]
+        public static int CONTENDER_ENGAGEMENT_TIMEOUT;
 
         // Keep Siege Pool System
         [ServerProperty("keep_siege", "keep_siege_pool_contribution_percent", "Percentage of base RP per kill that contributes to keep pool", 25)]

@@ -37,7 +37,7 @@ namespace DOL.GS
             return false;
         }
 
-        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        protected override bool ReceiveGuardItem(GameLiving source, DbInventoryItem item)
         {
             if (source is GamePlayer player && source.Realm == Realm)
             {

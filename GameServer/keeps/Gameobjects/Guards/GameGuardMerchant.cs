@@ -686,9 +686,9 @@ namespace DOL.GS
 		/// <param name="source"></param>
 		/// <param name="item"></param>
 		/// <returns></returns>
-		public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+		protected override bool ReceiveGuardItem(GameLiving source, DbInventoryItem item)
 		{
-			
+
 			GamePlayer t = source as GamePlayer;
 			if (t == null || item == null)
 				return false;

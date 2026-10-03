@@ -18,7 +18,7 @@ namespace DOL.GS
             this.Flags = GameNPC.eFlags.PEACE; // Cannot be attacked
         }
 
-        private string GetPredatorJoinOption(eRealm realm)
+        private string GetContenderJoinOption(eRealm realm)
         {
             return realm switch
             {
@@ -65,7 +65,7 @@ namespace DOL.GS
                 else
                 {
                     SayTo(btPlayer, "Greetings, warrior. Your realm needs your aid.");
-                    SayTo(btPlayer, $"You may [Accept Task], [{GetPredatorJoinOption(btPlayer.Realm)}], or [Cash In Bounty Points].");
+                    SayTo(btPlayer, $"You may [Accept Task], [{GetContenderJoinOption(btPlayer.Realm)}], or [Cash In Bounty Points].");
                 }
                 return true;
             }
@@ -142,14 +142,15 @@ namespace DOL.GS
                         "Listen carefully. I will mark an enemy champion as your quarry - track them through these lands and strike them down. " +
                         "As you draw near, I will send word of your progress.\n\n" +
                         "But make no mistake - while you hunt, you ARE hunted. An enemy champion stalks you even now, closing in with every step you take.\n\n" +
-                        "The conditions are non-negotiable: You hunt alone. Stay within range of my position and away from the safety of friendly keeps. " +
+                        "The conditions are non-negotiable: Stay within range of my position and away from the safety of friendly keeps. " +
                         "Break these rules and you forfeit everything.\n\n" +
                         "Those who prevail earn renown among their peers and substantial rewards from the realm.\n\n" +
+                        "Bring your companions if you wish. Speak for your group as its leader and the whole band is marked, and matched against a warband of like strength.\n\n" +
                         "Steel yourself. Will you [Begin the Hunt]?");
                     break;
 
                 case "begin the hunt":
-                    PredatorService.AddPlayer(btPlayer);
+                    ContenderRoster.AddPlayer(btPlayer);
                     break;
 
                 default:

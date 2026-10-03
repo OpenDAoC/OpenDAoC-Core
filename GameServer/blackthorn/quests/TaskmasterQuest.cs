@@ -417,10 +417,10 @@ namespace Blackthorn.GS
             var btPlayer = Quest.QuestPlayer as BTPlayer;
             if (btPlayer == null) return;
 
-            // SECONDARY QUEUE DISABLED - All predator participation now opt-in via /predator join
+            // SECONDARY QUEUE DISABLED - All contender participation now opt-in via /contender join
             // if (btPlayer.Group == null || btPlayer.Group.MemberCount <= 1)
             // {
-            //     PredatorService.AddPlayerToSecondaryQueue(btPlayer);
+            //     ContenderService.AddPlayerToSecondaryQueue(btPlayer);
             // }
 
             Current += points;
