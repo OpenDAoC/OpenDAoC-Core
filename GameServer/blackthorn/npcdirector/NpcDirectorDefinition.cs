@@ -33,6 +33,7 @@ public sealed class NpcDirectorDefinition
     public bool Passive { get; init; }
     public int AggroLevel { get; init; } = 100;
     public int AggroRange { get; init; } = 500;
+    public bool CloakHoodUp { get; init; }
     public string EquipmentTemplateID { get; init; }
     public bool EquipmentSpecified { get; init; }
     public IReadOnlyDictionary<string, string> InitialState { get; init; } = new Dictionary<string, string>();

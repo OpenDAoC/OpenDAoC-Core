@@ -251,6 +251,7 @@ public static class NpcDirectorRegistry
         created.RespawnInterval = definition.RespawnInterval;
         created.LoadedFromScript = true;
         ApplyQuestNpcFlags(created, definition);
+        ApplyCloakAppearance(created, definition);
         NpcDirectorBrain brain = new(definition)
         {
             AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
@@ -301,6 +302,7 @@ public static class NpcDirectorRegistry
         created.RespawnInterval = definition.RespawnInterval;
         created.LoadedFromScript = true;
         ApplyQuestNpcFlags(created, definition);
+        ApplyCloakAppearance(created, definition);
         created.SetOwnBrain(new NpcDirectorBrain(definition)
         {
             AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
@@ -445,6 +447,7 @@ public static class NpcDirectorRegistry
         mob.Speed = definition.Speed;
         mob.RespawnInterval = ToDatabaseRespawnInterval(definition.RespawnInterval);
         mob.Flags = GetConfiguredFlags(definition);
+        mob.IsCloakHoodUp = definition.CloakHoodUp;
         mob.AggroLevel = definition.Passive ? 0 : definition.AggroLevel;
         mob.AggroRange = definition.AggroRange;
         mob.Brain = string.Empty;
@@ -602,8 +605,14 @@ public static class NpcDirectorRegistry
         npc.MaxSpeedBase = definition.Speed;
         npc.RespawnInterval = definition.RespawnInterval;
         ApplyQuestNpcFlags(npc, definition);
+        ApplyCloakAppearance(npc, definition);
         ApplyEquipment(npc, definition);
         return true;
+    }
+
+    private static void ApplyCloakAppearance(GameNPC npc, NpcDirectorDefinition definition)
+    {
+        npc.IsCloakHoodUp = definition.CloakHoodUp;
     }
 
     private static void ValidateNpcClassType(NpcDirectorDefinition definition, string path)

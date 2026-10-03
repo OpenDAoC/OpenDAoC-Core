@@ -93,6 +93,7 @@ public static class NpcDirectorXmlLoader
         int respawnInterval = OptionalDuration(root, "respawnInterval", -1, sourcePath);
         NpcDirectorSpawnDefinition spawn = ParseSpawn(root.Element("spawn"), sourcePath);
         int thinkInterval = OptionalInt(root, "thinkInterval", 500, sourcePath, 100, 60000);
+        bool cloakHoodUp = OptionalBool(root, "cloakHoodUp", false, sourcePath);
 
         List<NpcDirectorEventDefinition> events = new();
         List<NpcDirectorCueDefinition> cues = new();
@@ -187,6 +188,7 @@ public static class NpcDirectorXmlLoader
             Passive = passive,
             AggroLevel = aggroLevel,
             AggroRange = aggroRange,
+            CloakHoodUp = cloakHoodUp,
             EquipmentTemplateID = equipmentTemplateId,
             EquipmentSpecified = root.Element("equipment") != null || root.Element("equiptemplate") != null,
             InitialState = initialState,

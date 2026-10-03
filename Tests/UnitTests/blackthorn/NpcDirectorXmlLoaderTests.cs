@@ -87,6 +87,20 @@ public sealed class NpcDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void CloakHoodStateIsParsedAndPersisted()
+    {
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse("""
+            <npc id="hooded-director" name="Hooded Keeper" model="10" level="20" cloakHoodUp="true" />
+            """);
+        DbMob mob = new() { ObjectId = "hooded-director" };
+
+        NpcDirectorRegistry.ApplyDefinitionToPersistedMob(mob, definition);
+
+        Assert.True(definition.CloakHoodUp);
+        Assert.True(mob.IsCloakHoodUp);
+    }
+
+    [Fact]
     public void ParsesNpcClassTypeAndPersistsIt()
     {
         NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse("""
