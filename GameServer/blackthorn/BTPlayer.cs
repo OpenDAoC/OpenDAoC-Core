@@ -3630,7 +3630,7 @@ namespace DOL.GS
             if (zone != null && BorderKeeps.IsInBorderKeepSafeArea(zone.ID, Y))
                 return;
 
-            if (RealmSwitchingTimer.GetTimeLeftOnTimer(this) > 0)
+            if (!RealmSwitchingTimer.ShouldStampTimer(this))
                 return;
 
             if (!RealmSwitchingTimer.StartTimer(this))
@@ -3639,8 +3639,24 @@ namespace DOL.GS
             if (ServerProperties.Properties.LOG_REALM_SWITCHING)
             {
                 string zoneDescription = zone?.Description ?? $"region {regionId}";
-                log.Info($"Player {Name} ({Client.Account.Name}) entered RvR zone {zoneDescription} in {Realm}, setting realm switching timer");
+                log.Info($"Player {Name} ({Client.Account.Name}) is in RvR zone {zoneDescription} in {Realm}, setting realm switching timer");
             }
+        }
+
+        private long _nextRealmSwitchingTimerRefresh;
+
+        /// <summary>
+        /// Called on every position update in RvR. Re-checks the timer once per
+        /// <see cref="RealmSwitchingTimer.RefreshInterval"/> so a player who stays in RvR keeps it current.
+        /// </summary>
+        public void RefreshRealmSwitchingTimer()
+        {
+            long now = GameLoop.GameLoopTime;
+            if (now < _nextRealmSwitchingTimerRefresh)
+                return;
+
+            _nextRealmSwitchingTimerRefresh = now + (long)RealmSwitchingTimer.RefreshInterval.TotalMilliseconds;
+            CheckRealmSwitchingTimer();
         }
 
         /// <summary>
