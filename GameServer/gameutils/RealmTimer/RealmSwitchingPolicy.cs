@@ -29,6 +29,19 @@ namespace DOL.GS
             return !timer.HasTimer || timer.Realm == (int)playerRealm;
         }
 
+        /// <summary>
+        /// Whether the timer should be stamped again for a player standing in RvR. An expired or
+        /// missing timer always is; an active one for the player's own realm is kept current once it
+        /// is older than the refresh interval, so the wait counts from when they were last in RvR.
+        /// </summary>
+        public static bool ShouldStampTimer(RealmTimerSnapshot timer, eRealm playerRealm, DateTime now, int timerMinutes, TimeSpan refreshInterval)
+        {
+            if (GetTimeLeftOnTimer(timer, now, timerMinutes) <= 0)
+                return true;
+
+            return timer.Realm == (int)playerRealm && now - timer.LastCombatAt >= refreshInterval;
+        }
+
         public static bool CanAccessRvR(bool realmSwitchingEnabled, bool isStaff, eRealm playerRealm, RealmTimerSnapshot timer, DateTime now, int timerMinutes)
         {
             if (!realmSwitchingEnabled || isStaff || !timer.HasTimer)

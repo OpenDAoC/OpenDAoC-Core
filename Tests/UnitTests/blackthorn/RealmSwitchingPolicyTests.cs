@@ -77,6 +77,65 @@ public sealed class RealmSwitchingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void ShouldStampTimer_StampsWithoutTimer()
+    {
+        DateTime now = DateTime.UtcNow;
+
+        bool actual = RealmSwitchingPolicy.ShouldStampTimer(RealmTimerSnapshot.Empty, eRealm.Albion, now, 60, TimeSpan.FromMinutes(3));
+
+        Assert.True(actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ShouldStampTimer_StampsExpiredTimerForAnotherRealm()
+    {
+        DateTime now = DateTime.UtcNow;
+        RealmTimerSnapshot timer = new RealmTimerSnapshot((int)eRealm.Midgard, now.AddMinutes(-61));
+
+        bool actual = RealmSwitchingPolicy.ShouldStampTimer(timer, eRealm.Albion, now, 60, TimeSpan.FromMinutes(3));
+
+        Assert.True(actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ShouldStampTimer_RefreshesOwnRealmTimerPastInterval()
+    {
+        DateTime now = DateTime.UtcNow;
+        RealmTimerSnapshot timer = new RealmTimerSnapshot((int)eRealm.Albion, now.AddMinutes(-55));
+
+        bool actual = RealmSwitchingPolicy.ShouldStampTimer(timer, eRealm.Albion, now, 60, TimeSpan.FromMinutes(3));
+
+        Assert.True(actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ShouldStampTimer_SkipsOwnRealmTimerWithinInterval()
+    {
+        DateTime now = DateTime.UtcNow;
+        RealmTimerSnapshot timer = new RealmTimerSnapshot((int)eRealm.Albion, now.AddMinutes(-2));
+
+        bool actual = RealmSwitchingPolicy.ShouldStampTimer(timer, eRealm.Albion, now, 60, TimeSpan.FromMinutes(3));
+
+        Assert.False(actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ShouldStampTimer_KeepsActiveTimerForAnotherRealm()
+    {
+        DateTime now = DateTime.UtcNow;
+        RealmTimerSnapshot timer = new RealmTimerSnapshot((int)eRealm.Midgard, now.AddMinutes(-30));
+
+        bool actual = RealmSwitchingPolicy.ShouldStampTimer(timer, eRealm.Albion, now, 60, TimeSpan.FromMinutes(3));
+
+        Assert.False(actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void GetEffectiveTimer_UsesDeviceTimerBeforeAccountTimer()
     {
         DateTime now = DateTime.UtcNow;

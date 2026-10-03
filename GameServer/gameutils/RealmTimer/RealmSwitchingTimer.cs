@@ -146,6 +146,33 @@ namespace DOL.GS
             return RealmSwitchingPolicy.GetTimeLeftOnTimer(timer, DateTime.UtcNow, GetTimerMinutes(player));
         }
 
+        /// <summary>How often a player standing in RvR has their timer stamped again.</summary>
+        public static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(3);
+
+        /// <summary>
+        /// Whether a player in RvR should have their timer stamped now: on first entry, once it has
+        /// expired, or once the stamp for their own realm is older than <see cref="RefreshInterval"/>.
+        /// </summary>
+        public static bool ShouldStampTimer(GamePlayer player)
+        {
+            if (player?.Client?.Account == null)
+                return false;
+
+            if (IsStaffExemptFromRealmTimer(player))
+                return false;
+
+            if (CharacterModeRules.IsI50(player))
+                return false;
+
+            RealmTimerSnapshot timer = GetEffectiveTimer(player);
+            return RealmSwitchingPolicy.ShouldStampTimer(
+                timer: timer,
+                playerRealm: player.Realm,
+                now: DateTime.UtcNow,
+                timerMinutes: GetTimerMinutes(player),
+                refreshInterval: RefreshInterval);
+        }
+
         /// <summary>
         /// Check if player is in their main realm.
         /// </summary>
