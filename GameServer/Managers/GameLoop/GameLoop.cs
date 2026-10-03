@@ -255,7 +255,7 @@ namespace DOL.GS
             AddStep(FrontierCashoutService.Instance, FrontierCashoutService.Instance.Tick);
             AddStep(KeepSiegeService.Instance, KeepSiegeService.Instance.Tick);
             AddStep(LFGPostingService.Instance, LFGPostingService.Instance.Tick);
-            AddStep(PredatorService.Instance, PredatorService.Instance.Tick);
+            AddStep(ContenderService.Instance, ContenderService.Instance.Tick);
             AddStep(TaskmasterService.Instance, TaskmasterService.Instance.Tick); // [BT] disabled pending taskmaster bug patch
             AddStep(FakePlayerService.Instance, FakePlayerService.Instance.Tick);
             AddStep(BountyService.Instance, BountyService.Instance.Tick);

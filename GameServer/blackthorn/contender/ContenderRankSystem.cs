@@ -5,7 +5,7 @@ using System.Linq;
 namespace DOL.GS
 {
     /// <summary>
-    /// Combat Rank enum - 10 tiers of progression in the Predator system
+    /// Combat Rank enum - 10 tiers of progression in the Contender system
     /// </summary>
     public enum CombatRank
     {
@@ -22,11 +22,11 @@ namespace DOL.GS
     }
 
     /// <summary>
-    /// Configuration for combat rank system in Predator - defines requirements, bonuses, and realm-specific names
+    /// Configuration for combat rank system in Contender - defines requirements, bonuses, and realm-specific names
     /// </summary>
     public static class CombatRankConfig
     {
-        // Rank requirements - TotalKills (valid 1v1 predator kills) needed to achieve each rank
+        // Rank requirements - TotalKills (valid contender kills) needed to achieve each rank
         // Based on Rank 8 = 2000 kills (similar to "Lone Enforcer" milestone)
         public static readonly Dictionary<CombatRank, int> RankRequirements = new()
         {
@@ -165,7 +165,7 @@ namespace DOL.GS
     }
 
     /// <summary>
-    /// Tracks a player's combat reputation and rank progression in the Predator system
+    /// Tracks a player's combat reputation and rank progression in the Contender system
     /// Persistent across sessions - never resets on death
     /// </summary>
     public class CombatReputation
@@ -179,6 +179,8 @@ namespace DOL.GS
         public int TotalDeaths { get; set; }
         public long LastActiveTime { get; set; }
         public string SelectedCallingCard { get; set; }
+        public double SkillMu { get; set; } = 25.0;
+        public double SkillSigma { get; set; } = 25.0 / 3.0;
 
         public CombatReputation(string playerName, eRealm playerRealm)
         {
@@ -359,7 +361,7 @@ namespace DOL.GS
          * "The hunt never ends."
          * "Honor in the kill, respect in the chase."
          * "Your realm shall know my name."
-         * "The predator's work is never done."
+         * "The contender's work is never done."
          * "Today you, tomorrow another."
          * "The circle of hunt continues."
          * "May you find peace in defeat."

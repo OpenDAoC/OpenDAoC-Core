@@ -95,8 +95,11 @@ namespace DOL.GS.Keeps
             }
         }
 
-        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        protected override bool ReceiveGuardItem(GameLiving source, DbInventoryItem item)
         {
+            if (FrontierResourceStore.IsResource(item))
+                return base.ReceiveGuardItem(source, item);
+
             if (KeepReforgeService.IsEnabled
                 && source is BTPlayer depositPlayer
                 && KeepReforgeAppearanceService.GetDepositKind(item) is not EExtractionKind.None
@@ -128,7 +131,7 @@ namespace DOL.GS.Keeps
                 }
             }
 
-            return base.ReceiveItem(source, item);
+            return base.ReceiveGuardItem(source, item);
         }
         public override long ExperienceValue
         {
@@ -384,9 +387,32 @@ namespace DOL.GS.Keeps
                 hasOptions = true;
             }
 
+            AbstractGameKeep keep = Component.Keep;
+
+            if (FrontierResourceStore.IsStorageKeep(keep) && keep.Realm == player.Realm)
+            {
+                message += $"This keep holds {FrontierResourceStore.GetKeepTotal(keep)}/{FrontierResourceStore.GetKeepCapacity()} resources.\n";
+
+                GameSupplyCamp camp = FrontierResourceStore.GetOwnedLinkedCamp(keep, keep.Realm);
+
+                if (camp != null)
+                    message += $"Its supply camp holds {FrontierResourceStore.GetCampTotal(camp)}/{FrontierResourceStore.GetCampCapacity()} resources.\n";
+
+                hasOptions = true;
+            }
+
             if (GameServer.ServerRules.IsAllowedToClaim(player, CurrentRegion))
             {
                 message += "Would you like to [Claim Keep] now? Or maybe [Release Keep]?";
+                hasOptions = true;
+            }
+
+            if (CanManageReforgeAccess(player))
+            {
+                if (hasOptions)
+                    message += "\n\n";
+
+                message += $"Stored resources may be used for reforges by: [Reforge Access: {FrontierResourceStore.GetReforgeAccess(keep)}]";
                 hasOptions = true;
             }
 
@@ -611,6 +637,24 @@ namespace DOL.GS.Keeps
                 return false;
             }
 
+            if (str.StartsWith("Reforge Access", StringComparison.OrdinalIgnoreCase))
+            {
+                if (CanManageReforgeAccess(player))
+                {
+                    ReforgeAccessLevel next = FrontierResourceStore.GetReforgeAccess(Component.Keep) switch
+                    {
+                        ReforgeAccessLevel.Nobody => ReforgeAccessLevel.Guild,
+                        ReforgeAccessLevel.Guild => ReforgeAccessLevel.Public,
+                        _ => ReforgeAccessLevel.Nobody,
+                    };
+
+                    FrontierResourceStore.SetReforgeAccess(Component.Keep, next);
+                    player.Out.SendMessage($"Reforge access to {Component.Keep.Name}'s stored resources is now {next}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+
+                return true;
+            }
+
             byte flag = 0;
             switch (str)
             {
@@ -636,6 +680,17 @@ namespace DOL.GS.Keeps
                 player.Out.SendKeepClaim(Component.Keep, flag);
 
             return true;
+        }
+
+        private bool CanManageReforgeAccess(GamePlayer player)
+        {
+            AbstractGameKeep keep = Component?.Keep;
+
+            return FrontierResourceStore.IsStorageKeep(keep)
+                && keep.Guild != null
+                && GameServer.ServerRules.IsSameRealm(this, player, true)
+                && GameServer.ServerRules.IsAllowedToClaim(player, CurrentRegion)
+                && PlayerMgr.IsAllowedToInteract(player, keep, eInteractType.Release);
         }
 
         private void OpenKeepReforgeWindow(GamePlayer player)

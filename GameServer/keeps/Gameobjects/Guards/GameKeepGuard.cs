@@ -22,6 +22,8 @@ namespace DOL.GS.Keeps
         private const ushort THIDRANKI_ZONE_ID = 299;
         private const int THIDRANKI_RESPAWN_MINUTES = 8;
         private const int THIDRANKI_RESPAWN_VARIANCE_MINUTES = 2;
+        private const int GUARD_RESPAWN_RESOURCE_COST = 1;
+        private const int GUARD_RESPAWN_RESOURCE_RECHECK_MS = 60 * 1000;
         private readonly HashSet<eInventorySlot> m_suppliedCraftedSlots = new();
         private static readonly string[] GuardSupplyWeaponPraiseMessages =
         {
@@ -332,12 +334,44 @@ namespace DOL.GS.Keeps
             return base.WhisperReceive(source, text);
         }
 
-        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        public sealed override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        {
+            if (source is GamePlayer resourcePlayer
+                && resourcePlayer.Realm == Realm
+                && FrontierResourceStore.IsResource(item)
+                && FrontierResourceStore.IsStorageKeep(Component?.Keep))
+            {
+                return HandleFrontierResourceDeposit(resourcePlayer, item);
+            }
+
+            return ReceiveGuardItem(source, item);
+        }
+
+        protected virtual bool ReceiveGuardItem(GameLiving source, DbInventoryItem item)
         {
             if (GuardSupplyService.IsEnabled && HandleCraftedKeepGuardSupplyTurnIn(source, item))
                 return true;
 
             return base.ReceiveItem(source, item);
+        }
+
+        private bool HandleFrontierResourceDeposit(GamePlayer player, DbInventoryItem item)
+        {
+            AbstractGameKeep keep = Component.Keep;
+            eRealm resourceRealm = KeepReforgeService.GetFrontierResourceRealm(item);
+            int carriedBefore = KeepReforgeService.GetCarriedFrontierResourceCount(player, KeepReforgeService.GetFrontierResourceKind(resourceRealm));
+            int accepted = FrontierResourceStore.DepositToKeep(player, item, keep);
+
+            if (accepted <= 0)
+            {
+                player.Out.SendMessage($"{keep.Name} cannot hold any more resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            player.Out.SendMessage($"You hand over {accepted} resources. The keep now holds {FrontierResourceStore.GetKeepTotal(keep)}/{FrontierResourceStore.GetKeepCapacity()} resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            int unrewarded = KeepReforgeService.TakeUnrewardedCampTurnIn(player, resourceRealm, carriedBefore, accepted, keep, null);
+            KeepReforgeService.RecordStorageTurnIn(player, resourceRealm, accepted, unrewarded, keep, null);
+            return true;
         }
 
         private bool HandleCraftedKeepGuardSupplyTurnIn(GameLiving source, DbInventoryItem item)
@@ -753,6 +787,8 @@ namespace DOL.GS.Keeps
                 m_respawnTimer.Stop();
         }
 
+        public bool IsResourceRespawnExempt => this is GuardLord || this is FrontierHastener || this is GateKeeperIn || this is GateKeeperOut || this is MissionMaster;
+
         /// <summary>
         /// When guards respawn we refresh them, if a patrol guard respawns we
         /// call a special function to update leadership
@@ -761,7 +797,27 @@ namespace DOL.GS.Keeps
         /// <returns></returns>
         public override int RespawnTimerCallback(ECSGameTimer respawnTimer)
         {
+            AbstractGameKeep keep = Component?.Keep;
+            FrontierResourceReceipt receipt = null;
+
+            if (keep != null && FrontierResourceStore.IsStorageKeep(keep) && !IsAlive && ObjectState != eObjectState.Active
+                && !IsResourceRespawnExempt
+                && !FrontierResourceStore.TryConsume(keep, keep.Realm, GUARD_RESPAWN_RESOURCE_COST, out receipt))
+            {
+                KeepResourceAlertService.ReportWaiting(this, keep);
+                return GUARD_RESPAWN_RESOURCE_RECHECK_MS;
+            }
+
             int temp = base.RespawnTimerCallback(respawnTimer);
+
+            if (receipt != null)
+            {
+                if (ObjectState == eObjectState.Active)
+                    KeepResourceAlertService.ReportRespawned(this, keep);
+                else
+                    FrontierResourceStore.Refund(receipt);
+            }
+
             RefreshTemplate();
             return temp;
         }

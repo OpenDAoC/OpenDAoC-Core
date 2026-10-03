@@ -26,7 +26,7 @@ namespace DOL.GS
     /// Systems that consume this:
     ///   - <see cref="ScoutingPostService"/> — the observer's effective size
     ///     controls which enemy groups are visible in intel reports.
-    ///   - <see cref="PredatorService"/>    — recently-grouped players cannot
+    ///   - <see cref="ContenderService"/>    — recently-grouped players cannot
     ///     enter the solo hunt until their cache clears.
     ///
     /// To use in a future system, call <see cref="GetEffectiveSize"/> or
@@ -135,7 +135,7 @@ namespace DOL.GS
         /// cache has not yet expired or been cleared.
         ///
         /// Use this for eligibility gates that require a player to have been
-        /// truly solo for the full cache duration (e.g. Predator solo hunt).
+        /// truly solo for the full cache duration (e.g. Contender solo hunt).
         /// </summary>
         public static bool IsRecentGroupMember(BTPlayer player)
         {

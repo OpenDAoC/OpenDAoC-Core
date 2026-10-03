@@ -22,6 +22,7 @@ namespace DOL.GS
         internal const int SUPPLY_LINES_DURATION_MS = 20 * 60 * 1000;
 
         private DbSupplyCamp m_dbCamp;
+        private ResourceGenerationTimer m_resourceTimer;
 
         /// <summary>How close a group member must be to share in the capture. Matches a scouting post.</summary>
         public const ushort CAPTURE_CREDIT_RADIUS = 2000;
@@ -118,11 +119,16 @@ namespace DOL.GS
             SpawnAllGuards();
             SpawnMerchant();
 
+            m_resourceTimer = new ResourceGenerationTimer(this);
+            m_resourceTimer.Start(GetResourceIntervalMs());
+
             return true;
         }
 
         public override bool RemoveFromWorld()
         {
+            m_resourceTimer?.Stop();
+            m_resourceTimer = null;
             DespawnBanner();
             DespawnAllGuards();
             DespawnMerchant();
@@ -568,6 +574,33 @@ namespace DOL.GS
                     _respawn(_camp);
 
                 return 0;
+            }
+        }
+
+        private static int GetResourceIntervalMs()
+        {
+            return Math.Max(1, Properties.CAMP_RESOURCE_INTERVAL) * 1000;
+        }
+
+        private void GenerateResource()
+        {
+            if (Realm != eRealm.None)
+                FrontierResourceStore.AddToCamp(this, FrontierMobilityPolicy.GetFrontierRealm(CurrentRegionID), 1);
+        }
+
+        private class ResourceGenerationTimer : ECSGameTimerWrapperBase
+        {
+            private readonly GameSupplyCamp _camp;
+
+            public ResourceGenerationTimer(GameSupplyCamp camp) : base(camp)
+            {
+                _camp = camp;
+            }
+
+            protected override int OnTick(ECSGameTimer timer)
+            {
+                _camp.GenerateResource();
+                return GetResourceIntervalMs();
             }
         }
     }
