@@ -145,20 +145,26 @@ namespace DOL.GS.Keeps
 			{
 				player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 				player.Out.SendMessage(message, eChatType.CT_ScreenCenter,  eChatLoc.CL_SystemWindow);
-				
-				switch (capturingrealm)
-				{
-					case eRealm.Albion:
-						player.Out.SendSoundEffect(220, 0, 0, 0, 0, 0);
-						break;
-					case eRealm.Midgard:
-						player.Out.SendSoundEffect(218, 0, 0, 0, 0, 0);
-						break;
-					case eRealm.Hibernia:
-						player.Out.SendSoundEffect(219, 0, 0, 0, 0, 0);
-						break;
-				}
+				PlayRealmHorn(player, capturingrealm);
 			}
+		}
+
+		/// <summary>
+		/// Sounds the horn of a realm for one player, the one a keep capture by that realm plays.
+		/// Nothing for a realm without one.
+		/// </summary>
+		public static void PlayRealmHorn(GamePlayer player, eRealm realm)
+		{
+			ushort soundId = realm switch
+			{
+				eRealm.Albion => 220,
+				eRealm.Midgard => 218,
+				eRealm.Hibernia => 219,
+				_ => 0
+			};
+
+			if (soundId != 0)
+				player.Out.SendSoundEffect(soundId, 0, 0, 0, 0, 0);
 		}
 
 		/// <summary>

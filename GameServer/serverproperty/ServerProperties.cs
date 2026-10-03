@@ -2336,6 +2336,18 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("camp", "keep_resource_cap", "Maximum frontier resources a keep can store", 250)]
 		public static int KEEP_RESOURCE_CAP;
 
+		/// <summary>
+		/// Percent faster a held supply camp generates frontier resources for each enemy relic its realm holds
+		/// </summary>
+		[ServerProperty("camp", "relic_camp_resource_rate_percent", "Percent faster a held supply camp generates frontier resources for each enemy relic its realm holds", 25)]
+		public static int RELIC_CAMP_RESOURCE_RATE_PERCENT;
+
+		/// <summary>
+		/// Percent of a keep door or wall's health added to each resource repair for each enemy relic the repairer's realm holds
+		/// </summary>
+		[ServerProperty("camp", "relic_repair_bonus_percent", "Percent of a keep door or wall's health added to each resource repair for each enemy relic the repairer's realm holds", 5)]
+		public static int RELIC_REPAIR_BONUS_PERCENT;
+
 		[ServerProperty("camp", "keep_resource_alert_interval", "Minutes between guild reminders while a keep's guards are waiting for resources to respawn", 15)]
 		public static int KEEP_RESOURCE_ALERT_INTERVAL;
 

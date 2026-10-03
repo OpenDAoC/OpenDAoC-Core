@@ -185,8 +185,13 @@ namespace DOL.GS.PacketHandler.Client.v168
                 client.Player.Heading = heading;
                 client.Player.OnPositionUpdateFromPacket(new(x, y, z));
 
-                if (newZone.IsRvR && Properties.REALM_SWITCHING_ENABLED && (zoneChange || BorderKeeps.IsBorderKeepZone(newZone.ID)))
-                    (client.Player as BTPlayer)?.CheckRealmSwitchingTimer();
+                if (newZone.IsRvR && Properties.REALM_SWITCHING_ENABLED && client.Player is BTPlayer rvrPlayer)
+                {
+                    if (zoneChange || BorderKeeps.IsBorderKeepZone(newZone.ID))
+                        rvrPlayer.CheckRealmSwitchingTimer();
+                    else
+                        rvrPlayer.RefreshRealmSwitchingTimer();
+                }
 
                 // [BT] Check for any fall-through issues in Capital Cities
                 switch (client.Player.CurrentRegion.ID)
