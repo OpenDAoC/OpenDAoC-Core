@@ -187,6 +187,27 @@ namespace DOL.GS
             if (immunity > 0)
                 player.Out.SendMessage($"The siege merchant is still being fortified and cannot be attacked for another {GameSupplyCamp.FormatDuration(immunity)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
+            // Display resource information if the player's realm owns the camp
+            if (Camp != null && Camp.Realm == player.Realm)
+            {
+                string message = string.Empty;
+
+                // Show camp resources
+                message += $"This supply camp holds {FrontierResourceStore.GetCampTotal(Camp)}/{FrontierResourceStore.GetCampCapacity()} resources.\n";
+
+                // Show linked keep resources only if the player's realm owns both the camp AND the linked keep
+                if (Camp.LinkedKeepID > 0)
+                {
+                    AbstractGameKeep linkedKeep = GameServer.KeepManager.GetKeepByID(Camp.LinkedKeepID);
+                    if (linkedKeep != null && FrontierResourceStore.IsStorageKeep(linkedKeep) && linkedKeep.Realm == player.Realm)
+                    {
+                        message += $"Its linked keep holds {FrontierResourceStore.GetKeepTotal(linkedKeep)}/{FrontierResourceStore.GetKeepCapacity()} resources.\n";
+                    }
+                }
+
+                player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
             if (!IsCustomer(player))
             {
                 player.Out.SendMessage($"{Name} ignores you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
