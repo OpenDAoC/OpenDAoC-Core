@@ -1268,6 +1268,7 @@ namespace DOL.GS
                 // first would meet the one restored. The objective sweep holds them moments later.
                 RealmPointSharingPolicy.PayPending(this);
                 RealmObjectiveService.PayPending(this);
+                RealmObjectiveService.SendRunningObjectives(this);
             }
             else if (e == GamePlayerEvent.RegionChanged)
             {
