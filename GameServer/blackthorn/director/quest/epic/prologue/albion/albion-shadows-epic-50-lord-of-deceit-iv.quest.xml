@@ -1,33 +1,147 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-shadows-epic-50-lord-of-deceit-iv"
-       version="2"
+       version="3"
        name="Epic - Lord of Deceit (Level 50)"
-       startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+       startNpcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
        minLevel="50"
        maxLevel="50"
        repeatLimit="1">
-    <summary>Lead the assault on the Ellyllon fortress, slay Lord Elidyn, and claim your complete class epic armor.</summary>
-    <story>Tilian's journal has exposed the fortress. Rhodri's first assaults failed; the champion must now break Lord Elidyn's command.</story>
-    <notes>Sources: Allakhazam quest 466 and its linked armor records; supplied Lord of Deceit DOCX/live log. Production verified Rhodri, the level-59 Lord Elidyn encounter, all five original class trainers, and all 30 exact Epic List roster armor templates. The log records six armor pieces from Rhodri and 1,937,768,448 XP from the trainer. Its Infiltrator capture uses older Furtive Knave display names; current production and Allakhazam reward families use the exact Shadow-Woven templates.</notes>
+    <summary>Begin with your class trainer, lead the assault on Lord Elidyn, and claim the complete epic armor of your calling.</summary>
+    <story>Tilian's journal has exposed the Ellyllon stronghold. Rhodri's first assaults failed; the champion must now break Lord Elidyn's command and carry the victory back to the trainer who began the charge.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=466, Lord of Deceit (level 50). The archive identifies Trainer as the start NPC, Mercenary, Cabalist, Infiltrator, Reaver, Necromancer, and Heretic as eligible classes at level 50, grants experience and coin, and lists six armor pieces for each class. The related-quest list includes the level-48 chapter but publishes no subsequent quest. The walkthrough gives a scout-pull route and a frontal-assault route; both converge on Lord Elidyn and require no separate quest objective. Live MariaDB verification on 2026-10-03 through /home/codex/BT-Live.cnf: the five selected Camelot class trainers are Magus Agyfen (15d9eccd-1c32-44a6-9c2e-40ced10783da, Cabalist, level 50, region 10, zone 26, 32210,26804,7995), Master Eadig (3da67908-4a4c-47d9-90b7-d9cd9c76d5ed, Infiltrator, level 50, region 10, zone 26, 31749,28047,8000), Master Almund (99992240, Mercenary, level 50, region 10, zone 26, 31731,27150,8000), Tatia (28981c35-381d-4600-a37f-d3ec378b7855, Necromancer, level 50, region 10, zone 26, 31382,27259,7823), and Charone (8a5ed225-fcfb-4c5b-94d9-29cf46e8a186, Reaver, level 25, region 10, zone 26, 32537,26741,7830), all realm Albion. No Camelot HereticTrainer exists; both verified Disciple Vahreen rows are offered for class 33: fcd77d06-acf8-4b23-8183-9dca12b9abd9 at level 25, region 239, Camelot Hills zone 0, 508536,476315,2304, and 3b653576-45d1-412a-b9de-436492740fa6 at level 25, region 239, Camelot Hills zone 0, 561594,512050,2448. Captain Rhodri is 45d3ac8c-b693-4acf-af70-e0f36585e1d4, level 50, realm Albion, region 239, Snowdonia zone 12, 527928,359821,9088, inside Snowdonia Fortress area 8b2d90af-c5c0-4df2-9f7f-962044734ae2. Lord Elidyn is the unique named row 1f005bc1-27ae-40b0-bc42-1ec407a4aa34, level 59, realm None, region 239, Camelot Hills zone 0, 567964,404806,5047, template 60163397; the nearby named area controller is Lord Elidyn's Froghold, 06e6f625-1d65-4b94-ab48-aaa835525b3d, at 567706,405396,5075. Three level-59 ellyll seers and the level-47 through 50 Ellyll windchaser population are present there but remain encounter context only. The old Infevesco Woods wording is not a live Area row, so player-facing text uses the verified Froghold and Camelot Hills. The live ItemTemplate query verified all 36 reward IDs: the five existing families are Albion realm, quality 100, level 51 production armor with their verified models, slot/object types, weights, bonuses, and class restrictions; HereticEpic rows are the verified level-50 Zealous Renegade family and have no AllowedClasses, so XML class filtering is explicit. The captured log records 1,937,768,448 experience from the trainer. Archive coin is yes but has no numeric amount; the existing repository adaptation of 1,000,000 copper is retained as non-archive-exact. Realm and bounty points are zero. No quest-owned item is created, delivered, consumed, or removed. There is no documented next quest after this final chapter.</notes>
     <offer-npcs>
-        <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+        <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
+             class="13" />
+        <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"
+             class="9" />
+        <npc npcId="99992240"
+             class="11" />
+        <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855"
+             class="12" />
+        <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186"
+             class="19" />
     </offer-npcs>
     <eligibility>
         <realm value="Albion" />
-        <class-any value="13, 9, 11, 12, 19" />
+        <class-any value="13, 9, 11, 12, 19, 33" />
         <quest-completed questId="albion-shadows-epic-48-lord-of-deceit-iii" />
     </eligibility>
     <steps>
+        <step id="00-cabalist-trainer"
+              optional="true">
+            <title>Magus Agyfen's Commission</title>
+            <description>Begin the final Lord of Deceit chapter with Magus Agyfen, your Cabalist trainer, in the City of Camelot. He sends you to Captain Rhodri after the charge is placed in your hands.</description>
+            <goal>Speak with Magus Agyfen, your Cabalist trainer, in Camelot.</goal>
+            <conditions>
+                <class value="13" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The journal carried back from Sir Tilian has turned suspicion into a place and a name, but knowledge alone will not break the power gathered there. Captain Rhodri at Snowdonia Fortress has tried to reach Lord Elidyn's Froghold and lost soldiers in every failed assault. Go to Rhodri, hear the final orders, and prepare to stand with the force he gathers in the Camelot Hills. Your task is not to claim a private victory; it is to make certain the lord who profited from every false report can no longer command the Ellyllon around him. When Elidyn is defeated, return here so the chapter's reward and your hard-won experience can be entrusted to the Cabalist who sent you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da" />
+            </objectives>
+        </step>
+        <step id="00-infiltrator-trainer"
+              optional="true">
+            <title>Master Eadig's Commission</title>
+            <description>Begin the final Lord of Deceit chapter with Master Eadig, your Infiltrator trainer, in the City of Camelot. He sends you to Captain Rhodri after the charge is placed in your hands.</description>
+            <goal>Speak with Master Eadig, your Infiltrator trainer, in Camelot.</goal>
+            <conditions>
+                <class value="9" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">An Infiltrator is often asked to enter a danger that others can only surround, and this final chapter demands both kinds of courage. Sir Tilian's account has placed Lord Elidyn's command in the Camelot Hills, while Captain Rhodri at Snowdonia Fortress has already watched earlier assaults fail. Go to Rhodri and accept the battle orders without mistaking secrecy for safety. The Ellyllon lord must be defeated at his Froghold, and the force around him must not be allowed to turn the assault into another costly retreat. Once Elidyn is brought down, return to me so I can record what your patience and judgment have accomplished and see that the Infiltrator's final reward reaches you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" />
+            </objectives>
+        </step>
+        <step id="00-mercenary-trainer"
+              optional="true">
+            <title>Master Almund's Commission</title>
+            <description>Begin the final Lord of Deceit chapter with Master Almund, your Mercenary trainer, in the City of Camelot. He sends you to Captain Rhodri after the charge is placed in your hands.</description>
+            <goal>Speak with Master Almund, your Mercenary trainer, in Camelot.</goal>
+            <conditions>
+                <class value="11" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="99992240">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A Mercenary's strength matters most when it is placed where the realm's line is about to break. Captain Rhodri at Snowdonia Fortress has found the answer to the deception that carried us from goblin suppliers to the Ellyllon lord who sheltered them. Rhodri's first assaults on Lord Elidyn's Froghold failed, so go to him and learn how the next force will approach the Camelot Hills. Hold your ground when the lord calls defenders and do not let the confusion around him scatter the assault. After Elidyn is brought down, return to me with the account; I will recognize the service and place the Mercenary's final armor reward and experience in your hands.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="99992240" />
+            </objectives>
+        </step>
+        <step id="00-necromancer-trainer"
+              optional="true">
+            <title>Tatia's Commission</title>
+            <description>Begin the final Lord of Deceit chapter with Tatia, your Necromancer trainer, in the City of Camelot. She sends you to Captain Rhodri after the charge is placed in your hands.</description>
+            <goal>Speak with Tatia, your Necromancer trainer, in Camelot.</goal>
+            <conditions>
+                <class value="12" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The dead and the living both remember the cost of a commander who hides behind servants, and Lord Elidyn has made the Ellyllon around his Froghold part of that shield. Captain Rhodri at Snowdonia Fortress has the journal's final intelligence and needs a champion who can face the lord after earlier attacks failed. Go to Rhodri, listen to the battle orders, and travel to the verified Froghold in the Camelot Hills. The surrounding seers and windchasers are danger enough, but the purpose of this chapter is Elidyn himself. When he falls, return to me so the Necromancer's service can be recorded and the final armor and experience can be given without confusing the reward with a common battlefield prize.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="28981c35-381d-4600-a37f-d3ec378b7855" />
+            </objectives>
+        </step>
+        <step id="00-reaver-trainer"
+              optional="true">
+            <title>Charone's Commission</title>
+            <description>Begin the final Lord of Deceit chapter with Charone, your Reaver trainer, in the City of Camelot. He sends you to Captain Rhodri after the charge is placed in your hands.</description>
+            <goal>Speak with Charone, your Reaver trainer, in Camelot.</goal>
+            <conditions>
+                <class value="19" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The strength of a Reaver is not measured only by what can be broken, but by what can be endured when a whole battlefield turns against the chosen target. Lord Elidyn's Froghold in the Camelot Hills has withstood Captain Rhodri's first assaults, and Rhodri now needs someone willing to enter the danger after Sir Tilian's journal has named its source. Go to Snowdonia Fortress, take the final orders, and help the assembled force reach Elidyn without losing the purpose of the attack among his defenders. Return after the lord falls; I will hear the account and see that the Reaver receives the armor and experience earned by ending this deception.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186" />
+            </objectives>
+        </step>
         <step id="01-rhodri">
-            <title>Assault on Infevesco Woods</title>
-            <description>Rhodri's forces are already attacking the Ellyllon keep. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <title>Assault on Lord Elidyn's Froghold</title>
+            <description>Captain Rhodri's forces are preparing to assault Lord Elidyn's Froghold in the Camelot Hills. He holds the final orders after Sir Tilian's journal exposed the stronghold.</description>
             <goal>Receive final battle orders from Captain Rhodri at Snowdonia Fortress.</goal>
             <npc-behaviors>
                 <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">It is time. Our first assaults upon the Ellyllon keep have failed and good soldiers have died before reaching its southwestern corner. Gather a sizable force and travel to Infevesco Woods south of Eastern Prolix Pass. Lord Elidyn must not escape. He calls nearby Ellyllon when threatened, heals himself and his champions, and twists faerie frogs into fresh heroes; clear what support you can before committing the main group, then keep pressure upon him when his sages attempt to restore him. This battle ends the chain that financed the goblins and deceived Barfog. Return to me when Elidyn falls, and Sir Bors will place the armor of your calling in your hands before your trainer receives the final account.</say-to-player>
+                            <say-to-player target="event-player">It is time. Our first assaults upon Lord Elidyn's Froghold failed, and good soldiers died before reaching the place where his command is strongest. Gather a sizable force and travel from Snowdonia Fortress to the Froghold in the Camelot Hills. Elidyn must not escape. He calls nearby Ellyllon when threatened, heals himself and his champions, and turns the surrounding danger into fresh resistance; clear what support the force can safely manage before committing the main group, then keep pressure upon him when his sages attempt to restore him. This battle ends the chain that financed the goblins and deceived Barfog. Return to me when Elidyn falls, and the armor of your calling will be ready before your trainer receives the final account.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -38,24 +152,24 @@
         </step>
         <step id="02-elidyn">
             <title>Lord Elidyn</title>
-            <description>Assault the Ellyllon fortress in Infevesco Woods and concentrate on its southwestern corner. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Slay Lord Elidyn in Infevesco Woods.</goal>
+            <description>Assault Lord Elidyn at his verified Froghold in the Camelot Hills. The seers and windchasers around him are encounter hazards, but the required victory is the defeat of the unique named lord.</description>
+            <goal>Defeat Lord Elidyn at his Froghold in the Camelot Hills.</goal>
             <objectives>
                 <kill mobId="1f005bc1-27ae-40b0-bc42-1ec407a4aa34" />
             </objectives>
             <on-complete>
-                <message>Lord Elidyn falls. Return to Captain Rhodri for the six pieces of your epic armor.</message>
+                <message>Lord Elidyn falls. Return to Captain Rhodri at Snowdonia Fortress for the six armor pieces of your calling.</message>
             </on-complete>
         </step>
         <step id="03-rhodri">
             <title>The Deceit Ended</title>
-            <description>Rhodri waits at Snowdonia Fortress with Sir Bors's reward. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Report Elidyn's death to Captain Rhodri in Snowdonia Fortress.</goal>
+            <description>Captain Rhodri waits at Snowdonia Fortress after the Froghold assault. Report Lord Elidyn's defeat so the armor can be entrusted to your class trainer.</description>
+            <goal>Report Lord Elidyn's defeat to Captain Rhodri in Snowdonia Fortress.</goal>
             <objectives>
                 <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
             </objectives>
             <on-complete>
-                <message>Rhodri presents the six armor pieces and directs you to your trainer in Camelot.</message>
+                <message>Rhodri confirms the victory and directs you back to your own trainer for the final account.</message>
             </on-complete>
             <transitions>
                 <transition to="04i">
@@ -83,8 +197,17 @@
         </step>
         <step id="04i">
             <title>Master Eadig</title>
-            <description>Your Infiltrator trainer awaits the final report. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Master Eadig.</goal>
+            <description>Return to Master Eadig in the City of Camelot after Lord Elidyn's defeat. The Infiltrator trainer who began your chapter will receive the final account.</description>
+            <goal>Report to Master Eadig, your Infiltrator trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have carried this investigation from the first uncertain report to the place where its author could no longer hide behind a frightened court of defenders. Lord Elidyn is defeated, Captain Rhodri has received the account, and the deception that fed the earlier chapters has lost the command that sustained it. An Infiltrator's victory is often measured by what becomes possible afterward, and your return has kept the evidence and the obligation together. I accept your report now, mark this final service complete, and release the Shadow-Woven armor and the experience promised to the champion who ended the threat.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" />
             </objectives>
@@ -95,8 +218,17 @@
         </step>
         <step id="04m">
             <title>Master Almund</title>
-            <description>Your Mercenary trainer awaits the final report. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Master Almund.</goal>
+            <description>Return to Master Almund in the City of Camelot after Lord Elidyn's defeat. The Mercenary trainer who began your chapter will receive the final account.</description>
+            <goal>Report to Master Almund, your Mercenary trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="99992240">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A strong arm is useful only when it serves a purpose larger than the fight in front of it, and you have proved that by returning after the Froghold assault instead of leaving the story to rumor. Lord Elidyn is defeated, Captain Rhodri has the report he needs, and the deception that sent Albion's enemies against one another has been broken at its source. I accept the final account of your Mercenary service and close the charge your strength carried from Camelot to Snowdonia and back again. The Shadowy Embers armor and the experience of this victory now belong to you.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="99992240" />
             </objectives>
@@ -107,8 +239,17 @@
         </step>
         <step id="04c">
             <title>Magus Agyfen</title>
-            <description>Your Cabalist trainer awaits the final report. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Magus Agyfen.</goal>
+            <description>Return to Magus Agyfen in the City of Camelot after Lord Elidyn's defeat. The Cabalist trainer who began your chapter will receive the final account.</description>
+            <goal>Report to Magus Agyfen, your Cabalist trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The final answer was hidden beneath layers of reports, frightened allies, and enemies who benefited whenever Albion looked in the wrong direction. You have carried the charge to Lord Elidyn's Froghold, helped end his command, and returned with Captain Rhodri's account intact. That is the discipline of a Cabalist: to understand the pattern without becoming trapped inside it, then act when the true source is exposed. I accept your report and close this chapter. The Construct armor and the experience promised for the victory are now entrusted to you as the final mark of the work.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da" />
             </objectives>
@@ -119,8 +260,17 @@
         </step>
         <step id="04n">
             <title>Tatia</title>
-            <description>Your Necromancer trainer awaits the final report. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Tatia.</goal>
+            <description>Return to Tatia in the City of Camelot after Lord Elidyn's defeat. The Necromancer trainer who began your chapter will receive the final account.</description>
+            <goal>Report to Tatia, your Necromancer trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Every command leaves a residue in the lives it spends, and Lord Elidyn's Froghold was built upon the strength of defenders he could call back into the struggle whenever the assault seemed close to victory. You have ended that command and carried the truth back through Captain Rhodri's hands rather than allowing the final battle to become another unverified tale. I accept the account of your Necromancer service, honor the endurance that brought you home, and close this chapter. The Forbidden Rites armor and the experience of the victory now pass to you as proof that the lord's design has truly been broken.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="28981c35-381d-4600-a37f-d3ec378b7855" />
             </objectives>
@@ -131,8 +281,17 @@
         </step>
         <step id="04r">
             <title>Charone</title>
-            <description>Your Reaver trainer awaits the final report. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Charone.</goal>
+            <description>Return to Charone in the City of Camelot after Lord Elidyn's defeat. The Reaver trainer who began your chapter will receive the final account.</description>
+            <goal>Report to Charone, your Reaver trainer, in Camelot.</goal>
+            <npc-behaviors>
+                <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Froghold assault asked whether you could keep purpose alive while the enemy filled every space around the true target with noise and violence. Lord Elidyn is defeated, and you returned to Captain Rhodri and then to the trainer who entrusted you with the chapter. That return matters: a victory becomes part of the realm's strength only when it is carried home and understood. I accept the final account of your Reaver service, close the deception's last chapter, and release the Murky Secrets armor and the experience earned by the champion who brought the lord down.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186" />
             </objectives>
@@ -143,27 +302,9 @@
         </step>
     </steps>
     <rewards experience="1937768448"
-             money="0"
+             money="1000000"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="InfiltratorEpicArms"
-              count="1"
-              class="9" />
-        <item itemId="InfiltratorEpicBoots"
-              count="1"
-              class="9" />
-        <item itemId="InfiltratorEpicGloves"
-              count="1"
-              class="9" />
-        <item itemId="InfiltratorEpicHelm"
-              count="1"
-              class="9" />
-        <item itemId="InfiltratorEpicLegs"
-              count="1"
-              class="9" />
-        <item itemId="InfiltratorEpicVest"
-              count="1"
-              class="9" />
         <item itemId="MercenaryEpicArms"
               count="1"
               class="11" />
@@ -182,24 +323,24 @@
         <item itemId="MercenaryEpicVest"
               count="1"
               class="11" />
-        <item itemId="CabalistEpicArms"
+        <item itemId="InfiltratorEpicArms"
               count="1"
-              class="13" />
-        <item itemId="CabalistEpicBoots"
+              class="9" />
+        <item itemId="InfiltratorEpicBoots"
               count="1"
-              class="13" />
-        <item itemId="CabalistEpicGloves"
+              class="9" />
+        <item itemId="InfiltratorEpicGloves"
               count="1"
-              class="13" />
-        <item itemId="CabalistEpicHelm"
+              class="9" />
+        <item itemId="InfiltratorEpicHelm"
               count="1"
-              class="13" />
-        <item itemId="CabalistEpicLegs"
+              class="9" />
+        <item itemId="InfiltratorEpicLegs"
               count="1"
-              class="13" />
-        <item itemId="CabalistEpicVest"
+              class="9" />
+        <item itemId="InfiltratorEpicVest"
               count="1"
-              class="13" />
+              class="9" />
         <item itemId="NecromancerEpicArms"
               count="1"
               class="12" />
@@ -218,6 +359,24 @@
         <item itemId="NecromancerEpicVest"
               count="1"
               class="12" />
+        <item itemId="CabalistEpicArms"
+              count="1"
+              class="13" />
+        <item itemId="CabalistEpicBoots"
+              count="1"
+              class="13" />
+        <item itemId="CabalistEpicGloves"
+              count="1"
+              class="13" />
+        <item itemId="CabalistEpicHelm"
+              count="1"
+              class="13" />
+        <item itemId="CabalistEpicLegs"
+              count="1"
+              class="13" />
+        <item itemId="CabalistEpicVest"
+              count="1"
+              class="13" />
         <item itemId="ReaverEpicArms"
               count="1"
               class="19" />
@@ -236,5 +395,23 @@
         <item itemId="ReaverEpicVest"
               count="1"
               class="19" />
+        <item itemId="HereticEpicArms"
+              count="1"
+              class="33" />
+        <item itemId="HereticEpicBoots"
+              count="1"
+              class="33" />
+        <item itemId="HereticEpicGloves"
+              count="1"
+              class="33" />
+        <item itemId="HereticEpicHelm"
+              count="1"
+              class="33" />
+        <item itemId="HereticEpicLegs"
+              count="1"
+              class="33" />
+        <item itemId="HereticEpicVest"
+              count="1"
+              class="33" />
     </rewards>
 </quest>
