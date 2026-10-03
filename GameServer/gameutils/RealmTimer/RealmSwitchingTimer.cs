@@ -150,22 +150,22 @@ namespace DOL.GS
         public static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(3);
 
         /// <summary>
-        /// Whether a player in RvR should have their timer stamped now: on first entry, once it has
-        /// expired, or once the stamp for their own realm is older than <see cref="RefreshInterval"/>.
+        /// How a player in RvR should have their timer stamped now: started on first entry or once it
+        /// has expired, refreshed once the stamp for their own realm is older than <see cref="RefreshInterval"/>.
         /// </summary>
-        public static bool ShouldStampTimer(GamePlayer player)
+        public static ERealmTimerStamp GetStampAction(GamePlayer player)
         {
             if (player?.Client?.Account == null)
-                return false;
+                return ERealmTimerStamp.None;
 
             if (IsStaffExemptFromRealmTimer(player))
-                return false;
+                return ERealmTimerStamp.None;
 
             if (CharacterModeRules.IsI50(player))
-                return false;
+                return ERealmTimerStamp.None;
 
             RealmTimerSnapshot timer = GetEffectiveTimer(player);
-            return RealmSwitchingPolicy.ShouldStampTimer(
+            return RealmSwitchingPolicy.GetStampAction(
                 timer: timer,
                 playerRealm: player.Realm,
                 now: DateTime.UtcNow,
@@ -433,6 +433,37 @@ namespace DOL.GS
 
         private static bool StartTimer(GamePlayer player, eRealm realmToRecord)
         {
+            if (!ApplyTimer(player, realmToRecord))
+                return false;
+
+            SaveTimer(player);
+            return true;
+        }
+
+        /// <summary>
+        /// Moves the timer forward in memory only, so every check sees it at once while the database
+        /// write waits for <see cref="SaveTimer"/> when the player is next saved.
+        /// </summary>
+        public static bool RefreshTimer(GamePlayer player)
+        {
+            return ApplyTimer(player, player?.Realm ?? eRealm.None);
+        }
+
+        /// <summary>Writes the player's current account timer and its device timer to the database.</summary>
+        public static void SaveTimer(GamePlayer player)
+        {
+            DbAccount account = player?.Client?.Account;
+            if (account == null)
+                return;
+
+            GameServer.Database.SaveObject(account);
+
+            if (AccountDeviceIdentityService.TryGetLatestHwid(account.Name, out string hwidHash))
+                SaveDeviceTimer(hwidHash, account.Name, GetDeviceTimer(hwidHash), DateTime.UtcNow);
+        }
+
+        private static bool ApplyTimer(GamePlayer player, eRealm realmToRecord)
+        {
             if (player?.Client?.Account == null || realmToRecord == eRealm.None)
                 return false;
 
@@ -448,15 +479,14 @@ namespace DOL.GS
                 return false;
 
             DbAccount account = player.Client.Account;
-            DateTime now = DateTime.UtcNow;
-            RealmTimerSnapshot timer = new RealmTimerSnapshot((int)realmToRecord, now);
+            RealmTimerSnapshot timer = new RealmTimerSnapshot((int)realmToRecord, DateTime.UtcNow);
 
             account.Realm_Timer_Realm = timer.Realm;
             account.Realm_Timer_Last_Combat = timer.LastCombatAt;
-            GameServer.Database.SaveObject(account);
 
-            if (AccountDeviceIdentityService.TryGetLatestHwid(account.Name, out string hwidHash))
-                SaveDeviceTimer(hwidHash, account.Name, timer, now);
+            if (AccountDeviceIdentityService.TryGetLatestHwid(account.Name, out string hwidHash) &&
+                AccountDeviceIdentityService.IsLauncherDevice(hwidHash))
+                CacheDeviceTimer(hwidHash.Trim(), timer);
 
             return true;
         }

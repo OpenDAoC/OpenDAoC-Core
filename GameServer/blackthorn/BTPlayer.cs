@@ -2296,6 +2296,9 @@ namespace DOL.GS
         {
             base.SaveIntoDatabase();
 
+            if (Interlocked.Exchange(ref _realmSwitchingTimerUnsaved, false))
+                RealmSwitchingTimer.SaveTimer(this);
+
             AuditLogService.Record(this, AuditLogService.PlayerProgression,
                 AuditLogService.SnapshotPlayerProgression(this));
 
@@ -3630,11 +3633,22 @@ namespace DOL.GS
             if (zone != null && BorderKeeps.IsInBorderKeepSafeArea(zone.ID, Y))
                 return;
 
-            if (!RealmSwitchingTimer.ShouldStampTimer(this))
-                return;
+            switch (RealmSwitchingTimer.GetStampAction(this))
+            {
+                case ERealmTimerStamp.Start:
+                    if (!RealmSwitchingTimer.StartTimer(this))
+                        return;
 
-            if (!RealmSwitchingTimer.StartTimer(this))
-                return;
+                    break;
+                case ERealmTimerStamp.Refresh:
+                    if (!RealmSwitchingTimer.RefreshTimer(this))
+                        return;
+
+                    Volatile.Write(ref _realmSwitchingTimerUnsaved, true);
+                    break;
+                default:
+                    return;
+            }
 
             if (ServerProperties.Properties.LOG_REALM_SWITCHING)
             {
@@ -3644,6 +3658,7 @@ namespace DOL.GS
         }
 
         private long _nextRealmSwitchingTimerRefresh;
+        private bool _realmSwitchingTimerUnsaved;
 
         /// <summary>
         /// Called on every position update in RvR. Re-checks the timer once per
