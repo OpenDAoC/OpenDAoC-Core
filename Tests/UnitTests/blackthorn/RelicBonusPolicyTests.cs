@@ -210,7 +210,43 @@ public sealed class RelicBonusPolicyTests
         Assert.Equal(1.0, RelicBonusPolicy.GetMonsterDamageMultiplier(state, eRelicType.Strength), 9);
         Assert.Equal(1.0, RelicBonusPolicy.GetStructureDamageMultiplier(state), 9);
         Assert.Equal(1.0, RelicBonusPolicy.GetGuardMultiplier(state), 9);
+        Assert.Equal(1.0, RelicBonusPolicy.GetCampResourceRateMultiplier(state, percentPerEnemyRelic: 25), 9);
+        Assert.Equal(5, RelicBonusPolicy.GetRepairPercent(basePercent: 5, state: state, percentPerEnemyRelic: 5));
         Assert.Equal(0.8, state.StandingFactor, 9);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(0, 60000)]
+    [InlineData(1, 48000)]
+    [InlineData(2, 40000)]
+    [InlineData(3, 34286)]
+    [InlineData(4, 30000)]
+    public void ACampGeneratesAQuarterFasterPerEnemyRelicWithoutCompounding(int enemyRelics, int expectedIntervalMs)
+    {
+        RealmRelicState state = State(enemyStrength: Math.Min(2, enemyRelics), enemyMagic: Math.Max(0, enemyRelics - 2));
+
+        Assert.Equal(expectedIntervalMs, RelicBonusPolicy.GetCampResourceIntervalMs(baseIntervalMs: 60000, state: state, percentPerEnemyRelic: 25));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ANegativeCampRateSettingNeverSlowsACampDown()
+    {
+        Assert.Equal(60000, RelicBonusPolicy.GetCampResourceIntervalMs(baseIntervalMs: 60000, state: State(enemyStrength: 2), percentPerEnemyRelic: -50));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(0, 5)]
+    [InlineData(1, 10)]
+    [InlineData(2, 15)]
+    [InlineData(4, 25)]
+    public void AResourceRepairRestoresFiveMorePercentPerEnemyRelic(int enemyRelics, int expectedPercent)
+    {
+        RealmRelicState state = State(enemyStrength: Math.Min(2, enemyRelics), enemyMagic: Math.Max(0, enemyRelics - 2));
+
+        Assert.Equal(expectedPercent, RelicBonusPolicy.GetRepairPercent(basePercent: 5, state: state, percentPerEnemyRelic: 5));
     }
 
     #endregion

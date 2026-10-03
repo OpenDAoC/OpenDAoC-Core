@@ -120,7 +120,7 @@ namespace DOL.GS
             SpawnMerchant();
 
             m_resourceTimer = new ResourceGenerationTimer(this);
-            m_resourceTimer.Start(GetResourceIntervalMs());
+            m_resourceTimer.Start(GetCurrentResourceIntervalMs());
 
             return true;
         }
@@ -264,6 +264,13 @@ namespace DOL.GS
             player.Out.SendMessage($"Controlled by: {GlobalConstants.RealmToName(Realm)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage($"Guards: {AliveGuardCount}/{ExpectedGuardCount} alive", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage($"Siege merchant: {(IsMerchantAlive ? "alive" : "slain")}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            if (Realm != eRealm.None && !IsEnemyOf(player))
+            {
+                double rate = RelicBonusPolicy.GetCampResourceRateMultiplier(RelicMgr.GetRealmState(Realm), Properties.RELIC_CAMP_RESOURCE_RATE_PERCENT);
+                string relicNote = rate > 1.0 ? $", {(rate - 1.0) * 100.0:0.#}% faster for your realm's enemy relics" : string.Empty;
+                player.Out.SendMessage($"Resources: {FrontierResourceStore.GetCampTotal(this)}/{FrontierResourceStore.GetCampCapacity()}, one every {GetCurrentResourceIntervalMs() / 1000.0:0.#}s{relicNote}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
 
             int immunity = GetCaptureImmunityRemaining();
 
@@ -582,6 +589,18 @@ namespace DOL.GS
             return Math.Max(1, Properties.CAMP_RESOURCE_INTERVAL) * 1000;
         }
 
+        /// <summary>
+        /// The time until this camp's next resource. The enemy relics of the realm holding it speed
+        /// it up, read each time a resource is made so a relic changing hands counts from the next one.
+        /// </summary>
+        private int GetCurrentResourceIntervalMs()
+        {
+            return RelicBonusPolicy.GetCampResourceIntervalMs(
+                baseIntervalMs: GetResourceIntervalMs(),
+                state: RelicMgr.GetRealmState(Realm),
+                percentPerEnemyRelic: Properties.RELIC_CAMP_RESOURCE_RATE_PERCENT);
+        }
+
         private void GenerateResource()
         {
             if (Realm != eRealm.None)
@@ -600,7 +619,7 @@ namespace DOL.GS
             protected override int OnTick(ECSGameTimer timer)
             {
                 _camp.GenerateResource();
-                return GetResourceIntervalMs();
+                return _camp.GetCurrentResourceIntervalMs();
             }
         }
     }

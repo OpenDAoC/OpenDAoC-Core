@@ -1268,6 +1268,7 @@ namespace DOL.GS
                 // first would meet the one restored. The objective sweep holds them moments later.
                 RealmPointSharingPolicy.PayPending(this);
                 RealmObjectiveService.PayPending(this);
+                RealmObjectiveService.SendRunningObjectives(this);
             }
             else if (e == GamePlayerEvent.RegionChanged)
             {
@@ -2294,6 +2295,9 @@ namespace DOL.GS
         public override void SaveIntoDatabase()
         {
             base.SaveIntoDatabase();
+
+            if (Interlocked.Exchange(ref _realmSwitchingTimerUnsaved, false))
+                RealmSwitchingTimer.SaveTimer(this);
 
             AuditLogService.Record(this, AuditLogService.PlayerProgression,
                 AuditLogService.SnapshotPlayerProgression(this));
@@ -3629,17 +3633,45 @@ namespace DOL.GS
             if (zone != null && BorderKeeps.IsInBorderKeepSafeArea(zone.ID, Y))
                 return;
 
-            if (RealmSwitchingTimer.GetTimeLeftOnTimer(this) > 0)
-                return;
+            switch (RealmSwitchingTimer.GetStampAction(this))
+            {
+                case ERealmTimerStamp.Start:
+                    if (!RealmSwitchingTimer.StartTimer(this))
+                        return;
 
-            if (!RealmSwitchingTimer.StartTimer(this))
-                return;
+                    break;
+                case ERealmTimerStamp.Refresh:
+                    if (!RealmSwitchingTimer.RefreshTimer(this))
+                        return;
+
+                    Volatile.Write(ref _realmSwitchingTimerUnsaved, true);
+                    break;
+                default:
+                    return;
+            }
 
             if (ServerProperties.Properties.LOG_REALM_SWITCHING)
             {
                 string zoneDescription = zone?.Description ?? $"region {regionId}";
-                log.Info($"Player {Name} ({Client.Account.Name}) entered RvR zone {zoneDescription} in {Realm}, setting realm switching timer");
+                log.Info($"Player {Name} ({Client.Account.Name}) is in RvR zone {zoneDescription} in {Realm}, setting realm switching timer");
             }
+        }
+
+        private long _nextRealmSwitchingTimerRefresh;
+        private bool _realmSwitchingTimerUnsaved;
+
+        /// <summary>
+        /// Called on every position update in RvR. Re-checks the timer once per
+        /// <see cref="RealmSwitchingTimer.RefreshInterval"/> so a player who stays in RvR keeps it current.
+        /// </summary>
+        public void RefreshRealmSwitchingTimer()
+        {
+            long now = GameLoop.GameLoopTime;
+            if (now < _nextRealmSwitchingTimerRefresh)
+                return;
+
+            _nextRealmSwitchingTimerRefresh = now + (long)RealmSwitchingTimer.RefreshInterval.TotalMilliseconds;
+            CheckRealmSwitchingTimer();
         }
 
         /// <summary>

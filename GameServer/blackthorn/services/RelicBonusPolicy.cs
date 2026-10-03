@@ -139,5 +139,31 @@ namespace DOL.GS
         {
             return 1.0 + GuardBonusPerEnemyRelic * state.EnemyRelics;
         }
+
+        /// <summary>
+        /// How much faster a supply camp generates resources for the realm holding it, where 1.0 is
+        /// the ordinary pace. Each enemy relic adds <paramref name="percentPerEnemyRelic"/> to the
+        /// rate, so 25% a relic makes a camp of a realm holding two generate half again as fast.
+        /// </summary>
+        public static double GetCampResourceRateMultiplier(in RealmRelicState state, int percentPerEnemyRelic)
+        {
+            return 1.0 + Math.Max(0, percentPerEnemyRelic) * 0.01 * state.EnemyRelics;
+        }
+
+        /// <summary>The time between two resources a camp generates, at its relic rate. Never below 1 ms.</summary>
+        public static int GetCampResourceIntervalMs(int baseIntervalMs, in RealmRelicState state, int percentPerEnemyRelic)
+        {
+            return Math.Max(1, (int) Math.Round(baseIntervalMs / GetCampResourceRateMultiplier(state, percentPerEnemyRelic)));
+        }
+
+        /// <summary>
+        /// The share of a keep door or wall's health one resource repair restores, as a percentage:
+        /// the base share plus <paramref name="percentPerEnemyRelic"/> for each enemy relic the
+        /// repairer's realm holds.
+        /// </summary>
+        public static int GetRepairPercent(int basePercent, in RealmRelicState state, int percentPerEnemyRelic)
+        {
+            return basePercent + Math.Max(0, percentPerEnemyRelic) * state.EnemyRelics;
+        }
     }
 }
