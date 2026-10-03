@@ -301,6 +301,36 @@
             </on-complete>
         </step>
     </steps>
-        <rewards experience="1937768448" money="1000000" realmPoints="0" bountyPoints="0">
-    </rewards>
+                <rewards experience="1937768448" money="1000000" realmPoints="0" bountyPoints="0">
+            <item itemId="CabalistEpicBoots" count="1" class="13" />
+            <item itemId="CabalistEpicHelm" count="1" class="13" />
+            <item itemId="CabalistEpicGloves" count="1" class="13" />
+            <item itemId="CabalistEpicLegs" count="1" class="13" />
+            <item itemId="CabalistEpicVest" count="1" class="13" />
+            <item itemId="CabalistEpicArms" count="1" class="13" />
+            <item itemId="InfiltratorEpicBoots" count="1" class="9" />
+            <item itemId="InfiltratorEpicHelm" count="1" class="9" />
+            <item itemId="InfiltratorEpicGloves" count="1" class="9" />
+            <item itemId="InfiltratorEpicVest" count="1" class="9" />
+            <item itemId="InfiltratorEpicLegs" count="1" class="9" />
+            <item itemId="InfiltratorEpicArms" count="1" class="9" />
+            <item itemId="MercenaryEpicBoots" count="1" class="11" />
+            <item itemId="MercenaryEpicLegs" count="1" class="11" />
+            <item itemId="MercenaryEpicHelm" count="1" class="11" />
+            <item itemId="MercenaryEpicGloves" count="1" class="11" />
+            <item itemId="MercenaryEpicVest" count="1" class="11" />
+            <item itemId="MercenaryEpicArms" count="1" class="11" />
+            <item itemId="NecromancerEpicBoots" count="1" class="12" />
+            <item itemId="NecromancerEpicHelm" count="1" class="12" />
+            <item itemId="NecromancerEpicGloves" count="1" class="12" />
+            <item itemId="NecromancerEpicLegs" count="1" class="12" />
+            <item itemId="NecromancerEpicVest" count="1" class="12" />
+            <item itemId="NecromancerEpicArms" count="1" class="12" />
+            <item itemId="ReaverEpicBoots" count="1" class="19" />
+            <item itemId="ReaverEpicLegs" count="1" class="19" />
+            <item itemId="ReaverEpicHelm" count="1" class="19" />
+            <item itemId="ReaverEpicGloves" count="1" class="19" />
+            <item itemId="ReaverEpicVest" count="1" class="19" />
+            <item itemId="ReaverEpicArms" count="1" class="19" />
+        </rewards>
 </quest>
