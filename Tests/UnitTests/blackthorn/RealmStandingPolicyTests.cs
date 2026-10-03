@@ -716,9 +716,9 @@ public sealed class RealmStandingPolicyTests
 
         string text = RealmStandingCatalog.DescribeGrant(grant);
         Assert.Contains("potion", text);
-        Assert.Contains("ten minutes", text);
-        Assert.Contains("thirty", text);
-        Assert.Contains("an hour", text);
+        Assert.Contains("30 minutes instead of 20", text);
+        Assert.Contains("60 minutes", text);
+        Assert.Contains("10 minutes", text);
         Assert.Contains("sworn", text);
         Assert.Contains("release", text);
         Assert.Contains("resurrected", text);

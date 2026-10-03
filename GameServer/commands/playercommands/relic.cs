@@ -24,6 +24,7 @@ using System.Collections;
 using DOL.Language;
 using DOL.GS.Keeps;
 using DOL.GS.ServerRules;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
@@ -127,6 +128,7 @@ namespace DOL.GS.Commands
             relicInfo.Add($"- Each enemy Strength relic: +{RelicBonusPolicy.MonsterDamagePerEnemyRelic * 100.0:0.#}% weapon damage to monsters and guards.");
             relicInfo.Add($"- Each enemy Power relic: +{RelicBonusPolicy.MonsterDamagePerEnemyRelic * 100.0:0.#}% spell damage to monsters and guards.");
             relicInfo.Add($"- Each enemy relic: +{RelicBonusPolicy.StructureDamagePerEnemyRelic * 100.0:0.#}% damage to structures and siege from any source, and +{RelicBonusPolicy.GuardBonusPerEnemyRelic * 100.0:0.#}% damage and health for your realm's guards.");
+            relicInfo.Add($"- Each enemy relic: your realm's supply camps generate resources {Properties.RELIC_CAMP_RESOURCE_RATE_PERCENT}% faster, and repairing a keep with resources increases by {Properties.RELIC_REPAIR_BONUS_PERCENT}%");
             relicInfo.Add($"- Each enemy relic: realm standing bonuses are worth {RelicBonusPolicy.StandingGainPerEnemyRelic * 100.0:0.#}% more and the daily standing cap rises by a little.");
             relicInfo.Add($"- Each of your relics an enemy holds: realm standing bonuses are worth {RelicBonusPolicy.StandingLossPerHomeRelicLost * 100.0:0.#}% less and the daily standing cap falls by a little.");
             relicInfo.Add("- Enemy relics are meant to be defended inside captured keeps in their own frontier.");
@@ -151,6 +153,8 @@ namespace DOL.GS.Commands
             relicInfo.Add($"- Spell damage to monsters and guards: {FormatPercent(RelicBonusPolicy.GetMonsterDamageMultiplier(state, eRelicType.Magic))}");
             relicInfo.Add($"- Damage to structures: {FormatPercent(RelicBonusPolicy.GetStructureDamageMultiplier(state))}");
             relicInfo.Add($"- Guard damage and health: {FormatPercent(RelicBonusPolicy.GetGuardMultiplier(state))}");
+            relicInfo.Add($"- Supply camp resource rate: {FormatPercent(RelicBonusPolicy.GetCampResourceRateMultiplier(state, Properties.RELIC_CAMP_RESOURCE_RATE_PERCENT))}");
+            relicInfo.Add($"- Keep repair per resource tick: {RelicBonusPolicy.GetRepairPercent(basePercent: RepairCommandHandler.StructureRepairPercent, state: state, percentPerEnemyRelic: Properties.RELIC_REPAIR_BONUS_PERCENT)}% of the structure");
             relicInfo.Add($"- Realm standing bonuses: {FormatPercent(state.StandingFactor)}");
             relicInfo.Add("");
             relicInfo.Add("");
