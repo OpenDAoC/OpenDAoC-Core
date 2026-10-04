@@ -16,7 +16,7 @@ namespace DOL.GS
     public class GameCampSiegeMerchant : GameNPC
     {
         public const int AGGRO_RADIUS = 400;
-        public const int LEASH_RADIUS = 1000;
+        public const int LEASH_RADIUS = 3000;
 
         private const ushort ENEMY_SCAN_RADIUS = 2500;
 
