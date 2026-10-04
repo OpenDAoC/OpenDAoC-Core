@@ -240,7 +240,7 @@
                     <on-interact>
                         <actions>
                             <say-to-player target="event-player">
-                                You seek something you cannot have! Your kind is too weak for the power of the dead. Leave me and seek this path no more! Yet you have crossed the road from Lady Nimue and carried your question into the shadow of my dwelling, so perhaps the dead have already marked you. If it is the Ebony Collar you came to understand, speak its name and hear what answer the spirits choose to give. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Shaman Aslis guards the knowledge that can open the next chapter, and she will not yield it without making the seeker pay for the question.
+                                You seek the power of the dead, but you are not ready. If Lady Nimue sent you for the Ebony [Collar], speak its name. I guard its secret, and I will demand a price for revealing it.
                             </say-to-player>
                         </actions>
                     </on-interact>
