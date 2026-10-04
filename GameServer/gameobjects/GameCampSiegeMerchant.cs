@@ -16,6 +16,7 @@ namespace DOL.GS
     public class GameCampSiegeMerchant : GameNPC
     {
         public const int AGGRO_RADIUS = 400;
+        public const int LEASH_RADIUS = 1000;
 
         private const ushort ENEMY_SCAN_RADIUS = 2500;
 
@@ -32,7 +33,8 @@ namespace DOL.GS
             Size = 50;
             MaxSpeedBase = 200;
             RespawnInterval = -1; // The camp owns the respawn timer
-            SetOwnBrain(new CampDefenderBrain(AGGRO_RADIUS) { Body = this });
+            TetherRange = LEASH_RADIUS;
+            SetOwnBrain(new CampSiegeMerchantBrain { Body = this });
         }
 
         public override int MaxHealth => Properties.CAMP_MERCHANT_HEALTH * Math.Max(1, _enemyCount);
@@ -75,6 +77,20 @@ namespace DOL.GS
             }
 
             return success;
+        }
+
+        public override void ReturnToSpawnPoint(short speed)
+        {
+            if (IsAlive)
+            {
+                Health = MaxHealth;
+
+                foreach (ECSGameEffect effect in effectListComponent.GetEffects())
+                    if (effect.SpellHandler?.Spell.IsHarmful == true)
+                        effect.End();
+            }
+
+            base.ReturnToSpawnPoint(speed);
         }
 
         public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
