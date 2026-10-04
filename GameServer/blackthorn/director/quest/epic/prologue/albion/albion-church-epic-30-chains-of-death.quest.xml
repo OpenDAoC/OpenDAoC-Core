@@ -212,7 +212,7 @@
         </step>
         <step id="give-erich-the-bone-figurine">
             <title>Erich's Mistaken Pet</title>
-            <description>Travel through Cornwall toward the hill northeast of Cornwall Station and give the Bone Figurine to Erich among the giant skeletons.</description>
+            <description>Travel through Cornwall toward the Roman Fort and give the Bone Figurine to Erich among the giant skeletons.</description>
             <goal>Give Bone Figurine to Erich in Cornwall.</goal>
             <npc-behaviors>
                 <npc npcId="35ce1739-2385-4e8a-8643-d81bcd621170">
