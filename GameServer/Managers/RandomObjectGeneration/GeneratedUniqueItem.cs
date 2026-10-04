@@ -721,7 +721,15 @@ namespace DOL.GS
             {
                 currentAttempts++;
                 eBonusType type = this.GetPropertyType(toa);
-                eProperty property = this.GetProperty(type);
+                eProperty property = this.GetProperty(ref type);
+                if (type == eBonusType.Stat && IsPureCaster(charClass))
+                {
+                    if (property == eProperty.Strength || property == eProperty.Quickness || BonusExists(property))
+                        property = GetCasterResistanceBonus();
+
+                    if (property >= eProperty.Resist_First && property <= eProperty.Resist_Last)
+                        type = eBonusType.Resist;
+                }
                 double tmpMulti = multiplier;
                 if (type == eBonusType.Stat)
                     tmpMulti = 1;
@@ -864,9 +872,6 @@ namespace DOL.GS
                 if (this.Bonus1Type != 0)
                     return false;
 
-                if (this.Realm == (int)eRealm.Albion && this.Description == "friar")
-                    return false;
-
                 return true;
             }
 
@@ -875,7 +880,7 @@ namespace DOL.GS
         #endregion
 
         #region check valid stat
-        private eProperty GetProperty(eBonusType type)
+        private eProperty GetProperty(ref eBonusType type)
         {
             switch (type)
             {
@@ -972,11 +977,14 @@ namespace DOL.GS
 
                         int index = 0;
                         index = validSkills.Count - 1;
-                        if (index < 1)
+                        if (index < 0)
                         {
                             // return a safe random stat
 
                             type = eBonusType.Stat;
+
+                            if (IsPureCaster(charClass))
+                                return GetWeightedStatForClass(charClass);
 
                             switch (Util.Random(0, 4))
                             {
@@ -1121,6 +1129,33 @@ namespace DOL.GS
             return false;
         }
 
+        private static bool IsPureCaster(eCharacterClass characterClass)
+        {
+            return characterClass is eCharacterClass.Cabalist or eCharacterClass.Sorcerer
+                or eCharacterClass.Theurgist or eCharacterClass.Wizard or eCharacterClass.Necromancer
+                or eCharacterClass.Eldritch or eCharacterClass.Enchanter or eCharacterClass.Mentalist
+                or eCharacterClass.Animist or eCharacterClass.Runemaster or eCharacterClass.Spiritmaster
+                or eCharacterClass.Bonedancer;
+        }
+
+        private eProperty GetCasterResistanceBonus()
+        {
+            eProperty selected = eProperty.Undefined;
+            int candidates = 0;
+            for (int value = (int)eProperty.Resist_First; value <= (int)eProperty.Resist_Last; value++)
+            {
+                eProperty property = (eProperty)value;
+                if (BonusExists(property) || !SpellCrafting.IsPropertyAppropriateForItem(property, (eObjectType)Object_Type, Item_Type))
+                    continue;
+
+                // Reservoir sampling avoids allocating a list of eligible resistances.
+                if (Util.Random(1, ++candidates) == 1)
+                    selected = property;
+            }
+
+            return selected;
+        }
+
         private eProperty GetWeightedStatForClass(eCharacterClass charClass)
         {
             if (Util.Chance(10))
@@ -1165,15 +1200,15 @@ namespace DOL.GS
                         return eProperty.MaxMana;
 
                     //weight stats for casters towards dex, acu, con
-                    //keep some 10% chance of str or quick since useful for carrying/occasional melee
+                    // Prefer a resistance over low-value melee attributes.
                     if (rand <= 30)
                         return eProperty.Dexterity;
                     else if (rand <= 40)
-                        return eProperty.Strength;
+                        return GetCasterResistanceBonus();
                     else if (rand <= 70)
                         return eProperty.Intelligence;
                     else if (rand <= 80)
-                        return eProperty.Quickness;
+                        return GetCasterResistanceBonus();
                     else return eProperty.Constitution;
 
                 case eCharacterClass.Runemaster:
@@ -1182,15 +1217,15 @@ namespace DOL.GS
                     if (Util.Chance(20))
                         return eProperty.MaxMana;
                     //weight stats for casters towards dex, acu, con
-                    //keep some 10% chance of str or quick since useful for carrying/occasional melee
+                    // Prefer a resistance over low-value melee attributes.
                     if (rand <= 30)
                         return eProperty.Dexterity;
                     else if (rand <= 40)
-                        return eProperty.Strength;
+                        return GetCasterResistanceBonus();
                     else if (rand <= 70)
                         return eProperty.Piety;
                     else if (rand <= 80)
-                        return eProperty.Quickness;
+                        return GetCasterResistanceBonus();
                     else return eProperty.Constitution;
 
                 case eCharacterClass.Paladin:
@@ -4299,70 +4334,34 @@ namespace DOL.GS
 
         private int GetLowestUtilitySingleLine(HashSet<int> excludedLines)
         {
-            bool Allowed(int line) => excludedLines == null || !excludedLines.Contains(line);
+            double lowestUtility = double.MaxValue;
+            int lowestLine = 0;
 
-            double lowestUti = Allowed(1) ? GetSingleUtility(Bonus1Type, Bonus1) : double.MaxValue;
-            int lowestLine = Allowed(1) && lowestUti > 0 ? 1 : 0; //if line1 had a bonus, set it as highest line, otherwise default to 0
-
-            if (Allowed(2) && GetSingleUtility(Bonus2Type, Bonus2) < lowestUti && IsValidUpscaleType(Bonus2Type))
+            void Consider(int line, int property, int amount)
             {
-                lowestUti = GetSingleUtility(Bonus2Type, Bonus2);
-                lowestLine = 2;
+                if ((excludedLines != null && excludedLines.Contains(line)) || !IsValidUpscaleType(property))
+                    return;
+
+                double utility = GetSingleUtility(property, amount);
+                // Focus and empty lines must not prevent other bonuses from being scaled.
+                if (utility > 0 && utility < lowestUtility)
+                {
+                    lowestUtility = utility;
+                    lowestLine = line;
+                }
             }
 
-            if (Allowed(3) && GetSingleUtility(Bonus3Type, Bonus3) < lowestUti && IsValidUpscaleType(Bonus3Type))
-            {
-                lowestUti = GetSingleUtility(Bonus3Type, Bonus3);
-                lowestLine = 3;
-            }
-
-            if (Allowed(4) && GetSingleUtility(Bonus4Type, Bonus4) < lowestUti && IsValidUpscaleType(Bonus4Type))
-            {
-                lowestUti = GetSingleUtility(Bonus4Type, Bonus4);
-                lowestLine = 4;
-            }
-
-            if (Allowed(5) && GetSingleUtility(Bonus5Type, Bonus5) < lowestUti && IsValidUpscaleType(Bonus5Type))
-            {
-                lowestUti = GetSingleUtility(Bonus5Type, Bonus5);
-                lowestLine = 5;
-            }
-
-            if (Allowed(6) && GetSingleUtility(Bonus6Type, Bonus6) < lowestUti && IsValidUpscaleType(Bonus6Type))
-            {
-                lowestUti = GetSingleUtility(Bonus6Type, Bonus6);
-                lowestLine = 6;
-            }
-
-            if (Allowed(7) && GetSingleUtility(Bonus7Type, Bonus7) < lowestUti && IsValidUpscaleType(Bonus7Type))
-            {
-                lowestUti = GetSingleUtility(Bonus7Type, Bonus7);
-                lowestLine = 7;
-            }
-
-            if (Allowed(8) && GetSingleUtility(Bonus8Type, Bonus8) < lowestUti && IsValidUpscaleType(Bonus8Type))
-            {
-                lowestUti = GetSingleUtility(Bonus8Type, Bonus8);
-                lowestLine = 8;
-            }
-
-            if (Allowed(9) && GetSingleUtility(Bonus9Type, Bonus9) < lowestUti && IsValidUpscaleType(Bonus9Type))
-            {
-                lowestUti = GetSingleUtility(Bonus9Type, Bonus9);
-                lowestLine = 9;
-            }
-
-            if (Allowed(10) && GetSingleUtility(Bonus10Type, Bonus10) < lowestUti && IsValidUpscaleType(Bonus10Type))
-            {
-                lowestUti = GetSingleUtility(Bonus10Type, Bonus10);
-                lowestLine = 10;
-            }
-
-            if (Allowed(11) && GetSingleUtility(ExtraBonusType, ExtraBonus) < lowestUti && IsValidUpscaleType(ExtraBonusType))
-            {
-                lowestLine = 11;
-            }
-
+            Consider(1, Bonus1Type, Bonus1);
+            Consider(2, Bonus2Type, Bonus2);
+            Consider(3, Bonus3Type, Bonus3);
+            Consider(4, Bonus4Type, Bonus4);
+            Consider(5, Bonus5Type, Bonus5);
+            Consider(6, Bonus6Type, Bonus6);
+            Consider(7, Bonus7Type, Bonus7);
+            Consider(8, Bonus8Type, Bonus8);
+            Consider(9, Bonus9Type, Bonus9);
+            Consider(10, Bonus10Type, Bonus10);
+            Consider(11, ExtraBonusType, ExtraBonus);
             return lowestLine;
         }
 

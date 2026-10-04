@@ -3108,6 +3108,10 @@ namespace DOL.GS.ServerRules
         /// </summary>
         protected virtual void TryGenerateEnemyFrontierROG(GameNPC killedNpc, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> playersInRadius)
         {
+            // Level 50+ frontier mobs use the endgame RoG path instead.
+            if (killedNpc.Level >= EndgameRog.FrontierMobMinimumLevel)
+                return;
+
             // Only process if killer is a player (or pet with player owner)
             GamePlayer killerPlayer = killer as GamePlayer;
             if (killerPlayer == null && killer is GameNPC npcKiller && npcKiller.Brain is IControlledBrain petBrain)

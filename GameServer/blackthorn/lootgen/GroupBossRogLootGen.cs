@@ -72,7 +72,7 @@ namespace DOL.GS
             if (mob is GameEpicBoss)
                 return EndgameRogSource.FzBoss;
 
-            if (mob.Level < 50)
+            if (mob.Level < EndgameRog.FrontierMobMinimumLevel)
                 return null;
 
             return mob.IsNamed ? EndgameRogSource.Fz50Named : EndgameRogSource.Fz50Unnamed;
