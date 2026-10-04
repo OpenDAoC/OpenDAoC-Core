@@ -159,28 +159,6 @@
                    levelRequirement="11"
                    allowedClasses="44" />
         </item>
-        <item id="hibernia_focus_epic_11_ranger_jewel_of_speed"
-              name="Jewel of Speed"
-              model="101"
-              templateId="BT_Nocks_Luminary Pendant163">
-            <stats level="13"
-                   quality="100"
-                   objectType="41"
-                   itemType="24"
-                   weight="20"
-                   bonus="5"
-                   bonus1="4"
-                   bonus1Type="1"
-                   bonus2="4"
-                   bonus2Type="2"
-                   bonus3="7"
-                   bonus3Type="4"
-                   bonus4="1"
-                   bonus4Type="168"
-                   bonusLevel="8"
-                   levelRequirement="11"
-                   allowedClasses="50" />
-        </item>
         <item id="hibernia_focus_epic_11_eldritch_staff_of_inner_power"
               name="Staff of Inner Power"
               model="19"
