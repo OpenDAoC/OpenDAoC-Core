@@ -707,19 +707,19 @@
              bountyPoints="0">
         <item itemId="albion_defenders_epic_15_soft_leather_travelers_leggings"
               count="1"
-              choice="true"
+              choice="false"
               class="10" />
         <item itemId="albion_defenders_epic_15_sleeves_of_the_stoic"
               count="1"
-              choice="true"
+              choice="false"
               class="2" />
         <item itemId="albion_defenders_epic_15_necklace_elemental_influence"
               count="1"
-              choice="true"
+              choice="false"
               class="5" />
         <item itemId="albion_defenders_epic_15_gauntlets_of_archery"
               count="1"
-              choice="true"
+              choice="false"
               class="3" />
     </rewards>
 </quest>
