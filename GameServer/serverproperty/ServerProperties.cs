@@ -2315,7 +2315,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Radius around a supply camp or scouting post used for siege pool kill credit, defender tick rewards, and capture participation credit
 		/// </summary>
-		[ServerProperty("camp", "camp_siege_radius", "Radius around a supply camp or scouting post used for siege pool kill credit, defender tick rewards, and capture participation credit", 2500)]
+		[ServerProperty("camp", "camp_siege_radius", "Radius around a supply camp or scouting post used for siege pool kill credit, defender tick rewards, and capture participation credit", 3000)]
 		public static int CAMP_SIEGE_RADIUS;
 
 		/// <summary>
@@ -3588,7 +3588,7 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("keep_siege", "keep_siege_tick_pool_drain_percent", "Percentage of the current pool removed after each defender reward tick", 20)]
         public static int KEEP_SIEGE_TICK_POOL_DRAIN_PERCENT;
 
-        [ServerProperty("keep_siege", "keep_siege_radius", "Radius in units from keep center where kills contribute to pool", 5000)]
+        [ServerProperty("keep_siege", "keep_siege_radius", "Radius in units from keep center where kills contribute to pool, player combat can initiate a pool while under siege and siege blueprints receive camp/keep resources", 6000)]
         public static int KEEP_SIEGE_RADIUS;
 
         [ServerProperty("keep_siege", "keep_siege_defender_tick_interval_minutes", "How often in minutes defenders receive periodic rewards", 5)]
