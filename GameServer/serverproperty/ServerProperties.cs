@@ -2207,6 +2207,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("siege", "siege_damage_ballista", "Ballista base damage", 150)]
 		public static int SIEGE_DAMAGE_BALLISTA;
 
+		[ServerProperty("siege", "siege_damage_ballista_door", "Ballista door and wall component damage before modifiers and 0-25 random bonus", 25)]
+		public static int SIEGE_DAMAGE_BALLISTA_DOOR;
+
 		/// <summary>
 		/// Catapult base damage
 		/// </summary>
@@ -2218,6 +2221,7 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("siege", "siege_damage_trebuchet", "Trebuchet base damage", 175)]
 		public static int SIEGE_DAMAGE_TREBUCHET;
+
 
 		/// <summary>
 		/// Ram mini (level 0) base damage
