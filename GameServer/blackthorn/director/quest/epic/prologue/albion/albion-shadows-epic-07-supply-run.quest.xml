@@ -153,7 +153,7 @@
                 <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Magus Agyfen: A Cabalist learns to read the pressure hidden beneath an ordinary task. Lundeg Tranyth has provisions waiting in Cotswold, and Guard Blaen's outpost at West Downs cannot afford another missed supply wagon. Go to Lundeg, listen for the words that open this duty, and carry what he gives you toward Lady Aelawen on the road to Salisbury Plains. Your first proof is not a spell or a battle; it is the discipline to move a simple parcel through dangerous country without allowing fear, haste, or pride to lose it.</say-to-player>
+                            <say-to-player target="event-player">A Cabalist learns to read the pressure hidden beneath an ordinary task. Lundeg Tranyth has provisions waiting in Cotswold, and Guard Blaen's outpost at West Downs cannot afford another missed supply wagon. Go to Lundeg, listen for the words that open this duty, and carry what he gives you toward Lady Aelawen on the road to Salisbury Plains. Your first proof is not a spell or a battle; it is the discipline to move a simple parcel through dangerous country without allowing fear, haste, or pride to lose it.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -174,7 +174,7 @@
                 <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Master Eadig: An Infiltrator is trusted with a road because silence, patience, and judgment can protect more lives than a loud victory. Lundeg Tranyth is holding provisions in Cotswold for Guard Blaen, whose outpost at West Downs watches the edge of Salisbury Plains. Find Lundeg and accept the parcel through the proper words. Then meet Lady Aelawen on the road beyond Camelot Hills and let her warning guide your passage. The Guild will remember whether you treated this modest charge as beneath you, or understood that every safe delivery keeps the realm's larger work alive.</say-to-player>
+                            <say-to-player target="event-player">An Infiltrator is trusted with a road because silence, patience, and judgment can protect more lives than a loud victory. Lundeg Tranyth is holding provisions in Cotswold for Guard Blaen, whose outpost at West Downs watches the edge of Salisbury Plains. Find Lundeg and accept the parcel through the proper words. Then meet Lady Aelawen on the road beyond Camelot Hills and let her warning guide your passage. The Guild will remember whether you treated this modest charge as beneath you, or understood that every safe delivery keeps the realm's larger work alive.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -195,7 +195,7 @@
                 <npc npcId="99992240">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Master Almund: A Mercenary earns trust by finishing the work that keeps others alive after the banners have moved on. Lundeg Tranyth has gathered provisions in Cotswold for Guard Blaen at West Downs, where the Salisbury Plains watch is short of what it needs. Go to Lundeg and take responsibility for the parcel. Lady Aelawen can tell you how the road bends toward the outpost, but the weight remains yours from the moment you receive it until Blaen accepts it. Carrying supplies without losing them is the first hard promise of this chapter.</say-to-player>
+                            <say-to-player target="event-player">A Mercenary earns trust by finishing the work that keeps others alive after the banners have moved on. Lundeg Tranyth has gathered provisions in Cotswold for Guard Blaen at West Downs, where the Salisbury Plains watch is short of what it needs. Go to Lundeg and take responsibility for the parcel. Lady Aelawen can tell you how the road bends toward the outpost, but the weight remains yours from the moment you receive it until Blaen accepts it. Carrying supplies without losing them is the first hard promise of this chapter.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -216,7 +216,7 @@
                 <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Charone: A Reaver knows that strength is not measured only by what it can break. Lundeg Tranyth in Cotswold needs an agent who can carry provisions through the unsettled road toward Salisbury Plains, where Guard Blaen holds West Downs with too few supplies. Speak with Lundeg, accept the parcel in the Guild's name, and meet Lady Aelawen before the road opens onto the frontier. If you bring the provisions to Blaen intact, you will have shown the restraint that makes power useful instead of merely dangerous.</say-to-player>
+                            <say-to-player target="event-player">A Reaver knows that strength is not measured only by what it can break. Lundeg Tranyth in Cotswold needs an agent who can carry provisions through the unsettled road toward Salisbury Plains, where Guard Blaen holds West Downs with too few supplies. Speak with Lundeg, accept the parcel in the Guild's name, and meet Lady Aelawen before the road opens onto the frontier. If you bring the provisions to Blaen intact, you will have shown the restraint that makes power useful instead of merely dangerous.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -233,17 +233,17 @@
                 <npc npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Lundeg Tranyth: You have arrived at the right moment. Guard Blaen's people at West Downs are counting every sack, and the road toward Salisbury Plains has become uncertain enough that a marked wagon would invite trouble. I need an agent who understands that the value of these provisions is not in the parcel itself, but in the lives and watchfires it preserves when the next shipment cannot pass. If you are willing to carry them, say that you will take the [quest], then speak the promise that you will [deliver supplies].</say-to-player>
+                            <say-to-player target="event-player">You have arrived at the right moment. Guard Blaen's people at West Downs are counting every sack, and the road toward Salisbury Plains has become uncertain enough that a marked wagon would invite trouble. I need an agent who understands that the value of these provisions is not in the parcel itself, but in the lives and watchfires it preserves when the next shipment cannot pass. If you are willing to carry them, say that you will take the [quest], then speak the promise that you will [deliver supplies].</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="quest">
                         <actions>
-                            <say-to-player target="event-player">Lundeg Tranyth: This is the Guild's first measure of your judgment. You are not being sent to seek glory, and there is no enemy here for you to defeat in order to feel useful. Guard Blaen needs provisions at West Downs, Lady Aelawen knows the road that leads toward Salisbury Plains, and the parcel must arrive without becoming a story about an agent who mistook an errand for a stage. When you are ready to accept that responsibility, say [deliver supplies] and I will place the provisions in your keeping.</say-to-player>
+                            <say-to-player target="event-player">This is the Guild's first measure of your judgment. You are not being sent to seek glory, and there is no enemy here for you to defeat in order to feel useful. Guard Blaen needs provisions at West Downs, Lady Aelawen knows the road that leads toward Salisbury Plains, and the parcel must arrive without becoming a story about an agent who mistook an errand for a stage. When you are ready to accept that responsibility, say [deliver supplies] and I will place the provisions in your keeping.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="deliver supplies">
                         <actions>
-                            <say-to-player target="event-player">Lundeg Tranyth: Then take the provisions and keep them close. Find Lady Aelawen along the road from Camelot Hills toward Salisbury Plains; she has knowledge of the safer approach to the outpost and can warn you where the frontier watch is thinnest. After you have heard her, continue to Guard Blaen at West Downs and put these supplies directly into his hands. The Guild will judge this charge by the condition of the parcel and by the steadiness with which you complete it.</say-to-player>
+                            <say-to-player target="event-player">Then take the provisions and keep them close. Find Lady Aelawen along the road from Camelot Hills toward Salisbury Plains; she has knowledge of the safer approach to the outpost and can warn you where the frontier watch is thinnest. After you have heard her, continue to Guard Blaen at West Downs and put these supplies directly into his hands. The Guild will judge this charge by the condition of the parcel and by the steadiness with which you complete it.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -267,7 +267,7 @@
                 <npc npcId="d22717e1-17ab-4735-be6b-f7945c1f8db8">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Lady Aelawen: I can see from the way you guard that parcel that Lundeg has chosen someone who understands its true weight. The road beyond Camelot Hills is not a grand battlefield, yet it is full of small failures that become graves when no one takes responsibility for them: a traveler who leaves the road, a warning ignored, a supply bundle abandoned because danger was inconvenient. Keep your purpose before you. Guard Blaen is holding West Downs for the people behind him, and the provisions you carry are their ordinary hope made tangible. Continue toward Salisbury Plains, find Blaen at the outpost, and place the supplies in his hands. I will not turn this duty into spectacle; my warning is the escort, and your judgment must carry you the rest of the way.</say-to-player>
+                            <say-to-player target="event-player">I can see from the way you guard that parcel that Lundeg has chosen someone who understands its true weight. The road beyond Camelot Hills is not a grand battlefield, yet it is full of small failures that become graves when no one takes responsibility for them: a traveler who leaves the road, a warning ignored, a supply bundle abandoned because danger was inconvenient. Keep your purpose before you. Guard Blaen is holding West Downs for the people behind him, and the provisions you carry are their ordinary hope made tangible. Continue toward Salisbury Plains, find Blaen at the outpost, and place the supplies in his hands. I will not turn this duty into spectacle; my warning is the escort, and your judgment must carry you the rest of the way.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -284,7 +284,7 @@
                 <npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Guard Blaen: Hold there, traveler. West Downs has seen enough strangers arrive with promises that disappear before the stores are opened. If Lundeg Tranyth trusted you with provisions, then you have crossed the most difficult part of this road: you accepted a duty that offered no glory and kept carrying it when the frontier became uncomfortable. Tell me whether you have brought the supplies for this watch. If you have, place them in my hands, because every ration will be divided among people who cannot leave their post simply because the next wagon is late.</say-to-player>
+                            <say-to-player target="event-player">Hold there, traveler. West Downs has seen enough strangers arrive with promises that disappear before the stores are opened. If Lundeg Tranyth trusted you with provisions, then you have crossed the most difficult part of this road: you accepted a duty that offered no glory and kept carrying it when the frontier became uncomfortable. Tell me whether you have brought the supplies for this watch. If you have, place them in my hands, because every ration will be divided among people who cannot leave their post simply because the next wagon is late.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -296,7 +296,7 @@
             <on-complete>
                 <remove-item itemId="albion_shadows_epic_07_supplies"
                              count="1" />
-                <say npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d">Guard Blaen: These provisions will reach the watch before the stores fail. You carried them from Cotswold through Camelot Hills, listened to Lady Aelawen's warning, and did not allow the road to make you careless. That is the kind of quiet service a frontier survives upon. I will take responsibility for the distribution from here. When the Guild asks what you learned, remember that Albion is defended as much by supplies that arrive as by swords drawn in anger, and that the name [Salisbury Plains] carries the weight of every person who depends on this outpost.</say>
+                <say npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d">These provisions will reach the watch before the stores fail. You carried them from Cotswold through Camelot Hills, listened to Lady Aelawen's warning, and did not allow the road to make you careless. That is the kind of quiet service a frontier survives upon. I will take responsibility for the distribution from here. When the Guild asks what you learned, remember that Albion is defended as much by supplies that arrive as by swords drawn in anger, and that the name [Salisbury Plains] carries the weight of every person who depends on this outpost.</say>
             </on-complete>
         </step>
         <step id="ask-about-salisbury-plains">
@@ -305,9 +305,14 @@
             <goal>Ask Guard Blaen about Salisbury Plains.</goal>
             <npc-behaviors>
                 <npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">These stores were empty because too many travelers believe the frontier ends where the safe road does. You have carried your share of its burden, and I will see the provisions divided before the next patrol rides out. Yet a courier who knows only the weight of a parcel has not learned the weight of the country that receives it. Lady Aelawen spoke of this road; beyond its safer approach lies [Salisbury Plains], where every patrol and provision carries more lives than its keeper can see. Then take the settled road home. The Guild has no need to spend your life before you have reached the strength to bear its next secret.</say-to-player>
+                        </actions>
+                    </on-interact>
                     <on-whisper phrase="Salisbury Plains">
                         <actions>
-                            <say-to-player target="event-player">Guard Blaen: Salisbury Plains is not a name to be spoken lightly by someone who has only seen its road from a safe hill. The plain carries merchants, patrols, farmers, and frightened travelers, and each one believes the watch will still be present when trouble reaches them. Today you helped make that belief true. We have no need to send you farther into danger at your present experience, so take Lady Aelawen's caution seriously and return by the settled road. When you reach level eleven and the Guild opens the next charge, seek Captain Dillon near Ludlow. He will ask whether you can carry a harder secret than a parcel, and the answer will begin with what you did here.</say-to-player>
+                            <say-to-player target="event-player">Salisbury Plains is not a name to be spoken lightly by someone who has only seen its road from a safe hill. The plain carries merchants, patrols, farmers, and frightened travelers, and each one believes the watch will still be present when trouble reaches them. Today you helped make that belief true. We have no need to send you farther into danger at your present experience, so take Lady Aelawen's caution seriously and return by the settled road. When you reach level eleven and the Guild opens the next charge, seek Captain Dillon near Ludlow. He will ask whether you can carry a harder secret than a parcel, and the answer will begin with what you did here.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
