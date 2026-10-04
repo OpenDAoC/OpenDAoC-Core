@@ -121,10 +121,31 @@ namespace DOL.GS
 
 		private AbstractGameKeep GetStorageKeep()
 		{
-			foreach (IArea area in CurrentAreas)
+			// Resource access follows the battle radii around the deployed blueprint,
+			// rather than the smaller keep map area. Ownership is checked when consuming.
+			AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(
+				CurrentRegionID, X, Y, Z, Properties.KEEP_SIEGE_RADIUS);
+			if (FrontierResourceStore.IsStorageKeep(keep))
+				return keep;
+
+			foreach (GameSupplyCamp camp in SupplyCampService.Instance.GetCampsByRegion(CurrentRegionID))
 			{
-				if (area is KeepArea keepArea && FrontierResourceStore.IsStorageKeep(keepArea.Keep))
-					return keepArea.Keep;
+				if (camp.LinkedKeepID == 0 || GetDistanceTo(camp) > Properties.CAMP_SIEGE_RADIUS)
+					continue;
+
+				keep = GameServer.KeepManager.GetKeepByID(camp.LinkedKeepID);
+				if (FrontierResourceStore.IsStorageKeep(keep) && keep.Region == CurrentRegionID)
+					return keep;
+			}
+
+			foreach (GameScoutingPost post in ScoutingPostService.Instance.GetPostsByRegion(CurrentRegionID))
+			{
+				if (post.LinkedKeepID == 0 || GetDistanceTo(post) > Properties.CAMP_SIEGE_RADIUS)
+					continue;
+
+				keep = GameServer.KeepManager.GetKeepByID(post.LinkedKeepID);
+				if (FrontierResourceStore.IsStorageKeep(keep) && keep.Region == CurrentRegionID)
+					return keep;
 			}
 
 			return null;
