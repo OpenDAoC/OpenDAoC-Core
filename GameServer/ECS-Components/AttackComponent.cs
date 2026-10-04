@@ -721,6 +721,12 @@ namespace DOL.GS
             if (owner.IsEngaging)
                 owner.CancelEngageEffect();
 
+            // A player cannot operate siege equipment while entering melee combat.
+            // Ranged attacks are intentionally excluded so taking control of a
+            // siege weapon does not interfere with the player's ranged state.
+            if (owner is GamePlayer player)
+                player.SiegeWeapon?.ReleaseControl();
+
             if (owner.ActiveWeaponSlot is eActiveWeaponSlot.Distance)
                 owner.rangeAttackComponent.AttackStartTime = GameLoop.GameLoopTime;
 
