@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="epic-albion-arawnite-assassin"
-     version="1"
+     version="3"
      name="Arawnite Assassin"
      model="48"
      level="30"
      size="50"
      realm="0"
+     protectFromNpcAttacks="true"
      speed="240"
      cloakHoodUp="true">
     <equipment>

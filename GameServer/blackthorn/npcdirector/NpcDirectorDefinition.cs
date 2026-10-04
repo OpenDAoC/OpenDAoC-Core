@@ -25,6 +25,7 @@ public sealed class NpcDirectorDefinition
     public bool MeleeDamageTypeSpecified { get; init; }
     public bool Social { get; init; }
     public uint Flags { get; init; }
+    public bool ProtectFromNpcAttacks { get; init; }
     public short Speed { get; init; } = 200;
     public string GuildName { get; init; } = string.Empty;
     public int RespawnInterval { get; init; } = -1;
@@ -97,6 +98,7 @@ public sealed class NpcDirectorActionDefinition
     public string Target { get; init; }
     public string Value { get; init; }
     public string Text { get; init; }
+    public bool ResetAtTether { get; init; }
     public NpcDirectorSpawnDefinition Spawn { get; init; }
     public int Number { get; init; }
     public int SecondaryNumber { get; init; }

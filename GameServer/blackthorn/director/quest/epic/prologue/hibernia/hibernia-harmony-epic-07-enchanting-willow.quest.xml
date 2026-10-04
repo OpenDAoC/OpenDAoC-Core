@@ -289,7 +289,7 @@
                     <on-interact>
                         <actions>
                             <say-to-player target="event-player">You went to Lucan and came back without lowering your eyes. So he has told you his version, and perhaps even admitted that the binding was his work. He can speak of fear and protection until his cruelty sounds like duty, but he will never give back the years I lost to his judgment. You should not have returned; I cannot let his story leave this place alive in your keeping. I will make you understand what he has held at bay, and I will not permit you to stand between me and my freedom. Defend yourself now, for I will not ask again.</say-to-player>
-                            <start-attack target="event-player" />
+                            <start-attack target="event-player" resetAtTether="true" />
                         </actions>
                     </on-interact>
                 </npc>

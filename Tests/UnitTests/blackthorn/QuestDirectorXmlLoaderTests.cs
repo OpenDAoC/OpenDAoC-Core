@@ -2179,7 +2179,8 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "dc9cba7d-b5c8-43d1-b2f8-f3fd67bf60f7");
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8");
         QuestDirectorStep confrontation = Assert.Single(definition.Steps, step => step.Id == "make-ciar-reveal-herself");
-        Assert.Contains(confrontation.NpcBehaviors.SelectMany(behavior => behavior.Events).SelectMany(@event => @event.Actions), action => action.Type == NpcDirectorActionType.StartAttack);
+        Assert.Contains(confrontation.NpcBehaviors.SelectMany(behavior => behavior.Events).SelectMany(@event => @event.Actions), action =>
+            action.Type == NpcDirectorActionType.StartAttack && action.ResetAtTether);
         QuestDirectorStep defeatCiar = Assert.Single(definition.Steps, step => step.Id == "defeat-ciar");
         Assert.Contains(defeatCiar.OnComplete, action => action.Type == "give-item" && action.Value == "hibernia_harmony_epic_07_live_willow_branch");
         Assert.Contains(defeatCiar.OnComplete, action => action.Type == "start-quest" && action.Target == "hibernia-harmony-epic-07-dying-favor");

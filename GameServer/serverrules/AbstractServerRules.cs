@@ -444,6 +444,12 @@ namespace DOL.GS.ServerRules
                 !(playerAttacker != null && NpcDirectorRegistry.IsPlayerAttackable(npcDefender)))
                 return false;
 
+            // Quest encounters can remain player-attackable while being protected
+            // from nearby realm NPCs stealing the kill.
+            if (npcAttacker != null && npcDefender != null &&
+                NpcDirectorRegistry.IsProtectedFromNpcAttacks(npcDefender))
+                return false;
+
             if (attacker is BattleGuardianNPC)
             {
                 if (defender is GamePlayer)

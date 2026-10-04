@@ -15,6 +15,7 @@ namespace Blackthorn.GS.NpcDirector;
 public static class NpcDirectorRegistry
 {
     public const string PlayerAttackableProperty = "NPC_DIRECTOR_PLAYER_ATTACKABLE";
+    public const string ProtectFromNpcAttacksProperty = "NPC_DIRECTOR_PROTECT_FROM_NPC_ATTACKS";
     private static readonly Logger Log = LoggerManager.Create(typeof(NpcDirectorRegistry));
     private static readonly object Sync = new();
     private static IReadOnlyDictionary<string, NpcDirectorDefinition> _byId =
@@ -27,6 +28,9 @@ public static class NpcDirectorRegistry
 
     public static bool IsPlayerAttackable(GameNPC npc) =>
         npc?.TempProperties.GetProperty<bool>(PlayerAttackableProperty) == true;
+
+    public static bool IsProtectedFromNpcAttacks(GameNPC npc) =>
+        npc?.TempProperties.GetProperty<bool>(ProtectFromNpcAttacksProperty) == true;
 
     public static bool Initialize(string directory)
     {
@@ -685,6 +689,10 @@ public static class NpcDirectorRegistry
             npc.TempProperties.SetProperty(PlayerAttackableProperty, true);
         else
             npc.TempProperties.RemoveProperty(PlayerAttackableProperty);
+
+        npc.TempProperties.SetProperty(
+            ProtectFromNpcAttacksProperty,
+            definition.ProtectFromNpcAttacks ? true : null);
     }
 
     private static void ApplyEquipment(GameNPC npc, NpcDirectorDefinition definition)

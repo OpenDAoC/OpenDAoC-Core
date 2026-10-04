@@ -71,6 +71,7 @@ public static class QuestDirectorNpcBehaviorService
     private sealed record ScopedRuntime(QuestDirectorDefinition Definition, QuestDirectorStep Step, NpcDirectorRuntime Runtime)
     {
         public ECSGameTimer Timer;
+        public ECSGameTimer EncounterTimer;
         public DOLEventHandler DeathHandler;
     }
     private sealed record ScopedTimer(string StepId, ECSGameTimer Timer);
@@ -1137,6 +1138,7 @@ public static class QuestDirectorNpcBehaviorService
             if (!all && quest.Status == QuestDirectorRuntimeStatus.Active && entry.Value.Runtime.HasLiveEncounter) continue;
             (stale ??= new()).Add(entry.Key);
             if (entry.Value.Timer != null) StopTimer(bindings, entry.Value.Timer);
+            if (entry.Value.EncounterTimer != null) StopTimer(bindings, entry.Value.EncounterTimer);
             if (entry.Value.DeathHandler != null)
                 GameEventMgr.RemoveHandler(entry.Key.Npc, GameLivingEvent.Dying, entry.Value.DeathHandler);
             entry.Value.Runtime.Dispose();
@@ -1148,6 +1150,7 @@ public static class QuestDirectorNpcBehaviorService
     private static void ArmNpcActions(GamePlayer player, PlayerBindings bindings, QuestDirectorRuntimeState quest, GameNPC npc, int index)
     {
         if (!bindings.NpcRuntimes.TryGetValue((quest, npc, index), out ScopedRuntime scoped)) return;
+        ArmEncounterMonitor(player, bindings, quest, scoped);
         if (scoped.Runtime.NextScheduledTick != long.MaxValue && scoped.Timer?.IsAlive == true &&
             scoped.Timer.NextTick <= scoped.Runtime.NextScheduledTick) return;
         if (scoped.Timer != null) StopTimer(bindings, scoped.Timer);
@@ -1159,10 +1162,54 @@ public static class QuestDirectorNpcBehaviorService
             if (!ReferenceEquals(quest.BoundDefinition, scoped.Definition) || !ReferenceEquals(quest.CurrentStep, scoped.Step) ||
                 quest.Status != QuestDirectorRuntimeStatus.Active) { PruneNpcRuntimes(bindings, quest, false); return 0; }
             scoped.Runtime.ExecuteScheduled(GameLoop.GameLoopTime);
+            ArmEncounterMonitor(player, bindings, quest, scoped);
             long next = scoped.Runtime.NextScheduledTick;
             if (next == long.MaxValue) { scoped.Timer = null; return 0; }
             return (int)Math.Clamp(next - GameLoop.GameLoopTime, 1, int.MaxValue);
         }, delay);
+    }
+
+    private static void ArmEncounterMonitor(GamePlayer player, PlayerBindings bindings, QuestDirectorRuntimeState quest, ScopedRuntime scoped)
+    {
+        if (!scoped.Runtime.NeedsTetherMonitor)
+        {
+            if (scoped.EncounterTimer != null)
+            {
+                StopTimer(bindings, scoped.EncounterTimer);
+                scoped.EncounterTimer = null;
+            }
+            return;
+        }
+
+        if (scoped.EncounterTimer?.IsAlive == true)
+            return;
+
+        int interval = scoped.Runtime.EncounterTickInterval;
+        scoped.EncounterTimer = ScheduleCallback(player, quest, _ =>
+        {
+            if (!ReferenceEquals(quest.BoundDefinition, scoped.Definition) || quest.Status != QuestDirectorRuntimeStatus.Active ||
+                (!ReferenceEquals(quest.CurrentStep, scoped.Step) && !scoped.Runtime.HasLiveEncounter))
+            {
+                scoped.EncounterTimer = null;
+                PruneNpcRuntimes(bindings, quest, false);
+                return 0;
+            }
+
+            if (!scoped.Runtime.NeedsTetherMonitor)
+            {
+                scoped.EncounterTimer = null;
+                return 0;
+            }
+
+            scoped.Runtime.Tick();
+            if (!scoped.Runtime.NeedsTetherMonitor)
+            {
+                scoped.EncounterTimer = null;
+                return 0;
+            }
+
+            return scoped.Runtime.EncounterTickInterval;
+        }, interval);
     }
 
     // All callbacks share the player's progression gate. Stop/remove and callback execution
@@ -1216,6 +1263,8 @@ public static class QuestDirectorNpcBehaviorService
             bindings.Timers.Clear();
             foreach (KeyValuePair<(QuestDirectorRuntimeState Quest, GameNPC Npc, int Behavior), ScopedRuntime> entry in bindings.NpcRuntimes)
             {
+                if (entry.Value.EncounterTimer != null)
+                    StopTimer(bindings, entry.Value.EncounterTimer);
                 if (entry.Value.DeathHandler != null)
                     GameEventMgr.RemoveHandler(entry.Key.Npc, GameLivingEvent.Dying, entry.Value.DeathHandler);
                 entry.Value.Runtime.Dispose();
