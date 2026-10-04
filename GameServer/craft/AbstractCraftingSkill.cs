@@ -778,6 +778,12 @@ namespace DOL.GS
             var divisorMod = 4;
             int craftingTime = (int)(baseMultiplier * materialsCount / divisorMod);
 
+			if (craftingTime > Properties.MAX_CRAFT_TIME * 2 && player.Client.Account.PrivLevel > 1)
+            {
+                player.Out.SendMessage($"Reduced {craftingTime} to {Properties.MAX_CRAFT_TIME * 2} (2 times max time)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+            craftingTime = Math.Min(craftingTime, Properties.MAX_CRAFT_TIME * 2);
+
             return craftingTime;
         }
 
