@@ -163,26 +163,47 @@ namespace DOL.GS
             if (!IsPlayerInValidZone(player))
                 return true;
 
-            // Check if player is near a keep (Severe violation even within valid zones)
-            foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
-            {
-                if (player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
-                    return true;
-            }
+            // Friendly keep protection is out of bounds even within valid hunting zones.
+            if (IsNearFriendlyKeep(player))
+                return true;
 
             // Check if player is near a friendly guard NPC (Severe violation - guard camping)
-            var nearbyGuards = player.GetNPCsInRadius(1000)
-                .OfType<GameGuard>()
-                .Where(guard => guard.Realm == player.Realm)
-                .ToList();
-
-            if (nearbyGuards.Any())
+            if (IsNearFriendlyGuard(player))
                 return true;
 
             // Check if player is in a portal zone (Severe violation - portal camping)
             // Note: This will be filtered out in Tick() for players who haven't left the portal zone yet
             if (IsInPortalZone(player))
                 return true;
+
+            return false;
+        }
+
+        internal static bool IsNearFriendlyGuard(GamePlayer player)
+        {
+            if (player.Realm == eRealm.None)
+                return false;
+
+            foreach (GameNPC npc in player.GetNPCsInRadius(1000))
+            {
+                if (npc.Realm == player.Realm && (npc is GameGuard || npc is GameSupplyCampGuard))
+                    return true;
+            }
+
+            return false;
+        }
+
+        internal static bool IsNearFriendlyKeep(GamePlayer player)
+        {
+            if (player.Realm == eRealm.None)
+                return false;
+
+            foreach (AbstractGameKeep keep in GameServer.KeepManager.Keeps.Values)
+            {
+                if (keep.Region == player.CurrentRegionID && keep.Realm == player.Realm
+                    && player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
+                    return true;
+            }
 
             return false;
         }

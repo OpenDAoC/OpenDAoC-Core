@@ -341,20 +341,11 @@ namespace DOL.GS
             if (player.CurrentZone != null && player.CurrentZone.ID == 249)
                 return OutOfBoundsSeverity.Critical;
 
-            // Check if player is near a keep = Severe violation
-            foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
-            {
-                if (player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
-                    return OutOfBoundsSeverity.Severe;
-            }
+            if (ContenderZones.IsNearFriendlyKeep(player))
+                return OutOfBoundsSeverity.Severe;
 
             // Check if player is near a friendly guard NPC = Severe violation (guard camping)
-            var nearbyGuards = player.GetNPCsInRadius(1000)
-                .OfType<GameGuard>()
-                .Where(guard => guard.Realm == player.Realm)
-                .ToList();
-
-            if (nearbyGuards.Any())
+            if (ContenderZones.IsNearFriendlyGuard(player))
                 return OutOfBoundsSeverity.Severe;
 
             // Check if player is in a portal zone = Severe violation (portal camping)
@@ -371,20 +362,11 @@ namespace DOL.GS
         private static string GetViolationDescription(GamePlayer player)
         {
             // Check guards first (most specific)
-            var nearbyGuards = player.GetNPCsInRadius(1000)
-                .OfType<GameGuard>()
-                .Where(guard => guard.Realm == player.Realm)
-                .ToList();
-
-            if (nearbyGuards.Any())
+            if (ContenderZones.IsNearFriendlyGuard(player))
                 return "near a friendly guard";
 
-            // Check keeps
-            foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
-            {
-                if (player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 3000)
-                    return "near a friendly keep";
-            }
+            if (ContenderZones.IsNearFriendlyKeep(player))
+                return "near a friendly keep";
 
             // Check portal zones
             if (ContenderZones.IsInPortalZone(player))
