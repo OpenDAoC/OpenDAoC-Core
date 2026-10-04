@@ -69,11 +69,8 @@ namespace DOL.GS
 		/// <summary>
 		public override int CalcDamageToTarget(GameLiving target)
 		{
-			//Trebs are better against doors but lower damage against players/npcs/other objects
-			if(target is GameKeepDoor || target is GameRelicDoor)
-				return BaseDamage * 3;
-			else
-				return BaseDamage;
+			// Doors and wall components use the same configured base damage.
+			return BaseDamage;
 		}
 	}
 }

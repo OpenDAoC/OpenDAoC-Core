@@ -1,4 +1,5 @@
 using DOL.GS.PacketHandler;
+using DOL.GS.Keeps;
 using DOL.GS.ServerProperties;
 
 /*1,Ballista,1,ammo,0.46,1
@@ -99,7 +100,7 @@ namespace DOL.GS
 			if (!GameServer.ServerRules.IsAllowedToAttack(Owner, target, true))
 				return;
 
-			int damageAmount = GetDamageToTarget(target) + Util.Random(50);
+			int damageAmount = GetDamageToTarget(target) + Util.Random(GetDamageVariance(target));
 
 			AttackData ad = new AttackData();
 			ad.Target = target;
@@ -136,12 +137,19 @@ namespace DOL.GS
 		/// <summary>
 		public override int CalcDamageToTarget(GameLiving target)
 		{
+			if (target is GameKeepDoor || target is GameRelicDoor || target is GameKeepComponent)
+				return Properties.SIEGE_DAMAGE_BALLISTA_DOOR;
+
 			//Ballistas are good against siege and players/npc
 			if(target is GameSiegeWeapon || target is GamePlayer || target is GameNPC)
 				return BaseDamage * 3;
 			else
 				return BaseDamage;
 		}
+
+		public override int GetDamageVariance(GameLiving target) =>
+			target is GameKeepDoor || target is GameRelicDoor || target is GameKeepComponent
+				? 25 : base.GetDamageVariance(target);
 
 		public override bool ReceiveItem(GameLiving source, DOL.Database.DbInventoryItem item)
 		{

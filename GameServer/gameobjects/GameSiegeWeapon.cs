@@ -462,6 +462,8 @@ namespace DOL.GS
 			return BaseDamage;
 		}
 
+		public virtual int GetDamageVariance(GameLiving target) => 50;
+
 		public int GetDamageToTarget(GameLiving target)
 		{
 			int damage = (int) (CalcDamageToTarget(target) * RelicMgr.GetSiegeDamageMultiplier(siegeRealm: Owner?.Realm ?? Realm, target: target));

@@ -251,6 +251,8 @@ namespace DOL.GS
 		/// </summary>
 		public override int GetActionDelay(SiegeTimer.eAction action)
 		{
+			if (action == SiegeTimer.eAction.Arming)
+				ActionDelay[2] = GetReloadDelay;
 			return SiegeMasterPolicy.ApplyToDelay(Owner, base.GetActionDelay(action));
 		}
 
@@ -264,15 +266,23 @@ namespace DOL.GS
 		{
 			get
 			{
-				//custom formula
-				return 10000 + ((Level + 1) * 2000) - (int)(10000 * ((double)CurrentRiders.Length / (double)MAX_PASSENGERS));
+				return RamCrewBalance.GetReloadDelay(Level, GetMountedRiderCount());
 			}
 		}
 
 		public override int CalcDamageToTarget(GameLiving target)
 		{
-			//return BaseDamage + (int)(((double)BaseDamage / 2.0) * (double)((double)CurrentRiders.Length / (double)MAX_PASSENGERS));
-			return BaseDamage + (BaseDamage/2 * CurrentRiders.Length);
+			return RamCrewBalance.GetDamage(Level, GetMountedRiderCount());
+		}
+
+		private int GetMountedRiderCount()
+		{
+			int count = 0;
+			if (Riders != null)
+				for (int i = 0; i < Riders.Length && i < MAX_PASSENGERS; i++)
+					if (Riders[i] != null)
+						count++;
+			return count;
 		}
 
 		public override int BaseDamage
