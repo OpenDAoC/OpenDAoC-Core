@@ -2978,7 +2978,9 @@ namespace DOL.GS
             {
                 eQuestIndicator indicator = npc.GetQuestIndicator(this);
 
-                if (indicator == eQuestIndicator.None && !npc.HasQuestsToOffer())
+                // Some client models disappear when they receive a quest visual effect
+                // with the None indicator. There is no effect to refresh in that case.
+                if (indicator == eQuestIndicator.None)
                     continue;
 
                 Out.SendNPCsQuestEffect(npc, indicator);
