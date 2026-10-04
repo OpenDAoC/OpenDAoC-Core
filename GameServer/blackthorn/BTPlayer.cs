@@ -2974,17 +2974,9 @@ namespace DOL.GS
 
             castingComponent?.UpdateSequences();
 
-            foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
-            {
-                eQuestIndicator indicator = npc.GetQuestIndicator(this);
-
-                // Some client models disappear when they receive a quest visual effect
-                // with the None indicator. There is no effect to refresh in that case.
-                if (indicator == eQuestIndicator.None)
-                    continue;
-
-                Out.SendNPCsQuestEffect(npc, indicator);
-            }
+            // Some client models disappear when they receive a quest visual effect
+            // with the None indicator. There is no effect to refresh in that case.
+            RefreshQuestIndicators(includeNone: false);
 
         }
 

@@ -5445,6 +5445,12 @@ namespace DOL.GS
                     {
                         //update the mob colours
                         Out.SendLevelUpSound();
+
+                        // A level decrease can make an offer unavailable. Unlike the
+                        // level-up refresh, send None effects too so stale indicators
+                        // are removed from the client immediately.
+                        if (value < oldLevel)
+                            RefreshQuestIndicators();
                     }
                 }
             }
@@ -5709,6 +5715,23 @@ namespace DOL.GS
 
             // save player to database
             SaveIntoDatabase();
+        }
+
+        /// <summary>
+        /// Re-evaluates quest indicators for NPCs currently visible to this player.
+        /// Quest completion can make a prerequisite-gated offer available without a
+        /// level-up or NPC respawn, so the client needs an explicit repaint.
+        /// </summary>
+        public void RefreshQuestIndicators(bool includeNone = true)
+        {
+            foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                eQuestIndicator indicator = npc.GetQuestIndicator(this);
+                if (!includeNone && indicator == eQuestIndicator.None)
+                    continue;
+
+                Out.SendNPCsQuestEffect(npc, indicator);
+            }
         }
 
         protected virtual string GetExperienceSourceDataForTimeXLevel()
