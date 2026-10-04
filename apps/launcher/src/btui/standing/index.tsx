@@ -273,6 +273,10 @@ function StandingWindow() {
   const isOwnRealm =
     !standing?.characterRealm || standing.characterRealm === activeRealm;
 
+  // The account keeps one streak and one overflow pool, both belonging to the
+  // realm it last earned for, so they are shown only on that realm's tab.
+  const isStreakRealm = standing?.overflowRealm === activeRealm;
+
   const progressPercent = realmData.progressPercent;
   const nextRankName =
     rows.find((entry) => entry.rank === realmData.nextRank)?.name ?? "";
@@ -438,30 +442,34 @@ function StandingWindow() {
                     Today's Actions: {realmData.todayActions}
                   </BTChip>
                 </BTTooltip>
-                <BTTooltip tooltip="You will not gain any standing until you earn for the same realm over three days. Once you have finished that streak, what you banked is applied, and everything you earn after that is applied at the end of each day you earn it.">
-                  <BTChip
-                    surface="flat"
-                    tone="soft"
-                    className="px-[7px] py-[1px]"
-                  >
-                    Streak {standing?.earnDayStreak ?? 0}/
-                    {standing?.qualifyDays ?? 0}
-                  </BTChip>
-                </BTTooltip>
-                <BTTooltip
-                  tooltip={
-                    standing?.overflowDescription ??
-                    "You have no overflow realm standing points."
-                  }
-                >
-                  <BTChip
-                    surface="flat"
-                    tone="soft"
-                    className="px-[7px] py-[1px]"
-                  >
-                    Overflow: {standing?.overflowLabel ?? "None"}
-                  </BTChip>
-                </BTTooltip>
+                {isStreakRealm && (
+                  <>
+                    <BTTooltip tooltip="You will not gain any standing until you earn for the same realm over three days. Once you have finished that streak, what you banked is applied, and everything you earn after that is applied at the end of each day you earn it.">
+                      <BTChip
+                        surface="flat"
+                        tone="soft"
+                        className="px-[7px] py-[1px]"
+                      >
+                        Streak {standing?.earnDayStreak ?? 0}/
+                        {standing?.qualifyDays ?? 0}
+                      </BTChip>
+                    </BTTooltip>
+                    <BTTooltip
+                      tooltip={
+                        standing?.overflowDescription ??
+                        "You have no overflow realm standing points."
+                      }
+                    >
+                      <BTChip
+                        surface="flat"
+                        tone="soft"
+                        className="px-[7px] py-[1px]"
+                      >
+                        Overflow: {standing?.overflowLabel ?? "None"}
+                      </BTChip>
+                    </BTTooltip>
+                  </>
+                )}
               </div>
             )}
           </div>
