@@ -27,7 +27,7 @@
     <eligibility>
         <realm value="Midgard" />
         <class value="25" />
-        <quest-completed questId="midgard-rogue-epic-07-traveler-s-way" />
+        <quest-completed questId="midgard-epic-07-traveler-s-way" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="midgard_rogue_epic_11_dorgas_eye"

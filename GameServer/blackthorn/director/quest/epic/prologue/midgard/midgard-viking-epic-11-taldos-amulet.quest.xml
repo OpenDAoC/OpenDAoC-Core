@@ -22,7 +22,7 @@
     <eligibility>
         <realm value="Midgard" />
         <class value="21" />
-        <quest-completed questId="midgard-viking-epic-07-traveler-s-way" />
+        <quest-completed questId="midgard-epic-07-traveler-s-way" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="midgard_viking_epic_11_stolen_taldos_amulet"

@@ -33,7 +33,7 @@
     <eligibility>
         <realm value="Midgard" />
         <class-any value="29, 30" />
-        <quest-completed questId="midgard-mystic-epic-07-traveler-s-way" />
+        <quest-completed questId="midgard-epic-07-traveler-s-way" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="midgard_mystic_epic_11_lone_weeping_willow_branch"
