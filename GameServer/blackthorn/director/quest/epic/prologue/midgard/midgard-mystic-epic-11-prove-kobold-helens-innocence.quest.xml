@@ -19,7 +19,7 @@
     <eligibility>
         <realm value="Midgard" />
         <class value="27" />
-        <quest-completed questId="midgard-mystic-epic-07-traveler-s-way" />
+        <quest-completed questId="midgard-epic-07-traveler-s-way" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="midgard_mystic_epic_11_tattered_dirge_flesh"

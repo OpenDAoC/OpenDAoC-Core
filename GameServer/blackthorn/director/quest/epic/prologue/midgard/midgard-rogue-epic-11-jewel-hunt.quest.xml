@@ -23,7 +23,7 @@
     <eligibility>
         <realm value="Midgard" />
         <class value="23" />
-        <quest-completed questId="midgard-rogue-epic-07-traveler-s-way" />
+        <quest-completed questId="midgard-epic-07-traveler-s-way" />
     </eligibility>
     <on-accept>
         <give-item itemId="midgard_rogue_epic_11_plain_necklace"

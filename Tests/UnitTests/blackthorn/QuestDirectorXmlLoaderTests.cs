@@ -2709,28 +2709,37 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
-    public void MysticTravelersWayPreservesTheAudlitenAidCircuit()
+    public void MysticTravelersWayUsesCanonicalRouteAndClassBranches()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-mystic-epic-07-traveler-s-way.quest.xml")))
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-epic-07-traveler-s-way.quest.xml")))
             directory = directory.Parent;
         Assert.NotNull(directory);
 
-        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-mystic-epic-07-traveler-s-way.quest.xml"));
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-epic-07-traveler-s-way.quest.xml"));
 
-        Assert.Equal("2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87", definition.StartNpcId);
+        Assert.Equal("a72c50f4-a318-4a65-9d35-2f0ec385b4a3", definition.StartNpcId);
+        Assert.Equal(7, definition.MinLevel);
+        Assert.Equal(50, definition.MaxLevel);
+        Assert.Equal(1, definition.RepeatLimit);
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "realm" && condition.Value == "Midgard");
+        Assert.Contains(definition.Eligibility, condition => condition.Type == "class-any" && condition.Value.Split(',').Select(value => value.Trim()).Contains("27") && condition.Value.Split(',').Select(value => value.Trim()).Contains("29") && condition.Value.Split(',').Select(value => value.Trim()).Contains("30"));
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87" && npc.ClassName == "27");
         Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "e647a16f-00f3-4975-a0a9-7ec16848d02d" && npc.ClassName == "29");
         Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "cc9007f7-3686-4899-ba6d-2bb45e0ea759" && npc.ClassName == "30");
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "ea1b1586-4dad-44fa-a1b7-1976cb496b52" && objective.Phrase == "aid a town in need");
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "sveawolf prowler" && objective.Match == "name" && objective.Count == 3);
-        Assert.Equal(3, definition.Steps.SelectMany(step => step.Objectives).Count(objective => objective.Type == "deliver-item" && objective.Target == "485efea4-99db-45fe-bdd1-a18c25811335" && objective.ItemId == "midgard_mystic_epic_07_sveawolf_prowler_skin"));
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "interact-npc" && objective.Target == "59f7f473-64c5-44cd-a676-fe088d07f814");
-        Assert.Contains(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "grant-experience" && action.Amount == 4032);
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_164029");
+        Assert.Equal(new[] { "meet-val", "collect-ant-legs", "return-ant-legs", "speak-with-lalida", "give-ruk-lalidas-greeting" }, definition.Steps.Select(step => step.Id));
+        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "18cc9e78-8a0c-428d-bb11-51b8dfa3f852" && objective.Phrase == "some time");
+        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "army ant worker" && objective.Match == "name" && objective.Count == 3);
+        Assert.Single(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "18cc9e78-8a0c-428d-bb11-51b8dfa3f852" && objective.ItemId == "midgard_epic_07_traveler_s_way_army_ant_worker_legs");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_164029" && reward.ClassName == "27");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_164029" && reward.ClassName == "29");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_164029" && reward.ClassName == "30");
+        Assert.Equal(2600, definition.Rewards.Experience);
+        Assert.Equal(0, definition.Rewards.Money);
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
-        Assert.DoesNotContain("Runekeeper Svala", playerText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Oath-Sigil", playerText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Gib", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Adriane", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Sveck", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Pireda", playerText, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -2767,28 +2776,35 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
-    public void VikingTravelersWayPreservesTheCapturedHouseOfModiCircuit()
+    public void VikingTravelersWayUsesCanonicalRouteAndAllLiveClassBranches()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-viking-epic-07-traveler-s-way.quest.xml")))
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-epic-07-traveler-s-way.quest.xml")))
             directory = directory.Parent;
         Assert.NotNull(directory);
 
-        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-viking-epic-07-traveler-s-way.quest.xml"));
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-epic-07-traveler-s-way.quest.xml"));
 
         Assert.Equal("a72c50f4-a318-4a65-9d35-2f0ec385b4a3", definition.StartNpcId);
-        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "096204f0-1191-4141-a3e1-ca0c47118197" && npc.ClassName == "31");
-        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "67e62fc5-4203-409d-8583-b2b7cf96b3d3" && npc.ClassName == "21");
-        Assert.Equal(5, definition.OfferNpcs.Count);
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "ea1b1586-4dad-44fa-a1b7-1976cb496b52" && objective.Phrase == "aid a town in need");
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "sveawolf prowler" && objective.Match == "name" && objective.Count == 3);
-        Assert.Equal(3, definition.Steps.SelectMany(step => step.Objectives).Count(objective => objective.Type == "deliver-item" && objective.Target == "485efea4-99db-45fe-bdd1-a18c25811335" && objective.ItemId == "midgard_viking_epic_07_sveawolf_prowler_skin"));
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "interact-npc" && objective.Target == "59f7f473-64c5-44cd-a676-fe088d07f814");
-        Assert.Contains(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "grant-experience" && action.Amount == 3708);
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_140792");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "a72c50f4-a318-4a65-9d35-2f0ec385b4a3" && npc.ClassName == "31");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "096204f0-1191-4141-a3e1-ca0c47118197" && npc.ClassName == "21");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "1c31f8b5-4e45-4371-98de-3bbab1db3eef" && npc.ClassName == "32");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d" && npc.ClassName == "24");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" && npc.ClassName == "22");
+        Assert.Equal(24, definition.OfferNpcs.Count);
+        Assert.Equal(new[] { "meet-val", "collect-ant-legs", "return-ant-legs", "speak-with-lalida", "give-ruk-lalidas-greeting" }, definition.Steps.Select(step => step.Id));
+        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "18cc9e78-8a0c-428d-bb11-51b8dfa3f852" && objective.Phrase == "some time");
+        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "army ant worker" && objective.Match == "name" && objective.Count == 3);
+        Assert.Single(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "18cc9e78-8a0c-428d-bb11-51b8dfa3f852" && objective.ItemId == "midgard_epic_07_traveler_s_way_army_ant_worker_legs");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_140792" && reward.ClassName == "31");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_140792" && reward.ClassName == "21");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_140792" && reward.ClassName == "32");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_140792" && reward.ClassName == "24");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_140792" && reward.ClassName == "22");
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
-        Assert.DoesNotContain("Law-Speaker Hroald", playerText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Tweedle", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Adriane", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Sveck", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Pireda", playerText, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -2919,11 +2935,17 @@ public sealed class QuestDirectorXmlLoaderTests
         IReadOnlyList<QuestDirectorObjective> jewelObjectives = jewel.Steps.SelectMany(step => step.Objectives).ToList();
         IReadOnlyList<QuestDirectorObjective> warriorObjectives = warrior.Steps.SelectMany(step => step.Objectives).ToList();
 
-        Assert.Contains(travelerObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "ea1b1586-4dad-44fa-a1b7-1976cb496b52" && objective.Phrase == "aid a town in need");
-        Assert.Contains(travelerObjectives, objective => objective.Type == "kill" && objective.Target == "sveawolf prowler" && objective.Match == "name" && objective.Count == 3);
-        Assert.Equal(3, travelerObjectives.Count(objective => objective.Type == "deliver-item" && objective.Target == "485efea4-99db-45fe-bdd1-a18c25811335"));
-        Assert.Contains(travelersWay.Rewards.Items, reward => reward.ItemId == "dbe_88835" && reward.ClassName == "25");
-        Assert.Contains(travelersWay.Rewards.Items, reward => reward.ItemId == "dbe_428866" && reward.ClassName == "23");
+        Assert.Equal("midgard-rogue-epic-07-traveler-s-way", travelersWay.Id);
+        Assert.Equal("ea745aa6-7576-454f-89ba-cefb1e34ecab", travelersWay.StartNpcId);
+        Assert.Contains(travelersWay.Eligibility, condition => condition.Type == "realm" && condition.Value == "Midgard");
+        Assert.Contains(travelersWay.Eligibility, condition => condition.Type == "class-any" && condition.Value == "25,23");
+        Assert.Equal("Speak with Singrid, your Hunter trainer, in Jordheim.", travelersWay.Steps[0].Goal);
+        Assert.Equal("Speak with Elin, your Shadowblade trainer, in Jordheim.", travelersWay.Steps[1].Goal);
+        Assert.Contains(travelerObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "18cc9e78-8a0c-428d-bb11-51b8dfa3f852" && objective.Phrase == "some time");
+        Assert.Contains(travelerObjectives, objective => objective.Type == "kill" && objective.Target == "army ant worker" && objective.Match == "name" && objective.Count == 3);
+        Assert.Single(travelerObjectives, objective => objective.Type == "deliver-item" && objective.Target == "18cc9e78-8a0c-428d-bb11-51b8dfa3f852" && objective.ItemId == "midgard_rogue_epic_07_army_ant_worker_legs");
+        Assert.Contains(travelersWay.Rewards.Items, reward => reward.ItemId == "BT_Travelers_Way_Travelers_Cloak" && reward.ClassName == "25");
+        Assert.Contains(travelersWay.Rewards.Items, reward => reward.ItemId == "BT_Travelers_Way_Ring_of_the_Stealthy" && reward.ClassName == "23");
 
         Assert.Contains(dorgaObjectives, objective => objective.Type == "kill" && objective.Target == "a2c3914d-e2c8-467f-8508-df44ed95ff78");
         Assert.Contains(dorga.Rewards.Items, reward => reward.ItemId == "dbe_106809");
@@ -2940,12 +2962,12 @@ public sealed class QuestDirectorXmlLoaderTests
     public void EarlySeerEpicsUseClassicTravelersWayBeforeTrealinesLaterChapter()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-seer-epic-07-traveler-s-way.quest.xml")))
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-epic-07-traveler-s-way.quest.xml")))
             directory = directory.Parent;
         Assert.NotNull(directory);
 
         string root = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard");
-        QuestDirectorDefinition travelersWay = QuestDirectorXmlLoader.LoadFile(Path.Combine(root, "midgard-seer-epic-07-traveler-s-way.quest.xml"));
+        QuestDirectorDefinition travelersWay = QuestDirectorXmlLoader.LoadFile(Path.Combine(root, "midgard-epic-07-traveler-s-way.quest.xml"));
         QuestDirectorDefinition visions = QuestDirectorXmlLoader.LoadFile(Path.Combine(root, "midgard-seer-epic-11-darksong-s-dirge.quest.xml"));
         QuestDirectorDefinition rod = QuestDirectorXmlLoader.LoadFile(Path.Combine(root, "midgard-seer-epic-15-wisdom-of-time.quest.xml"));
         QuestDirectorDefinition darkness = QuestDirectorXmlLoader.LoadFile(Path.Combine(root, "midgard-seer-epic-20-visions-of-darkness.quest.xml"));
@@ -2969,7 +2991,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.EndsWith("Darksong's Dirge", visions.Name);
         Assert.Contains(visionObjectives, objective => objective.Type == "kill" && objective.Target == "100005481");
         Assert.Contains(visionObjectives, objective => objective.Type == "deliver-item" && objective.Target == "4d19db9b-5e33-4a0c-989d-0cfc0a295dc9");
-        Assert.Contains(visions.Rewards.Items, reward => reward.ItemId == "dbe_12798");
+        Assert.Contains(visions.Rewards.Items, reward => reward.ItemId == "midgard_seer_epic_11_darksong_s_dirge_reward_26");
 
         Assert.EndsWith("Wisdom of Time: The Rod and the Scholar", rod.Name);
         Assert.Equal("947e56ad-4e01-46ad-b074-776e93b71b7a", rod.StartNpcId);
@@ -3009,6 +3031,113 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.DoesNotContain("Aegir", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Shrouded", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Mimir's Voice Runa", playerText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void TravelersWayRoutesEachLiveClassThroughItsTrainerAndConsumesOneBundle()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-epic-07-traveler-s-way.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        string root = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard");
+        if (!File.Exists(Path.Combine(root, "midgard-seer-epic-07-traveler-s-way.quest.xml")))
+        {
+            string questPath = Path.Combine(root, "midgard-epic-07-traveler-s-way.quest.xml");
+            XElement questXml = XDocument.Load(questPath).Root!;
+            Assert.DoesNotContain(QuestDirectorEpicStructureValidator.Validate(questXml), issue => issue.Severity == QuestDirectorStructureSeverity.Error);
+            Assert.Equal(24, questXml.Element("offer-npcs")!.Elements("npc").Count());
+            Assert.Equal(5, questXml.Element("steps")!.Elements("step").Count());
+            Assert.All(questXml.Descendants().Where(element => element.Name.LocalName is "say" or "say-to-player" or "dialogue" or "complete-quest"), element =>
+                Assert.True(element.Value.Trim().Length >= 400, $"Short Traveler's Way dialogue at line {((System.Xml.IXmlLineInfo)element).LineNumber}: {element.Value.Length} characters."));
+            Assert.All(questXml.Descendants("whisper-npc"), element =>
+                Assert.True(((string?)element.Attribute("prompt") ?? string.Empty).Length >= 400, "Traveler's Way whisper prompt was shorter than 400 characters."));
+
+            QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(questPath);
+            Assert.Equal("midgard-epic-07-traveler-s-way", definition.Id);
+            Assert.Equal(string.Empty, definition.NextQuestId);
+            Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_164029" && reward.ClassName == "29");
+            Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_88835" && reward.ClassName == "25");
+            Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "midgard_epic_07_traveler_s_way_ring_of_health" && reward.ClassName == "26");
+            Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_140792" && reward.ClassName == "22");
+            Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_428866" && reward.ClassName == "23");
+
+            QuestDirectorRuntimeState runtime = new(definition, conditionEvaluator: condition =>
+                condition.Type.Equals("class", StringComparison.OrdinalIgnoreCase) && condition.Value == "27");
+            Assert.Equal("meet-val", runtime.CurrentStepId);
+            Assert.Equal("collect-ant-legs", runtime.ApplyObjectiveSignal(new("whisper-npc", "18cc9e78-8a0c-428d-bb11-51b8dfa3f852", Phrase: "some time")).CurrentStepId);
+            QuestDirectorProgressResult recovered = runtime.ApplyObjectiveSignal(new("kill", TargetName: "army ant worker", Amount: 3));
+            Assert.True(recovered.StepCompleted);
+            Assert.Equal("return-ant-legs", runtime.CurrentStepId);
+            QuestDirectorProgressResult delivered = runtime.ApplyObjectiveSignal(new("deliver-item", "18cc9e78-8a0c-428d-bb11-51b8dfa3f852", ItemId: definition.Steps.Single(step => step.Id == "return-ant-legs").Objectives[0].ItemId));
+            Assert.True(delivered.StepCompleted);
+            Assert.Equal("speak-with-lalida", runtime.CurrentStepId);
+            return;
+        }
+
+        (string file, string classId, string trainerId, string wrongTrainerId, string trainerStep, string rewardId, string nextQuestId, string nextNpcId)[] routes =
+        {
+            ("midgard-mystic-epic-07-traveler-s-way.quest.xml", "27", "2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87", "e647a16f-00f3-4975-a0a9-7ec16848d02d", "speak-with-spiritmaster-trainer", "BT_Travelers_Way_Cap_of_Mindbending", "midgard-mystic-epic-11-runes-of-darkness", "e647a16f-00f3-4975-a0a9-7ec16848d02d"),
+            ("midgard-rogue-epic-07-traveler-s-way.quest.xml", "25", "ea745aa6-7576-454f-89ba-cefb1e34ecab", "99582027-5af0-4f1b-bef5-17b92f0aaf72", "speak-with-hunter-trainer", "BT_Travelers_Way_Travelers_Cloak", "midgard-rogue-epic-11-masrim-s-spell", "77015216-843b-4855-8746-06af6d2a1d66"),
+            ("midgard-seer-epic-07-traveler-s-way.quest.xml", "26", "947e56ad-4e01-46ad-b074-776e93b71b7a", "3f3fa60a-4522-47e6-810a-495ab86f25c3", "speak-with-healer-trainer", "BT_Travelers_Way_Ring_of_Health", "midgard-seer-epic-11-darksong-s-dirge", "f4543822-f778-45a6-ba26-fdf8384730cd"),
+            ("midgard-viking-epic-07-traveler-s-way.quest.xml", "31", "a72c50f4-a318-4a65-9d35-2f0ec385b4a3", "096204f0-1191-4141-a3e1-ca0c47118197", "speak-with-berserker-trainer", "BT_Travelers_Way_Ruby_Studded_Jerkin", "midgard-viking-epic-11-dark-essence", "d8ba6e15-8f05-4e2a-b48d-6f83e31105a1")
+        };
+
+        foreach ((string file, string classId, string trainerId, string wrongTrainerId, string trainerStep, string rewardId, string nextQuestId, string nextNpcId) route in routes)
+        {
+            string questPath = Path.Combine(root, route.file);
+            XElement questXml = XDocument.Load(questPath).Root!;
+            Assert.DoesNotContain(QuestDirectorEpicStructureValidator.Validate(questXml), issue => issue.Severity == QuestDirectorStructureSeverity.Error);
+            Assert.All(questXml.Descendants().Where(element => element.Name.LocalName is "say" or "say-to-player" or "dialogue" or "complete-quest"), element =>
+                Assert.True(element.Value.Trim().Length >= 400, $"Short Traveler's Way dialogue at line {((System.Xml.IXmlLineInfo)element).LineNumber}: {element.Value.Length} characters."));
+            Assert.All(questXml.Descendants("whisper-npc"), element =>
+                Assert.True(((string?)element.Attribute("prompt") ?? string.Empty).Length >= 400, "Traveler's Way whisper prompt was shorter than 400 characters."));
+            foreach (XElement text in questXml.DescendantsAndSelf().Where(element => element.Name.LocalName is "title" or "description" or "goal" or "summary" or "story" or "notes" or "message"))
+            {
+                Assert.DoesNotContain('[', text.Value);
+                Assert.DoesNotContain(']', text.Value);
+            }
+            foreach (XAttribute attribute in questXml.DescendantsAndSelf().Attributes())
+                if (attribute.Parent?.Name.LocalName != "whisper-npc" || attribute.Name.LocalName != "prompt")
+                {
+                    Assert.DoesNotContain('[', attribute.Value);
+                    Assert.DoesNotContain(']', attribute.Value);
+                }
+            foreach (XElement text in questXml.Descendants().Where(element => element.Name.LocalName is "title" or "description" or "goal" or "summary" or "story" or "message" or "say-to-player" or "dialogue" or "complete-quest" or "prompt"))
+                Assert.DoesNotMatch("(?i)whisper-npc|on-whisper|objective event|UUID|npcId|mobId|itemId|templateId|template ID|region ID|database terminology|XML terminology", text.Value);
+            foreach (XElement objective in questXml.Descendants("whisper-npc"))
+            {
+                string phrase = (string?)objective.Attribute("phrase") ?? string.Empty;
+                string prompt = (string?)objective.Attribute("prompt") ?? string.Empty;
+                Assert.Contains($"[{phrase}]", prompt);
+            }
+
+            QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(questPath);
+            Assert.Equal(route.nextQuestId, definition.NextQuestId);
+            QuestDirectorDefinition next = QuestDirectorXmlLoader.LoadFile(Path.Combine(root, route.nextQuestId + ".quest.xml"));
+            Assert.Equal(11, next.MinLevel);
+            Assert.Equal(route.nextNpcId, next.StartNpcId);
+            Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == route.rewardId && reward.ClassName == route.classId);
+            QuestDirectorRuntimeState runtime = new(definition, conditionEvaluator: condition =>
+                condition.Type.Equals("class", StringComparison.OrdinalIgnoreCase) && condition.Value == route.classId);
+
+            Assert.Equal(route.trainerStep, runtime.CurrentStepId);
+            Assert.False(runtime.ApplyObjectiveSignal(new("interact-npc", route.wrongTrainerId)).Matched);
+            Assert.Equal("offer-val-some-time", runtime.ApplyObjectiveSignal(new("interact-npc", route.trainerId)).CurrentStepId);
+            Assert.Equal("collect-ant-legs", runtime.ApplyObjectiveSignal(new("whisper-npc", "18cc9e78-8a0c-428d-bb11-51b8dfa3f852", Phrase: "some time")).CurrentStepId);
+
+            QuestDirectorProgressResult recovered = runtime.ApplyObjectiveSignal(new("kill", TargetName: "army ant worker", Amount: 3));
+            Assert.True(recovered.StepCompleted);
+            Assert.Contains(recovered.Actions, action => action.Type == "give-item" && action.Amount == 1);
+            Assert.Equal("return-ant-legs", runtime.CurrentStepId);
+
+            QuestDirectorProgressResult delivered = runtime.ApplyObjectiveSignal(new("deliver-item", "18cc9e78-8a0c-428d-bb11-51b8dfa3f852", ItemId: definition.Steps.Single(step => step.Id == "return-ant-legs").Objectives[0].ItemId));
+            Assert.True(delivered.StepCompleted);
+            Assert.DoesNotContain(delivered.Actions, action => action.Type == "remove-item");
+            Assert.Equal("speak-with-lalida", runtime.CurrentStepId);
+            Assert.Single(definition.OnAbandon, action => action.Type == "remove-item" && action.Amount == 1);
+        }
     }
 
     [Fact]

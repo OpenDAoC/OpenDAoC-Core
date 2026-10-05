@@ -33,7 +33,7 @@
     <eligibility>
         <realm value="Midgard" />
         <class-any value="26, 28" />
-        <quest-completed questId="midgard-seer-epic-07-traveler-s-way" />
+        <quest-completed questId="midgard-epic-07-traveler-s-way" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="midgard_seer_epic_11_darksongs_hair"
