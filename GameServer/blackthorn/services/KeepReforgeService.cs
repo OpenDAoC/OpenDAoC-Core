@@ -146,14 +146,14 @@ namespace DOL.GS
         public const int CrafterSkillReward = 5;
         public const int CrafterMaterialCost = 0;
         public const int InitiationSeconds = 10;
-        public const int FrontierResourceCarryCap = 5;
+        public const int FrontierResourceCarryCap = 10;
 
         /// <summary>
         /// The stack size the frontier resource item templates are built with. It has to cover the
         /// largest cap any player can reach, or a bonus holder could not stack what they may carry:
-        /// the standing cap of 10 with the five above the base scaled by four enemy relics.
+        /// the standing cap of 20 with the ten above the base scaled by four enemy relics.
         /// </summary>
-        public const int MaxFrontierResourceCarryCap = 14;
+        public const int MaxFrontierResourceCarryCap = 28;
 
         /// <summary>
         /// How many of each frontier resource this player may carry. Realm standing raises the cap
@@ -184,6 +184,7 @@ namespace DOL.GS
 
         public const int RealmResourcesPerSet = 5;
         public const int ResourceBountyRewardPerResource = 10;
+        private const int ResourceRewardBatchSize = 5;
         public const int FeedBlocksRequired = 0;
         public const int ResourceTimeReductionSeconds = 15 * 60;
         public const int ResourceContributionPoints = 5;
@@ -629,6 +630,24 @@ namespace DOL.GS
             }
 
             return count;
+        }
+
+        internal static bool CanReceiveFrontierResourcesFromVault(GamePlayer player, DbInventoryItem incoming, int count, DbInventoryItem outgoing = null)
+        {
+            EFrontierResource kind = GetFrontierResourceKind(incoming);
+            if (!IsCarryCapped(kind) || count <= 0)
+                return true;
+
+            int carried = GetCarriedFrontierResourceCount(player, kind);
+            if (GetFrontierResourceKind(outgoing) == kind)
+                carried -= Math.Max(1, outgoing.Count);
+
+            int cap = GetFrontierResourceCarryCap(player);
+            if (carried + count <= cap)
+                return true;
+
+            player.Out.SendMessage($"You can only carry {cap} {GetFrontierResourceInfo(kind).name} at a time.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            return false;
         }
 
         public static bool CanCarryFrontierResource(GamePlayer player, DbInventoryItem item, int count = 0)
@@ -2673,10 +2692,10 @@ namespace DOL.GS
 
         private static void AwardResourceTaskCompletions(BTPlayer player, int resourceCount, string taskType, int locationId)
         {
-            if (player == null || resourceCount < FrontierResourceCarryCap)
+            if (player == null || resourceCount < ResourceRewardBatchSize)
                 return;
 
-            int completions = resourceCount / FrontierResourceCarryCap;
+            int completions = resourceCount / ResourceRewardBatchSize;
             FrontierResourceTaskState task = GetResourceTask(player);
             bool targetedCompletion = task != null
                 && string.Equals(task.taskType, taskType, StringComparison.OrdinalIgnoreCase)
@@ -2694,7 +2713,7 @@ namespace DOL.GS
             for (int i = 0; i < completions; i++)
             {
                 player.FrontierParticipant?.AddEffort(50);
-                player.GainBountyPoints(FrontierResourceCarryCap * ResourceBountyRewardPerResource, false, false, true);
+                player.GainBountyPoints(ResourceRewardBatchSize * ResourceBountyRewardPerResource, false, false, true);
                 player.AddMoney(EMoneySource.QuestReward, Money.GetMoney(0, 0, Math.Max(0, player.Level / 4), 0, 0));
             }
 

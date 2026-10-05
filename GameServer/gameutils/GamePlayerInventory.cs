@@ -597,6 +597,19 @@ namespace DOL.GS
                 if (!CheckItemsRestrictions(fromItem, toItem, fromSlot, toSlot))
                     return false;
 
+                bool resourceStacking = toItem != null && toItem.IsStackable && toItem.Name.Equals(fromItem.Name);
+                if (!IsCarriedSlot(fromSlot) && IsCarriedSlot(toSlot))
+                {
+                    int incomingCount = resourceStacking ? Math.Min(fromItem.Count, toItem.MaxCount - toItem.Count)
+                        : toItem != null || itemCount == 0 ? fromItem.Count : Math.Min(itemCount, fromItem.Count);
+                    if (!KeepReforgeService.CanReceiveFrontierResourcesFromVault(m_player, fromItem, incomingCount,
+                        resourceStacking ? null : toItem))
+                        return false;
+                }
+                else if (IsCarriedSlot(fromSlot) && !IsCarriedSlot(toSlot) && toItem != null && !resourceStacking
+                    && !KeepReforgeService.CanReceiveFrontierResourcesFromVault(m_player, toItem, toItem.Count, fromItem))
+                    return false;
+
                 moved = base.MoveItem(fromSlot, toSlot, itemCount);
             }
 
@@ -1109,6 +1122,11 @@ namespace DOL.GS
 
             if (toItem != null && toItem.IsStackable && toItem.Name.Equals(fromItem.Name))
             {
+                if (!IsCarriedSlot(fromSlot) && IsCarriedSlot(toSlot)
+                    && !KeepReforgeService.CanReceiveFrontierResourcesFromVault(m_player, fromItem,
+                        Math.Min(fromItem.Count, toItem.MaxCount - toItem.Count)))
+                    return false;
+
                 if (fromItem.Count + toItem.Count > fromItem.MaxCount)
                 {
                     fromItem.Count -= toItem.MaxCount - toItem.Count;

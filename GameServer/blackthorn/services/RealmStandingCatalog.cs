@@ -447,7 +447,7 @@ namespace DOL.GS
                 {
                     StandingBonusGrant.Flat(EStandingBonus.RvRFirstKill, 1.05),
                     // An absolute cap, not a delta: the player may carry this many of each resource.
-                    StandingBonusGrant.Amount(EStandingBonus.ResourceCarryCap, 10),
+                    StandingBonusGrant.Amount(EStandingBonus.ResourceCarryCap, 20),
                     StandingBonusGrant.Amount(EStandingBonus.FirstKillBonus, 2)
                 }),
 
@@ -981,7 +981,7 @@ namespace DOL.GS
         {
             return bonus switch
             {
-                EStandingBonus.ResourceCarryCap => "The base limit is 5. Veil Dust is not limited.",
+                EStandingBonus.ResourceCarryCap => "The base limit is 10. Veil Dust is not limited.",
                 EStandingBonus.HomeTurf => "It also lets you log out instantly in any of them, where others wait out the timer, and realm teleporters are free.",
                 EStandingBonus.SiegeMaster => $"Each repair also gives you {SiegeMasterPolicy.RepairContributionPoints} additional contribution point.",
                 EStandingBonus.GroupExperienceGain => $"It applies whether you are solo or grouped, and if several people sharing a kill have it, only the strongest applies. A shared kill pays a further {RealmStandingBonusMgr.NewcomerExperienceBonus * 100.0:0.#}% when anyone sharing it has yet to bring a character to level 50 on any realm.",

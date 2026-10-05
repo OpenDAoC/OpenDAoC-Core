@@ -79,6 +79,33 @@ namespace DOL.GS
             {
                 Dictionary<int, DbInventoryItem> updatedItems = new(2);
 
+                bool stacking = toItem != null && toItem.IsStackable && fromItem.Count < toItem.MaxCount
+                    && toItem.Count < toItem.MaxCount && toItem.Name.Equals(fromItem.Name);
+                DbInventoryItem incoming = null;
+                DbInventoryItem outgoing = null;
+                int incomingCount = 0;
+                if (IsHousingInventorySlot(fromClientSlot) && IsBackpackSlot(toClientSlot))
+                {
+                    incoming = fromItem;
+                    incomingCount = stacking ? Math.Min(count == 0 ? fromItem.Count : Math.Min(count, fromItem.Count), toItem.MaxCount - toItem.Count)
+                        : toItem != null || count == 0 ? fromItem.Count : Math.Min(count, fromItem.Count);
+                    outgoing = toItem != null && !stacking ? toItem : null;
+                }
+                else if (IsBackpackSlot(fromClientSlot) && IsHousingInventorySlot(toClientSlot) && toItem != null && !stacking)
+                {
+                    incoming = toItem;
+                    incomingCount = toItem.Count;
+                    outgoing = fromItem;
+                }
+
+                // Reject before debiting the vault: AddItem/AddCountToStack may reject the carry cap.
+                if (!KeepReforgeService.CanReceiveFrontierResourcesFromVault(player, incoming, incomingCount, outgoing))
+                {
+                    updatedItems[(int)fromClientSlot] = fromItem;
+                    updatedItems[(int)toClientSlot] = toItem;
+                    return updatedItems;
+                }
+
                 if (toItem == null)
                     MoveItemToEmptySlot(thisObject, player, fromClientSlot, toClientSlot, fromItem, count, updatedItems);
                 else if (toItem.IsStackable && fromItem.Count < toItem.MaxCount && toItem.Count < toItem.MaxCount && toItem.Name.Equals(fromItem.Name))
