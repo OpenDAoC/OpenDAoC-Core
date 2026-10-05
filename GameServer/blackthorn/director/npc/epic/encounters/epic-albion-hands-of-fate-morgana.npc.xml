@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="epic-albion-hands-of-fate-morgana"
-     version="1"
+     version="2"
      name="Morgana"
      model="65"
      level="90"
      size="50"
      realm="0"
      speed="240"
+     factionId="64"
     guild="">
     <behaviors>
         <aggressive aggroLevel="0" aggroRange="0" />
