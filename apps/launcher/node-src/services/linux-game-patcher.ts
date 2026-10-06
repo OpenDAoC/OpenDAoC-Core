@@ -1,6 +1,11 @@
 import { open, readFile } from "node:fs/promises";
 import { findSignature, type BytePatch } from "./memory-patch.ts";
 import {
+  MINIMAP_ZONE_TITLE_BRANCH_EXPECTED,
+  MINIMAP_ZONE_TITLE_BRANCH_PATCHED,
+  MINIMAP_ZONE_TITLE_BRANCH_VA,
+} from "../native/minimap-zone-title-patch.ts";
+import {
   buildNameplatePatchPlan,
   normalizeNameplateOptions,
 } from "./nameplate.ts";
@@ -562,6 +567,12 @@ export class LinuxGamePatcher {
         expected: CAMERA_DISTANCE_DEFAULT,
         replacement: CAMERA_DISTANCE_PATCHED,
         label: "Persisted camera distance limit",
+      }),
+      buildRuntimeBytePatch(region, {
+        virtualAddress: Number(MINIMAP_ZONE_TITLE_BRANCH_VA),
+        expected: MINIMAP_ZONE_TITLE_BRANCH_EXPECTED,
+        replacement: MINIMAP_ZONE_TITLE_BRANCH_PATCHED,
+        label: "Minimap zone-title refresh",
       }),
       ...CLASSIC_ICONS_PATCHES.map((patch) =>
         buildRuntimeBytePatch(region, patch),

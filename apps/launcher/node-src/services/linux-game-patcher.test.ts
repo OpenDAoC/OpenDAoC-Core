@@ -106,6 +106,7 @@ test("Linux runtime patching covers camera, classic icons, and nameplates", asyn
 
   put(0x004ac5e0, [0x00, 0x00, 0xfa, 0x43]);
   put(0x0096752c, [0x00, 0x00, 0xfa, 0x43]);
+  put(0x0053009a, [0x0f, 0x85, 0x88, 0x01, 0x00, 0x00]);
   putFill(0x005dfb05, 12);
   put(0x004fb6f2, [0x57, 0x57, 0x8d, 0x45, 0xf0, 0x50]);
   putFill(0x005dfb20, 13);
@@ -152,6 +153,10 @@ test("Linux runtime patching covers camera, classic icons, and nameplates", asyn
   assert.deepEqual(
     values.get(address(0x0096752c)),
     Uint8Array.of(0x00, 0x00, 0x16, 0x44),
+  );
+  assert.deepEqual(
+    values.get(address(0x0053009a)),
+    Uint8Array.of(0x90, 0x90, 0x90, 0x90, 0x90, 0x90),
   );
   assert.ok(writes.some(({ address: value }) => value === address(0x005dfb05)));
   assert.ok(writes.some(({ address: value }) => value === address(0x005dfb20)));

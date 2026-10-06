@@ -9,6 +9,7 @@ import {
 } from "./game-patches.ts";
 import { applyNameplatePatch } from "./nameplate-patch.ts";
 import { applySiegeVehiclePatch } from "./siege-vehicle-patch.ts";
+import { applyMinimapZoneTitlePatch } from "./minimap-zone-title-patch.ts";
 import {
   applyNameplateTablePatch,
   buildNameplateTablePatchPlan,
@@ -219,6 +220,26 @@ test("camera distance patch raises both runtime 500 limits to 600", () => {
     fake.writes.map(({ address }) => address),
     [0x4ac5e0n, 0x96752cn],
   );
+});
+
+test("minimap zone-title patch removes the stale cached-state branch", () => {
+  const fake = new FakeWin32();
+  const address = 0x53009an;
+  fake.memory.set(
+    address,
+    Buffer.from([0x0f, 0x85, 0x88, 0x01, 0x00, 0x00]),
+  );
+
+  const result = applyMinimapZoneTitlePatch(fake, 42, 0x00400000n);
+
+  assert.equal(result.patched, true);
+  assert.deepEqual(fake.memory.get(address), Buffer.alloc(6, 0x90));
+  assert.deepEqual(fake.writes.map(({ address: value }) => value), [address]);
+
+  const writesAfterFirstApplication = fake.writes.length;
+  const second = applyMinimapZoneTitlePatch(fake, 42, 0x00400000n);
+  assert.equal(second.patched, false);
+  assert.equal(fake.writes.length, writesAfterFirstApplication);
 });
 
 test("spell input debounce patch lets rapid spell actions reach the handler", () => {
