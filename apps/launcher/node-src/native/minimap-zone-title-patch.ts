@@ -136,30 +136,22 @@ export function buildMinimapZoneTitlePatchPlan(
     0xcc,
   );
   offset = 0;
-  // Only refresh when the position update and map-area refresh agree on the
-  // zone. This avoids using zeroed startup cache fields before the first
-  // position update has established the active map.
+  // The map-area refresh can deliberately reset [controller+0x124] to -1
+  // while showing the overview. The position cache at +0x169d4/+0x169d8 is
+  // independent of that selection state and is the same cache used by the
+  // Follow button. Skip only before a real zone has been cached.
   Buffer.from([0x8b, 0x86, 0xd4, 0x69, 0x01, 0x00]).copy(
     refreshCave,
     offset,
   );
   offset += 6;
-  Buffer.from([0x3b, 0x86, 0x24, 0x01, 0x00, 0x00]).copy(
-    refreshCave,
-    offset,
-  );
-  offset += 6;
-  // jne refreshCaveEpilogue. The resolver sequence is 19 bytes.
-  refreshCave[offset++] = 0x75;
-  refreshCave[offset++] = 0x13;
+  // test eax,eax; je refreshCaveEpilogue
+  Buffer.from([0x85, 0xc0]).copy(refreshCave, offset);
+  offset += 2;
+  refreshCave[offset++] = 0x74;
+  refreshCave[offset++] = 0x0d;
   // push [esi+0x169d8] (the computed sub-zone index)
   Buffer.from([0xff, 0xb6, 0xd8, 0x69, 0x01, 0x00]).copy(
-    refreshCave,
-    offset,
-  );
-  offset += 6;
-  // mov eax,[esi+0x169d4] (the computed zone id)
-  Buffer.from([0x8b, 0x86, 0xd4, 0x69, 0x01, 0x00]).copy(
     refreshCave,
     offset,
   );
