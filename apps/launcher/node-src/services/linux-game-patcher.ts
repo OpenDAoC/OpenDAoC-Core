@@ -6,6 +6,10 @@ import {
   MINIMAP_ZONE_TITLE_CAVE_VA,
   MINIMAP_ZONE_TITLE_HOOK_EXPECTED,
   MINIMAP_ZONE_TITLE_HOOK_VA,
+  MINIMAP_ZONE_TITLE_REFRESH_CAVE_EXPECTED,
+  MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA,
+  MINIMAP_ZONE_TITLE_REFRESH_HOOK_EXPECTED,
+  MINIMAP_ZONE_TITLE_REFRESH_HOOK_VA,
 } from "../native/minimap-zone-title-patch.ts";
 import {
   buildNameplatePatchPlan,
@@ -583,6 +587,18 @@ export class LinuxGamePatcher {
         expected: MINIMAP_ZONE_TITLE_HOOK_EXPECTED,
         replacement: minimapPlan.hook,
         label: "Minimap zone-title refresh hook",
+      }),
+      buildRuntimeBytePatch(region, {
+        virtualAddress: Number(MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA),
+        expected: MINIMAP_ZONE_TITLE_REFRESH_CAVE_EXPECTED,
+        replacement: minimapPlan.refreshCave,
+        label: "Minimap zone-title area-refresh cave",
+      }),
+      buildRuntimeBytePatch(region, {
+        virtualAddress: Number(MINIMAP_ZONE_TITLE_REFRESH_HOOK_VA),
+        expected: MINIMAP_ZONE_TITLE_REFRESH_HOOK_EXPECTED,
+        replacement: minimapPlan.refreshHook,
+        label: "Minimap zone-title area-refresh hook",
       }),
       ...CLASSIC_ICONS_PATCHES.map((patch) =>
         buildRuntimeBytePatch(region, patch),

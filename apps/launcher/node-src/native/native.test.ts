@@ -14,6 +14,8 @@ import {
   buildMinimapZoneTitlePatchPlan,
   MINIMAP_ZONE_TITLE_CAVE_EXPECTED,
   MINIMAP_ZONE_TITLE_HOOK_EXPECTED,
+  MINIMAP_ZONE_TITLE_REFRESH_CAVE_EXPECTED,
+  MINIMAP_ZONE_TITLE_REFRESH_HOOK_EXPECTED,
 } from "./minimap-zone-title-patch.ts";
 import {
   applyNameplateTablePatch,
@@ -232,15 +234,27 @@ test("minimap zone-title patch refreshes after the computed sub-zone is cached",
   const plan = buildMinimapZoneTitlePatchPlan(0x00400000n);
   fake.memory.set(plan.hookAddress, MINIMAP_ZONE_TITLE_HOOK_EXPECTED);
   fake.memory.set(plan.caveAddress, MINIMAP_ZONE_TITLE_CAVE_EXPECTED);
+  fake.memory.set(
+    plan.refreshHookAddress,
+    MINIMAP_ZONE_TITLE_REFRESH_HOOK_EXPECTED,
+  );
+  fake.memory.set(
+    plan.refreshCaveAddress,
+    MINIMAP_ZONE_TITLE_REFRESH_CAVE_EXPECTED,
+  );
 
   const result = applyMinimapZoneTitlePatch(fake, 42, 0x00400000n);
 
   assert.equal(result.patched, true);
   assert.deepEqual(fake.memory.get(plan.hookAddress), plan.hook);
   assert.deepEqual(fake.memory.get(plan.caveAddress), plan.cave);
+  assert.deepEqual(fake.memory.get(plan.refreshHookAddress), plan.refreshHook);
+  assert.deepEqual(fake.memory.get(plan.refreshCaveAddress), plan.refreshCave);
   assert.deepEqual(fake.writes.map(({ address: value }) => value), [
     plan.caveAddress,
     plan.hookAddress,
+    plan.refreshCaveAddress,
+    plan.refreshHookAddress,
   ]);
 
   const writesAfterFirstApplication = fake.writes.length;

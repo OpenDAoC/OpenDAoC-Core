@@ -11,8 +11,15 @@ const MODULE_NAME = "game1127.dll";
 //   [controller + 0x169d8] = active sub-zone index
 export const MINIMAP_ZONE_TITLE_HOOK_VA = 0x005302c0n;
 export const MINIMAP_ZONE_TITLE_CAVE_VA = 0x005e06f5n;
+// Map-area refreshes can run after the position update and deliberately call
+// the resolver with area -1 when follow-location is disabled. Hook its return
+// as well, so that fallback cannot overwrite the active area that the
+// position update has already cached.
+export const MINIMAP_ZONE_TITLE_REFRESH_HOOK_VA = 0x0052f88an;
+export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA = 0x005e0715n;
 export const MINIMAP_ZONE_TITLE_RESOLVER_VA = 0x0052fe33n;
 export const MINIMAP_ZONE_TITLE_CAVE_SIZE = 32;
+export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE = 40;
 
 export const MINIMAP_ZONE_TITLE_HOOK_EXPECTED = Buffer.from([
   0x5f, // pop edi
@@ -25,12 +32,27 @@ export const MINIMAP_ZONE_TITLE_CAVE_EXPECTED = Buffer.alloc(
   MINIMAP_ZONE_TITLE_CAVE_SIZE,
   0xcc,
 );
+export const MINIMAP_ZONE_TITLE_REFRESH_HOOK_EXPECTED = Buffer.from([
+  0x5e, // pop esi
+  0x5b, // pop ebx
+  0xc2, // ret 0x8
+  0x08,
+  0x00,
+]);
+export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_EXPECTED = Buffer.alloc(
+  MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE,
+  0xcc,
+);
 
 export interface MinimapZoneTitlePatchPlan {
   hookAddress: bigint;
   caveAddress: bigint;
   hook: Buffer;
   cave: Buffer;
+  refreshHookAddress: bigint;
+  refreshCaveAddress: bigint;
+  refreshHook: Buffer;
+  refreshCave: Buffer;
 }
 
 function relativeInt32(
@@ -57,6 +79,14 @@ export function buildMinimapZoneTitlePatchPlan(
 ): MinimapZoneTitlePatchPlan {
   const hookAddress = rebase(MINIMAP_ZONE_TITLE_HOOK_VA, moduleBase);
   const caveAddress = rebase(MINIMAP_ZONE_TITLE_CAVE_VA, moduleBase);
+  const refreshHookAddress = rebase(
+    MINIMAP_ZONE_TITLE_REFRESH_HOOK_VA,
+    moduleBase,
+  );
+  const refreshCaveAddress = rebase(
+    MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA,
+    moduleBase,
+  );
   const resolverAddress = rebase(
     MINIMAP_ZONE_TITLE_RESOLVER_VA,
     moduleBase,
@@ -94,7 +124,70 @@ export function buildMinimapZoneTitlePatchPlan(
   // original function, and the resolver restores the caller-visible state.
   Buffer.from([0x5f, 0x5e, 0x5b, 0xc9, 0xc2, 0x18, 0x00]).copy(cave, offset);
 
-  return { hookAddress, caveAddress, hook, cave };
+  const refreshHook = Buffer.from([0xe9, 0, 0, 0, 0]);
+  relativeInt32(
+    refreshHookAddress + 5n,
+    refreshCaveAddress,
+    "Minimap zone-title refresh hook",
+  ).copy(refreshHook, 1);
+
+  const refreshCave = Buffer.alloc(
+    MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE,
+    0xcc,
+  );
+  offset = 0;
+  // Only refresh when the position update and map-area refresh agree on the
+  // zone. This avoids using zeroed startup cache fields before the first
+  // position update has established the active map.
+  Buffer.from([0x8b, 0x86, 0xd4, 0x69, 0x01, 0x00]).copy(
+    refreshCave,
+    offset,
+  );
+  offset += 6;
+  Buffer.from([0x3b, 0x86, 0x24, 0x01, 0x00, 0x00]).copy(
+    refreshCave,
+    offset,
+  );
+  offset += 6;
+  // jne refreshCaveEpilogue. The resolver sequence is 19 bytes.
+  refreshCave[offset++] = 0x75;
+  refreshCave[offset++] = 0x13;
+  // push [esi+0x169d8] (the computed sub-zone index)
+  Buffer.from([0xff, 0xb6, 0xd8, 0x69, 0x01, 0x00]).copy(
+    refreshCave,
+    offset,
+  );
+  offset += 6;
+  // mov eax,[esi+0x169d4] (the computed zone id)
+  Buffer.from([0x8b, 0x86, 0xd4, 0x69, 0x01, 0x00]).copy(
+    refreshCave,
+    offset,
+  );
+  offset += 6;
+  // mov ecx,esi (the map controller expected by the resolver)
+  Buffer.from([0x8b, 0xce]).copy(refreshCave, offset);
+  offset += 2;
+  // call 0x52fe33
+  refreshCave[offset++] = 0xe8;
+  relativeInt32(
+    refreshCaveAddress + BigInt(offset + 4),
+    resolverAddress,
+    "Minimap zone-title refresh resolver",
+  ).copy(refreshCave, offset);
+  offset += 4;
+  // Replay the original refresh-function epilogue.
+  Buffer.from([0x5e, 0x5b, 0xc2, 0x08, 0x00]).copy(refreshCave, offset);
+
+  return {
+    hookAddress,
+    caveAddress,
+    hook,
+    cave,
+    refreshHookAddress,
+    refreshCaveAddress,
+    refreshHook,
+    refreshCave,
+  };
 }
 
 function bytesToHex(bytes: Uint8Array): string {
@@ -123,8 +216,24 @@ export function applyMinimapZoneTitlePatch(
     plan.caveAddress,
     MINIMAP_ZONE_TITLE_CAVE_SIZE,
   );
+  const currentRefreshHook = memory.read(
+    processId,
+    plan.refreshHookAddress,
+    MINIMAP_ZONE_TITLE_REFRESH_HOOK_EXPECTED.length,
+  );
+  const currentRefreshCave = memory.read(
+    processId,
+    plan.refreshCaveAddress,
+    MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE,
+  );
   const hookAlreadyApplied = currentHook.equals(plan.hook);
   const caveAlreadyApplied = currentCave.equals(plan.cave);
+  const refreshHookAlreadyApplied = currentRefreshHook.equals(
+    plan.refreshHook,
+  );
+  const refreshCaveAlreadyApplied = currentRefreshCave.equals(
+    plan.refreshCave,
+  );
 
   if (
     !hookAlreadyApplied &&
@@ -140,13 +249,41 @@ export function applyMinimapZoneTitlePatch(
     throw new Error(
       `Minimap zone-title code cave at 0x${plan.caveAddress.toString(16)} is not unused. expected=${MINIMAP_ZONE_TITLE_CAVE_SIZE} bytes of CC, current=[${bytesToHex(currentCave)}].`,
     );
+  if (
+    !refreshHookAlreadyApplied &&
+    !currentRefreshHook.equals(MINIMAP_ZONE_TITLE_REFRESH_HOOK_EXPECTED)
+  )
+    throw new Error(
+      `Minimap zone-title refresh hook at 0x${plan.refreshHookAddress.toString(16)} does not match the supported 1.127 client. expected=[${bytesToHex(MINIMAP_ZONE_TITLE_REFRESH_HOOK_EXPECTED)}] current=[${bytesToHex(currentRefreshHook)}].`,
+    );
+  if (
+    !refreshCaveAlreadyApplied &&
+    !currentRefreshCave.equals(MINIMAP_ZONE_TITLE_REFRESH_CAVE_EXPECTED)
+  )
+    throw new Error(
+      `Minimap zone-title refresh cave at 0x${plan.refreshCaveAddress.toString(16)} is not unused. expected=${MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE} bytes of CC, current=[${bytesToHex(currentRefreshCave)}].`,
+    );
 
-  if (hookAlreadyApplied && caveAlreadyApplied)
+  if (
+    hookAlreadyApplied &&
+    caveAlreadyApplied &&
+    refreshHookAlreadyApplied &&
+    refreshCaveAlreadyApplied
+  )
+  {
+    console.info("[MinimapZoneTitlePatch] already installed", {
+      processId,
+      hookAddress: `0x${plan.hookAddress.toString(16)}`,
+      caveAddress: `0x${plan.caveAddress.toString(16)}`,
+      refreshHookAddress: `0x${plan.refreshHookAddress.toString(16)}`,
+      refreshCaveAddress: `0x${plan.refreshCaveAddress.toString(16)}`,
+    });
     return {
       patched: false,
       hookAddress: plan.hookAddress,
       caveAddress: plan.caveAddress,
     };
+  }
 
   // Install and verify the cave before redirecting the live code path.
   if (!caveAlreadyApplied) {
@@ -174,6 +311,40 @@ export function applyMinimapZoneTitlePatch(
         `Minimap zone-title hook verification failed at 0x${plan.hookAddress.toString(16)}.`,
       );
   }
+
+  if (!refreshCaveAlreadyApplied) {
+    memory.write(processId, plan.refreshCaveAddress, plan.refreshCave);
+    const writtenRefreshCave = memory.read(
+      processId,
+      plan.refreshCaveAddress,
+      plan.refreshCave.length,
+    );
+    if (!writtenRefreshCave.equals(plan.refreshCave))
+      throw new Error(
+        `Minimap zone-title refresh cave verification failed at 0x${plan.refreshCaveAddress.toString(16)}.`,
+      );
+  }
+
+  if (!refreshHookAlreadyApplied) {
+    memory.write(processId, plan.refreshHookAddress, plan.refreshHook);
+    const writtenRefreshHook = memory.read(
+      processId,
+      plan.refreshHookAddress,
+      plan.refreshHook.length,
+    );
+    if (!writtenRefreshHook.equals(plan.refreshHook))
+      throw new Error(
+        `Minimap zone-title refresh hook verification failed at 0x${plan.refreshHookAddress.toString(16)}.`,
+      );
+  }
+
+  console.info("[MinimapZoneTitlePatch] applied", {
+    processId,
+    hookAddress: `0x${plan.hookAddress.toString(16)}`,
+    caveAddress: `0x${plan.caveAddress.toString(16)}`,
+    refreshHookAddress: `0x${plan.refreshHookAddress.toString(16)}`,
+    refreshCaveAddress: `0x${plan.refreshCaveAddress.toString(16)}`,
+  });
 
   return {
     patched: true,
