@@ -13,6 +13,7 @@ import {
   applyMinimapZoneTitlePatch,
   buildMinimapZoneTitlePatchPlan,
   MINIMAP_ZONE_TITLE_CAVE_EXPECTED,
+  MINIMAP_ZONE_TITLE_CAVE_STATE_OFFSET,
   MINIMAP_ZONE_TITLE_HOOK_EXPECTED,
   MINIMAP_ZONE_TITLE_REFRESH_CAVE_EXPECTED,
   MINIMAP_ZONE_TITLE_REFRESH_HOOK_EXPECTED,
@@ -249,15 +250,23 @@ test("minimap zone-title patch refreshes after the computed sub-zone is cached",
   assert.deepEqual(fake.memory.get(plan.hookAddress), plan.hook);
   assert.deepEqual(fake.memory.get(plan.caveAddress), plan.cave);
   assert.deepEqual(
-    plan.cave.subarray(0, 9),
-    Buffer.from([0x83, 0xbf, 0x24, 0x01, 0x00, 0x00, 0xff, 0x75, 0x18]),
+    plan.cave.subarray(0, 10),
+    Buffer.from([0x8b, 0x87, 0xd4, 0x69, 0x01, 0x00, 0x85, 0xc0, 0x74, 0x1f]),
+  );
+  assert.equal(plan.cave[16], 0x74);
+  assert.equal(plan.cave[17], 0x17);
+  assert.equal(
+    plan.cave.readUInt32LE(MINIMAP_ZONE_TITLE_CAVE_STATE_OFFSET),
+    0xffffffff,
   );
   assert.deepEqual(fake.memory.get(plan.refreshHookAddress), plan.refreshHook);
   assert.deepEqual(fake.memory.get(plan.refreshCaveAddress), plan.refreshCave);
   assert.deepEqual(
-    plan.refreshCave.subarray(0, 9),
-    Buffer.from([0x83, 0xbe, 0x24, 0x01, 0x00, 0x00, 0xff, 0x75, 0x1c]),
+    plan.refreshCave.subarray(0, 10),
+    Buffer.from([0x8b, 0x86, 0xd4, 0x69, 0x01, 0x00, 0x85, 0xc0, 0x74, 0x1f]),
   );
+  assert.equal(plan.refreshCave[16], 0x74);
+  assert.equal(plan.refreshCave[17], 0x17);
   assert.deepEqual(fake.writes.map(({ address: value }) => value), [
     plan.caveAddress,
     plan.hookAddress,

@@ -17,7 +17,8 @@ export const MINIMAP_ZONE_TITLE_CAVE_VA = 0x005e06f5n;
 export const MINIMAP_ZONE_TITLE_REFRESH_HOOK_VA = 0x0052f88an;
 export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA = 0x005e0730n;
 export const MINIMAP_ZONE_TITLE_RESOLVER_VA = 0x0052fe33n;
-export const MINIMAP_ZONE_TITLE_CAVE_SIZE = 48;
+export const MINIMAP_ZONE_TITLE_CAVE_STATE_OFFSET = 48;
+export const MINIMAP_ZONE_TITLE_CAVE_SIZE = 52;
 export const MINIMAP_ZONE_TITLE_REFRESH_SYNC_VA = 0x005306ebn;
 export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE = 48;
 
@@ -91,6 +92,8 @@ export function buildMinimapZoneTitlePatchPlan(
     MINIMAP_ZONE_TITLE_RESOLVER_VA,
     moduleBase,
   );
+  const lastZoneAddress =
+    caveAddress + BigInt(MINIMAP_ZONE_TITLE_CAVE_STATE_OFFSET);
 
   const hook = Buffer.from([0xe9, 0, 0, 0, 0]);
   relativeInt32(
@@ -102,22 +105,28 @@ export function buildMinimapZoneTitlePatchPlan(
   const cave = Buffer.alloc(MINIMAP_ZONE_TITLE_CAVE_SIZE, 0xcc);
   let offset = 0;
 
-  // Do this only while the map selection is uninitialized. Once the client
-  // has a real TMap selection, leave it to the stock code so Follow Location
-  // off and manual map selection retain their normal behavior.
-  Buffer.from([0x83, 0xbf, 0x24, 0x01, 0x00, 0x00, 0xff]).copy(
-    cave,
-    offset,
-  );
-  offset += 7;
-  // jne original epilogue
-  cave[offset++] = 0x75;
-  cave[offset++] = 0x18;
+  // Refresh only on the first valid zone and when the player enters another
+  // zone. Manual TMap selection does not change this cached player zone.
+  Buffer.from([0x8b, 0x87, 0xd4, 0x69, 0x01, 0x00]).copy(cave, offset);
+  offset += 6;
+  // test eax,eax; je original epilogue while the player zone is unavailable.
+  Buffer.from([0x85, 0xc0]).copy(cave, offset);
+  offset += 2;
+  cave[offset++] = 0x74;
+  cave[offset++] = 0x1f;
+  // cmp eax,[lastZone]; je original epilogue
+  Buffer.from([0x3b, 0x05]).copy(cave, offset);
+  offset += 2;
+  cave.writeUInt32LE(Number(lastZoneAddress), offset);
+  offset += 4;
+  cave[offset++] = 0x74;
+  cave[offset++] = 0x17;
+  // mov [lastZone],eax
+  cave[offset++] = 0xa3;
+  cave.writeUInt32LE(Number(lastZoneAddress), offset);
+  offset += 4;
   // push [edi+0x169d8] (the computed sub-zone index)
   Buffer.from([0xff, 0xb7, 0xd8, 0x69, 0x01, 0x00]).copy(cave, offset);
-  offset += 6;
-  // mov eax,[edi+0x169d4] (the computed zone id)
-  Buffer.from([0x8b, 0x87, 0xd4, 0x69, 0x01, 0x00]).copy(cave, offset);
   offset += 6;
   // mov ecx,edi (the map controller expected by the resolver)
   Buffer.from([0x8b, 0xcf]).copy(cave, offset);
@@ -131,8 +140,8 @@ export function buildMinimapZoneTitlePatchPlan(
   ).copy(cave, offset);
   offset += 4;
 
-  // The control synchronizer is needed once to repaint the stale zone title,
-  // but must never run for an existing/manual selection.
+  // Synchronize the controls only for that zone transition. This repaints the
+  // stale title without taking control away from a manually selected map.
   cave[offset++] = 0xe8;
   relativeInt32(
     caveAddress + BigInt(offset + 4),
@@ -144,6 +153,11 @@ export function buildMinimapZoneTitlePatchPlan(
   // Replay the original epilogue. The hook replaces these bytes in the
   // original function, and the resolver restores the caller-visible state.
   Buffer.from([0x5f, 0x5e, 0x5b, 0xc9, 0xc2, 0x18, 0x00]).copy(cave, offset);
+  // Initialize the patch-owned last-zone value so the first login refreshes.
+  Buffer.from([0xff, 0xff, 0xff, 0xff]).copy(
+    cave,
+    MINIMAP_ZONE_TITLE_CAVE_STATE_OFFSET,
+  );
 
   const refreshHook = Buffer.from([0xe9, 0, 0, 0, 0]);
   relativeInt32(
@@ -157,18 +171,7 @@ export function buildMinimapZoneTitlePatchPlan(
     0xcc,
   );
   offset = 0;
-  // Only repair the selection created during login/region initialization.
-  // A real selection is left completely alone; this is what keeps Follow
-  // Location off and allows the player to choose another TMap manually.
-  // The client represents the uninitialized/overview selection as -1.
-  Buffer.from([0x83, 0xbe, 0x24, 0x01, 0x00, 0x00, 0xff]).copy(
-    refreshCave,
-    offset,
-  );
-  offset += 7;
-  // jne refreshCaveEpilogue (a manual/real TMap selection already exists).
-  refreshCave[offset++] = 0x75;
-  refreshCave[offset++] = 0x1c;
+  // Use the same player-zone transition gate as the position-update hook.
   Buffer.from([0x8b, 0x86, 0xd4, 0x69, 0x01, 0x00]).copy(
     refreshCave,
     offset,
@@ -178,7 +181,18 @@ export function buildMinimapZoneTitlePatchPlan(
   Buffer.from([0x85, 0xc0]).copy(refreshCave, offset);
   offset += 2;
   refreshCave[offset++] = 0x74;
-  refreshCave[offset++] = 0x12;
+  refreshCave[offset++] = 0x1f;
+  // cmp eax,[lastZone]; je refreshCaveEpilogue
+  Buffer.from([0x3b, 0x05]).copy(refreshCave, offset);
+  offset += 2;
+  refreshCave.writeUInt32LE(Number(lastZoneAddress), offset);
+  offset += 4;
+  refreshCave[offset++] = 0x74;
+  refreshCave[offset++] = 0x17;
+  // mov [lastZone],eax
+  refreshCave[offset++] = 0xa3;
+  refreshCave.writeUInt32LE(Number(lastZoneAddress), offset);
+  offset += 4;
   // push [esi+0x169d8] (the computed sub-zone index)
   Buffer.from([0xff, 0xb6, 0xd8, 0x69, 0x01, 0x00]).copy(
     refreshCave,
@@ -196,7 +210,7 @@ export function buildMinimapZoneTitlePatchPlan(
     "Minimap zone-title refresh resolver",
   ).copy(refreshCave, offset);
   offset += 4;
-  // Synchronize the controls only for that uninitialized state. This is the
+  // Synchronize the controls only for that zone transition. This is the
   // narrow part needed to repaint the stale title; it is never run for a
   // manually selected map.
   refreshCave[offset++] = 0xe8;
