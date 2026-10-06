@@ -16,8 +16,6 @@ import {
   MINIMAP_ZONE_TITLE_HOOK_EXPECTED,
   MINIMAP_ZONE_TITLE_REFRESH_CAVE_EXPECTED,
   MINIMAP_ZONE_TITLE_REFRESH_HOOK_EXPECTED,
-  MINIMAP_ZONE_TITLE_STATE_EXPECTED,
-  MINIMAP_ZONE_TITLE_STATE_VA,
 } from "./minimap-zone-title-patch.ts";
 import {
   applyNameplateTablePatch,
@@ -231,7 +229,7 @@ test("camera distance patch raises both runtime 500 limits to 600", () => {
   );
 });
 
-test("minimap zone-title patch refreshes after the computed sub-zone is cached", () => {
+test("minimap zone-title patch synchronizes existing map controls", () => {
   const fake = new FakeWin32();
   const plan = buildMinimapZoneTitlePatchPlan(0x00400000n);
   fake.memory.set(plan.hookAddress, MINIMAP_ZONE_TITLE_HOOK_EXPECTED);
@@ -244,7 +242,6 @@ test("minimap zone-title patch refreshes after the computed sub-zone is cached",
     plan.refreshCaveAddress,
     MINIMAP_ZONE_TITLE_REFRESH_CAVE_EXPECTED,
   );
-  fake.memory.set(plan.stateAddress, MINIMAP_ZONE_TITLE_STATE_EXPECTED);
 
   const result = applyMinimapZoneTitlePatch(fake, 42, 0x00400000n);
 
@@ -252,25 +249,24 @@ test("minimap zone-title patch refreshes after the computed sub-zone is cached",
   assert.deepEqual(fake.memory.get(plan.hookAddress), plan.hook);
   assert.deepEqual(fake.memory.get(plan.caveAddress), plan.cave);
   assert.deepEqual(
-    plan.cave.subarray(0, 10),
-    Buffer.from([0x8b, 0x87, 0xd4, 0x69, 0x01, 0x00, 0x85, 0xc0, 0x74, 0x23]),
+    plan.cave.subarray(0, 2),
+    Buffer.from([0x8b, 0xf7]),
   );
-  assert.equal(plan.cave[16], 0x74);
-  assert.equal(plan.cave[17], 0x1b);
-  assert.deepEqual(plan.cave.subarray(18, 20), Buffer.from([0x8b, 0xf7]));
-  assert.equal(plan.cave[32], 0x74);
-  assert.equal(plan.cave[33], 0x0b);
-  assert.equal(plan.stateAddress, MINIMAP_ZONE_TITLE_STATE_VA);
+  assert.equal(plan.cave[2], 0xe8);
+  assert.deepEqual(
+    plan.cave.subarray(7, 14),
+    Buffer.from([0x5f, 0x5e, 0x5b, 0xc9, 0xc2, 0x18, 0x00]),
+  );
   assert.deepEqual(fake.memory.get(plan.refreshHookAddress), plan.refreshHook);
   assert.deepEqual(fake.memory.get(plan.refreshCaveAddress), plan.refreshCave);
   assert.deepEqual(
-    plan.refreshCave.subarray(0, 10),
-    Buffer.from([0x8b, 0x86, 0xd4, 0x69, 0x01, 0x00, 0x85, 0xc0, 0x74, 0x21]),
+    plan.refreshCave.subarray(0, 1),
+    Buffer.from([0xe8]),
   );
-  assert.equal(plan.refreshCave[16], 0x74);
-  assert.equal(plan.refreshCave[17], 0x19);
-  assert.equal(plan.refreshCave[30], 0x74);
-  assert.equal(plan.refreshCave[31], 0x0b);
+  assert.deepEqual(
+    plan.refreshCave.subarray(5, 10),
+    Buffer.from([0x5e, 0x5b, 0xc2, 0x08, 0x00]),
+  );
   assert.deepEqual(fake.writes.map(({ address: value }) => value), [
     plan.caveAddress,
     plan.hookAddress,

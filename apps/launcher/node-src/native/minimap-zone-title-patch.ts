@@ -4,11 +4,6 @@ import type { Win32Api } from "./win32-types.ts";
 const IMAGE_BASE = 0x00400000n;
 const MODULE_NAME = "game1127.dll";
 
-// The stock position update has already calculated the active map/sub-zone at
-// this point. The values are cached immediately before the function epilogue
-// in the controller fields used by the follow-location toggle:
-//   [controller + 0x169d4] = zone id
-//   [controller + 0x169d8] = active sub-zone index
 export const MINIMAP_ZONE_TITLE_HOOK_VA = 0x005302c0n;
 export const MINIMAP_ZONE_TITLE_CAVE_VA = 0x005e06f5n;
 // Map-area refreshes can reset the map selection during login or a region
@@ -16,14 +11,9 @@ export const MINIMAP_ZONE_TITLE_CAVE_VA = 0x005e06f5n;
 // reset without touching an already selected TMap.
 export const MINIMAP_ZONE_TITLE_REFRESH_HOOK_VA = 0x0052f88an;
 export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA = 0x005e0730n;
-// Unreferenced zero dword in the writable .data section of the supplied
-// 1.127 client. The code caves are executable/read-only after installation,
-// so the transition state must live in writable data.
-export const MINIMAP_ZONE_TITLE_STATE_VA = 0x0097ff00n;
-export const MINIMAP_ZONE_TITLE_STATE_EXPECTED = Buffer.alloc(4, 0x00);
-export const MINIMAP_ZONE_TITLE_CAVE_SIZE = 56;
+export const MINIMAP_ZONE_TITLE_CAVE_SIZE = 16;
 export const MINIMAP_ZONE_TITLE_REFRESH_SYNC_VA = 0x005306ebn;
-export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE = 48;
+export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE = 12;
 
 export const MINIMAP_ZONE_TITLE_HOOK_EXPECTED = Buffer.from([
   0x5f, // pop edi
@@ -57,7 +47,6 @@ export interface MinimapZoneTitlePatchPlan {
   refreshCaveAddress: bigint;
   refreshHook: Buffer;
   refreshCave: Buffer;
-  stateAddress: bigint;
 }
 
 function relativeInt32(
@@ -92,11 +81,6 @@ export function buildMinimapZoneTitlePatchPlan(
     MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA,
     moduleBase,
   );
-  const lastZoneAddress = rebase(
-    MINIMAP_ZONE_TITLE_STATE_VA,
-    moduleBase,
-  );
-
   const hook = Buffer.from([0xe9, 0, 0, 0, 0]);
   relativeInt32(
     hookAddress + 5n,
@@ -107,25 +91,9 @@ export function buildMinimapZoneTitlePatchPlan(
   const cave = Buffer.alloc(MINIMAP_ZONE_TITLE_CAVE_SIZE, 0xcc);
   let offset = 0;
 
-  // Refresh only on the first valid zone and when the player enters another
-  // zone. Manual TMap selection does not change this cached player zone.
-  Buffer.from([0x8b, 0x87, 0xd4, 0x69, 0x01, 0x00]).copy(cave, offset);
-  offset += 6;
-  // test eax,eax; je original epilogue while the player zone is unavailable.
-  Buffer.from([0x85, 0xc0]).copy(cave, offset);
-  offset += 2;
-  cave[offset++] = 0x74;
-  cave[offset++] = 0x23;
-  // cmp eax,[lastZone]; je original epilogue
-  Buffer.from([0x3b, 0x05]).copy(cave, offset);
-  offset += 2;
-  cave.writeUInt32LE(Number(lastZoneAddress), offset);
-  offset += 4;
-  cave[offset++] = 0x74;
-  cave[offset++] = 0x1b;
-
-  // Synchronize the existing map controls only for that zone transition. The
-  // client resolver changes the selected TMap, so it must not be called here.
+  // 0x5306eb synchronizes the existing map controls from the client's current
+  // TMap selection. It does not resolve or select the player's zone, so this
+  // remains safe when Follow Location is disabled.
   // ESI is the controller register expected by 0x5306eb.
   Buffer.from([0x8b, 0xf7]).copy(cave, offset);
   offset += 2;
@@ -135,24 +103,6 @@ export function buildMinimapZoneTitlePatchPlan(
     rebase(MINIMAP_ZONE_TITLE_REFRESH_SYNC_VA, moduleBase),
     "Minimap zone-title control synchronizer",
   ).copy(cave, offset);
-  offset += 4;
-
-  // Do not mark the zone handled until the zone control exists. During login
-  // the synchronizer can run before the map window is constructed; leaving
-  // the state unchanged makes the next update retry the refresh.
-  Buffer.from([0x83, 0xbf, 0xcc, 0x00, 0x00, 0x00, 0x00]).copy(
-    cave,
-    offset,
-  );
-  offset += 7;
-  cave[offset++] = 0x74;
-  cave[offset++] = 0x0b;
-  // mov eax,[controller+0x169d4]
-  Buffer.from([0x8b, 0x87, 0xd4, 0x69, 0x01, 0x00]).copy(cave, offset);
-  offset += 6;
-  // mov [lastZone],eax
-  cave[offset++] = 0xa3;
-  cave.writeUInt32LE(Number(lastZoneAddress), offset);
   offset += 4;
 
   // Replay the original epilogue. The hook replaces these bytes in the
@@ -171,52 +121,15 @@ export function buildMinimapZoneTitlePatchPlan(
     0xcc,
   );
   offset = 0;
-  // Use the same player-zone transition gate as the position-update hook.
-  Buffer.from([0x8b, 0x86, 0xd4, 0x69, 0x01, 0x00]).copy(
-    refreshCave,
-    offset,
-  );
-  offset += 6;
-  // test eax,eax; je refreshCaveEpilogue
-  Buffer.from([0x85, 0xc0]).copy(refreshCave, offset);
-  offset += 2;
-  refreshCave[offset++] = 0x74;
-  refreshCave[offset++] = 0x21;
-  // cmp eax,[lastZone]; je refreshCaveEpilogue
-  Buffer.from([0x3b, 0x05]).copy(refreshCave, offset);
-  offset += 2;
-  refreshCave.writeUInt32LE(Number(lastZoneAddress), offset);
-  offset += 4;
-  refreshCave[offset++] = 0x74;
-  refreshCave[offset++] = 0x19;
-  // Synchronize the controls only for that zone transition. This is the
-  // narrow part needed to repaint the stale title; it is never run for a
-  // manually selected map.
+  // Refresh-map returns happen after login, region changes, character-screen
+  // re-entry, and manual map changes. Re-synchronize unconditionally here so
+  // a client-side control reset cannot leave a stale title behind.
   refreshCave[offset++] = 0xe8;
   relativeInt32(
     refreshCaveAddress + BigInt(offset + 4),
     rebase(MINIMAP_ZONE_TITLE_REFRESH_SYNC_VA, moduleBase),
     "Minimap zone-title control synchronizer",
   ).copy(refreshCave, offset);
-  offset += 4;
-  // Keep the state unchanged if the map controls are not ready yet. The
-  // next position/update callback will retry the transition refresh.
-  Buffer.from([0x83, 0xbe, 0xcc, 0x00, 0x00, 0x00, 0x00]).copy(
-    refreshCave,
-    offset,
-  );
-  offset += 7;
-  refreshCave[offset++] = 0x74;
-  refreshCave[offset++] = 0x0b;
-  // mov eax,[controller+0x169d4]
-  Buffer.from([0x8b, 0x86, 0xd4, 0x69, 0x01, 0x00]).copy(
-    refreshCave,
-    offset,
-  );
-  offset += 6;
-  // mov [lastZone],eax
-  refreshCave[offset++] = 0xa3;
-  refreshCave.writeUInt32LE(Number(lastZoneAddress), offset);
   offset += 4;
   // Replay the original refresh-function epilogue.
   Buffer.from([0x5e, 0x5b, 0xc2, 0x08, 0x00]).copy(refreshCave, offset);
@@ -230,7 +143,6 @@ export function buildMinimapZoneTitlePatchPlan(
     refreshCaveAddress,
     refreshHook,
     refreshCave,
-    stateAddress: lastZoneAddress,
   };
 }
 
@@ -270,7 +182,6 @@ export function applyMinimapZoneTitlePatch(
     plan.refreshCaveAddress,
     MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE,
   );
-  const currentState = memory.read(processId, plan.stateAddress, 4);
   const hookAlreadyApplied = currentHook.equals(plan.hook);
   const caveAlreadyApplied = currentCave.equals(plan.cave);
   const refreshHookAlreadyApplied = currentRefreshHook.equals(
@@ -308,17 +219,6 @@ export function applyMinimapZoneTitlePatch(
     throw new Error(
       `Minimap zone-title refresh cave at 0x${plan.refreshCaveAddress.toString(16)} is not unused. expected=${MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE} bytes of CC, current=[${bytesToHex(currentRefreshCave)}].`,
     );
-  if (
-    !(hookAlreadyApplied &&
-      caveAlreadyApplied &&
-      refreshHookAlreadyApplied &&
-      refreshCaveAlreadyApplied) &&
-    !currentState.equals(MINIMAP_ZONE_TITLE_STATE_EXPECTED)
-  )
-    throw new Error(
-      `Minimap zone-title transition state at 0x${plan.stateAddress.toString(16)} is not unused. expected=[${bytesToHex(MINIMAP_ZONE_TITLE_STATE_EXPECTED)}] current=[${bytesToHex(currentState)}].`,
-    );
-
   if (
     hookAlreadyApplied &&
     caveAlreadyApplied &&
