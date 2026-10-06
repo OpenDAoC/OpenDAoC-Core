@@ -10,6 +10,14 @@ import {
 import { applyNameplatePatch } from "./nameplate-patch.ts";
 import { applySiegeVehiclePatch } from "./siege-vehicle-patch.ts";
 import {
+  applyMinimapZoneTitlePatch,
+  buildMinimapZoneTitlePatchPlan,
+  MINIMAP_ZONE_TITLE_CAVE_EXPECTED,
+  MINIMAP_ZONE_TITLE_HOOK_EXPECTED,
+  MINIMAP_ZONE_TITLE_REFRESH_CAVE_EXPECTED,
+  MINIMAP_ZONE_TITLE_REFRESH_HOOK_EXPECTED,
+} from "./minimap-zone-title-patch.ts";
+import {
   applyNameplateTablePatch,
   buildNameplateTablePatchPlan,
   NAMEPLATE_TABLE_BYTES,
@@ -219,6 +227,57 @@ test("camera distance patch raises both runtime 500 limits to 600", () => {
     fake.writes.map(({ address }) => address),
     [0x4ac5e0n, 0x96752cn],
   );
+});
+
+test("minimap zone-title patch synchronizes existing map controls", () => {
+  const fake = new FakeWin32();
+  const plan = buildMinimapZoneTitlePatchPlan(0x00400000n);
+  fake.memory.set(plan.hookAddress, MINIMAP_ZONE_TITLE_HOOK_EXPECTED);
+  fake.memory.set(plan.caveAddress, MINIMAP_ZONE_TITLE_CAVE_EXPECTED);
+  fake.memory.set(
+    plan.refreshHookAddress,
+    MINIMAP_ZONE_TITLE_REFRESH_HOOK_EXPECTED,
+  );
+  fake.memory.set(
+    plan.refreshCaveAddress,
+    MINIMAP_ZONE_TITLE_REFRESH_CAVE_EXPECTED,
+  );
+
+  const result = applyMinimapZoneTitlePatch(fake, 42, 0x00400000n);
+
+  assert.equal(result.patched, true);
+  assert.deepEqual(fake.memory.get(plan.hookAddress), plan.hook);
+  assert.deepEqual(fake.memory.get(plan.caveAddress), plan.cave);
+  assert.deepEqual(
+    plan.cave.subarray(0, 2),
+    Buffer.from([0x8b, 0xf7]),
+  );
+  assert.equal(plan.cave[2], 0xe8);
+  assert.deepEqual(
+    plan.cave.subarray(7, 14),
+    Buffer.from([0x5f, 0x5e, 0x5b, 0xc9, 0xc2, 0x18, 0x00]),
+  );
+  assert.deepEqual(fake.memory.get(plan.refreshHookAddress), plan.refreshHook);
+  assert.deepEqual(fake.memory.get(plan.refreshCaveAddress), plan.refreshCave);
+  assert.deepEqual(
+    plan.refreshCave.subarray(0, 1),
+    Buffer.from([0xe8]),
+  );
+  assert.deepEqual(
+    plan.refreshCave.subarray(5, 10),
+    Buffer.from([0x5e, 0x5b, 0xc2, 0x08, 0x00]),
+  );
+  assert.deepEqual(fake.writes.map(({ address: value }) => value), [
+    plan.caveAddress,
+    plan.hookAddress,
+    plan.refreshCaveAddress,
+    plan.refreshHookAddress,
+  ]);
+
+  const writesAfterFirstApplication = fake.writes.length;
+  const second = applyMinimapZoneTitlePatch(fake, 42, 0x00400000n);
+  assert.equal(second.patched, false);
+  assert.equal(fake.writes.length, writesAfterFirstApplication);
 });
 
 test("spell input debounce patch lets rapid spell actions reach the handler", () => {

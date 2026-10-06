@@ -1,15 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-mystic-epic-11-runes-of-darkness"
-       version="4"
+       version="5"
        name="Epic - Runes of Darkness"
        startNpcId="e647a16f-00f3-4975-a0a9-7ec16848d02d"
        minLevel="11"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="midgard-mystic-epic-15-grenlock-clan">
-    <summary>Find the Lone Weeping Willow on the western shore of West Svealand's great lake and bring one of its branches to Eirik in Audliten.</summary>
-    <story>A rare willow draws darkness from the soil beside the great lake in West Svealand. Its wood can hold runes that ordinary timber cannot endure, but only Eirik of Audliten knows how to work it safely. Sentry Litenberg at the guard tower near Dvalin knows where the solitary tree grows.</story>
+    <summary>Receive your class trainer's commission in Jordheim, take a branch from the Lone Weeping Willow in West Svealand, and deliver it to Eirik in Audliten.</summary>
+    <story>Signa and Skal know that the Lone Weeping Willow grows where the land has absorbed too much darkness. Its living wood can carry a runic pattern without breaking, but only Eirik of Audliten can shape it into a staff. Begin with your own trainer in Jordheim, then heed Sentry Litenberg's directions near Dvalin, travel to the solitary willow, and carry its branch safely to Eirik.</story>
+    <notes>
+        Archive source: https://camelot.allakhazam.com/quests.html?realm=Midgard&amp;cquest=99, Runes of Darkness, accessed for the original walkthrough and linked reward pages. The archive identifies a Midgard regular quest beginning in Jordheim with Signa for Runemasters and Bonedancers at levels 11 through 50; it grants 15,928 experience and no coin. Its canonical mainland route is class trainer, Sentry Litenberg, the unique Lone Weeping Willow, and Eirik in Audliten. The archive comments contain historical route and location wording, but no supported alternative route for these two classes; the Shrouded Isles New Crest material is a separate version and is not implemented here.
+
+        Live MariaDB verification through /home/codex/BT-Live.cnf: Signa is Mob_ID e647a16f-00f3-4975-a0a9-7ec16848d02d, DOL.GS.Trainer.RunemasterTrainer, level 43, realm 2, region 101, x 34239 y 36185 z 8025, NPCTemplateID 60166019; Skal is Mob_ID cc9007f7-3686-4899-ba6d-2bb45e0ea759, DOL.GS.Trainer.BonedancerTrainer, level 60, realm 2, region 101, x 34391 y 35586 z 8025, NPCTemplateID 60166149. The full eligible trainer query also found Bera, Igdis, Thetus, Toli, Var, Dun, Hrodny, Unn, and other field trainers; the verified Jordheim pair Signa and Skal is used because the archive start zone is Jordheim. Sentry Litenberg is Mob_ID 270717ca-ecf2-4ac7-b4bc-1932a0eb2b09, DOL.GS.GameNPC, level 26, realm 2, region 240, x 734382 y 789975 z 4827, NPCTemplateID 60165808. Eirik is Mob_ID d3527e2c-6977-42be-ab1f-d0c0e18efe8f, DOL.GS.GameMerchant, level 50, realm 2, region 240, x 730161 y 761529 z 4615. The target is Lone Weeping Willow, Mob_ID 7bcbe051-9919-4ebf-9a70-8f6b9ef0cf4a, DOL.GS.GameNPC, level 10, realm 0, region 240, x 699998 y 755281 z 4425, NPCTemplateID 60163380, IsNamed 1; the exact-name query found one named target, so the UUID is intentional. Generic weeping willow rows also exist in region 240, but they are not the archive's named target and are not used as an alternative.
+
+        Region 101 is Midgard's capital region containing Jordheim; region 240 is the Midgard mainland. Zone 120 is Jordheim in region 101. Sentry Litenberg and Eirik are in zone 101 East Svealand; the willow is in zone 102 West Svealand. The nearest verified named areas are Dvalin for Litenberg, Audliten for Eirik, and Vindsaul Faste for the willow; their live area rows are used only for provenance because the route is anchored by the verified NPC and unique mob. Archive coordinates are historical and are not copied into player-facing text. The next live chapter is midgard-mystic-epic-15-grenlock-clan, minimum level 15; its class 29 and 30 offers return to Signa and Skal, while its class 27 route begins with Dyre (Mob_ID 2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87, DOL.GS.Trainer.SpiritmasterTrainer, level 50, realm 2, region 101, x 34013 y 35806 z 8025).
+
+        The archive reward pages identify Weeping Runic Staff for Runemaster and Weeping Boned Staff for Bonedancer. Live templates dbe_658683 and dbe_845005 were verified in itemtemplate; both are level 13, quality 100, model 566, staff object type 8, item type 12, crush damage, realm 2, and weight 4.5 in the base row. The archive values are level 11, quality 100, DPS 5.10, delay 4.50 for Runemaster and 4.40 for Bonedancer, weight 1.20, default bonus 5, utility 10.00, Magic Level 10, and class focus bonuses Darkness 10, Suppression 10, plus Runecarving 13 or Bone Army 13. The XML explicitly overrides the live template differences, including class restriction 29 or 30, level requirement 11, weapon values, weight, utility, and focus bonuses. The Quest Director item model has no separate Magic Level field, so that archive label is documented but cannot be represented independently; bonusLevel remains the verified level-11 item band. An earlier repository source matrix used dbe_756792 Weeping Spirit Staff for the Bonedancer because it lacked the later reward-page mapping; the archive's citem=6918 name and live dbe_845005 Weeping Boned Staff resolve that conflict. The archive does not publish a prerequisite field; the existing Traveler's Way completion gate is retained as the repository's verified chain prerequisite. Historical post-1.79 character-creation restrictions are not represented by Quest Director conditions. The archive's exact numeric reward pages establish XP and no coin, while realm points and bounty points remain zero.
+    </notes>
     <offer-npcs>
         <npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d"
              class="29" />
@@ -23,12 +32,60 @@
               description="THIS ITEM IS PART OF THE RUNES OF DARKNESS EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         <item id="midgard_mystic_epic_11_runes_of_darkness_usable_29"
               name="Weeping Runic Staff"
-              model="327"
-              templateId="Snaebjorn's_Cursing_Staff" />
+              model="566"
+              templateId="dbe_658683">
+            <stats level="11"
+                   quality="100"
+                   dpsAf="51"
+                   speedAbs="45"
+                   hand="1"
+                   damageType="1"
+                   objectType="8"
+                   itemType="12"
+                   weight="12"
+                   bonus="5"
+                   bonus1="5"
+                   bonus1Type="196"
+                   bonus2="10"
+                   bonus2Type="120"
+                   bonus3="10"
+                   bonus3Type="121"
+                   bonus4="13"
+                   bonus4Type="122"
+                   bonusLevel="11"
+                   levelRequirement="11"
+                   realm="2"
+                   utility="10"
+                   allowedClasses="29" />
+        </item>
         <item id="midgard_mystic_epic_11_runes_of_darkness_usable_30"
-              name="Weeping Spirit Staff"
-              model="327"
-              templateId="Snaebjorn's_Cursing_Staff" />
+              name="Weeping Boned Staff"
+              model="566"
+              templateId="dbe_845005">
+            <stats level="11"
+                   quality="100"
+                   dpsAf="51"
+                   speedAbs="44"
+                   hand="1"
+                   damageType="1"
+                   objectType="8"
+                   itemType="12"
+                   weight="12"
+                   bonus="5"
+                   bonus1="5"
+                   bonus1Type="196"
+                   bonus2="10"
+                   bonus2Type="120"
+                   bonus3="10"
+                   bonus3Type="121"
+                   bonus4="13"
+                   bonus4Type="138"
+                   bonusLevel="11"
+                   levelRequirement="11"
+                   realm="2"
+                   utility="10"
+                   allowedClasses="30" />
+        </item>
     </items>
     <eligibility>
         <realm value="Midgard" />
@@ -40,52 +97,82 @@
                      count="1" />
     </on-abandon>
     <steps>
-        <step id="ask-litenberg-for-the-willow">
-            <title>The Lone Willow</title>
-            <description>Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Tell Sentry Litenberg in East Svealand that you will seek a branch.</goal>
+        <step id="speak-with-signa"
+              optional="true">
+            <title>Signa's Commission</title>
+            <description>Begin with Signa, your Runemaster trainer, in Jordheim. She sends you to Sentry Litenberg before you travel into the Svealand woods.</description>
+            <goal>Speak with Signa, your Runemaster trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="29" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d" />
+            </objectives>
+            <on-complete>
+                <say npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d">Signa gives you a commission meant for a Runemaster who is ready to carry a dangerous lesson beyond the safety of Jordheim. The Lone Weeping Willow grows in West Svealand, and its living branch can hold runes that ordinary wood would lose or shatter. Find Sentry Litenberg near Dvalin and learn the safe road to the tree. When you have secured one branch, carry it to Eirik in Audliten; he alone can turn that difficult wood into the staff your art requires.</say>
+            </on-complete>
+        </step>
+        <step id="speak-with-skal"
+              optional="true">
+            <title>Skal's Commission</title>
+            <description>Begin with Skal, your Bonedancer trainer, in Jordheim. He sends you to Sentry Litenberg before you travel into the Svealand woods.</description>
+            <goal>Speak with Skal, your Bonedancer trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="30" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759" />
+            </objectives>
+            <on-complete>
+                <say npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759">Skal entrusts you with a Bonedancer's commission that reaches beyond the walls of Jordheim. The Lone Weeping Willow in West Svealand draws darkness from the earth, yet its living wood can be shaped into a staff able to bear your calling. Speak with Sentry Litenberg near Dvalin for the surest directions. Once the tree yields a branch, take it to Eirik in Audliten, whose hands can finish the work and prepare the staff for the path ahead.</say>
+            </on-complete>
+        </step>
+        <step id="speak-with-litenberg">
+            <title>Litenberg's Directions</title>
+            <description>Sentry Litenberg keeps watch near Dvalin in East Svealand and knows where the Lone Weeping Willow grows. Ask him about the branch before you leave.</description>
+            <goal>Tell Sentry Litenberg you seek a branch near Dvalin.</goal>
             <npc-behaviors>
                 <npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. Do you [seek a branch] from this willow? The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. The immediate scene is this: Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches, but the tree is not an ordinary source of timber. Its wood holds a darkness that can either strengthen a staff or ruin the hands that shape it. If you are here to continue the commission given by Signa or Skal, speak plainly and tell me: Do you seek [a branch] from this willow? Once I know your purpose, I can give you the safe direction to the shore and tell you who must receive what you recover.</say-to-player>
                         </actions>
                     </on-interact>
-                    <on-whisper phrase="seek a branch">
+                    <on-whisper phrase="a branch">
                         <actions>
-                            <say-to-player target="event-player">Go to the western shore of the big lake in West Svealand. The lone willow can be found there, just south of Vindsaul Faste. You must take the branch to Eirik of Audliten. Only he can work that wood. The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. The immediate scene is this: Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches.</say-to-player>
+                            <say-to-player target="event-player">Well then, I know where you need to search. Go to the western shore of the big lake in West Svealand. The Lone Weeping Willow you seek can be found there, just south of Vindsaul Faste. Defeat that solitary tree and recover one sound branch, then take the branch to Eirik of Audliten. Only he can work that wood into a staff without wasting its hidden strength. When Eirik receives it, the commission from Signa or Skal will move from a dangerous errand to a finished weapon.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
                 <whisper-npc npcId="270717ca-ecf2-4ac7-b4bc-1932a0eb2b09"
-                             phrase="seek a branch"
-                             prompt="Sentry Litenberg asks whether you [seek a branch] from the Lone Weeping Willow. The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. The immediate scene is this: Ah, do you search these woods for the Lone Weeping Willow? Several seek this tree for its branches. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             phrase="a branch"
+                             prompt="Sentry Litenberg asks whether you seek [a branch] from the Lone Weeping Willow. Several travelers have come looking for its wood, but this tree is not an ordinary source of timber. Confirm that you seek a branch for the commission from Signa or Skal, and Litenberg will tell you where the willow grows and which craftsperson in Audliten must receive what you recover. This answer opens the road to the next step of your journey." />
             </objectives>
         </step>
         <step id="cut-the-willow-branch">
             <title>Wood That Holds Darkness</title>
-            <description>Find and defeat the Lone Weeping Willow on the western shore of the great lake, just south of Vindsaul Faste in West Svealand.</description>
-            <goal>Defeat Lone Weeping Willow in West Svealand.</goal>
+            <description>Travel to West Svealand, south of Vindsaul Faste, and defeat the Lone Weeping Willow.</description>
+            <goal>Find the Lone Weeping willow on the lake shore near Vindsaul Faste, in West Svealand. Cut a branch from it.</goal>
             <objectives>
                 <kill mobId="7bcbe051-9919-4ebf-9a70-8f6b9ef0cf4a" />
             </objectives>
             <on-complete>
                 <give-item itemId="midgard_mystic_epic_11_lone_weeping_willow_branch"
                            count="1" />
-                <message>You cut a sound branch from the Lone Weeping Willow.</message>
+                <message>You receive the Lone Weeping Willow Branch from the Lone Weeping Willow!</message>
             </on-complete>
         </step>
         <step id="bring-the-branch-to-eirik">
             <title>Eirik's Craft</title>
-            <description>What you carry now bears the weight of Eirik's Craft. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Lone Weeping Willow Branch to Eirik in East Svealand.</goal>
+            <description>Carry the Lone Weeping Willow Branch to Eirik in Audliten so he can fashion the staff promised by your trainer.</description>
+            <goal>Bring this branch to Eirik in Audliten and see what he can do with it.</goal>
             <npc-behaviors>
                 <npc npcId="d3527e2c-6977-42be-ab1f-d0c0e18efe8f">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Give me the branch. I can work it into a staff. The wider story begins here: A rare willow draws darkness from the soil beside the great lake in West Svealand. The immediate scene is this: What you carry now bears the weight of Eirik's Craft. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Give me the branch, I can work it into a staff.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -97,12 +184,12 @@
             <on-complete>
                 <remove-item itemId="midgard_mystic_epic_11_lone_weeping_willow_branch"
                              count="1" />
-                <complete-quest>Eirik turns the dark wood in his hands. "This is a fine branch. The immediate scene is this: I have fashioned you a staff. At level 15, your trainer in Jordheim will send you to Anrid and the history of the Grenlock Clan." You complete Runes of Darkness.</complete-quest>
+                <say npcId="d3527e2c-6977-42be-ab1f-d0c0e18efe8f">This is a fine branch. Here, I have fashioned you a staff.</say>
             </on-complete>
         </step>
     </steps>
-    <rewards experience="76000"
-             money="1500"
+    <rewards experience="15928"
+             money="0"
              realmPoints="0"
              bountyPoints="0">
         <item itemId="midgard_mystic_epic_11_runes_of_darkness_usable_29"
