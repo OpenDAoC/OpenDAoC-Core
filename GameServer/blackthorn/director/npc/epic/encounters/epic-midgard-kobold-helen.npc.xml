@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-kobold-helen" version="1" name="Kobold Helen" model="170" level="11" size="50" realm="2" speed="0" respawnInterval="5m" guild="Prisoner under Guard">
-  <spawn regionId="240" x="734575" y="789920" z="4827" heading="1911" />
-  <behaviors><passive /></behaviors>
+<npc visibility="live"
+     id="epic-midgard-kobold-helen"
+     version="1"
+     name="Kobold Helen"
+     model="177"
+     level="11"
+     size="50"
+     realm="2"
+     speed="0"
+     respawnInterval="5m">
+    <spawn regionId="240"
+           x="734082"
+           y="789967"
+           z="4828"
+           heading="2208" />
+    <equipmenttemplate id="601cf410-6e28-4615-8505-d226006d7177" />
+    <behaviors>
+        <passive />
+    </behaviors>
 </npc>
