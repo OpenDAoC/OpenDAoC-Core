@@ -1,9 +1,11 @@
 import { open, readFile } from "node:fs/promises";
 import { findSignature, type BytePatch } from "./memory-patch.ts";
 import {
-  MINIMAP_ZONE_TITLE_BRANCH_EXPECTED,
-  MINIMAP_ZONE_TITLE_BRANCH_PATCHED,
-  MINIMAP_ZONE_TITLE_BRANCH_VA,
+  buildMinimapZoneTitlePatchPlan,
+  MINIMAP_ZONE_TITLE_CAVE_EXPECTED,
+  MINIMAP_ZONE_TITLE_CAVE_VA,
+  MINIMAP_ZONE_TITLE_HOOK_EXPECTED,
+  MINIMAP_ZONE_TITLE_HOOK_VA,
 } from "../native/minimap-zone-title-patch.ts";
 import {
   buildNameplatePatchPlan,
@@ -555,6 +557,8 @@ export class LinuxGamePatcher {
     pid: number,
     region: LinuxModuleExecutableRegion,
   ): Promise<void> {
+    const imageBase = BigInt(region.start - region.fileOffset);
+    const minimapPlan = buildMinimapZoneTitlePatchPlan(imageBase);
     const patches: Array<LinuxRuntimeBytePatch & { address: number }> = [
       buildRuntimeBytePatch(region, {
         virtualAddress: CAMERA_DISTANCE_VA,
@@ -569,10 +573,16 @@ export class LinuxGamePatcher {
         label: "Persisted camera distance limit",
       }),
       buildRuntimeBytePatch(region, {
-        virtualAddress: Number(MINIMAP_ZONE_TITLE_BRANCH_VA),
-        expected: MINIMAP_ZONE_TITLE_BRANCH_EXPECTED,
-        replacement: MINIMAP_ZONE_TITLE_BRANCH_PATCHED,
-        label: "Minimap zone-title refresh",
+        virtualAddress: Number(MINIMAP_ZONE_TITLE_CAVE_VA),
+        expected: MINIMAP_ZONE_TITLE_CAVE_EXPECTED,
+        replacement: minimapPlan.cave,
+        label: "Minimap zone-title refresh cave",
+      }),
+      buildRuntimeBytePatch(region, {
+        virtualAddress: Number(MINIMAP_ZONE_TITLE_HOOK_VA),
+        expected: MINIMAP_ZONE_TITLE_HOOK_EXPECTED,
+        replacement: minimapPlan.hook,
+        label: "Minimap zone-title refresh hook",
       }),
       ...CLASSIC_ICONS_PATCHES.map((patch) =>
         buildRuntimeBytePatch(region, patch),
