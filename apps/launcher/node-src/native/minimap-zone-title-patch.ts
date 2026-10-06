@@ -17,8 +17,12 @@ export const MINIMAP_ZONE_TITLE_CAVE_VA = 0x005e06f5n;
 export const MINIMAP_ZONE_TITLE_REFRESH_HOOK_VA = 0x0052f88an;
 export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA = 0x005e0730n;
 export const MINIMAP_ZONE_TITLE_RESOLVER_VA = 0x0052fe33n;
-export const MINIMAP_ZONE_TITLE_CAVE_STATE_OFFSET = 48;
-export const MINIMAP_ZONE_TITLE_CAVE_SIZE = 52;
+// Unreferenced zero dword in the writable .data section of the supplied
+// 1.127 client. The code caves are executable/read-only after installation,
+// so the transition state must live in writable data.
+export const MINIMAP_ZONE_TITLE_STATE_VA = 0x0097ff00n;
+export const MINIMAP_ZONE_TITLE_STATE_EXPECTED = Buffer.alloc(4, 0x00);
+export const MINIMAP_ZONE_TITLE_CAVE_SIZE = 48;
 export const MINIMAP_ZONE_TITLE_REFRESH_SYNC_VA = 0x005306ebn;
 export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE = 48;
 
@@ -54,6 +58,7 @@ export interface MinimapZoneTitlePatchPlan {
   refreshCaveAddress: bigint;
   refreshHook: Buffer;
   refreshCave: Buffer;
+  stateAddress: bigint;
 }
 
 function relativeInt32(
@@ -92,8 +97,10 @@ export function buildMinimapZoneTitlePatchPlan(
     MINIMAP_ZONE_TITLE_RESOLVER_VA,
     moduleBase,
   );
-  const lastZoneAddress =
-    caveAddress + BigInt(MINIMAP_ZONE_TITLE_CAVE_STATE_OFFSET);
+  const lastZoneAddress = rebase(
+    MINIMAP_ZONE_TITLE_STATE_VA,
+    moduleBase,
+  );
 
   const hook = Buffer.from([0xe9, 0, 0, 0, 0]);
   relativeInt32(
@@ -153,11 +160,6 @@ export function buildMinimapZoneTitlePatchPlan(
   // Replay the original epilogue. The hook replaces these bytes in the
   // original function, and the resolver restores the caller-visible state.
   Buffer.from([0x5f, 0x5e, 0x5b, 0xc9, 0xc2, 0x18, 0x00]).copy(cave, offset);
-  // Initialize the patch-owned last-zone value so the first login refreshes.
-  Buffer.from([0xff, 0xff, 0xff, 0xff]).copy(
-    cave,
-    MINIMAP_ZONE_TITLE_CAVE_STATE_OFFSET,
-  );
 
   const refreshHook = Buffer.from([0xe9, 0, 0, 0, 0]);
   relativeInt32(
@@ -232,6 +234,7 @@ export function buildMinimapZoneTitlePatchPlan(
     refreshCaveAddress,
     refreshHook,
     refreshCave,
+    stateAddress: lastZoneAddress,
   };
 }
 
@@ -271,6 +274,7 @@ export function applyMinimapZoneTitlePatch(
     plan.refreshCaveAddress,
     MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE,
   );
+  const currentState = memory.read(processId, plan.stateAddress, 4);
   const hookAlreadyApplied = currentHook.equals(plan.hook);
   const caveAlreadyApplied = currentCave.equals(plan.cave);
   const refreshHookAlreadyApplied = currentRefreshHook.equals(
@@ -307,6 +311,16 @@ export function applyMinimapZoneTitlePatch(
   )
     throw new Error(
       `Minimap zone-title refresh cave at 0x${plan.refreshCaveAddress.toString(16)} is not unused. expected=${MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE} bytes of CC, current=[${bytesToHex(currentRefreshCave)}].`,
+    );
+  if (
+    !(hookAlreadyApplied &&
+      caveAlreadyApplied &&
+      refreshHookAlreadyApplied &&
+      refreshCaveAlreadyApplied) &&
+    !currentState.equals(MINIMAP_ZONE_TITLE_STATE_EXPECTED)
+  )
+    throw new Error(
+      `Minimap zone-title transition state at 0x${plan.stateAddress.toString(16)} is not unused. expected=[${bytesToHex(MINIMAP_ZONE_TITLE_STATE_EXPECTED)}] current=[${bytesToHex(currentState)}].`,
     );
 
   if (
