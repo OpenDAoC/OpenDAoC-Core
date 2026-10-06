@@ -16,13 +16,12 @@ export const MINIMAP_ZONE_TITLE_CAVE_VA = 0x005e06f5n;
 // reset without touching an already selected TMap.
 export const MINIMAP_ZONE_TITLE_REFRESH_HOOK_VA = 0x0052f88an;
 export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA = 0x005e0730n;
-export const MINIMAP_ZONE_TITLE_RESOLVER_VA = 0x0052fe33n;
 // Unreferenced zero dword in the writable .data section of the supplied
 // 1.127 client. The code caves are executable/read-only after installation,
 // so the transition state must live in writable data.
 export const MINIMAP_ZONE_TITLE_STATE_VA = 0x0097ff00n;
 export const MINIMAP_ZONE_TITLE_STATE_EXPECTED = Buffer.alloc(4, 0x00);
-export const MINIMAP_ZONE_TITLE_CAVE_SIZE = 48;
+export const MINIMAP_ZONE_TITLE_CAVE_SIZE = 56;
 export const MINIMAP_ZONE_TITLE_REFRESH_SYNC_VA = 0x005306ebn;
 export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE = 48;
 
@@ -93,10 +92,6 @@ export function buildMinimapZoneTitlePatchPlan(
     MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA,
     moduleBase,
   );
-  const resolverAddress = rebase(
-    MINIMAP_ZONE_TITLE_RESOLVER_VA,
-    moduleBase,
-  );
   const lastZoneAddress = rebase(
     MINIMAP_ZONE_TITLE_STATE_VA,
     moduleBase,
@@ -120,35 +115,20 @@ export function buildMinimapZoneTitlePatchPlan(
   Buffer.from([0x85, 0xc0]).copy(cave, offset);
   offset += 2;
   cave[offset++] = 0x74;
-  cave[offset++] = 0x1f;
+  cave[offset++] = 0x23;
   // cmp eax,[lastZone]; je original epilogue
   Buffer.from([0x3b, 0x05]).copy(cave, offset);
   offset += 2;
   cave.writeUInt32LE(Number(lastZoneAddress), offset);
   offset += 4;
   cave[offset++] = 0x74;
-  cave[offset++] = 0x17;
-  // mov [lastZone],eax
-  cave[offset++] = 0xa3;
-  cave.writeUInt32LE(Number(lastZoneAddress), offset);
-  offset += 4;
-  // push [edi+0x169d8] (the computed sub-zone index)
-  Buffer.from([0xff, 0xb7, 0xd8, 0x69, 0x01, 0x00]).copy(cave, offset);
-  offset += 6;
-  // mov ecx,edi (the map controller expected by the resolver)
-  Buffer.from([0x8b, 0xcf]).copy(cave, offset);
-  offset += 2;
-  // call 0x52fe33
-  cave[offset++] = 0xe8;
-  relativeInt32(
-    caveAddress + BigInt(offset + 4),
-    resolverAddress,
-    "Minimap zone-title resolver",
-  ).copy(cave, offset);
-  offset += 4;
+  cave[offset++] = 0x1b;
 
-  // Synchronize the controls only for that zone transition. This repaints the
-  // stale title without taking control away from a manually selected map.
+  // Synchronize the existing map controls only for that zone transition. The
+  // client resolver changes the selected TMap, so it must not be called here.
+  // ESI is the controller register expected by 0x5306eb.
+  Buffer.from([0x8b, 0xf7]).copy(cave, offset);
+  offset += 2;
   cave[offset++] = 0xe8;
   relativeInt32(
     caveAddress + BigInt(offset + 4),
@@ -157,8 +137,26 @@ export function buildMinimapZoneTitlePatchPlan(
   ).copy(cave, offset);
   offset += 4;
 
+  // Do not mark the zone handled until the zone control exists. During login
+  // the synchronizer can run before the map window is constructed; leaving
+  // the state unchanged makes the next update retry the refresh.
+  Buffer.from([0x83, 0xbf, 0xcc, 0x00, 0x00, 0x00, 0x00]).copy(
+    cave,
+    offset,
+  );
+  offset += 7;
+  cave[offset++] = 0x74;
+  cave[offset++] = 0x0b;
+  // mov eax,[controller+0x169d4]
+  Buffer.from([0x8b, 0x87, 0xd4, 0x69, 0x01, 0x00]).copy(cave, offset);
+  offset += 6;
+  // mov [lastZone],eax
+  cave[offset++] = 0xa3;
+  cave.writeUInt32LE(Number(lastZoneAddress), offset);
+  offset += 4;
+
   // Replay the original epilogue. The hook replaces these bytes in the
-  // original function, and the resolver restores the caller-visible state.
+  // original function, so the cave must return through the original cleanup.
   Buffer.from([0x5f, 0x5e, 0x5b, 0xc9, 0xc2, 0x18, 0x00]).copy(cave, offset);
 
   const refreshHook = Buffer.from([0xe9, 0, 0, 0, 0]);
@@ -183,35 +181,14 @@ export function buildMinimapZoneTitlePatchPlan(
   Buffer.from([0x85, 0xc0]).copy(refreshCave, offset);
   offset += 2;
   refreshCave[offset++] = 0x74;
-  refreshCave[offset++] = 0x1f;
+  refreshCave[offset++] = 0x21;
   // cmp eax,[lastZone]; je refreshCaveEpilogue
   Buffer.from([0x3b, 0x05]).copy(refreshCave, offset);
   offset += 2;
   refreshCave.writeUInt32LE(Number(lastZoneAddress), offset);
   offset += 4;
   refreshCave[offset++] = 0x74;
-  refreshCave[offset++] = 0x17;
-  // mov [lastZone],eax
-  refreshCave[offset++] = 0xa3;
-  refreshCave.writeUInt32LE(Number(lastZoneAddress), offset);
-  offset += 4;
-  // push [esi+0x169d8] (the computed sub-zone index)
-  Buffer.from([0xff, 0xb6, 0xd8, 0x69, 0x01, 0x00]).copy(
-    refreshCave,
-    offset,
-  );
-  offset += 6;
-  // mov ecx,esi (the map controller expected by the resolver)
-  Buffer.from([0x8b, 0xce]).copy(refreshCave, offset);
-  offset += 2;
-  // call 0x52fe33
-  refreshCave[offset++] = 0xe8;
-  relativeInt32(
-    refreshCaveAddress + BigInt(offset + 4),
-    resolverAddress,
-    "Minimap zone-title refresh resolver",
-  ).copy(refreshCave, offset);
-  offset += 4;
+  refreshCave[offset++] = 0x19;
   // Synchronize the controls only for that zone transition. This is the
   // narrow part needed to repaint the stale title; it is never run for a
   // manually selected map.
@@ -221,6 +198,25 @@ export function buildMinimapZoneTitlePatchPlan(
     rebase(MINIMAP_ZONE_TITLE_REFRESH_SYNC_VA, moduleBase),
     "Minimap zone-title control synchronizer",
   ).copy(refreshCave, offset);
+  offset += 4;
+  // Keep the state unchanged if the map controls are not ready yet. The
+  // next position/update callback will retry the transition refresh.
+  Buffer.from([0x83, 0xbe, 0xcc, 0x00, 0x00, 0x00, 0x00]).copy(
+    refreshCave,
+    offset,
+  );
+  offset += 7;
+  refreshCave[offset++] = 0x74;
+  refreshCave[offset++] = 0x0b;
+  // mov eax,[controller+0x169d4]
+  Buffer.from([0x8b, 0x86, 0xd4, 0x69, 0x01, 0x00]).copy(
+    refreshCave,
+    offset,
+  );
+  offset += 6;
+  // mov [lastZone],eax
+  refreshCave[offset++] = 0xa3;
+  refreshCave.writeUInt32LE(Number(lastZoneAddress), offset);
   offset += 4;
   // Replay the original refresh-function epilogue.
   Buffer.from([0x5e, 0x5b, 0xc2, 0x08, 0x00]).copy(refreshCave, offset);
