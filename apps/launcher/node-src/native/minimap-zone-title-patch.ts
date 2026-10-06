@@ -19,7 +19,8 @@ export const MINIMAP_ZONE_TITLE_REFRESH_HOOK_VA = 0x0052f88an;
 export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA = 0x005e0715n;
 export const MINIMAP_ZONE_TITLE_RESOLVER_VA = 0x0052fe33n;
 export const MINIMAP_ZONE_TITLE_CAVE_SIZE = 32;
-export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE = 40;
+export const MINIMAP_ZONE_TITLE_REFRESH_SYNC_VA = 0x005306ebn;
+export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE = 48;
 
 export const MINIMAP_ZONE_TITLE_HOOK_EXPECTED = Buffer.from([
   0x5f, // pop edi
@@ -119,6 +120,15 @@ export function buildMinimapZoneTitlePatchPlan(
     "Minimap zone-title resolver",
   ).copy(cave, offset);
   offset += 4;
+  // call 0x5306eb (the same zone/area control synchronization used by
+  // Follow; the callee safely returns when the controls are not created yet)
+  cave[offset++] = 0xe8;
+  relativeInt32(
+    caveAddress + BigInt(offset + 4),
+    rebase(MINIMAP_ZONE_TITLE_REFRESH_SYNC_VA, moduleBase),
+    "Minimap zone-title control synchronizer",
+  ).copy(cave, offset);
+  offset += 4;
 
   // Replay the original epilogue. The hook replaces these bytes in the
   // original function, and the resolver restores the caller-visible state.
@@ -139,7 +149,16 @@ export function buildMinimapZoneTitlePatchPlan(
   // The map-area refresh can deliberately reset [controller+0x124] to -1
   // while showing the overview. The position cache at +0x169d4/+0x169d8 is
   // independent of that selection state and is the same cache used by the
-  // Follow button. Skip only before a real zone has been cached.
+  // Follow button. Replay the complete Follow refresh: the resolver updates
+  // map_info, then 0x5306eb synchronizes the zone/area controls.
+  Buffer.from([0x83, 0xbe, 0xc8, 0x00, 0x00, 0x00, 0x00]).copy(
+    refreshCave,
+    offset,
+  );
+  offset += 7;
+  // je refreshCaveEpilogue (the controller has no map-zone controls yet).
+  refreshCave[offset++] = 0x74;
+  refreshCave[offset++] = 0x1c;
   Buffer.from([0x8b, 0x86, 0xd4, 0x69, 0x01, 0x00]).copy(
     refreshCave,
     offset,
@@ -149,7 +168,7 @@ export function buildMinimapZoneTitlePatchPlan(
   Buffer.from([0x85, 0xc0]).copy(refreshCave, offset);
   offset += 2;
   refreshCave[offset++] = 0x74;
-  refreshCave[offset++] = 0x0d;
+  refreshCave[offset++] = 0x12;
   // push [esi+0x169d8] (the computed sub-zone index)
   Buffer.from([0xff, 0xb6, 0xd8, 0x69, 0x01, 0x00]).copy(
     refreshCave,
@@ -165,6 +184,14 @@ export function buildMinimapZoneTitlePatchPlan(
     refreshCaveAddress + BigInt(offset + 4),
     resolverAddress,
     "Minimap zone-title refresh resolver",
+  ).copy(refreshCave, offset);
+  offset += 4;
+  // call 0x5306eb (the same control synchronization used by Follow).
+  refreshCave[offset++] = 0xe8;
+  relativeInt32(
+    refreshCaveAddress + BigInt(offset + 4),
+    rebase(MINIMAP_ZONE_TITLE_REFRESH_SYNC_VA, moduleBase),
+    "Minimap zone-title control synchronizer",
   ).copy(refreshCave, offset);
   offset += 4;
   // Replay the original refresh-function epilogue.
