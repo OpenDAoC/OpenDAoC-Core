@@ -248,8 +248,16 @@ test("minimap zone-title patch refreshes after the computed sub-zone is cached",
   assert.equal(result.patched, true);
   assert.deepEqual(fake.memory.get(plan.hookAddress), plan.hook);
   assert.deepEqual(fake.memory.get(plan.caveAddress), plan.cave);
+  assert.deepEqual(
+    plan.cave.subarray(0, 9),
+    Buffer.from([0x83, 0xbf, 0x24, 0x01, 0x00, 0x00, 0xff, 0x75, 0x18]),
+  );
   assert.deepEqual(fake.memory.get(plan.refreshHookAddress), plan.refreshHook);
   assert.deepEqual(fake.memory.get(plan.refreshCaveAddress), plan.refreshCave);
+  assert.deepEqual(
+    plan.refreshCave.subarray(0, 9),
+    Buffer.from([0x83, 0xbe, 0x24, 0x01, 0x00, 0x00, 0xff, 0x75, 0x1c]),
+  );
   assert.deepEqual(fake.writes.map(({ address: value }) => value), [
     plan.caveAddress,
     plan.hookAddress,

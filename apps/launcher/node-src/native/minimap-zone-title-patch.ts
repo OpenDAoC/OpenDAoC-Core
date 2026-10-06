@@ -11,14 +11,13 @@ const MODULE_NAME = "game1127.dll";
 //   [controller + 0x169d8] = active sub-zone index
 export const MINIMAP_ZONE_TITLE_HOOK_VA = 0x005302c0n;
 export const MINIMAP_ZONE_TITLE_CAVE_VA = 0x005e06f5n;
-// Map-area refreshes can run after the position update and deliberately call
-// the resolver with area -1 when follow-location is disabled. Hook its return
-// as well, so that fallback cannot overwrite the active area that the
-// position update has already cached.
+// Map-area refreshes can reset the map selection during login or a region
+// transition. Hook its return as well, so the title is repaired after that
+// reset without touching an already selected TMap.
 export const MINIMAP_ZONE_TITLE_REFRESH_HOOK_VA = 0x0052f88an;
-export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA = 0x005e0715n;
+export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA = 0x005e0730n;
 export const MINIMAP_ZONE_TITLE_RESOLVER_VA = 0x0052fe33n;
-export const MINIMAP_ZONE_TITLE_CAVE_SIZE = 32;
+export const MINIMAP_ZONE_TITLE_CAVE_SIZE = 48;
 export const MINIMAP_ZONE_TITLE_REFRESH_SYNC_VA = 0x005306ebn;
 export const MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE = 48;
 
@@ -103,6 +102,17 @@ export function buildMinimapZoneTitlePatchPlan(
   const cave = Buffer.alloc(MINIMAP_ZONE_TITLE_CAVE_SIZE, 0xcc);
   let offset = 0;
 
+  // Do this only while the map selection is uninitialized. Once the client
+  // has a real TMap selection, leave it to the stock code so Follow Location
+  // off and manual map selection retain their normal behavior.
+  Buffer.from([0x83, 0xbf, 0x24, 0x01, 0x00, 0x00, 0xff]).copy(
+    cave,
+    offset,
+  );
+  offset += 7;
+  // jne original epilogue
+  cave[offset++] = 0x75;
+  cave[offset++] = 0x18;
   // push [edi+0x169d8] (the computed sub-zone index)
   Buffer.from([0xff, 0xb7, 0xd8, 0x69, 0x01, 0x00]).copy(cave, offset);
   offset += 6;
@@ -120,8 +130,9 @@ export function buildMinimapZoneTitlePatchPlan(
     "Minimap zone-title resolver",
   ).copy(cave, offset);
   offset += 4;
-  // call 0x5306eb (the same zone/area control synchronization used by
-  // Follow; the callee safely returns when the controls are not created yet)
+
+  // The control synchronizer is needed once to repaint the stale zone title,
+  // but must never run for an existing/manual selection.
   cave[offset++] = 0xe8;
   relativeInt32(
     caveAddress + BigInt(offset + 4),
@@ -146,18 +157,17 @@ export function buildMinimapZoneTitlePatchPlan(
     0xcc,
   );
   offset = 0;
-  // The map-area refresh can deliberately reset [controller+0x124] to -1
-  // while showing the overview. The position cache at +0x169d4/+0x169d8 is
-  // independent of that selection state and is the same cache used by the
-  // Follow button. Replay the complete Follow refresh: the resolver updates
-  // map_info, then 0x5306eb synchronizes the zone/area controls.
-  Buffer.from([0x83, 0xbe, 0xc8, 0x00, 0x00, 0x00, 0x00]).copy(
+  // Only repair the selection created during login/region initialization.
+  // A real selection is left completely alone; this is what keeps Follow
+  // Location off and allows the player to choose another TMap manually.
+  // The client represents the uninitialized/overview selection as -1.
+  Buffer.from([0x83, 0xbe, 0x24, 0x01, 0x00, 0x00, 0xff]).copy(
     refreshCave,
     offset,
   );
   offset += 7;
-  // je refreshCaveEpilogue (the controller has no map-zone controls yet).
-  refreshCave[offset++] = 0x74;
+  // jne refreshCaveEpilogue (a manual/real TMap selection already exists).
+  refreshCave[offset++] = 0x75;
   refreshCave[offset++] = 0x1c;
   Buffer.from([0x8b, 0x86, 0xd4, 0x69, 0x01, 0x00]).copy(
     refreshCave,
@@ -186,7 +196,9 @@ export function buildMinimapZoneTitlePatchPlan(
     "Minimap zone-title refresh resolver",
   ).copy(refreshCave, offset);
   offset += 4;
-  // call 0x5306eb (the same control synchronization used by Follow).
+  // Synchronize the controls only for that uninitialized state. This is the
+  // narrow part needed to repaint the stale title; it is never run for a
+  // manually selected map.
   refreshCave[offset++] = 0xe8;
   relativeInt32(
     refreshCaveAddress + BigInt(offset + 4),
