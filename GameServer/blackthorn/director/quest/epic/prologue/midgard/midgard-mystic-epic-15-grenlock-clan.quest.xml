@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-mystic-epic-15-grenlock-clan"
-       version="7"
+       version="13"
        name="Epic - Grenlock Clan"
-       startNpcId="2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87"
+       startNpcId="e647a16f-00f3-4975-a0a9-7ec16848d02d"
        minLevel="15"
        maxLevel="50"
        repeatLimit="1"
-       nextQuestId="midgard-mystic-epic-20-coplin-s-spirit">
-    <summary>Learn the tragedy of the Grenlock Clan from Anrid in Jordheim, then recover the first fragment of its shattered crest through Siv's Spirit.</summary>
-    <story>During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. He kept one and entrusted the others to his sons before the ice swallowed the clan's northern homeland. Anrid believes those divided spirits can finally be reunited, beginning with Siv Alfevson and the crest fragment guarded by his dead wife, Ulga.</story>
+       nextQuestId="midgard-mystic-epic-40-the-three-sisters">
+    <summary>Hear Anrid's history of the Grenlock Clan, recover the four fragments carried by Svan's sons, restore the crest in the Dverge forge of Muspelheim, and return it to Anrid.</summary>
+    <story>During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. He kept one and entrusted the others to his sons before the ice swallowed the clan's northern homeland. Anrid believes the divided spirits can finally be reunited, beginning with Siv Alfevson and the crest fragment guarded by his dead wife, Ulga.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Midgard&amp;cquest=173, Grenlock Clan, last updated 2006-09-14, plus linked reward pages citem=1000, citem=2834, citem=5215, and citem=22026, and the nested Siv's Spirit archive cquest=208. The archive identifies a regular Midgard quest beginning in Jordheim at level 15 through level 50, with Runemaster Signa or Spiritmaster Dyre as the documented trainer route, Anrid as the historian, and Siv's Spirit as the first nested crest chapter. Its listed classes also include Bonedancer and Warlock, but the live server has verified Jordheim trainer rows only for Runemaster class 29, Spiritmaster class 27, and Bonedancer class 30; no live Warlock trainer row exists in region 101, so class 59 is intentionally not exposed as an unreachable branch. Live MariaDB verification on 2026-10-05 through /home/codex/BT-Live.cnf confirms Signa Mob_ID e647a16f-00f3-4975-a0a9-7ec16848d02d, level 43, realm 2, region 101 Region101, zone 120 Jordheim, x 34239 y 36185 z 8025, NPCTemplateID 60166019, DOL.GS.Trainer.RunemasterTrainer; Dyre Mob_ID 2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87, level 50, realm 2, region 101, zone 120, x 34013 y 35806 z 8025, NPCTemplateID 60160285, DOL.GS.Trainer.SpiritmasterTrainer; and Skal Mob_ID cc9007f7-3686-4899-ba6d-2bb45e0ea759, level 60, realm 2, region 101, zone 120, x 34391 y 35586 z 8025, NPCTemplateID 60166149, DOL.GS.Trainer.BonedancerTrainer. Anrid is Mob_ID ff2858f4-53c0-4134-9cbf-89265f1cd764, level 44, realm 2, region 101, zone 120 Jordheim, x 33286 y 35018 z 8027, NPCTemplateID 60157929, DOL.GS.GameMerchant, inside the verified Jordheim Bind Area row 264f34dd-09fb-4996-b379-3c36030dbeef. The nested Siv route uses Siv Alfevson Mob_ID 15aa66d2-93ea-4cd2-a409-cfc2b56094ec, level 20, realm 2, region 240 Region240, zone 101 East Svealand, x 740669 y 782206 z 4712, DOL.GS.GameNPC, and unique named Ulga Mob_ID fe187832-1ad3-45ff-b92f-8bcb71897038, level 13, realm 0, region 240, zone 102 West Svealand, x 690078 y 760343 z 5848, DOL.GS.GameNPC, IsNamed 1. The live area table has no named area row containing either roaming spirit; nearby verified world anchors are the Siv's Peninsula and Ulga's Dwellings exploration-area controller rows at their respective coordinates, so player-facing text stays at the verified East Svealand and West Svealand zone level. Ulga is a unique named target and remains an exact UUID objective; no normal name-based mob objective is present in this chapter. The archive's parent completion grants 15,728,640 experience and no coin; the current XML now uses those values. Archive reward pages provide Runed Mystical Vest for Runemasters, Spirit-dweller's Vest for Spiritmasters, Boned Mystical Vest for Bonedancers, and Bedevilled Cloth Vest for Warlocks. Live templates dbe_686887, dbe_389591, and dbe_144471 verify the first three vest appearances at model 245, while no live Bedevilled Cloth Vest template or live Warlock trainer is available. Explicit stats retain the archive values for the three reachable branches and map archive class identities to live class IDs 29, 27, and 30. The next definition is midgard-mystic-epic-20-coplin-s-spirit, minimum level 20, offered by the verified Anrid row after this parent completes. Historical patch notes, post-1.79 character restrictions, archive coordinates, and the Warlock route remain historical/runtime limitations and are not represented as guessed live anchors.</notes>
     <offer-npcs>
         <npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d"
              class="29" />
@@ -25,78 +26,225 @@
     </eligibility>
     <items>
         <item id="midgard_mystic_epic_15_grenlock_clan_reward_29"
-              name="Mystic Adept's Ring (Runemaster)"
-              model="103"
-              templateId="BT_Petors_Geode270" />
+              name="Runed Mystical Vest"
+              model="245"
+              templateId="dbe_686887">
+            <stats level="35"
+                   quality="100"
+                   dpsAf="32"
+                   objectType="32"
+                   itemType="25"
+                   weight="16"
+                   bonus="20"
+                   bonus1="10"
+                   bonus1Type="6"
+                   bonus2="5"
+                   bonus2Type="13"
+                   bonus3="5"
+                   bonus3Type="17"
+                   bonus4="28"
+                   bonus4Type="10"
+                   bonusLevel="18"
+                   levelRequirement="30"
+                   realm="2"
+                   utility="33.70"
+                   allowedClasses="29" />
+        </item>
         <item id="midgard_mystic_epic_15_grenlock_clan_reward_27"
-              name="Mystic Adept's Ring (Spiritmaster)"
-              model="103"
-              templateId="BT_Petors_Geode270" />
+              name="Spirit-dweller's Vest"
+              model="245"
+              templateId="dbe_389591">
+            <stats level="35"
+                   quality="100"
+                   dpsAf="32"
+                   objectType="32"
+                   itemType="25"
+                   weight="16"
+                   bonus="15"
+                   bonus1="10"
+                   bonus1Type="3"
+                   bonus2="10"
+                   bonus2Type="6"
+                   bonus3="32"
+                   bonus3Type="10"
+                   bonus4="5"
+                   bonus4Type="196"
+                   bonusLevel="20"
+                   levelRequirement="30"
+                   realm="2"
+                   utility="21.30"
+                   allowedClasses="27" />
+        </item>
         <item id="midgard_mystic_epic_15_grenlock_clan_reward_30"
-              name="Mystic Adept's Ring (Bonedancer)"
-              model="103"
-              templateId="BT_Petors_Geode270" />
+              name="Boned Mystical Vest"
+              model="245"
+              templateId="dbe_144471">
+            <stats level="35"
+                   quality="100"
+                   dpsAf="32"
+                   objectType="32"
+                   itemType="25"
+                   weight="16"
+                   bonus="15"
+                   bonus1="10"
+                   bonus1Type="6"
+                   bonus2="8"
+                   bonus2Type="13"
+                   bonus3="8"
+                   bonus3Type="17"
+                   bonus4="28"
+                   bonus4Type="10"
+                   bonusLevel="27"
+                   levelRequirement="30"
+                   realm="2"
+                   utility="45.70"
+                   allowedClasses="30" />
+        </item>
     </items>
     <steps>
+        <step id="speak-with-signa"
+              optional="true">
+            <title>Signa's Commission</title>
+            <description>Signa, your Runemaster trainer in Jordheim, sends you to Anrid to learn why the Grenlock Crest was broken and how its first fragment may be recovered.</description>
+            <goal>Speak with Signa, your Runemaster trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="29" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hail Runemaster! Many great adventures await you, but you must first become aware of our past. [Anrid], a powerful Runemaster has decided to lead you along this path. Perhaps with her teaching and your adventurous spirit, the Grenlock clan can once again be united! The name is a charge as much as a destination: listen to Anrid's history before you decide what the broken crest asks of you, because the first lesson of the Grenlock path is that memory must guide the living.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Anrid">
+                        <actions>
+                            <say-to-player target="event-player">I am glad to see you follow the path of the House of Hel! Anrid can be found at a tavern near the north gate of this city. Good hourney to you Runemaster! Carry her account carefully, because the Grenlock Clan's broken crest and wandering spirits will not be understood by anyone who treats this commission as an ordinary errand. When Anrid has finished her tale, the road to Siv will ask you to serve both the living and the dead.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d"
+                             phrase="Anrid"
+                             prompt="Ask Signa about [Anrid], the guide who will lead you into the Grenlock Clan's history. The trainer has opened the path, but the first crest chapter begins only when you name the historian and accept that her account is part of your commission. Whisper Anrid to Signa, listen to the House of Hel's farewell, and then seek the tavern near Jordheim's north gate where the story of the Urfenlong awaits. Carry the name forward as a promise to hear the dead remembered truthfully." />
+            </objectives>
+        </step>
+        <step id="speak-with-dyre"
+              optional="true">
+            <title>Dyre's Commission</title>
+            <description>Dyre, your Spiritmaster trainer in Jordheim, sends you to Anrid to learn why the Grenlock Crest was broken and how its first fragment may be recovered.</description>
+            <goal>Speak with Dyre, your Spiritmaster trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="27" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hail Spiritmaster! Many great adventures await you, but you must first become aware of our past. [Anrid], a powerful Spiritmaster has decided to lead you along this path. Perhaps with her teaching and your adventurous spirit, the Grenlock clan can once again be united! The name is a charge as much as a destination: listen to Anrid's history before you decide what the broken crest asks of you, because the first lesson of the Grenlock path is that memory must guide the living.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Anrid">
+                        <actions>
+                            <say-to-player target="event-player">I am glad to see you follow the path of the House of Hel! Anrid can be found at a tavern near the north gate of this city. Good hourney to you Spiritmaster! Carry her account carefully, because the Grenlock Clan's broken crest and wandering spirits will not be understood by anyone who treats this commission as an ordinary errand. When Anrid has finished her tale, the road to Siv will ask you to serve both the living and the dead.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87"
+                             phrase="Anrid"
+                             prompt="Ask Dyre about [Anrid], the guide who will lead you into the Grenlock Clan's history. The trainer has opened the path, but the first crest chapter begins only when you name the historian and accept that her account is part of your commission. Whisper Anrid to Dyre, listen to the House of Hel's farewell, and then seek the tavern near Jordheim's north gate where the story of the Urfenlong awaits. Carry the name forward as a promise to hear the dead remembered truthfully." />
+            </objectives>
+        </step>
+        <step id="speak-with-skal"
+              optional="true">
+            <title>Skal's Commission</title>
+            <description>Skal, your Bonedancer trainer in Jordheim, sends you to Anrid to learn why the Grenlock Crest was broken and how its first fragment may be recovered.</description>
+            <goal>Speak with Skal, your Bonedancer trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="30" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hail Bonedancer! Many great adventures await you, but you must first become aware of our past. [Anrid], a powerful Bonedancer has decided to lead you along this path. Perhaps with her teaching and your adventurous spirit, the Grenlock clan can once again be united! The name is a charge as much as a destination: listen to Anrid's history before you decide what the broken crest asks of you, because the first lesson of the Grenlock path is that memory must guide the living.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Anrid">
+                        <actions>
+                            <say-to-player target="event-player">I am glad to see you follow the path of the House of Hel! Anrid can be found at a tavern near the north gate of this city. Good hourney to you Bonedancer! Carry her account carefully, because the Grenlock Clan's broken crest and wandering spirits will not be understood by anyone who treats this commission as an ordinary errand. When Anrid has finished her tale, the road to Siv will ask you to serve both the living and the dead.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759"
+                             phrase="Anrid"
+                             prompt="Ask Skal about [Anrid], the guide who will lead you into the Grenlock Clan's history. The trainer has opened the path, but the first crest chapter begins only when you name the historian and accept that her account is part of your commission. Whisper Anrid to Skal, listen to the House of Hel's farewell, and then seek the tavern near Jordheim's north gate where the story of the Urfenlong awaits. Carry the name forward as a promise to hear the dead remembered truthfully." />
+            </objectives>
+        </step>
         <step id="hear-anrids-tale">
             <title>The Tale of Urfenlong</title>
-            <description>Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken.</description>
-            <goal>Ask Anrid in Jordheim about every part of his tale.</goal>
+            <description>Speak to Anrid in Jordheim. She wishes to bind the spirits of the northland once more.</description>
+            <goal>Speak to Anrid in Jordheim and follow every whisper in her tale.</goal>
             <npc-behaviors>
                 <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Sit down, my friend, and let me tell you [a tale] - a tale you must understand if the spirit bond in the northland is ever to be broken. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Sit down my friend and let me tell you [a tale], a tale that you must understand to someday break the spirit bond in the northland.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="a tale">
                         <actions>
-                            <say-to-player target="event-player">Many hundreds of years ago, a great clan of Norsemen lived in Midgard's northland. Their chieftain, Svan Alfevson, strove for peace and kinship among his people. Yet [history] is rarely kind to the good-hearted. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken.</say-to-player>
+                            <say-to-player target="event-player">Many hundreds of years ago there was a great clan of Norsemen in the northland of Midgard. They were known as the Grenlock clan, and of them was a great chieftain who strove for peace and kinship among the people. the great man, chieftain Svan Alfevsin lived and worked among his people and was greatly respected. It seems that [history] is never kind to the good hearted, like Svan Alfevson.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="history">
                         <actions>
-                            <say-to-player target="event-player">An unnatural winter called the [Urfenlong] froze the land and every waterway. The Grenlocks prepared for harsh winters, but nothing could prepare them for this. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken.</say-to-player>
+                            <say-to-player target="event-player">A great tragedy befell the northlands and their king. An unnatural winter befell the land of the north, known as Urfenlong, freezing the land and water tributaries solid. Being that the Grenlock clan had always lived in a harsh climate they prepared each year with grains and livestock for a harsh winter. However, nothing could have prepared them for the [Urfenlong].</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="Urfenlong">
                         <actions>
-                            <say-to-player target="event-player">In its third year, Svan ordered his sons to gather the surviving armies and supplies and lead the clan south. Great sheets of living ice had already consumed the farthest settlements. Soon they would all succumb to [the ice]. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken.</say-to-player>
+                            <say-to-player target="event-player">In the third year of the Urfenlong, the land and the seasons were locked in a frozen icy grip. Svan Alfevson called upon his four sons and told them to begin gathering the northland armies and supplies still left. The old king wished for his sons to move the armies and peoples of the Grenlock southward to safety, away from the impending doom of the ice. Great ice sheets moved like living things in the far north, devouring everything in their path and the farthest points of civilization had already succumbed to [the ice].</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="the ice">
                         <actions>
-                            <say-to-player target="event-player">At Svergren Keep, Svan divided his armour among his sons. Then he shattered the Grenlock Crest into five pieces, gave four away, and [kept a piece] for himself. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken.</say-to-player>
+                            <say-to-player target="event-player">As the ice moved closer and closer to Svergren Keep, the old king met with his sons one last time. Svan removed his own armor and divided it among his sons keeping only his helmet. Next the king took the Grenlock Crest, the family seal from upon the Keep's wall and with the blade of his battleaxe broke the seal into five pieces. Once again Svan divided the pieces of the crest, just as he did his own armor, and gave a piece to each of his four sons and [kept a piece] for himself.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="kept a piece">
                         <actions>
-                            <say-to-player target="event-player">He hoped they would reunite when winter relented. Instead, the ice swept away Svan and the keep. His sons marched south through [unknown territory]. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken.</say-to-player>
+                            <say-to-player target="event-player">Svan's intention was that one-day, after the terrible unyielding winter that he and his sons would once again reunite and bring the Grenlock clan back together. Several says after Svan's sons left the northland, Svergird's Keep and its ancient stone walls were swept away by the white tide of ice and snow. The terrible storm took the old king with it, and all which remained of the northland. Svan's four sons, Coplin, Gunnar, Ove, and Div marched southward, tearing through [unknown territory].</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="unknown territory">
                         <actions>
-                            <say-to-player target="event-player">They crossed Odin's Gate and wandered for years, fearing the ice behind them. Starvation finally forced the Grenlocks to settle by the sea, [nestled safely] among the mountains near Vasudheim. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken.</say-to-player>
+                            <say-to-player target="event-player">They passed through Odin's Gate and into the untamed lands continuing to push southward, where they hoped the storm could not reach. The brothers hoped that the mountains of Odin's Gate would hold back the sheets of traveling ice, yet they knew it was not safe to stay that far north. The people of the northland continued to push forward for two years, never settling, always living in fear of what could come over the mountains and sweep them away. A year later due to starvation and exhaustion, the brothers stopped the clan and settled near the sea, [nestled safely] in the mountains near what is now Vasudheim.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="nestled safely">
                         <actions>
-                            <say-to-player target="event-player">That settlement became Jordheim. In time the brothers divided the four directions between them. [Siv was the first] to leave their new home and journey west. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken.</say-to-player>
+                            <say-to-player target="event-player">They hoped that the mountains would stop any invading force, including the elements. It just so happens that the brothers settled in the area that is known today as Jordheim. After several more years the clan had settled in their new home. The brothers once again gathered armies from the north. The intention was for the four of them to split up in the four directions, north, east, south, and west, and explore the new territory they would call home. [Siv was the first] of the brothers to push out of their new home and travel westward.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="Siv was the first">
                         <actions>
-                            <say-to-player target="event-player">Siv led his followers into East Svealand, founded a township, and remained there until the [end of his days]. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Siv, the youngest of the brothers, put together a small following of an army and led them westward to that shore. Siv and his men settled in the area that is now known as East Svealand. It was here that his followers settled a small township and continued to explore the area in which they perceived to call home. Siv continued to live in East Svealand to the [end of his days] in peace.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="end of his days">
                         <actions>
-                            <say-to-player target="event-player">Rumour says his [spirit still walks] the lands he once guarded. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">It is rumored that his [spirit still walks] the lands which he inhabited.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="spirit still walks">
                         <actions>
-                            <say-to-player target="event-player">Seek Siv Alfevson's spirit in East Svealand and prove the rumour true. Return to me when you have recovered his piece of the Grenlock Crest. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You would be wise to seek Siv out and prove this rumor true!</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -104,50 +252,342 @@
             <objectives>
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="a tale"
-                             prompt="Anrid invites you to hear [a tale] of the Grenlock Clan. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Sit down my friend and let Anrid tell you [a tale], a tale that you must understand to someday break the spirit bond in the northland. The bracketed words begin the complete Grenlock history: each whisper explains how the crest was divided, how Svan's sons reached Jordheim, and why Siv's Spirit must be sought in East Svealand before the first fragment can return to the living. Follow the words in order and carry the account carefully, because the next chapter depends on remembering the dead rather than treating their story as a simple errand." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="history"
-                             prompt="Anrid warns that [history] was cruel to Svan Alfevson. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Anrid tells how the Grenlock clan remembered Svan, yet admits that [history] was never kind to the good hearted chieftain. The bracketed words begin the complete Grenlock history: each whisper explains how the crest was divided, how Svan's sons reached Jordheim, and why Siv's Spirit must be sought in East Svealand before the first fragment can return to the living. Follow the words in order and carry the account carefully, because the next chapter depends on remembering the dead rather than treating their story as a simple errand." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="Urfenlong"
-                             prompt="Anrid names the unnatural winter [Urfenlong]. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Anrid names the unnatural winter [Urfenlong], the tragedy that froze the land and its water tributaries solid. The bracketed words continue the complete Grenlock history: each whisper explains how the crest was divided, how Svan's sons reached Jordheim, and why Siv's Spirit must be sought in East Svealand before the first fragment can return to the living. Follow the words in order and carry the account carefully, because the next chapter depends on remembering the dead rather than treating their story as a simple errand." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="the ice"
-                             prompt="Anrid says the northland succumbed to [the ice]. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Anrid describes the armies and peoples fleeing south as the farthest settlements succumbed to [the ice]. The bracketed words continue the complete Grenlock history: each whisper explains how the crest was divided, how Svan's sons reached Jordheim, and why Siv's Spirit must be sought in East Svealand before the first fragment can return to the living. Follow the words in order and carry the account carefully, because the next chapter depends on remembering the dead rather than treating their story as a simple errand." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="kept a piece"
-                             prompt="Svan divided the crest but [kept a piece]. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Anrid recalls how Svan divided the family seal and [kept a piece] for himself after giving one fragment to each son. The bracketed words continue the complete Grenlock history: each whisper explains how the crest was divided, how Svan's sons reached Jordheim, and why Siv's Spirit must be sought in East Svealand before the first fragment can return to the living. Follow the words in order and carry the account carefully, because the next chapter depends on remembering the dead rather than treating their story as a simple errand." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="unknown territory"
-                             prompt="Svan's sons fled through [unknown territory]. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Anrid sends the four sons south through [unknown territory] after the ice has erased their northern home. The bracketed words continue the complete Grenlock history: each whisper explains how the crest was divided, how Svan's sons reached Jordheim, and why Siv's Spirit must be sought in East Svealand before the first fragment can return to the living. Follow the words in order and carry the account carefully, because the next chapter depends on remembering the dead rather than treating their story as a simple errand." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="nestled safely"
-                             prompt="The survivors became [nestled safely] near Vasudheim. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Anrid tells how exhaustion led the clan to settle near the sea, [nestled safely] in the mountains near what is now Vasudheim. The bracketed words continue the complete Grenlock history: each whisper explains how the crest was divided, how Svan's sons reached Jordheim, and why Siv's Spirit must be sought in East Svealand before the first fragment can return to the living. Follow the words in order and carry the account carefully, because the next chapter depends on remembering the dead rather than treating their story as a simple errand." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="Siv was the first"
-                             prompt="Of the four brothers, [Siv was the first] to journey outward. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Anrid explains that [Siv was the first] of the four brothers to leave their new home and travel westward. The bracketed words continue the complete Grenlock history: each whisper explains how the crest was divided, how Svan's sons reached Jordheim, and why Siv's Spirit must be sought in East Svealand before the first fragment can return to the living. Follow the words in order and carry the account carefully, because the next chapter depends on remembering the dead rather than treating their story as a simple errand." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="end of his days"
-                             prompt="Siv guarded East Svealand until the [end of his days]. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Anrid says that Siv lived in East Svealand to the [end of his days] in peace, while his followers explored the township they had made. The bracketed words continue the complete Grenlock history: each whisper explains how the crest was divided, how Svan's sons reached Jordheim, and why Siv's Spirit must be sought in East Svealand before the first fragment can return to the living. Follow the words in order and carry the account carefully, because the next chapter depends on remembering the dead rather than treating their story as a simple errand." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="spirit still walks"
-                             prompt="Anrid says Siv's [spirit still walks] East Svealand. The wider story begins here: During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. The immediate scene is this: Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Anrid says it is rumored that Siv's [spirit still walks] the lands which he inhabited. The bracketed words complete the historical account: each whisper has explained how the crest was divided, how Svan's sons reached Jordheim, and why Siv's Spirit must now be sought in East Svealand before the first fragment can return to the living. Follow this final whisper carefully, because the next step is to seek Siv out and prove the rumor true rather than leave the Grenlock story unfinished." />
             </objectives>
+            <on-complete>
+                <start-quest questId="midgard-mystic-epic-15-sivs-spirit" />
+                <message>You have been given the Siv's Spirit quest.</message>
+            </on-complete>
         </step>
         <step id="complete-sivs-spirit">
             <title>Siv's Spirit</title>
             <description>Siv's Spirit cannot unfold until an earlier promise has been fulfilled. Find Siv Alfevson in East Svealand, recover his crest piece from Ulga in West Svealand, and return it to Anrid.</description>
-            <goal>Complete Siv's Spirit in West Svealand.</goal>
+            <goal>Complete Siv's Spirit and return the first crest piece to Anrid in Jordheim.</goal>
             <objectives>
                 <quest-completed questId="midgard-mystic-epic-15-sivs-spirit" />
             </objectives>
+        </step>
+        <step id="wait-for-coplins-level">
+            <title>Await the Next Chapter</title>
+            <description>Return to Anrid when you have reached 20th level.</description>
+            <goal>Reach 20th level, then return to Anrid in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Return to me when you have reached 20th level.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <reach-level level="20" />
+            </objectives>
+        </step>
+        <step id="hear-coplins-tale">
+            <title>The Guardian Brother</title>
+            <description>Return to Anrid when you have reached 20th level.</description>
+            <goal>Return to Anrid in Jordheim and follow the next part of the Grenlock history.</goal>
+            <npc-behaviors>
+                <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hail! Are you [ready to continue] along the path to unification?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="ready to continue">
+                        <actions>
+                            <say-to-player target="event-player">As you know Siv had three more brothers. The second brother Coplin decided since Siv was making new settlements outside of their new home that he would patrol the land. Coplin's goal was to protect all those who survived the journey from the northland. Coplin made friends with many of the creatures that lived in the surrounding areas. It was his goal to make pacts with these creatures so that the land would stay [safe] for all those that lived there, both human and creature.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="safe">
+                        <actions>
+                            <say-to-player target="event-player">Coplin was very successful in this attempt and many aggressions were worked through. Therefore many lived in peace during his lifetime. He lived a very long time, just as his brother Siv. His spirit resides on this plane in the forests of Myrkwood among his companions, the creatures of those forests. He may have information that will help you upon this journey. He can be found among the creatures of [Myrkwood].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Myrkwood">
+                        <actions>
+                            <say-to-player target="event-player">Seek out Coplin's Spirit! Return to me when you have finished.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                             phrase="ready to continue"
+                             prompt="Hail! Are you [ready to continue] along the path to unification?" />
+                <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                             phrase="safe"
+                             prompt="As you know Siv had three more brothers. The second brother Coplin decided since Siv was making new settlements outside of their new home that he would patrol the land. Coplin's goal was to protect all those who survived the journey from the northland. Coplin made friends with many of the creatures that lived in the surrounding areas. It was his goal to make pacts with these creatures so that the land would stay [safe] for all those that lived there, both human and creature." />
+                <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                             phrase="Myrkwood"
+                             prompt="Coplin was very successful in this attempt and many aggressions were worked through. Therefore many lived in peace during his lifetime. He lived a very long time, just as his brother Siv. His spirit resides on this plane in the forests of Myrkwood among his companions, the creatures of those forests. He may have information that will help you upon this journey. He can be found among the creatures of [Myrkwood]." />
+            </objectives>
             <on-complete>
-                <complete-quest>The first fragment of the Grenlock Crest is safe with Anrid. She will call upon you again at level 20 to seek the spirit of Siv's brother Coplin.</complete-quest>
+                <start-quest questId="midgard-mystic-epic-20-coplin-s-spirit" />
+                <message>You have been given the Coplin's Spirit quest.</message>
+            </on-complete>
+        </step>
+        <step id="complete-coplins-spirit">
+            <title>Coplin's Spirit</title>
+            <description>Complete Coplin's Spirit, then continue along the remaining Grenlock chapters.</description>
+            <goal>Complete Coplin's Spirit and return the second piece of the Grenlock Crest!</goal>
+            <objectives>
+                <quest-completed questId="midgard-mystic-epic-20-coplin-s-spirit" />
+            </objectives>
+        </step>
+        <step id="wait-for-fallen-warrior-level">
+            <title>Await Ove's Chapter</title>
+            <description>After Coplin's Spirit, Anrid will call upon you again at level 25. Return to her in Jordheim to begin Ove's chapter.</description>
+            <goal>Reach 25th level, then return to Anrid in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Return to me when you have reached 25th level.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <reach-level level="25" />
+            </objectives>
+        </step>
+        <step id="give-fallen-warrior">
+            <title>Ove's Missing Crest Piece</title>
+            <description>Locate Ove's missing crest piece within Myrkwood and return to Anrid in Jordheim for the third crest chapter.</description>
+            <goal>Return to Anrid in Jordheim to begin Fallen Warrior.</goal>
+            <npc-behaviors>
+                <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Anrid turns the second piece of the Grenlock Crest over in her hands, listening to the faint echo of the brothers whose spirits still cling to its broken edges. You have carried Coplin's memory back to Jordheim, but the clan's wound is not closed. Ove marched into Myrkwood with warriors at his side and a third piece of his father's crest in his keeping; the forest swallowed his host, his honor, and perhaps the man he once was. When you are ready to face what remains of that fallen warrior, seek the missing crest piece within Myrkwood. The road ahead will be known as Fallen Warrior, and its third fragment will not be won without courage, patience, and the strength you should possess at the twenty-fifth level.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" />
+            </objectives>
+            <on-complete>
+                <start-quest questId="midgard-mystic-epic-25-fallen-warrior" />
+                <message>You have been given the Fallen Warrior quest.</message>
+            </on-complete>
+        </step>
+        <step id="complete-fallen-warrior">
+            <title>The Fallen Warrior</title>
+            <description>Continue the Grenlock story through Ove's fallen warrior chapter.</description>
+            <goal>Complete Fallen Warrior.</goal>
+            <objectives>
+                <quest-completed questId="midgard-mystic-epic-25-fallen-warrior" />
+            </objectives>
+        </step>
+        <step id="wait-for-forgotten-journey-level">
+            <title>Await Gunnar's Chapter</title>
+            <description>Ove's piece has been returned, but the Grenlock story still carries the weight of Gunnar's final journey. Continue your training and return to Anrid in Jordheim when you have reached 30th level.</description>
+            <goal>Reach 30th level, then return to Anrid in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Return to me when you have reached 30th level.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <reach-level level="30" />
+            </objectives>
+        </step>
+        <step id="give-forgotten-journey">
+            <title>Begin Gunnar's Chapter</title>
+            <description>After reaching the thirtieth level, return to Anrid in Jordheim to hear Gunnar's story and begin the Forgotten Journey chapter.</description>
+            <goal>Return to Anrid in Jordheim to begin Forgotten Journey.</goal>
+            <npc-behaviors>
+                <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Anrid turns the second piece of the Grenlock Crest over in her hands, listening to the faint echo of the brothers whose spirits still cling to its broken edges. You have carried Coplin's memory back to Jordheim, but the clan's wound is not closed. Ove marched into Myrkwood with warriors at his side and a third piece of his father's crest in his keeping; the forest swallowed his host, his honor, and perhaps the man he once was. When you are ready to face what remains of that fallen warrior, seek the missing crest piece within Myrkwood. The road ahead will be known as Forgotten Journey, and its third fragment will not be won without courage, patience, and the strength you should possess at the thirty-first level.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" />
+            </objectives>
+            <on-complete>
+                <start-quest questId="midgard-mystic-epic-30-forgotten-journey" />
+                <message>You have been given the Forgotten Journey quest.</message>
+            </on-complete>
+        </step>
+        <step id="complete-forgotten-journey">
+            <title>The Forgotten Journey</title>
+            <description>Complete Gunnar's chapter before the Grenlock Clan can finally conclude.</description>
+            <goal>Complete Forgotten Journey.</goal>
+            <objectives>
+                <quest-completed questId="midgard-mystic-epic-30-forgotten-journey" />
+            </objectives>
+        </step>
+        <step id="return-four-crest-pieces">
+            <title>Return the Four Crest Pieces</title>
+            <description>Return all four Grenlock Crest pieces to Anrid in Jordheim before she explains how Svan's crest can be made whole.</description>
+            <goal>Give all four Grenlock Crest pieces to Anrid in Jordheim.</goal>
+            <objectives>
+                <deliver-item npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                              itemId="midgard_mystic_epic_30_grenlock_crest_piece"
+                              count="4" />
+            </objectives>
+            <on-complete>
+                <message>You return all four Grenlock Crest pieces to Anrid.</message>
+            </on-complete>
+        </step>
+        <step id="learn-how-to-restore-crest">
+            <title>Svan's Last Wish</title>
+            <description>Learn from Anrid how the four recovered crest pieces can be joined, then carry them to the Dverge forge in Muspelheim.</description>
+            <goal>Learn from Anrid in Jordheim, how to make the crest whole.</goal>
+            <npc-behaviors>
+                <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I cannot believe I hold all but the last piece of the crest! You have done wonders my friend! We have only to merge the five piece into one and [fulfill the wish] of a fallen king, now kept for hundreds of years.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="fulfill the wish">
+                        <actions>
+                            <say-to-player target="event-player">The crest pieces can only be merged in the fires of a [forge within Muspelheim]. It is our hopes that should be this accomplished, Svan Alfevson will hear our calling and deliver unto us the final piece.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="forge within Muspelheim">
+                        <actions>
+                            <say-to-player target="event-player">Take these four pieces and seek out the dverge fire-eaters within Muspelheim. They may distrust you at first, but I am told they hate the fire giants that also walk within the fire realm. If you are able to make into the forge of five anvils, deliver all four piece to one named Sinyr. He will do his best to fashion the Grenlock [crest pieces] into one.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="crest pieces">
+                        <actions>
+                            <say-to-player target="event-player">If the last of the five piece are delivered unto you, Sinyr will make the crest while once more. I look forward to your return! You champion our cause, and we are honored you have taken on this task. Fare thee well!</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                             phrase="fulfill the wish"
+                             prompt="Anrid says she holds all but the last piece of the crest and asks you to [fulfill the wish] of the fallen king. The four brothers' fragments have returned through the Grenlock chain, but the family seal is still broken and Svan's final piece remains beyond the reach of ordinary hands. Listen to Anrid's full instruction: she will explain why the verified route leads to the Dverge forge in Muspelheim, why strangers may need to earn favor before entering, and why Sinyr must receive the pieces one at a time before the old oath can answer." />
+                <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                             phrase="forge within Muspelheim"
+                             prompt="Anrid tells you that the crest pieces can only be joined in a [forge within Muspelheim]. The journey is part of the oath: carry all four recovered fragments into the fire realm, pass through the wary Dverge community, and find the named smith whose forge can hold the old family seal. The live route contains seared skeletons and fire giants, and the archive warns that Dverge favor may be necessary before the forge can be approached. If you rely on a pet, land the final blow yourself because a pet's final blow may not adjust faction. Keep the destination in mind and continue when Anrid names the four [crest pieces]." />
+                <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                             phrase="crest pieces"
+                             prompt="Ask Anrid for the four [crest pieces]. She is entrusting them to you because Sinyr must receive every fragment separately inside the forge of five anvils. Guard the pieces through Muspelheim, remember that the Dverge are wary of strangers, and be prepared to earn the favor needed to reach their smithy if the fire-realm faction rejects you. The final fragment is not among the four you carry: it can be delivered only after Sinyr completes the ceremony and Svan's ancient promise answers from beyond death." />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_mystic_epic_30_grenlock_crest_piece"
+                           count="4" />
+                <message>Anrid returns four Grenlock Crest pieces to you. Take them to Sinyr in the Dverge forge within Muspelheim.</message>
+            </on-complete>
+        </step>
+        <step id="give-sinyr-all-pieces">
+            <title>The Four Crest Pieces</title>
+            <description>Take all four Grenlock Crest pieces to Sinyr in the Dverge forge within Muspelheim and give them to him.</description>
+            <goal>Give all four Grenlock Crest pieces to Sinyr.</goal>
+            <npc-behaviors>
+                <npc npcId="025ccff1-984f-4a16-978a-f902a6c6f91a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">What have you Kobold? I have little time for games. The forge is burdened with work, the Dverge watch every stranger who crosses into their smithy, and the fire giants beyond our halls would gladly turn an old oath into ash. If you have brought all four Grenlock Crest pieces, place them in my hands together. I will judge the fragments, set them into the ancient work, and determine whether the broken seal is worthy of the fire that may call Svan Alfevson back to the living world. Do not mistake this delivery for a simple errand; every piece carries the memory of a fallen son and the weight of the promise you have carried from Jordheim.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="025ccff1-984f-4a16-978a-f902a6c6f91a"
+                              itemId="midgard_mystic_epic_30_grenlock_crest_piece"
+                              count="4" />
+            </objectives>
+            <on-progress>
+                <grant-experience amount="10485760" />
+            </on-progress>
+            <on-complete>
+                <dialogue>I now see what must be done! Stand aside! I must forge anew this ancient crest!</dialogue>
+                <play-effect target="025ccff1-984f-4a16-978a-f902a6c6f91a"
+                             effectId="7011" />
+            </on-complete>
+        </step>
+        <step id="collect-restored-crest">
+            <title>The Crest Forged Anew</title>
+            <description>Sinyr has forged the Grenlock Crest anew. Ask the Dverge smith for the completed crest before returning to Anrid.</description>
+            <goal>Speak with Sinyr and receive the completed Grenlock Crest.</goal>
+            <npc-behaviors>
+                <npc npcId="025ccff1-984f-4a16-978a-f902a6c6f91a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">There! The crest is whole once more, and the forge has endured the memory of Svan Alfevson. I still cannot believe what the five pieces awakened in the Dverge fire, but the completed seal no longer belongs on my anvil. Take it back to Anrid in Jordheim and let her judge whether the ancient request has finally been honored. Guard this crest carefully, for it is the proof that the scattered fragments of the Grenlock family and the lost king's final piece have been joined again.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="025ccff1-984f-4a16-978a-f902a6c6f91a" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_mystic_epic_30_completed_grenlock_crest"
+                           count="1" />
+                <message>You receive the completed Grenlock Crest from Sinyr. Return it to Anrid in Jordheim.</message>
+            </on-complete>
+        </step>
+        <step id="return-restored-crest">
+            <title>The Grenlock Crest Complete</title>
+            <description>Return the completed Grenlock Crest to Anrid in Jordheim and close the Grenlock Clan's ancient promise.</description>
+            <goal>Give the completed Grenlock Crest to Anrid in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">We have heard of your deeds! Let us see the finished crest!</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                              itemId="midgard_mystic_epic_30_completed_grenlock_crest" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_mystic_epic_30_completed_grenlock_crest"
+                             count="1" />
+                <complete-quest>The Grenlock clan us whole once more! you have performed a deed unlike any other within Midgard. Whenever anyone speaks of the Grenlock, may they utter your honored named as well! We bestow upon you this simple item, as nothing we could provide would be a just reward! Thank you!</complete-quest>
             </on-complete>
         </step>
     </steps>
-    <rewards experience="275760"
-             money="2700"
+    <rewards experience="15728640"
+             money="0"
              realmPoints="0"
              bountyPoints="0">
         <item itemId="midgard_mystic_epic_15_grenlock_clan_reward_29"
