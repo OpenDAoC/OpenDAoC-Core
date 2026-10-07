@@ -899,11 +899,12 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Price of a single item. <see cref="Price"/> is charged per pack of <see cref="PackSize"/>.
+		/// Price of a single item, rounded up so items bought singly never cost less than the pack.
+		/// <see cref="Price"/> is charged per pack of <see cref="PackSize"/>.
 		/// </summary>
 		public long UnitPrice
 		{
-			get { return PackSize > 1 && Price > 0 ? Math.Max(1, Price / PackSize) : Price; }
+			get { return PackSize > 1 && Price > 0 ? (Price + PackSize - 1) / PackSize : Price; }
 		}
 
 		/// <summary>

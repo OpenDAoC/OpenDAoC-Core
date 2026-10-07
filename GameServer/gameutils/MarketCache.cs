@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using DOL.Database;
-using DOL.GS.Housing;
 using DOL.Logging;
 
 namespace DOL.GS
@@ -28,12 +27,12 @@ namespace DOL.GS
             {
                 WhereClause filterBySlot = DB.Column("SlotPosition").IsGreaterOrEqualTo((int)eInventorySlot.Consignment_First).And(DB.Column("SlotPosition").IsLessOrEqualTo((int)eInventorySlot.Consignment_Last));
                 List<DbInventoryItem> list = DOLDB<DbInventoryItem>.SelectObjects(filterBySlot);
-                Dictionary<string, ushort> consignmentLotsByOwner = GetConsignmentLotsByOwner();
+                LoadConsignmentLots(ownerByLot: out Dictionary<int, string> consignmentOwnerByLot, lotByOwner: out Dictionary<string, ushort> consignmentLotByOwner);
                 List<DbInventoryItem> correctedItems = new();
 
                 foreach (DbInventoryItem item in list)
                 {
-                    ushort expectedLot = GetExpectedLot(item: item, consignmentLotsByOwner: consignmentLotsByOwner);
+                    ushort expectedLot = GetExpectedLot(item: item, consignmentOwnerByLot: consignmentOwnerByLot, consignmentLotByOwner: consignmentLotByOwner);
 
                     if (item.OwnerLot != expectedLot)
                     {
@@ -64,30 +63,32 @@ namespace DOL.GS
             return true;
         }
 
-        // Consignment merchants aren't spawned yet at this point, so rely on the house and merchant DB state instead.
-        private static Dictionary<string, ushort> GetConsignmentLotsByOwner()
+        // Read from the DB rather than HouseMgr, which only holds houses of loaded housing regions.
+        private static void LoadConsignmentLots(out Dictionary<int, string> ownerByLot, out Dictionary<string, ushort> lotByOwner)
         {
-            Dictionary<string, ushort> lotsByOwner = new();
+            ownerByLot = new();
+            lotByOwner = new();
 
-            foreach (DbHouseConsignmentMerchant houseCm in DOLDB<DbHouseConsignmentMerchant>.SelectObjects(DB.Column("HouseNumber").IsGreaterThan(0)))
+            foreach (DbHouse house in GameServer.Database.SelectAllObjects<DbHouse>())
             {
-                if (HouseMgr.GetHouse(houseCm.HouseNumber) is House house && house.DatabaseItem.HasConsignment && !string.IsNullOrEmpty(house.OwnerID))
-                    lotsByOwner.TryAdd(house.OwnerID, (ushort) house.HouseNumber);
-            }
+                if (!house.HasConsignment || string.IsNullOrEmpty(house.OwnerID))
+                    continue;
 
-            return lotsByOwner;
+                ownerByLot.TryAdd(house.HouseNumber, house.OwnerID);
+                lotByOwner.TryAdd(house.OwnerID, (ushort) house.HouseNumber);
+            }
         }
 
         // Consignment merchants list items by owner, so an item's lot must be a house its owner currently owns with a merchant, or 0.
-        private static ushort GetExpectedLot(DbInventoryItem item, IReadOnlyDictionary<string, ushort> consignmentLotsByOwner)
+        private static ushort GetExpectedLot(DbInventoryItem item, IReadOnlyDictionary<int, string> consignmentOwnerByLot, IReadOnlyDictionary<string, ushort> consignmentLotByOwner)
         {
             if (string.IsNullOrEmpty(item.OwnerID))
                 return 0;
 
-            if (item.OwnerLot > 0 && HouseMgr.GetHouse(item.OwnerLot) is House house && house.DatabaseItem.HasConsignment && house.OwnerID == item.OwnerID)
+            if (item.OwnerLot > 0 && consignmentOwnerByLot.TryGetValue(item.OwnerLot, out string lotOwner) && lotOwner == item.OwnerID)
                 return item.OwnerLot;
 
-            return consignmentLotsByOwner.TryGetValue(item.OwnerID, out ushort lot) ? lot : (ushort) 0;
+            return consignmentLotByOwner.TryGetValue(item.OwnerID, out ushort lot) ? lot : (ushort) 0;
         }
 
         public static bool AddItem(DbInventoryItem item)
