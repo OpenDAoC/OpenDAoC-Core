@@ -146,7 +146,7 @@
         <step id="ask-dera-about-the-materials">
             <title>Three Tests for the Ore</title>
             <description>Dera suspects Cucugar's ore is the silver once used to fashion Nuada's hand, but three materials are needed to test that belief.</description>
-            <goal>Speak with Dera in Innis Carthaig about the materials needed to test Cucugar's ore.</goal>
+            <goal>Speak with Dera in Mag Mell about the materials needed to test Cucugar's ore.</goal>
             <npc-behaviors>
                 <npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65">
                     <on-interact>
@@ -373,7 +373,7 @@
                     </on-interact>
                     <on-receive-item itemId="hibernia_focus_epic_20_sea_skin">
                         <actions>
-                            <say-to-player target="event-player">The skin is fair, and the bargain is fulfilled. Take Slevin's Powder to Dera in Lough Derg and keep it secure beside the Silver-Tipped Sheevra Arrow and Hill Hound Pelt. The powder may fit in a small parcel, but its value lies in the traces it can draw from the ore, and a careless spill would leave Dera's test silent. Give Dera the materials in the order she requests, and let her judge what the stolen ore remembers. Once the exchange is witnessed, my part in this matter is finished and the road back to her lies open.</say-to-player>
+                            <say-to-player target="event-player">The skin is fair, and the bargain is fulfilled. Take Slevin's Powder to Dera in Mag Mell and keep it secure beside the Silver-Tipped Sheevra Arrow and Hill Hound Pelt. The powder may fit in a small parcel, but its value lies in the traces it can draw from the ore, and a careless spill would leave Dera's test silent. Give Dera the materials in the order she requests, and let her judge what the stolen ore remembers. Once the exchange is witnessed, my part in this matter is finished and the road back to her lies open.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>

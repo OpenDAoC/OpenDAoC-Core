@@ -219,7 +219,7 @@
         <step id="hear-proinnsias-plan">
             <title>Reclaiming the Silver Mines</title>
             <description>The Sheevra have begun prospecting in Hibernia's silver mines and uncovered a metal unlike anything in the common veins.</description>
-            <goal>Speak with Chief Proinnsias in Silvermine Mts..</goal>
+            <goal>Speak with Chief Proinnsias in Howth.</goal>
             <npc-behaviors>
                 <npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b">
                     <on-interact>
@@ -259,7 +259,7 @@
               optional="true">
             <title>Proof from the Mine</title>
             <description>Chief Proinnsias will inspect Cucugar's Ore Sample, return it to you, and entrust you with the Ore Necklace chosen for the Eldritch path.</description>
-            <goal>Give Cucugar's Ore Sample to Chief Proinnsias in Silvermine Mts..</goal>
+            <goal>Give Cucugar's Ore Sample to Chief Proinnsias in Howth.</goal>
             <conditions>
                 <class value="40" />
             </conditions>
@@ -296,7 +296,7 @@
               optional="true">
             <title>Proof from the Mine</title>
             <description>Chief Proinnsias will inspect Cucugar's Ore Sample, return it to you, and entrust you with the Ore Bow chosen for the Hero path.</description>
-            <goal>Give Cucugar's Ore Sample to Chief Proinnsias in Silvermine Mts..</goal>
+            <goal>Give Cucugar's Ore Sample to Chief Proinnsias in Howth.</goal>
             <conditions>
                 <class value="44" />
             </conditions>
@@ -333,7 +333,7 @@
               optional="true">
             <title>Proof from the Mine</title>
             <description>Chief Proinnsias will inspect Cucugar's Ore Sample, return it to you, and entrust you with the Ore Ring chosen for the Ranger path.</description>
-            <goal>Give Cucugar's Ore Sample to Chief Proinnsias in Silvermine Mts..</goal>
+            <goal>Give Cucugar's Ore Sample to Chief Proinnsias in Howth.</goal>
             <conditions>
                 <class value="50" />
             </conditions>
@@ -370,7 +370,7 @@
               optional="true">
             <title>Proof from the Mine</title>
             <description>Chief Proinnsias will inspect Cucugar's Ore Sample, return it to you, and entrust you with the Silver Threaded Forest Cloak chosen for the Warden path.</description>
-            <goal>Give Cucugar's Ore Sample to Chief Proinnsias in Silvermine Mts..</goal>
+            <goal>Give Cucugar's Ore Sample to Chief Proinnsias in Howth.</goal>
             <conditions>
                 <class value="46" />
             </conditions>
@@ -406,7 +406,7 @@
         <step id="deliver-the-ore-to-dera">
             <title>The Enchanter of Mag Mell</title>
             <description>What you carry now bears the weight of The Enchanter of Mag Mell. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Cucugar's Ore Sample to Dera in Lough Derg.</goal>
+            <goal>Give Cucugar's Ore Sample to Dera in Mag Mell.</goal>
             <npc-behaviors>
                 <npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65">
                     <on-interact>
