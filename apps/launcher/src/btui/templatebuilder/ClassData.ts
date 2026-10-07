@@ -92,7 +92,7 @@ export const DUAL_WIELDING_SKILLS = new Set<number>([
 export const ARCHERY_SKILLS = new Set<number>([
   eProperty.Skill_Long_bows,
   eProperty.Skill_Composite,
-  eProperty.Skill_RecurvedBow,
+  eProperty.Skill_RecurveBow,
   eProperty.Skill_Archery,
 ]);
 
@@ -392,7 +392,7 @@ export const CLASS_SKILLS: Record<number, number[]> = {
     eProperty.Skill_Blades,
     eProperty.Skill_Piercing,
     eProperty.Skill_Celtic_Dual,
-    eProperty.Skill_RecurvedBow,
+    eProperty.Skill_RecurveBow,
     eProperty.Skill_Pathfinding,
   ], // Ranger
   55: [

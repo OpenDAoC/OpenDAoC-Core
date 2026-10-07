@@ -17,6 +17,12 @@ namespace DOL.GS
 
         public const short DEFAULT_WALK_SPEED = 70;
 
+        /// <summary>
+        /// The fastest speed the client can be told about. NPC packets carry speed in the low 11 bits
+        /// and anything above spills into the bits the client reads as flags, making the NPC run backwards.
+        /// </summary>
+        public const short MAX_SPEED_FOR_CLIENT = 0x7FF;
+
         private MovementState _movementState;
         private Vector3 _velocity;
         private Vector3 _destination;
@@ -62,6 +68,7 @@ namespace DOL.GS
         public bool CanRoam => Properties.ALLOW_ROAM && RoamingRange > 0 && !CanMoveOnPath;
         public bool CanMoveOnPath => !_path.IsNone;
         public double HorizontalVelocityForClient { get; private set; }
+        public short SpeedForClient => Math.Min(CurrentSpeed, MAX_SPEED_FOR_CLIENT);
         public bool HasActiveResetHeadingTimer => _resetHeadingTimer?.IsAlive == true;
         public bool IsPathVisualizationActive => _pathVisualization != null;
         public bool ShouldForceFlyingFlag => _pathfinder.IsJumping || IsPathVisualizationActive;
@@ -264,10 +271,10 @@ namespace DOL.GS
         }
 
         /// <summary>The speed a leg of a path is walked at: the requested speed, held down to what
-        /// the point allows once the multiplier has widened it.</summary>
+        /// the point allows once the multiplier has widened it, and never faster than the client can show.</summary>
         private short GetPathPointSpeed(PathPoint point)
         {
-            double allowed = point.MaxSpeed * PathSpeedMultiplier;
+            double allowed = Math.Min(point.MaxSpeed * PathSpeedMultiplier, MAX_SPEED_FOR_CLIENT);
             return allowed >= _moveOnPathSpeed ? _moveOnPathSpeed : (short) allowed;
         }
 
@@ -498,7 +505,7 @@ namespace DOL.GS
                 _velocity = direction * scale;
             }
 
-            HorizontalVelocityForClient = _velocity.AsVector2().Length();
+            HorizontalVelocityForClient = Math.Min(_velocity.AsVector2().Length(), MAX_SPEED_FOR_CLIENT);
             return;
         }
 

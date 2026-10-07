@@ -899,6 +899,15 @@ namespace DOL.Database
 		}
 
 		/// <summary>
+		/// Price of a single item, rounded up so items bought singly never cost less than the pack.
+		/// <see cref="Price"/> is charged per pack of <see cref="PackSize"/>.
+		/// </summary>
+		public long UnitPrice
+		{
+			get { return PackSize > 1 && Price > 0 ? (Price + PackSize - 1) / PackSize : Price; }
+		}
+
+		/// <summary>
 		/// Max amount allowed in one stack
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
