@@ -275,7 +275,7 @@ namespace DOL.GS.Commands
                                         int missing = (ingredient.Count * amount) - playerAmount;
                                         if (missing > 0)
                                         {
-                                            merchant.OnPlayerBuy(client.Player, items.SlotPosition, items.PageNumber, missing);
+                                            merchant.OnPlayerBuyUnits(player: client.Player, item_slot: items.SlotPosition, pagenumber: items.PageNumber, count: missing);
                                             purchasedIngredients.Add(ingredient.Material.Id_nb);
                                         }
                                         break;
@@ -308,7 +308,7 @@ namespace DOL.GS.Commands
                                         int missing = (ingredient.Count * amount) - playerAmount;
                                         if (missing > 0)
                                         {
-                                            guardMerchant.OnPlayerBuy(client.Player, items.SlotPosition, items.PageNumber, missing);
+                                            guardMerchant.OnPlayerBuyUnits(player: client.Player, item_slot: items.SlotPosition, pagenumber: items.PageNumber, count: missing);
                                             purchasedIngredients.Add(ingredient.Material.Id_nb);
                                         }
                                         break;
@@ -341,7 +341,7 @@ namespace DOL.GS.Commands
                                         int missing = (ingredient.Count * amount) - playerAmount;
                                         if (missing > 0)
                                         {
-                                            guardCurrencyMerchant.OnPlayerBuy(client.Player, items.SlotPosition, items.PageNumber, missing);
+                                            guardCurrencyMerchant.OnPlayerBuyUnits(player: client.Player, item_slot: items.SlotPosition, pagenumber: items.PageNumber, count: missing);
                                             purchasedIngredients.Add(ingredient.Material.Id_nb);
                                         }
                                         break;

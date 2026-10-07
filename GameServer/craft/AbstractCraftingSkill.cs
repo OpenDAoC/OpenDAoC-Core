@@ -271,14 +271,11 @@ namespace DOL.GS
 
 			ArrayList missingMaterials = null;
 
-			long totalPrice = 0;
 			lock (player.Inventory.Lock)
 			{
 				foreach (var ingredient in recipe.Ingredients)
 				{
 					DbItemTemplate material = ingredient.Material;
-
-					totalPrice += material.Price * ingredient.Count;
 
 					bool result = false;
 					int count = ingredient.Count;

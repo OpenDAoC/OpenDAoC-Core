@@ -1031,7 +1031,7 @@ namespace DOL.GS.PacketHandler
 
 				if (npc.IsMoving && !npc.IsAtDestination)
 				{
-					speed = npc.CurrentSpeed;
+					speed = npc.movementComponent.SpeedForClient;
 					speedZ = (ushort) npc.movementComponent.Velocity.Z;
 				}
 

@@ -151,7 +151,7 @@ namespace DOL.GS.GameEvents
                                 id_nb = ingredient.IngredientId_nb.ToLower(),
                                 model = ingredientItem.Model,
                                 name = ingredientItem.Name,
-                                price = ingredientItem.Price
+                                price = ingredientItem.UnitPrice
                             };
                             typeIngredients.Add(existingIngredient);
                         }

@@ -5,7 +5,7 @@ import classWeaponSlots from "../../data/class_weapon_slots.json";
  * What each class may wield, per hand, straight from the server's loot
  * generator table (`class_weapon_slots.json`). Keyed by the numeric ids, which
  * match our enums exactly — only two names differ (the server's `Fired` is our
- * `Bow`, its `RecurveBow` our `RecurvedBow`).
+ * `Bow`, its `RecurveBow` our `RecurveBow`).
  *
  * A class the table doesn't cover, or one that falls through to the server's
  * default branch, maps to nothing: callers treat that as "no data" and leave

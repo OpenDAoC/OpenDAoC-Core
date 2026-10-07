@@ -1380,7 +1380,7 @@
     {
       "keyName": "Weaponry: Recurve Bows",
       "name": "Weaponry: Recurve Bow",
-      "description": "The ability to use recurve bows of all kinds. Training in the Recurved Bow Skill results in a decreased damage variance, and gives you access to special abilities.",
+      "description": "The ability to use recurve bows of all kinds. Training in the Recurve Bow Skill results in a decreased damage variance, and gives you access to special abilities.",
       "abilityId": 160,
       "internalId": 35,
       "icon": 0,

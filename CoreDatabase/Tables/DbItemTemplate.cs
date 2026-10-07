@@ -899,6 +899,14 @@ namespace DOL.Database
 		}
 
 		/// <summary>
+		/// Price of a single item. <see cref="Price"/> is charged per pack of <see cref="PackSize"/>.
+		/// </summary>
+		public long UnitPrice
+		{
+			get { return PackSize > 1 && Price > 0 ? Math.Max(1, Price / PackSize) : Price; }
+		}
+
+		/// <summary>
 		/// Max amount allowed in one stack
 		/// </summary>
 		[DataElement(AllowDbNull = false)]

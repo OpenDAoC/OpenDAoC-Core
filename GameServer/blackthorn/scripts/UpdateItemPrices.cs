@@ -102,10 +102,10 @@ namespace DOL.GS.GameEvents
                 {
                     if (itemLookup.TryGetValue(ingredient.IngredientId_nb, out DbItemTemplate ingredientItem))
                     {
-                        long lineCost = ingredientItem.Price * ingredient.Count;
+                        long lineCost = ingredientItem.UnitPrice * ingredient.Count;
                         craftCost += lineCost;
                         log.Info($"ItemUpdatesScript: ingredient product={item.Id_nb}, ingredient={ingredient.IngredientId_nb}, " +
-                                 $"count={ingredient.Count}, unitPrice={ingredientItem.Price}, lineCost={lineCost}");
+                                 $"count={ingredient.Count}, unitPrice={ingredientItem.UnitPrice}, lineCost={lineCost}");
                     }
                     else
                     {
@@ -361,7 +361,7 @@ namespace DOL.GS.GameEvents
                 if (itemLookup.TryGetValue(ingredient.IngredientId_nb.ToLower(), out var ingredientItem))
                 {
                    
-                    totalCost += ingredientItem.Price * ingredient.Count;
+                    totalCost += ingredientItem.UnitPrice * ingredient.Count;
                     //totalCost += GetItemSellPriceFromPrice(ingredientItem.Price) * ingredient.Count;
                 }
                 else
