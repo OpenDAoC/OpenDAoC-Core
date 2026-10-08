@@ -11,13 +11,7 @@
        nextQuestId="midgard-mystic-epic-25-fallen-warrior">
     <summary>Seek Coplin Alfevson among Myrkwood's weeping willows, follow his pact to Jordande in southern Gotar, and recover the second piece of the Grenlock Crest.</summary>
     <story>Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. His spirit remains among those companions in Myrkwood. To reclaim his fragment of the family crest, you must honour the old pact and find Jordande, a host of the earth who wanders southern Gotar.</story>
-    <items>
-        <item id="midgard_mystic_epic_20_spirit_dweller_sleeves"
-              name="Spirit-dweller's Sleeves"
-              templateId="dbe_74962">
-            <stats bonus1Type="3" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="29, 27, 30" />
