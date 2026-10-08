@@ -24,15 +24,7 @@
         <class-any value="4, 8, 7" />
         <quest-completed value="albion-academy-epic-07-stones-of-power" />
     </eligibility>
-    <items>
-        
-        
-        
-        <item id="albion_academy_epic_11_wisdom_reward_7"
-              name="Academy Envoy's Bracer (Wizard)"
-              model="598"
-              templateId="Tacticians_Ornamental_Honor_Bracer" />
-    </items>
+    
     <steps>
         <step id="speak-with-master-dubri"
               title="Speak with Master Dubri"
