@@ -31,30 +31,7 @@
               model="498"
               description="THIS ITEM IS PART OF THE DWARF RAID EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         
-        <item id="albion_defenders_epic_07_dwarf_raid_usable_3"
-              name="Ring of Flight"
-              model="103"
-              templateId="BT_Whispering_Vow289">
-            <stats level="9"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="3"
-                   bonus="0"
-                   bonus1="6"
-                   bonus1Type="2"
-                   bonus2="3"
-                   bonus2Type="4"
-                   bonus3="1"
-                   bonus3Type="13"
-                   bonus4="1"
-                   bonus4Type="168"
-                   bonusLevel="5"
-                   levelRequirement="7"
-                   realm="1"
-                   utility="13"
-                   allowedClasses="3" />
-        </item>
+        
         <item id="dbe_730883"
               name="Girdle of Stalwart Spirit"
               model="597"
@@ -239,7 +216,7 @@
         <item itemId="dbe_163"
               count="1"
               class="2" />
-        <item itemId="albion_defenders_epic_07_dwarf_raid_usable_3"
+        <item itemId="dbe_529361"
               count="1"
               class="3" />
         <item itemId="dbe_730883"
