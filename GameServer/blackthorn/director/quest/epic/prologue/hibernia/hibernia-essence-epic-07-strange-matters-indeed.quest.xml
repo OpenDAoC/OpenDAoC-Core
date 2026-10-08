@@ -21,16 +21,7 @@
         <npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
              class="49" />
     </offer-npcs>
-    <items>
-        <item id="hibernia_essence_epic_07_fagans_message"
-              name="Fagan's Message"
-              model="498"
-              description="A message carried from Mad Sprite to Fagan. THIS ITEM IS PART OF THE STRANGE MATTERS INDEED EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-        
-        
-        
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
