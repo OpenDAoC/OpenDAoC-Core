@@ -20,20 +20,7 @@
         <npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
              class="49" />
     </offer-npcs>
-    <items>
-        <item id="e50horn"
-              name="Unicorn's Stony Horn"
-              model="101"
-              description="A stony horn shed by the Mystical Steed when Giant Caithor falls." />
-        <item id="e50twin"
-              name="Moonstone's Twin"
-              model="101"
-              description="The darker twin of the Moonstone, freed from Caithor's true form." />
-        <item id="e50letter"
-              name="Letter to Lauralaye"
-              model="498"
-              description="A letter from Brigit asking Lauralaye to complete the final armor handoff." />
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
