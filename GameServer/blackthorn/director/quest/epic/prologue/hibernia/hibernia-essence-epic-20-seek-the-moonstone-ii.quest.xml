@@ -21,26 +21,7 @@
               description="A worn collar bearing the old enchantment that Watcher Rylie entrusts to Fagan's agent." />
         
         
-        <item id="hibernia_essence_epic_20_empyrean_mist_robes_enchanter"
-              name="Empyrean Mist Robes"
-              model="98"
-              templateId="dbe_102823">
-            <stats level="20"
-                   quality="100"
-                   dpsAf="22"
-                   objectType="32"
-                   itemType="25"
-                   weight="15"
-                   bonus="10"
-                   bonus1="3"
-                   bonus1Type="70"
-                   bonus2="6"
-                   bonus2Type="5"
-                   bonus3="2"
-                   bonus3Type="196"
-                   utility="19"
-                   allowedClasses="41" />
-        </item>
+        
         <item id="hibernia_essence_epic_20_empyrean_mist_cloak_nightshade"
               name="Empyrean Mist Cloak"
               model="57"
@@ -205,7 +186,7 @@
         <item itemId="dbe_848215"
               count="1"
               class="45" />
-        <item itemId="hibernia_essence_epic_20_empyrean_mist_robes_enchanter"
+        <item itemId="dbe_102823"
               count="1"
               class="41" />
         <item itemId="hibernia_essence_epic_20_empyrean_mist_cloak_nightshade"
