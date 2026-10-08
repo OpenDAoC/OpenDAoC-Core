@@ -40,28 +40,7 @@
         <item id="harm40morven"
               name="Morven's Head"
               model="503" />
-        <item id="harm40fist"
-              name="Fomorian's Fist"
-              model="14"
-              templateId="dbe_412643">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="43"
-                   damageType="1"
-                   objectType="20"
-                   itemType="10"
-                   weight="40"
-                   bonus="30"
-                   bonus1="6"
-                   bonus1Type="73"
-                   bonus2="3"
-                   bonus2Type="1"
-                   bonus3="12"
-                   bonus3Type="15"
-                   procSpellId="32118"
-                   levelRequirement="40" />
-        </item>
+        
         <item id="harm40piercer"
               name="Piercer"
               model="455"
@@ -392,7 +371,7 @@
              money="10000"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="harm40fist"
+        <item itemId="dbe_412643"
               count="1"
               choice="true" />
         <item itemId="harm40piercer"
