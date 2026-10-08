@@ -22,14 +22,7 @@
         <class-any value="1, 6" />
         <quest-completed questId="albion-church-epic-11-list-of-denial" />
     </eligibility>
-    <items>
-        <item id="quest_humberton_tithe"
-              name="Humberton Tithe"
-              model="485"
-              description="THIS ITEM IS PART OF THE ABOLISHMENT OF SACRIFICE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-        
-    </items>
+    
     <on-abandon>
         <remove-item itemId="quest_humberton_tithe"
                      count="1" />
