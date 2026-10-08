@@ -16,14 +16,7 @@
         <class-any value="2, 10, 3, 5" />
         <quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" />
     </eligibility>
-    <items>
-        <item id="albion_defenders_epic_15_ulfwag_tome"
-              model="499"
-              name="Ulfwag's Goblin Tome" />
-        <item id="albion_defenders_epic_15_grilk_tome"
-              model="499"
-              name="Grilk's Goblin Tome" />
-    </items>
+    
     <steps>
         <step id="ask-sir-verin">
             <title>Sir Verin's Charge</title>
