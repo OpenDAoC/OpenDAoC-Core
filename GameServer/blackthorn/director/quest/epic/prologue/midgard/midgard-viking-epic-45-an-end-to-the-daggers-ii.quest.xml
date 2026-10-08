@@ -19,9 +19,7 @@
               name="Note for Audun from Arica"
               model="498" />
         
-        <item id="vik45skaldpin"
-              name="Crystalized Musical Note"
-              templateId="dbe_11114" />
+        
         <item id="vik45berserkerpin"
               name="Badge of Courage"
               templateId="dbe_11114" />
@@ -71,7 +69,7 @@
               class="22" />
         <item itemId="vik45berserkerpin"
               class="31" />
-        <item itemId="vik45skaldpin"
+        <item itemId="dbe_92487"
               class="24" />
         <item itemId="dbe_11114"
               class="21" />
