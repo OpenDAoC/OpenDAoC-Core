@@ -21,10 +21,7 @@
               name="Master Vismer's Gold Signet Ring"
               model="103"
               description="A polished gold signet bearing Master Vismer's authority. It is meant to be shown to the scholars who guard the forbidden account and returned when the work is done." />
-        <item id="albion_academy_epic_15_summoning_scroll"
-              name="Scroll of Summoning"
-              model="498"
-              description="A sealed scroll carrying the names recovered from the Spirit of the Unspoken. Its words belong to Master Vismer's investigation." />
+        
         <item id="albion_academy_epic_15_scura_tragedia_reward_4"
               name="Flute of Displacement"
               model="325">
@@ -96,7 +93,7 @@
     <on-abandon>
         <remove-item itemId="albion_academy_epic_15_gold_signet"
                      count="1" />
-        <remove-item itemId="albion_academy_epic_15_summoning_scroll"
+        <remove-item itemId="quest_scroll_of_summoning"
                      count="1" />
     </on-abandon>
     <steps>
@@ -273,7 +270,7 @@
                              prompt="The complete answer is [life becomes death]. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: What becomes of life when its shadow and its time are spent? life becomes death. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
             </objectives>
             <on-complete>
-                <give-item itemId="albion_academy_epic_15_summoning_scroll"
+                <give-item itemId="quest_scroll_of_summoning"
                            count="1" />
                 <message>The spirit leaves you a Scroll of Summoning bearing the unspoken names.</message>
             </on-complete>
@@ -284,7 +281,7 @@
             <goal>Give the Scroll of Summoning and Master Vismer's Gold Signet Ring to Master Vismer in Camelot.</goal>
             <objectives>
                 <deliver-item npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"
-                              itemId="albion_academy_epic_15_summoning_scroll" />
+                              itemId="quest_scroll_of_summoning" />
                 <deliver-item npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"
                               itemId="albion_academy_epic_15_gold_signet" />
             </objectives>
