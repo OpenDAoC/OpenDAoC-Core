@@ -28,28 +28,7 @@
               model="3435"
               description="A crystal taken from Saemus for Lovernios and the Druid Court. THIS ITEM IS PART OF THE UNNATURAL POWERS EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         
-        <item id="focus43strand"
-              name="Emerald-Beaded Strand"
-              templateId="dbe_878650">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="29"
-                   weight="2"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="66"
-                   bonus2="18"
-                   bonus2Type="5"
-                   bonus3="6"
-                   bonus3Type="11"
-                   bonus4="6"
-                   bonus4Type="15"
-                   bonusLevel="27"
-                   levelRequirement="43"
-                   realm="3"
-                   allowedClasses="40" />
-        </item>
+        
         <item id="focus43ring"
               name="Warder's Ring"
               model="103"
@@ -186,7 +165,7 @@
              money="120000"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="focus43strand"
+        <item itemId="dbe_878650"
               count="1"
               class="40" />
         <item itemId="dbe_664506"
