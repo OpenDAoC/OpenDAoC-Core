@@ -29,31 +29,7 @@
               model="541"
               description="THIS ITEM IS PART OF THE STOLEN ORE B EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         
-        <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_50"
-              name="Ire Boots"
-              model="54"
-              templateId="dbe_214285">
-            <stats level="22"
-                   quality="100"
-                   dpsAf="44"
-                   speedAbs="19"
-                   objectType="34"
-                   itemType="23"
-                   weight="32"
-                   bonus="10"
-                   bonus1="12"
-                   bonus1Type="2"
-                   bonus2="6"
-                   bonus2Type="14"
-                   bonus3="0"
-                   bonus3Type="0"
-                   bonus4="0"
-                   bonus4Type="0"
-                   bonusLevel="0"
-                   levelRequirement="20"
-                   realm="3"
-                   allowedClasses="50" />
-        </item>
+        
         <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_44"
               name="Woven Belt"
               model="597"
@@ -452,7 +428,7 @@
         <item itemId="dbe_30639"
               count="1"
               class="40" />
-        <item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_50"
+        <item itemId="dbe_214285"
               count="1"
               class="50" />
         <item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_44"
