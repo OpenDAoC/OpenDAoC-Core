@@ -24,28 +24,7 @@
              class="56" />
     </offer-npcs>
     <items>
-        <item id="harm45bm"
-              name="Blademaster's Jewel"
-              model="110"
-              templateId="Star_Sapphire_Encrusted_Ring">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="5"
-                   bonus="35"
-                   bonus1="12"
-                   bonus1Type="3"
-                   bonus2="12"
-                   bonus2Type="5"
-                   bonus3="8"
-                   bonus3Type="14"
-                   bonus4="6"
-                   bonus4Type="13"
-                   bonusLevel="27"
-                   levelRequirement="45"
-                   allowedClasses="43" />
-        </item>
+        
         <item id="harm45druid"
               name="Druid's Jewel"
               model="110"
@@ -177,7 +156,7 @@
              money="0"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="harm45bm"
+        <item itemId="dbe_595872"
               count="1"
               class="43" />
         <item itemId="harm45druid"
