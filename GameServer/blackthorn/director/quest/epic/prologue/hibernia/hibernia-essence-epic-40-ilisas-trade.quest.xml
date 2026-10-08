@@ -53,32 +53,7 @@
         
         
         
-        <item id="e40mace"
-              name="Silver Spellbound Mace"
-              templateId="dbe_610495">
-            <stats quality="100"
-                   dpsAf="141"
-                   speedAbs="40"
-                   hand="2"
-                   damageType="1"
-                   objectType="20"
-                   itemType="11"
-                   weight="40"
-                   bonus="30"
-                   bonus1="4"
-                   bonus1Type="73"
-                   bonus2="6"
-                   bonus2Type="1"
-                   bonus3="12"
-                   bonus3Type="14"
-                   bonus4="0"
-                   bonus4Type="0"
-                   bonusLevel="31"
-                   levelRequirement="41"
-                   realm="3"
-                   utility="48"
-                   allowedClasses="45,48" />
-        </item>
+        
         <item id="e40falcata"
               name="Silvered Spellbound Falcata"
               templateId="dbe_715464">
@@ -896,7 +871,7 @@
               count="1"
               choice="true"
               class="48" />
-        <item itemId="e40mace"
+        <item itemId="dbe_610495"
               count="1"
               choice="true"
               class="48" />
@@ -908,7 +883,7 @@
               count="1"
               choice="true"
               class="45" />
-        <item itemId="e40mace"
+        <item itemId="dbe_610495"
               count="1"
               choice="true"
               class="45" />
