@@ -54,30 +54,7 @@
         
         
         
-        <item id="e40falcata"
-              name="Silvered Spellbound Falcata"
-              templateId="dbe_715464">
-            <stats quality="100"
-                   dpsAf="141"
-                   speedAbs="22"
-                   hand="0"
-                   damageType="2"
-                   objectType="19"
-                   itemType="10"
-                   weight="18"
-                   bonus="20"
-                   bonus1="4"
-                   bonus1Type="72"
-                   bonus2="6"
-                   bonus2Type="1"
-                   bonus3="12"
-                   bonus3Type="15"
-                   bonus4="0"
-                   bonus4Type="0"
-                   realm="3"
-                   utility="48"
-                   allowedClasses="45,48,49" />
-        </item>
+        
         <item id="e40shield"
               name="Silvered Spellbound Shield"
               templateId="dbe_366564">
@@ -867,7 +844,7 @@
              money="17800"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="e40falcata"
+        <item itemId="dbe_715464"
               count="1"
               choice="true"
               class="48" />
@@ -879,7 +856,7 @@
               count="1"
               choice="true"
               class="45" />
-        <item itemId="e40falcata"
+        <item itemId="dbe_715464"
               count="1"
               choice="true"
               class="45" />
@@ -899,7 +876,7 @@
               count="1"
               choice="true"
               class="49" />
-        <item itemId="e40falcata"
+        <item itemId="dbe_715464"
               count="1"
               choice="true"
               class="49" />
