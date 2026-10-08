@@ -19,29 +19,7 @@
               name="Half Stone"
               model="101" />
         
-        <item id="e45champ"
-              name="Champion's Jewel"
-              model="114"
-              templateId="dbe_948482">
-            <stats level="47"
-                   quality="100"
-                   objectType="41"
-                   itemType="24"
-                   weight="5"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="40"
-                   bonus2="13"
-                   bonus2Type="1"
-                   bonus3="13"
-                   bonus3Type="3"
-                   bonus4="8"
-                   bonus4Type="11"
-                   levelRequirement="45"
-                   realm="3"
-                   utility="48.3"
-                   allowedClasses="45" />
-        </item>
+        
         <item id="e45ench"
               name="Enchanter's Jewel"
               model="114"
@@ -169,7 +147,7 @@
         <item itemId="dbe_701829"
               count="1"
               class="48" />
-        <item itemId="e45champ"
+        <item itemId="dbe_948482"
               count="1"
               class="45" />
         <item itemId="e45ench"
