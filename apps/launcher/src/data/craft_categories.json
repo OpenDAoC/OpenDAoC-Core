@@ -10827,16 +10827,16 @@
         {
           "name": "two-hand spiked mace",
           "items": [
-            "copper_two_hand_spiked_mace3",
-            "ferrite_two_hand_spiked_mace3",
-            "quartz_two_hand_spiked_mace3",
-            "dolomite_two_hand_spiked_mace3",
-            "cobalt_two_hand_spiked_mace3",
-            "carbide_two_hand_spiked_mace3",
-            "sapphire_two_hand_spiked_mace3",
-            "diamond_two_hand_spiked_mace3",
-            "netherite_two_hand_spiked_mace3",
-            "arcanite_two_hand_spiked_mace3"
+            "copper_two-hand_spiked_mace3",
+            "ferrite_two-hand_spiked_mace3",
+            "quartz_two-hand_spiked_mace3",
+            "dolomite_two-hand_spiked_mace3",
+            "cobalt_two-hand_spiked_mace3",
+            "carbide_two-hand_spiked_mace3",
+            "sapphire_two-hand_spiked_mace3",
+            "diamond_two-hand_spiked_mace3",
+            "netherite_two-hand_spiked_mace3",
+            "arcanite_two-hand_spiked_mace3"
           ]
         },
         {

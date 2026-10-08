@@ -6,7 +6,7 @@
     "isBaseClass": false,
     "primaryStat": 3,
     "secondaryStat": 1,
-    "tertiaryStat": 6,
+    "tertiaryStat": 2,
     "playableRaces": ["Avalonian", "Briton", "Highlander", "Saracen"]
   },
   {

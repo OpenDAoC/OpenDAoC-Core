@@ -3659,6 +3659,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "discord_bot_token", "Discord bot token for API access", "")]
         public static string DISCORD_BOT_TOKEN;
 
+        [ServerProperty("blackthorn", "discord_appeals_channel_id", "Discord channel ID for new in-game appeal notifications", "1400862796597690541")]
+        public static string DISCORD_APPEALS_CHANNEL_ID;
+
         // Server property for Discord patch notes sync
         [ServerProperty("blackthorn", "discord_patch_notes_enabled", "Enable reading /notes text from Discord", true)]
         public static bool DISCORD_PATCH_NOTES_ENABLED;
