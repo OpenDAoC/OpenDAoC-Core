@@ -26,35 +26,7 @@
               name="Tattered Dirge Flesh"
               model="100"
               description="THIS ITEM IS PART OF THE PROVE KOBOLD HELEN'S INNOCENCE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_mystic_epic_11_prove_kobold_helens_innocence_spirit_staff"
-              name="Spirit Staff"
-              model="327"
-              templateId="dbe_552010"
-              description="Spirit Staff, the Spiritmaster reward for proving Kobold Helen's innocence.">
-            <stats level="11"
-                   quality="100"
-                   dpsAf="45"
-                   speedAbs="45"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="12"
-                   bonus="5"
-                   bonus1="10"
-                   bonus1Type="120"
-                   bonus2="10"
-                   bonus2Type="121"
-                   bonus3="10"
-                   bonus3Type="137"
-                   bonus4="2"
-                   bonus4Type="196"
-                   bonusLevel="0"
-                   levelRequirement="11"
-                   realm="2"
-                   utility="4"
-                   allowedClasses="27" />
-        </item>
+        
     </items>
     <eligibility>
         <realm value="Midgard" />
@@ -228,7 +200,7 @@
              money="0"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="midgard_mystic_epic_11_prove_kobold_helens_innocence_spirit_staff"
+        <item itemId="dbe_552010"
               count="1"
               class="27" />
     </rewards>
