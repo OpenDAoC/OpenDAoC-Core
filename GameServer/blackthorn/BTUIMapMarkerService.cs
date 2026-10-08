@@ -582,6 +582,11 @@ namespace DOL.GS
                     List<BTUIMapMarker> markers = new();
                     foreach (GameTrainer trainer in trainers)
                     {
+                        if (trainer.Realm != eRealm.None && trainer.Realm != realm)
+                        {
+                            continue;
+                        }
+
                         if (trainer.TrainedClass != eCharacterClass.Unknown && trainer.TrainedClass != characterClass)
                         {
                             continue;

@@ -128,10 +128,12 @@ namespace DOL.GS
             {
                 case 299: // thidranki
                 case 249: //df
-                case 245: //hall of corrupt
-                case 246: //dodens gruva
-                case 247: //marfach caverns
+                //case 245: //hall of corrupt old
+                case 246: //dodens gruva 
+                //case 247: //marfach caverns old
                 case 248: //summoners hall
+                case 276: //marfach caverns
+                case 277: //hall of the corrupt
                     return true;
             }
             return false;
