@@ -19,17 +19,7 @@
     </eligibility>
     <items>
         
-        <item id="albion_defenders_epic_15_vagdush_seer_amulet"
-              templateId="Vagdush's_Seer_Amulet"
-              model="488"
-              name="Vagdush's Seer Amulet">
-            <stats level="40"
-                   levelRequirement="15"
-                   objectType="0"
-                   itemType="40"
-                   weight="0"
-                   realm="1" />
-        </item>
+        
         <item id="albion_defenders_epic_15_forged_excellence_usable_2"
               templateId="dbe_97258"
               model="103"
@@ -130,7 +120,7 @@
                 <kill mobId="f5acfa30-1779-4219-9233-b3680926e3f8" />
             </objectives>
             <on-complete>
-                <give-item itemId="albion_defenders_epic_15_vagdush_seer_amulet"
+                <give-item itemId="Vagdushs_Seer_Amulet"
                            count="1" />
                 <message>You recover Vagdush's Seer Amulet.</message>
             </on-complete>
@@ -148,7 +138,7 @@
             <on-complete>
                 <remove-item itemId="Shard_of_Sequence"
                              count="1" />
-                <remove-item itemId="albion_defenders_epic_15_vagdush_seer_amulet"
+                <remove-item itemId="Vagdushs_Seer_Amulet"
                              count="1" />
                 <complete-quest>The two fragments answer one another in the heat of the Forge, and Sequence is restored as a ring worthy of the name it carried through Arthur's age.</complete-quest>
             </on-complete>
@@ -157,7 +147,7 @@
     <on-abandon>
         <remove-item itemId="Shard_of_Sequence"
                      count="1" />
-        <remove-item itemId="albion_defenders_epic_15_vagdush_seer_amulet"
+        <remove-item itemId="Vagdushs_Seer_Amulet"
                      count="1" />
     </on-abandon>
     <rewards experience="91920"
