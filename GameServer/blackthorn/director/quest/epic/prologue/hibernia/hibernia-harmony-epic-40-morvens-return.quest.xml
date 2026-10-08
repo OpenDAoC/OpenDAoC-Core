@@ -42,29 +42,7 @@
               model="503" />
         
         
-        <item id="harm40cathbad"
-              name="Cathbad's Blade"
-              model="900"
-              templateId="dbe_695203">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="30"
-                   damageType="2"
-                   objectType="19"
-                   itemType="10"
-                   weight="18"
-                   bonus="30"
-                   bonus1="4"
-                   bonus1Type="72"
-                   bonus2="6"
-                   bonus2Type="1"
-                   bonus3="12"
-                   bonus3Type="15"
-                   procSpellId="32116"
-                   bonusLevel="31"
-                   levelRequirement="41" />
-        </item>
+        
         <item id="harm40mind"
               name="Mindnumber"
               model="468"
@@ -356,7 +334,7 @@
         <item itemId="dbe_183962"
               count="1"
               choice="true" />
-        <item itemId="harm40cathbad"
+        <item itemId="dbe_695203"
               count="1"
               choice="true" />
         <item itemId="harm40mind"
