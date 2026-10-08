@@ -24,10 +24,7 @@
         <class-any value="4, 8, 7" />
     </eligibility>
     <items>
-        <item id="quest_hidden_eye"
-              name="Hidden Eye"
-              model="110"
-              description="A smooth, glass-like stone that seems to hold a quiet light within it." />
+        
         <item id="albion_academy_epic_07_svelte_armor_leggings"
               name="Svelte Armor Leggings"
               model="32"
