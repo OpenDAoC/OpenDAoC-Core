@@ -18,16 +18,7 @@
         <npc npcId="72f08ba3-7887-4bf7-81cd-a3f51c6e60b1"
              class="23" />
     </offer-npcs>
-    <items>
-        <item id="midgard_rogue_epic_15_morlin_ring"
-              name="Morlin Caan's Ring"
-              model="103"
-              description="THIS ITEM IS PART OF THE A WAR OF OLD I: SCOUT ARGYLE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_rogue_epic_15_a_war_of_old_i_reward_25"
-              name="Rogue Adept's Ring (Hunter)"
-              model="103"
-              templateId="Ring_of_the_Stalwart_Soul" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="25, 23" />
