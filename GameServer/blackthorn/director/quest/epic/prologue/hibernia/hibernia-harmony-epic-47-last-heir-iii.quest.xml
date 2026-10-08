@@ -23,14 +23,7 @@
         <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6"
              class="56" />
     </offer-npcs>
-    <items>
-        <item id="harm47hoof"
-              name="Pooka Hoof"
-              model="503" />
-        <item id="harm47horn"
-              name="Develin's Horn"
-              model="540" />
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="43, 47, 42, 55, 56" />
