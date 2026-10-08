@@ -21,42 +21,7 @@
         <npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
              class="49" />
     </offer-npcs>
-    <items>
-        <item id="e40hand"
-              name="Death-Bound Component"
-              model="497"
-              description="A death-touched component gathered for Ilisa's ancestral forging. Keep it until she accepts it." />
-        <item id="e40silver"
-              name="Enchanted Silver"
-              model="101"
-              description="Silver carrying the old enchantment Ilisa needs for the weapon's first working." />
-        <item id="e40globe"
-              name="Ancient Smithing Text"
-              model="101"
-              description="A component preserving the ancient smithing knowledge recovered from Hibernia's creatures." />
-        <item id="e40tusk"
-              name="Clarity Component"
-              model="497"
-              description="A hard, clear component that lets an enchanter separate the true smithing pattern from corruption." />
-        <item id="e40rock"
-              name="Rock Golem Fragment"
-              model="101"
-              description="A fragment taken from a rock golem so Sadhbh can continue the old working." />
-        <item id="e40translation"
-              name="Translation"
-              model="498"
-              description="A translated rendering of the smithing knowledge Ilisa needs to complete the trade." />
-        <item id="e40poison"
-              name="Final Essence"
-              model="475"
-              description="The final death-touched essence required to finish Ilisa's dangerous reconstruction." />
-        
-        
-        
-        
-        
-        
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
