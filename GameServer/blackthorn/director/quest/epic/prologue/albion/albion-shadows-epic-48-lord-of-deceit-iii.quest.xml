@@ -31,11 +31,7 @@
         <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186"
              class="19" />
     </offer-npcs>
-    <items>
-        <item id="s48journal"
-              name="Ellyllon Journal"
-              model="498" />
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="13, 9, 11, 12, 19, 33" />
