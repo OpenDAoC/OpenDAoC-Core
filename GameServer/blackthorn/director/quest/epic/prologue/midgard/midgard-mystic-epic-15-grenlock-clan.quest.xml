@@ -25,31 +25,7 @@
         <quest-completed-any value="midgard-mystic-epic-11-runes-of-darkness, midgard-mystic-epic-11-prove-kobold-helens-innocence" />
     </eligibility>
     <items>
-        <item id="midgard_mystic_epic_15_grenlock_clan_reward_29"
-              name="Runed Mystical Vest"
-              model="245"
-              templateId="dbe_686887">
-            <stats level="35"
-                   quality="100"
-                   dpsAf="32"
-                   objectType="32"
-                   itemType="25"
-                   weight="16"
-                   bonus="20"
-                   bonus1="10"
-                   bonus1Type="6"
-                   bonus2="5"
-                   bonus2Type="13"
-                   bonus3="5"
-                   bonus3Type="17"
-                   bonus4="28"
-                   bonus4Type="10"
-                   bonusLevel="18"
-                   levelRequirement="30"
-                   realm="2"
-                   utility="33.70"
-                   allowedClasses="29" />
-        </item>
+        
         <item id="midgard_mystic_epic_15_grenlock_clan_reward_27"
               name="Spirit-dweller's Vest"
               model="245"
@@ -590,7 +566,7 @@
              money="0"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="midgard_mystic_epic_15_grenlock_clan_reward_29"
+        <item itemId="dbe_686887"
               count="1"
               class="29" />
         <item itemId="midgard_mystic_epic_15_grenlock_clan_reward_27"
