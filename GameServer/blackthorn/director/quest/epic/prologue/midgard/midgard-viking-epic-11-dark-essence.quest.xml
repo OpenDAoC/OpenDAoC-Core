@@ -15,9 +15,7 @@
              class="22" />
     </offer-npcs>
     <items>
-        <item id="midgard_viking_epic_11_hill_cat_teeth"
-              name="Hill Cat Teeth"
-              model="106" />
+        
         <item id="midgard_viking_epic_11_hrrgyfs_tooth"
               name="Hrrgyf's Tooth"
               model="106" />
