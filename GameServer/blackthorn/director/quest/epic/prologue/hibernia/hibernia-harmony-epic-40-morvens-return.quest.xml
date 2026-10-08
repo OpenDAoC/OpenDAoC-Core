@@ -45,31 +45,7 @@
         
         
         
-        <item id="harm40harvester"
-              name="Grim Harvester"
-              model="932"
-              templateId="dbe_896870">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="42"
-                   hand="1"
-                   damageType="2"
-                   objectType="26"
-                   itemType="12"
-                   weight="18"
-                   bonus="30"
-                   bonus1="6"
-                   bonus1Type="5"
-                   bonus2="12"
-                   bonus2Type="15"
-                   bonus3="4"
-                   bonus3Type="90"
-                   procSpellId="32116"
-                   bonusLevel="31"
-                   levelRequirement="41"
-                   allowedClasses="56" />
-        </item>
+        
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -292,7 +268,7 @@
         <item itemId="dbe_431573"
               count="1"
               choice="true" />
-        <item itemId="harm40harvester"
+        <item itemId="dbe_896870"
               count="1"
               choice="true" />
     </rewards>
