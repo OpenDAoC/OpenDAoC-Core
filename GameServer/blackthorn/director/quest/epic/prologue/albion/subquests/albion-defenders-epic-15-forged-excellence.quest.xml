@@ -17,32 +17,7 @@
         <class-any value="2, 10, 3, 5" />
         <quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" />
     </eligibility>
-    <items>
-        
-        
-        <item id="albion_defenders_epic_15_forged_excellence_usable_2"
-              templateId="dbe_97258"
-              model="103"
-              name="Sequence Ring">
-            <stats level="15"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="1"
-                   bonus="5"
-                   bonus1="3"
-                   bonus1Type="2"
-                   bonus2="4"
-                   bonus2Type="19"
-                   bonus3="4"
-                   bonus3Type="11"
-                   bonusLevel="10"
-                   levelRequirement="15"
-                   realm="1"
-                   utility="18"
-                   allowedClasses="2,10,3,5" />
-        </item>
-    </items>
+    
     <steps>
         <step id="ask-about-sequence">
             <title>Nimue's Smith</title>
@@ -154,7 +129,7 @@
              money="300"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="albion_defenders_epic_15_forged_excellence_usable_2"
+        <item itemId="dbe_97258"
               count="1"
               choice="false" />
     </rewards>
