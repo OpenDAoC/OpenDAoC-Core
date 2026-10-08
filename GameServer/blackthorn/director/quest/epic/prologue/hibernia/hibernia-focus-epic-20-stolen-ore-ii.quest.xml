@@ -30,29 +30,7 @@
               description="THIS ITEM IS PART OF THE STOLEN ORE B EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         
         
-        <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_44"
-              name="Woven Belt"
-              model="597"
-              templateId="dbe_574076">
-            <stats level="21"
-                   quality="100"
-                   objectType="41"
-                   itemType="32"
-                   weight="10"
-                   bonus="10"
-                   bonus1="10"
-                   bonus1Type="1"
-                   bonus2="4"
-                   bonus2Type="11"
-                   bonus3="24"
-                   bonus3Type="10"
-                   bonus4="0"
-                   bonus4Type="0"
-                   bonusLevel="12"
-                   levelRequirement="20"
-                   realm="3"
-                   allowedClasses="44" />
-        </item>
+        
         <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_46"
               name="Ire Bow"
               model="471"
@@ -431,7 +409,7 @@
         <item itemId="dbe_214285"
               count="1"
               class="50" />
-        <item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_44"
+        <item itemId="dbe_574076"
               count="1"
               class="44" />
         <item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_46"
