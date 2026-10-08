@@ -10,17 +10,7 @@
        nextQuestId="midgard-viking-epic-40-blessed-enchantments">
     <summary>Carry Yggdra's Ice into Muspelheim, wrest the speaking axe Thane's Blood from the Seer of Ancient Dawning, and surrender both relics to the dverge smith.</summary>
     <story>The Red Daggers seek Thane's Blood, an axe forged when Midgard was young. Dahn can provide Yggdra's Ice, a charm needed to face the weapon's fiery guardian. Deep in Muspelheim, the Seer of Ancient Dawning keeps the axe in a burning grave - but Thane's Blood chooses its own wielder, and may reject even the warrior who frees it.</story>
-    <items>
-        <item id="midgard_viking_epic_30_yggdras_ice"
-              name="Yggdra's Ice"
-              model="101"
-              description="THIS ITEM IS PART OF THE THANE'S BLOOD EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_viking_epic_30_thanes_blood"
-              name="Thane's Blood"
-              model="68"
-              description="THIS ITEM IS PART OF THE THANE'S BLOOD EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="22, 31, 24, 21, 32" />
