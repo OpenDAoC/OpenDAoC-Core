@@ -15,9 +15,7 @@
         <npc npcId="epic-midgard-elizabeth" />
     </offer-npcs>
     <items>
-        <item id="vik43dagger"
-              name="Red Dagger"
-              model="4" />
+        
         <item id="vik43amulet"
               name="Geyra's Amulet"
               model="101" />
