@@ -88,27 +88,7 @@
                    levelRequirement="43"
                    allowedClasses="24" />
         </item>
-        <item id="vik43thanebelt"
-              name="Belt of Thunder"
-              model="597"
-              templateId="dbe_97763">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="32"
-                   weight="3"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="40"
-                   bonus2="16"
-                   bonus2Type="1"
-                   bonus3="16"
-                   bonus3Type="6"
-                   bonus4="44"
-                   bonus4Type="10"
-                   levelRequirement="43"
-                   allowedClasses="21" />
-        </item>
+        
         <item id="vik43savagebelt"
               name="Kelgor's Belt of Battle"
               model="597"
