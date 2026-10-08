@@ -28,27 +28,7 @@
         
         
         
-        <item id="hibernia_focus_epic_15_silver_threaded_forest_cloak"
-              name="Silver Threaded Forest Cloak"
-              model="557"
-              templateId="dbe_178010">
-            <stats level="16"
-                   quality="100"
-                   objectType="41"
-                   itemType="26"
-                   weight="10"
-                   bonus="10"
-                   bonus1="7"
-                   bonus1Type="1"
-                   bonus2="7"
-                   bonus2Type="2"
-                   bonus3="7"
-                   bonus3Type="7"
-                   bonusLevel="10"
-                   levelRequirement="15"
-                   realm="3"
-                   allowedClasses="46" />
-        </item>
+        
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -336,7 +316,7 @@
                              count="1" />
                 <give-item itemId="hibernia_focus_epic_15_ore_sample"
                            count="1" />
-                <give-item itemId="hibernia_focus_epic_15_silver_threaded_forest_cloak"
+                <give-item itemId="dbe_178010"
                            count="1" />
                 <message>Chief Proinnsias returns Cucugar's Ore Sample and gives you the Silver Threaded Forest Cloak.</message>
             </on-complete>
