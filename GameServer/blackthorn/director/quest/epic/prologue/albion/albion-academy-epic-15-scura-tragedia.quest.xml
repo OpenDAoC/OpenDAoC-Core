@@ -20,29 +20,7 @@
         
         
         
-        <item id="albion_academy_epic_15_scura_tragedia_reward_8"
-              name="Bracelet of Matter Manipulation"
-              model="598">
-            <stats level="17"
-                   quality="100"
-                   objectType="41"
-                   itemType="33"
-                   weight="5"
-                   bonus="10"
-                   bonus1="3"
-                   bonus1Type="37"
-                   bonus2="1"
-                   bonus2Type="16"
-                   bonus3="4"
-                   bonus3Type="10"
-                   bonus4="2"
-                   bonus4Type="196"
-                   bonusLevel="12"
-                   levelRequirement="15"
-                   realm="1"
-                   utility="22"
-                   allowedClasses="8" />
-        </item>
+        
         <item id="albion_academy_epic_15_scura_tragedia_reward_7"
               name="Band of Earth"
               model="103">
