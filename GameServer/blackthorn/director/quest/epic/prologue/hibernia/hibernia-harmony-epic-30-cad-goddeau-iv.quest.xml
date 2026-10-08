@@ -10,16 +10,7 @@
        nextQuestId="hibernia-harmony-epic-40-morvens-return">
     <summary>Follow Chieftess Niamh's scouts to Riocard's Valley of Bri Leith refuge, defeat the dark druid, and return Bas' Jewel to the Old Hermit.</summary>
     <story>Bas' Jewel named four figures, but only Riocard recoiled from its sight. Chieftess Niamh's scouts have now found the renegade at his refuge in the Valley of Bri Leith, where he is gathering the remnants of the magic that once sent the forest marching to war. Break Riocard's command before Cad Goddeau is repeated - and return the Jewel to the one who awakened this long hunt.</story>
-    <items>
-        
-        
-        
-        
-        <item id="hibernia_harmony_epic_30_cap_autumnal_splendor"
-              name="Cap of Autumnal Splendor"
-              model="826"
-              templateId="dbe_599792" />
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="43, 47, 42, 55, 56" />
@@ -158,7 +149,7 @@
               count="1"
               class="42"
               choice="true" />
-        <item itemId="hibernia_harmony_epic_30_cap_autumnal_splendor"
+        <item itemId="dbe_599792"
               count="1"
               class="55"
               choice="true" />
