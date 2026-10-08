@@ -55,26 +55,7 @@
         
         
         
-        <item id="e40shield"
-              name="Silvered Spellbound Shield"
-              templateId="dbe_366564">
-            <stats quality="100"
-                   objectType="42"
-                   itemType="11"
-                   weight="35"
-                   bonus="20"
-                   bonus1="6"
-                   bonus1Type="43"
-                   bonus2="9"
-                   bonus2Type="1"
-                   bonus3="8"
-                   bonus3Type="17"
-                   bonus4="0"
-                   bonus4Type="0"
-                   realm="3"
-                   utility="52"
-                   allowedClasses="45" />
-        </item>
+        
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -864,7 +845,7 @@
               count="1"
               choice="true"
               class="45" />
-        <item itemId="e40shield"
+        <item itemId="dbe_366564"
               count="1"
               choice="true"
               class="45" />
