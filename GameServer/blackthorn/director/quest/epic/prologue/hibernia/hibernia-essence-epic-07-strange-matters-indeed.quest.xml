@@ -28,29 +28,7 @@
               description="A message carried from Mad Sprite to Fagan. THIS ITEM IS PART OF THE STRANGE MATTERS INDEED EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         
         
-        <item id="hibernia_essence_epic_07_reward_enchanter"
-              name="Band of Woven Gold"
-              templateId="dbe_984804">
-            <stats level="8"
-                   quality="100"
-                   objectType="41"
-                   itemType="34"
-                   weight="1"
-                   bonus="1"
-                   bonus1="3"
-                   bonus1Type="2"
-                   bonus2="4"
-                   bonus2Type="5"
-                   bonus3="1"
-                   bonus3Type="67"
-                   bonus4="2"
-                   bonus4Type="10"
-                   bonusLevel="4"
-                   levelRequirement="2"
-                   realm="3"
-                   utility="10.20"
-                   allowedClasses="41" />
-        </item>
+        
         <item id="hibernia_essence_epic_07_reward_nightshade"
               name="Shadowy Gem"
               templateId="dbe_836239">
@@ -422,7 +400,7 @@
         <item itemId="dbe_242811"
               count="1"
               class="45" />
-        <item itemId="hibernia_essence_epic_07_reward_enchanter"
+        <item itemId="dbe_984804"
               count="1"
               class="41" />
         <item itemId="hibernia_essence_epic_07_reward_nightshade"
