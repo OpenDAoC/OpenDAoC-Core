@@ -22,29 +22,7 @@
         <npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26"
              class="32" />
     </offer-npcs>
-    <items>
-        
-        <item id="midgard_viking_epic_15_the_red_dagger_i_reward_22"
-              name="Viking Adept's Ring (Warrior)"
-              model="103"
-              templateId="Ring_of_the_Stalwart_Soul" />
-        <item id="midgard_viking_epic_15_the_red_dagger_i_reward_31"
-              name="Viking Adept's Ring (Berserker)"
-              model="103"
-              templateId="Ring_of_the_Stalwart_Soul" />
-        <item id="midgard_viking_epic_15_the_red_dagger_i_reward_24"
-              name="Viking Adept's Ring (Skald)"
-              model="103"
-              templateId="Ring_of_the_Stalwart_Soul" />
-        <item id="midgard_viking_epic_15_the_red_dagger_i_reward_21"
-              name="Viking Adept's Ring (Thane)"
-              model="103"
-              templateId="BT_Petors_Geode270" />
-        <item id="midgard_viking_epic_15_the_red_dagger_i_reward_32"
-              name="Viking Adept's Ring (Savage)"
-              model="103"
-              templateId="Ring_of_the_Stalwart_Soul" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="22, 31, 24, 21, 32" />
