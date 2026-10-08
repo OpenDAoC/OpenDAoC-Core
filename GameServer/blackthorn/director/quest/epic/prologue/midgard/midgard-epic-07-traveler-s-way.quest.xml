@@ -49,10 +49,7 @@
         <!-- Jordheim trainer for Bonedancer -->
     </offer-npcs>
     <items>
-        <item id="midgard_epic_07_traveler_s_way_army_ant_worker_legs"
-              name="Army Ant Worker Legs"
-              model="488"
-              description="THIS ITEM IS PART OF THE TRAVELER'S WAY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        
         <item id="midgard_epic_07_traveler_s_way_ring_of_health"
               name="Ring of Health"
               model="103"
