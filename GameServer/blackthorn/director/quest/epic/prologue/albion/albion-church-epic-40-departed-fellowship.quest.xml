@@ -108,32 +108,7 @@
                    levelRequirement="40"
                    allowedClasses="6" />
         </item>
-        <item id="albion_church_epic_40_cobalt_void_rifter"
-              name="Cobalt Void-rifter"
-              model="2025"
-              templateId="Fortifying Moon Fang">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="140"
-                   speedAbs="41"
-                   hand="1"
-                   damageType="3"
-                   objectType="6"
-                   itemType="12"
-                   weight="40"
-                   bonus="20"
-                   bonus1="4"
-                   bonus1Type="20"
-                   bonus2="6"
-                   bonus2Type="1"
-                   bonus3="6"
-                   bonus3Type="4"
-                   bonus4="4"
-                   bonus4Type="18"
-                   bonusLevel="25"
-                   levelRequirement="40"
-                   allowedClasses="1" />
-        </item>
+        
         <item id="albion_church_epic_40_mace_cherub"
               name="Mace of the Cherub"
               model="13"
@@ -535,7 +510,7 @@
               count="1"
               choice="true"
               class="6" />
-        <item itemId="albion_church_epic_40_cobalt_void_rifter"
+        <item itemId="d40void"
               count="1"
               choice="true"
               class="1" />
