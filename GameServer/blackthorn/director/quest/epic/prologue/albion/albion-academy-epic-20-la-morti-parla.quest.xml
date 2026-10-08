@@ -19,32 +19,7 @@
     <items>
         
         
-        <item id="albion_academy_epic_20_leggings_of_comfort"
-              name="Leggings of Comfort"
-              model="1252"
-              templateId="BT_Thornweave_Greaves375">
-            <stats level="20"
-                   quality="100"
-                   dpsAf="44"
-                   speedAbs="27"
-                   objectType="35"
-                   itemType="27"
-                   weight="25"
-                   bonus="10"
-                   bonus1="6"
-                   bonus1Type="3"
-                   bonus2="7"
-                   bonus2Type="4"
-                   bonus3="7"
-                   bonus3Type="8"
-                   bonus4="4"
-                   bonus4Type="14"
-                   bonusLevel="13"
-                   levelRequirement="20"
-                   realm="1"
-                   utility="21.30"
-                   allowedClasses="4" />
-        </item>
+        
         <item id="albion_academy_epic_20_invokers_robes"
               name="Invoker's Robes"
               model="66"
