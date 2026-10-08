@@ -26,36 +26,7 @@
               model="103"
               description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE II or Hands of Fate EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         
-        <item id="albion_defenders_epic_20_soft_drake_hide_sleeves"
-              name="Soft Drake Hide Sleeves"
-              model="136"
-              templateId="dbe_169653">
-            <stats level="20"
-                   quality="100"
-                   dpsAf="44"
-                   speedAbs="10"
-                   objectType="33"
-                   itemType="28"
-                   weight="30"
-                   bonus="10"
-                   bonus1="6"
-                   bonus1Type="1"
-                   bonus2="7"
-                   bonus2Type="2"
-                   bonus3="9"
-                   bonus3Type="4"
-                   bonus4="7"
-                   bonus4Type="6"
-                   bonus5="0"
-                   bonus5Type="0"
-                   bonus6="0"
-                   bonus6Type="0"
-                   bonusLevel="13"
-                   levelRequirement="20"
-                   realm="1"
-                   utility="19.30"
-                   allowedClasses="10" />
-        </item>
+        
         <item id="albion_defenders_epic_20_necklace_of_fortitude"
               name="Necklace of Fortitude"
               model="101"
@@ -280,7 +251,7 @@
         <item itemId="dbe_791394"
               count="1"
               class="5" />
-        <item itemId="albion_defenders_epic_20_soft_drake_hide_sleeves"
+        <item itemId="dbe_169653"
               count="1"
               class="10" />
         <item itemId="albion_defenders_epic_20_necklace_of_fortitude"
