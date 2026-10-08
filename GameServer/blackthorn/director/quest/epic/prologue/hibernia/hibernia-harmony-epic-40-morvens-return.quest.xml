@@ -24,29 +24,7 @@
              class="56" />
         <npc npcId="epic-hibernia-harmony-harkin" />
     </offer-npcs>
-    <items>
-        <item id="harm40soul"
-              name="Soul Gem"
-              model="110" />
-        <item id="harm40ronat"
-              name="Ronat's Head"
-              model="503" />
-        <item id="harm40-uileog"
-              name="Uileog's Head"
-              model="503" />
-        <item id="harm40raemon"
-              name="Raemon's Head"
-              model="503" />
-        <item id="harm40morven"
-              name="Morven's Head"
-              model="503" />
-        
-        
-        
-        
-        
-        
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="43, 47, 42, 55, 56" />
