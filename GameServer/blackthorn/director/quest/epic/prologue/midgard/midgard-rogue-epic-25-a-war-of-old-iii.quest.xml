@@ -10,20 +10,7 @@
        nextQuestId="midgard-rogue-epic-30-a-war-of-old-iv">
     <summary>Discover who controls Arthur's restless soldiers, hunt the Witch in northern Myrkwood, and recover her stolen treatise.</summary>
     <story>Lieutenant Salurn is destroyed, yet Arthur's dead still march. Morlin Caan believes that finding the hand which commands them matters more than cutting down another rank of soldiers. Keapi has heard of a Seithkona haunting northern Myrkwood—a witch whose secret may expose the power behind the old invasion.</story>
-    <items>
-        <item id="midgard_rogue_epic_25_merlins_treatise"
-              name="Merlin's Treatise on Undead Control"
-              model="498"
-              description="THIS ITEM IS PART OF THE A WAR OF OLD III: THE WITCH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_rogue_epic_25_a_war_of_old_iii_reward_25"
-              name="Rogue Exemplar's Necklace (Hunter)"
-              model="101"
-              templateId="dbe_615057" />
-        <item id="midgard_rogue_epic_25_a_war_of_old_iii_reward_23"
-              name="Rogue Exemplar's Necklace (Shadowblade)"
-              model="101"
-              templateId="dbe_615057" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="25, 23" />
