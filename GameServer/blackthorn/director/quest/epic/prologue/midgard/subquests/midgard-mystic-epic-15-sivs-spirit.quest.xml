@@ -12,31 +12,7 @@
     <story>Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. Even in death he watches over their descendants. The crest fragment entrusted to him passed to his wife, Ulga, whose suspicious spirit refuses to surrender it willingly.</story>
     <notes>Nested route for the Grenlock Clan archive quest cquest=173, cross-checked with Siv's Spirit cquest=208 and the linked reward pages citem=2221, citem=2965, citem=5167, and citem=22797. Live MariaDB verification on 2026-10-05 through /home/codex/BT-Live.cnf confirms Anrid Mob_ID ff2858f4-53c0-4134-9cbf-89265f1cd764 in Jordheim region 101 zone 120, Siv Alfevson Mob_ID 15aa66d2-93ea-4cd2-a409-cfc2b56094ec level 20 in East Svealand zone 101 at x 740669 y 782206 z 4712, and unique named Ulga Mob_ID fe187832-1ad3-45ff-b92f-8bcb71897038 level 13 in West Svealand zone 102 at x 690078 y 760343 z 5848. The archive describes Ulga as a named spirit who attacks after the crest exchange; the exact UUID is therefore correct and no normal name-matched mob objective is substituted. The child remains gated by the parent quest step complete-sivs-spirit and consumes its one quest-owned crest piece on delivery or abandonment. The archive reward pages are Runed Mystical Boots, Spirit-dweller's Gloves, Boned Mystical Boots, and Soothsayer Gem for the historical Warlock branch. Live templates dbe_751592, dbe_296707, and dbe_356518 verify the reachable Runemaster, Spiritmaster, and Bonedancer appearances and explicit archive-stat overrides are authored under custom quest item IDs. The Warlock reward is omitted because the parent exposes no live Warlock trainer or eligible class branch. The archive confirms XP and coin but gives no numeric amounts for this nested chapter; the existing server values remain 91,920 experience and 300 copper. Archive coordinates are historical and are not copied into player-facing text.</notes>
     <items>
-        <item id="midgard_mystic_epic_15_sivs_spirit_reward_29"
-              name="Runed Mystical Boots"
-              model="249"
-              templateId="dbe_751592">
-            <stats level="17"
-                   quality="100"
-                   dpsAf="17"
-                   objectType="32"
-                   itemType="23"
-                   weight="8"
-                   bonus="10"
-                   bonus1="6"
-                   bonus1Type="2"
-                   bonus2="6"
-                   bonus2Type="4"
-                   bonus3="4"
-                   bonus3Type="16"
-                   bonus4="1"
-                   bonus4Type="196"
-                   bonusLevel="11"
-                   levelRequirement="15"
-                   realm="2"
-                   utility="16.00"
-                   allowedClasses="29" />
-        </item>
+        
         <item id="midgard_mystic_epic_15_sivs_spirit_reward_27"
               name="Spirit-dweller's Gloves"
               model="248"
@@ -196,7 +172,7 @@
              money="300"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="midgard_mystic_epic_15_sivs_spirit_reward_29"
+        <item itemId="dbe_751592"
               count="1"
               class="29" />
         <item itemId="midgard_mystic_epic_15_sivs_spirit_reward_27"
