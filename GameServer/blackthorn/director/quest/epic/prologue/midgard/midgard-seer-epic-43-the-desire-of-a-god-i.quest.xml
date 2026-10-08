@@ -14,19 +14,7 @@
     <offer-npcs>
         <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
     </offer-npcs>
-    <items>
-        <item id="seer43note"
-              name="Vagn's Note"
-              model="498" />
-        <item id="seer43flame1"
-              name="Vagn's Dancing Flame"
-              model="526" />
-        <item id="seer43flame2"
-              name="Thorkatla's Dancing Flame"
-              model="526" />
-        
-        
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="26, 28" />
