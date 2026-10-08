@@ -23,10 +23,7 @@
              class="32" />
     </offer-npcs>
     <items>
-        <item id="midgard_viking_epic_15_red_dagger"
-              name="Red Dagger"
-              model="3"
-              description="THIS ITEM IS PART OF THE THE RED DAGGER I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        
         <item id="midgard_viking_epic_15_the_red_dagger_i_reward_22"
               name="Viking Adept's Ring (Warrior)"
               model="103"
@@ -54,7 +51,7 @@
         <quest-completed-any value="midgard-viking-epic-11-dark-essence, midgard-viking-epic-11-hill-cat-hunt-savage, midgard-viking-epic-11-rasczels-nose, midgard-viking-epic-11-taldos-amulet" />
     </eligibility>
     <on-abandon>
-        <remove-item itemId="midgard_viking_epic_15_red_dagger"
+        <remove-item itemId="vik43dagger"
                      count="1" />
     </on-abandon>
     <steps>
@@ -91,7 +88,7 @@
                 <kill mobId="epic-midgard-joseph-domr" />
             </objectives>
             <on-complete>
-                <give-item itemId="midgard_viking_epic_15_red_dagger"
+                <give-item itemId="vik43dagger"
                            count="1" />
                 <dialogue>Joseph dies with the red weapon still in his hand. Take the Red Dagger to Karl Gat in Vasudheim. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. The immediate scene is this: Karl Gat names a rogue who fled when questioned: Joseph Domr. Find him north of Fort Atla in Gotar and recover whatever proof he carries.</dialogue>
             </on-complete>
@@ -102,7 +99,7 @@
             <goal>Give Red Dagger to Karl Gat in East Svealand.</goal>
             <objectives>
                 <deliver-item npcId="d5b614c0-f16c-4d5f-a5a4-102cae4548cf"
-                              itemId="midgard_viking_epic_15_red_dagger" />
+                              itemId="vik43dagger" />
             </objectives>
             <on-complete>
                 <dialogue>Karl Gat recognizes the weapon and fears the conspiracy reaches farther than one fugitive. Joseph's sister Lynnleigh may know why he joined them. Find her on the tiny island outside Vasudheim. The wider story begins here: Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than…. The immediate scene is this: What you carry now bears the weight of Proof for Karl Gat.</dialogue>
