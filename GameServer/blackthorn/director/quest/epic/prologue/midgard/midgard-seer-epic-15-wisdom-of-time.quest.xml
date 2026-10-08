@@ -16,17 +16,7 @@
         <npc npcId="3f3fa60a-4522-47e6-810a-495ab86f25c3"
              class="28" />
     </offer-npcs>
-    <items>
-        
-        <item id="midgard_seer_epic_15_wisdom_of_time_reward_26"
-              name="Seer Adept's Ring (Healer)"
-              model="103"
-              templateId="BT_Petors_Geode270" />
-        <item id="midgard_seer_epic_15_wisdom_of_time_reward_28"
-              name="Seer Adept's Ring (Shaman)"
-              model="103"
-              templateId="BT_Petors_Geode270" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="26, 28" />
