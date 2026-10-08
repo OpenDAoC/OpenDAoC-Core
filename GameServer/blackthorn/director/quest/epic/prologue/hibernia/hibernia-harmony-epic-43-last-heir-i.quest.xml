@@ -23,40 +23,7 @@
         <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6"
              class="56" />
     </offer-npcs>
-    <items>
-        <item id="harm43sword"
-              name="Spirit Sword"
-              model="12" />
-        <item id="harm43scabbard"
-              name="Dullahan Scabbard"
-              model="504" />
-        
-        <item id="harm43druid"
-              name="Empathetic Ring"
-              model="110"
-              templateId="Star_Sapphire_Encrusted_Ring">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="79"
-                   bonus2="15"
-                   bonus2Type="3"
-                   bonus3="18"
-                   bonus3Type="7"
-                   bonus4="6"
-                   bonus4Type="196"
-                   bonusLevel="28"
-                   levelRequirement="43"
-                   allowedClasses="47" />
-        </item>
-        
-        
-        
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="43, 47, 42, 55, 56" />
