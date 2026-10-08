@@ -17,10 +17,7 @@
         <quest-completed value="albion-academy-epic-11-wisdom" />
     </eligibility>
     <items>
-        <item id="albion_academy_epic_15_gold_signet"
-              name="Master Vismer's Gold Signet Ring"
-              model="103"
-              description="A polished gold signet bearing Master Vismer's authority. It is meant to be shown to the scholars who guard the forbidden account and returned when the work is done." />
+        
         
         <item id="albion_academy_epic_15_scura_tragedia_reward_4"
               name="Flute of Displacement"
