@@ -22,37 +22,7 @@
         <npc npcId="755b787d-73ce-4b38-86de-b2775642247e"
              class="46" />
     </offer-npcs>
-    <items>
-        <item id="focus43crystal"
-              name="Saemus' Crystal"
-              model="3435"
-              description="A crystal taken from Saemus for Lovernios and the Druid Court. THIS ITEM IS PART OF THE UNNATURAL POWERS EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-        
-        <item id="focus43ring"
-              name="Warder's Ring"
-              model="103"
-              templateId="Ring_of_Lost_Valor">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="4"
-                   bonus1Type="78"
-                   bonus2="15"
-                   bonus2Type="1"
-                   bonus3="18"
-                   bonus3Type="7"
-                   bonus4="6"
-                   bonus4Type="9"
-                   levelRequirement="43"
-                   realm="3"
-                   allowedClasses="46" />
-        </item>
-        
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="40, 44, 50, 46" />
