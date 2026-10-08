@@ -53,28 +53,7 @@
                    levelRequirement="43"
                    allowedClasses="47" />
         </item>
-        <item id="harm43mental"
-              name="String of Thoughts"
-              model="101"
-              templateId="dbe_107129">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="29"
-                   weight="2"
-                   bonus="20"
-                   bonus1="3"
-                   bonus1Type="76"
-                   bonus2="15"
-                   bonus2Type="2"
-                   bonus3="18"
-                   bonus3Type="5"
-                   bonus4="6"
-                   bonus4Type="196"
-                   bonusLevel="28"
-                   levelRequirement="43"
-                   allowedClasses="42" />
-        </item>
+        
         <item id="harm43animist"
               name="Strand of Freshwater Pearls"
               model="101"
@@ -222,7 +201,7 @@
         <item itemId="harm43druid"
               count="1"
               class="47" />
-        <item itemId="harm43mental"
+        <item itemId="dbe_794817"
               count="1"
               class="42" />
         <item itemId="harm43animist"
