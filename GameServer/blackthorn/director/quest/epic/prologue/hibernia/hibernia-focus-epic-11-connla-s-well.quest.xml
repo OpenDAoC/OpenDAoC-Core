@@ -138,27 +138,7 @@
                    levelRequirement="11"
                    allowedClasses="46" />
         </item>
-        <item id="hibernia_focus_epic_11_hero_protectors_cloak"
-              name="Protector's Cloak"
-              model="57"
-              templateId="Glimmering_Mantle">
-            <stats level="13"
-                   quality="100"
-                   objectType="41"
-                   itemType="26"
-                   weight="20"
-                   bonus="5"
-                   bonus1="1"
-                   bonus1Type="82"
-                   bonus2="6"
-                   bonus2Type="1"
-                   bonus3="6"
-                   bonus3Type="3"
-                   bonus4="6"
-                   bonus4Type="2"
-                   levelRequirement="11"
-                   allowedClasses="44" />
-        </item>
+        
         <item id="hibernia_focus_epic_11_eldritch_staff_of_inner_power"
               name="Staff of Inner Power"
               model="19"
@@ -746,7 +726,7 @@
               count="1"
               choice="true"
               class="44" />
-        <item itemId="hibernia_focus_epic_11_hero_protectors_cloak"
+        <item itemId="Protector's_Cloak"
               count="1"
               choice="true"
               class="44" />
