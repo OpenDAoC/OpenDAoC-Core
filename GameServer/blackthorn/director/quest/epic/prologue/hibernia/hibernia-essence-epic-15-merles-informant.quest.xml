@@ -9,12 +9,7 @@
        repeatLimit="1">
     <summary>Follow Merle's informant trail from the Tracker to the Creeper in Lough Derg and recover its silver crown.</summary>
     <story>Fagan's signet has drawn the attention of watchers who move through Hibernia's frontier. Merle the Old knows a Tracker who has seen the spy's shape, but the trail leads through a dangerous exchange and a Creeper carrying the silver proof that Maeve will recognize.</story>
-    <items>
-        <item id="hibernia_essence_epic_20_silver_crown"
-              name="Creeper's Silver Crown"
-              model="103"
-              description="A small silver crown recovered from the Creeper in Lough Derg; Maeve may recognize the old work in its metal." />
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
