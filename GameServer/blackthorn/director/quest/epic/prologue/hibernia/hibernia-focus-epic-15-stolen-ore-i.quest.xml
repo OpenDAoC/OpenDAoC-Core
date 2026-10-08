@@ -25,29 +25,7 @@
               name="Cucugar's Ore Sample"
               model="490"
               description="THIS ITEM IS PART OF THE STOLEN ORE A EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="hibernia_focus_epic_15_stolen_ore_i_usable_44"
-              name="Ore Bow"
-              model="570"
-              templateId="dbe_77356">
-            <stats level="17"
-                   quality="100"
-                   dpsAf="63"
-                   speedAbs="42"
-                   hand="1"
-                   damageType="3"
-                   objectType="18"
-                   itemType="13"
-                   weight="30"
-                   bonus="10"
-                   bonus1="9"
-                   bonus1Type="1"
-                   bonus2="10"
-                   bonus2Type="2"
-                   bonusLevel="10"
-                   levelRequirement="15"
-                   realm="3"
-                   allowedClasses="44" />
-        </item>
+        
         <item id="hibernia_focus_epic_15_ore_necklace"
               name="Ore Necklace"
               model="101"
@@ -324,7 +302,7 @@
                              count="1" />
                 <give-item itemId="hibernia_focus_epic_15_ore_sample"
                            count="1" />
-                <give-item itemId="hibernia_focus_epic_15_stolen_ore_i_usable_44"
+                <give-item itemId="dbe_77356"
                            count="1" />
                 <message>Chief Proinnsias returns Cucugar's Ore Sample and gives you the Ore Bow.</message>
             </on-complete>
