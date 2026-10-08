@@ -12,10 +12,7 @@
     <story>Bas' Jewel named four figures, but only Riocard recoiled from its sight. Chieftess Niamh's scouts have now found the renegade at his refuge in the Valley of Bri Leith, where he is gathering the remnants of the magic that once sent the forest marching to war. Break Riocard's command before Cad Goddeau is repeated - and return the Jewel to the one who awakened this long hunt.</story>
     <items>
         
-        <item id="hibernia_harmony_epic_30_resonant_gauntlets"
-              name="Resonant Gauntlets"
-              model="426"
-              templateId="Adroit Cailiocht Gauntlets" />
+        
         <item id="hibernia_harmony_epic_30_jagged_shield"
               name="Jagged Shield"
               model="59"
@@ -155,7 +152,7 @@
              money="20000"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="hibernia_harmony_epic_30_resonant_gauntlets"
+        <item itemId="dbe_342211"
               count="1"
               class="43"
               choice="true" />
