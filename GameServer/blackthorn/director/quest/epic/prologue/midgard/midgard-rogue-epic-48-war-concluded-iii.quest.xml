@@ -14,48 +14,7 @@
     <offer-npcs>
         <npc npcId="epic-midgard-masrim" />
     </offer-npcs>
-    <items>
-        <item id="rog48dance"
-              name="Dancing Flame"
-              model="110"
-              templateId="BT_Winterwolf_Jewel157">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="5"
-                   bonus="35"
-                   bonus1="18"
-                   bonus1Type="1"
-                   bonus2="18"
-                   bonus2Type="2"
-                   bonus3="3"
-                   bonus3Type="49"
-                   bonus4="3"
-                   bonus4Type="31"
-                   levelRequirement="45"
-                   allowedClasses="23" />
-        </item>
-        <item id="rog48snow"
-              name="Crystalized Snowflake Pin"
-              model="110"
-              templateId="BT_Winterwolf_Jewel157">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="5"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="115"
-                   bonus2="10"
-                   bonus2Type="1"
-                   bonus3="9"
-                   bonus3Type="2"
-                   levelRequirement="45"
-                   allowedClasses="25" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="25, 23" />
