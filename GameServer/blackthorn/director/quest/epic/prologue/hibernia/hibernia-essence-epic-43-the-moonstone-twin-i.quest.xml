@@ -49,30 +49,7 @@
                    utility="52"
                    allowedClasses="48" />
         </item>
-        <item id="e43champ"
-              name="Lifter's Belt"
-              model="597"
-              templateId="dbe_97763">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="32"
-                   weight="5"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="84"
-                   bonus2="18"
-                   bonus2Type="1"
-                   bonus3="6"
-                   bonus3Type="11"
-                   bonus4="40"
-                   bonus4Type="10"
-                   bonusLevel="26"
-                   levelRequirement="43"
-                   realm="3"
-                   utility="49"
-                   allowedClasses="45" />
-        </item>
+        
         <item id="e43ench"
               name="Enchanted Gold Chain"
               model="101"
@@ -224,7 +201,7 @@
         <item itemId="e43bard"
               count="1"
               class="48" />
-        <item itemId="e43champ"
+        <item itemId="dbe_97763"
               count="1"
               class="45" />
         <item itemId="e43ench"
