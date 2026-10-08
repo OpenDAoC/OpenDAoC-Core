@@ -131,7 +131,7 @@
         <step id="06-return">
             <title>The Paired Relics</title>
             <description>Return both relics to Donnchadh. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Donnchadh the sword and scabbard in Tir na Nog.</goal>
+            <goal>Give Donnchadh the sword and scabbard at the Parthana Farm in Lough Gur.</goal>
             <objectives>
                 <deliver-item npcId="5a9cb235-34c3-43f7-a131-06336a6fc984"
                               itemId="harm43sword"
