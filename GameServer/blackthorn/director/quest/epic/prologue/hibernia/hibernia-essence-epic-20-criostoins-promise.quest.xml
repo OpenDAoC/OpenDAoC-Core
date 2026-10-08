@@ -9,12 +9,7 @@
        repeatLimit="1">
     <summary>Hear Saraid's warning, recover Criostoin's Promise, and place the forbidden wand in Ainrebh's care.</summary>
     <story>Watcher Rylie sends the Path of Essence to Saraid in Caille, who knows where Criostoin's forbidden wand has been hidden. The promise must be carried to Ainrebh before the Moonstone hunters can turn its old magic against Hibernia.</story>
-    <items>
-        <item id="hibernia_essence_epic_20_criostoins_promise"
-              name="Criostoin's Promise"
-              model="514"
-              description="A forbidden wand entrusted to Fagan's agent so its old magic can be kept from those who would misuse it." />
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
