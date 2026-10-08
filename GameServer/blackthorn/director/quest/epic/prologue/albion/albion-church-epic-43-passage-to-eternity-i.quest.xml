@@ -17,57 +17,7 @@
         <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
              class="6" />
     </offer-npcs>
-    <items>
-        
-        <item id="albion_church_epic_43_ring_defiant_soul"
-              name="Ring of Defiant Soul"
-              model="103"
-              templateId="ringofarawn">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="15"
-                   bonus1Type="3"
-                   bonus2="15"
-                   bonus2Type="2"
-                   bonus3="6"
-                   bonus3Type="13"
-                   bonus4="6"
-                   bonus4Type="9"
-                   bonusLevel="27"
-                   levelRequirement="43"
-                   realm="1"
-                   utility="32.00"
-                   allowedClasses="6" />
-        </item>
-        <item id="albion_church_epic_43_ring_iron_will"
-              name="Ring of the Iron Will"
-              model="103"
-              templateId="ringofarawn">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="16"
-                   bonus1Type="3"
-                   bonus2="16"
-                   bonus2Type="2"
-                   bonus3="16"
-                   bonus3Type="6"
-                   bonus4="6"
-                   bonus4Type="11"
-                   bonusLevel="27"
-                   levelRequirement="43"
-                   realm="1"
-                   utility="44.00"
-                   allowedClasses="1" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="6, 1" />
