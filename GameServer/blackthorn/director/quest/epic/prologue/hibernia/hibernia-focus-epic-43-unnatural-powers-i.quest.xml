@@ -51,28 +51,7 @@
                    realm="3"
                    allowedClasses="46" />
         </item>
-        <item id="focus43cloak"
-              name="Emerald Threaded Forest Cloak"
-              templateId="dbe_747674">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="26"
-                   weight="8"
-                   bonus="35"
-                   bonus1="18"
-                   bonus1Type="2"
-                   bonus2="6"
-                   bonus2Type="13"
-                   bonus3="6"
-                   bonus3Type="12"
-                   bonus4="40"
-                   bonus4Type="10"
-                   bonusLevel="26"
-                   levelRequirement="43"
-                   realm="3"
-                   allowedClasses="50" />
-        </item>
+        
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -171,7 +150,7 @@
         <item itemId="dbe_664506"
               count="1"
               class="44" />
-        <item itemId="focus43cloak"
+        <item itemId="dbe_747674"
               count="1"
               class="50" />
         <item itemId="focus43ring"
