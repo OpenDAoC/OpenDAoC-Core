@@ -74,29 +74,7 @@
                    utility="0"
                    allowedClasses="9" />
         </item>
-        <item id="albion_shadows_epic_11_reward_cabalist_bookworm"
-              name="Bookworm's Ring"
-              model="103"
-              templateId="dbe_544043">
-            <stats level="13"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="3"
-                   bonus="1"
-                   bonus1="1"
-                   bonus1Type="16"
-                   bonus2="6"
-                   bonus2Type="2"
-                   bonus3="6"
-                   bonus3Type="5"
-                   bonus4="16"
-                   bonus4Type="10"
-                   levelRequirement="11"
-                   realm="1"
-                   utility="13.00"
-                   allowedClasses="13" />
-        </item>
+        
         <item id="albion_shadows_epic_11_reward_mercenary_might"
               name="Might"
               model="598"
@@ -406,7 +384,7 @@
              money="0"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="albion_shadows_epic_11_reward_cabalist_bookworm"
+        <item itemId="dbe_544043"
               count="1"
               class="13" />
         <item itemId="albion_shadows_epic_11_reward_mercenary_might"
