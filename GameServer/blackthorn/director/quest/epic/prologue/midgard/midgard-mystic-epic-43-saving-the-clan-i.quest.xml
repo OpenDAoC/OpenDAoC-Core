@@ -21,27 +21,7 @@
         <item id="myst43scrolls"
               name="Runil's Scrolls"
               model="498" />
-        <item id="myst43runeneck"
-              name="Odin's Eye Necklace"
-              model="101"
-              templateId="dbe_629856">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="29"
-                   weight="3"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="54"
-                   bonus2="16"
-                   bonus2Type="2"
-                   bonus3="16"
-                   bonus3Type="6"
-                   bonus4="44"
-                   bonus4Type="10"
-                   levelRequirement="43"
-                   allowedClasses="29" />
-        </item>
+        
         <item id="myst43spiritneck"
               name="Hand of Hel Necklace"
               model="101"
@@ -166,7 +146,7 @@
              money="30000"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="myst43runeneck"
+        <item itemId="dbe_631153"
               count="1"
               class="29" />
         <item itemId="myst43spiritneck"
