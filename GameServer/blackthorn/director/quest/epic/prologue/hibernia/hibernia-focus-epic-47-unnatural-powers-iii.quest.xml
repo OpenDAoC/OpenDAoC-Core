@@ -14,11 +14,7 @@
     <offer-npcs>
         <npc npcId="7a12324f-6ea6-42ac-80e6-a403be684b90" />
     </offer-npcs>
-    <items>
-        <item id="focus47horn"
-              name="Cronicorn Horn"
-              model="540" />
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="40, 44, 50, 46" />
