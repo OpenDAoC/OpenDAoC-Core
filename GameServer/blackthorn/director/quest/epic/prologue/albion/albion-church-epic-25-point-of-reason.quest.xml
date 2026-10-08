@@ -26,68 +26,7 @@
     <on-accept>
         <message>Your class trainer has entrusted you with a Church investigation. Begin by speaking with that trainer, then travel to Sir Benitt at Castle Sauvage.</message>
     </on-accept>
-    <items>
-        <item id="albion_church_epic_25_scout_map"
-              model="498"
-              name="Scout's Map"
-              description="THIS ITEM IS PART OF THE POINT OF REASON EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_church_epic_25_aricoer_chest"
-              model="602"
-              name="Aricoer's Magic Chest"
-              description="THIS ITEM IS PART OF THE POINT OF REASON EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_church_epic_25_hammer_of_wrath"
-              model="13"
-              name="Hammer of Wrath"
-              templateId="BT_Bramblestrike_Warclub654">
-            <stats level="27"
-                   quality="100"
-                   dpsAf="93"
-                   speedAbs="38"
-                   hand="0"
-                   damageType="1"
-                   objectType="2"
-                   itemType="10"
-                   weight="30"
-                   bonus="15"
-                   bonus1="12"
-                   bonus1Type="6"
-                   bonus2="12"
-                   bonus2Type="2"
-                   bonus3="3"
-                   bonus3Type="42"
-                   bonus4="6"
-                   bonus4Type="9"
-                   levelRequirement="25"
-                   realm="1"
-                   utility="19.33" />
-        </item>
-        <item id="albion_church_epic_25_blade_stopper"
-              model="59"
-              name="Blade-Stopper"
-              templateId="BT_Keltois_Aegis43">
-            <stats level="27"
-                   quality="100"
-                   dpsAf="93"
-                   speedAbs="30"
-                   hand="2"
-                   damageType="1"
-                   objectType="42"
-                   itemType="11"
-                   weight="38"
-                   bonus="15"
-                   bonus1="12"
-                   bonus1Type="3"
-                   bonus2="9"
-                   bonus2Type="6"
-                   bonus3="3"
-                   bonus3Type="42"
-                   bonus4="5"
-                   bonus4Type="9"
-                   levelRequirement="25"
-                   realm="1"
-                   utility="28" />
-        </item>
-    </items>
+    
     <steps>
         <step id="speak-with-lady-triss"
               optional="true">
