@@ -15,16 +15,7 @@
         <class-any value="25, 23" />
         <quest-completed questId="midgard-rogue-epic-15-a-war-of-old-i" />
     </eligibility>
-    <items>
-        <item id="midgard_rogue_epic_20_a_war_of_old_ii_reward_25"
-              name="Rogue Defender's Cloak (Hunter)"
-              model="560"
-              templateId="BT_Shadowfang_Shroud490" />
-        <item id="midgard_rogue_epic_20_a_war_of_old_ii_reward_23"
-              name="Rogue Defender's Cloak (Shadowblade)"
-              model="560"
-              templateId="BT_Shadowfang_Shroud490" />
-    </items>
+    
     <steps>
         <step id="answer-masrims-summons">
             <title>Another Scrap of Arthur's Army</title>
