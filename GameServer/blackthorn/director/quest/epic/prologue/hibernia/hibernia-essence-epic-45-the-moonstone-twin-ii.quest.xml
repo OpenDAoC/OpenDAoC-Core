@@ -20,29 +20,7 @@
               model="101" />
         
         
-        <item id="e45ench"
-              name="Enchanter's Jewel"
-              model="114"
-              templateId="dbe_241042">
-            <stats level="47"
-                   quality="100"
-                   objectType="41"
-                   itemType="24"
-                   weight="5"
-                   bonus="25"
-                   bonus1="3"
-                   bonus1Type="65"
-                   bonus2="3"
-                   bonus2Type="67"
-                   bonus3="18"
-                   bonus3Type="5"
-                   bonus4="7"
-                   bonus4Type="9"
-                   levelRequirement="45"
-                   realm="3"
-                   utility="42.0"
-                   allowedClasses="41" />
-        </item>
+        
         <item id="e45shade"
               name="Nightshade Jewel"
               model="114"
@@ -150,7 +128,7 @@
         <item itemId="dbe_948482"
               count="1"
               class="45" />
-        <item itemId="e45ench"
+        <item itemId="dbe_241042"
               count="1"
               class="41" />
         <item itemId="e45shade"
