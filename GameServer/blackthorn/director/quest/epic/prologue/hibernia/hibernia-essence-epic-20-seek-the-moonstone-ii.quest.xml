@@ -22,28 +22,7 @@
         
         
         
-        <item id="hibernia_essence_epic_20_empyrean_mist_cloak_nightshade"
-              name="Empyrean Mist Cloak"
-              model="57"
-              templateId="dbe_149502">
-            <stats level="20"
-                   quality="100"
-                   objectType="41"
-                   itemType="26"
-                   weight="20"
-                   bonus="10"
-                   bonus1="1"
-                   bonus1Type="49"
-                   bonus2="7"
-                   bonus2Type="1"
-                   bonus3="7"
-                   bonus3Type="2"
-                   bonus4="7"
-                   bonus4Type="4"
-                   bonusLevel="10"
-                   utility="19"
-                   allowedClasses="49" />
-        </item>
+        
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -189,7 +168,7 @@
         <item itemId="dbe_102823"
               count="1"
               class="41" />
-        <item itemId="hibernia_essence_epic_20_empyrean_mist_cloak_nightshade"
+        <item itemId="dbe_149502"
               count="1"
               class="49" />
     </rewards>
