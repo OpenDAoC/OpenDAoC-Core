@@ -17,10 +17,7 @@
         <quest-completed questId="albion-academy-epic-20-la-morti-parla" />
     </eligibility>
     <items>
-        <item id="quest_summoning_spell_components"
-              name="Summoning Spell Components"
-              model="490"
-              description="THIS ITEM IS PART OF THE ANIMARE IL MORTI EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        
         <item id="albion_academy_epic_25_thought_threaded_cloak"
               name="Thought Threaded Cloak"
               model="57"
