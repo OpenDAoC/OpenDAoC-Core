@@ -17,10 +17,7 @@
               model="498"
               name="Guard's Diary"
               description="THIS ITEM IS PART OF THE PATH OF THE RENEGADE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_shadows_epic_20_arawnite_orders"
-              model="499"
-              name="Arawnite Orders"
-              description="THIS ITEM IS PART OF THE PATH OF THE RENEGADE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        
     </items>
     <eligibility>
         <realm value="Albion" />
