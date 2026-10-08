@@ -11,19 +11,13 @@
        nextQuestId="midgard-mystic-epic-30-forgotten-journey">
     <summary>Learn how Ove Alfevson fell at Askheim, defeat the embittered warrior, and return his piece of the Grenlock Crest to Anrid.</summary>
     <story>Ove Alfevson carried the Grenlock Crest into Myrkwood to destroy the werewolves infesting the forest. Falwur's horde shattered Ove's army, and the fallen warrior still guards his father's fragment inside Askheim. Ove remembers only defeat and dishonour; he will not surrender the crest while he can still raise a weapon.</story>
-    <items>
-        <item id="midgard_mystic_epic_25_grenlock_crest_piece"
-              name="Ove's Grenlock Crest Piece"
-              model="507"
-              description="THIS ITEM IS PART OF THE FALLEN WARRIOR EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    </items>
     <eligibility>
         <realm value="Midgard" />
         <class-any value="29, 27, 30" />
         <quest-completed questId="midgard-mystic-epic-20-coplin-s-spirit" />
     </eligibility>
     <on-abandon>
-        <remove-item itemId="midgard_mystic_epic_25_grenlock_crest_piece"
+        <remove-item itemId="Midgard_mystic_epic_15_grenlock_crest_piece"
                      count="1" />
     </on-abandon>
     <steps>
@@ -92,7 +86,7 @@
                 <kill mobId="15cbc274-a084-41f9-8ffc-a5b4b7f99c2c" />
             </objectives>
             <on-complete>
-                <give-item itemId="midgard_mystic_epic_25_grenlock_crest_piece"
+                <give-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
                            count="1" />
                 <message>Ove's challenge still echoes - "You shall NEVER take that which was my father's!" - as you recover his piece of the Grenlock Crest.</message>
                 <complete-quest>Return to Anrid in Jordheim.</complete-quest>

@@ -11,30 +11,14 @@
        nextQuestId="midgard-mystic-epic-40-the-three-sisters">
     <summary>Follow Gunnar Alfevson's last journey into Muspelheim, recover the final fragment of his father's crest, and ask Sinyr to forge the Grenlock Crest anew.</summary>
     <story>Gunnar was the last of Svan Alfevson's sons. Grief drove the aging warrior from Vasudheim with the final piece of the Grenlock Crest, and he never returned from Muspelheim. Anrid believes Gunnar's shade still holds the fragment. If all four pieces can be reunited in Muspelheim's fire, the promise made to the Grenlock dead may at last be fulfilled.</story>
-    <items>
-        <item id="midgard_mystic_epic_30_gunnar_crest_piece"
-              name="Gunnar's Grenlock Crest Piece"
-              model="507"
-              description="THIS ITEM IS PART OF THE FORGOTTEN JOURNEY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_mystic_epic_30_grenlock_crest_piece"
-              name="Grenlock Crest Piece"
-              model="507"
-              description="THIS ITEM IS PART OF THE FORGOTTEN JOURNEY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_mystic_epic_30_completed_grenlock_crest"
-              name="Completed Grenlock Crest"
-              model="507"
-              description="THIS ITEM IS PART OF THE FORGOTTEN JOURNEY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    </items>
     <eligibility>
         <realm value="Midgard" />
         <class-any value="29, 27, 30" />
         <quest-completed questId="midgard-mystic-epic-25-fallen-warrior" />
     </eligibility>
     <on-abandon>
-        <remove-item itemId="midgard_mystic_epic_30_gunnar_crest_piece"
+        <remove-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
                      count="1" />
-        <remove-item itemId="midgard_mystic_epic_30_grenlock_crest_piece"
-                     count="4" />
         <remove-item itemId="midgard_mystic_epic_30_completed_grenlock_crest"
                      count="1" />
     </on-abandon>
@@ -90,7 +74,7 @@
             </objectives>
             <on-complete>
                 <message>Before the battle, the shade warned, "Gunnar is no longer! Yet what you seek still lay within me! Take it if you can!" You recover Gunnar's piece of the Grenlock Crest.</message>
-                <give-item itemId="midgard_mystic_epic_30_gunnar_crest_piece"
+                <give-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
                            count="1" />
                 <complete-quest>Return to Anrid in Jordheim.</complete-quest>
             </on-complete>

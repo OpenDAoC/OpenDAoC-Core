@@ -707,7 +707,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal(["ready to continue", "safe", "Myrkwood"], definition.Steps.First().Objectives.Select(objective => objective.Phrase));
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "epic-midgard-coplin-alfevson" && objective.Phrase == "second crest piece");
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "67468a7a-4770-4d76-a616-272993276678" && objective.Phrase == "Coplin");
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "ff2858f4-53c0-4134-9cbf-89265f1cd764" && objective.ItemId == "midgard_mystic_epic_20_grenlock_crest_piece");
+        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "ff2858f4-53c0-4134-9cbf-89265f1cd764" && objective.ItemId == "midgard_mystic_epic_15_grenlock_crest_piece");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_135415" && reward.ClassName == "29");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "midgard_mystic_epic_20_spirit_dweller_sleeves" && reward.ClassName == "27");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_524615" && reward.ClassName == "30");
@@ -728,7 +728,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("ff2858f4-53c0-4134-9cbf-89265f1cd764", definition.StartNpcId);
         Assert.Equal(["hear", "battle went poorly", "Falwur remained", "horde of werewolves"], definition.Steps.First().Objectives.Select(objective => objective.Phrase));
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "15cbc274-a084-41f9-8ffc-a5b4b7f99c2c");
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "ff2858f4-53c0-4134-9cbf-89265f1cd764" && objective.ItemId == "midgard_mystic_epic_25_grenlock_crest_piece");
+        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "ff2858f4-53c0-4134-9cbf-89265f1cd764" && objective.ItemId == "midgard_mystic_epic_15_grenlock_crest_piece");
         QuestDirectorNpcBehavior ove = Assert.Single(definition.Steps.SelectMany(step => step.NpcBehaviors), behavior => behavior.NpcId == "15cbc274-a084-41f9-8ffc-a5b4b7f99c2c");
         Assert.Equal("15cbc274-a084-41f9-8ffc-a5b4b7f99c2c", ove.NpcId);
         Assert.Contains(ove.Events, @event => @event.Type == NpcDirectorEventType.Death);
@@ -752,8 +752,8 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("ff2858f4-53c0-4134-9cbf-89265f1cd764", definition.StartNpcId);
         Assert.Equal(["complete", "did not return"], definition.Steps.First().Objectives.Select(objective => objective.Phrase));
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "100005005");
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "ff2858f4-53c0-4134-9cbf-89265f1cd764" && objective.ItemId == "midgard_mystic_epic_30_gunnar_crest_piece");
-        Assert.Equal(4, definition.Steps.SelectMany(step => step.Objectives).Count(objective => objective.Type == "deliver-item" && objective.Target == "025ccff1-984f-4a16-978a-f902a6c6f91a" && objective.ItemId == "midgard_mystic_epic_30_grenlock_crest_piece"));
+        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "ff2858f4-53c0-4134-9cbf-89265f1cd764" && objective.ItemId == "midgard_mystic_epic_15_grenlock_crest_piece");
+        Assert.Equal(4, definition.Steps.SelectMany(step => step.Objectives).Count(objective => objective.Type == "deliver-item" && objective.Target == "025ccff1-984f-4a16-978a-f902a6c6f91a" && objective.ItemId == "midgard_mystic_epic_15_grenlock_crest_piece"));
         Assert.Contains(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "grant-experience" && action.Amount == 35943011);
         Assert.Equal(4, definition.Steps.SelectMany(step => step.OnComplete).Count(action => action.Type == "grant-experience" && action.Amount == 17971504));
         Assert.Contains(definition.Steps.SelectMany(step => step.OnComplete), action => action.Text.Contains("Svan Alfevson", StringComparison.Ordinal));

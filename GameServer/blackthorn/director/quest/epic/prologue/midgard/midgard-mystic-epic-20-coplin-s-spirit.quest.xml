@@ -12,10 +12,6 @@
     <summary>Seek Coplin Alfevson among Myrkwood's weeping willows, follow his pact to Jordande in southern Gotar, and recover the second piece of the Grenlock Crest.</summary>
     <story>Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. His spirit remains among those companions in Myrkwood. To reclaim his fragment of the family crest, you must honour the old pact and find Jordande, a host of the earth who wanders southern Gotar.</story>
     <items>
-        <item id="midgard_mystic_epic_20_grenlock_crest_piece"
-              name="Second Grenlock Crest Piece"
-              model="507"
-              description="THIS ITEM IS PART OF THE COPLIN'S SPIRIT EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         <item id="midgard_mystic_epic_20_spirit_dweller_sleeves"
               name="Spirit-dweller's Sleeves"
               templateId="dbe_74962">
@@ -29,7 +25,7 @@
                     stepId="complete-coplins-spirit" />
     </eligibility>
     <on-abandon>
-        <remove-item itemId="midgard_mystic_epic_20_grenlock_crest_piece"
+        <remove-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
                      count="1" />
     </on-abandon>
     <steps>
@@ -121,7 +117,7 @@
                              prompt="Tell Jordande that [Coplin] sent you to honour their pact. The wider story begins here: Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. The immediate scene is this: Jordande rarely sees mortals approach without drawn steel and demands to know which pact you claim. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
             </objectives>
             <on-complete>
-                <give-item itemId="midgard_mystic_epic_20_grenlock_crest_piece"
+                <give-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
                            count="1" />
                 <message>Jordande entrusts you with the second piece of the Grenlock Crest and warns you to flee the wolves gathering nearby.</message>
                 <complete-quest>Return to Anrid within the walls of Jordheim.</complete-quest>

@@ -461,7 +461,7 @@
             <goal>Give all four Grenlock Crest pieces to Anrid in Jordheim.</goal>
             <objectives>
                 <deliver-item npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
-                              itemId="midgard_mystic_epic_30_grenlock_crest_piece"
+                              itemId="midgard_mystic_epic_15_grenlock_crest_piece"
                               count="4" />
             </objectives>
             <on-complete>
@@ -508,7 +508,7 @@
                              prompt="Ask Anrid for the four [crest pieces]. She is entrusting them to you because Sinyr must receive every fragment separately inside the forge of five anvils. Guard the pieces through Muspelheim, remember that the Dverge are wary of strangers, and be prepared to earn the favor needed to reach their smithy if the fire-realm faction rejects you. The final fragment is not among the four you carry: it can be delivered only after Sinyr completes the ceremony and Svan's ancient promise answers from beyond death." />
             </objectives>
             <on-complete>
-                <give-item itemId="midgard_mystic_epic_30_grenlock_crest_piece"
+                <give-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
                            count="4" />
                 <message>Anrid returns four Grenlock Crest pieces to you. Take them to Sinyr in the Dverge forge within Muspelheim.</message>
             </on-complete>
@@ -528,7 +528,7 @@
             </npc-behaviors>
             <objectives>
                 <deliver-item npcId="025ccff1-984f-4a16-978a-f902a6c6f91a"
-                              itemId="midgard_mystic_epic_30_grenlock_crest_piece"
+                              itemId="midgard_mystic_epic_15_grenlock_crest_piece"
                               count="4" />
             </objectives>
             <on-progress>
