@@ -25,14 +25,7 @@
         <npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759"
              class="30" />
     </offer-npcs>
-    <items>
-        <item id="midgard_mystic_epic_11_lone_weeping_willow_branch"
-              name="Lone Weeping Willow Branch"
-              model="510"
-              description="THIS ITEM IS PART OF THE RUNES OF DARKNESS EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-        
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="29, 30" />
