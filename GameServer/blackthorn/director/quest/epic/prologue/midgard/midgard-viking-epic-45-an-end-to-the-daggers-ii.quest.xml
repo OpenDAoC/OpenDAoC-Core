@@ -20,9 +20,7 @@
               model="498" />
         
         
-        <item id="vik45berserkerpin"
-              name="Badge of Courage"
-              templateId="dbe_11114" />
+        
         <item id="vik45warriorpin"
               name="Hand-Shaped Pin"
               templateId="dbe_11114" />
@@ -67,7 +65,7 @@
              bountyPoints="0">
         <item itemId="vik45warriorpin"
               class="22" />
-        <item itemId="vik45berserkerpin"
+        <item itemId="dbe_508530"
               class="31" />
         <item itemId="dbe_92487"
               class="24" />
