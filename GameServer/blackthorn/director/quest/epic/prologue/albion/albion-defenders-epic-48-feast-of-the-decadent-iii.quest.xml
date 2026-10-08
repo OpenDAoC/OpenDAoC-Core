@@ -18,9 +18,7 @@
         <item id="albion_defenders_epic_48_enraged_hide"
               name="Enraged Bwca Hide"
               model="142" />
-        <item id="albion_defenders_epic_48_scrolls_fate"
-              name="Scrolls of Fate"
-              model="498" />
+        
     </items>
     <eligibility>
         <realm value="Albion" />
