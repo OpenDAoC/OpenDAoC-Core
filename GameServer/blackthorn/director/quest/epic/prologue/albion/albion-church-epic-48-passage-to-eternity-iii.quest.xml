@@ -17,20 +17,7 @@
         <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
              class="6" />
     </offer-npcs>
-    <items>
-        <item id="albion_church_epic_48_eye_arawn"
-              name="Eye of Arawn"
-              model="110" />
-        <item id="albion_church_epic_48_aclee_ring"
-              name="Aclee's Ring"
-              model="103" />
-        <item id="albion_church_epic_48_glyph"
-              name="Glyph of the Beholder"
-              model="110" />
-        <item id="albion_church_epic_48_eadberth_message"
-              name="Master Eadberth's Wizard-Locked Message"
-              model="498" />
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="6, 1" />
