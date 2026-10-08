@@ -92,7 +92,6 @@
                 <complete-quest>Return to Anrid in Jordheim.</complete-quest>
             </on-complete>
         </step>
-        </step>
     </steps>
     <rewards experience="13762560"
              money="10000"
