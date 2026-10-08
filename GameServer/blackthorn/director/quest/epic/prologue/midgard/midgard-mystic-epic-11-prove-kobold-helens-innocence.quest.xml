@@ -21,13 +21,7 @@
         <npc npcId="2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87"
              class="27" />
     </offer-npcs>
-    <items>
-        <item id="midgard_mystic_epic_11_tattered_dirge_flesh"
-              name="Tattered Dirge Flesh"
-              model="100"
-              description="THIS ITEM IS PART OF THE PROVE KOBOLD HELEN'S INNOCENCE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class value="27" />
