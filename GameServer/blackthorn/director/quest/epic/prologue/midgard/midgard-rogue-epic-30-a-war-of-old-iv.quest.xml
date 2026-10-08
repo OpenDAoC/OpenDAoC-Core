@@ -10,16 +10,7 @@
        nextQuestId="midgard-rogue-epic-40-the-war-continues">
     <summary>Learn the history hidden in Merlin's treatise, hunt Pellinistra in Skona Ravine, and bring proof of the ancient witch's defeat to Masrim and Morlin Caan.</summary>
     <story>The Witch's final warning named Pellinistra. Masrim's ancestors remember that name from Arthur's age: a dark witch driven out of Midgard after a ruined harvest, allied with the demon-wizard Merlin, and transformed by centuries of unnatural magic. If she commands the remnants of Arthur's army, the war will not end until she falls.</story>
-    <items>
-        <item id="midgard_rogue_epic_30_pellinistras_wand"
-              name="Pellinistra's Wand"
-              model="510"
-              description="THIS ITEM IS PART OF THE A WAR OF OLD IV: PELLINISTRA EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_rogue_epic_30_a_war_of_old_iv_reward_25"
-              name="Rogue Champion's Cloak (Hunter)"
-              model="57"
-              templateId="Boogieman_Mantle" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="25, 23" />
