@@ -10,32 +10,7 @@
        nextQuestId="midgard-viking-epic-25-the-red-dagger-iii">
     <summary>Hunt the Red Daggers' stolen seithkona power, carry Korban's scroll to the Gythja of Bragi, and learn why Lynnleigh fears the name Thane's Blood.</summary>
     <story>Genlu Edrill has learned that the Red Daggers count a seithkona among their number. Korban's clan stole its power through blood rites dating to Midgard's youth, and the old magic now runs dangerously strong in her line. Find Korban where the seithkona gather beneath the moon, recover the lore she carries, and place it before the priests of Bragi before the Daggers can turn it to vengeance.</story>
-    <items>
-        <item id="midgard_viking_epic_20_scroll_of_the_seithkona"
-              name="Scroll of the Seithkona"
-              model="498"
-              description="THIS ITEM IS PART OF THE THE RED DAGGER II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_viking_epic_20_the_red_dagger_ii_reward_22"
-              name="Viking Defender's Cloak (Warrior)"
-              model="560"
-              templateId="dbe_955425" />
-        <item id="midgard_viking_epic_20_the_red_dagger_ii_reward_31"
-              name="Viking Defender's Cloak (Berserker)"
-              model="560"
-              templateId="dbe_955425" />
-        <item id="midgard_viking_epic_20_the_red_dagger_ii_reward_24"
-              name="Viking Defender's Cloak (Skald)"
-              model="560"
-              templateId="BT_Frostbound_Shroud459" />
-        <item id="midgard_viking_epic_20_the_red_dagger_ii_reward_21"
-              name="Viking Defender's Cloak (Thane)"
-              model="560"
-              templateId="BT_Frostbound_Shroud459" />
-        <item id="midgard_viking_epic_20_the_red_dagger_ii_reward_32"
-              name="Viking Defender's Cloak (Savage)"
-              model="560"
-              templateId="dbe_955425" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="22, 31, 24, 21, 32" />
