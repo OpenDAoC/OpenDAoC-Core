@@ -25,9 +25,7 @@
               name="Thorkatla's Dancing Flame"
               model="526" />
         
-        <item id="seer43neck"
-              name="Healer's Touch Necklace"
-              templateId="dbe_892704" />
+        
     </items>
     <eligibility>
         <realm value="Midgard" />
@@ -111,7 +109,7 @@
              money="0"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="seer43neck"
+        <item itemId="dbe_892704"
               class="26" />
         <item itemId="dbe_37866"
               class="28" />
