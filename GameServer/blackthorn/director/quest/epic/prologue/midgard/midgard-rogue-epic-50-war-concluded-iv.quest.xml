@@ -14,9 +14,7 @@
         <npc npcId="epic-midgard-masrim" />
     </offer-npcs>
     <items>
-        <item id="rog50head"
-              name="Oona's Head"
-              model="503" />
+        
         <item id="rog50pouch"
               name="Masrim's Sealed Pouch"
               model="488" />
@@ -27,7 +25,7 @@
         <quest-completed questId="midgard-rogue-epic-48-war-concluded-iii" />
     </eligibility>
     <on-abandon>
-        <remove-item itemId="rog50head"
+        <remove-item itemId="oona_head"
                      count="1" />
         <remove-item itemId="rog50pouch"
                      count="1" />
@@ -41,7 +39,7 @@
                 <kill mobId="100005239" />
             </objectives>
             <on-complete>
-                <give-item itemId="rog50head"
+                <give-item itemId="oona_head"
                            count="1" />
                 <dialogue>You collect Oona's Head. The wider story begins here: The Hibernian plot ends with Oona and the undead host guarding her at the confluence of Raumarik's rivers. The immediate scene is this: In Raumarik, follow the western river south beyond the bears and savage winter wolves to the peninsula where the rivers meet. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
@@ -52,11 +50,11 @@
             <goal>Give Oona's Head to Masrim in Fort Atla.</goal>
             <objectives>
                 <deliver-item npcId="epic-midgard-masrim"
-                              itemId="rog50head"
+                              itemId="oona_head"
                               count="1" />
             </objectives>
             <on-complete>
-                <remove-item itemId="rog50head"
+                <remove-item itemId="oona_head"
                              count="1" />
                 <give-item itemId="rog50pouch"
                            count="1" />
