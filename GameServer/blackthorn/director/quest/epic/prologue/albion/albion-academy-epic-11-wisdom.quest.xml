@@ -27,10 +27,7 @@
     <items>
         
         
-        <item id="albion_academy_epic_11_wisdom_reward_8"
-              name="Academy Envoy's Bracer (Sorcerer)"
-              model="598"
-              templateId="Tacticians_Ornamental_Honor_Bracer" />
+        
         <item id="albion_academy_epic_11_wisdom_reward_7"
               name="Academy Envoy's Bracer (Wizard)"
               model="598"
