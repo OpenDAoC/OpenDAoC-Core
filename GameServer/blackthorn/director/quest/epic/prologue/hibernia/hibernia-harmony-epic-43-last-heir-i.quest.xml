@@ -30,28 +30,7 @@
         <item id="harm43scabbard"
               name="Dullahan Scabbard"
               model="504" />
-        <item id="harm43bm"
-              name="Bladeturn Belt"
-              model="597"
-              templateId="dbe_97763">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="32"
-                   weight="5"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="40"
-                   bonus2="12"
-                   bonus2Type="1"
-                   bonus3="12"
-                   bonus3Type="2"
-                   bonus4="8"
-                   bonus4Type="17"
-                   bonusLevel="27"
-                   levelRequirement="43"
-                   allowedClasses="43" />
-        </item>
+        
         <item id="harm43druid"
               name="Empathetic Ring"
               model="110"
@@ -237,7 +216,7 @@
              money="0"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="harm43bm"
+        <item itemId="dbe_405212"
               count="1"
               class="43" />
         <item itemId="harm43druid"
