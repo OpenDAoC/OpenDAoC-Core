@@ -14,10 +14,7 @@
         
         
         
-        <item id="hibernia_harmony_epic_30_cap_spring_awakenings"
-              name="Cap of Spring Awakenings"
-              model="826"
-              templateId="dbe_164933" />
+        
         <item id="hibernia_harmony_epic_30_cap_autumnal_splendor"
               name="Cap of Autumnal Splendor"
               model="826"
@@ -165,7 +162,7 @@
               count="1"
               class="55"
               choice="true" />
-        <item itemId="hibernia_harmony_epic_30_cap_spring_awakenings"
+        <item itemId="dbe_164933"
               count="1"
               class="56"
               choice="true" />
