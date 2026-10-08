@@ -55,28 +55,7 @@
         </item>
         
         
-        <item id="harm43vale"
-              name="Ivory Beaded Sash"
-              model="597"
-              templateId="dbe_146945">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="32"
-                   weight="5"
-                   bonus="35"
-                   bonus1="15"
-                   bonus1Type="2"
-                   bonus2="6"
-                   bonus2Type="11"
-                   bonus3="48"
-                   bonus3Type="10"
-                   bonus4="3"
-                   bonus4Type="89"
-                   bonusLevel="26"
-                   levelRequirement="43"
-                   allowedClasses="56" />
-        </item>
+        
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -186,7 +165,7 @@
         <item itemId="dbe_625783"
               count="1"
               class="55" />
-        <item itemId="harm43vale"
+        <item itemId="dbe_146945"
               count="1"
               class="56" />
     </rewards>
