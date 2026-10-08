@@ -22,36 +22,7 @@
         <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6"
              class="56" />
     </offer-npcs>
-    <items>
-        <item id="hibernia_harmony_epic_15_druid_plant"
-              name="Druid Plant"
-              model="106"
-              description="THIS ITEM IS PART OF THE CAD GODDEAU A EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="hibernia_harmony_epic_15_hermits_key"
-              name="Old Hermit's Key"
-              model="487"
-              description="THIS ITEM IS PART OF THE CAD GODDEAU A EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="hibernia_harmony_epic_15_boots_deft_strider"
-              name="Boots of the Deft Strider"
-              model="387"
-              templateId="BT_Guardians_Treads178" />
-        <item id="hibernia_harmony_epic_15_ring_nature_affinity"
-              name="Ring of Nature Affinity"
-              model="103"
-              templateId="BT_Misanthropic_Band301" />
-        <item id="hibernia_harmony_epic_15_necklace_energy_moon"
-              name="Necklace of Energy (Moon)"
-              model="101"
-              templateId="Choker_of_Catlike_Acuity" />
-        <item id="hibernia_harmony_epic_15_band_woven_grass"
-              name="Band of Woven Grass"
-              model="103"
-              templateId="Ring_of_the_Maddened" />
-        <item id="hibernia_harmony_epic_15_cad_goddeau_i_usable_56"
-              name="Necklace of Laughing Winds"
-              model="101"
-              templateId="BT_Bantam_Spectral Amulet662" />
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="43, 47, 42, 55, 56" />
