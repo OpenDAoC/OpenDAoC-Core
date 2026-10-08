@@ -15,13 +15,7 @@
         <npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6" />
         <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb" />
     </offer-npcs>
-    <items>
-        <item id="hibernia_essence_epic_25_enchanted_note"
-              name="Enchanted Note"
-              model="498"
-              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE C EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
