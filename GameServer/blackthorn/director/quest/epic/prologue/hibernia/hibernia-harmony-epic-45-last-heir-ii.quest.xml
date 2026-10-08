@@ -24,71 +24,9 @@
              class="56" />
     </offer-npcs>
     <items>
-        <item id="harm45bm"
-              name="Blademaster's Jewel"
-              model="110"
-              templateId="Star_Sapphire_Encrusted_Ring">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="5"
-                   bonus="35"
-                   bonus1="12"
-                   bonus1Type="3"
-                   bonus2="12"
-                   bonus2Type="5"
-                   bonus3="8"
-                   bonus3Type="14"
-                   bonus4="6"
-                   bonus4Type="13"
-                   bonusLevel="27"
-                   levelRequirement="45"
-                   allowedClasses="43" />
-        </item>
-        <item id="harm45druid"
-              name="Druid's Jewel"
-              model="110"
-              templateId="Star_Sapphire_Encrusted_Ring">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="5"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="77"
-                   bonus2="3"
-                   bonus2Type="78"
-                   bonus3="18"
-                   bonus3Type="7"
-                   bonus4="48"
-                   bonus4Type="10"
-                   bonusLevel="27"
-                   levelRequirement="45"
-                   allowedClasses="47" />
-        </item>
-        <item id="harm45mental"
-              name="Mentalist's Jewel"
-              model="110"
-              templateId="Star_Sapphire_Encrusted_Ring">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="0"
-                   bonus="35"
-                   bonus1="2"
-                   bonus1Type="65"
-                   bonus2="2"
-                   bonus2Type="67"
-                   bonus3="9"
-                   bonus3Type="5"
-                   bonus4="15"
-                   bonus4Type="10"
-                   levelRequirement="45"
-                   allowedClasses="42" />
-        </item>
+        
+        
+        
         <item id="harm45animist"
               name="Animist's Fiery Opal"
               model="110"
@@ -177,13 +115,13 @@
              money="0"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="harm45bm"
+        <item itemId="dbe_595872"
               count="1"
               class="43" />
-        <item itemId="harm45druid"
+        <item itemId="dbe_964634"
               count="1"
               class="47" />
-        <item itemId="harm45mental"
+        <item itemId="dbe_296891"
               count="1"
               class="42" />
         <item itemId="harm45animist"

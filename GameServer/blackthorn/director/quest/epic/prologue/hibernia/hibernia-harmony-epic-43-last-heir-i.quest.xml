@@ -30,28 +30,7 @@
         <item id="harm43scabbard"
               name="Dullahan Scabbard"
               model="504" />
-        <item id="harm43bm"
-              name="Bladeturn Belt"
-              model="597"
-              templateId="dbe_97763">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="32"
-                   weight="5"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="40"
-                   bonus2="12"
-                   bonus2Type="1"
-                   bonus3="12"
-                   bonus3Type="2"
-                   bonus4="8"
-                   bonus4Type="17"
-                   bonusLevel="27"
-                   levelRequirement="43"
-                   allowedClasses="43" />
-        </item>
+        
         <item id="harm43druid"
               name="Empathetic Ring"
               model="110"
@@ -74,72 +53,9 @@
                    levelRequirement="43"
                    allowedClasses="47" />
         </item>
-        <item id="harm43mental"
-              name="String of Thoughts"
-              model="101"
-              templateId="dbe_107129">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="29"
-                   weight="2"
-                   bonus="20"
-                   bonus1="3"
-                   bonus1Type="76"
-                   bonus2="15"
-                   bonus2Type="2"
-                   bonus3="18"
-                   bonus3Type="5"
-                   bonus4="6"
-                   bonus4Type="196"
-                   bonusLevel="28"
-                   levelRequirement="43"
-                   allowedClasses="42" />
-        </item>
-        <item id="harm43animist"
-              name="Strand of Freshwater Pearls"
-              model="101"
-              templateId="dbe_107129">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="29"
-                   weight="2"
-                   bonus="35"
-                   bonus1="16"
-                   bonus1Type="2"
-                   bonus2="16"
-                   bonus2Type="5"
-                   bonus3="44"
-                   bonus3Type="10"
-                   bonus4="3"
-                   bonus4Type="89"
-                   bonusLevel="26"
-                   levelRequirement="43"
-                   allowedClasses="55" />
-        </item>
-        <item id="harm43vale"
-              name="Ivory Beaded Sash"
-              model="597"
-              templateId="dbe_146945">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="32"
-                   weight="5"
-                   bonus="35"
-                   bonus1="15"
-                   bonus1Type="2"
-                   bonus2="6"
-                   bonus2Type="11"
-                   bonus3="48"
-                   bonus3Type="10"
-                   bonus4="3"
-                   bonus4Type="89"
-                   bonusLevel="26"
-                   levelRequirement="43"
-                   allowedClasses="56" />
-        </item>
+        
+        
+        
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -237,19 +153,19 @@
              money="0"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="harm43bm"
+        <item itemId="dbe_405212"
               count="1"
               class="43" />
         <item itemId="harm43druid"
               count="1"
               class="47" />
-        <item itemId="harm43mental"
+        <item itemId="dbe_794817"
               count="1"
               class="42" />
-        <item itemId="harm43animist"
+        <item itemId="dbe_625783"
               count="1"
               class="55" />
-        <item itemId="harm43vale"
+        <item itemId="dbe_146945"
               count="1"
               class="56" />
     </rewards>

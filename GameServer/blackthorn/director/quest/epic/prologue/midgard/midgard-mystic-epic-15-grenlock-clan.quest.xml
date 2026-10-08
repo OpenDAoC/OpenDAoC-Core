@@ -24,83 +24,7 @@
         <class-any value="29, 27, 30" />
         <quest-completed-any value="midgard-mystic-epic-11-runes-of-darkness, midgard-mystic-epic-11-prove-kobold-helens-innocence" />
     </eligibility>
-    <items>
-        <item id="midgard_mystic_epic_15_grenlock_clan_reward_29"
-              name="Runed Mystical Vest"
-              model="245"
-              templateId="dbe_686887">
-            <stats level="35"
-                   quality="100"
-                   dpsAf="32"
-                   objectType="32"
-                   itemType="25"
-                   weight="16"
-                   bonus="20"
-                   bonus1="10"
-                   bonus1Type="6"
-                   bonus2="5"
-                   bonus2Type="13"
-                   bonus3="5"
-                   bonus3Type="17"
-                   bonus4="28"
-                   bonus4Type="10"
-                   bonusLevel="18"
-                   levelRequirement="30"
-                   realm="2"
-                   utility="33.70"
-                   allowedClasses="29" />
-        </item>
-        <item id="midgard_mystic_epic_15_grenlock_clan_reward_27"
-              name="Spirit-dweller's Vest"
-              model="245"
-              templateId="dbe_389591">
-            <stats level="35"
-                   quality="100"
-                   dpsAf="32"
-                   objectType="32"
-                   itemType="25"
-                   weight="16"
-                   bonus="15"
-                   bonus1="10"
-                   bonus1Type="3"
-                   bonus2="10"
-                   bonus2Type="6"
-                   bonus3="32"
-                   bonus3Type="10"
-                   bonus4="5"
-                   bonus4Type="196"
-                   bonusLevel="20"
-                   levelRequirement="30"
-                   realm="2"
-                   utility="21.30"
-                   allowedClasses="27" />
-        </item>
-        <item id="midgard_mystic_epic_15_grenlock_clan_reward_30"
-              name="Boned Mystical Vest"
-              model="245"
-              templateId="dbe_144471">
-            <stats level="35"
-                   quality="100"
-                   dpsAf="32"
-                   objectType="32"
-                   itemType="25"
-                   weight="16"
-                   bonus="15"
-                   bonus1="10"
-                   bonus1Type="6"
-                   bonus2="8"
-                   bonus2Type="13"
-                   bonus3="8"
-                   bonus3Type="17"
-                   bonus4="28"
-                   bonus4Type="10"
-                   bonusLevel="27"
-                   levelRequirement="30"
-                   realm="2"
-                   utility="45.70"
-                   allowedClasses="30" />
-        </item>
-    </items>
+    
     <steps>
         <step id="speak-with-signa"
               optional="true">
@@ -590,13 +514,13 @@
              money="0"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="midgard_mystic_epic_15_grenlock_clan_reward_29"
+        <item itemId="dbe_686887"
               count="1"
               class="29" />
-        <item itemId="midgard_mystic_epic_15_grenlock_clan_reward_27"
+        <item itemId="dbe_389591"
               count="1"
               class="27" />
-        <item itemId="midgard_mystic_epic_15_grenlock_clan_reward_30"
+        <item itemId="dbe_144471"
               count="1"
               class="30" />
     </rewards>
