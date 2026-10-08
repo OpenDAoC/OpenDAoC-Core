@@ -14,14 +14,7 @@
         <npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
              class="22" />
     </offer-npcs>
-    <items>
-        
-        
-        <item id="midgard_viking_epic_11_dark_essence_reward_22"
-              name="Viking Envoy's Bracer (Warrior)"
-              model="619"
-              templateId="BT_Ethereal_Bands163" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class value="22" />
