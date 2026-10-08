@@ -27,27 +27,7 @@
               description="THIS ITEM IS PART OF THE STOLEN ORE A EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         
         
-        <item id="hibernia_focus_epic_15_ore_ring"
-              name="Ore Ring"
-              model="103"
-              templateId="dbe_341324">
-            <stats level="17"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="10"
-                   bonus1="2"
-                   bonus1Type="81"
-                   bonus2="7"
-                   bonus2Type="1"
-                   bonus3="7"
-                   bonus3Type="4"
-                   bonusLevel="10"
-                   levelRequirement="15"
-                   realm="3"
-                   allowedClasses="50" />
-        </item>
+        
         <item id="hibernia_focus_epic_15_silver_threaded_forest_cloak"
               name="Silver Threaded Forest Cloak"
               model="557"
@@ -319,7 +299,7 @@
                              count="1" />
                 <give-item itemId="hibernia_focus_epic_15_ore_sample"
                            count="1" />
-                <give-item itemId="hibernia_focus_epic_15_ore_ring"
+                <give-item itemId="dbe_341324"
                            count="1" />
                 <message>Chief Proinnsias returns Cucugar's Ore Sample and gives you the Ore Ring.</message>
             </on-complete>
