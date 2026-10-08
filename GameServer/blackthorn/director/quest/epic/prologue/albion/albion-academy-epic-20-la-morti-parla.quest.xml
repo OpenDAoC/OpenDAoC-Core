@@ -17,10 +17,7 @@
         <quest-completed questId="albion-academy-epic-15-scura-tragedia" />
     </eligibility>
     <items>
-        <item id="quest_roman_skeleton_dust"
-              name="Roman Skeleton Dust"
-              model="541"
-              description="Dust recovered from a skeletal legionnaire for Master Vismer's investigation." />
+        
         <item id="quest_druids_eye"
               name="Druid Eye"
               model="496"
