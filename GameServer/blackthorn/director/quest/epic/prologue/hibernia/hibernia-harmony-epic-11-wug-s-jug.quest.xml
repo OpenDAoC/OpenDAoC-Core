@@ -22,36 +22,7 @@
         <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6"
              class="56" />
     </offer-npcs>
-    <items>
-        <item id="hibernia_harmony_epic_11_lucky_rabbits_foot"
-              name="Wug's Lucky Rabbit's Foot"
-              model="608"
-              description="THIS ITEM IS PART OF THE WUG'S JUG EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="hibernia_harmony_epic_11_clay_jug"
-              name="Stolen Clay Jug"
-              model="626"
-              description="THIS ITEM IS PART OF THE WUG'S JUG EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="hibernia_harmony_epic_11_mentalist_charm"
-              name="Mentalist Charm"
-              model="118"
-              templateId="Summoned_Jewel" />
-        <item id="hibernia_harmony_epic_11_gloves_sure_grip"
-              name="Gloves of the Sure-Grip"
-              model="406"
-              templateId="Imbued_Gloves" />
-        <item id="hibernia_harmony_epic_11_idol_nature"
-              name="Idol of Nature"
-              model="110"
-              templateId="BT_Sheevras_Seraph Pendant304" />
-        <item id="hibernia_harmony_epic_11_cap_winter_solitude"
-              name="Cap of Winter Solitude"
-              model="826"
-              templateId="Goosedown_Cap" />
-        <item id="hibernia_harmony_epic_11_cap_summer_brilliance"
-              name="Cap of Summer Brilliance"
-              model="826"
-              templateId="BT_Shadowweave_Crown462" />
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="43, 47, 42, 55, 56" />
