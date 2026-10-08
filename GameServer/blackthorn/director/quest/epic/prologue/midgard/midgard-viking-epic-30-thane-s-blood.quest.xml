@@ -19,10 +19,7 @@
               name="Thane's Blood"
               model="68"
               description="THIS ITEM IS PART OF THE THANE'S BLOOD EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_viking_epic_30_thane_s_blood_usable_24"
-              name="Mantle of the Valhallan "
-              model="559"
-              templateId="BT_Shrouded_Essence96" />
+        
     </items>
     <eligibility>
         <realm value="Midgard" />
@@ -173,7 +170,7 @@
         <item itemId="dbe_314494"
               count="1"
               class="31" />
-        <item itemId="midgard_viking_epic_30_thane_s_blood_usable_24"
+        <item itemId="dbe_955425"
               count="1"
               class="24" />
         <item itemId="dbe_871580"
