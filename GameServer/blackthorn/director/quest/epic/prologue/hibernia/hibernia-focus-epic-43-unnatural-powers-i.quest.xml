@@ -27,28 +27,7 @@
               name="Saemus' Crystal"
               model="3435"
               description="A crystal taken from Saemus for Lovernios and the Druid Court. THIS ITEM IS PART OF THE UNNATURAL POWERS EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="focus43belt"
-              name="Dueler's Belt"
-              templateId="dbe_664506">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="32"
-                   weight="5"
-                   bonus="25"
-                   bonus1="3"
-                   bonus1Type="40"
-                   bonus2="18"
-                   bonus2Type="1"
-                   bonus3="6"
-                   bonus3Type="13"
-                   bonus4="6"
-                   bonus4Type="17"
-                   bonusLevel="27"
-                   levelRequirement="43"
-                   realm="3"
-                   allowedClasses="44" />
-        </item>
+        
         <item id="focus43strand"
               name="Emerald-Beaded Strand"
               templateId="dbe_878650">
@@ -210,7 +189,7 @@
         <item itemId="focus43strand"
               count="1"
               class="40" />
-        <item itemId="focus43belt"
+        <item itemId="dbe_664506"
               count="1"
               class="44" />
         <item itemId="focus43cloak"
