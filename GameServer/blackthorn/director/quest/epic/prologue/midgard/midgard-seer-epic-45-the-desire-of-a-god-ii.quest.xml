@@ -14,55 +14,7 @@
     <offer-npcs>
         <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
     </offer-npcs>
-    <items>
-        <item id="seer45flame"
-              name="Fjall's Dancing Flame"
-              model="526" />
-        <item id="seer45healing-hand-pin"
-              name="Healing Hand Pin"
-              model="110"
-              templateId="BT_Petors_Geode270">
-            <stats level="47"
-                   quality="100"
-                   objectType="41"
-                   itemType="24"
-                   weight="2"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="57"
-                   bonus2="3"
-                   bonus2Type="58"
-                   bonus3="18"
-                   bonus3Type="3"
-                   bonus4="18"
-                   bonus4Type="6"
-                   bonusLevel="28"
-                   levelRequirement="45"
-                   allowedClasses="26" />
-        </item>
-        <item id="seer45world-engraved-pin"
-              name="World Engraved Pin"
-              model="110"
-              templateId="BT_Petors_Geode270">
-            <stats level="47"
-                   quality="100"
-                   objectType="41"
-                   itemType="24"
-                   weight="2"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="57"
-                   bonus2="3"
-                   bonus2Type="58"
-                   bonus3="18"
-                   bonus3Type="3"
-                   bonus4="18"
-                   bonus4Type="6"
-                   bonusLevel="28"
-                   levelRequirement="45"
-                   allowedClasses="28" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="26, 28" />
