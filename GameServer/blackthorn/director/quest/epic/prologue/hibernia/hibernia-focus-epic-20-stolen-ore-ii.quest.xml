@@ -28,29 +28,7 @@
               name="Slevin's Powder"
               model="541"
               description="THIS ITEM IS PART OF THE STOLEN ORE B EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_40"
-              name="Woven Sash"
-              model="597"
-              templateId="dbe_30639">
-            <stats level="22"
-                   quality="100"
-                   objectType="41"
-                   itemType="32"
-                   weight="2"
-                   bonus="10"
-                   bonus1="10"
-                   bonus1Type="5"
-                   bonus2="4"
-                   bonus2Type="19"
-                   bonus3="24"
-                   bonus3Type="10"
-                   bonus4="0"
-                   bonus4Type="0"
-                   bonusLevel="0"
-                   levelRequirement="20"
-                   realm="3"
-                   allowedClasses="40" />
-        </item>
+        
         <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_50"
               name="Ire Boots"
               model="54"
@@ -471,7 +449,7 @@
              money="0"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_40"
+        <item itemId="dbe_30639"
               count="1"
               class="40" />
         <item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_50"
