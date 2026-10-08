@@ -77,29 +77,7 @@
         
         
         
-        <item id="albion_shadows_epic_11_reward_necromancer_flayed"
-              name="Flayed Skin Necklace"
-              model="101"
-              templateId="dbe_980587">
-            <stats level="13"
-                   quality="100"
-                   objectType="41"
-                   itemType="29"
-                   weight="3"
-                   bonus="5"
-                   bonus1="4"
-                   bonus1Type="5"
-                   bonus2="12"
-                   bonus2Type="10"
-                   bonus3="1"
-                   bonus3Type="15"
-                   bonus4="2"
-                   bonus4Type="27"
-                   levelRequirement="11"
-                   realm="1"
-                   utility="0"
-                   allowedClasses="12" />
-        </item>
+        
     </items>
     <on-accept>
         <message>Your Guild of Shadows trainer has given you the first charge. Speak with that trainer in Camelot, then seek Captain Dillon in Black Mountains South.</message>
@@ -352,7 +330,7 @@
         <item itemId="dbe_515737"
               count="1"
               class="19" />
-        <item itemId="albion_shadows_epic_11_reward_necromancer_flayed"
+        <item itemId="dbe_980587"
               count="1"
               class="12" />
     </rewards>
