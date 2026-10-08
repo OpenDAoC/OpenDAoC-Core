@@ -14,17 +14,7 @@
     <offer-npcs>
         <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" />
     </offer-npcs>
-    <items>
-        <item id="myst43book"
-              name="Ljagnid's Book"
-              model="498" />
-        <item id="myst43scrolls"
-              name="Runil's Scrolls"
-              model="498" />
-        
-        
-        
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="29, 27, 30" />
