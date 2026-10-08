@@ -14,11 +14,7 @@
         <npc npcId="e6a8ac26-c34e-4536-bb02-41e7a047edc2"
              class="21" />
     </offer-npcs>
-    <items>
-        <item id="midgard_viking_epic_11_stolen_taldos_amulet"
-              name="Taldos' Stolen Amulet"
-              model="101" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class value="21" />
