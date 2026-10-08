@@ -17,10 +17,7 @@
              class="28" />
     </offer-npcs>
     <items>
-        <item id="midgard_seer_epic_15_book_of_lore"
-              name="Book of Lore"
-              model="498"
-              description="THIS ITEM IS PART OF THE WISDOM OF TIME: THE ROD AND THE SCHOLAR EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        
         <item id="midgard_seer_epic_15_wisdom_of_time_reward_26"
               name="Seer Adept's Ring (Healer)"
               model="103"
@@ -39,7 +36,7 @@
         <dialogue>Your trainer says, “Inaksha has asked for a seer whose judgment she can trust. Find her north of Mularn and ask about her amazing story.” The wider story begins here: Inaksha has seen an ancient staff in her visions: the Rod of Mimir, carried long ago by the wisdom-seeking Thul. The immediate scene is this: Follow Inaksha's vision from Gorne in Audliten to the scholar Kjell, recover his stolen Book of Lore from Prugor, and uncover the history….</dialogue>
     </on-accept>
     <on-abandon>
-        <remove-item itemId="midgard_seer_epic_15_book_of_lore"
+        <remove-item itemId="s45book"
                      count="1" />
     </on-abandon>
     <steps>
@@ -244,7 +241,7 @@
                 <kill mobId="d943a9cb-a74f-4370-847d-3424b0e81589" />
             </objectives>
             <on-complete>
-                <give-item itemId="midgard_seer_epic_15_book_of_lore"
+                <give-item itemId="s45book"
                            count="1" />
                 <message>You recover Kjell's Book of Lore from Prugor.</message>
             </on-complete>
@@ -264,10 +261,10 @@
             </npc-behaviors>
             <objectives>
                 <deliver-item npcId="c585ed88-58bd-4a8e-bd55-da866ba05609"
-                              itemId="midgard_seer_epic_15_book_of_lore" />
+                              itemId="s45book" />
             </objectives>
             <on-complete>
-                <remove-item itemId="midgard_seer_epic_15_book_of_lore"
+                <remove-item itemId="s45book"
                              count="1" />
                 <dialogue>Kjell breaks the book's seal and reads its oldest account. The Rod of Mimir served the god of wisdom, bringing knowledge to the Thul and to every worthy hand that bore it. It has been lost for generations. Return to Inaksha north of Mularn and tell her what you found. The wider story begins here: Inaksha has seen an ancient staff in her visions: the Rod of Mimir, carried long ago by the wisdom-seeking Thul.</dialogue>
             </on-complete>
