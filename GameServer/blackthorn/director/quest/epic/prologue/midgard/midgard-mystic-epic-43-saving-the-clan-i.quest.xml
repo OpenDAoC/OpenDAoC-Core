@@ -23,27 +23,7 @@
               model="498" />
         
         
-        <item id="myst43boneneck"
-              name="Odin's Eye Choker"
-              model="101"
-              templateId="dbe_629856">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="29"
-                   weight="3"
-                   bonus="35"
-                   bonus1="16"
-                   bonus1Type="2"
-                   bonus2="16"
-                   bonus2Type="6"
-                   bonus3="44"
-                   bonus3Type="10"
-                   bonus4="3"
-                   bonus4Type="197"
-                   levelRequirement="43"
-                   allowedClasses="30" />
-        </item>
+        
     </items>
     <eligibility>
         <realm value="Midgard" />
@@ -132,7 +112,7 @@
         <item itemId="dbe_629856"
               count="1"
               class="27" />
-        <item itemId="myst43boneneck"
+        <item itemId="dbe_993165"
               count="1"
               class="30" />
     </rewards>
