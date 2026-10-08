@@ -23,35 +23,7 @@
         <realm value="Albion" />
         <class-any value="4, 8, 7" />
     </eligibility>
-    <items>
-        
-        <item id="albion_academy_epic_07_svelte_armor_leggings"
-              name="Svelte Armor Leggings"
-              model="32"
-              templateId="BT_Arachnids_Embrace46">
-            <stats level="7"
-                   quality="100"
-                   dpsAf="18"
-                   speedAbs="10"
-                   objectType="33"
-                   itemType="27"
-                   weight="36"
-                   bonus="5"
-                   bonus1="1"
-                   bonus1Type="49"
-                   bonus2="3"
-                   bonus2Type="1"
-                   bonus3="3"
-                   bonus3Type="2"
-                   bonus4="4"
-                   bonus4Type="8"
-                   bonusLevel="5"
-                   levelRequirement="7"
-                   realm="1"
-                   utility="11.7"
-                   allowedClasses="4" />
-        </item>
-    </items>
+    
     <on-accept>
         <message>Your class trainer in the City of Camelot holds the first instruction for this chapter.</message>
     </on-accept>
