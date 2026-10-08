@@ -28,36 +28,7 @@
         
         
         
-        <item id="albion_defenders_epic_20_hardened_leggings"
-              name="Hardened Leggings"
-              model="1273"
-              templateId="dbe_274037">
-            <stats level="20"
-                   quality="100"
-                   dpsAf="40"
-                   speedAbs="34"
-                   objectType="36"
-                   itemType="27"
-                   weight="0"
-                   bonus="10"
-                   bonus1="13"
-                   bonus1Type="3"
-                   bonus2="6"
-                   bonus2Type="13"
-                   bonus3="0"
-                   bonus3Type="0"
-                   bonus4="0"
-                   bonus4Type="0"
-                   bonus5="0"
-                   bonus5Type="0"
-                   bonus6="0"
-                   bonus6Type="0"
-                   bonusLevel="0"
-                   levelRequirement="20"
-                   realm="1"
-                   utility="20.70"
-                   allowedClasses="2,6" />
-        </item>
+        
     </items>
     <on-abandon>
         <remove-item itemId="dbe_483289"
@@ -230,7 +201,7 @@
         <item itemId="dbe_39115"
               count="1"
               class="3" />
-        <item itemId="albion_defenders_epic_20_hardened_leggings"
+        <item itemId="dbe_274037"
               count="1"
               class="2" />
     </rewards>
