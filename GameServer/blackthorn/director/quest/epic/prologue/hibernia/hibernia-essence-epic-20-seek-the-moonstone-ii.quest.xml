@@ -19,26 +19,7 @@
               name="Watcher Rylie's Collar"
               model="101"
               description="A worn collar bearing the old enchantment that Watcher Rylie entrusts to Fagan's agent." />
-        <item id="hibernia_essence_epic_20_empyrean_mist_leggings_bard"
-              name="Empyrean Mist Leggings"
-              model="364"
-              templateId="dbe_680605">
-            <stats level="20"
-                   quality="100"
-                   dpsAf="40"
-                   speedAbs="19"
-                   objectType="37"
-                   itemType="27"
-                   weight="42"
-                   bonus="10"
-                   bonus1="6"
-                   bonus1Type="3"
-                   bonus2="6"
-                   bonus2Type="8"
-                   bonus3="6"
-                   bonus3Type="14"
-                   allowedClasses="48" />
-        </item>
+        
         <item id="hibernia_essence_epic_20_empyrean_mist_hauberk_champion"
               name="Empyrean Mist Hauberk"
               model="428"
@@ -240,7 +221,7 @@
              money="5300"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="hibernia_essence_epic_20_empyrean_mist_leggings_bard"
+        <item itemId="dbe_680605"
               count="1"
               class="48" />
         <item itemId="hibernia_essence_epic_20_empyrean_mist_hauberk_champion"
