@@ -25,10 +25,7 @@
         <quest-completed questId="albion-defenders-epic-20-legend-of-the-lake-ii" />
     </eligibility>
     <items>
-        <item id="albion_defenders_epic_25_scrolls_of_fate"
-              name="Scrolls of Fate"
-              model="499"
-              description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        
         <item id="albion_defenders_epic_25_tome_of_the_dead"
               name="Tome of the Dead"
               model="499"
