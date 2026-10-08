@@ -52,30 +52,7 @@
               description="The final death-touched essence required to finish Ilisa's dangerous reconstruction." />
         
         
-        <item id="e40dagger"
-              name="Silvered Spellbound Dagger"
-              templateId="dbe_558173">
-            <stats quality="100"
-                   dpsAf="141"
-                   speedAbs="23"
-                   hand="0"
-                   damageType="3"
-                   objectType="21"
-                   itemType="10"
-                   weight="10"
-                   bonus="30"
-                   bonus1="4"
-                   bonus1Type="74"
-                   bonus2="6"
-                   bonus2Type="2"
-                   bonus3="12"
-                   bonus3Type="11"
-                   bonus4="0"
-                   bonus4Type="0"
-                   realm="3"
-                   utility="48"
-                   allowedClasses="49" />
-        </item>
+        
         <item id="e40mace"
               name="Silver Spellbound Mace"
               templateId="dbe_610495">
@@ -943,7 +920,7 @@
               count="1"
               choice="true"
               class="41" />
-        <item itemId="e40dagger"
+        <item itemId="dbe_558173"
               count="1"
               choice="true"
               class="49" />
