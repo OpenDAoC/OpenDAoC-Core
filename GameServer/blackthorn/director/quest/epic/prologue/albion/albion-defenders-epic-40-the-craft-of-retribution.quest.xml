@@ -84,30 +84,7 @@
                    levelRequirement="40"
                    allowedClasses="2" />
         </item>
-        <item id="d40void"
-              name="Cobalt Void-rifter"
-              templateId="asterite_two_handed_sword">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="140"
-                   speedAbs="41"
-                   hand="1"
-                   damageType="3"
-                   objectType="6"
-                   itemType="12"
-                   weight="40"
-                   bonus="20"
-                   bonus1="4"
-                   bonus1Type="20"
-                   bonus2="6"
-                   bonus2Type="1"
-                   bonus3="6"
-                   bonus3Type="4"
-                   bonus4="4"
-                   bonus4Type="18"
-                   levelRequirement="40"
-                   allowedClasses="2" />
-        </item>
+        
         <item id="d40ivy"
               name="Ivy Avenger"
               templateId="asterite_longsword">
