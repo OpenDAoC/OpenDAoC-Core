@@ -21,38 +21,7 @@
         <npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
              class="49" />
     </offer-npcs>
-    <items>
-        <item id="e43half"
-              name="Half-Stone"
-              model="101" />
-        <item id="e43bard"
-              name="Ring of Nature's Song"
-              model="103"
-              templateId="ringofarawn">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="77"
-                   bonus2="3"
-                   bonus2Type="78"
-                   bonus3="18"
-                   bonus3Type="8"
-                   bonus4="40"
-                   bonus4Type="10"
-                   bonusLevel="26"
-                   levelRequirement="43"
-                   realm="3"
-                   utility="52"
-                   allowedClasses="48" />
-        </item>
-        
-        
-        
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
