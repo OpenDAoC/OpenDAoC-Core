@@ -26,24 +26,7 @@
               name="Fagan's Message"
               model="498"
               description="A message carried from Mad Sprite to Fagan. THIS ITEM IS PART OF THE STRANGE MATTERS INDEED EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="hibernia_essence_epic_07_reward_bard"
-              name="Gem Encrusted Bracelet"
-              templateId="dbe_148087">
-            <stats level="8"
-                   quality="100"
-                   objectType="41"
-                   itemType="33"
-                   weight="10"
-                   bonus="1"
-                   bonus1="1"
-                   bonus1Type="8"
-                   bonus2="3"
-                   bonus2Type="4"
-                   levelRequirement="7"
-                   realm="3"
-                   utility="2.70"
-                   allowedClasses="48" />
-        </item>
+        
         <item id="hibernia_essence_epic_07_reward_champion"
               name="Etched Bracer"
               templateId="dbe_242811">
@@ -455,7 +438,7 @@
     <rewards experience="9600"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="hibernia_essence_epic_07_reward_bard"
+        <item itemId="dbe_148087"
               count="1"
               class="48" />
         <item itemId="hibernia_essence_epic_07_reward_champion"
