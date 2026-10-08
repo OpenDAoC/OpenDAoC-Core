@@ -10,20 +10,7 @@
        nextQuestId="midgard-seer-epic-30-gashir">
     <summary>Carry Fressen's obscured map from Inaksha to Salevia in Fort Atla, confront Fressen's brother Niswen and his companion Raslen, and return the translated map.</summary>
     <story>Fressen's journal concealed a map beneath its cramped writing, but neither Inaksha's visions nor Corath's lore can decipher it. Salevia of Fort Atla knows the secret marks used by Fressen's allies. To complete her translation, however, she needs the matching map carried by Fressen's brother Niswen—and Niswen will not surrender it willingly.</story>
-    <items>
-        <item id="midgard_seer_epic_25_fressens_map"
-              name="Fressen's Map"
-              model="498"
-              description="THIS ITEM IS PART OF THE DECODING THE MAP EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_seer_epic_25_niswens_map"
-              name="Niswen's Map"
-              model="498"
-              description="THIS ITEM IS PART OF THE DECODING THE MAP EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_seer_epic_25_translated_map"
-              name="Translated Map"
-              model="498"
-              description="THIS ITEM IS PART OF THE DECODING THE MAP EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="26, 28" />
