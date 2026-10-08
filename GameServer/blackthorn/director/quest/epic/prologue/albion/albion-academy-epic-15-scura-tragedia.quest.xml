@@ -16,33 +16,7 @@
         <class-any value="4, 8, 7" />
         <quest-completed value="albion-academy-epic-11-wisdom" />
     </eligibility>
-    <items>
-        
-        
-        
-        
-        <item id="albion_academy_epic_15_scura_tragedia_reward_7"
-              name="Band of Earth"
-              model="103">
-            <stats level="15"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="1"
-                   bonus="5"
-                   bonus1="2"
-                   bonus1Type="29"
-                   bonus2="7"
-                   bonus2Type="2"
-                   bonus3="7"
-                   bonus3Type="5"
-                   bonus4="1"
-                   bonus4Type="16"
-                   levelRequirement="15"
-                   realm="1"
-                   allowedClasses="7" />
-        </item>
-    </items>
+    
     <on-abandon>
         <remove-item itemId="albion_academy_epic_15_gold_signet"
                      count="1" />
