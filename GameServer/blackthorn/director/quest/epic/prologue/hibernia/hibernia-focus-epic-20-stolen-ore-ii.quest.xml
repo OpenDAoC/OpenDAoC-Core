@@ -31,33 +31,7 @@
         
         
         
-        <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_46"
-              name="Ire Bow"
-              model="471"
-              templateId="dbe_381899">
-            <stats level="22"
-                   quality="100"
-                   dpsAf="78"
-                   speedAbs="42"
-                   hand="1"
-                   damageType="3"
-                   objectType="5"
-                   itemType="13"
-                   weight="25"
-                   bonus="10"
-                   bonus1="10"
-                   bonus1Type="1"
-                   bonus2="9"
-                   bonus2Type="2"
-                   bonus3="9"
-                   bonus3Type="4"
-                   bonus4="0"
-                   bonus4Type="0"
-                   bonusLevel="0"
-                   levelRequirement="20"
-                   realm="3"
-                   allowedClasses="46" />
-        </item>
+        
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -412,7 +386,7 @@
         <item itemId="dbe_574076"
               count="1"
               class="44" />
-        <item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_46"
+        <item itemId="dbe_381899"
               count="1"
               class="46" />
     </rewards>
