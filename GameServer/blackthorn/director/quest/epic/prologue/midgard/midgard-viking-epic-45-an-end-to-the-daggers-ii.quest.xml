@@ -14,16 +14,7 @@
     <offer-npcs>
         <npc npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c" />
     </offer-npcs>
-    <items>
-        <item id="vik45note"
-              name="Note for Audun from Arica"
-              model="498" />
-        
-        
-        
-        
-        
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="22, 31, 24, 21, 32" />
