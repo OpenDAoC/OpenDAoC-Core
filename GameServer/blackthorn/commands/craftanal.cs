@@ -117,7 +117,7 @@ namespace DOL.GS.Commands
                 foreach (var material in materials)
                 {
                     var materialItem = materialItems.Where(a => a.Id_nb.ToLower() == material.IngredientId_nb.ToLower()).FirstOrDefault();
-                    materialsTotalPrice += (materialItem.Price * material.Count);
+                    materialsTotalPrice += (materialItem.UnitPrice * material.Count);
                 }
                 totalSpent += materialsTotalPrice;
                 if (loops % 100 == 0)

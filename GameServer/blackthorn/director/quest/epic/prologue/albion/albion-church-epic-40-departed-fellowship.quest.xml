@@ -18,10 +18,7 @@
              class="6" />
     </offer-npcs>
     <items>
-        <item id="albion_church_epic_40_dagger"
-              name="Cadwallen's Sacrificial Dagger"
-              model="1"
-              templateId="quest_cadwallen_dagger" />
+        
         <item id="albion_church_epic_40_hornbeam"
               name="Glowing Hornbeam Branch"
               model="519" />
@@ -111,32 +108,7 @@
                    levelRequirement="40"
                    allowedClasses="6" />
         </item>
-        <item id="albion_church_epic_40_cobalt_void_rifter"
-              name="Cobalt Void-rifter"
-              model="2025"
-              templateId="Fortifying Moon Fang">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="140"
-                   speedAbs="41"
-                   hand="1"
-                   damageType="3"
-                   objectType="6"
-                   itemType="12"
-                   weight="40"
-                   bonus="20"
-                   bonus1="4"
-                   bonus1Type="20"
-                   bonus2="6"
-                   bonus2Type="1"
-                   bonus3="6"
-                   bonus3Type="4"
-                   bonus4="4"
-                   bonus4Type="18"
-                   bonusLevel="25"
-                   levelRequirement="40"
-                   allowedClasses="1" />
-        </item>
+        
         <item id="albion_church_epic_40_mace_cherub"
               name="Mace of the Cherub"
               model="13"
@@ -230,33 +202,7 @@
                    levelRequirement="40"
                    allowedClasses="1" />
         </item>
-        <item id="albion_church_epic_40_ivy_avenger"
-              name="Ivy Avenger"
-              model="13"
-              templateId="asterite_mace">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="48"
-                   hand="1"
-                   damageType="1"
-                   objectType="6"
-                   itemType="12"
-                   weight="52"
-                   bonus="30"
-                   bonus1="4"
-                   bonus1Type="20"
-                   bonus2="10"
-                   bonus2Type="1"
-                   bonus3="10"
-                   bonus3Type="4"
-                   bonus4="4"
-                   bonus4Type="11"
-                   procSpellId="32119"
-                   bonusLevel="25"
-                   levelRequirement="40"
-                   allowedClasses="1" />
-        </item>
+        
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -264,7 +210,7 @@
         <quest-completed questId="albion-church-epic-30-chains-of-death" />
     </eligibility>
     <on-abandon>
-        <remove-item itemId="albion_church_epic_40_dagger"
+        <remove-item itemId="quest_cadwallen_dagger"
                      count="1" />
         <remove-item itemId="albion_church_epic_40_hornbeam"
                      count="1" />
@@ -351,7 +297,7 @@
                 <kill mobId="b6fb8c2a-6877-4312-a5dc-7359e0e3319d" />
             </objectives>
             <on-complete>
-                <give-item itemId="albion_church_epic_40_dagger"
+                <give-item itemId="quest_cadwallen_dagger"
                            count="1" />
                 <grant-experience amount="250321680" />
                 <message>You receive Cadwallen's Sacrificial Dagger.</message>
@@ -363,7 +309,7 @@
             <goal>Give Cadwallen's Sacrificial Dagger to Sir Tilian in Forest Sauvage.</goal>
             <npc-behaviors>
                 <npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e">
-                    <on-receive-item itemId="albion_church_epic_40_dagger">
+                    <on-receive-item itemId="quest_cadwallen_dagger">
                         <actions>
                             <say-to-player target="event-player">This dagger carries the weight of every voice Cadwallen tried to preserve. I cannot cleanse it by prayer alone, because its power is bound to the order's own pattern of sacrifice. Carry it while you defeat five fellwoods named by the old accounts: a hornbeam, a silver oaken, a gold oaken, a knotted, and a gnarled. Each victory must yield a glowing branch, and each branch will become part of the evidence we need. When the fifth branch is gathered, the dagger will consume the set and turn their corruption against the spirit that began this chain. The charged blade will reveal the name Ceriallen and point the Church toward the vengeance that still survives in Hadrian's Wall. Keep the dagger with you, travel there, and defeat Ceriallen so the fellowship's dead can no longer use their grief against the living. When that spirit falls, return to your own class trainer in Camelot and report what became of the departed fellowship.</say-to-player>
                         </actions>
@@ -372,13 +318,13 @@
             </npc-behaviors>
             <objectives>
                 <deliver-item npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e"
-                              itemId="albion_church_epic_40_dagger"
+                              itemId="quest_cadwallen_dagger"
                               count="1" />
             </objectives>
             <on-complete>
-                <remove-item itemId="albion_church_epic_40_dagger"
+                <remove-item itemId="quest_cadwallen_dagger"
                              count="1" />
-                <give-item itemId="albion_church_epic_40_dagger"
+                <give-item itemId="quest_cadwallen_dagger"
                            count="1" />
             </on-complete>
         </step>
@@ -468,7 +414,7 @@
                 <kill mobId="7e04d2d2-c672-4b32-a957-efc1c1cf4b79" />
             </objectives>
             <on-complete>
-                <remove-item itemId="albion_church_epic_40_dagger"
+                <remove-item itemId="quest_cadwallen_dagger"
                              count="1" />
                 <message>Cadwallen's dagger crumbles as Ceriallen's vengeance ends.</message>
             </on-complete>
@@ -538,7 +484,7 @@
               count="1"
               choice="true"
               class="6" />
-        <item itemId="albion_church_epic_40_cobalt_void_rifter"
+        <item itemId="d40void"
               count="1"
               choice="true"
               class="1" />
@@ -558,7 +504,7 @@
               count="1"
               choice="true"
               class="1" />
-        <item itemId="albion_church_epic_40_ivy_avenger"
+        <item itemId="d40ivy"
               count="1"
               choice="true"
               class="1" />

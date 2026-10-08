@@ -22,60 +22,7 @@
         <class-any value="1, 6" />
         <quest-completed questId="albion-church-epic-15-abolishment-of-sacrifice" />
     </eligibility>
-    <items>
-        <item id="albion_church_epic_20_vest_of_the_valiant"
-              name="Vest of the Valiant"
-              model="181"
-              templateId="dbe_367664">
-            <stats level="22"
-                   quality="100"
-                   dpsAf="44"
-                   speedAbs="27"
-                   objectType="35"
-                   itemType="25"
-                   weight="80"
-                   bonus="10"
-                   bonus1="6"
-                   bonus1Type="6"
-                   bonus2="4"
-                   bonus2Type="17"
-                   bonus3="4"
-                   bonus3Type="11"
-                   bonus4="20"
-                   bonus4Type="10"
-                   bonusLevel="13"
-                   levelRequirement="20"
-                   realm="1"
-                   utility="25.00"
-                   allowedClasses="6" />
-        </item>
-        <item id="albion_church_epic_20_vambraces_of_the_defender"
-              name="Vambraces of the Defender"
-              model="1274"
-              templateId="dbe_651830">
-            <stats level="22"
-                   quality="100"
-                   dpsAf="44"
-                   speedAbs="34"
-                   objectType="36"
-                   itemType="28"
-                   weight="50"
-                   bonus="10"
-                   bonus1="10"
-                   bonus1Type="1"
-                   bonus2="7"
-                   bonus2Type="2"
-                   bonus3="20"
-                   bonus3Type="10"
-                   bonus4="2"
-                   bonus4Type="9"
-                   bonusLevel="13"
-                   levelRequirement="20"
-                   realm="1"
-                   utility="16.30"
-                   allowedClasses="1" />
-        </item>
-    </items>
+    
     <steps>
         <step id="00-paladin-trainer"
               optional="true">
@@ -208,10 +155,10 @@
              money="6000"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="albion_church_epic_20_vambraces_of_the_defender"
+        <item itemId="dbe_651830"
               count="1"
               class="1" />
-        <item itemId="albion_church_epic_20_vest_of_the_valiant"
+        <item itemId="dbe_367664"
               count="1"
               class="6" />
     </rewards>

@@ -179,6 +179,25 @@ namespace DOL.GS
 			//Calculate the value of items
 			long totalValue = number * template.Price;
 
+			CompletePurchase(player: player, template: template, amountToBuy: amountToBuy, totalValue: totalValue);
+		}
+
+		/// <summary>
+		/// Buys an exact number of items rather than whole packs, charging the per-item price.
+		/// </summary>
+		public virtual void OnPlayerBuyUnits(GamePlayer player, int item_slot, int pagenumber, int count)
+		{
+			if (count <= 0) return;
+
+			int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+			DbItemTemplate template = this.TradeItems.GetItem(pagenumber, (eMerchantWindowSlot) slotnumber);
+			if (template == null) return;
+
+			CompletePurchase(player: player, template: template, amountToBuy: count, totalValue: count * template.UnitPrice);
+		}
+
+		private void CompletePurchase(GamePlayer player, DbItemTemplate template, int amountToBuy, long totalValue)
+		{
 			lock (player.Inventory.Lock)
 			{
 

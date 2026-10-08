@@ -153,7 +153,7 @@ export const getEffectsByType = (
         { value: eProperty.Skill_Music, label: "Music" },
         { value: eProperty.Skill_Celtic_Dual, label: "Celtic Dual" },
         { value: eProperty.Skill_Celtic_Spear, label: "Celtic Spear" },
-        { value: eProperty.Skill_RecurvedBow, label: "Recurve Bow" },
+        { value: eProperty.Skill_RecurveBow, label: "Recurve Bow" },
         { value: eProperty.Skill_Valor, label: "Valor" },
         { value: eProperty.Skill_Subterranean, label: "Subterranean" },
         { value: eProperty.Skill_BoneArmy, label: "Bone Army" },
@@ -715,7 +715,7 @@ export const prettifyObjectTypeLabel = (objectType: number): string => {
       return "Large Weapon";
     case eObjectType.CelticSpear:
       return "Celtic Spear";
-    case eObjectType.RecurvedBow:
+    case eObjectType.RecurveBow:
       return "Recurve Bow";
     case eObjectType.CompositeBow:
       return "Composite Bow";

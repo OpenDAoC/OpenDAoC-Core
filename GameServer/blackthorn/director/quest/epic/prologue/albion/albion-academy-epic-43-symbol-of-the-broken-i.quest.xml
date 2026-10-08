@@ -20,10 +20,7 @@
              class="7" />
     </offer-npcs>
     <items>
-        <item id="albion_academy_epic_43_book_of_arawn"
-              name="Book of Arawn"
-              model="498"
-              description="The prophetic book recovered from Shaman Saelonna." />
+        
         <item id="albion_academy_epic_43_dead_grimwood_bark"
               name="Dead Grimwood Bark"
               model="536"

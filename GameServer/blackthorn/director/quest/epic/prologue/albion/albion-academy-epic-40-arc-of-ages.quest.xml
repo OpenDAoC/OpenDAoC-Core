@@ -23,26 +23,8 @@
         <item id="albion_academy_epic_40_vismers_scroll"
               name="Vismer's Scroll"
               model="498" />
-        <item id="albion_academy_epic_40_staff_of_enlightenment"
-              name="Staff of Enlightenment"
-              model="468"
-              templateId="Tribunus_Staff_of_the_Damned"
-              description="THIS ITEM IS PART OF THE ARC OF AGES EPIC QUEST - WIELD IT TO REVEAL THE NEXT ROAD - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!">
-            <stats level="40"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="40"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="20"
-                   bonus="0"
-                   levelRequirement="1" />
-        </item>
-        <item id="albion_academy_epic_40_tome_of_summoning"
-              name="Tome of Summoning"
-              model="498" />
+        
+        
         <item id="albion_academy_epic_40_deathtale"
               name="Deathtale"
               model="3"
