@@ -24,9 +24,7 @@
         <item id="seer43flame2"
               name="Thorkatla's Dancing Flame"
               model="526" />
-        <item id="seer43belt"
-              name="Fungus Covered Belt"
-              templateId="dbe_37866" />
+        
         <item id="seer43neck"
               name="Healer's Touch Necklace"
               templateId="dbe_892704" />
@@ -115,7 +113,7 @@
              bountyPoints="0">
         <item itemId="seer43neck"
               class="26" />
-        <item itemId="seer43belt"
+        <item itemId="dbe_37866"
               class="28" />
     </rewards>
 </quest>
