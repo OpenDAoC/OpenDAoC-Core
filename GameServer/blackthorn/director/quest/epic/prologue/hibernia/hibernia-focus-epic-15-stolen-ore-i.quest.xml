@@ -20,16 +20,7 @@
         <npc npcId="755b787d-73ce-4b38-86de-b2775642247e"
              class="46" />
     </offer-npcs>
-    <items>
-        <item id="hibernia_focus_epic_15_ore_sample"
-              name="Cucugar's Ore Sample"
-              model="490"
-              description="THIS ITEM IS PART OF THE STOLEN ORE A EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-        
-        
-        
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="40, 44, 50, 46" />
