@@ -29,10 +29,7 @@
               name="Unawakened Jeweled Ritual Dagger"
               model="3"
               description="THIS ITEM IS PART OF THE POINT OF Symbol of the Broken (Level 48) EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_academy_epic_48_jeweled_ritual_dagger"
-              name="Jeweled Ritual Dagger"
-              model="3"
-              description="THIS ITEM IS PART OF THE POINT OF Symbol of the Broken (Level 48) EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        
     </items>
     <eligibility>
         <realm value="Albion" />
@@ -46,7 +43,7 @@
                      count="1" />
         <remove-item itemId="albion_academy_epic_48_unawakened_ritual_dagger"
                      count="1" />
-        <remove-item itemId="albion_academy_epic_48_jeweled_ritual_dagger"
+        <remove-item itemId="quest_jeweled_ritual_dagger"
                      count="1" />
     </on-abandon>
     <steps>
@@ -226,7 +223,7 @@
             <on-complete>
                 <remove-item itemId="albion_academy_epic_48_unawakened_ritual_dagger"
                              count="1" />
-                <give-item itemId="albion_academy_epic_48_jeweled_ritual_dagger"
+                <give-item itemId="quest_jeweled_ritual_dagger"
                            count="1" />
             </on-complete>
         </step>
@@ -236,7 +233,7 @@
             <goal>Give the jeweled ritual dagger to Esmond at Cornwall Station.</goal>
             <npc-behaviors>
                 <npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7">
-                    <on-receive-item itemId="albion_academy_epic_48_jeweled_ritual_dagger">
+                    <on-receive-item itemId="quest_jeweled_ritual_dagger">
                         <actions>
                             <say-to-player target="event-player">This is the jeweled ritual dagger Axton prepared and Halsey awakened. I will keep it safe here at Cornwall Station while you finish growing into the strength the Academy requires. My travels within Lyonesse have shown me more than one ruined tower, and I will not send you toward the wrong one. Return to me when you have reached level 50, and I will return this blade and point you toward the tower you seek.</say-to-player>
                         </actions>
@@ -245,7 +242,7 @@
             </npc-behaviors>
             <objectives>
                 <deliver-item npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7"
-                              itemId="albion_academy_epic_48_jeweled_ritual_dagger"
+                              itemId="quest_jeweled_ritual_dagger"
                               count="1" />
             </objectives>
             <on-complete>
