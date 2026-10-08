@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-mystic-epic-43-saving-the-clan-i"
-       version="3"
+       version="4"
        name="Epic - Saving the Clan (Level 43)"
        startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
        minLevel="43"
@@ -9,12 +9,11 @@
        repeatLimit="1"
        nextQuestId="midgard-mystic-epic-45-saving-the-clan-ii">
     <summary>Recover Ljagnid's book and Runil's scrolls for Danica.</summary>
-    <story>The Grenlock Clan is cursed. Anrid sends you to Danica, whose investigation begins with Freyana's defender and Runil's followers.</story>
-    <notes>Sources: Allakhazam quest 338, Saving the Clan DOCX, and EpicSMSavingTheClan.log. Captured steps 1-9 end with 2,312,972,322 XP, three gold plus silver, and the class-specific Hand of Hel/Odin's Eye neck rewards. All combat anchors are production verified; Danica is restored in her source-described Mularn building.</notes>
+    <story>The Grenlock Clan is cursed. Anrid sends you to Danica, whose investigation begins with Freyana and ends with the scrolls that reveal where the clan's visitors have gone.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Midgard&amp;cquest=338, cross-checked against the archived scrapbook capture, the Saving the Clan DOCX, and EpicSMSavingTheClan.log. The archive identifies Anrid in Jordheim as the start NPC, Danica in Mularn as the investigator, Freyana in Vanern Swamp as the named enemy whose defeat yields the book, and Runil in Raumarik as the named enemy whose defeat yields the scrolls. The supplied capture records 2,312,972,322 experience, three gold plus silver, and the Hand of Hel/Odin's Eye class rewards. The archive reward pages identify Hand of Hel Necklace for Spiritmaster (archive class 29, live class 27), Odin's Eye Necklace for Runemaster (archive class 28, live class 29), and Odin's Eye Choker for Bonedancer (archive class 54, live class 30). The archive also lists a later Warlock reward, but this live classic roster has no verified Warlock trainer or reward route, so it is not made reachable by this quest. Live MariaDB verification on 2026-10-08 confirms Anrid ff2858f4-53c0-4134-9cbf-89265f1cd764 at x 33286 y 35018 z 8027 in zone Jordheim, Danica epic-midgard-mystic-danica at x 802846 y 727419 z 4760 in zone Vale of Mularn, Freyana 926b57d0-6417-43ff-983a-14af56dacea9 at x 653913 y 919476 z 1715 in zone Vanern Swamp, Ljagnid fbd0a73a-0d77-4166-87b9-92ac085069d0 at x 653364 y 920088 z 1712 in zone Vanern Swamp, and Runil 62e33eed-f94f-4618-a038-42f597c25890 at x 642897 y 757070 z 4514 in zone Raumarik. Freyana and Runil are unique named rows, so both objectives use exact identifiers; no population-name substitute is used. The live database itemtemplate rows myst43book, myst43scrolls, dbe_629856, dbe_631153, and dbe_993165 all exist and are referenced directly by the quest. This quest deliberately adds no XML item definitions, custom item IDs, template clones, or stat overrides; live database values are preserved even where they differ from the archive reward pages. The archive says Freyana appears at night; her live NightSpawn row supports that route. No class-trainer opening is added because this archive quest starts with Anrid, not a trainer. The next chapter is the level-45 Danica quest midgard-mystic-epic-45-saving-the-clan-ii.</notes>
     <offer-npcs>
         <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" />
     </offer-npcs>
-    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="29, 27, 30" />
@@ -27,37 +26,196 @@
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="00-anrid">
+            <title>Anrid's Warning</title>
+            <description>Anrid has learned that the Grenlock curse is touching another branch of the clan. Hear his account in Jordheim, answer his three questions, and then carry his message to Danica in Mularn.</description>
+            <goal>Speak with Anrid in Jordheim about the Grenlock Clan's trouble.</goal>
+            <npc-behaviors>
+                <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">What? You haven't heard? There is trouble in the Grenlock Clan. Shortly after you brought the sword back to me, a dark cloud settled around both the crest and the sword. I thought it was part of the protection spell but then Arnfinn started sending me messages that things were happening to people of the Clan. Harmless creatures attacking people, strange illnesses overtaking others. All signs point to [a problem] with the crest and the sword, but alas, I do not know what it may be.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="a problem">
+                        <actions>
+                            <say-to-player target="event-player">I know you have helped before, both with obtaining the crest and the sword. Now the very people of the Grenlock Clan call upon you to help solve the mystery of what is befalling them. Someone or something is trying to remove them from this world, and I can only beg that you will help them in these troubled times. Can I send word that you [are here for them]? If you accept, your promise will reach families who no longer know whether the sickness, the creatures, or the shadow around the relics will claim them next. Anrid needs more than a passing champion; he needs someone willing to carry the clan's fear into the light and demand an answer before the old protection turns against those it was meant to guard.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="are here for them">
+                        <actions>
+                            <say-to-player target="event-player">Thank you. I knew the Grenlock Clan could trust in your abilities and your dedication. Now, as I've said, I do not know exactly what has befallen the crest and sword, but I know of one who might. She is ancient, and has learned all the legends and tales of the Grenlock Clan for as far back as they go. You must go and [see her], because the next answer will not be found by waiting here in Jordheim. I will send you toward the witness who knows the clan's oldest history. She may understand why Arnfinn's messages speak of separate troubles that feel bound to one cause, and she may remember a chapter that Anrid and I have only encountered as fragments. Go with patience, because Danica's knowledge is the road by which this mystery can become something we are able to confront.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="see her">
+                        <actions>
+                            <say-to-player target="event-player">Her name is Danica, and she lives in Mularn. Go to her now, and tell her that Anrid sent you. I wish you luck in your endeavor. Do not treat her age as a reason to doubt her or her stories as distant history; the Grenlock past is still pressing against the living. Tell her the truth of what Anrid has seen, listen to the name she gives you, and return only when you understand which path can keep the clan from being erased one family at a time. Danica's counsel will turn this warning into a road, and the road will lead you toward the first enemy tied to the mystery.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                             phrase="a problem"
+                             prompt="Anrid has heard reports of creatures turning on people and strange illnesses spreading through the Grenlock Clan after the crest and sword were reunited. Tell him there is [a problem], and listen to the account behind that small phrase: the protection around the old relics may have changed, Arnfinn is sending warnings, and the clan fears that someone or something is trying to remove its people from the world. Your answer will show Anrid that you understand this is a new danger, not merely another request to carry an old object from one place to another." />
+                <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                             phrase="are here for them"
+                             prompt="Anrid remembers that you helped obtain the crest and the sword, but the new crisis belongs to every member of the Grenlock Clan who has suffered an attack, an illness, or the fear that the old protection has become a doorway. Tell him you [are here for them] so he can trust you with the next part of the mystery. He will explain why the answer requires someone who knows the clan's oldest legends, why waiting in Jordheim will not reveal the cause, and why your next road leads to an ancient keeper of Grenlock memory." />
+                <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
+                             phrase="see her"
+                             prompt="Anrid has named the one person whose memory may reach farther back than the present trouble: an ancient keeper of the Grenlock Clan's legends and tales. Tell him you will [see her], then carry his direction to Mularn. The woman is Danica, and Anrid believes she can connect the crest, the sword, Arnfinn's messages, and the suffering spreading through the clan. Your meeting with her begins the investigation into Freyana, Ljagnid's book, and Runil's scrolls, so leave Jordheim with Anrid's name and the purpose behind his plea." />
+            </objectives>
+        </step>
         <step id="01-danica">
             <title>The Grenlock Curse</title>
-            <description>Danica waits in Mularn. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <description>Danica waits in Mularn with the next part of the investigation. The answer begins in Vanern Swamp, where Freyana's night-bound appearance and Ljagnid's defense have kept the book beyond ordinary hands.</description>
             <goal>Tell Danica in Mularn that Anrid sent you.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-mystic-danica">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Well hello there, child. Oh, do not look at me so for calling you that. When you have lived as long as I have, everyone is a child. Now usually children don't come to me unless they were sent to me. Who sent you here to me? [Anrid] ? Your answer matters, because a name brought from Jordheim can carry more than a simple greeting. If Anrid has finally sent someone to my door, then the trouble around the Grenlock Clan has moved beyond a private concern and into a story that must be remembered correctly. Tell me who sent you, and I will know whether you have come seeking old wisdom or carrying a warning that cannot wait.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Anrid">
+                        <actions>
+                            <say-to-player target="event-player">So Anrid sent you? I am not surprised. She came to me recently to tell her the legends of the Grenlock Clan. Now, I know many stories and legends, and perhaps one day I will be able to share them with you and others, but for now we must focus on the task that Anrid has sent you on. She told me that trouble has befallen the Grenlock Clan, and she was going to send one who would [solve the mystery].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="solve the mystery">
+                        <actions>
+                            <say-to-player target="event-player">Since Anrid came to me, I have been going through all the stories I know related to the Clan but I've reference to visitors from a far off land that resulted in the death of a girl of the clan named Freyana. Freyana was the most beloved daughter of the clan at the time these visitors came to Midgard. It was said she was so beautiful when she was born that she was named after the goddess of beauty, Freya. But [something happened] to her while she was still young.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="something happened">
+                        <actions>
+                            <say-to-player target="event-player">Unfortunately I do not know what caused it, but somehow Freyana died saving her childhood friend; a troll named Ljagnid. Healers of the Clan worked desperately to save Freyana's life, but their magics failed and her spirit was held here instead of travelling on to Valhalla. Legends say that Freyana's spirit grew bitter and ugly with her resentment towards the clan but especially to Ljagnid. She haunted him, sending horrible things [to torment him] day and night.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="to torment him">
+                        <actions>
+                            <say-to-player target="event-player">The torment became too much for him and he died from a mixture of fear and grief. Freyana watched this with joy, for she felt she was avenged. But her joy quickly turned to anger when she saw that Ljagnid was being taken to Valhalla, a place she had long been denied. She shrieked a curse at Ljagnid, and bound him to her, keeping him trapped here in the same tortured existance she suffers. It is rumored that Freyana and [Ljagnid] now roam around Vanern Swamp together, for that is where both their bodies where laid to rest, with the great kings and queens of Midgard.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Ljagnid">
+                        <actions>
+                            <say-to-player target="event-player">In the stories I have found, it was speculated that Ljagnid wrote down his story and what brought about Freyana's death. If we only had that book! Some say it was lost forever while others say Ljagnid took the book with him when he died. Only you can [discover the truth] now, child. The account may tell us whether Freyana's death was shaped by the visitors, by the Clan's divided loyalties, or by a curse that grew from grief after both friends were lost. Find the truth without mistaking rumor for testimony, and bring the book back to me when you learn where Ljagnid's words survived.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="discover the truth">
+                        <actions>
+                            <say-to-player target="event-player">You must travel to the sweltering depths of Vanern Swamp and seek out Freyana and Ljagnid at night and see if Ljagnid has this book. Freyana is evil, and cannot stand having Ljagnid around but she cannot let him go, they say. So she forces him into hiding most of the time, but when something tries to harm her, and try things do, for she is a most evil creature now, Ljagnid springs from hiding to help her. I fear you will not be able to face Freyana and Ljagnid alone, for they have both grown very strong. Gather your forces and take them with you for protection. Remember, Freyana only roams at night. If you are able to obtain the book, bring it back to me here.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
-                <interact-npc npcId="epic-midgard-mystic-danica" />
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="Anrid"
+                             prompt="Danica asks who sent you to Mularn, and the name carries the weight of the Grenlock Clan's latest warning. Tell her [Anrid], then listen as she decides whether his message is a request for ordinary help or proof that the crest and sword have drawn a new danger toward the family. Danica has learned the clan's oldest legends and may recognize a pattern in the attacks, illnesses, and messages that Anrid cannot yet explain. Your answer must connect Jordheim to Mularn before she will trust you with the first path into the mystery." />
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="solve the mystery"
+                             prompt="Danica has accepted that Anrid sent you and is ready to open the oldest part of the Grenlock account. Tell her you will [solve the mystery], then listen for the name Freyana and the first mention of visitors from a far-off land. This answer does not begin a search for an ordinary lost object; it begins an investigation into a beloved daughter, a death remembered by the clan, and a history whose missing pieces may explain why the crest and sword are now surrounded by danger. Carry the story forward carefully, because Danica will reveal it one chapter at a time." />
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="something happened"
+                             prompt="Danica's account reaches the childhood of Freyana, the daughter whose beauty inspired her name and whose death became one of the Grenlock Clan's oldest wounds. Tell Danica that [something happened] to Freyana while she was still young, then listen as she explains the bond between Freyana and the troll Ljagnid. The answer will not erase the tragedy, but it will show why the visitors, the clan, and the spirits in Vanern Swamp remain connected. Hear the cause as far as Danica knows it before asking what Freyana became after death." />
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="to torment him"
+                             prompt="Danica has explained that Freyana died saving Ljagnid, that the healers could not save her, and that her spirit was denied the peace of Valhalla. Tell her that the haunting continued [to torment him], then listen to the end of Ljagnid's grief: fear and sorrow killed him, Freyana cursed him when Valhalla received him, and the curse bound them together in the same tortured existence. The next name will lead toward the swamp where their story was laid to rest and where the missing book may still be carried." />
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="Ljagnid"
+                             prompt="The curse made Freyana and Ljagnid companions in suffering, and the old stories place them together in Vanern Swamp among the resting places of Midgard's great rulers. Say [Ljagnid] to show Danica that you understand whose account may still survive. She will explain the rumor that he wrote down what brought about Freyana's death and why that book could separate the visitors' history from the clan's fearful retelling. Do not leave for the swamp until you have heard what must be recovered and why the truth matters to those still living." />
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="discover the truth"
+                             prompt="Danica believes the missing book may be the only surviving account of Freyana's death, Ljagnid's grief, and the visitors who came to Midgard. Tell her you will [discover the truth], then listen to the danger waiting in Vanern Swamp. Freyana appears only at night, Ljagnid hides until she is threatened, and both have grown strong enough that a lone traveler may not survive the meeting. Gather protection, seek them after dark, recover the book if it remains with Ljagnid, and bring it back to Danica in Mularn so the next part of the Grenlock investigation can begin." />
             </objectives>
-            <on-complete>
-                <message>Danica sends you to threaten Freyana and defeat Ljagnid.</message>
-            </on-complete>
         </step>
-        <step id="02-ljagnid">
-            <title>Freyana's Defender</title>
-            <description>Freyana appears in Vanern Swamp at night; Ljagnid rises to defend her. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat Ljagnid and recover his book in Vanern Swamp.</goal>
+        <step id="02-freyana">
+            <title>Freyana's Book</title>
+            <description>Freyana appears in Vanern Swamp at night, and the book tied to Ljagnid's defense remains in her possession. Her defeat is the first answer Danica can carry back into the Grenlock investigation.</description>
+            <goal>Defeat Freyana in Vanern Swamp at night and recover Ljagnid's Book.</goal>
             <objectives>
-                <kill mobId="fbd0a73a-0d77-4166-87b9-92ac085069d0" />
+                <kill mobId="926b57d0-6417-43ff-983a-14af56dacea9" />
             </objectives>
             <on-complete>
                 <give-item itemId="myst43book"
                            count="1" />
             </on-complete>
         </step>
-        <step id="03-book">
+        <step id="03-book"
+              requiredObjectives="8">
             <title>Ljagnid's Account</title>
-            <description>Return the book to Danica. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <description>Return Ljagnid's Book to Danica in Mularn. The handoff is part of a larger story, and the account inside it will carry the investigation toward Runil and the names of those who came to the clan as visitors.</description>
             <goal>Give Ljagnid's Book to Danica in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-mystic-danica">
+                    <on-receive-item itemId="myst43book">
+                        <actions>
+                            <say-to-player target="event-player">Ah, this is wonderful! Ljagnid did writedown the story of what happened to Freyana. Apparently he felt horrible about it, and thought that writing it down would help ease his guilt. Here [listen to this story], for I believe it will shed some light on the problems with the Grenlock Clan.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-whisper phrase="listen to this story">
+                        <actions>
+                            <say-to-player target="event-player">Visitors have come to the encampment today. They are from anotherland, I think, for they look different then the Grenlock Clan. Freyana was all excited about the visitors coming, but then she dreams of going to far off places. Me, I'm happier here with the Clan. Freyana was worried about me, because she thinks the visitors have never seen a troll before and would be scared of me. I went off into the woods for a while and talked with the other trolls in the area. Freyana came to me after sunset and told me about the visitors. They don't know our language, but drew pictures in the dirt to make themselves understood. Freyana says they are nice, but she wants me to stay away a while longer. He [continues] the story a week later.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="continues">
+                        <actions>
+                            <say-to-player target="event-player">The visitors have begun to learn the language of the clan, and we theirs. Freyana continues to hide me and the other trolls from Kelic, the leader of the magic users. She is too protective of me. I told her I wish to learn their language too, and she promised me she would teach me. I think tomorrow I will sneak close to their encampment and see them for myself. I am curious to see if they look like the Clan or like me. Freyana has come back to my hidings place to bring me food. I must go eat now and finish this later. Ljagnid stops writing there and did not finish on that day. [His next entry] is about Freyana's death. Perhaps this will help us.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="His next entry">
+                        <actions>
+                            <say-to-player target="event-player">Ingvarr and his friends have been searching for a week now, but have not found the visitors. Everyone thought they had made it to their own lands until Runil showed up. He said that the deserters of the Clan had taken in the visitors and were making a deal with them. Runil feared the deal and left them, returning to the Clan. He begged to be accepted back into the Clan, but no one trusts him. The Alfevsons took him back in, but they secretly set someone to watch him at all times. I think Runil is [up to no good].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="up to no good">
+                        <actions>
+                            <say-to-player target="event-player">A few days later Ljagnid writes, 'I was right. Runil left us again today, but he said he wasn't returning to the deserters. He still feared the visitors. He told us he was going north, because he thought the visitors were going to do something bad to the Clan and to the deserters. Some people went with him, but we never saw any of them again. When he left, I saw him carrying a bunch of scrolls. I checked with everyone, but no one was missing any, so they must have belonged to Runil after all. Something strange is happening to me. I have started seeing strange creatures no one else sees. I am scared.' That is where the book ends. [Interesting], is it not?</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Interesting">
+                        <actions>
+                            <say-to-player target="event-player">Now, before you start wondering, I know of these rengades Ljagnid wrote of in his journal. They were once Clansmen and women. When the Clan moved into the area, they had two choices - live in peace with the trolls, kobolds, and dwarves, or conquer them. The Alfvesons, chose to live in peace, and this made some of the Clan members [angry].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="angry">
+                        <actions>
+                            <say-to-player target="event-player">These members did not like the non-human races. They felt that co-existing with them rather than ruling them showed weakness. Rather than live in that situation, they packed up and left, following the loudest of them, Jango. I guess you could say they are the forerunners to the Blodfelags that roam the lands now. He led them out into the wilderness, where they roamed for a short time until they mysteriously died out. They had no name for themselves, but in the Clan they were referred to as the deserters. I also know of this man, [Runil].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Runil">
+                        <actions>
+                            <say-to-player target="event-player">I have a few notes about him in different books. He and his followers moved around quite a bit, but finally settled in Raumarik. It is said his spirit still haunts the land, although now he fears everyone, thinking they have been sent by either the deserters or the visitors. I believe the scrolls he took will contain the answer to what the visitors planned to do to the Clan. I need you to travel now to Raumarik and find Runil. His followers are always with him, hoping for his protection, so take many with you to defeat them. When you reach Raumarik, head to the river. Cross the river and head north until you find Runil. Return to me when you have the scrolls of Runil.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="epic-midgard-mystic-danica"
                               itemId="myst43book"
                               count="1" />
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="listen to this story"
+                             prompt="Danica has accepted Ljagnid's Book and says it contains the account of Freyana, the visitors, and the first division within the Grenlock Clan. Tell her [listen to this story] so she knows you are ready to hear the journal read aloud. The account begins at the visitors' encampment, where Freyana was fascinated by strangers from another land and tried to protect Ljagnid from their curiosity. Each response will unlock another part of the history, so remember the names and warnings rather than treating the story as an old tale with no bearing on the curse around the clan." />
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="continues"
+                             prompt="The first journal entry ends before Ljagnid can finish describing the visitors and Freyana's hopes. Tell Danica that the story [continues], and she will read the next entry about the visitors learning the clan's language, Freyana hiding the trolls, and Ljagnid planning to see the encampment. The interruption matters because the next surviving page moves from curiosity toward death. Listen for the name that connects Freyana's fate to the visitors and learn why the book does not contain a peaceful ending." />
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="His next entry"
+                             prompt="Danica has reached the point where Ljagnid stopped writing about ordinary days and began recording the search for the visitors. Ask for [His next entry], then hear how Ingvarr and his friends failed to find them, how Runil returned from the deserters, and why the Alfevsons watched him after accepting him back. This part of the journal introduces suspicion inside the Clan and shows that the visitors were not merely passing strangers. Keep listening until Danica reaches the evidence of Runil's northern journey." />
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="up to no good"
+                             prompt="Ljagnid's account says Runil left again, warned of danger, travelled north, and carried scrolls that no one in the Clan claimed. Tell Danica that Runil was [up to no good], then listen to the final journal passage. Ljagnid began seeing creatures no one else could see and ended the book in fear, while Runil disappeared with the writings that may explain what the visitors planned. The truth is now divided between the missing book's testimony and the scrolls carried away from the Clan." />
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="Interesting"
+                             prompt="The journal ends with Ljagnid afraid and Runil carrying away scrolls, but Danica says the account is [Interesting] because it also names the Clan's deserters. Listen as she explains that the Alfevsons chose peace with trolls, kobolds, and dwarves while other Clansmen wanted conquest. The deserters became the ancestors of the Blodfelags who roam the lands now, and their resentment may have made them willing to bargain with the visitors. The next answer concerns the anger that drove them away." />
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="angry"
+                             prompt="Danica has explained that some members grew [angry] when the Alfevsons chose coexistence instead of ruling the non-human peoples. Ask her to continue, and she will tell you how Jango led those members into the wilderness, where they became known within the Clan as deserters before mysteriously dying out. The account then returns to Runil, whose followers moved from place to place and whose fear of both visitors and deserters may have hidden the scrolls' true purpose. Listen for the final direction before leaving Mularn." />
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="Runil"
+                             prompt="Danica's notes identify [Runil] as the man who finally settled with his followers in Raumarik. She believes his spirit still fears anyone connected to the deserters or the visitors, and that the scrolls he carried may contain the answer to the Clan's danger. Tell her Runil's name, then accept the road she gives you: travel to Raumarik, cross the river, head north, defeat Runil and the followers protecting him, and return with the scrolls. The book has shown what happened; the scrolls may reveal why." />
             </objectives>
             <on-complete>
                 <remove-item itemId="myst43book"
@@ -66,8 +224,8 @@
         </step>
         <step id="04-runil">
             <title>Runil of Raumarik</title>
-            <description>Runil and his followers wait north across the river in Raumarik. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat Runil in Raumarik.</goal>
+            <description>Runil waits in Raumarik with the scrolls that continue Ljagnid's account. His defeat will recover the second witness and give Danica the final thread needed to identify the visitors.</description>
+            <goal>Defeat Runil in Raumarik and recover his scrolls.</goal>
             <objectives>
                 <kill mobId="62e33eed-f94f-4618-a038-42f597c25890" />
             </objectives>
@@ -76,19 +234,50 @@
                            count="1" />
             </on-complete>
         </step>
-        <step id="05-scrolls">
+        <step id="05-scrolls"
+              requiredObjectives="3">
             <title>The Visitors</title>
-            <description>Danica must study Runil's scrolls. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <description>Danica must study Runil's Scrolls in Mularn. Their words may explain why the clan was chosen and prepare the next chapter of the investigation.</description>
             <goal>Give Runil's Scrolls to Danica in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-mystic-danica">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">So you have returned from Raumarik, child. What do you bring me from the deserter, Runil?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="myst43scrolls">
+                        <actions>
+                            <say-to-player target="event-player">Ah, I am glad you were able to get these. They will [solve the mystery] of the Clan's problems, I am sure.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-whisper phrase="solve the mystery">
+                        <actions>
+                            <say-to-player target="event-player">I shall need a minute or two to scan over Runil's scrolls to see if I can learn anything [about the visitors]. While I do that, why don't you take a look at what Anrid sent over for you.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="about the visitors">
+                        <actions>
+                            <say-to-player target="event-player">These scrolls complete the shape of the threat. Runil recorded the visitors as though names alone could hold them at a distance, but the Grenlock Clan has already learned that a name can become an invitation when fear repeats it often enough. I will preserve the account and send it onward, because the next member of the clan is already being drawn into the same current. You have carried the book and the scrolls across the roads where their owners believed the truth would remain hidden. The curse has not ended, but its trail is no longer invisible, and Danica will make certain the next messenger receives more than rumor.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="epic-midgard-mystic-danica"
                               itemId="myst43scrolls"
                               count="1" />
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="solve the mystery"
+                             prompt="Danica has received Runil's Scrolls and believes they may finally [solve the mystery] of the Grenlock Clan's suffering. Whisper those words to show that you understand the weight of the handoff. The scrolls survived Runil's fear, the deserters' disappearance, and the journey through Raumarik; they may name the visitors' purpose or expose the bargain that drew them into the clan's history. Danica will study them while you examine the material Anrid sent, so the written evidence and the clan's present danger can be compared before the next chapter begins." />
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="about the visitors"
+                             prompt="Danica is ready to search Runil's Scrolls for evidence [about the visitors]. Whisper that phrase after she explains that the pages must be compared with Ljagnid's account. This is the final response in the scroll handoff: once you answer, Danica can keep the writings, preserve the testimony gathered in Vanern Swamp and Raumarik, and send the investigation onward. The scrolls may not end the danger around the Grenlock Clan, but they can turn Runil's frightened accusations into a path the next messenger can follow." />
             </objectives>
             <on-complete>
                 <remove-item itemId="myst43scrolls"
                              count="1" />
-                <complete-quest>Danica reads the scrolls and sends you to Cnute at level 45.</complete-quest>
+                <complete-quest>Danica takes the scrolls into her keeping and sends you toward the next chapter of the Grenlock investigation. The clan's visitors have been named, but the danger has not yet been turned aside; your reward is granted for carrying the evidence through Vanern Swamp and Raumarik and returning it before another life is claimed. The book and scrolls will remain together in her care, so the next messenger can begin with testimony rather than rumor when the Grenlock family calls for help again.</complete-quest>
             </on-complete>
         </step>
     </steps>

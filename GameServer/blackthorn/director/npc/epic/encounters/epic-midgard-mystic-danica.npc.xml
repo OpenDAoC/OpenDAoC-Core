@@ -1,5 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc respawnInterval="5m" visibility="live" id="epic-midgard-mystic-danica" version="2" name="Danica" model="177" level="50" size="50" realm="2" speed="0" guild="Grenlock Clan">
-  <spawn regionId="240" x="802846" y="727419" z="4760" heading="262" />
-  <behaviors><passive /></behaviors>
+<npc respawnInterval="5m"
+     visibility="live"
+     id="epic-midgard-mystic-danica"
+     version="2"
+     name="Danica"
+     model="177"
+     level="50"
+     size="50"
+     realm="2"
+     speed="0">
+    <spawn regionId="240"
+           x="804724"
+           y="721920"
+           z="4719"
+           heading="340" />
+    <equipment>
+        <item slot="TorsoArmor"
+              model="280"
+              color="61" />
+        <item slot="Cloak"
+              model="57"
+              color="32" />
+        <item slot="ArmsArmor"
+              model="282"
+              color="43" />
+        <item slot="HandsArmor"
+              model="283"
+              color="43" />
+        <item slot="LegsArmor"
+              model="281"
+              color="43" />
+        <item slot="FeetArmor"
+              model="284"
+              color="61" />
+    </equipment>
+    <behaviors>
+        <passive />
+    </behaviors>
 </npc>
