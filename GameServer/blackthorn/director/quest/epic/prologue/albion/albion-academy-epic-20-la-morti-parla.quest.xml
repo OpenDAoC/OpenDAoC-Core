@@ -18,10 +18,7 @@
     </eligibility>
     <items>
         
-        <item id="quest_druids_eye"
-              name="Druid Eye"
-              model="496"
-              description="An eye recovered from a Filidh for Master Vismer's investigation." />
+        
         <item id="albion_academy_epic_20_leggings_of_comfort"
               name="Leggings of Comfort"
               model="1252"
