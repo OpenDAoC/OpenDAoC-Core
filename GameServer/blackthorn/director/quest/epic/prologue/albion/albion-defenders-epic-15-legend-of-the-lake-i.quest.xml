@@ -13,32 +13,7 @@
     <story>The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. Arthur's sword was cast into an unknown lake after his death. Your trainer believes the mysterious Lady of the Lake can begin the search - but earning her guidance means proving yourself through two intertwined tales from Albion's past.</story>
     <notes>Archive source: Allakhazam quest 142, Legend of the Lake (level 15), with linked Wizard Lost, Barbaric Tales, Lisreen's Plight, and Forged Excellence pages and their preserved comments. Live MariaDB verification used /home/codex/BT-Live.cnf on 2026-09-29. The archive's canonical parent band is level 15 through 19; the level 20 continuation is a separate quest. Live Albion class IDs are Armsman 2, Scout 3, Friar 10, and Theurgist 5, while the archive uses legacy class codes 7, 9, 11, and 14. The four live class trainers used here are Captain Alphin (Mob_ID 72e7471e-7230-4822-a39d-b03310062461, level 50, realm 1, region 10, zone 26 City of Camelot, x 31231 y 31725 z 8016, template 60158898), Brother Ethelbald (Mob_ID 1b1b6822-448f-4ee2-ba48-af83b46ba5fd, level 50, realm 1, region 10, zone 26 City of Camelot, x 30480 y 29921 z 8032, template 60158755), Lieutenant Kaherdin (Mob_ID accb6cb9-44a2-480d-a01a-fdcbda3a2706, level 50, realm 1, region 10, zone 26 City of Camelot, x 32095 y 30451 z 8000, template 60163285), and Mistress Welss (Mob_ID f0c93477-a419-43da-8df3-ff391db29f72, level 53, realm 1, region 10, zone 26 City of Camelot, x 31379 y 30072 z 8008, template 60164125). Lady Nimue has two live rows with the same proper name: Campacorentin Forest (Mob_ID 99dc6eb7-3b3d-4177-b518-aa156d93dc29, level 95, realm 1, region 239, zone 8, x 489609 y 628984 z 1792, template 60163064) and Camelot Hills (Mob_ID 99992215, level 95, realm 1, region 239, zone 0, x 574097 y 498308 z 2427, template 60163064); the four child investigations are selected and accepted through the Camelot Hills row, while the final parent return supports either exact live Lady Nimue row. The four nested routes retain the archive's any-two-of-four structure, but the parent now authorizes exactly one first selection and exactly one second selection, then closes the route choice permanently before the final return conversation. The authored Forged Excellence route places Erstal Furlan at West Downs in Salisbury Plains, Dooben southeast of the bandit camp near the river in Salisbury Plains, and Vagdush northeast of Stonehenge Barrows near the river in Salisbury Plains. The normal Green Witch and druid seer objectives therefore use one global name-matched objective each; their same-name populations are documented in the nested quest notes rather than replaced with UUID lists. Parent reward pages verify the class mapping and archive stats, but live templates dbe_805372, dbe_862008, dbe_944094, and dbe_959215 differ in one or more weight, bonus, utility, or requirement values, so quest-local template-backed reward items preserve the verified archive values. The archive gives XP and coin but not the numeric amounts used on this server; the existing parent values remain 2780400 XP and 1800 copper, with zero realm and bounty points. The verified continuation is albion-defenders-epic-20-legend-of-the-lake-ii, offered by Lady Nimue in Campacorentin Forest at level 20. The live runtime has no region-scoped name matching for kill or static-object objectives, so same-name populations are intentionally documented limitations requiring manual route confirmation.</notes>
     <items>
-        <item id="albion_defenders_epic_15_soft_leather_travelers_leggings"
-              name="Soft Leather Traveler's Leggings"
-              model="135"
-              templateId="dbe_805372">
-            <stats level="17"
-                   quality="100"
-                   dpsAf="34"
-                   speedAbs="10"
-                   objectType="33"
-                   itemType="27"
-                   weight="28"
-                   bonus="5"
-                   bonus1="1"
-                   bonus1Type="48"
-                   bonus2="6"
-                   bonus2Type="3"
-                   bonus3="6"
-                   bonus3Type="4"
-                   bonus4="4"
-                   bonus4Type="16"
-                   bonusLevel="10"
-                   levelRequirement="15"
-                   realm="1"
-                   utility="21"
-                   allowedClasses="10" />
-        </item>
+        
         <item id="albion_defenders_epic_15_sleeves_of_the_stoic"
               name="Sleeves of the Stoic"
               model="1274"
@@ -705,7 +680,7 @@
              money="1800"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="albion_defenders_epic_15_soft_leather_travelers_leggings"
+        <item itemId="dbe_805372"
               count="1"
               choice="false"
               class="10" />
