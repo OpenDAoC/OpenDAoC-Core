@@ -11,17 +11,7 @@
     <summary>Bring Sir Dillus to justice, prove his betrayal to Twr ap Alsig, and win Llyn Barfog's support by slaying a Cythraul.</summary>
     <story>Sir Dillus's treason has isolated Llyn Barfog from the aid Camelot promised. Captain Rhodri sends you to hear the matter clearly, dispatch the renegade command, carry the Arawnite Orders Omis deciphered as proof, and earn Twr ap Alsig's trust through deeds rather than promises. When Twr demands proof of service, a Cythraul in Barfog will provide the test. Return its skull to the local outpost and let the people decide whether Albion's word is worth hearing again.</story>
     <notes>Archive source: the supplied Regal Nobility walkthrough identifies the Cythraul route: slay a Cythraul in Llyn Barfog, return to Twr ap Alsig at the local outpost, hand him the Cythraul Skull, receive a Pain Threaded Cloak, and finish the chapter there. The archive gives Cythraul travel references at loc 51921, 44182 and 36350, 53887; these remain author notes rather than player-facing coordinate text. Live MariaDB verification through /home/codex/BT-Live.cnf confirms 90 exact cythraul rows in region 239 Llyn Barfog, levels 20 through 21, NPCTemplateID 13001, with coordinates spanning 450271-477841 on X and 391966-424235 on Y. Captain Rhodri, Sir Dillus, and Twr ap Alsig remain the verified live anchors from the preceding chapter audit. No exact Cythraul Skull or Pain Threaded Cloak itemtemplate exists in the live database, so the skull is a quest-created handoff item using the verified skull model 540 and the supplied cloak is a quest-local item using the verified Glimmering_Mantle cloak base. The Pain Threaded Cloak reward is class 12, matching the supplied Inconnu archive capture; experience, money, realm points, and bounty points retain the verified chapter values.</notes>
-    <items>
-        
-        <item id="albion_shadows_epic_25_cythraul_skull"
-              name="Cythraul Skull"
-              model="540"
-              description="THIS ITEM IS PART OF THE REGAL NOBILITY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_shadows_epic_25_pain_threaded_cloak"
-              name="Pain Threaded Cloak"
-              model="57"
-              templateId="Glimmering_Mantle" />
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="13, 9, 11, 12, 19" />
