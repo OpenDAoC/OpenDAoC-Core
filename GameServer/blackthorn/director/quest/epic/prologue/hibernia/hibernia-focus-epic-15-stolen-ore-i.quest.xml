@@ -26,27 +26,7 @@
               model="490"
               description="THIS ITEM IS PART OF THE STOLEN ORE A EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         
-        <item id="hibernia_focus_epic_15_ore_necklace"
-              name="Ore Necklace"
-              model="101"
-              templateId="dbe_596950">
-            <stats level="17"
-                   quality="100"
-                   objectType="41"
-                   itemType="29"
-                   weight="10"
-                   bonus="10"
-                   bonus1="2"
-                   bonus1Type="66"
-                   bonus2="7"
-                   bonus2Type="5"
-                   bonus3="20"
-                   bonus3Type="10"
-                   bonusLevel="9"
-                   levelRequirement="15"
-                   realm="3"
-                   allowedClasses="40" />
-        </item>
+        
         <item id="hibernia_focus_epic_15_ore_ring"
               name="Ore Ring"
               model="103"
@@ -265,7 +245,7 @@
                              count="1" />
                 <give-item itemId="hibernia_focus_epic_15_ore_sample"
                            count="1" />
-                <give-item itemId="hibernia_focus_epic_15_ore_necklace"
+                <give-item itemId="dbe_596950"
                            count="1" />
                 <message>Chief Proinnsias returns Cucugar's Ore Sample and gives you the Ore Necklace.</message>
             </on-complete>
