@@ -14,12 +14,7 @@
     <offer-npcs>
         <npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f" />
     </offer-npcs>
-    <items>
-        <item id="albion_defenders_epic_48_enraged_hide"
-              name="Enraged Bwca Hide"
-              model="142" />
-        
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="2, 10, 3, 5" />
