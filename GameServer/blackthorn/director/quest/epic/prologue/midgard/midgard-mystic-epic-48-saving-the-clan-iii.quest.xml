@@ -18,9 +18,7 @@
         <item id="myst48poison"
               name="Serk's Poison Sac"
               model="503" />
-        <item id="myst48totem"
-              name="Cup-Engraved Totem"
-              model="110" />
+        
         <item id="myst48cure"
               name="Aud's Cure"
               model="602" />
