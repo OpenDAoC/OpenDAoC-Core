@@ -22,11 +22,7 @@
         <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6"
              class="56" />
     </offer-npcs>
-    <items>
-        <item id="harm50letter"
-              name="Letter to Talriese"
-              model="498" />
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="43, 47, 42, 55, 56" />
