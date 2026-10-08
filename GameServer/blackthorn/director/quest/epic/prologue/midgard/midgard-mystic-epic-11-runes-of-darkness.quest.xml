@@ -30,34 +30,7 @@
               name="Lone Weeping Willow Branch"
               model="510"
               description="THIS ITEM IS PART OF THE RUNES OF DARKNESS EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_mystic_epic_11_runes_of_darkness_usable_29"
-              name="Weeping Runic Staff"
-              model="566"
-              templateId="dbe_658683">
-            <stats level="11"
-                   quality="100"
-                   dpsAf="51"
-                   speedAbs="45"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="12"
-                   bonus="5"
-                   bonus1="5"
-                   bonus1Type="196"
-                   bonus2="10"
-                   bonus2Type="120"
-                   bonus3="10"
-                   bonus3Type="121"
-                   bonus4="13"
-                   bonus4Type="122"
-                   bonusLevel="11"
-                   levelRequirement="11"
-                   realm="2"
-                   utility="10"
-                   allowedClasses="29" />
-        </item>
+        
         <item id="midgard_mystic_epic_11_runes_of_darkness_usable_30"
               name="Weeping Boned Staff"
               model="566"
@@ -192,7 +165,7 @@
              money="0"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="midgard_mystic_epic_11_runes_of_darkness_usable_29"
+        <item itemId="dbe_658683"
               count="1"
               class="29" />
         <item itemId="midgard_mystic_epic_11_runes_of_darkness_usable_30"
