@@ -76,29 +76,7 @@
         </item>
         
         
-        <item id="albion_shadows_epic_11_reward_reaver_gem"
-              name="Gem of Black Death"
-              model="118"
-              templateId="dbe_515737">
-            <stats level="12"
-                   quality="100"
-                   objectType="41"
-                   itemType="24"
-                   weight="3"
-                   bonus="5"
-                   bonus1="6"
-                   bonus1Type="3"
-                   bonus2="6"
-                   bonus2Type="6"
-                   bonus3="12"
-                   bonus3Type="10"
-                   bonus4="1"
-                   bonus4Type="33"
-                   levelRequirement="11"
-                   realm="1"
-                   utility="16.00"
-                   allowedClasses="19" />
-        </item>
+        
         <item id="albion_shadows_epic_11_reward_necromancer_flayed"
               name="Flayed Skin Necklace"
               model="101"
@@ -371,7 +349,7 @@
         <item itemId="albion_shadows_epic_11_reward_infiltrator_feline"
               count="1"
               class="9" />
-        <item itemId="albion_shadows_epic_11_reward_reaver_gem"
+        <item itemId="dbe_515737"
               count="1"
               class="19" />
         <item itemId="albion_shadows_epic_11_reward_necromancer_flayed"
