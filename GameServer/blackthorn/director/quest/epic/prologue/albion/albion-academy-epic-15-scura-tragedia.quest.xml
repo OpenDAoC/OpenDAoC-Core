@@ -19,29 +19,7 @@
     <items>
         
         
-        <item id="albion_academy_epic_15_scura_tragedia_reward_4"
-              name="Flute of Displacement"
-              model="325">
-            <stats level="15"
-                   quality="100"
-                   objectType="45"
-                   itemType="13"
-                   weight="10"
-                   bonus="10"
-                   bonus1="2"
-                   bonus1Type="35"
-                   bonus2="2"
-                   bonus2Type="49"
-                   bonus3="7"
-                   bonus3Type="8"
-                   bonus4="1"
-                   bonus4Type="18"
-                   bonusLevel="10"
-                   levelRequirement="15"
-                   realm="1"
-                   utility="26.7"
-                   allowedClasses="4" />
-        </item>
+        
         <item id="albion_academy_epic_15_scura_tragedia_reward_8"
               name="Bracelet of Matter Manipulation"
               model="598">
