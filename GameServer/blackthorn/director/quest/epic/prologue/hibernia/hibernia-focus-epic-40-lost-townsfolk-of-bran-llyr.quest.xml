@@ -202,31 +202,7 @@
                    realm="3"
                    allowedClasses="44;46;50" />
         </item>
-        <item id="hibernia_focus_epic_40_fomorians_betrayal"
-              name="Fomorian's Betrayal"
-              model="14"
-              templateId="Lustrous_Fomorians_Betrayal">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="40"
-                   damageType="1"
-                   objectType="20"
-                   itemType="10"
-                   weight="40"
-                   bonus="20"
-                   bonus1="4"
-                   bonus1Type="73"
-                   bonus2="6"
-                   bonus2Type="1"
-                   bonus3="12"
-                   bonus3Type="15"
-                   procSpellId="32118"
-                   bonusLevel="31"
-                   levelRequirement="41"
-                   realm="3"
-                   allowedClasses="44;46" />
-        </item>
+        
         <item id="hibernia_focus_epic_40_boned_greatsword"
               name="Boned Greatsword"
               model="922"
@@ -674,7 +650,7 @@
               count="1"
               choice="true"
               class="44,46,50" />
-        <item itemId="hibernia_focus_epic_40_fomorians_betrayal"
+        <item itemId="Lustrous_Fomorians_Betrayal"
               count="1"
               choice="true"
               class="44,46" />

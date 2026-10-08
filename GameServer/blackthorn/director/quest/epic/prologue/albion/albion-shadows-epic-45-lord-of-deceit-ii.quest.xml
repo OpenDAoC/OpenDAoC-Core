@@ -33,9 +33,7 @@
         <item id="s45docs"
               name="Isolationist Documents"
               model="498" />
-        <item id="s45book"
-              name="Book of Lore"
-              model="498" />
+        
         <item id="s45i"
               name="Ignuixs' Portable Shadow"
               templateId="Glimmering_Mantle">

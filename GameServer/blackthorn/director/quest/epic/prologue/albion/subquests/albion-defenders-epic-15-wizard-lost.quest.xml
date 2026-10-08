@@ -11,20 +11,14 @@
     <summary>Follow the surviving trail of Merlin from Lady Nimue through the Lethantis Association, Adibard's Retreat, and the Black Mtns. North border keep, then recover a Wizard Locked Box from the Green Witch for Magess Islia.</summary>
     <story>Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. Olorustos, Scribe Eril, Cynwik the Wizard, and Magess Islia each hold one part of the trail. What the Green Witch guards in Salisbury Plains may preserve the Wisdom of Legends, but the truth must be carried back to Islia before it can return to Lady Nimue's greater search.</story>
     <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=182 and linked item citem=5427, with the linked parent Legend of the Lake (level 15) source cquest=142 and its reward pages citem=976, 1475, 2281, and 2452. The archive route is Lady Nimue, Olorustos at the Lethantis Association, Scribe Eril at Adibard's Retreat, Cynwik the Wizard at the Snowdonia border keep, Olorustos again, and Magess Islia in Camelot. Islia's conversation is ordered as Merlin, then plane, followed by one Green Witch kill and delivery of the Wizard Locked Box to Islia. The archive's patch 1.76 note moves the Green Witch to Salisbury Plains; the live database still contains two level-14 neutral Green Witch rows in region 239, one in Campacorentin Forest at 539085/621371/1790 and one in Salisbury Plains at 570749/594213/2798, both template 12691. The required ordinary-mob objective therefore uses one global match='name' target, as supported by Quest Director; it intentionally accepts either same-name row and cannot express the historical Salisbury-only restriction. Live MariaDB verification on 2026-09-29: Lady Nimue is the level-95 Albion NPC at 489609/628984/1792 in region 239, Campacorentin Forest, template 60163064; Olorustos is level 1 at 496777/587597/2292 in region 239, Campacorentin Forest, Lethantis Association, template -1; Scribe Eril is level 28 at 472606/628050/3085 in region 239, Avalon Marsh, Adibard's Retreat, template 60165689; Cynwik the Wizard is level 48 at 515581/373748/8021 in region 239, Black Mtns. North, template 60159594; and Magess Islia is level 50 at 36629/22327/9192 in region 10, City of Camelot, inside the live Camelot Bind Area. A second live Lady Nimue exists in Camelot Hills at 574097/498308/2427, but the parent chapter and this nested route use the Campacorentin Forest row. The archive lists Armsman, Scout, Friar, and Theurgist; the live numeric class IDs are 2, 3, 10, and 5, and this child is correctly a fixed Lady Nimue route rather than a class-trainer opening. The quest-local carried item keeps its existing ID for active-character compatibility, now uses the verified Wizard_Locked_Box base template (level 15, quality 95, weight 0, model 488, inventory minor item, Albion realm), and is given after the kill, delivered once to Islia, consumed by the generic delivery handler, and removed on abandonment. The archive states that the experience and class reward are for completing Legend of the Lake, not this nested chapter; repository policy gives nested chapters a smaller balancing payout, so the existing 91920 XP and 300 copper remain, with 0 realm points and 0 bounty points. The parent chapter supplies the class rewards: Sleeves of the Stoic for Armsman, Soft Leather Traveler's Leggings for Friar, Gauntlets of Archery for Scout, and Necklace of Elemental Influence for Theurgist, then the level-20 Legend of the Lake II begins with Lady Nimue. The archive reward pages and live templates differ in historical level/stat presentation; no reward item is authored by this nested quest, so no class reward-stat override belongs here. Historical notes also mention alternate Lady Nimue locations, an old Campacorentin route for the witch, and a player report that one older client was sent directly to Eril; the canonical route implemented here follows the archive's full Olorustos/Eril/Cynwik path and the live parent anchor.</notes>
-    <items>
-        <item id="albion_defenders_epic_15_green_witch_box"
-              name="Wizard Locked Box"
-              model="488"
-              templateId="Wizard_Locked_Box"
-              description="THIS ITEM IS PART OF THE WIZARD LOST EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="2, 10, 3, 5" />
         <quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" />
     </eligibility>
     <on-abandon>
-        <remove-item itemId="albion_defenders_epic_15_green_witch_box"
+        <remove-item itemId="Wizard_Locked_Box"
                      count="1" />
     </on-abandon>
     <steps>
@@ -219,7 +213,7 @@
                       match="name" />
             </objectives>
             <on-complete>
-                <give-item itemId="albion_defenders_epic_15_green_witch_box"
+                <give-item itemId="Wizard_Locked_Box"
                            count="1" />
                 <message>You recover a Wizard Locked Box from the Green Witch.</message>
             </on-complete>
@@ -233,7 +227,7 @@
             <goal>Deliver the Wizard Locked Box to Magess Islia in Camelot.</goal>
             <objectives>
                 <deliver-item npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8"
-                              itemId="albion_defenders_epic_15_green_witch_box" />
+                              itemId="Wizard_Locked_Box" />
             </objectives>
             <on-complete>
                 <complete-quest>Magess Islia receives the Wizard Locked Box and seals it away for study. Its wards belong to Morgana, and what lies inside may restore a fragment of Merlin's lost wisdom to Albion. You complete Wizard Lost; return to Lady Nimue when the parent Legend of the Lake chapter is ready to continue.</complete-quest>

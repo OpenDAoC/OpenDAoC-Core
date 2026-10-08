@@ -25,92 +25,10 @@
               name="Cucugar's Ore Sample"
               model="490"
               description="THIS ITEM IS PART OF THE STOLEN ORE A EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="hibernia_focus_epic_15_stolen_ore_i_usable_44"
-              name="Ore Bow"
-              model="570"
-              templateId="dbe_77356">
-            <stats level="17"
-                   quality="100"
-                   dpsAf="63"
-                   speedAbs="42"
-                   hand="1"
-                   damageType="3"
-                   objectType="18"
-                   itemType="13"
-                   weight="30"
-                   bonus="10"
-                   bonus1="9"
-                   bonus1Type="1"
-                   bonus2="10"
-                   bonus2Type="2"
-                   bonusLevel="10"
-                   levelRequirement="15"
-                   realm="3"
-                   allowedClasses="44" />
-        </item>
-        <item id="hibernia_focus_epic_15_ore_necklace"
-              name="Ore Necklace"
-              model="101"
-              templateId="dbe_596950">
-            <stats level="17"
-                   quality="100"
-                   objectType="41"
-                   itemType="29"
-                   weight="10"
-                   bonus="10"
-                   bonus1="2"
-                   bonus1Type="66"
-                   bonus2="7"
-                   bonus2Type="5"
-                   bonus3="20"
-                   bonus3Type="10"
-                   bonusLevel="9"
-                   levelRequirement="15"
-                   realm="3"
-                   allowedClasses="40" />
-        </item>
-        <item id="hibernia_focus_epic_15_ore_ring"
-              name="Ore Ring"
-              model="103"
-              templateId="dbe_341324">
-            <stats level="17"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="10"
-                   bonus1="2"
-                   bonus1Type="81"
-                   bonus2="7"
-                   bonus2Type="1"
-                   bonus3="7"
-                   bonus3Type="4"
-                   bonusLevel="10"
-                   levelRequirement="15"
-                   realm="3"
-                   allowedClasses="50" />
-        </item>
-        <item id="hibernia_focus_epic_15_silver_threaded_forest_cloak"
-              name="Silver Threaded Forest Cloak"
-              model="557"
-              templateId="dbe_178010">
-            <stats level="16"
-                   quality="100"
-                   objectType="41"
-                   itemType="26"
-                   weight="10"
-                   bonus="10"
-                   bonus1="7"
-                   bonus1Type="1"
-                   bonus2="7"
-                   bonus2Type="2"
-                   bonus3="7"
-                   bonus3Type="7"
-                   bonusLevel="10"
-                   levelRequirement="15"
-                   realm="3"
-                   allowedClasses="46" />
-        </item>
+        
+        
+        
+        
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -287,7 +205,7 @@
                              count="1" />
                 <give-item itemId="hibernia_focus_epic_15_ore_sample"
                            count="1" />
-                <give-item itemId="hibernia_focus_epic_15_ore_necklace"
+                <give-item itemId="dbe_596950"
                            count="1" />
                 <message>Chief Proinnsias returns Cucugar's Ore Sample and gives you the Ore Necklace.</message>
             </on-complete>
@@ -324,7 +242,7 @@
                              count="1" />
                 <give-item itemId="hibernia_focus_epic_15_ore_sample"
                            count="1" />
-                <give-item itemId="hibernia_focus_epic_15_stolen_ore_i_usable_44"
+                <give-item itemId="dbe_77356"
                            count="1" />
                 <message>Chief Proinnsias returns Cucugar's Ore Sample and gives you the Ore Bow.</message>
             </on-complete>
@@ -361,7 +279,7 @@
                              count="1" />
                 <give-item itemId="hibernia_focus_epic_15_ore_sample"
                            count="1" />
-                <give-item itemId="hibernia_focus_epic_15_ore_ring"
+                <give-item itemId="dbe_341324"
                            count="1" />
                 <message>Chief Proinnsias returns Cucugar's Ore Sample and gives you the Ore Ring.</message>
             </on-complete>
@@ -398,7 +316,7 @@
                              count="1" />
                 <give-item itemId="hibernia_focus_epic_15_ore_sample"
                            count="1" />
-                <give-item itemId="hibernia_focus_epic_15_silver_threaded_forest_cloak"
+                <give-item itemId="dbe_178010"
                            count="1" />
                 <message>Chief Proinnsias returns Cucugar's Ore Sample and gives you the Silver Threaded Forest Cloak.</message>
             </on-complete>

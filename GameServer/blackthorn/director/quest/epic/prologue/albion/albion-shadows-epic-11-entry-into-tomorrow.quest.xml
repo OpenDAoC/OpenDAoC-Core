@@ -74,98 +74,10 @@
                    utility="0"
                    allowedClasses="9" />
         </item>
-        <item id="albion_shadows_epic_11_reward_cabalist_bookworm"
-              name="Bookworm's Ring"
-              model="103"
-              templateId="dbe_544043">
-            <stats level="13"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="3"
-                   bonus="1"
-                   bonus1="1"
-                   bonus1Type="16"
-                   bonus2="6"
-                   bonus2Type="2"
-                   bonus3="6"
-                   bonus3Type="5"
-                   bonus4="16"
-                   bonus4Type="10"
-                   levelRequirement="11"
-                   realm="1"
-                   utility="13.00"
-                   allowedClasses="13" />
-        </item>
-        <item id="albion_shadows_epic_11_reward_mercenary_might"
-              name="Might"
-              model="598"
-              templateId="dbe_886189">
-            <stats level="12"
-                   quality="100"
-                   objectType="41"
-                   itemType="33"
-                   weight="7"
-                   bonus="1"
-                   bonus1="7"
-                   bonus1Type="1"
-                   bonus2="4"
-                   bonus2Type="2"
-                   bonus3="1"
-                   bonus3Type="11"
-                   bonus4="12"
-                   bonus4Type="10"
-                   levelRequirement="11"
-                   realm="1"
-                   utility="0"
-                   allowedClasses="11" />
-        </item>
-        <item id="albion_shadows_epic_11_reward_reaver_gem"
-              name="Gem of Black Death"
-              model="118"
-              templateId="dbe_515737">
-            <stats level="12"
-                   quality="100"
-                   objectType="41"
-                   itemType="24"
-                   weight="3"
-                   bonus="5"
-                   bonus1="6"
-                   bonus1Type="3"
-                   bonus2="6"
-                   bonus2Type="6"
-                   bonus3="12"
-                   bonus3Type="10"
-                   bonus4="1"
-                   bonus4Type="33"
-                   levelRequirement="11"
-                   realm="1"
-                   utility="16.00"
-                   allowedClasses="19" />
-        </item>
-        <item id="albion_shadows_epic_11_reward_necromancer_flayed"
-              name="Flayed Skin Necklace"
-              model="101"
-              templateId="dbe_980587">
-            <stats level="13"
-                   quality="100"
-                   objectType="41"
-                   itemType="29"
-                   weight="3"
-                   bonus="5"
-                   bonus1="4"
-                   bonus1Type="5"
-                   bonus2="12"
-                   bonus2Type="10"
-                   bonus3="1"
-                   bonus3Type="15"
-                   bonus4="2"
-                   bonus4Type="27"
-                   levelRequirement="11"
-                   realm="1"
-                   utility="0"
-                   allowedClasses="12" />
-        </item>
+        
+        
+        
+        
     </items>
     <on-accept>
         <message>Your Guild of Shadows trainer has given you the first charge. Speak with that trainer in Camelot, then seek Captain Dillon in Black Mountains South.</message>
@@ -406,19 +318,19 @@
              money="0"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="albion_shadows_epic_11_reward_cabalist_bookworm"
+        <item itemId="dbe_544043"
               count="1"
               class="13" />
-        <item itemId="albion_shadows_epic_11_reward_mercenary_might"
+        <item itemId="dbe_886189"
               count="1"
               class="11" />
         <item itemId="albion_shadows_epic_11_reward_infiltrator_feline"
               count="1"
               class="9" />
-        <item itemId="albion_shadows_epic_11_reward_reaver_gem"
+        <item itemId="dbe_515737"
               count="1"
               class="19" />
-        <item itemId="albion_shadows_epic_11_reward_necromancer_flayed"
+        <item itemId="dbe_980587"
               count="1"
               class="12" />
     </rewards>

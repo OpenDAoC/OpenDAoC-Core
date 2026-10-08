@@ -26,92 +26,10 @@
               name="Fagan's Message"
               model="498"
               description="A message carried from Mad Sprite to Fagan. THIS ITEM IS PART OF THE STRANGE MATTERS INDEED EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="hibernia_essence_epic_07_reward_bard"
-              name="Gem Encrusted Bracelet"
-              templateId="dbe_148087">
-            <stats level="8"
-                   quality="100"
-                   objectType="41"
-                   itemType="33"
-                   weight="10"
-                   bonus="1"
-                   bonus1="1"
-                   bonus1Type="8"
-                   bonus2="3"
-                   bonus2Type="4"
-                   levelRequirement="7"
-                   realm="3"
-                   utility="2.70"
-                   allowedClasses="48" />
-        </item>
-        <item id="hibernia_essence_epic_07_reward_champion"
-              name="Etched Bracer"
-              templateId="dbe_242811">
-            <stats level="9"
-                   quality="100"
-                   objectType="41"
-                   itemType="33"
-                   weight="10"
-                   bonus="1"
-                   bonus1="1"
-                   bonus1Type="40"
-                   bonus2="4"
-                   bonus2Type="1"
-                   bonus3="3"
-                   bonus3Type="3"
-                   bonus4="8"
-                   bonus4Type="10"
-                   bonusLevel="4"
-                   levelRequirement="7"
-                   realm="3"
-                   utility="11.70"
-                   allowedClasses="45" />
-        </item>
-        <item id="hibernia_essence_epic_07_reward_enchanter"
-              name="Band of Woven Gold"
-              templateId="dbe_984804">
-            <stats level="8"
-                   quality="100"
-                   objectType="41"
-                   itemType="34"
-                   weight="1"
-                   bonus="1"
-                   bonus1="3"
-                   bonus1Type="2"
-                   bonus2="4"
-                   bonus2Type="5"
-                   bonus3="1"
-                   bonus3Type="67"
-                   bonus4="2"
-                   bonus4Type="10"
-                   bonusLevel="4"
-                   levelRequirement="2"
-                   realm="3"
-                   utility="10.20"
-                   allowedClasses="41" />
-        </item>
-        <item id="hibernia_essence_epic_07_reward_nightshade"
-              name="Shadowy Gem"
-              templateId="dbe_836239">
-            <stats level="8"
-                   quality="100"
-                   objectType="41"
-                   itemType="24"
-                   weight="3"
-                   bonus="1"
-                   bonus1="2"
-                   bonus1Type="72"
-                   bonus2="2"
-                   bonus2Type="74"
-                   bonus3="2"
-                   bonus3Type="23"
-                   bonus4="5"
-                   bonus4Type="196"
-                   levelRequirement="7"
-                   realm="3"
-                   utility="30.00"
-                   allowedClasses="49" />
-        </item>
+        
+        
+        
+        
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -455,16 +373,16 @@
     <rewards experience="9600"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="hibernia_essence_epic_07_reward_bard"
+        <item itemId="dbe_148087"
               count="1"
               class="48" />
-        <item itemId="hibernia_essence_epic_07_reward_champion"
+        <item itemId="dbe_242811"
               count="1"
               class="45" />
-        <item itemId="hibernia_essence_epic_07_reward_enchanter"
+        <item itemId="dbe_984804"
               count="1"
               class="41" />
-        <item itemId="hibernia_essence_epic_07_reward_nightshade"
+        <item itemId="dbe_836239"
               count="1"
               class="49" />
     </rewards>

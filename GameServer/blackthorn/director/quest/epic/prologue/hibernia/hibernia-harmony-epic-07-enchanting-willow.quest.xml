@@ -139,29 +139,7 @@
                    realm="3"
                    allowedClasses="55" />
         </item>
-        <item id="hibernia_harmony_epic_07_enchanting_willow_usable_56"
-              name="Polished Shell Bracer"
-              model="598"
-              templateId="dbe_477050">
-            <stats level="9"
-                   quality="100"
-                   objectType="41"
-                   itemType="33"
-                   weight="10"
-                   bonus="1"
-                   bonus1="1"
-                   bonus1Type="40"
-                   bonus2="3"
-                   bonus2Type="1"
-                   bonus3="4"
-                   bonus3Type="2"
-                   bonus4="3"
-                   bonus4Type="5"
-                   bonusLevel="5"
-                   levelRequirement="7"
-                   realm="3"
-                   allowedClasses="56" />
-        </item>
+        
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -343,7 +321,7 @@
         <item itemId="hibernia_harmony_epic_07_pretty_pebble_ring"
               count="1"
               class="55" />
-        <item itemId="hibernia_harmony_epic_07_enchanting_willow_usable_56"
+        <item itemId="dbe_477050"
               count="1"
               class="56" />
     </rewards>
