@@ -20,9 +20,7 @@
               name="Enchanted Note"
               model="498"
               description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE C EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="hibernia_essence_epic_25_master_enchanters_necklace"
-              name="Master Enchanter's Necklace"
-              templateId="dbe_956405" />
+        
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -234,7 +232,7 @@
         <item itemId="dbe_273674"
               count="1"
               class="45" />
-        <item itemId="hibernia_essence_epic_25_master_enchanters_necklace"
+        <item itemId="dbe_956405"
               count="1"
               class="41" />
         <item itemId="dbe_428293"
