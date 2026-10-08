@@ -44,32 +44,7 @@
         
         
         
-        <item id="harm40branch"
-              name="First Branch of Spring"
-              model="468"
-              templateId="dbe_431573">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="45"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="45"
-                   bonus="30"
-                   bonus1="20"
-                   bonus1Type="18"
-                   bonus2="37"
-                   bonus2Type="144"
-                   bonus3="37"
-                   bonus3Type="143"
-                   bonus4="37"
-                   bonus4Type="142"
-                   procSpellId="32117"
-                   levelRequirement="41"
-                   allowedClasses="55" />
-        </item>
+        
         <item id="harm40harvester"
               name="Grim Harvester"
               model="932"
@@ -314,7 +289,7 @@
         <item itemId="dbe_344274"
               count="1"
               choice="true" />
-        <item itemId="harm40branch"
+        <item itemId="dbe_431573"
               count="1"
               choice="true" />
         <item itemId="harm40harvester"
