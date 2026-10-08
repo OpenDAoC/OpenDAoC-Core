@@ -29,28 +29,7 @@
         
         
         
-        <item id="hibernia_essence_epic_07_reward_nightshade"
-              name="Shadowy Gem"
-              templateId="dbe_836239">
-            <stats level="8"
-                   quality="100"
-                   objectType="41"
-                   itemType="24"
-                   weight="3"
-                   bonus="1"
-                   bonus1="2"
-                   bonus1Type="72"
-                   bonus2="2"
-                   bonus2Type="74"
-                   bonus3="2"
-                   bonus3Type="23"
-                   bonus4="5"
-                   bonus4Type="196"
-                   levelRequirement="7"
-                   realm="3"
-                   utility="30.00"
-                   allowedClasses="49" />
-        </item>
+        
     </items>
     <eligibility>
         <realm value="Hibernia" />
@@ -403,7 +382,7 @@
         <item itemId="dbe_984804"
               count="1"
               class="41" />
-        <item itemId="hibernia_essence_epic_07_reward_nightshade"
+        <item itemId="dbe_836239"
               count="1"
               class="49" />
     </rewards>
