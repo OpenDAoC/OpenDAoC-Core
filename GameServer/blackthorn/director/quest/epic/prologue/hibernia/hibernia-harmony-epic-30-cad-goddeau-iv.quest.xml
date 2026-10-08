@@ -13,10 +13,7 @@
     <items>
         
         
-        <item id="hibernia_harmony_epic_30_jagged_shield"
-              name="Jagged Shield"
-              model="59"
-              templateId="dbe_731313" />
+        
         <item id="hibernia_harmony_epic_30_cap_spring_awakenings"
               name="Cap of Spring Awakenings"
               model="826"
@@ -156,7 +153,7 @@
               count="1"
               class="43"
               choice="true" />
-        <item itemId="hibernia_harmony_epic_30_jagged_shield"
+        <item itemId="dbe_731313"
               count="1"
               class="47"
               choice="true" />
