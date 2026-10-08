@@ -16,11 +16,7 @@
               name="Second Grenlock Crest Piece"
               model="507"
               description="THIS ITEM IS PART OF THE COPLIN'S SPIRIT EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_mystic_epic_20_spirit_dweller_sleeves"
-              name="Spirit-dweller's Sleeves"
-              templateId="dbe_74962">
-            <stats bonus1Type="3" />
-        </item>
+        
     </items>
     <eligibility>
         <realm value="Midgard" />
@@ -135,7 +131,7 @@
         <item itemId="dbe_135415"
               count="1"
               class="29" />
-        <item itemId="midgard_mystic_epic_20_spirit_dweller_sleeves"
+        <item itemId="dbe_74962"
               count="1"
               class="27" />
         <item itemId="dbe_524615"
