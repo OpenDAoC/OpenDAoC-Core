@@ -15,31 +15,7 @@
     <items>
         
         
-        <item id="albion_defenders_epic_15_gauntlets_of_archery"
-              name="Gauntlets of Archery"
-              model="80"
-              templateId="dbe_944094">
-            <stats level="17"
-                   quality="100"
-                   dpsAf="34"
-                   speedAbs="19"
-                   objectType="34"
-                   itemType="22"
-                   weight="20"
-                   bonus="5"
-                   bonus1="2"
-                   bonus1Type="36"
-                   bonus2="7"
-                   bonus2Type="2"
-                   bonus3="7"
-                   bonus3Type="4"
-                   bonus4="1"
-                   bonus4Type="17"
-                   levelRequirement="15"
-                   realm="1"
-                   utility="21.30"
-                   allowedClasses="3" />
-        </item>
+        
         <item id="albion_defenders_epic_15_necklace_elemental_influence"
               name="Necklace of Elemental Influence"
               model="101"
@@ -669,7 +645,7 @@
               count="1"
               choice="false"
               class="5" />
-        <item itemId="albion_defenders_epic_15_gauntlets_of_archery"
+        <item itemId="dbe_944094"
               count="1"
               choice="false"
               class="3" />
