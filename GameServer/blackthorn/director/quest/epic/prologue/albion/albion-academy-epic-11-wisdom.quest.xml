@@ -26,10 +26,7 @@
     </eligibility>
     <items>
         
-        <item id="albion_academy_epic_11_wisdom_reward_4"
-              name="Academy Envoy's Bracer (Minstrel)"
-              model="598"
-              templateId="BT_Spectral_Bracer709" />
+        
         <item id="albion_academy_epic_11_wisdom_reward_8"
               name="Academy Envoy's Bracer (Sorcerer)"
               model="598"
