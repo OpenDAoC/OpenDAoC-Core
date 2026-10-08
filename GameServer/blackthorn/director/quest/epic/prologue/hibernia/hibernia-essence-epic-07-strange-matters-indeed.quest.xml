@@ -27,29 +27,7 @@
               model="498"
               description="A message carried from Mad Sprite to Fagan. THIS ITEM IS PART OF THE STRANGE MATTERS INDEED EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
         
-        <item id="hibernia_essence_epic_07_reward_champion"
-              name="Etched Bracer"
-              templateId="dbe_242811">
-            <stats level="9"
-                   quality="100"
-                   objectType="41"
-                   itemType="33"
-                   weight="10"
-                   bonus="1"
-                   bonus1="1"
-                   bonus1Type="40"
-                   bonus2="4"
-                   bonus2Type="1"
-                   bonus3="3"
-                   bonus3Type="3"
-                   bonus4="8"
-                   bonus4Type="10"
-                   bonusLevel="4"
-                   levelRequirement="7"
-                   realm="3"
-                   utility="11.70"
-                   allowedClasses="45" />
-        </item>
+        
         <item id="hibernia_essence_epic_07_reward_enchanter"
               name="Band of Woven Gold"
               templateId="dbe_984804">
@@ -441,7 +419,7 @@
         <item itemId="dbe_148087"
               count="1"
               class="48" />
-        <item itemId="hibernia_essence_epic_07_reward_champion"
+        <item itemId="dbe_242811"
               count="1"
               class="45" />
         <item itemId="hibernia_essence_epic_07_reward_enchanter"
