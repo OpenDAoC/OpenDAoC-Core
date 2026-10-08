@@ -20,31 +20,7 @@
         
         
         
-        <item id="albion_academy_epic_20_invokers_robes"
-              name="Invoker's Robes"
-              model="66"
-              templateId="BT_Abyssal_Shroud695">
-            <stats level="20"
-                   quality="100"
-                   dpsAf="22"
-                   objectType="32"
-                   itemType="25"
-                   weight="5"
-                   bonus="10"
-                   bonus1="2"
-                   bonus1Type="32"
-                   bonus2="10"
-                   bonus2Type="5"
-                   bonus3="28"
-                   bonus3Type="10"
-                   bonus4="0"
-                   bonus4Type="0"
-                   bonusLevel="0"
-                   levelRequirement="20"
-                   realm="1"
-                   utility="23.70"
-                   allowedClasses="7" />
-        </item>
+        
         <item id="albion_academy_epic_20_robes_of_scintillation"
               name="Robes of Scintillation"
               model="66"
