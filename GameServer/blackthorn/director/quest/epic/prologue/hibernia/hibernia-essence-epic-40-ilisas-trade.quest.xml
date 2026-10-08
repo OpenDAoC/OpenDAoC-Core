@@ -50,34 +50,7 @@
               name="Final Essence"
               model="475"
               description="The final death-touched essence required to finish Ilisa's dangerous reconstruction." />
-        <item id="e40staff"
-              name="Silvered Spellbound Enchanter Staff"
-              templateId="dbe_137926">
-            <stats quality="100"
-                   dpsAf="141"
-                   speedAbs="41"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="45"
-                   bonus="30"
-                   bonus1="37"
-                   bonus1Type="128"
-                   bonus2="37"
-                   bonus2Type="134"
-                   bonus3="37"
-                   bonus3Type="135"
-                   bonus4="20"
-                   bonus4Type="18"
-                   bonus5="0"
-                   bonus5Type="0"
-                   bonus6="0"
-                   bonus6Type="0"
-                   realm="3"
-                   utility="40"
-                   allowedClasses="41" />
-        </item>
+        
         <item id="e40great"
               name="Silvered Spellbound Greatsword"
               templateId="dbe_883842">
@@ -989,7 +962,7 @@
               count="1"
               choice="true"
               class="45" />
-        <item itemId="e40staff"
+        <item itemId="dbe_137926"
               count="1"
               choice="true"
               class="41" />
