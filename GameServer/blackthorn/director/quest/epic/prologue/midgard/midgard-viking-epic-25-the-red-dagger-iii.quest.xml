@@ -10,40 +10,7 @@
        nextQuestId="midgard-viking-epic-30-thane-s-blood">
     <summary>Follow the legend of Thane's Blood through Midgard's smiths, gather three dangerous forging reagents, and carry Dahn's warning to the Gythja of Bragi.</summary>
     <story>Lynnleigh kept her promise. Thane's Blood is no tavern tale but an ancient axe whose rage cannot be held by ordinary hands. The smiths of Midgard each know one fragment of its history. Follow their chain of testimony until one of them is willing to prepare for the weapon's return.</story>
-    <items>
-        <item id="midgard_viking_epic_25_cold_light_soul"
-              name="Soul of a Cold Light"
-              model="514"
-              description="THIS ITEM IS PART OF THE THE RED DAGGER III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_viking_epic_25_chiseler_venom"
-              name="Chiseler Venom"
-              model="500"
-              description="THIS ITEM IS PART OF THE THE RED DAGGER III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_viking_epic_25_flurry_skin"
-              name="Flurry Skin"
-              model="570"
-              description="THIS ITEM IS PART OF THE THE RED DAGGER III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_viking_epic_25_the_red_dagger_iii_reward_22"
-              name="Viking Exemplar's Necklace (Warrior)"
-              model="101"
-              templateId="dbe_615057" />
-        <item id="midgard_viking_epic_25_the_red_dagger_iii_reward_31"
-              name="Viking Exemplar's Necklace (Berserker)"
-              model="101"
-              templateId="dbe_615057" />
-        <item id="midgard_viking_epic_25_the_red_dagger_iii_reward_24"
-              name="Viking Exemplar's Necklace (Skald)"
-              model="101"
-              templateId="dbe_615057" />
-        <item id="midgard_viking_epic_25_the_red_dagger_iii_reward_21"
-              name="Viking Exemplar's Necklace (Thane)"
-              model="101"
-              templateId="dbe_615057" />
-        <item id="midgard_viking_epic_25_the_red_dagger_iii_reward_32"
-              name="Viking Exemplar's Necklace (Savage)"
-              model="101"
-              templateId="dbe_615057" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="22, 31, 24, 21, 32" />
