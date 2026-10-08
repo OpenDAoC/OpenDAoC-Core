@@ -320,7 +320,7 @@ public sealed class QuestDirectorRuntimeState
                 return QuestDirectorProgressResult.NoMatch(CurrentStepId);
 
             QuestDirectorCompiledDefinition.Step compiledStep = _compiled.Steps[CurrentStepIndex];
-            HydrateCompletedQuestObjectives(step, compiledStep);
+            HydrateAutomaticObjectives(step, compiledStep);
             int hydratedObjectives = CountCompletedObjectives(compiledStep);
             if (hydratedObjectives >= step.RequiredObjectives)
                 return CompleteCurrentStep(step, hydratedObjectives, step.RequiredObjectives);
@@ -372,15 +372,20 @@ public sealed class QuestDirectorRuntimeState
         return result;
     }
 
-    private void HydrateCompletedQuestObjectives(QuestDirectorStep step, QuestDirectorCompiledDefinition.Step compiledStep)
+    private void HydrateAutomaticObjectives(QuestDirectorStep step, QuestDirectorCompiledDefinition.Step compiledStep)
     {
         if (_conditionEvaluator == null) return;
         for (int i = 0; i < step.Objectives.Count; i++)
         {
             QuestDirectorObjective objective = step.Objectives[i];
-            if (!objective.Type.Equals("quest-completed", StringComparison.OrdinalIgnoreCase)) continue;
-            QuestDirectorCondition completed = new("quest-completed", string.Empty, objective.Target, 1, 0, false);
-            if (_conditionEvaluator(completed)) ObjectiveProgress[compiledStep.ProgressKeys[i]] = compiledStep.Required[i];
+            QuestDirectorCondition condition;
+            if (objective.Type.Equals("quest-completed", StringComparison.OrdinalIgnoreCase))
+                condition = new("quest-completed", string.Empty, objective.Target, 1, 0, false);
+            else if (objective.Type.Equals("reach-level", StringComparison.OrdinalIgnoreCase))
+                condition = new("level", string.Empty, objective.Target, 1, 0, false);
+            else
+                continue;
+            if (_conditionEvaluator(condition)) ObjectiveProgress[compiledStep.ProgressKeys[i]] = compiledStep.Required[i];
         }
     }
 
@@ -726,6 +731,7 @@ public sealed class QuestDirectorRuntimeState
             "deliver-item" => $"Deliver {item} to {target}{count}.",
             "enter-area" => $"Enter {objective.AreaId}.",
             "quest-completed" => $"Complete {target}{count}.",
+            "reach-level" => $"Reach level {target}.",
             "encounter" => $"Witness the scripted encounter{count}.",
             "timer" => $"Wait for the step timer ({TimeSpan.FromMilliseconds(Math.Min(progress, required)):g}/{TimeSpan.FromMilliseconds(required):g}).",
             _ => $"Complete {objective.Type}{count}."

@@ -71,8 +71,8 @@ The amounts below exclude intermediate payouts. An item count includes all class
 | [hibernia-harmony-epic-25-cad-goddeau-iii](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-harmony-epic-25-cad-goddeau-iii.quest.xml) | 25 | 18,578,295 | 10,000 | 5 |
 | [hibernia-harmony-epic-30-cad-goddeau-iv](../GameServer/blackthorn/director/quest/epic/prologue/hibernia/hibernia-harmony-epic-30-cad-goddeau-iv.quest.xml) | 30 | 157,286,400 | 20,000 | 5 |
 | [midgard-mystic-epic-07-traveler-s-way](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-mystic-epic-07-traveler-s-way.quest.xml) | 7 | 1,150 | 300 | 1 |
-| [midgard-mystic-epic-11-prove-kobold-helens-innocence](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-mystic-epic-11-prove-kobold-helens-innocence.quest.xml) | 11 | 76,000 | 1,500 | 1 |
-| [midgard-mystic-epic-11-runes-of-darkness](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-mystic-epic-11-runes-of-darkness.quest.xml) | 11 | 76,000 | 1,500 | 2 |
+| [midgard-mystic-epic-11-prove-kobold-helens-innocence](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-mystic-epic-11-prove-kobold-helens-innocence.quest.xml) | 11 | 67,584 | 0 | 1 |
+| [midgard-mystic-epic-11-runes-of-darkness](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-mystic-epic-11-runes-of-darkness.quest.xml) | 11 | 15,928 | 0 | 2 |
 | [midgard-mystic-epic-15-grenlock-clan](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-mystic-epic-15-grenlock-clan.quest.xml) | 15 | 275,760 | 2,700 | 3 |
 | [midgard-mystic-epic-20-coplin-s-spirit](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-mystic-epic-20-coplin-s-spirit.quest.xml) | 20 | 2,583,696 | 6,000 | 3 |
 | [midgard-mystic-epic-25-fallen-warrior](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-mystic-epic-25-fallen-warrior.quest.xml) | 25 | 13,762,560 | 10,000 | 3 |
@@ -242,8 +242,8 @@ Each base ID below was read from production MariaDB on 2026-09-12. `templateId` 
 | `hibernia_harmony_epic_15_cad_goddeau_i_usable_56` | Necklace of Laughing Winds | `BT_Bantam_Spectral Amulet662` | 16 | Correct realm restriction |
 | `hibernia_harmony_epic_20_cad_goddeau_ii_usable_43` | Hardened Short Bow | `dbe_381899` | 22 | Correct invalid class restriction |
 | `hibernia_harmony_epic_20_cad_goddeau_ii_usable_42` | Transfixing Robes | `dbe_102823` | 21 | Correct realm restriction |
-| `midgard_mystic_epic_11_runes_of_darkness_usable_29` | Weeping Runic Staff | `Snaebjorn's_Cursing_Staff` | 12 | Correct invalid class restriction |
-| `midgard_mystic_epic_11_runes_of_darkness_usable_30` | Weeping Spirit Staff | `Snaebjorn's_Cursing_Staff` | 12 | Correct invalid class restriction |
+| `midgard_mystic_epic_11_runes_of_darkness_usable_29` | Weeping Runic Staff | `dbe_658683` | 11 | Archive stats overridden; Runemaster restriction |
+| `midgard_mystic_epic_11_runes_of_darkness_usable_30` | Weeping Boned Staff | `dbe_845005` | 11 | Archive stats overridden; Bonedancer restriction |
 | `midgard_viking_epic_30_thane_s_blood_usable_24` | Mantle of the Valhallan  | `BT_Shrouded_Essence96` | 32 | Correct under-level equipment |
 
 ## Validation

@@ -25,7 +25,7 @@ public sealed class QuestDirectorLoadException : Exception
 
 public static class QuestDirectorXmlLoader
 {
-    private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "interact-object", "whisper-npc", "kill", "collect-item", "use-item", "equip-item", "use-command", "deliver-item", "enter-area", "timer", "quest-completed", "encounter" };
+    private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "interact-object", "whisper-npc", "kill", "collect-item", "use-item", "equip-item", "use-command", "deliver-item", "enter-area", "timer", "quest-completed", "reach-level", "encounter" };
     private static readonly HashSet<string> Conditions = new(StringComparer.OrdinalIgnoreCase) { "level", "realm", "class", "class-any", "quest-completed", "quest-completed-any", "quest-active", "quest-step", "has-item", "state-is", "in-area", "near-npc" };
     private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "grant-experience", "grant-money", "set-state", "clear-state", "start-timer", "start-quest", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path", "die-npc", "despawn-summons", "play-effect", "spawn-npc-director", "start-attack" };
     private static readonly HashSet<string> RawMovement = new(StringComparer.OrdinalIgnoreCase) { "x", "y", "z", "heading", "destinationX", "destinationY", "destinationZ" };
@@ -179,7 +179,7 @@ public static class QuestDirectorXmlLoader
         {
             string type = element.Name.LocalName;
             if (!Objectives.Contains(type)) throw Error(path, element, $"Unknown objective <{type}>.");
-            string target = Optional(element, "target", Optional(element, "npcId", Optional(element, "mobId", Optional(element, "command", Optional(element, "questId", string.Empty))))).Trim();
+            string target = Optional(element, "target", Optional(element, "npcId", Optional(element, "mobId", Optional(element, "command", Optional(element, "questId", Optional(element, "level", string.Empty)))))).Trim();
             string itemId = Optional(element, "itemId", string.Empty).Trim();
             string areaId = Optional(element, "areaId", string.Empty).Trim();
             string phrase = Optional(element, "phrase", string.Empty).Trim();
@@ -196,6 +196,10 @@ public static class QuestDirectorXmlLoader
                 case "deliver-item": RequireValue(target, element, path, "<deliver-item> requires npcId."); RequireValue(itemId, element, path, "<deliver-item> requires itemId."); break;
                 case "enter-area": RequireValue(areaId, element, path, "<enter-area> requires areaId."); break;
                 case "quest-completed": RequireValue(target, element, path, "<quest-completed> requires questId."); break;
+                case "reach-level":
+                    if (!int.TryParse(target, out int level) || level is < 1 or > 50)
+                        throw Error(path, element, "<reach-level> requires a whole-number level from 1 through 50.");
+                    break;
                 case "encounter": RequireValue(target, element, path, "<encounter> requires npcId."); break;
                 case "timer" when durationMs <= 0: throw Error(path, element, "<timer> requires a positive duration.");
             }

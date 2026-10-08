@@ -54,7 +54,13 @@ public sealed class EpicQuestRewardTests
             ["dbe_497969"] = 826,
             ["dbe_85688"] = 428,
             ["dbe_337037"] = 408,
-            ["dbe_132666"] = 385
+            ["dbe_132666"] = 385,
+            ["dbe_686887"] = 245,
+            ["dbe_389591"] = 245,
+            ["dbe_144471"] = 245,
+            ["dbe_751592"] = 249,
+            ["dbe_296707"] = 248,
+            ["dbe_356518"] = 249
         };
 
     private static string Root
@@ -90,7 +96,7 @@ public sealed class EpicQuestRewardTests
         var definition = QuestDirectorXmlLoader.Parse(File.ReadAllText(path), path);
         var xml = XDocument.Load(path).Root!;
         Assert.True(definition.Rewards.Experience > 0, definition.Id);
-        if (definition.Id is "hibernia-focus-epic-25-secret-of-nuada-s-silver-i" or "hibernia-essence-epic-07-strange-matters-indeed")
+        if (definition.Id is "hibernia-focus-epic-25-secret-of-nuada-s-silver-i" or "hibernia-essence-epic-07-strange-matters-indeed" or "midgard-mystic-epic-11-runes-of-darkness")
             Assert.Equal(0, definition.Rewards.Money);
         else
             Assert.True(definition.Rewards.Money > 0, definition.Id);

@@ -526,10 +526,53 @@ public sealed class QuestDirectorXmlLoaderTests
         QuestDirectorDefinition parent = QuestDirectorXmlLoader.LoadFile(Path.Combine(midgard, "midgard-mystic-epic-15-grenlock-clan.quest.xml"));
         QuestDirectorDefinition siv = QuestDirectorXmlLoader.LoadFile(Path.Combine(midgard, "subquests", "midgard-mystic-epic-15-sivs-spirit.quest.xml"));
 
-        Assert.Equal("2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87", parent.StartNpcId);
+        Assert.Equal("e647a16f-00f3-4975-a0a9-7ec16848d02d", parent.StartNpcId);
         Assert.Contains(parent.OfferNpcs, npc => npc.NpcId == "e647a16f-00f3-4975-a0a9-7ec16848d02d" && npc.ClassName == "29");
-        Assert.Equal(["a tale", "history", "Urfenlong", "the ice", "kept a piece", "unknown territory", "nestled safely", "Siv was the first", "end of his days", "spirit still walks"], parent.Steps.First().Objectives.Select(objective => objective.Phrase));
+        Assert.Contains(parent.OfferNpcs, npc => npc.NpcId == "2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87" && npc.ClassName == "27");
+        Assert.Contains(parent.OfferNpcs, npc => npc.NpcId == "cc9007f7-3686-4899-ba6d-2bb45e0ea759" && npc.ClassName == "30");
+        Assert.Equal("midgard-mystic-epic-40-the-three-sisters", parent.NextQuestId);
+        Assert.Equal(["speak-with-signa", "speak-with-dyre", "speak-with-skal", "hear-anrids-tale", "complete-sivs-spirit", "wait-for-coplins-level", "hear-coplins-tale", "complete-coplins-spirit", "wait-for-fallen-warrior-level", "give-fallen-warrior", "complete-fallen-warrior", "wait-for-forgotten-journey-level", "complete-forgotten-journey"], parent.Steps.Select(step => step.Id));
+        QuestDirectorStep anridsTale = parent.Steps.Single(step => step.Id == "hear-anrids-tale");
+        Assert.Equal(["a tale", "history", "Urfenlong", "the ice", "kept a piece", "unknown territory", "nestled safely", "Siv was the first", "end of his days", "spirit still walks"], anridsTale.Objectives.Select(objective => objective.Phrase));
+        Assert.Contains(anridsTale.OnComplete, action => action.Type == "start-quest" && action.Target == "midgard-mystic-epic-15-sivs-spirit");
+        Assert.Contains(anridsTale.OnComplete, action => action.Type == "message" && action.Text == "You have been given the Siv's Spirit quest.");
+        QuestDirectorStep coplinsLevelGate = parent.Steps.Single(step => step.Id == "wait-for-coplins-level");
+        Assert.Equal(["reach-level"], coplinsLevelGate.Objectives.Select(objective => objective.Type));
+        Assert.Contains(coplinsLevelGate.NpcBehaviors.SelectMany(behavior => behavior.Events), @event =>
+            @event.Type == NpcDirectorEventType.Interact &&
+            @event.Actions.Any(action => action.Text == "Return to me when you have reached 20th level."));
+        QuestDirectorStep coplinsTale = parent.Steps.Single(step => step.Id == "hear-coplins-tale");
+        Assert.Equal(["whisper-npc", "whisper-npc", "whisper-npc"], coplinsTale.Objectives.Select(objective => objective.Type));
+        Assert.Equal(["ready to continue", "safe", "Myrkwood"], coplinsTale.Objectives.Where(objective => objective.Type == "whisper-npc").Select(objective => objective.Phrase));
+        Assert.Contains(coplinsTale.OnComplete, action => action.Type == "start-quest" && action.Target == "midgard-mystic-epic-20-coplin-s-spirit");
+        Assert.Contains(coplinsTale.OnComplete, action => action.Type == "message" && action.Text == "You have been given the Coplin's Spirit quest.");
+        QuestDirectorStep fallenLevelGate = parent.Steps.Single(step => step.Id == "wait-for-fallen-warrior-level");
+        Assert.Equal(["reach-level"], fallenLevelGate.Objectives.Select(objective => objective.Type));
+        QuestDirectorStep fallenHandoff = parent.Steps.Single(step => step.Id == "give-fallen-warrior");
+        Assert.Contains(fallenHandoff.NpcBehaviors.SelectMany(behavior => behavior.Events), @event =>
+            @event.Type == NpcDirectorEventType.Interact &&
+            @event.Actions.Count == 1 &&
+            @event.Actions[0].Type == NpcDirectorActionType.SayToPlayer);
+        Assert.Contains(fallenHandoff.Objectives, objective => objective.Type == "interact-npc" && objective.Target == "ff2858f4-53c0-4134-9cbf-89265f1cd764");
+        Assert.Contains(fallenHandoff.OnComplete, action => action.Type == "start-quest" && action.Target == "midgard-mystic-epic-25-fallen-warrior");
+        Assert.Contains(fallenHandoff.OnComplete, action => action.Type == "message" && action.Text == "You have been given the Fallen Warrior quest.");
+        Assert.Contains(parent.Steps.Single(step => step.Id == "complete-coplins-spirit").Objectives, objective => objective.Type == "quest-completed" && objective.Target == "midgard-mystic-epic-20-coplin-s-spirit");
+        Assert.Contains(parent.Steps.Single(step => step.Id == "complete-fallen-warrior").Objectives, objective => objective.Type == "quest-completed" && objective.Target == "midgard-mystic-epic-25-fallen-warrior");
+        QuestDirectorStep forgottenJourneyLevelGate = parent.Steps.Single(step => step.Id == "wait-for-forgotten-journey-level");
+        Assert.Equal(["reach-level"], forgottenJourneyLevelGate.Objectives.Select(objective => objective.Type));
+        Assert.Contains(forgottenJourneyLevelGate.NpcBehaviors.SelectMany(behavior => behavior.Events), @event =>
+            @event.Type == NpcDirectorEventType.Interact &&
+            @event.Actions.Count == 1 &&
+            @event.Actions[0].Type == NpcDirectorActionType.SayToPlayer &&
+            @event.Actions[0].Text.Contains("reached 30th level", StringComparison.Ordinal));
+        Assert.Contains(parent.Steps.Single(step => step.Id == "complete-forgotten-journey").Objectives, objective => objective.Type == "quest-completed" && objective.Target == "midgard-mystic-epic-30-forgotten-journey");
         Assert.Contains(parent.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "quest-completed" && objective.Target == "midgard-mystic-epic-15-sivs-spirit");
+        Assert.Equal(15728640, parent.Rewards.Experience);
+        Assert.Equal(0, parent.Rewards.Money);
+        Assert.Contains(parent.Rewards.Items, reward => reward.ItemId == "midgard_mystic_epic_15_grenlock_clan_reward_29" && reward.ClassName == "29");
+        Assert.Equal("dbe_686887", parent.Items.Single(item => item.Id == "midgard_mystic_epic_15_grenlock_clan_reward_29").TemplateId);
+        Assert.Equal("dbe_389591", parent.Items.Single(item => item.Id == "midgard_mystic_epic_15_grenlock_clan_reward_27").TemplateId);
+        Assert.Equal("dbe_144471", parent.Items.Single(item => item.Id == "midgard_mystic_epic_15_grenlock_clan_reward_30").TemplateId);
 
         Assert.Equal("ff2858f4-53c0-4134-9cbf-89265f1cd764", siv.StartNpcId);
         QuestDirectorCondition sivGate = Assert.Single(siv.Eligibility, condition => condition.Type == "quest-step");
@@ -539,10 +582,115 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(siv.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "fe187832-1ad3-45ff-b92f-8bcb71897038" && objective.Phrase == "crest");
         Assert.Contains(siv.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "fe187832-1ad3-45ff-b92f-8bcb71897038");
         Assert.Contains(siv.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "ff2858f4-53c0-4134-9cbf-89265f1cd764" && objective.ItemId == "midgard_mystic_epic_15_grenlock_crest_piece");
-        Assert.Contains(siv.Rewards.Items, reward => reward.ItemId == "dbe_135415" && reward.ClassName == "29");
-        Assert.Contains(siv.Rewards.Items, reward => reward.ItemId == "dbe_296707" && reward.ClassName == "27");
+        Assert.Contains(siv.Rewards.Items, reward => reward.ItemId == "midgard_mystic_epic_15_sivs_spirit_reward_29" && reward.ClassName == "29");
+        Assert.Contains(siv.Rewards.Items, reward => reward.ItemId == "midgard_mystic_epic_15_sivs_spirit_reward_27" && reward.ClassName == "27");
+        Assert.Contains(siv.Rewards.Items, reward => reward.ItemId == "midgard_mystic_epic_15_sivs_spirit_reward_30" && reward.ClassName == "30");
+        Assert.Equal(249, siv.Items.Single(item => item.Id == "midgard_mystic_epic_15_sivs_spirit_reward_29").Model);
+        Assert.Equal(248, siv.Items.Single(item => item.Id == "midgard_mystic_epic_15_sivs_spirit_reward_27").Model);
+        Assert.Equal(249, siv.Items.Single(item => item.Id == "midgard_mystic_epic_15_sivs_spirit_reward_30").Model);
+        QuestDirectorDefinition coplin = QuestDirectorXmlLoader.LoadFile(Path.Combine(midgard, "midgard-mystic-epic-20-coplin-s-spirit.quest.xml"));
+        QuestDirectorCondition coplinGate = Assert.Single(coplin.Eligibility, condition => condition.Type == "quest-step");
+        Assert.Equal("midgard-mystic-epic-15-grenlock-clan", coplinGate.Value);
+        Assert.Equal("complete-coplins-spirit", coplinGate.Name);
         Assert.DoesNotContain("Fressen", $"{parent.Story} {parent.Summary} {string.Join(" ", parent.Steps.Select(step => step.Description))}", StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Consecrated Ward", $"{parent.Story} {parent.Summary}", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("29", "speak-with-signa", "e647a16f-00f3-4975-a0a9-7ec16848d02d")]
+    [InlineData("27", "speak-with-dyre", "2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87")]
+    [InlineData("30", "speak-with-skal", "cc9007f7-3686-4899-ba6d-2bb45e0ea759")]
+    public void GrenlockClanSelectsOnlyTheMatchingLiveTrainerBranch(string classId, string stepId, string trainerNpcId)
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-mystic-epic-15-grenlock-clan.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        string path = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-mystic-epic-15-grenlock-clan.quest.xml");
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
+        QuestDirectorRuntimeState runtime = new(definition, conditionEvaluator: condition =>
+            condition.Type.Equals("class", StringComparison.OrdinalIgnoreCase) && condition.Value == classId);
+
+        Assert.Equal(stepId, runtime.CurrentStepId);
+        foreach (string trainer in new[]
+        {
+            "e647a16f-00f3-4975-a0a9-7ec16848d02d",
+            "2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87",
+            "cc9007f7-3686-4899-ba6d-2bb45e0ea759"
+        })
+            if (!trainer.Equals(trainerNpcId, StringComparison.OrdinalIgnoreCase))
+                Assert.False(runtime.ApplyObjectiveSignal(new("whisper-npc", trainer, Phrase: "Anrid")).Matched);
+
+        Assert.False(runtime.ApplyObjectiveSignal(new("interact-npc", trainerNpcId)).Matched);
+        Assert.True(runtime.ApplyObjectiveSignal(new("whisper-npc", trainerNpcId, Phrase: "Anrid")).StepCompleted);
+        Assert.Equal("hear-anrids-tale", runtime.CurrentStepId);
+    }
+
+    [Fact]
+    public void GrenlockClanWaitsAtAnridUntilLevel20BeforeTheCoplinTale()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-mystic-epic-15-grenlock-clan.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-mystic-epic-15-grenlock-clan.quest.xml"));
+        int playerLevel = 19;
+        QuestDirectorRuntimeState runtime = new(definition, "wait-for-coplins-level", condition =>
+            condition.Type.Equals("level", StringComparison.OrdinalIgnoreCase) && condition.Value == "20" && playerLevel >= 20);
+
+        Assert.False(runtime.ApplyObjectiveSignal(new("interact-npc", "ff2858f4-53c0-4134-9cbf-89265f1cd764")).StepCompleted);
+        Assert.Equal("wait-for-coplins-level", runtime.CurrentStepId);
+
+        playerLevel = 20;
+        Assert.True(runtime.ApplyObjectiveSignal(new("interact-npc", "ff2858f4-53c0-4134-9cbf-89265f1cd764")).StepCompleted);
+        Assert.Equal("hear-coplins-tale", runtime.CurrentStepId);
+    }
+
+    [Fact]
+    public void GrenlockClanWaitsAtAnridUntilLevel25BeforeFallenWarrior()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-mystic-epic-15-grenlock-clan.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-mystic-epic-15-grenlock-clan.quest.xml"));
+        int playerLevel = 24;
+        QuestDirectorRuntimeState runtime = new(definition, "wait-for-fallen-warrior-level", condition =>
+            condition.Type.Equals("level", StringComparison.OrdinalIgnoreCase) && condition.Value == "25" && playerLevel >= 25);
+
+        Assert.False(runtime.ApplyObjectiveSignal(new("interact-npc", "ff2858f4-53c0-4134-9cbf-89265f1cd764")).StepCompleted);
+        Assert.Equal("wait-for-fallen-warrior-level", runtime.CurrentStepId);
+
+        playerLevel = 25;
+        Assert.True(runtime.ApplyObjectiveSignal(new("interact-npc", "ff2858f4-53c0-4134-9cbf-89265f1cd764")).StepCompleted);
+        Assert.Equal("give-fallen-warrior", runtime.CurrentStepId);
+
+        Assert.True(runtime.ApplyObjectiveSignal(new("interact-npc", "ff2858f4-53c0-4134-9cbf-89265f1cd764")).StepCompleted);
+        Assert.Equal("complete-fallen-warrior", runtime.CurrentStepId);
+    }
+
+    [Fact]
+    public void GrenlockClanWaitsAtAnridUntilLevel30BeforeForgottenJourney()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-mystic-epic-15-grenlock-clan.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-mystic-epic-15-grenlock-clan.quest.xml"));
+        int playerLevel = 29;
+        QuestDirectorRuntimeState runtime = new(definition, "wait-for-forgotten-journey-level", condition =>
+            condition.Type.Equals("level", StringComparison.OrdinalIgnoreCase) && condition.Value == "30" && playerLevel >= 30);
+
+        Assert.False(runtime.ApplyObjectiveSignal(new("interact-npc", "ff2858f4-53c0-4134-9cbf-89265f1cd764")).StepCompleted);
+        Assert.Equal("wait-for-forgotten-journey-level", runtime.CurrentStepId);
+
+        playerLevel = 30;
+        Assert.True(runtime.ApplyObjectiveSignal(new("interact-npc", "ff2858f4-53c0-4134-9cbf-89265f1cd764")).StepCompleted);
+        Assert.Equal("complete-forgotten-journey", runtime.CurrentStepId);
     }
 
     [Fact]
@@ -2743,7 +2891,7 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
-    public void MysticLevelElevenPreservesBothOriginalClassRoutes()
+    public void MysticLevelElevenUsesVerifiedRunesRouteForBothClasses()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-mystic-epic-11-runes-of-darkness.quest.xml")))
@@ -2757,18 +2905,28 @@ public sealed class QuestDirectorXmlLoaderTests
 
         Assert.Equal("e647a16f-00f3-4975-a0a9-7ec16848d02d", runes.StartNpcId);
         Assert.Contains(runes.Eligibility, condition => condition.Type == "class-any" && condition.Value.Split(',').Select(value => value.Trim()).Contains("29") && condition.Value.Split(',').Select(value => value.Trim()).Contains("30"));
-        Assert.Contains(runes.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "270717ca-ecf2-4ac7-b4bc-1932a0eb2b09" && objective.Phrase == "seek a branch");
+        Assert.Equal(new[] { "speak-with-signa", "speak-with-skal", "speak-with-litenberg", "cut-the-willow-branch", "bring-the-branch-to-eirik" }, runes.Steps.Select(step => step.Id));
+        Assert.Contains(runes.Steps[0].Objectives, objective => objective.Type == "interact-npc" && objective.Target == "e647a16f-00f3-4975-a0a9-7ec16848d02d");
+        Assert.Contains(runes.Steps[1].Objectives, objective => objective.Type == "interact-npc" && objective.Target == "cc9007f7-3686-4899-ba6d-2bb45e0ea759");
+        Assert.Contains(runes.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "270717ca-ecf2-4ac7-b4bc-1932a0eb2b09" && objective.Phrase == "a branch" && objective.Prompt.Contains("[a branch]", StringComparison.Ordinal));
         Assert.Contains(runes.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "7bcbe051-9919-4ebf-9a70-8f6b9ef0cf4a");
         Assert.Contains(runes.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "d3527e2c-6977-42be-ab1f-d0c0e18efe8f");
         Assert.Contains(runes.Rewards.Items, reward => reward.ItemId == "midgard_mystic_epic_11_runes_of_darkness_usable_29" && reward.ClassName == "29");
-        Assert.True(runes.Rewards.Experience >= 67584);
+        Assert.Contains(runes.Rewards.Items, reward => reward.ItemId == "midgard_mystic_epic_11_runes_of_darkness_usable_30" && reward.ClassName == "30");
+        Assert.Equal(15928, runes.Rewards.Experience);
+        Assert.Equal(0, runes.Rewards.Money);
 
-        Assert.Equal("90d56969-7c20-4b74-838c-ab51db887c03", helen.StartNpcId);
+        Assert.Equal("2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87", helen.StartNpcId);
+        Assert.Contains(helen.OfferNpcs, npc => npc.NpcId == "2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87" && npc.ClassName == "27");
         Assert.Contains(helen.Eligibility, condition => condition.Type == "class" && condition.Value == "27");
+        Assert.Equal(new[] { "speak-with-dyre", "hear-sarrys-plea", "seek-litenbergs-permission", "hear-helens-defense", "unmask-the-dirge", "prove-helens-innocence", "receive-helens-thanks" }, helen.Steps.Select(step => step.Id));
         Assert.Contains(helen.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "interact-npc" && objective.Target == "epic-midgard-kobold-helen");
-        Assert.Contains(helen.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "dd66b81a-0f7a-4480-ab58-5519cfa6b612");
+        Assert.Contains(helen.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "Kobold Dirge" && objective.Match == "name");
+        Assert.DoesNotContain(helen.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "dd66b81a-0f7a-4480-ab58-5519cfa6b612");
         Assert.Contains(helen.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "epic-midgard-helen-escort-sentry");
-        Assert.Contains(helen.Rewards.Items, reward => reward.ItemId == "dbe_552010" && reward.ClassName == "27");
+        Assert.Contains(helen.Rewards.Items, reward => reward.ItemId == "midgard_mystic_epic_11_prove_kobold_helens_innocence_spirit_staff" && reward.ClassName == "27");
+        Assert.Equal(67584, helen.Rewards.Experience);
+        Assert.Equal(0, helen.Rewards.Money);
         Assert.Contains(grenlock.Eligibility, condition => condition.Type == "quest-completed-any" && condition.Value.Contains(runes.Id) && condition.Value.Contains(helen.Id));
         string playerText = string.Join(" ", new[] { runes, helen }.Select(definition => $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}"));
         Assert.DoesNotContain("Prugor", playerText, StringComparison.OrdinalIgnoreCase);
