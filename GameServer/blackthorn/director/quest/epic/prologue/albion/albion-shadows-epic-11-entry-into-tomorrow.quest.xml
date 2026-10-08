@@ -38,47 +38,7 @@
         <class-any value="13, 9, 11, 12, 19" />
         <quest-completed questId="albion-shadows-epic-07-supply-run" />
     </eligibility>
-    <items>
-        <item id="albion_shadows_epic_11_frunds_rough_stone"
-              name="Frund's Rough Crediac Stone"
-              model="110"
-              description="A rough Crediac stone recovered from Frund and waiting for Omis's hand." />
-        <item id="albion_shadows_epic_11_agisthils_rough_stone"
-              name="Agisthil's Rough Crediac Stone"
-              model="110"
-              description="A rough Crediac stone recovered from Agisthil and waiting for Omis's hand." />
-        <item id="albion_shadows_epic_11_crediac"
-              name="Crediac"
-              model="110"
-              description="A finished Crediac whose warmth warns that Brodic is near." />
-        <item id="albion_shadows_epic_11_reward_infiltrator_feline"
-              name="Amulet of Feline Graces"
-              model="101"
-              templateId="WispHeartAmulet">
-            <stats level="12"
-                   quality="100"
-                   objectType="41"
-                   itemType="29"
-                   weight="0"
-                   bonus="0"
-                   bonus1="4"
-                   bonus1Type="2"
-                   bonus2="4"
-                   bonus2Type="4"
-                   bonus3="2"
-                   bonus3Type="23"
-                   bonus4="1"
-                   bonus4Type="11"
-                   levelRequirement="11"
-                   realm="1"
-                   utility="0"
-                   allowedClasses="9" />
-        </item>
-        
-        
-        
-        
-    </items>
+    
     <on-accept>
         <message>Your Guild of Shadows trainer has given you the first charge. Speak with that trainer in Camelot, then seek Captain Dillon in Black Mountains South.</message>
     </on-accept>
