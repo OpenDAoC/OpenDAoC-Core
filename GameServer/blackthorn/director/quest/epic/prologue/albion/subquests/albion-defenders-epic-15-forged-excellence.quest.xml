@@ -18,17 +18,7 @@
         <quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" />
     </eligibility>
     <items>
-        <item id="albion_defenders_epic_15_shard_of_sequence"
-              templateId="Shard_of_Sequence"
-              model="488"
-              name="Shard of Sequence">
-            <stats level="50"
-                   levelRequirement="15"
-                   objectType="0"
-                   itemType="40"
-                   weight="0"
-                   realm="1" />
-        </item>
+        
         <item id="albion_defenders_epic_15_vagdush_seer_amulet"
               templateId="Vagdush's_Seer_Amulet"
               model="488"
@@ -99,7 +89,7 @@
                 <kill mobId="00700e0c-a57a-47f9-a3ba-5ed3c5226dd9" />
             </objectives>
             <on-complete>
-                <give-item itemId="albion_defenders_epic_15_shard_of_sequence"
+                <give-item itemId="Shard_of_Sequence"
                            count="1" />
                 <message>You recover the Shard of Sequence from Dooben.</message>
             </on-complete>
@@ -113,7 +103,7 @@
             <goal>Give the Shard of Sequence to Erstal Furlan at West Downs.</goal>
             <npc-behaviors>
                 <npc npcId="868b7a51-f91f-4602-8798-6f886e464f05">
-                    <on-receive-item itemId="albion_defenders_epic_15_shard_of_sequence">
+                    <on-receive-item itemId="Shard_of_Sequence">
                         <actions>
                             <say-to-player target="event-player">This is no ordinary shard. Erstal Furlan recognizes the old metal by the way its silence seems to gather around it, then returns it to you because the fragment must remain with the one who will carry Sequence to its final joining. He tells you that Vagdush, an ogre seer northeast of Stonehenge Barrows near the river in Salisbury Plains, guards the other piece: Vagdush's Seer Amulet, a jewel bound to the same broken history. Defeat the seer and take the amulet, but do not mistake victory for completion. Only when both pieces reach the Forge in Ludlow Village can the old wound in Arthur's legacy be answered.</say-to-player>
                         </actions>
@@ -122,10 +112,10 @@
             </npc-behaviors>
             <objectives>
                 <deliver-item npcId="868b7a51-f91f-4602-8798-6f886e464f05"
-                              itemId="albion_defenders_epic_15_shard_of_sequence" />
+                              itemId="Shard_of_Sequence" />
             </objectives>
             <on-complete>
-                <give-item itemId="albion_defenders_epic_15_shard_of_sequence"
+                <give-item itemId="Shard_of_Sequence"
                            count="1" />
             </on-complete>
             <transitions>
@@ -156,7 +146,7 @@
                 <interact-object target="d228eab0-0118-4beb-8760-be5501956bbb" />
             </objectives>
             <on-complete>
-                <remove-item itemId="albion_defenders_epic_15_shard_of_sequence"
+                <remove-item itemId="Shard_of_Sequence"
                              count="1" />
                 <remove-item itemId="albion_defenders_epic_15_vagdush_seer_amulet"
                              count="1" />
@@ -165,7 +155,7 @@
         </step>
     </steps>
     <on-abandon>
-        <remove-item itemId="albion_defenders_epic_15_shard_of_sequence"
+        <remove-item itemId="Shard_of_Sequence"
                      count="1" />
         <remove-item itemId="albion_defenders_epic_15_vagdush_seer_amulet"
                      count="1" />
