@@ -62,27 +62,7 @@
                    utility="13.00"
                    allowedClasses="13" />
         </item>
-        <item id="albion_shadows_epic_07_reward_mercenary_sleeves"
-              name="Sleeves of Might"
-              model="53"
-              templateId="BT_Aqua_Hopper549">
-            <stats level="7"
-                   quality="100"
-                   dpsAf="18"
-                   speedAbs="19"
-                   objectType="34"
-                   itemType="28"
-                   weight="20"
-                   bonus="1"
-                   bonus1="4"
-                   bonus1Type="1"
-                   bonus2="6"
-                   bonus2Type="10"
-                   levelRequirement="7"
-                   realm="1"
-                   utility="4.20"
-                   allowedClasses="11" />
-        </item>
+        
         <item id="albion_shadows_epic_07_reward_infiltrator_pin"
               name="Falconheaded Cloak Pin"
               model="114"
@@ -334,7 +314,7 @@
         <item itemId="albion_shadows_epic_07_reward_cabalist_cap"
               count="1"
               class="13" />
-        <item itemId="albion_shadows_epic_07_reward_mercenary_sleeves"
+        <item itemId="Sleeves_of_Might"
               count="1"
               class="11" />
         <item itemId="albion_shadows_epic_07_reward_infiltrator_pin"
