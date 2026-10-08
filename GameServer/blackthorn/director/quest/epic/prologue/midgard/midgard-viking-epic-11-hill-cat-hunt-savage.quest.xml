@@ -14,12 +14,7 @@
         <npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26"
              class="32" />
     </offer-npcs>
-    <items>
-        
-        <item id="midgard_viking_epic_11_savage_hrrgyf_tooth"
-              name="Hrrgyf's Tooth"
-              model="106" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class value="32" />
