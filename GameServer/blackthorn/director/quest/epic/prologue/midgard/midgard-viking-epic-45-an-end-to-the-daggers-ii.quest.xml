@@ -18,9 +18,7 @@
         <item id="vik45note"
               name="Note for Audun from Arica"
               model="498" />
-        <item id="vik45pin"
-              name="Lightning Bolt Pin"
-              templateId="dbe_11114" />
+        
         <item id="vik45skaldpin"
               name="Crystalized Musical Note"
               templateId="dbe_11114" />
@@ -75,7 +73,7 @@
               class="31" />
         <item itemId="vik45skaldpin"
               class="24" />
-        <item itemId="vik45pin"
+        <item itemId="dbe_11114"
               class="21" />
         <item itemId="vik45savagepin"
               class="32" />
