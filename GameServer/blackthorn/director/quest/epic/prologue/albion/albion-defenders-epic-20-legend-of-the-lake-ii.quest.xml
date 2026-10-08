@@ -20,16 +20,7 @@
         <class-any value="2, 10, 3, 5" />
         <quest-completed questId="albion-defenders-epic-15-legend-of-the-lake-i" />
     </eligibility>
-    <items>
-        <item id="dbe_483289"
-              name="Ebony Collar of the Dead"
-              model="103"
-              description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE II or Hands of Fate EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-        
-        
-        
-    </items>
+    
     <on-abandon>
         <remove-item itemId="dbe_483289"
                      count="1" />
