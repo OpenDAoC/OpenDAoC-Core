@@ -27,12 +27,7 @@
               name="Humberton Tithe"
               model="485"
               description="THIS ITEM IS PART OF THE ABOLISHMENT OF SACRIFICE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_church_epic_15_redoubled_leggings"
-              name="Redoubled Leggings"
-              model="182"
-              templateId="dbe_135916">
-            <stats allowedClasses="1" />
-        </item>
+        
         <item id="albion_church_epic_15_faithbound_shield"
               name="Faithbound Shield"
               model="61"
@@ -231,7 +226,7 @@
              money="3000"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="albion_church_epic_15_redoubled_leggings"
+        <item itemId="dbe_135916"
               count="1"
               class="1" />
         <item itemId="albion_church_epic_15_faithbound_shield"
