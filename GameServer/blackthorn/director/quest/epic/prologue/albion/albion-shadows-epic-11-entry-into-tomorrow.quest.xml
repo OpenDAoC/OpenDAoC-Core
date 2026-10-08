@@ -75,29 +75,7 @@
                    allowedClasses="9" />
         </item>
         
-        <item id="albion_shadows_epic_11_reward_mercenary_might"
-              name="Might"
-              model="598"
-              templateId="dbe_886189">
-            <stats level="12"
-                   quality="100"
-                   objectType="41"
-                   itemType="33"
-                   weight="7"
-                   bonus="1"
-                   bonus1="7"
-                   bonus1Type="1"
-                   bonus2="4"
-                   bonus2Type="2"
-                   bonus3="1"
-                   bonus3Type="11"
-                   bonus4="12"
-                   bonus4Type="10"
-                   levelRequirement="11"
-                   realm="1"
-                   utility="0"
-                   allowedClasses="11" />
-        </item>
+        
         <item id="albion_shadows_epic_11_reward_reaver_gem"
               name="Gem of Black Death"
               model="118"
@@ -387,7 +365,7 @@
         <item itemId="dbe_544043"
               count="1"
               class="13" />
-        <item itemId="albion_shadows_epic_11_reward_mercenary_might"
+        <item itemId="dbe_886189"
               count="1"
               class="11" />
         <item itemId="albion_shadows_epic_11_reward_infiltrator_feline"
