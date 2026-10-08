@@ -25,10 +25,7 @@
         <quest-completed value="albion-academy-epic-07-stones-of-power" />
     </eligibility>
     <items>
-        <item id="albion_academy_epic_11_ancient_book"
-              name="Ancient Three-Tongued Book"
-              model="498"
-              description="An ancient book written in three languages. Its meaning must be carried from the Academy to three sages and then returned to the trainer who entrusted it to you." />
+        
         <item id="albion_academy_epic_11_wisdom_reward_4"
               name="Academy Envoy's Bracer (Minstrel)"
               model="598"
