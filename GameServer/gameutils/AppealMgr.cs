@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Threading;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 using DOL.Language;
 
 namespace DOL.GS.Appeal
@@ -231,7 +232,57 @@ namespace DOL.GS.Appeal
             player.Out.SendMessage($"[Appeals]: {LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Players.Appeal.AppealSubmitted")}", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
             player.Out.SendMessage($"[Appeals]: {LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Players.Appeal.IfYouLogOut")}", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
             player.Out.SendPlaySound(eSoundType.Craft, 0x04);
+            NotifyDiscord(appeal);
             _notifyTimer.Start(1);
+        }
+
+        private static void NotifyDiscord(DbAppeal appeal)
+        {
+            string channelId = ServerProperties.Properties.DISCORD_APPEALS_CHANNEL_ID;
+            if (string.IsNullOrWhiteSpace(channelId) || string.IsNullOrWhiteSpace(ServerProperties.Properties.DISCORD_BOT_TOKEN))
+                return;
+
+            string safeText = (appeal.Text ?? string.Empty).Replace("@", "@\u200b");
+            if (safeText.Length > 4000)
+                safeText = safeText.Substring(0, 3997) + "...";
+
+            int color = appeal.Severity switch
+            {
+                (int)Severity.Critical => 0xE74C3C,
+                (int)Severity.High => 0xE67E22,
+                (int)Severity.Medium => 0xF1C40F,
+                _ => 0x3498DB
+            };
+
+            var embed = new
+            {
+                title = $"New {appeal.SeverityToName} Appeal",
+                description = safeText,
+                color,
+                fields = new[]
+                {
+                    new { name = "Player", value = appeal.Name, inline = true },
+                    new { name = "Account", value = $"`{appeal.Account}`", inline = true },
+                    new { name = "Priority", value = appeal.SeverityToName, inline = true }
+                },
+                footer = new { text = "Blackthorn • In-game Appeals" },
+                timestamp = DateTime.UtcNow.ToString("O")
+            };
+
+            _ = DOL.GS.Services.DiscordService.SendEmbedToChannel(channelId, embed);
+        }
+
+        private static void ArchiveAppeal(DbAppeal appeal, string closedBy)
+        {
+            try
+            {
+                GameServer.Database.AddObject(new DbAppealHistory(appeal, closedBy));
+            }
+            catch (Exception e)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"Failed to archive appeal for account {appeal.Account}", e);
+            }
         }
 
         public static void ChangeStatus(string staffName, GamePlayer player, DbAppeal appeal, string status)
@@ -256,6 +307,7 @@ namespace DOL.GS.Appeal
             if (!_initialized)
                 return;
 
+            ArchiveAppeal(appeal, staffName);
             lock (_cacheLock)
             {
                 if (_appealCache.TryRemove(player.Client.Account.Name, out _))
@@ -275,6 +327,7 @@ namespace DOL.GS.Appeal
             if (!_initialized)
                 return;
 
+            ArchiveAppeal(appeal, staffName);
             lock (_cacheLock)
             {
                 if (_appealCache.TryRemove(appeal.Account, out _))
@@ -292,6 +345,7 @@ namespace DOL.GS.Appeal
             if (!_initialized)
                 return;
 
+            ArchiveAppeal(appeal, "Player canceled");
             lock (_cacheLock)
             {
                 if (_appealCache.TryRemove(player.Client.Account.Name, out _))
