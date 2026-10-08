@@ -14,14 +14,7 @@
     <offer-npcs>
         <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
     </offer-npcs>
-    <items>
-        <item id="seer48flame1"
-              name="Storslange's Dancing Flame"
-              model="526" />
-        <item id="seer48flame2"
-              name="Ulfketill's Dancing Flame"
-              model="526" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="26, 28" />
