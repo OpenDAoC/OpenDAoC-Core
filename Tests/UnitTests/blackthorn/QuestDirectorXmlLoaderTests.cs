@@ -5391,6 +5391,19 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void LevelConditionMatchesPlayersAboveTheRequestedLevel()
+    {
+        GameClient client = new(null)
+        {
+            Out = new DummyPacketLib(),
+            Account = new DbAccount { Name = "quest-director-level-condition-test", Language = "EN", Characters = [] }
+        };
+        GamePlayer player = new(client, new DbCoreCharacter { Level = 50, Realm = (int)eRealm.Midgard, Class = (int)eCharacterClass.Runemaster, Race = (int)eRace.Dwarf });
+
+        Assert.True(QuestDirectorConditionEvaluator.Matches(player, new QuestDirectorCondition("level", "", "20", 0, 0, false)));
+    }
+
+    [Fact]
     public void QuestStepEligibilityMatchesOnlyTheRequestedActiveStep()
     {
         GameClient client = new(null)
