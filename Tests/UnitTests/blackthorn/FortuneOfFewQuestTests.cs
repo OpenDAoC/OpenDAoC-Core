@@ -39,12 +39,12 @@ public sealed class FortuneOfFewQuestTests
 
         Assert.True(runtime.ApplyObjectiveSignal(new("interact-npc", MasterGraent)).StepCompleted);
         Assert.Equal("collect-five-war-mattocks", runtime.CurrentStepId);
-        Assert.True(runtime.ApplyObjectiveSignal(new("collect-item", ItemId: Mattock, Amount: 5)).StepCompleted);
+        Assert.True(runtime.ApplyObjectiveSignal(new("collect-item", ItemId: $"{Mattock}#crafted-weapon", Amount: 5)).StepCompleted);
         Assert.Equal("deliver-five-war-mattocks", runtime.CurrentStepId);
 
         QuestDirectorProgressResult mattocks = default!;
         for (int index = 0; index < 5; index++)
-            mattocks = runtime.ApplyObjectiveSignal(new("deliver-item", MasterGraent, ItemId: Mattock));
+            mattocks = runtime.ApplyObjectiveSignal(new("deliver-item", MasterGraent, ItemId: $"{Mattock}#crafted-{index}"));
 
         Assert.True(mattocks.StepCompleted);
         Assert.Contains(mattocks.Actions, action => action.Type == "give-item" && action.Value == FoodShipment && action.Amount == 1);
