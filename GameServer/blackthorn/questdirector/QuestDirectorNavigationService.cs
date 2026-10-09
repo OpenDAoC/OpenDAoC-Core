@@ -378,14 +378,16 @@ public static class QuestDirectorNavigationService
 
     private static string DisplayName(string name) => string.IsNullOrWhiteSpace(name) ? "the marked target" : name;
 
-    private static string DescribeDestination(GameNPC npc, ushort regionId, int x, int y, int z)
+    internal static string DescribeDestination(GameNPC npc, ushort regionId, int x, int y, int z, bool includeZoneWithArea = true)
     {
         string zoneText;
         string areaText;
         if (npc?.CurrentZone != null)
         {
             zoneText = npc.CurrentZone.Description;
-            areaText = MostSpecificAreaDescription(npc.CurrentAreas);
+            areaText = npc.LocalTownController?.Name;
+            if (string.IsNullOrWhiteSpace(areaText))
+                areaText = MostSpecificAreaDescription(npc.CurrentAreas);
         }
         else
         {
@@ -395,7 +397,7 @@ public static class QuestDirectorNavigationService
         }
 
         if (!string.IsNullOrWhiteSpace(areaText) && !string.Equals(areaText, zoneText, StringComparison.OrdinalIgnoreCase))
-            return string.IsNullOrWhiteSpace(zoneText) ? areaText : $"{areaText} in {zoneText}";
+            return includeZoneWithArea && !string.IsNullOrWhiteSpace(zoneText) ? $"{areaText} in {zoneText}" : areaText;
         if (!string.IsNullOrWhiteSpace(zoneText)) return zoneText;
         return "the marked location";
     }
