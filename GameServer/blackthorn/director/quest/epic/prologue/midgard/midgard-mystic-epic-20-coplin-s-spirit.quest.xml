@@ -66,7 +66,7 @@
         <step id="find-coplin">
             <title>Among the Weeping Willows</title>
             <description>Anrid sends another living soul into the old pact. You seek the second crest piece, but it is no longer mine to surrender.</description>
-            <goal>Speak with Coplin Alfevson east to Spindelhalla near the lake in Myrkwood Forest about the second crest piece.</goal>
+            <goal>Speak with Coplin Alfevson east to Spindelhalla near the lake in Myrkwood Forest.</goal>
             <npc-behaviors>
                 <npc npcId="epic-midgard-coplin-alfevson">
                     <on-interact>
