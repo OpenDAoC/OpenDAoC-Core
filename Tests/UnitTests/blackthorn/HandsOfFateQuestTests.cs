@@ -53,7 +53,7 @@ public sealed class HandsOfFateQuestTests
 
         Assert.Equal(QuestId, definition.Id);
         Assert.Equal("Epic - Hands of Fate", definition.Name);
-        Assert.Equal(10, definition.Version);
+        Assert.Equal(11, definition.Version);
         Assert.Equal(30, definition.MinLevel);
         Assert.Equal(50, definition.MaxLevel);
         Assert.Equal(1, definition.RepeatLimit);
@@ -97,6 +97,7 @@ public sealed class HandsOfFateQuestTests
         QuestDirectorStep judgment = Assert.Single(definition.Steps, step => step.Id == "morgana-judgment");
         QuestDirectorObjective encounter = Assert.Single(judgment.Objectives, objective => objective.Type == "encounter");
         Assert.Equal(Shade, encounter.Target);
+        Assert.Contains(judgment.OnComplete, action => action.Type == "remove-item" && action.Value == Collar);
         XElement shadeBehavior = Assert.Single(Quest.Descendants("step").Single(element => (string?)element.Attribute("id") == "face-the-shade").Descendants("npc"), element => (string?)element.Attribute("npcId") == Shade);
         XElement tomeEvent = Assert.Single(shadeBehavior.Elements("on-receive-item"), element => (string?)element.Attribute("itemId") == Tome);
         Assert.Empty(tomeEvent.Descendants("spawn-npc-director"));
@@ -104,9 +105,16 @@ public sealed class HandsOfFateQuestTests
     }
 
     [Fact]
-    public void ReturnsInheritedRelicsThenConsumesOnlyWrittenRelicsAtShade()
+    public void ReturnsInheritedRelicsThenConsumesWrittenRelicsAtShadeAndCollarOnCompletion()
     {
         QuestDirectorRuntimeState runtime = new(Load());
+        QuestDirectorDefinition definition = runtime.BoundDefinition;
+
+        Assert.Equal(
+            new[] { "remove-item", "remove-item", "remove-item", "give-item", "give-item", "give-item", "message" },
+            definition.OnAbandon.Select(action => action.Type));
+        Assert.Equal(new[] { Collar, Scrolls, Tome }, definition.OnAbandon.Take(3).Select(action => action.Value));
+        Assert.Equal(new[] { Collar, Scrolls, Tome }, definition.OnAbandon.Skip(3).Take(3).Select(action => action.Value));
 
         Assert.Equal("alain-deciphers-the-relics", runtime.CurrentStepId);
         Assert.False(runtime.ApplyObjectiveSignal(new("deliver-item", "wrong-npc", ItemId: Collar)).Matched);
@@ -131,6 +139,7 @@ public sealed class HandsOfFateQuestTests
         QuestDirectorProgressResult encounter = runtime.ApplyObjectiveSignal(new("encounter", Shade));
         Assert.True(encounter.StepCompleted);
         Assert.False(encounter.QuestCompleted);
+        Assert.Contains(encounter.Actions, action => action.Type == "remove-item" && action.Value == Collar);
         Assert.Equal(QuestDirectorRuntimeStatus.AwaitingRewardChoice, runtime.Status);
     }
 

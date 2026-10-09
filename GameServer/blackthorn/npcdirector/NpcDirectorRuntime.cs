@@ -279,6 +279,7 @@ public sealed class NpcDirectorRuntime : IDisposable
             case NpcDirectorActionType.StartAttack:
                 if (target != null && target.IsAlive)
                 {
+                    _brain.AddToAggroList(target, 100);
                     _resetAtTether = action.ResetAtTether;
                     PrepareQuestEncounter(target);
                     _body.TargetObject = target;

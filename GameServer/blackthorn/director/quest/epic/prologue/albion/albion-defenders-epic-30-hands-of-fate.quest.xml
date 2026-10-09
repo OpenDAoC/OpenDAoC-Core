@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-defenders-epic-30-hands-of-fate"
-       version="10"
+       version="11"
        name="Epic - Hands of Fate"
        startNpcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22"
        minLevel="30"
@@ -15,11 +15,26 @@
 
         Live database verification through /home/codex/BT-Live.cnf: Loremaster Alain is Mob_ID 85b3468b-5b92-4c69-80fa-790bf0ae3d22 in region 10 at 33490, 30944, 8194, inside the City of Camelot zone. The nearest meaningful area record is Camelot Bind Area, which is used only as database provenance; the player-facing location remains Camelot. Shade of Ambrosius Aurelianus is Mob_ID 8ae4dc04-ddf9-454c-acfe-7c4b363f1094, level 54, named, in region 20 at 27606, 33156, 15647, heading 3059, inside the Stonehenge Barrows zone. The Shade Director definition uses that exact existing Mob_ID and binds to the live database row; it does not create a second Shade NPC. The existing persistent Morgana row is in region 239 in Lyonesse and is already bound to the Legione quest's Lunaris encounter, so it is intentionally not reused here. A separate quest-specific Morgana definition is summoned at the final relic handoff, attacks the Director-bound Shade, casts the authored fireball spell, and speaks after the encounter ends; there is no player kill objective for the Shade or Morgana.
 
-        The inherited relic definitions use IDs from the preceding Defenders chapters: dbe_483289, albion_defenders_epic_25_scrolls_of_fate, and albion_defenders_epic_25_tome_of_the_dead. Delivery consumes each relic at the receiving NPC, and Alain returns all three after deciphering them. The quest deliberately has no abandon removal for inherited relics. The archive does not publish numeric experience or coin values, so the existing server values of 76562168 experience and 20000 coin are retained. The named reward templates are absent from the live itemtemplate table. Reward bases are therefore limited to live verified templates: Boogieman_Mantle for the cloth back item, Tribunus_Staff_of_the_Damned for the two staffs, and BT_Bloodforged_Gauntlets332 for the plate gauntlets. All archive-published reward stats, class restrictions, level requirements, realm, quality, weight, and utility are explicit overrides. The live base models are 57, 19, and 49 respectively; the archive does not publish model identifiers. The Stonehenge Barrows step includes a real equip-item objective for the archive's required worn-collar condition before either written relic can be delivered.
+        The inherited relic definitions use IDs from the preceding Defenders chapters: dbe_483289, albion_defenders_epic_25_scrolls_of_fate, and albion_defenders_epic_25_tome_of_the_dead. Delivery consumes each relic at the receiving NPC, and Alain returns all three after deciphering them. The written relics are consumed when they are delivered to the Shade, while the Ebony Collar is removed when the final encounter completes. Abandoning the quest normalizes the inherited relic set by removing and reissuing all three items, so a failed Shade encounter can be restarted without permanently losing the items. The archive does not publish numeric experience or coin values, so the existing server values of 76562168 experience and 20000 coin are retained. The named reward templates are absent from the live itemtemplate table. Reward bases are therefore limited to live verified templates: Boogieman_Mantle for the cloth back item, Tribunus_Staff_of_the_Damned for the two staffs, and BT_Bloodforged_Gauntlets332 for the plate gauntlets. All archive-published reward stats, class restrictions, level requirements, realm, quality, weight, and utility are explicit overrides. The live base models are 57, 19, and 49 respectively; the archive does not publish model identifiers. The Stonehenge Barrows step includes a real equip-item objective for the archive's required worn-collar condition before either written relic can be delivered.
     </notes>
     <offer-npcs>
         <npc npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22" />
     </offer-npcs>
+
+    <on-abandon>
+        <remove-item itemId="dbe_483289"
+                     count="1" />
+        <remove-item itemId="albion_defenders_epic_25_scrolls_of_fate"
+                     count="1" />
+        <remove-item itemId="albion_defenders_epic_25_tome_of_the_dead"
+                     count="1" />
+        <give-item itemId="dbe_483289"
+                   count="1" />
+        <give-item itemId="albion_defenders_epic_25_scrolls_of_fate"
+                   count="1" />
+        <give-item itemId="albion_defenders_epic_25_tome_of_the_dead"
+                   count="1" />
+    </on-abandon>
     
     <eligibility>
         <realm value="Albion" />
@@ -110,7 +125,9 @@
                 <npc npcId="8ae4dc04-ddf9-454c-acfe-7c4b363f1094" />
             </npc-behaviors>
             <on-complete>
-                <complete-quest>The Shade is silent now, and the written relics belong to Morgana. As the flames withdraw, her voice leaves you with one warning: never interfere in her affairs again. You have not defeated Morgana, and you were never asked to pretend that evil has been destroyed. You survived her judgment, kept the Ebony Collar, and witnessed the consequence of the Defenders' fate. The encounter is complete, and the next chapter, The Craft of Retribution, now lies open before you.</complete-quest>
+                <remove-item itemId="dbe_483289"
+                             count="1" />
+                <complete-quest>The Shade is silent now, and the written relics belong to Morgana. As the flames withdraw, her voice leaves you with one warning: never interfere in her affairs again. You have not defeated Morgana, and you were never asked to pretend that evil has been destroyed. You survived her judgment and witnessed the consequence of the Defenders' fate; the Ebony Collar's role in the rite is ended, and it passes from your keeping with the other relics. The encounter is complete, and the next chapter, The Craft of Retribution, now lies open before you.</complete-quest>
             </on-complete>
         </step>
     </steps>
