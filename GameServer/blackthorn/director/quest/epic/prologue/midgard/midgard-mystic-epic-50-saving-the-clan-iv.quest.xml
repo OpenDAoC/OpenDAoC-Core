@@ -146,63 +146,6 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="3051985305"
-             money="50000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="myst50rune-arms"
-              count="1"
-              class="29" />
-        <item itemId="myst50rune-boots"
-              count="1"
-              class="29" />
-        <item itemId="myst50rune-gloves"
-              count="1"
-              class="29" />
-        <item itemId="myst50rune-helm"
-              count="1"
-              class="29" />
-        <item itemId="myst50rune-legs"
-              count="1"
-              class="29" />
-        <item itemId="myst50rune-vest"
-              count="1"
-              class="29" />
-        <item itemId="myst50spirit-arms"
-              count="1"
-              class="27" />
-        <item itemId="myst50spirit-boots"
-              count="1"
-              class="27" />
-        <item itemId="myst50spirit-gloves"
-              count="1"
-              class="27" />
-        <item itemId="myst50spirit-helm"
-              count="1"
-              class="27" />
-        <item itemId="myst50spirit-legs"
-              count="1"
-              class="27" />
-        <item itemId="myst50spirit-vest"
-              count="1"
-              class="27" />
-        <item itemId="myst50bone-arms"
-              count="1"
-              class="30" />
-        <item itemId="myst50bone-boots"
-              count="1"
-              class="30" />
-        <item itemId="myst50bone-gloves"
-              count="1"
-              class="30" />
-        <item itemId="myst50bone-helm"
-              count="1"
-              class="30" />
-        <item itemId="myst50bone-legs"
-              count="1"
-              class="30" />
-        <item itemId="myst50bone-vest"
-              count="1"
-              class="30" />
+        <rewards experience="3051985305" money="50000" realmPoints="0" bountyPoints="0">
     </rewards>
 </quest>
