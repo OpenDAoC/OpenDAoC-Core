@@ -226,7 +226,7 @@
             <description>Noma waits in Vanern Swamp as the last sister between you and the sword blade. The live quest actor is hostile; defeat Noma and recover the blade before returning to Arnfinn.</description>
             <goal>Defeat Noma in Vanern Swamp and recover the blade.</goal>
             <objectives>
-                <kill mobId="epic-midgard-mystic-noma" />
+                <kill mobId="5883f65b-00cb-41fb-881c-83ea06b08981" />
             </objectives>
             <on-complete>
                 <give-item itemId="myst40blade"
