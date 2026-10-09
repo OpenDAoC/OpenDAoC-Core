@@ -16,7 +16,7 @@ public sealed class TheThreeSistersQuestTests
     private const string Jodis = "2f8ce216-15a7-4683-bb9c-78abdcd08c75";
     private const string Edonia = "bbc6f10e-e829-40b9-8858-90e0fc831721";
     private const string Coplin = "epic-midgard-coplin-alfevson";
-    private const string Noma = "epic-midgard-mystic-noma";
+    private const string Noma = "5883f65b-00cb-41fb-881c-83ea06b08981";
     private const string Arnfinn = "d2482862-ac01-45b5-9d9c-69ba37f5659b";
     private const string Hilt = "myst40hilt";
     private const string Drawings = "myst40drawings";
