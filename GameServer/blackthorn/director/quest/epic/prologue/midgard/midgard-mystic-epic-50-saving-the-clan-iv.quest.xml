@@ -146,6 +146,24 @@
             </on-complete>
         </step>
     </steps>
-        <rewards experience="3051985305" money="50000" realmPoints="0" bountyPoints="0">
-    </rewards>
+                <rewards experience="3051985305" money="50000" realmPoints="0" bountyPoints="0">
+            <item itemId="BonedancerEpicBoots" count="1" class="30" />
+            <item itemId="BonedancerEpicGloves" count="1" class="30" />
+            <item itemId="BonedancerEpicHelm" count="1" class="30" />
+            <item itemId="BonedancerEpicLegs" count="1" class="30" />
+            <item itemId="BonedancerEpicArms" count="1" class="30" />
+            <item itemId="BonedancerEpicVest" count="1" class="30" />
+            <item itemId="SpiritmasterEpicVest" count="1" class="27" />
+            <item itemId="SpiritmasterEpicHelm" count="1" class="27" />
+            <item itemId="SpiritmasterEpicArms" count="1" class="27" />
+            <item itemId="SpiritmasterEpicBoots" count="1" class="27" />
+            <item itemId="SpiritmasterEpicGloves" count="1" class="27" />
+            <item itemId="SpiritmasterEpicLegs" count="1" class="27" />
+            <item itemId="RunemasterEpicBoots" count="1" class="29" />
+            <item itemId="RunemasterEpicGloves" count="1" class="29" />
+            <item itemId="RunemasterEpicArms" count="1" class="29" />
+            <item itemId="RunemasterEpicHelm" count="1" class="29" />
+            <item itemId="RunemasterEpicLegs" count="1" class="29" />
+            <item itemId="RunemasterEpicVest" count="1" class="29" />
+        </rewards>
 </quest>
