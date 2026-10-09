@@ -1,20 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-mystic-epic-48-saving-the-clan-iii"
-       version="2"
+       version="5"
        name="Epic - Saving the Clan (Level 48)"
        startNpcId="epic-midgard-mystic-danica"
        minLevel="48"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="midgard-mystic-epic-50-saving-the-clan-iv">
-    <summary>Cure Arnfinn, recover Serk's totem, and take Jango's map to Danica.</summary>
-    <story>Arnfinn has been poisoned, and the wyvern Serk holds both the cure's source and another cursed totem. Jango knows where Kelic waits.</story>
-    <notes>Sources: Allakhazam quest 1780 and supplied Saving the Clan captures, steps 18-30. The runtime preserves the poison-sac cure, Arnfinn, totem, Jango, and map handoffs. The capture records 871,995,801 XP at the map revelation. All existing actors are production verified.</notes>
+    <summary>Cure Arnfinn, survive the night encounter in Vanern Swamp, and take Jango's map to Danica.</summary>
+    <story>Arnfinn has been poisoned, and the wyvern Serk holds both the cure's source and another cursed totem. At night, Jango's encounter in Vanern Swamp reveals where Kelic waits.</story>
+    <notes>Sources: Allakhazam quest 1780, its walkthrough and comments, and the supplied Saving the Clan capture for steps 18-30. The archive identifies a regular Midgard quest for Runemasters, Spiritmasters, and Bonedancers from level 48 through 50, offered by Danica in Mularn after the level-45 chapter. The live MariaDB verification on 2026-10-08 through /home/codex/BT-Live.cnf confirms Danica as epic-midgard-mystic-danica, level 50, realm 2, region 240 (Region240), at 802846/727419/4760; Arnfinn as d2482862-ac01-45b5-9d9c-69ba37f5659b, level 30, realm 2, region 240, at 775861/756711/4625, DOL.GS.Blacksmith; Aud as d0677f9f-979c-40ad-9297-e74215837cd3, level 20, realm 2, region 240, at 774764/757457/4639, DOL.GS.GameHealer; unique named Serk as d825f70a-a2ca-4dc6-9e98-bd5baa4850d6, level 58, realm 0, region 240, at 668531/620212/5071, NPCTemplateID 60165841; and unique named Jango as 100005160, level 62, realm 0, region 240, at 625614/929023/3217, NPCTemplateID 60162598. The live population has exactly four Jango's follower rows, levels 55 through 57, all realm 0 in region 240 with NPCTemplateID 601625988; they are part of the single night encounter narrative rather than a standalone follower progression step or UUID list. The supplied gameplay report places the encounter at 5k/60k after nightfall. The archive describes two additional followers appearing with Jango, but no persistent second-wave rows or supported quest-scoped spawn contract exist in the live server, so that historical combat detail is documented rather than invented. The archive's two historical Serk location alternatives are likewise not both live; the one verified Serk row is used. Region 240 is frontier and the live zone table names the route zones Vale of Mularn (100), East Svealand (101), Vanern Swamp (107), and Jamtland Mountains (113). Named areas Mularn and Vasudheim are live area rows; no named area covers the verified Serk or Jango coordinates, so no invented landmark is exposed. The four quest-owned item templates myst48poison, myst48totem, myst48cure, and myst48map are defined below and match the live rows by ID, display name, and model; myst48totem is intentionally distinct from the prior-chapter myst45totem despite sharing the display name Cup-Engraved Totem. The archive records 871,995,801 experience at the map handoff and flags coin, but publishes no numeric coin amount while the walkthrough says there is no completion reward item; money remains zero rather than being guessed. The next definition is midgard-mystic-epic-50-saving-the-clan-iv, minimum level 50, offered by the same verified Danica actor.</notes>
     <offer-npcs>
         <npc npcId="epic-midgard-mystic-danica" />
     </offer-npcs>
-    
+    <items>
+        <item id="myst48poison"
+              name="Serk's Poison Sac"
+              model="503" />
+        <item id="myst48totem"
+              name="Cup-Engraved Totem"
+              model="110" />
+        <item id="myst48cure"
+              name="Aud's Cure"
+              model="602" />
+        <item id="myst48map"
+              name="Jango's Map"
+              model="498" />
+    </items>
     <eligibility>
         <realm value="Midgard" />
         <class-any value="29, 27, 30" />
@@ -31,16 +44,39 @@
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="00-danica">
+            <title>Danica's Charge</title>
+            <description>Danica in Mularn begins this chapter by sending you to Arnfinn in Vasudheim. Hear her account before you leave for the healer's town and the danger gathering around the Grenlock Clan.</description>
+            <goal>Speak with Danica in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-mystic-danica">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Grenlock Clan's suffering has not ended with the signs you carried from the last chapter. Go to Arnfinn in Vasudheim and hear what happened when he encountered the wyvern Serk; his wound is not an ordinary sickness, and the poison is already taking his strength. Arnfinn will tell you what Serk left in his blood and why the poison sac of that wyvern is the only beginning to a cure. Once you understand his account, travel to Jamtland Mountains, find Serk, and bring the poison sac back so Aud can make the remedy that may keep Arnfinn alive.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-midgard-mystic-danica" />
+            </objectives>
+        </step>
         <step id="01-arnfinn">
             <title>Arnfinn's Illness</title>
             <description>Arnfinn is gravely ill in Vasudheim. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
             <goal>Speak with Arnfinn in Vasudheim.</goal>
+            <npc-behaviors>
+                <npc npcId="d2482862-ac01-45b5-9d9c-69ba37f5659b">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You came from Danica, and I am grateful that she sent someone before this poison takes the last of my strength. I met a wyvern named Serk beyond the settled roads, and one wound from that encounter carried venom into my blood. Aud in Vasudheim may be able to shape a cure, but she needs the poison sac taken from Serk himself before she can understand what is killing me. Find Serk in Jamtland Mountains, defeat the wyvern, and bring back the poison sac; without it, my clan will remember my death before it remembers the danger that caused it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="d2482862-ac01-45b5-9d9c-69ba37f5659b" />
             </objectives>
-            <on-complete>
-                <message>Arnfinn identifies the wyvern Serk as the source of his poison.</message>
-            </on-complete>
         </step>
         <step id="02-serk">
             <title>Serk</title>
@@ -60,6 +96,15 @@
             <title>The Healer's Cure</title>
             <description>Aud is the healer in Vasudheim. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Serk's poison sac to Aud in Vasudheim.</goal>
+            <npc-behaviors>
+                <npc npcId="d0677f9f-979c-40ad-9297-e74215837cd3">
+                    <on-receive-item itemId="myst48poison">
+                        <actions>
+                            <say-to-player target="event-player">You brought Serk's poison sac, and its venom is as dangerous as Arnfinn described. I can work with this, but the cure will not be a simple draught or a healer's blessing; I must draw the poison's nature away from the sac and turn what remains into something Arnfinn's body can endure. Wait while I prepare Aud's Cure, then carry it back to Arnfinn in Vasudheim without delay. The wyvern's poison has already taken hold, and every moment you spend away from him gives it another chance to make his recovery impossible.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="d0677f9f-979c-40ad-9297-e74215837cd3"
                               itemId="myst48poison"
@@ -76,6 +121,15 @@
             <title>Arnfinn Cured</title>
             <description>Return Aud's cure to Arnfinn. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give the cure to Arnfinn in Vasudheim.</goal>
+            <npc-behaviors>
+                <npc npcId="d2482862-ac01-45b5-9d9c-69ba37f5659b">
+                    <on-receive-item itemId="myst48cure">
+                        <actions>
+                            <say-to-player target="event-player">Aud's Cure burns like winter fire, but the poison is loosening its grip. I can feel Serk's venom leaving my blood instead of sinking deeper into it, and that gives me a chance to stand again beneath my own name. Tell Danica in Mularn that Arnfinn is well, and bring Serk's Cup-Engraved Totem to her when you deliver the news. I could not understand why the wyvern carried it, but Danica has followed the Grenlock danger farther than any of us, and she will know what this second token means for the clan.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="d2482862-ac01-45b5-9d9c-69ba37f5659b"
                               itemId="myst48cure"
@@ -87,9 +141,42 @@
             </on-complete>
         </step>
         <step id="05-danica">
+            <title>Arnfinn Is Well</title>
+            <description>Report Arnfinn's recovery to Danica in Mularn before you deliver Serk's totem. Her answer will determine whether the Grenlock investigation can move against Jango.</description>
+            <goal>Tell Danica in Mularn that Arnfinn is well.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-mystic-danica">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned from Vasudheim, and I can see from your manner that Arnfinn's fate has changed. Do not leave this report as a silent gesture; I need to hear the words from you before I trust that Aud's Cure reached him and that the poison has truly begun to release him. Tell me [Arnfinn is well], and I will understand that you carried the cure to him. Then bring me Serk's Cup-Engraved Totem, for the object and Arnfinn's recovery belong to the same danger, and together they may reveal how Jango's followers are carrying the Grenlock curse into Vanern Swamp.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Arnfinn is well">
+                        <actions>
+                            <say-to-player target="event-player">That is welcome news, but it does not end the danger surrounding the Grenlock Clan. Arnfinn's life was the first thread; Serk's Cup-Engraved Totem is the next, and its presence tells me the curse is still reaching through the living. Give the totem to me now, and I will test what remains of its power. If it refuses my hand, Jango and his followers in Vanern Swamp may be the only path left to the map that names our enemy's refuge.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-mystic-danica"
+                             phrase="Arnfinn is well"
+                             prompt="Danica needs a clear report before she can judge whether the poison has truly released Arnfinn and whether the Grenlock commission can continue. Stand before Danica in Mularn and say [Arnfinn is well], so she knows the cure reached him and that you carried out Aud's work. Once she accepts the news, she will turn her attention to Serk's Cup-Engraved Totem, explain why it matters to the clan, and prepare you for the confrontation with Jango and the followers gathered in Vanern Swamp. The report is the bridge between Arnfinn's recovery and the next dangerous handoff." />
+            </objectives>
+        </step>
+        <step id="06-danica-totem">
             <title>Serk's Totem</title>
-            <description>Tell Danica Arnfinn is well and deliver Serk's totem. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the totem to Danica in Mularn.</goal>
+            <description>Give Serk's Cup-Engraved Totem to Danica in Mularn. Her attempt to use it will send you toward Jango's followers in Vanern Swamp.</description>
+            <goal>Give the Cup-Engraved Totem to Danica in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-mystic-danica">
+                    <on-receive-item itemId="myst48totem">
+                        <actions>
+                            <say-to-player target="event-player">This is the second Cup-Engraved Totem, and Serk did not carry it by chance. Its curse answers the same darkness that poisoned Arnfinn, but it will not yield its meaning to me while Jango's followers still gather in Vanern Swamp. I have heard enough from its silence to know that their protection is part of the danger: break the four followers who stand between you and Jango, then face Jango himself and take the map he keeps. That map may show where Kelic waits, and it may be the only road left for the Grenlock Clan to escape the shadow closing around it.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="epic-midgard-mystic-danica"
                               itemId="myst48totem"
@@ -100,10 +187,10 @@
                              count="1" />
             </on-complete>
         </step>
-        <step id="06-jango">
-            <title>Jango's Cohorts</title>
-            <description>Jango waits in Vanern Swamp. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat Jango and recover his map in Vanern Swamp.</goal>
+        <step id="07-jango">
+            <title>Jango's Night Encounter</title>
+            <description>Travel to Vanern Swamp after nightfall and go to the reported 5k/60k encounter. The first four followers appear before Jango; after they fall, Jango arrives with two more followers. Defeat Jango and recover the map that will reveal where Kelic waits.</description>
+            <goal>Defeat Jango at night in Vanern Swamp and recover his map.</goal>
             <objectives>
                 <kill mobId="100005160" />
             </objectives>
@@ -112,10 +199,19 @@
                            count="1" />
             </on-complete>
         </step>
-        <step id="07-map">
+        <step id="08-map">
             <title>Kelic's Location</title>
             <description>Danica can read Jango's map. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Jango's Map to Danica in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-mystic-danica">
+                    <on-receive-item itemId="myst48map">
+                        <actions>
+                            <say-to-player target="event-player">Jango's Map gives me Kelic's location in Raumarik. Your work is complete: you carried Aud's Cure to Arnfinn, returned Serk's totem, and survived Jango's night encounter. This chapter grants the experience promised for your service, but it offers no separate item reward. The next chapter must wait until you reach level 50; once you are ready, the map will lead you to the final danger threatening the Grenlock Clan.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="epic-midgard-mystic-danica"
                               itemId="myst48map"
