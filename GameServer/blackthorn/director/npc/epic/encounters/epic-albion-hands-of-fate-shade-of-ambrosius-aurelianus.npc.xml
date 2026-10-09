@@ -3,15 +3,19 @@
      id="8ae4dc04-ddf9-454c-acfe-7c4b363f1094"
      version="1"
      name="Shade of Ambrosius Aurelianus"
-     model="652"
+     model="14"
      level="54"
      size="50"
      realm="0"
      speed="200"
-     respawnInterval="3m">
+     respawnInterval="3m"
+     flags="1">
     <spawn regionId="20"
-           x="27606"
-           y="33156"
-           z="15647"
-           heading="3059" />
+           x="31787"
+           y="32737"
+           z="16256"
+           heading="3433" />
+     <behaviors>
+        <passive />
+    </behaviors>
 </npc>

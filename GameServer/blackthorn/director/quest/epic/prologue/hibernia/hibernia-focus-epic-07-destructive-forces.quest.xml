@@ -349,7 +349,7 @@
         <step id="defeat-windaille">
             <title>Windaille at the Firepit</title>
             <description>Find Windaille at the abandoned grove northwest of Ardee. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat the wind ghoul and watch what awakens beside the camp's firepit.</goal>
+            <goal>Defeat Windaille and watch what awakens beside the camp's firepit.</goal>
             <npc-behaviors>
                 <npc npcId="2a009ade-a575-490d-aebc-2cfd95efced6">
                     <on-death>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-harmony-epic-11-wug-s-jug"
-       version="9"
+       version="10"
        name="Epic - Wug's Jug"
        startNpcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
        minLevel="11"
@@ -22,7 +22,6 @@
         <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6"
              class="56" />
     </offer-npcs>
-    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="43, 47, 42, 55, 56" />
@@ -35,52 +34,122 @@
                      count="1" />
     </on-abandon>
     <steps>
-        <step id="hear-of-the-stolen-jug" optional="true">
+        <step id="hear-of-the-stolen-jug"
+              optional="true">
             <title>A Merchant's Missing Jug</title>
             <description>Your next lesson begins with a small theft and the trouble that pride makes from it. Find Anrai in the round stone hut beside the road through Tir na mBeo.</description>
             <goal>Speak with Fuinhel, your Valewalker trainer, in Tir na Nog.</goal>
-            <conditions><class value="56" /></conditions>
-            <objectives><interact-npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6" /></objectives>
+            <conditions>
+                <class value="56" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I see this theft as a small wrong with roots that reach farther than a single missing jug. Wug, a lucradan from Tir na mBeo, stole a merchant's clay jug and then lost his lucky rabbit's foot when a badger swallowed it. Anrai in Lough Derg believes the foot is the only bargain Wug will honor. Hear Anrai's account, find Wug south-west of Tir na mBeo, recover the foot, and bring the jug home without turning a foolish theft into a greater wound.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6" />
+            </objectives>
             <on-complete>
                 <message>Your Path of Harmony trainer sends you to Anrai in the round stone hut at Tir na mBeo.</message>
             </on-complete>
         </step>
-        <step id="hear-of-the-stolen-jug-blademaster" optional="true">
+        <step id="hear-of-the-stolen-jug-blademaster"
+              optional="true">
             <title>A Merchant's Missing Jug</title>
             <description>Your next lesson begins with a small theft and the trouble that pride makes from it. Find Anrai in the round stone hut beside the road through Tir na mBeo.</description>
             <goal>Speak with Luighseach, your Blademaster trainer, in Tir na Nog.</goal>
-            <conditions><class value="43" /></conditions>
-            <objectives><interact-npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" /></objectives>
+            <conditions>
+                <class value="43" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I remind you that strength is easy to use and hard to take back. Wug, a careless lucradan from Tir na mBeo, stole a merchant's clay jug, then lost his lucky rabbit's foot to a badger. Anrai in Lough Derg thinks Wug will surrender the jug only when his luck is restored. Speak with Anrai, find Wug south-west of Tir na mBeo, recover the foot, and settle the matter with patience before steel makes a foolish theft worse.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" />
+            </objectives>
             <on-complete>
                 <message>Your Path of Harmony trainer sends you to Anrai in the round stone hut at Tir na mBeo.</message>
             </on-complete>
         </step>
-        <step id="hear-of-the-stolen-jug-druid" optional="true">
+        <step id="hear-of-the-stolen-jug-druid"
+              optional="true">
             <title>A Merchant's Missing Jug</title>
             <description>Your next lesson begins with a small theft and the trouble that pride makes from it. Find Anrai in the round stone hut beside the road through Tir na mBeo.</description>
             <goal>Speak with Daray, your Druid trainer, in Tir na Nog.</goal>
-            <conditions><class value="47" /></conditions>
-            <objectives><interact-npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0" /></objectives>
+            <conditions>
+                <class value="47" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I teach that harmony is often restored through humble choices rather than grand victories. Wug, a lucradan from Tir na mBeo, stole a merchant's clay jug and lost his lucky rabbit's foot when a badger swallowed it. Anrai in Lough Derg believes Wug will return the jug if his luck is restored. Hear Anrai, find Wug south-west of Tir na mBeo, recover the foot, and mend this small breach before it grows into a lasting quarrel.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0" />
+            </objectives>
             <on-complete>
                 <message>Your Path of Harmony trainer sends you to Anrai in the round stone hut at Tir na mBeo.</message>
             </on-complete>
         </step>
-        <step id="hear-of-the-stolen-jug-mentalist" optional="true">
+        <step id="hear-of-the-stolen-jug-mentalist"
+              optional="true">
             <title>A Merchant's Missing Jug</title>
             <description>Your next lesson begins with a small theft and the trouble that pride makes from it. Find Anrai in the round stone hut beside the road through Tir na mBeo.</description>
             <goal>Speak with Ena, your Mentalist trainer, in Tir na Nog.</goal>
-            <conditions><class value="42" /></conditions>
-            <objectives><interact-npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959" /></objectives>
+            <conditions>
+                <class value="42" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I study you with the quiet attention of someone who knows that a small disturbance can reveal a larger wound. The Path of Harmony is a discipline of restoring balance when pride or carelessness has pushed a life out of its proper course. Wug, a lucradan from Tir na mBeo, stole a merchant's clay jug and lost his lucky rabbit's foot to a badger. Hear Anrai in Lough Derg, find Wug south-west of Tir na mBeo, recover the foot, and let patience succeed where force would only make the quarrel worse.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959" />
+            </objectives>
             <on-complete>
                 <message>Your Path of Harmony trainer sends you to Anrai in the round stone hut at Tir na mBeo.</message>
             </on-complete>
         </step>
-        <step id="hear-of-the-stolen-jug-animist" optional="true">
+        <step id="hear-of-the-stolen-jug-animist"
+              optional="true">
             <title>A Merchant's Missing Jug</title>
             <description>Your next lesson begins with a small theft and the trouble that pride makes from it. Find Anrai in the round stone hut beside the road through Tir na mBeo.</description>
             <goal>Speak with Fuinshata, your Animist trainer, in Tir na Nog.</goal>
-            <conditions><class value="55" /></conditions>
-            <objectives><interact-npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd" /></objectives>
+            <conditions>
+                <class value="55" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I warn that even a minor theft can disturb the trust holding a community together. Wug, a careless lucradan from Tir na mBeo, stole a merchant's clay jug and then lost his lucky rabbit's foot when a badger swallowed it. Anrai in Lough Derg believes the foot is the key to getting the jug back. Hear the full account, find Wug south-west of Tir na mBeo, recover the foot, and restore what was taken without adding another injury to the story.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd" />
+            </objectives>
             <on-complete>
                 <message>Your Path of Harmony trainer sends you to Anrai in the round stone hut at Tir na mBeo.</message>
             </on-complete>
