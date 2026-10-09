@@ -41,7 +41,7 @@
         <step id="01-cailean">
             <title>Morven's Creation</title>
             <description>Find Cailean in the Cursed Forest, northwest of Granny Fort near the lake. Defeat him, then take Develin's Horn from your earlier hunt to Donnchadh at Innis Parthanan Farm.</description>
-            <goal>Defeat Cailean in Innis Parthanan Farm.</goal>
+            <goal>Defeat Cailean in the Cursed Forest.</goal>
             <objectives>
                 <kill mobId="e61473fc-2cfc-404f-9260-8a2f7b53c7bc" />
             </objectives>
