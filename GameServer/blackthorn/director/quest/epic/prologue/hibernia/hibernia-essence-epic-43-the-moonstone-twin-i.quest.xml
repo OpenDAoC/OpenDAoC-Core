@@ -69,7 +69,7 @@
         <step id="03-seren">
             <title>The Night Court</title>
             <description>Seren, the arrow merchant near Blanche, knows where the Faerie Court gathers in the Cursed Forest.</description>
-            <goal>Ask Seren in Blanche about the Faerie Court.</goal>
+            <goal>Ask Seren in the tavern of Tir Na Nog about the Faerie Court.</goal>
             <npc-behaviors>
                 <npc npcId="4ee0b488-d562-49e2-ad5d-abd9b92a38c6">
                     <on-interact>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-defenders-epic-15-barbaric-tales"
-       version="8"
+       version="9"
        name="Epic - Barbaric Tales"
        startNpcId="99992215"
        nativeOffer="false"
@@ -26,7 +26,7 @@
                 <npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Sir Verin studies you as though weighing whether a new voice can carry an old warning without twisting it. He says the northern barbarians have inherited stories about Arthur's age, but the stories are broken into rival accounts and each goblin mystic guards a different part. If you can bear the truth without mistaking it for treasure, ask him about the barbarians. His answer will name the two keepers, explain what must be recovered, and send you directly toward the first living witness.</say-to-player>
+                            <say-to-player target="event-player">I study you as though weighing whether a new voice can carry an old warning without twisting it. The northern barbarians have inherited stories about Arthur's age, but those stories are broken into rival accounts and each goblin mystic guards a different part. If you can bear the truth without mistaking it for treasure, ask me about the [barbarians]. I will name the two keepers, explain what must be recovered, and send you directly toward the first living witness.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="barbarians">

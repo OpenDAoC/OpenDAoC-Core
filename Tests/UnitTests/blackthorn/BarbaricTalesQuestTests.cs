@@ -23,7 +23,7 @@ public sealed class BarbaricTalesQuestTests
         QuestDirectorDefinition definition = Load();
 
         Assert.Equal("albion-defenders-epic-15-barbaric-tales", definition.Id);
-        Assert.Equal(8, definition.Version);
+        Assert.Equal(9, definition.Version);
         Assert.Equal("Epic - Barbaric Tales", definition.Name);
         Assert.Equal(15, definition.MinLevel);
         Assert.Equal(50, definition.MaxLevel);
