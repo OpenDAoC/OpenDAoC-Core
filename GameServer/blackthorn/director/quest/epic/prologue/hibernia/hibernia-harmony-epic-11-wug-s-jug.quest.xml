@@ -122,7 +122,7 @@
         <step id="recover-wugs-luck">
             <title>The Badger That Swallowed Luck</title>
             <description>Badgers roam the hill around Wug south-west of Tir na mBeo. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat a badger in Wug.</goal>
+            <goal>Defeat a badger near Wug.</goal>
             <objectives>
                 <kill target="badger"
                       match="name" />

@@ -50,7 +50,7 @@
         <step id="02-kimba">
             <title>Shrieking Wraiths</title>
             <description>Kimba lives in her tree home in Culraid, within Lough Gur. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Ask Kimba in Tir na Nog about the shrieking wraiths.</goal>
+            <goal>Ask Kimba in Culraid about the shrieking wraiths.</goal>
             <objectives>
                 <interact-npc npcId="82f38771-e16d-48f5-8957-d2f11182e0bd" />
             </objectives>

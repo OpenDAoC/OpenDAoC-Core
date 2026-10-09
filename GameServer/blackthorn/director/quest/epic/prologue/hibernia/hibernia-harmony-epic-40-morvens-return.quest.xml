@@ -90,8 +90,8 @@
         </step>
         <step id="05-enchantress">
             <title>Summon Lucan</title>
-            <description>The Enchantress lives north-west of Tir na Nog, beyond the Cluricaun village. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the Soul Gem to the Enchantress in Tir na Nog.</goal>
+            <description>The Enchantress lives in Connacht at the cluricaun camp, beyond the Cluricaun village. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Soul Gem to Enchantress in Connacht at the cluricaun camp.</goal>
             <npc-behaviors>
                 <npc npcId="f228e1de-a055-4ea4-9102-911ddb465f93">
                     <on-receive-item itemId="harm40soul">
