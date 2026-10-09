@@ -93,7 +93,7 @@
         <step id="cut-the-willow-branch">
             <title>Wood That Holds Darkness</title>
             <description>Travel to West Svealand, south of Vindsaul Faste, and defeat the Lone Weeping Willow.</description>
-            <goal>Find the Lone Weeping willow on the lake shore near Vindsaul Faste, in West Svealand.</goal>
+            <goal>Defeat the Lone Weeping willow on the lake shore near Vindsaul Faste, in West Svealand.</goal>
             <objectives>
                 <kill mobId="7bcbe051-9919-4ebf-9a70-8f6b9ef0cf4a" />
             </objectives>
