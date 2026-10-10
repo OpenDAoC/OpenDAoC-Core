@@ -56,6 +56,9 @@ const BG_IMAGES = [
   "/test/newbackground/sheero.webp",
 ];
 const BG_HOLD_MS = 6000;
+// Bump when the anti-scripting notice changes so every player accepts the
+// new wording before their next login.
+const SCRIPTING_POLICY_VERSION = 1;
 const BG_FADE_MS = 1200;
 
 async function withEnterRealmStage<T>(
@@ -81,6 +84,11 @@ function Login() {
   const [isGameRunning, setIsGameRunning] = useState(false);
   const [showWinePrefixPrompt, setShowWinePrefixPrompt] = useState(false);
   const [winePrefixDraft, setWinePrefixDraft] = useState("");
+  // null until the launcher config has loaded; login stays blocked until true.
+  const [scriptingPolicyAccepted, setScriptingPolicyAccepted] = useState<
+    boolean | null
+  >(isTauri ? null : true);
+  const [scriptingPolicyChecked, setScriptingPolicyChecked] = useState(false);
   const [linuxLaunchFailure, setLinuxLaunchFailure] = useState<{
     message: string;
     logPath?: string;
@@ -333,7 +341,7 @@ function Login() {
     }
     if (!wasServerOfflineRef.current) return; // server was never offline this session
     wasServerOfflineRef.current = false; // reset for next outage cycle
-    if (state !== "logged in") {
+    if (state !== "logged in" && scriptingPolicyAccepted === true) {
       tryAutoLogin();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -367,6 +375,11 @@ function Login() {
     // but do not let auto-login race ahead of hardware identity initialization.
     const initializeLauncher = initialize().then((result) => {
       setDetails({ username: result.lastUsername, password: "" });
+      const policyAccepted =
+        !isTauri ||
+        (result.config.uiOptions?.scriptingPolicyAcceptedVersion ?? 0) >=
+          SCRIPTING_POLICY_VERSION;
+      setScriptingPolicyAccepted(policyAccepted);
       setHWID(result.hwid);
       if (isTauri && result.config.gamePath) {
         void checkLiveClient().catch((error) => {
@@ -387,7 +400,15 @@ function Login() {
     });
 
     Promise.all([
-      initializeLauncher.then(() => tryAutoLogin()),
+      // Auto-login waits for the anti-scripting notice; accepting it resumes
+      // auto-login from acceptScriptingPolicy.
+      initializeLauncher.then((result) =>
+        !isTauri ||
+        (result.config.uiOptions?.scriptingPolicyAcceptedVersion ?? 0) >=
+          SCRIPTING_POLICY_VERSION
+          ? tryAutoLogin()
+          : setAutoLoginStatus("failed"),
+      ),
       checkForUpdates(),
       isTauri && !isLinuxLauncher()
         ? invoke("delete_delve_file").catch((error) => {
@@ -539,6 +560,41 @@ function Login() {
     setShowWinePrefixPrompt(false);
   };
 
+  const acceptScriptingPolicy = async () => {
+    const nextConfig = {
+      ...config,
+      uiOptions: {
+        ...config.uiOptions,
+        scriptingPolicyAcceptedVersion: SCRIPTING_POLICY_VERSION,
+      },
+    };
+    setConfig(nextConfig);
+    try {
+      await saveConfig(nextConfig);
+    } catch (error) {
+      // The player still accepted for this session; they will be asked again
+      // next launch if the config could not be written.
+      console.warn("[Login] failed to save scripting policy acceptance", error);
+    }
+    setScriptingPolicyAccepted(true);
+    void tryAutoLogin();
+  };
+
+  // Every login entry point goes through these so a player can never sign in
+  // before accepting the anti-scripting notice.
+  const guardedLogin: typeof login = async (...args) => {
+    if (scriptingPolicyAccepted !== true) {
+      setScriptingPolicyAccepted(false);
+      return false;
+    }
+    return login(...args);
+  };
+
+  const guardedHandleKeyDown = (e: React.KeyboardEvent) => {
+    if (scriptingPolicyAccepted !== true) return;
+    handleKeyDown(e);
+  };
+
   const verifyAndPlay = async () => {
     if (serverStats.accessState === "staff_only" && !canBypassStaffOnly) {
       setError("The realm is currently restricted to staff.");
@@ -674,8 +730,8 @@ function Login() {
             loginProgress={loginProgress}
             onSetUsername={setUsername}
             onSetPassword={setPassword}
-            onLogin={login}
-            onKeyDown={handleKeyDown}
+            onLogin={guardedLogin}
+            onKeyDown={guardedHandleKeyDown}
             setAutoLoginStatus={setAutoLoginStatus}
             serverStats={serverStats}
             version={version}
@@ -974,6 +1030,72 @@ function Login() {
       <AutumnLeaves />
 
       {RenderState(state)}
+      {scriptingPolicyAccepted === false && (
+        <div
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/70 p-6 backdrop-blur-[3px]"
+          role="presentation"
+        >
+          <section
+            className="login-card w-[440px]! items-stretch! px-8! pt-7! pb-8!"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="scripting-policy-title"
+            aria-describedby="scripting-policy-body"
+          >
+            <div className="login-card-line self-center mb-5!" />
+            <div className="login-recovery-kicker mb-1.5">Fair Play</div>
+            <h2 id="scripting-policy-title" className="login-recovery-title">
+              Scripting is Prohibited
+            </h2>
+            <div
+              id="scripting-policy-body"
+              className="login-recovery-copy mb-5! border-b border-white/[0.08] pb-4"
+            >
+              <p className="mb-2.5">
+                Only simple 1-to-1 key remapping is permitted. Any more
+                advanced automation, including macros, bots, or scripts (e.g.,
+                AutoHotkey), is{" "}
+                <strong className="font-semibold text-[rgba(255,120,120,0.9)]">
+                  strictly prohibited
+                </strong>
+                .
+              </p>
+              <p>
+                Accounts found violating this rule may be suspended or
+                permanently banned without warning.
+              </p>
+            </div>
+            <label className="login-recovery-copy m-0! flex cursor-pointer items-start gap-2.5">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 flex-none cursor-pointer accent-[rgb(195,157,72)]"
+                checked={scriptingPolicyChecked}
+                onChange={(event) =>
+                  setScriptingPolicyChecked(event.target.checked)
+                }
+                autoFocus
+              />
+              <span>
+                I understand that scripting, including AutoHotkey, is
+                prohibited on Blackthorn.
+              </span>
+            </label>
+            <div className="mt-5 grid grid-cols-[1fr_2fr] gap-2.5">
+              <button type="button" className="login-btn" onClick={close}>
+                Exit
+              </button>
+              <button
+                type="button"
+                className="login-btn"
+                disabled={!scriptingPolicyChecked}
+                onClick={() => void acceptScriptingPolicy()}
+              >
+                Accept and Continue
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
       {showWinePrefixPrompt && isLinuxLauncher() && (
         <div className="wine-prefix-prompt-backdrop" role="presentation">
           <section

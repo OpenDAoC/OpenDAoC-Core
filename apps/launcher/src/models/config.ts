@@ -256,6 +256,9 @@ export interface UiOptions extends BtuiRendererOptions {
   linuxWineExecutable?: string;
   linuxWinePrefix?: string;
   linuxWinePrefixPrompted?: boolean;
+  /** Version of the anti-scripting policy this install last accepted; 0 when
+   * the player has never accepted it. Login stays blocked until it matches. */
+  scriptingPolicyAcceptedVersion?: number;
   floatingUiPosition?: FloatingUiPosition;
   nameplateDistancePatch: NameplateDistancePatchOptions;
   /** Allow the native bridge to paste clipboard text into DAoC chat. */

@@ -62,6 +62,7 @@ export interface LauncherConfig {
     linuxWineExecutable: string;
     linuxWinePrefix: string;
     linuxWinePrefixPrompted: boolean;
+    scriptingPolicyAcceptedVersion: number;
     floatingUiPosition?: { x: number; y: number } | null;
     nameplateDistancePatch: {
       enabled: boolean;
@@ -84,6 +85,7 @@ export const defaultLauncherConfig: LauncherConfig = {
     linuxWineExecutable: "",
     linuxWinePrefix: "",
     linuxWinePrefixPrompted: false,
+    scriptingPolicyAcceptedVersion: 0,
     floatingUiPosition: null,
     nameplateDistancePatch: {
       enabled: true,
@@ -225,6 +227,12 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
           ? ui.linuxWinePrefixPrompted
           : typeof ui.linuxWinePrefix === "string" &&
             Boolean(ui.linuxWinePrefix.trim()),
+      scriptingPolicyAcceptedVersion:
+        typeof ui.scriptingPolicyAcceptedVersion === "number" &&
+        Number.isInteger(ui.scriptingPolicyAcceptedVersion) &&
+        ui.scriptingPolicyAcceptedVersion > 0
+          ? ui.scriptingPolicyAcceptedVersion
+          : 0,
       floatingUiPosition:
         typeof object(ui.floatingUiPosition).x === "number" &&
         typeof object(ui.floatingUiPosition).y === "number"
