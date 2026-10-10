@@ -165,24 +165,18 @@ namespace DOL.GS.GameEvents
             }
              
 
+            Stopwatch scriptWatch = Stopwatch.StartNew();
+
             // Get all crafted items from database to check if items are craftable
-            var allLootTemplates = GameServer.Database.SelectAllObjects<DbLootTemplate>().ToList();
             var allCraftedItems = GameServer.Database.SelectAllObjects<DbCraftedItem>().ToList();
-            var allCraftedItemIngredients = GameServer.Database.SelectAllObjects<DbCraftedXItem>().ToList();
-            // var craftedItemIds = new HashSet<string>(allCraftedItems.Select(c => c.Id_nb.ToLower()));
-            // var craftedItems = allCraftedItems.ToDictionary(a => a.Id_nb.ToLower(), a => a);
+            var allCraftedXItems = GameServer.Database.SelectAllObjects<DbCraftedXItem>().ToList();
             var craftedItems = new Dictionary<string, DbCraftedItem>();
             foreach (var item in allCraftedItems)
             {
-                if (!craftedItems.ContainsKey(item.Id_nb.ToLower()))
-                {
-                    craftedItems.Add(item.Id_nb.ToLower(), item);
-                }
+                craftedItems.TryAdd(item.Id_nb.ToLower(), item);
             }
-            // Get all craft ingredients for calculating craft costs
-            var allCraftedXItems = GameServer.Database.SelectAllObjects<DbCraftedXItem>().ToList();
 
-            List<string> packageIdIgnoreList = new List<string>()
+            HashSet<string> packageIdIgnoreList = new HashSet<string>()
             {
                 "darknessfallsmerchants",
                 "trashloot"
@@ -191,20 +185,27 @@ namespace DOL.GS.GameEvents
             var ingredientLookup = allCraftedXItems
                 .GroupBy(x => x.CraftedItemId_nb.ToLower())
                 .ToDictionary(g => g.Key, g => g.ToList());
-             
+
+            // Items used as a crafting ingredient are materials and keep their own price.
+            var materialIds = new HashSet<string>();
+            foreach (var ing in allCraftedXItems)
+            {
+                materialIds.Add(ing.IngredientId_nb.ToLower());
+            }
+
             var salvageCalculator = new SalvageCalculator();
             int updatedCount = 0;
-            
+            int noSalvageCount = 0;
+            int noPriceCalcCount = 0;
+
             log.Info($"Processinggg {allItems.Count} items...");
-            foreach (var template in allLootTemplates)
-            {
-                template.ItemTemplateID = template.ItemTemplateID.ToLower();
-            }
-            foreach (var ing in allCraftedItemIngredients)
-            {
-                ing.IngredientId_nb = ing.IngredientId_nb.ToLower();
-            }
             var itemLookup = allItems.ToDictionary(i => i.Id_nb.ToLower(), i => i);
+            // Exact-case lookup, first entry wins, matching the old FirstOrDefault scan.
+            var itemsByExactId = new Dictionary<string, DbItemTemplate>(allItems.Count);
+            foreach (var item in allItems)
+            {
+                itemsByExactId.TryAdd(item.Id_nb, item);
+            }
             int attempts = 0;
             bool enableDebug = false;
             foreach (var item in allItems)//.Take(10030))
@@ -223,36 +224,10 @@ namespace DOL.GS.GameEvents
                 if (packageIdIgnoreList.Contains(item.PackageID)) continue;
 
                 string idNb = item.Id_nb.ToLower();
-                DbCraftedXItem material = null;
-                foreach (var craftMaterial in allCraftedItemIngredients)
-                {
-                    if (craftMaterial.IngredientId_nb == idNb)
-                    {
-                        material = craftMaterial;
-                        break;
-                    }
-                }
-                if (material != null)
+                if (materialIds.Contains(idNb))
                 {
                     log.Info($"Skip material {item.Name}");
                     continue;
-                }
-                bool dropsFromMobs = false;
-                foreach (var template in allLootTemplates)
-                {
-                    if (template.ItemTemplateID == idNb)
-                    {
-                        dropsFromMobs = true;
-                    }
-                }
-                //If it doesn't drop from a mob, and isnt a crafted item, skip.
-                if (!dropsFromMobs && !craftedItems.ContainsKey(idNb))
-                {
-                    if (enableDebug)
-                    {
-                      //  log.Info($"MERCHANT ONLY? {item.Name}");
-                    }
-                   // continue;
                 }
                 attempts += 1;
                 //if (attempts > 300) break;
@@ -277,8 +252,12 @@ namespace DOL.GS.GameEvents
                         {
                             measure.Start($"Salvage");
                             // Item is not craftable - calculate price based on salvage materials
-                            newPrice = CalculateSalvagePrice(item, salvageCalculator, allItems);
+                            newPrice = CalculateSalvagePrice(item, salvageCalculator, allItems, itemsByExactId, logMissingSalvage: false);
                             measure.End($"Salvage");
+                            if (newPrice == NoSalvageReturn)
+                            {
+                                noSalvageCount++;
+                            }
                             if (newPrice == -1)
                             {
                                 log.Info($"-1 error for {item.Name}");
@@ -295,7 +274,9 @@ namespace DOL.GS.GameEvents
                         {
                             if (GlobalConstants.IsArmor(item.Object_Type) || GlobalConstants.IsWeapon(item.Object_Type))
                             {
-                                log.Info($"No price calc for {item.Name} ({item.Id_nb})");
+                                noPriceCalcCount++;
+                                if (log.IsDebugEnabled && enableDebug)
+                                    log.Debug($"No price calc for {item.Name} ({item.Id_nb})");
                             }
                             continue;
                         }
@@ -340,7 +321,8 @@ namespace DOL.GS.GameEvents
                 }
             }
             
-            log.Info($"UpdateItemPrices script completed. Updated {updatedCount} items.");
+            log.Info($"UpdateItemPrices script completed in {scriptWatch.ElapsedMilliseconds}ms. Updated {updatedCount} items. " +
+                     $"{noSalvageCount} items had no salvage returns, {noPriceCalcCount} armor/weapon items had no price calc.");
         }
         
         private static long CalculateCraftPrice(DbItemTemplate item, DbCraftedItem recipe, Dictionary<string, List<DbCraftedXItem>> ingredientLookup, List<DbItemTemplate> allItems, Dictionary<string, DbItemTemplate> itemLookup)
@@ -387,7 +369,10 @@ namespace DOL.GS.GameEvents
             return pricetoset;
         }
         
-        private static long CalculateSalvagePrice(DbItemTemplate item, SalvageCalculator salvageCalculator, List<DbItemTemplate> allItems)
+        private const long NoSalvageReturn = -10;
+
+        private static long CalculateSalvagePrice(DbItemTemplate item, SalvageCalculator salvageCalculator, List<DbItemTemplate> allItems,
+            Dictionary<string, DbItemTemplate> itemsByExactId = null, bool logMissingSalvage = true)
         {
             try
             {
@@ -409,10 +394,15 @@ namespace DOL.GS.GameEvents
                 watch.Stop();
                 if (string.IsNullOrEmpty(salvageReturn.ID))
                 {
-                    log.Error($"no salvage returns for {item.Name}, took {watch.ElapsedMilliseconds}ms");
-                    return -10;
+                    if (logMissingSalvage)
+                        log.Error($"no salvage returns for {item.Name}, took {watch.ElapsedMilliseconds}ms");
+                    return NoSalvageReturn;
                 }
-                DbItemTemplate salvageMatItem = allItems.FirstOrDefault(a => a.Id_nb == salvageReturn.ID);
+                DbItemTemplate salvageMatItem;
+                if (itemsByExactId != null)
+                    itemsByExactId.TryGetValue(salvageReturn.ID, out salvageMatItem);
+                else
+                    salvageMatItem = allItems.FirstOrDefault(a => a.Id_nb == salvageReturn.ID);
                 if (salvageMatItem == null)
                 {
                     log.Error($"Can not find item {salvageReturn.ID} for salvage price calc for item {item.Name}");

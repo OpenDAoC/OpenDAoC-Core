@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Blackthorn.GS.NpcDirector;
 using DOL.Database;
 using Blackthorn.GS.SpellDirector;
@@ -163,27 +164,44 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsol
         "Silcharde"
     };
 
+    // Set for the length of a BeginIsolatedValidation run on this thread, so the per-quest
+    // ValidateDefinition calls read one up-front fetch instead of querying per quest.
+    [ThreadStatic] private static PrefetchedReferenceSource _isolatedRunSource;
+
     public void ValidateBatch(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions)
     {
         QuestDirectorReferenceRequirements required = QuestDirectorReferenceRequirements.Collect(definitions);
-        ValidateRequirements(required, definitions);
+        ValidateRequirements(required, definitions, new DatabaseReferenceSource());
     }
 
     public void ValidateDefinition(QuestDirectorDefinition definition, IReadOnlyDictionary<string, QuestDirectorDefinition> allDefinitions)
     {
         Dictionary<string, QuestDirectorDefinition> single = new(StringComparer.OrdinalIgnoreCase) { [definition.Id] = definition };
-        ValidateRequirements(QuestDirectorReferenceRequirements.Collect(single), allDefinitions);
+        ReferenceSource source = _isolatedRunSource ?? (ReferenceSource)new DatabaseReferenceSource();
+        ValidateRequirements(QuestDirectorReferenceRequirements.Collect(single), allDefinitions, source);
+    }
+
+    public IDisposable BeginIsolatedValidation(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions)
+    {
+        PrefetchedReferenceSource previous = _isolatedRunSource;
+        _isolatedRunSource = new PrefetchedReferenceSource(QuestDirectorReferenceRequirements.Collect(definitions));
+        return new IsolatedRunScope(previous);
+    }
+
+    private sealed class IsolatedRunScope : IDisposable
+    {
+        private readonly PrefetchedReferenceSource _previous;
+        public IsolatedRunScope(PrefetchedReferenceSource previous) => _previous = previous;
+        public void Dispose() => _isolatedRunSource = _previous;
     }
 
     private static void ValidateRequirements(
         QuestDirectorReferenceRequirements required,
-        IReadOnlyDictionary<string, QuestDirectorDefinition> allDefinitions)
+        IReadOnlyDictionary<string, QuestDirectorDefinition> allDefinitions,
+        ReferenceSource source)
     {
-        HashSet<string> requestedWorldObjects = new(required.Givers, StringComparer.OrdinalIgnoreCase);
-        requestedWorldObjects.UnionWith(required.Npcs);
-        requestedWorldObjects.UnionWith(required.Mobs);
-        requestedWorldObjects.UnionWith(required.Areas);
-        List<DbMob> referencedMobs = LoadMobs(requestedWorldObjects, required.MobNames);
+        HashSet<string> requestedWorldObjects = WorldObjectIds(required);
+        List<DbMob> referencedMobs = source.LoadMobs(requestedWorldObjects, required.MobNames);
         HashSet<string> knownWorldObjects = new(StringComparer.OrdinalIgnoreCase);
         for (int index = 0; index < referencedMobs.Count; index++)
             knownWorldObjects.Add(referencedMobs[index].ObjectId);
@@ -191,16 +209,13 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsol
         foreach (QuestDirectorDefinition quest in allDefinitions.Values)
         foreach (QuestDirectorItemDefinition item in quest.Items) knownItems.Add(item.Id);
         if (required.Items.Count > 0)
-            foreach (DbItemTemplate item in GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsIn(required.Items)))
-                knownItems.Add(item.Id_nb);
+            knownItems.UnionWith(source.FindItemTemplateIds(required.Items));
         HashSet<string> knownItemTemplates = new(StringComparer.OrdinalIgnoreCase);
         if (required.ItemTemplates.Count > 0)
-            foreach (DbItemTemplate item in GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsIn(required.ItemTemplates)))
-                knownItemTemplates.Add(item.Id_nb);
+            knownItemTemplates.UnionWith(source.FindItemTemplateIds(required.ItemTemplates));
         HashSet<string> knownAreas = new(StringComparer.OrdinalIgnoreCase);
         if (required.Areas.Count > 0)
-            foreach (DbArea area in GameServer.Database.SelectObjects<DbArea>(DB.Column("Area_ID").IsIn(required.Areas)))
-                knownAreas.Add(area.ObjectId);
+            knownAreas.UnionWith(source.FindAreaIds(required.Areas));
         for (int index = 0; index < referencedMobs.Count; index++)
         {
             DbMob mob = referencedMobs[index];
@@ -209,20 +224,17 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsol
         }
         HashSet<string> knownPaths = new(StringComparer.OrdinalIgnoreCase);
         if (required.Paths.Count > 0)
-            foreach (DbPath path in GameServer.Database.SelectObjects<DbPath>(DB.Column("PathID").IsIn(required.Paths)))
-                knownPaths.Add(path.PathID);
+            knownPaths.UnionWith(source.FindPathIds(required.Paths));
         HashSet<int> knownSpells = new();
         foreach (QuestDirectorDefinition quest in allDefinitions.Values)
             if (quest.Spells != null) foreach (SpellDirectorDefinition spell in quest.Spells) knownSpells.Add(spell.Id);
         foreach (int spellId in required.Spells)
             if (SpellDirectorRegistry.TryGet(spellId, out SpellDirectorDefinition spell) && spell.Visibility == DirectorVisibility.Live) knownSpells.Add(spellId);
         if (required.Spells.Count > 0)
-            foreach (DbSpell spell in GameServer.Database.SelectObjects<DbSpell>(DB.Column("SpellID").IsIn(required.Spells)))
-                knownSpells.Add(spell.SpellID);
+            knownSpells.UnionWith(source.FindSpellIds(required.Spells));
         HashSet<int> knownNpcTemplates = new();
         if (required.NpcTemplates.Count > 0)
-            foreach (DbNpcTemplate template in GameServer.Database.SelectObjects<DbNpcTemplate>(DB.Column("TemplateId").IsIn(required.NpcTemplates)))
-                knownNpcTemplates.Add(template.TemplateId);
+            knownNpcTemplates.UnionWith(source.FindNpcTemplateIds(required.NpcTemplates));
 
         HashSet<string> knownNpcs = new(knownWorldObjects, StringComparer.OrdinalIgnoreCase);
         foreach (string npcId in required.Npcs)
@@ -259,14 +271,100 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsol
         RequireAll("NPC template", required.NpcTemplates, knownNpcTemplates);
     }
 
-    private static List<DbMob> LoadMobs(HashSet<string> requiredIds, HashSet<string> requiredNames)
+    private static HashSet<string> WorldObjectIds(QuestDirectorReferenceRequirements required)
     {
-        List<DbMob> result = new();
-        if (requiredIds.Count > 0)
-            result.AddRange(GameServer.Database.SelectObjects<DbMob>(DB.Column("Mob_ID").IsIn(requiredIds)));
-        if (requiredNames.Count > 0)
-            result.AddRange(GameServer.Database.SelectObjects<DbMob>(DB.Column("Name").IsIn(requiredNames)));
-        return result;
+        HashSet<string> ids = new(required.Givers, StringComparer.OrdinalIgnoreCase);
+        ids.UnionWith(required.Npcs);
+        ids.UnionWith(required.Mobs);
+        ids.UnionWith(required.Areas);
+        return ids;
+    }
+
+    private abstract class ReferenceSource
+    {
+        public abstract List<DbMob> LoadMobs(HashSet<string> requiredIds, HashSet<string> requiredNames);
+        public abstract IEnumerable<string> FindItemTemplateIds(HashSet<string> ids);
+        public abstract IEnumerable<string> FindAreaIds(HashSet<string> ids);
+        public abstract IEnumerable<string> FindPathIds(HashSet<string> ids);
+        public abstract IEnumerable<int> FindSpellIds(HashSet<int> ids);
+        public abstract IEnumerable<int> FindNpcTemplateIds(HashSet<int> ids);
+    }
+
+    /// <summary>Queries the database for exactly the requested references.</summary>
+    private sealed class DatabaseReferenceSource : ReferenceSource
+    {
+        public override List<DbMob> LoadMobs(HashSet<string> requiredIds, HashSet<string> requiredNames)
+        {
+            List<DbMob> result = new();
+            if (requiredIds.Count > 0)
+                result.AddRange(GameServer.Database.SelectObjects<DbMob>(DB.Column("Mob_ID").IsIn(requiredIds)));
+            if (requiredNames.Count > 0)
+                result.AddRange(GameServer.Database.SelectObjects<DbMob>(DB.Column("Name").IsIn(requiredNames)));
+            return result;
+        }
+
+        public override IEnumerable<string> FindItemTemplateIds(HashSet<string> ids) =>
+            ids.Count == 0 ? Array.Empty<string>() : GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsIn(ids)).Select(item => item.Id_nb);
+
+        public override IEnumerable<string> FindAreaIds(HashSet<string> ids) =>
+            ids.Count == 0 ? Array.Empty<string>() : GameServer.Database.SelectObjects<DbArea>(DB.Column("Area_ID").IsIn(ids)).Select(area => area.ObjectId);
+
+        public override IEnumerable<string> FindPathIds(HashSet<string> ids) =>
+            ids.Count == 0 ? Array.Empty<string>() : GameServer.Database.SelectObjects<DbPath>(DB.Column("PathID").IsIn(ids)).Select(path => path.PathID);
+
+        public override IEnumerable<int> FindSpellIds(HashSet<int> ids) =>
+            ids.Count == 0 ? Array.Empty<int>() : GameServer.Database.SelectObjects<DbSpell>(DB.Column("SpellID").IsIn(ids)).Select(spell => spell.SpellID);
+
+        public override IEnumerable<int> FindNpcTemplateIds(HashSet<int> ids) =>
+            ids.Count == 0 ? Array.Empty<int>() : GameServer.Database.SelectObjects<DbNpcTemplate>(DB.Column("TemplateId").IsIn(ids)).Select(template => template.TemplateId);
+    }
+
+    /// <summary>
+    /// Fetches the references of a whole quest set once, then answers each per-quest lookup by
+    /// filtering those rows. Every per-quest request is a subset of the set fetched up front.
+    /// </summary>
+    private sealed class PrefetchedReferenceSource : ReferenceSource
+    {
+        private readonly List<DbMob> _mobsById;
+        private readonly List<DbMob> _mobsByName;
+        private readonly List<string> _itemTemplateIds;
+        private readonly List<string> _areaIds;
+        private readonly List<string> _pathIds;
+        private readonly List<int> _spellIds;
+        private readonly List<int> _npcTemplateIds;
+
+        public PrefetchedReferenceSource(QuestDirectorReferenceRequirements all)
+        {
+            DatabaseReferenceSource database = new();
+            _mobsById = database.LoadMobs(WorldObjectIds(all), new HashSet<string>());
+            _mobsByName = database.LoadMobs(new HashSet<string>(), all.MobNames);
+            HashSet<string> itemIds = new(all.Items, StringComparer.OrdinalIgnoreCase);
+            itemIds.UnionWith(all.ItemTemplates);
+            _itemTemplateIds = database.FindItemTemplateIds(itemIds).ToList();
+            _areaIds = database.FindAreaIds(all.Areas).ToList();
+            _pathIds = database.FindPathIds(all.Paths).ToList();
+            _spellIds = database.FindSpellIds(all.Spells).ToList();
+            _npcTemplateIds = database.FindNpcTemplateIds(all.NpcTemplates).ToList();
+        }
+
+        public override List<DbMob> LoadMobs(HashSet<string> requiredIds, HashSet<string> requiredNames)
+        {
+            List<DbMob> result = new();
+            if (requiredIds.Count > 0)
+                result.AddRange(_mobsById.Where(mob => mob.ObjectId != null && requiredIds.Contains(mob.ObjectId)));
+            if (requiredNames.Count > 0)
+                result.AddRange(_mobsByName.Where(mob => mob.Name != null && requiredNames.Contains(mob.Name)));
+            return result;
+        }
+
+        public override IEnumerable<string> FindItemTemplateIds(HashSet<string> ids) => Filter(_itemTemplateIds, ids);
+        public override IEnumerable<string> FindAreaIds(HashSet<string> ids) => Filter(_areaIds, ids);
+        public override IEnumerable<string> FindPathIds(HashSet<string> ids) => Filter(_pathIds, ids);
+        public override IEnumerable<int> FindSpellIds(HashSet<int> ids) => _spellIds.Where(ids.Contains);
+        public override IEnumerable<int> FindNpcTemplateIds(HashSet<int> ids) => _npcTemplateIds.Where(ids.Contains);
+
+        private static IEnumerable<string> Filter(List<string> rows, HashSet<string> ids) =>
+            rows.Where(id => id != null && ids.Contains(id));
     }
 
     internal static bool IsKnownScriptedMobName(string name) => ScriptedMobNames.Contains(name);

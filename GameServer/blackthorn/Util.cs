@@ -27,8 +27,13 @@ namespace DOL.GS
         /// </summary>
         /// <param name="value"></param>
         /// <returns></returns>
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<Enum, string> _enumStringValues = new();
+
         public static string GetStringValue(this Enum value)
         {
+            if (_enumStringValues.TryGetValue(value, out string cached))
+                return cached;
+
             // Get the type
             Type type = value.GetType();
 
@@ -40,46 +45,59 @@ namespace DOL.GS
                 typeof(StringValueAttribute), false) as StringValueAttribute[];
 
             // Return the first if there was a match.
-            return attribs.Length > 0 ? attribs[0].StringValue : null;
+            string stringValue = attribs.Length > 0 ? attribs[0].StringValue : null;
+            _enumStringValues.TryAdd(value, stringValue);
+            return stringValue;
         }
 
+        /// <summary>
+        /// Reverse lookup for [StringValue] enums, built once per enum type. Keeps the old
+        /// linear scan's rule that the first value in Enum.GetValues order wins.
+        /// </summary>
+        private static class EnumFromStringValue<TEnum> where TEnum : struct, Enum
+        {
+            private static readonly Dictionary<string, TEnum> ByString = new();
+            private static readonly bool HasNullValue;
+            private static readonly TEnum NullValue;
+
+            static EnumFromStringValue()
+            {
+                foreach (TEnum value in Enum.GetValues<TEnum>())
+                {
+                    string stringValue = value.GetStringValue();
+                    if (stringValue != null)
+                    {
+                        ByString.TryAdd(stringValue, value);
+                    }
+                    else if (!HasNullValue)
+                    {
+                        HasNullValue = true;
+                        NullValue = value;
+                    }
+                }
+            }
+
+            public static TEnum Parse(string str, TEnum fallback)
+            {
+                if (str == null)
+                    return HasNullValue ? NullValue : fallback;
+
+                return ByString.TryGetValue(str, out TEnum value) ? value : fallback;
+            }
+        }
 
         public static EPlayerAction PlayerActionFromString(string actionStr)
         {
-            foreach (var val in Enum.GetValues(typeof(EPlayerAction)))
-            {
-                EPlayerAction valAction = (EPlayerAction)val;
-                if (valAction.GetStringValue() == actionStr)
-                {
-                    return valAction;
-                }
-            }
-            return EPlayerAction.None;
+            return EnumFromStringValue<EPlayerAction>.Parse(actionStr, EPlayerAction.None);
         }
         public static ETriggerResult TriggerResultFromString(string actionStr)
         {
-            foreach (var val in Enum.GetValues(typeof(ETriggerResult)))
-            {
-                ETriggerResult valAction = (ETriggerResult)val;
-                if (valAction.GetStringValue() == actionStr)
-                {
-                    return valAction;
-                }
-            }
-            return ETriggerResult.None;
+            return EnumFromStringValue<ETriggerResult>.Parse(actionStr, ETriggerResult.None);
         }
 
         public static ETriggerOwnerType TriggerOwnerTypeFromString(string str)
         {
-            foreach (var val in Enum.GetValues(typeof(ETriggerOwnerType)))
-            {
-                ETriggerOwnerType valAction = (ETriggerOwnerType)val;
-                if (valAction.GetStringValue() == str)
-                {
-                    return valAction;
-                }
-            }
-            return ETriggerOwnerType.None;
+            return EnumFromStringValue<ETriggerOwnerType>.Parse(str, ETriggerOwnerType.None);
         }
 
         /// <summary>
