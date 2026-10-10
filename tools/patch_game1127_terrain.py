@@ -10,7 +10,10 @@ from patch_game1127_fixtures import extend_fixtures
 
 RADIUS = 13  # 13 * 8192 > 100000, including the player's partial tile.
 SLOTS = (2 * (RADIUS + 1) + 1) ** 2 + 1  # retention ring plus null slot
-FIXTURE_BATCH = 32  # Limit fixture tile jobs emitted by one streaming update.
+TERRAIN_BATCH = 2  # Bound synchronous mesh work while filling textures promptly.
+TERRAIN_REMOVE_BATCH = 2  # Match reclamation to creation after a teleport.
+FIXTURE_BATCH = 1  # Fixture jobs also perform synchronous work when consumed.
+STREAM_INTERVAL_MS = 16  # At most one streaming slice per rendered frame at 60 Hz.
 POOLS = {
     0x2456d08: 4, 0x2456dd0: 4, 0x2456e98: 4, 0x2456f60: 4,
     0x2457030: 4, 0x24570f8: 16, 0x2457418: 16, 0x2457738: 16,
@@ -27,6 +30,9 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
     tile_map = allocate("tile_map", 128 * 128 * 2)
     fixture_map = allocate("fixture_map", 128 * 128)
     fixture_center = allocate("fixture_center", 8)
+    stream_pending = allocate("stream_pending", 4)
+    terrain_pending = allocate("terrain_pending", 4)
+    terrain_removals = allocate("terrain_removals", 4)
     queue = allocate("tile_queue", SLOTS * 8)
     jobs = allocate("tile_jobs", 8 + SLOTS * 16)
     # Stable concentric ordering: never spend the distant-load budget before
@@ -45,7 +51,35 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
     def immediate(va, old, new):
         replace(va, struct.pack("<I", old), struct.pack("<I", new))
 
+    # The native world selector normally runs once per second. During extended
+    # loading that made every batch land in one main-thread spike. Wake it at a
+    # frame-sized interval only while either selector still has deferred work;
+    # once idle, preserve the stock one-second cadence and its negligible cost.
+    hook(0x48ff66, 5, f"""
+        cmp dword ptr [{stream_pending}], 0
+        je stream_idle
+        cmp eax, {STREAM_INTERVAL_MS}
+        jmp 0x48ff6b
+    stream_idle:
+        cmp eax, 1000
+        jmp 0x48ff6b
+    """)
+
     hook(0x57a57a, 7, f"push {SLOTS}; mov esi, {pools[0x2459f60]}; jmp 0x57a581")
+
+    # A teleport can invalidate hundreds of resident terrain meshes at once.
+    # Hide all stale nodes immediately, but destruct only one per active slice.
+    hook(0x57da1a, 11, f"""
+        mov eax, dword ptr [{pools[0x2456dd0]}+ebx*4]
+        or word ptr [eax+0x20], si
+        cmp dword ptr [{terrain_removals}], {TERRAIN_REMOVE_BATCH}
+        jae terrain_remove_deferred
+        inc dword ptr [{terrain_removals}]
+        jmp 0x57da25
+    terrain_remove_deferred:
+        mov dword ptr [{stream_pending}], 1
+        jmp 0x57dac4
+    """)
 
     # C++ array constructors/destructors: both count and pointer must move.
     # Eight short push-count sequences require a trampoline; quadruple-node
@@ -167,8 +201,8 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
         jne load_skip
         cmp esi, {order+25*8}
         jb load_tile
-        cmp ebx, 32
-        jae load_done
+        cmp ebx, {TERRAIN_BATCH}
+        jae load_deferred
         inc ebx
     load_tile:
         push dword ptr [ebp+0x14]
@@ -180,6 +214,10 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
         add esi, 8
         cmp esi, edi
         jb load_next
+        jmp load_done
+    load_deferred:
+        mov dword ptr [{stream_pending}], 1
+        mov dword ptr [{terrain_pending}], 1
     load_done:
         mov eax, 20000
         cmp dword ptr [0x999018], 50000
@@ -223,6 +261,9 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
         mov edx, dword ptr [ebp-0x10]
         mov dword ptr [{fixture_center}], edx
         pop edx
+        mov dword ptr [{stream_pending}], 0
+        mov dword ptr [{terrain_pending}], 0
+        mov dword ptr [{terrain_removals}], 0
         and dword ptr [ebp-0x14], 0
         xor esi, esi
         jmp 0x57d962
@@ -268,7 +309,10 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
         cmp byte ptr [{fixture_map}+ecx], 0
         je fixture_advance
         cmp dword ptr [ebp-0x14], {FIXTURE_BATCH}
-        jae fixture_advance
+        jb fixture_remove_emit
+        mov dword ptr [{stream_pending}], 1
+        jmp fixture_advance
+    fixture_remove_emit:
         mov byte ptr [{fixture_map}+ecx], 0
         mov edx, dword ptr [ebp-0x14]
         lea edx, [edi+edx*8+{8+SLOTS*8}]
@@ -290,11 +334,15 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
         cmp dword ptr [0x999018], 50000
         jne fixture_extreme_order
         mov ebx, {order+225*8}
-        jmp fixture_add_next
+        jmp fixture_prioritize_terrain
     fixture_extreme_order:
         cmp dword ptr [0x999018], 100000
-        jne fixture_add_next
+        jne fixture_prioritize_terrain
         mov ebx, {order+len(offsets)*8}
+    fixture_prioritize_terrain:
+        cmp dword ptr [{terrain_pending}], 0
+        je fixture_add_next
+        mov ebx, {order+25*8}
     fixture_add_next:
         mov eax, dword ptr [esi]
         add eax, dword ptr [{fixture_center}]
@@ -312,7 +360,10 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
         cmp byte ptr [{fixture_map}+ecx], 0
         jne fixture_add_advance
         cmp dword ptr [ebp+0x0c], {FIXTURE_BATCH}
-        jae fixture_add_advance
+        jb fixture_add_emit
+        mov dword ptr [{stream_pending}], 1
+        jmp fixture_add_advance
+    fixture_add_emit:
         mov byte ptr [{fixture_map}+ecx], 1
         mov edx, dword ptr [ebp+0x0c]
         lea edx, [edi+edx*8+8]
@@ -333,4 +384,7 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
     """)
     return {"slots": SLOTS, "radius": RADIUS, "pools": pools,
             "records": records, "map": tile_map, "queue": queue, "jobs": jobs,
-            "fixture_map": fixture_map, "fixtures": fixtures}
+            "fixture_map": fixture_map, "stream_pending": stream_pending,
+            "terrain_pending": terrain_pending,
+            "terrain_removals": terrain_removals,
+            "fixtures": fixtures}

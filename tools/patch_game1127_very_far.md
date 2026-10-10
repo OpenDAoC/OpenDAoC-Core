@@ -13,10 +13,18 @@ experiment; the Python builder is retained as the audited payload generator.
 Extreme 100,000. Both login and in-game menus contain the five options, and
 saved indices 3/4 select Very Far/Extreme respectively. Very Far loads terrain
 within seven tiles and retains eight; Extreme loads terrain within thirteen
-and retains fourteen. Fixtures use the selected range and stream at most 32
-additions and 32 removals per selector update, nearest-first. Camera/fog easing
-is capped to the selected distance.
-All 18 checks pass, extended to cover both new options, persistence and movement.
+and retains fourteen. During active streaming, an idle-aware 16 ms scheduler
+admits two distant terrain builds, two stale terrain destructions, one fixture
+addition, and one fixture removal per game-thread slice. The native nearby
+5-by-5 terrain and fixture window still loads first. Distant fixture additions
+wait for terrain completion because their native jobs consume updates that are
+needed to make floor textures resident. Matching terrain reclamation and
+creation rates also prevents the old zone from throttling the new one after a
+teleport. Once streaming settles, the selector
+returns to its stock one-second interval. Work remains nearest-first, and
+camera/fog easing is capped to completed terrain coverage.
+All 19 checks pass, including active/idle timing, both new options, persistence,
+movement, teleportation, edge clipping, and per-slice work limits.
 Built `game1127.extreme-test.dll`, SHA-256
 `485a20ce2647a7b599d0e667497ab6f3c35e4eebc560db44617716dbbedf1906`.
 After the user closed the client, updated `game1127.fixtures-test.dll`, verified

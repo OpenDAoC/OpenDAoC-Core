@@ -8,18 +8,25 @@ helper consume payloads generated from the same audited x86 builder.
 The client menus expose Near 8k, Medium 12k, Far 20k, Very Far 50k and Extreme
 100k. This includes terrain/texture pool expansion, a 32,768-entry fixture
 pool, near-first streaming, and camera/fog readiness limits. Fixtures use the
-selected range too, but each update emits at most 32 additions and 32 removals,
-with additions nearest-first. A teleport therefore loads the full
-nearby-to-distant fixture set progressively instead of enqueueing the whole
-extended footprint in one burst. This gameplay behavior is the same
-experimental logic as the previous DLL build: moving
-installation into memory does not establish that every reported gameplay
-problem has been fixed.
+selected range too. The native selector normally wakes once per second; doing
+32 synchronous terrain builds in that tick caused a repeating hitch after a
+teleport. While work is pending, the runtime patch now wakes the selector at a
+16 ms threshold and permits two distant terrain builds, two stale terrain
+destruction, one fixture addition, and one fixture removal per slice. The
+native nearby 5-by-5 terrain and fixture safety window is still populated
+first. Matching reclamation to creation prevents the old zone from exhausting
+the terrain pool during a teleport. Because fixture additions use the same
+native job path and can consume
+the following update, distant fixture additions wait until terrain has caught
+up. This lets floor textures become resident without raising the two-mesh
+frame-time ceiling. Once the queues settle, the selector automatically returns
+to its stock one-second cadence. Additions remain nearest-first and camera/fog
+expansion still follows completed terrain rings.
 
 ## Installation and failure behavior
 
 - No client files or PE section headers are rewritten by this patch.
-- All 285 original write sites are checked before allocation or mutation.
+- All original write sites are checked before allocation or mutation.
   The old permanently patched DLL is rejected with a restore instruction.
 - Allocate code and writable zeroed pool storage separately. Relocate absolute
   pool/label pointers and relative branches to the actual x86 heap addresses.

@@ -10,10 +10,26 @@ from unicorn import UC_HOOK_CODE
 from unicorn.x86_const import *
 import test_patch_game1127_very_far as clip
 from test_patch_game1127_very_far import STACK, STOP, DISTANCE
-from patch_game1127_terrain import FIXTURE_BATCH, RADIUS, SLOTS, POOLS
+from patch_game1127_terrain import (FIXTURE_BATCH, POOLS, RADIUS, SLOTS,
+                                    STREAM_INTERVAL_MS, TERRAIN_BATCH,
+                                    TERRAIN_REMOVE_BATCH)
 
 
 class TerrainTests(clip.ClipPatchTests):
+    def test_stream_timer_is_fast_only_while_work_is_pending(self):
+        u = self.machine()
+        pending = self.report["terrain"]["stream_pending"]
+        for is_pending, elapsed, should_wait in (
+                (0, 999, True), (0, 1000, False),
+                (1, STREAM_INTERVAL_MS - 1, True),
+                (1, STREAM_INTERVAL_MS, False)):
+            self.put(u, pending, is_pending)
+            u.reg_write(UC_X86_REG_EAX, elapsed)
+            self.run_code(u, 0x48ff66, 0x48ff70)
+            flags = u.reg_read(UC_X86_REG_EFLAGS)
+            signed_less = bool(flags & (1 << 7)) != bool(flags & (1 << 11))
+            self.assertEqual(signed_less, should_wait)
+
     def test_fixture_pool_allocation_above_old_limit_and_at_capacity(self):
         f = self.report['terrain']['fixtures']
         for first_free in (1, 4999, 5000, 8580, f['slots']-1, f['slots']):
@@ -165,6 +181,7 @@ class TerrainTests(clip.ClipPatchTests):
         native_calls = {0x57dc2f, 0x57dd0e, 0x57de5a, 0x57dd68, 0x655f50}
         loaded = []
         released = []
+        destroyed = []
 
         def native(u, address, size, context):
             if address == 0x57be63:
@@ -179,6 +196,8 @@ class TerrainTests(clip.ClipPatchTests):
                 u.reg_write(UC_X86_REG_EAX, slot)
                 self.native_return(u)
             elif address in native_calls:
+                if address == 0x57dc2f:
+                    destroyed.append(u.reg_read(UC_X86_REG_EAX))
                 if address == 0x57de5a:
                     released.append(u.reg_read(UC_X86_REG_ESI))
                 u.reg_write(UC_X86_REG_EAX, 0)
@@ -191,6 +210,7 @@ class TerrainTests(clip.ClipPatchTests):
             nonlocal previous_fixtures
             loaded.clear()
             released.clear()
+            destroyed.clear()
             self.put(u, DISTANCE, cap)
             u.mem_write(t["jobs"], bytes(8 + SLOTS * 16))
             # Enter after the original float-to-tile conversion. Execute the
@@ -241,6 +261,9 @@ class TerrainTests(clip.ClipPatchTests):
                 self.assertEqual(u.mem_read(t["jobs"]+offset+len(expected_jobs)*8, 1)[0], 0)
             previous_fixtures = wanted_fixtures
             self.assertTrue(added.issubset(fixture_expected))
+            if self.get(u, t["terrain_pending"]):
+                self.assertTrue(all(max(abs(a-x), abs(b-y)) <= 2 for a, b in added),
+                                "Distant fixture work delayed terrain streaming")
             newly_loaded = {s for _, _, s in loaded}
             for a, b in expected:
                 slot = struct.unpack("<H", u.mem_read(t["map"] + (a*128+b)*2, 2))[0]
@@ -256,7 +279,7 @@ class TerrainTests(clip.ClipPatchTests):
                                       self.get(u, t["records"]+slot*24+12)), divmod(index, 128))
             rings = [max(abs(a-x),abs(b-y)) for a,b,_ in loaded]
             self.assertEqual(rings, sorted(rings), "Distant terrain loaded before nearby terrain")
-            self.assertLessEqual(sum(r>2 for r in rings), 32)
+            self.assertLessEqual(sum(r>2 for r in rings), TERRAIN_BATCH)
             ready = self.get(u, self.report["symbols"]["terrain_view"])
             if cap >= 50000:
                 for a,b in expected:
@@ -266,29 +289,66 @@ class TerrainTests(clip.ClipPatchTests):
                         self.assertLessEqual(ready, safe, "Visible horizon reaches an unloaded tile")
             return len(loaded)
 
-        def settle(x,y,cap):
-            total=0
-            for _ in range(128):
-                count=select(x,y,cap)
-                total+=count
-                if (not count and
-                        self.get(u, self.report["terrain"]["jobs"]) == 0 and
-                        self.get(u, self.report["terrain"]["jobs"] + 4) == 0):
-                    return total
-            self.fail("Terrain did not finish loading")
+        def prime(x, y, cap, missing=()):
+            nonlocal previous_fixtures
+            radius = {100000: 13, 50000: 7}.get(cap, 2)
+            wanted = {(a, b)
+                      for a in range(max(x-radius, 0), min(x+radius, 127)+1)
+                      for b in range(max(y-radius, 0), min(y+radius, 127)+1)}
+            missing = set(missing)
+            resident = wanted - missing
+            u.mem_write(t["records"], bytes(SLOTS * 24))
+            u.mem_write(t["map"], bytes(128 * 128 * 2))
+            u.mem_write(t["fixture_map"], bytes(128 * 128))
+            for slot, (a, b) in enumerate(sorted(resident), 1):
+                u.mem_write(t["records"] + slot * 24,
+                            struct.pack("<6I", 1, 0, a, b, 0, 0))
+                u.mem_write(t["map"] + (a * 128 + b) * 2,
+                            struct.pack("<H", slot))
+                u.mem_write(t["fixture_map"] + a * 128 + b, b"\x01")
+            previous_fixtures = resident
 
-        self.assertEqual(select(64, 64, 100000), 57)
-        self.assertEqual(settle(64, 64, 100000), 672)
-        self.assertEqual(select(64, 64, 100000), 0)
-        for x, y in ((65, 64), (65, 65), (69, 69), (5, 4), (0, 0), (127, 127)):
-            settle(x, y, 100000)
-        select(64, 64, 20000)
-        select(64, 64, 8000)
-        self.assertEqual(settle(64, 64, 100000), 704)
-        settle(64, 64, 50000)
-        for x, y in ((65, 64), (0, 0), (127, 127), (64, 64)):
-            settle(x, y, 50000)
-        settle(64, 64, 100000)
+        # A cold load preserves the native 5x5 safety window, then admits a
+        # tightly bounded terrain slice. Until terrain catches up, only the
+        # native nearby fixture window may enqueue work on the shared path.
+        self.assertEqual(select(64, 64, 100000), 25 + TERRAIN_BATCH)
+        self.assertEqual(self.get(u, t["stream_pending"]), 1)
+        self.assertEqual(self.get(u, t["terrain_pending"]), 1)
+        self.assertEqual(select(64, 64, 100000), TERRAIN_BATCH)
+        self.assertEqual(self.get(u, t["stream_pending"]), 1)
+
+        # Near-complete states converge and drop back to the idle timer without
+        # emulating hundreds of otherwise identical intermediate frames.
+        missing = {(51, 51), (51, 77), (77, 51), (77, 77)}
+        prime(64, 64, 100000, missing)
+        self.assertEqual(select(64, 64, 100000), TERRAIN_BATCH)
+        self.assertEqual(self.get(u, t["stream_pending"]), 1)
+        self.assertEqual(select(64, 64, 100000), TERRAIN_BATCH)
+        self.assertEqual(self.get(u, t["terrain_pending"]), 0)
+        # Distant fixtures start only after terrain is complete and retain
+        # their independent one-job slice budget.
+        for _ in range(len(missing) - 1):
+            self.assertEqual(select(64, 64, 100000), 0)
+        self.assertEqual(self.get(u, t["stream_pending"]), 0)
+
+        # Teleports stream destruction as well as construction. The old zone's
+        # nodes are hidden immediately, but only one costly teardown executes.
+        prime(64, 64, 100000)
+        self.assertEqual(select(0, 0, 100000), 9 + TERRAIN_BATCH)
+        self.assertLessEqual(len(destroyed), TERRAIN_REMOVE_BATCH)
+        self.assertEqual(self.get(u, t["stream_pending"]), 1)
+
+        # Exercise edge clipping, the smaller extended radius, and returning to
+        # a legacy radius without requiring a long convergence loop.
+        prime(127, 127, 100000, {(114, 114)})
+        self.assertEqual(select(127, 127, 100000), 1)
+        prime(64, 64, 50000, {(57, 57), (57, 71), (71, 57)})
+        self.assertEqual(select(64, 64, 50000), TERRAIN_BATCH)
+        self.assertEqual(self.get(u, t["terrain_pending"]), 1)
+        prime(64, 64, 100000)
+        self.assertEqual(select(64, 64, 20000), 0)
+        self.assertLessEqual(len(destroyed), TERRAIN_REMOVE_BATCH)
+        self.assertEqual(self.get(u, t["stream_pending"]), 1)
 
     def test_all_expanded_array_lifetimes(self):
         # Execute every rewritten constructor/destructor argument thunk to
