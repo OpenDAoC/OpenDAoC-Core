@@ -379,8 +379,8 @@ public sealed class KeepReforgeUtilityBudgetTests
             ["bonus2"] = 15,
         };
 
-        Assert.True(TemplateItemStorage.TryCreateStoredItem(source: source, previous: null, player: null, stored: out object stored, missing: out _, error: out string error), error);
-        var loaded = (Dictionary<string, object>)TemplateItemStorage.Load(stored: JObject.FromObject(stored), slot: 21);
+        StoredItem stored = Store(source: source);
+        var loaded = (Dictionary<string, object>)TemplateItemStorage.Load(stored: JObject.FromObject(stored.Data), slot: 21);
 
         Assert.Equal("Reforged Mithril Helm", loaded["name"]);
         Assert.Equal(99, loaded["quality"]);
@@ -402,8 +402,8 @@ public sealed class KeepReforgeUtilityBudgetTests
             [TemplateItemStorage.SnapshotKey] = JObject.FromObject(new AppInventoryItem { id_nb = "Unique_sold_since", name = "Sold Helm" }),
         };
 
-        Assert.True(TemplateItemStorage.TryCreateStoredItem(source: new JObject { ["id_nb"] = "Unique_sold_since" }, previous: new JToken[] { previous }, player: null, stored: out object stored, missing: out _, error: out string error), error);
-        Assert.Same(previous, stored);
+        StoredItem stored = Store(source: new JObject { ["id_nb"] = "Unique_sold_since" }, previous: previous);
+        Assert.Same(previous, stored.Data);
     }
 
     [Fact]
@@ -449,17 +449,22 @@ public sealed class KeepReforgeUtilityBudgetTests
             ["bonus1"] = 30,
         };
 
-        bool accepted = TemplateItemStorage.TryCreateStoredItem(source: withinBudget, previous: new JToken[] { previous }, player: null, stored: out object stored, missing: out bool missing, error: out string error);
-        bool rejected = !TemplateItemStorage.TryCreateStoredItem(source: overBudget, previous: new JToken[] { previous }, player: null, stored: out _, missing: out _, error: out string overError);
+        StoredItem accepted = Store(source: withinBudget, previous: previous);
+        StoredItem rejected = Store(source: overBudget, previous: previous);
 
-        Assert.True(accepted, error);
-        Assert.False(missing);
-        var data = Assert.IsType<JObject>(stored);
+        Assert.Null(accepted.ReforgeRejection);
+        Assert.False(accepted.Missing);
+        var data = Assert.IsType<JObject>(accepted.Data);
+        Assert.True(TemplateReforgedItem.IsReforged(data: data));
         Assert.Equal((int)eProperty.Dexterity, data["bonus1Type"]!.Value<int>());
         Assert.NotNull(data[TemplateItemStorage.SnapshotKey]);
         Assert.NotNull(data[TemplateItemStorage.BaseKey]);
-        Assert.True(rejected);
-        Assert.Contains("utility", overError);
+
+        // A rejected reforge keeps the item, unreforged, and says why rather than failing the save.
+        Assert.Contains("utility", rejected.ReforgeRejection);
+        var kept = Assert.IsType<JObject>(rejected.Data);
+        Assert.False(TemplateReforgedItem.IsReforged(data: kept));
+        Assert.NotNull(kept[TemplateItemStorage.SnapshotKey]);
     }
 
     [Fact]
@@ -481,15 +486,9 @@ public sealed class KeepReforgeUtilityBudgetTests
         Dictionary<string, List<JToken>> byId = TemplateItemStorage.GroupStoredItemsById(
             storedItems: new Dictionary<int, JToken> { [(int)eInventorySlot.LeftRing] = stored, [(int)eInventorySlot.Cloak] = "plain_cloak" });
 
-        Assert.True(TemplateItemStorage.TryCreateStoredItem(
-            source: new JObject { ["id_nb"] = "Unique_moved_ring" },
-            previous: byId["Unique_moved_ring"],
-            player: null,
-            stored: out object kept,
-            missing: out bool missing,
-            error: out string error), error);
-        Assert.False(missing);
-        Assert.Same(stored, kept);
+        StoredItem kept = Store(source: new JObject { ["id_nb"] = "Unique_moved_ring" }, previous: byId["Unique_moved_ring"].ToArray());
+        Assert.False(kept.Missing);
+        Assert.Same(stored, kept.Data);
         Assert.Single(byId["plain_cloak"]);
     }
 
@@ -521,6 +520,11 @@ public sealed class KeepReforgeUtilityBudgetTests
         typeof(KeepReforgeService)
             .GetMethod("PrependReforgeDescription", BindingFlags.NonPublic | BindingFlags.Static)!
             .Invoke(null, new object[] { item, new DbKeepReforgeOrder { KeepName = keepName } });
+    }
+
+    private static StoredItem Store(JObject source, params JToken[] previous)
+    {
+        return TemplateItemStorage.Complete(pending: TemplateItemStorage.Prepare(source: source, previous: previous), lookup: null);
     }
 
     private static JObject CreateStoredUnique(string id_nb)

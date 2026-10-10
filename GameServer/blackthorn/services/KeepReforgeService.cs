@@ -1078,7 +1078,7 @@ namespace DOL.GS
         /// holding a record of an item rather than the item itself. It runs the same eligibility and stat rules
         /// as a keep forge order.
         /// </summary>
-        public static KeepReforgeValidationResult ValidateStats(int objectType, bool stacked, double storedUtility, int itemLevel, List<KeepReforgeStatLine> currentStats, IEnumerable<KeepReforgeStatLine> requestedStats)
+        public static KeepReforgeValidationResult ValidateStats(int objectType, bool stacked, double storedUtility, int itemLevel, IReadOnlyCollection<KeepReforgeStatLine> currentStats, IEnumerable<KeepReforgeStatLine> requestedStats)
         {
             if (!IsEligible(objectType: objectType, stacked: stacked, storedUtility: storedUtility, error: out string itemError))
                 return Error(error: itemError);
@@ -1152,7 +1152,7 @@ namespace DOL.GS
                     }
                 }
 
-                int cap = GetLineCap((eProperty)line.property, itemLevel);
+                int cap = GetLineCap(property: (eProperty)line.property, itemLevel: itemLevel);
                 if (line.value > cap)
                     return Error($"{SkillBase.GetPropertyName((eProperty)line.property)} is capped at {cap} on this item");
             }
@@ -3513,14 +3513,20 @@ namespace DOL.GS
         /// <summary>Whether a keep forge has reforged this item.</summary>
         public static bool IsKeepReforged(DbInventoryItem item)
         {
-            if (item == null)
-                return false;
+            return item != null && (IsKeepReforged(template: item.Template) || HasKeepReforgeMarks(item: item));
+        }
 
+        /// <summary>
+        /// The keep forge marks that live on the item rather than its template: the crafter signature and the
+        /// breadcrumb. Callers that already know the template's answer check only these.
+        /// </summary>
+        public static bool HasKeepReforgeMarks(DbInventoryItem item)
+        {
             if (!string.IsNullOrWhiteSpace(item.Creator)
                 && item.Creator.StartsWith(KeepReforgeCreatorPrefix, StringComparison.OrdinalIgnoreCase))
                 return true;
 
-            return IsKeepReforged(template: item.Template) || item.HasBreadcrumb(message: KeepReforgeBreadcrumb);
+            return item.HasBreadcrumb(message: KeepReforgeBreadcrumb);
         }
 
         /// <summary>Whether a keep forge made this unique template. Only the description marker lives on the template.</summary>

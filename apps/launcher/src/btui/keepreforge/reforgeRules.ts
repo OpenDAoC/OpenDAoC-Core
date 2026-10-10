@@ -127,9 +127,15 @@ function roundHalfToEven(value: number) {
 }
 
 export function getReforgeLineCap(property: number, itemLevel?: number) {
+  // Like the server, a known level is clamped to 1-50 (so 0 counts as 1);
+  // only an unknown level falls back to 50.
+  const known = itemLevel != null && Number.isFinite(Number(itemLevel));
   const level = Math.min(
     REFORGE_DEFAULT_ITEM_LEVEL,
-    Math.max(1, Math.round(Number(itemLevel) || REFORGE_DEFAULT_ITEM_LEVEL)),
+    Math.max(
+      1,
+      known ? Math.trunc(Number(itemLevel)) : REFORGE_DEFAULT_ITEM_LEVEL,
+    ),
   );
   if (isStatProperty(property)) {
     return Math.min(75, Math.max(3, roundHalfToEven(level * 1.5)));

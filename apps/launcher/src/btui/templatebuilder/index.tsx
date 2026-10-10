@@ -86,6 +86,13 @@ const saveTemplateWithWarnings: typeof saveTemplate = async (...args) => {
       `No longer in the game, so left out of the template: ${names}`,
     );
   }
+  if (result.success && result.rejectedReforges?.length) {
+    const items = args[1];
+    for (const { slot, reason } of result.rejectedReforges) {
+      const name = items[slot]?.name ?? inventorySlotToName(slot);
+      notify.warning(`${name} was saved without its reforge: ${reason}`);
+    }
+  }
   return result;
 };
 
@@ -1549,9 +1556,10 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       return;
     }
 
+    const cloneName = templateName + " (Clone)";
     try {
       const result = await saveTemplateWithWarnings(
-        templateName + " (Clone)",
+        cloneName,
         items,
         builderClassId || playerInfo?.classId || 0,
         undefined,
@@ -1562,8 +1570,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       );
       if (result.success) {
         toast.success("Template cloned successfully!");
+        // Carry on editing the copy, so later saves update it rather than
+        // creating yet another template.
         setIsTemplateOwner(true);
-        setLoadedTemplateId(null);
+        setLoadedTemplateId(result.templateId ?? null);
+        setTemplateName(cloneName);
       } else {
         toast.error(result.error || "Failed to clone template");
       }

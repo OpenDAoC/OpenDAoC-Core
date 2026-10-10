@@ -65,6 +65,12 @@ describe("reforgeRules", () => {
     expect(getReforgeLineCap(eProperty.Strength, 50)).toBe(75);
   });
 
+  it("clamps a level of 0 to 1 like the server, defaulting only unknown levels", () => {
+    expect(getReforgeLineCap(eProperty.Strength, 0)).toBe(3);
+    expect(getReforgeLineCap(eProperty.Resist_Body, 0)).toBe(1);
+    expect(getReforgeLineCap(eProperty.Strength, undefined)).toBe(75);
+  });
+
   it("trusts the reforge flag and base, not the name", () => {
     expect(isReforgedItem({ reforged: true })).toBe(true);
     expect(isReforgedItem({ reforgeBase: base })).toBe(true);

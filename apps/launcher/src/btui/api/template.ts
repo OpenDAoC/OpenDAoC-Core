@@ -41,6 +41,8 @@ export const saveTemplate = async (
   error?: string;
   // Slots holding unique items that no longer exist, left out of the save.
   missingSlots?: number[];
+  // Reforges the keep forge rules refused; each item was saved unreforged.
+  rejectedReforges?: { slot: number; reason: string }[];
 }> => {
   // Clean items to match the API contract:
   // - Crafted items (id_nb starts with "crafted_"): send whitelisted fields + isCrafted: true

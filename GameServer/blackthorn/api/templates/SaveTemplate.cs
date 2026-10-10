@@ -88,11 +88,12 @@ namespace DOL.GS
 
                 Dictionary<string, List<JToken>> previousById = TemplateItemStorage.GroupStoredItemsById(
                     storedItems: TemplateItemStorage.ReadStoredItems(templateData: previousData));
-                List<int> missingSlots = new();
                 var itemsJson = JsonConvert.SerializeObject(request.Items);
                 var itemsDict = JsonConvert.DeserializeObject<Dictionary<string, JObject>>(itemsJson);
-                var templateItems = new Dictionary<int, object>();
 
+                // Every item is prepared first, so the unique items seen for the first time are found together.
+                List<(int slot, PendingItem item)> pendingItems = new(itemsDict?.Count ?? 0);
+                HashSet<string> lookupIds = new(StringComparer.OrdinalIgnoreCase);
                 if (itemsDict != null)
                 {
                     foreach (var kvp in itemsDict)
@@ -101,17 +102,27 @@ namespace DOL.GS
                             continue;
 
                         previousById.TryGetValue(key: kvp.Value["id_nb"]?.ToString() ?? string.Empty, value: out List<JToken> previous);
-                        if (!TemplateItemStorage.TryCreateStoredItem(source: kvp.Value, previous: previous, player: Player, stored: out object stored, missing: out bool missing, error: out string itemError))
-                        {
-                            await c.Response.WriteAsJsonAsync(new { success = false, error = itemError });
-                            return;
-                        }
-
-                        if (missing)
-                            missingSlots.Add(slot);
-                        else if (stored != null)
-                            templateItems[slot] = stored;
+                        PendingItem pending = TemplateItemStorage.Prepare(source: kvp.Value, previous: previous);
+                        pendingItems.Add((slot, pending));
+                        if (pending.LookupId != null)
+                            lookupIds.Add(pending.LookupId);
                     }
+                }
+
+                UniqueItemLookup lookup = new(player: Player, ids: lookupIds);
+                var templateItems = new Dictionary<int, object>();
+                List<int> missingSlots = new();
+                List<object> rejectedReforges = new();
+                foreach ((int slot, PendingItem pending) in pendingItems)
+                {
+                    StoredItem stored = TemplateItemStorage.Complete(pending: pending, lookup: lookup);
+                    if (stored.Missing)
+                        missingSlots.Add(slot);
+                    else if (stored.Data != null)
+                        templateItems[slot] = stored.Data;
+
+                    if (stored.ReforgeRejection != null)
+                        rejectedReforges.Add(new { slot, reason = stored.ReforgeRejection });
                 }
 
                 var templateData = JsonConvert.SerializeObject(templateItems);
@@ -159,6 +170,7 @@ namespace DOL.GS
                     success = true,
                     templateId = template.ObjectId,
                     missingSlots = missingSlots,
+                    rejectedReforges = rejectedReforges,
                     lastTimeRowUpdated = now.ToString("o")
                 });
             }
