@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+
+import { eProperty } from "../../util";
+import {
+  type ReforgeBase,
+  canReforgeLineTo,
+  getReforgeLineMax,
+  getReforgeLines,
+  getReforgeUtilityBudget,
+} from "./reforgeRules";
+
+// 15 Strength (10) + 5 Body (10) + 2 All Magic (10) + Melee Speed (no utility)
+const base: ReforgeBase = {
+  utility: 0,
+  bonuses: [
+    { type: eProperty.Strength, value: 15 },
+    { type: eProperty.Resist_Body, value: 5 },
+    { type: eProperty.AllMagicSkills, value: 2 },
+    { type: eProperty.MeleeSpeed, value: 3 },
+  ],
+};
+
+describe("reforgeRules", () => {
+  it("keeps only the lines a keep forge accepts", () => {
+    expect(getReforgeLines(base.bonuses).map((b) => b.type)).toEqual([
+      eProperty.Strength,
+      eProperty.Resist_Body,
+      eProperty.AllMagicSkills,
+    ]);
+  });
+
+  it("budgets the larger of stored and stat utility", () => {
+    expect(getReforgeUtilityBudget(base)).toBeCloseTo(30);
+    expect(getReforgeUtilityBudget({ ...base, utility: 45 })).toBe(45);
+  });
+
+  it("only keeps all-skill lines the item already had", () => {
+    expect(canReforgeLineTo(base, eProperty.AllMagicSkills)).toBe(true);
+    expect(canReforgeLineTo(base, eProperty.AllSkills)).toBe(false);
+    expect(canReforgeLineTo(base, eProperty.MeleeSpeed)).toBe(false);
+  });
+
+  it("caps a line by level, original all-skill value and remaining utility", () => {
+    const others = [{ type: eProperty.Resist_Body, value: 5 }];
+    // 30 budget - 10 for the resist leaves 20 utility: 30 Strength.
+    expect(getReforgeLineMax(base, eProperty.Strength, 50, others)).toBe(30);
+    // Level 10 caps a stat at 15 regardless of budget.
+    expect(getReforgeLineMax(base, eProperty.Strength, 10, others)).toBe(15);
+    // All Magic can't rise above the 2 it started with.
+    expect(getReforgeLineMax(base, eProperty.AllMagicSkills, 50, [])).toBe(2);
+    // Nothing left to spend.
+    expect(
+      getReforgeLineMax(base, eProperty.Resist_Heat, 50, [
+        { type: eProperty.Strength, value: 45 },
+      ]),
+    ).toBe(0);
+  });
+});

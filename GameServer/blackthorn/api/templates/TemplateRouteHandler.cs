@@ -1,7 +1,10 @@
 using System;
 using System.Threading.Tasks;
+using DOL.Database;
+using DOL.GS.API;
 using DOL.GS.API.Routes;
 using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json.Linq;
 
 namespace DOL.GS
 {
@@ -25,6 +28,22 @@ namespace DOL.GS
                 return null;
 
             return normalizedAuthenticated;
+        }
+
+        protected static AppInventoryItem LoadDatabaseItem(string id_nb, int slot, JObject reforgedBonuses = null)
+        {
+            if (string.IsNullOrEmpty(id_nb))
+                return null;
+
+            DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(id_nb);
+            if (template == null)
+                return null;
+
+            AppInventoryItem item = reforgedBonuses == null
+                ? new AppInventoryItem(template)
+                : new TemplateReforgedItem(template: template, reforgedBonuses: reforgedBonuses);
+            item.slot = slot;
+            return item;
         }
 
         protected static async Task<bool> EnsureResolvedAccountName(HttpContext context, string resolvedAccountName)

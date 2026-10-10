@@ -141,14 +141,9 @@ namespace DOL.GS
                                 if (itemData.Type == JTokenType.String)
                                 {
                                     // Regular database item
-                                    string id_nb = itemData.ToString();
-                                    var template = GameServer.Database.FindObjectByKey<DbItemTemplate>(id_nb);
-                                    if (template != null)
-                                    {
-                                        var appItem = new AppInventoryItem(template);
-                                        appItem.slot = slot;
+                                    var appItem = LoadDatabaseItem(id_nb: itemData.ToString(), slot: slot);
+                                    if (appItem != null)
                                         loadedItems[slot.ToString()] = appItem;
-                                    }
                                 }
                                 else if (itemData.Type == JTokenType.Object)
                                 {
@@ -200,6 +195,12 @@ namespace DOL.GS
                                             chargeValue = craftedItem["chargeValue"]?.Value<int>() ?? 0,
                                             isCrafted = true
                                         };
+                                    }
+                                    else if (TemplateReforgedItem.IsReforged(craftedItem))
+                                    {
+                                        var appItem = LoadDatabaseItem(id_nb: craftedItem["id_nb"]?.ToString(), slot: slot, reforgedBonuses: craftedItem);
+                                        if (appItem != null)
+                                            loadedItems[slot.ToString()] = appItem;
                                     }
                                 }
                             }

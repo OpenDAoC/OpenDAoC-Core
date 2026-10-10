@@ -92,6 +92,15 @@ export const saveTemplate = async (
       // item row. Sending them here allows the server to persist and return
       // them once it supports storing extra fields for DB items.
       const dbItem: Record<string, unknown> = { id_nb: item.id_nb };
+      if (item.reforgeBase) {
+        dbItem.reforged = true;
+        for (let i = 1; i <= 10; i++) {
+          const key = `bonus${i}` as keyof InventoryItem;
+          const typeKey = `bonus${i}Type` as keyof InventoryItem;
+          dbItem[key] = item[key] ?? 0;
+          dbItem[typeKey] = item[typeKey] ?? 0;
+        }
+      }
       if (item.procType) {
         dbItem.procType = item.procType;
         dbItem.procValue = item.procValue ?? 0;

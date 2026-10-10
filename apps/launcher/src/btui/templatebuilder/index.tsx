@@ -114,6 +114,17 @@ import { AutoSpellcraft } from "./AutoSpellcraft";
 import { type PieceResult } from "./autoSpellcraftAlgo";
 import { CraftSelect } from "../craftorder/CraftSelect";
 import {
+  type ReforgeBase,
+  type ReforgeBonus,
+  canReforgeLineTo,
+  canReforgeProperty,
+  getReforgeLineMax,
+  getReforgeLines,
+  getReforgeLinesUtility,
+  getReforgeUtilityBudget,
+  isReforgeableObjectType,
+} from "../keepreforge/reforgeRules";
+import {
   buildClassDropdownOptions,
   ClassDropdown,
 } from "../craftorder/ClassDropdown";
@@ -454,6 +465,101 @@ function clearLocalMeta(id: string) {
   }
 }
 
+// ── Reforging database items ──
+const isDatabaseItem = (item: InventoryItem) =>
+  !item.id_nb?.startsWith("crafted_");
+
+// The keep forge renames what it reforges to "Reforged <name>", so an item
+// imported from the game is recognised by its name.
+const isReforgedItem = (item: InventoryItem | null | undefined) =>
+  !!item && (!!item.reforgeBase || /^reforged\s/i.test(item.name ?? ""));
+
+const readItemBonuses = (item: InventoryItem): ReforgeBonus[] => {
+  const bonuses: ReforgeBonus[] = [];
+  for (let i = 1; i <= 10; i++) {
+    const type = item[`bonus${i}Type` as keyof InventoryItem] as
+      | number
+      | undefined;
+    const value = item[`bonus${i}` as keyof InventoryItem] as
+      | number
+      | undefined;
+    if (type && value) bonuses.push({ type, value });
+  }
+  return bonuses;
+};
+
+const effectsToBonuses = (effects: Iterable<CraftEffect>): ReforgeBonus[] => {
+  const bonuses: ReforgeBonus[] = [];
+  for (const e of effects) {
+    if (e.effect && e.value) bonuses.push({ type: e.effect, value: e.value });
+  }
+  return bonuses;
+};
+
+/** The pre-reforge stats a database item is measured against, or null when the
+ *  item can't be reforged at all. */
+const getItemReforgeBase = (
+  item: InventoryItem | null | undefined,
+): ReforgeBase | null => {
+  if (!item || !isDatabaseItem(item)) return null;
+  if (!isReforgeableObjectType(item.object_type)) return null;
+  const base = item.reforgeBase ?? {
+    utility: item.utility ?? 0,
+    bonuses: readItemBonuses(item),
+  };
+  return getReforgeLines(base.bonuses).length > 0 ? base : null;
+};
+
+const sameBonuses = (a: ReforgeBonus[], b: ReforgeBonus[]) => {
+  if (a.length !== b.length) return false;
+  const order = (x: ReforgeBonus, y: ReforgeBonus) =>
+    x.type - y.type || x.value - y.value;
+  const left = [...a].sort(order);
+  const right = [...b].sort(order);
+  return left.every(
+    (bonus, i) =>
+      bonus.type === right[i].type && bonus.value === right[i].value,
+  );
+};
+
+const withItemBonuses = (
+  item: InventoryItem,
+  bonuses: ReforgeBonus[],
+): InventoryItem => {
+  const updated: any = { ...item };
+  for (let i = 1; i <= 10; i++) {
+    delete updated[`bonus${i}Type`];
+    delete updated[`bonus${i}`];
+  }
+  bonuses.forEach((bonus, i) => {
+    updated[`bonus${i + 1}Type`] = bonus.type;
+    updated[`bonus${i + 1}`] = bonus.value;
+  });
+  return updated;
+};
+
+/** Gives `item` the reforged `lines`, or puts it back to its original stats
+ *  when the lines match what it started with. */
+const applyReforgedLines = (
+  item: InventoryItem,
+  base: ReforgeBase,
+  lines: ReforgeBonus[],
+): InventoryItem => {
+  if (sameBonuses(lines, getReforgeLines(base.bonuses))) {
+    if (!item.reforgeBase) return item;
+    const restored = withItemBonuses(item, base.bonuses);
+    restored.utility = base.utility;
+    delete restored.reforgeBase;
+    return restored;
+  }
+  if (item.reforgeBase && sameBonuses(lines, readItemBonuses(item)))
+    return item;
+  const reforged = withItemBonuses(item, lines);
+  reforged.utility = Math.round(getReforgeLinesUtility(lines) * 100) / 100;
+  reforged.reforgeBase = base;
+  return reforged;
+};
+
 /** Returns the name of the highest-level crafted armor piece that is wearable
  *  (item con color is not purple = equippable at templateLevel) for the given
  *  objectType + itemType + realm. Uses the item con color table (getItemConLevel),
@@ -605,6 +711,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   ) => {
     setItems((prev) => {
       const next = typeof updater === "function" ? updater(prev) : updater;
+      if (next === prev) return prev;
       itemsHistoryRef.current = [...itemsHistoryRef.current.slice(-49), prev];
       itemsFutureRef.current = [];
       return next;
@@ -625,27 +732,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         item.craftedBy === "Chatlog Import";
       setIsEditingDropItem(isDropItem);
       setCraftItemName(item.name || "");
-      const effects: CraftEffect[] = [];
-      for (let i = 1; i <= 10; i++) {
-        const bType = item[`bonus${i}Type` as keyof InventoryItem] as
-          | number
-          | undefined;
-        const bVal = item[`bonus${i}` as keyof InventoryItem] as
-          | number
-          | undefined;
-        if (bType && bVal) {
-          effects.push({
-            id: Date.now() + i,
-            type: getEffectTypeFromBonusType(bType),
-            effect: bType,
-            value: bVal,
-          });
-        }
-      }
-      if (effects.length === 0)
-        effects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
-      else if (effects.length < 4)
-        effects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      const effects = buildSlotEffects(item, reforgeMode);
       const matchedRecipe = getBestMatchingCraftRecipeForItem(
         item,
         slot,
@@ -817,6 +904,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   // Inventory import — while armed, delving in the Inventory window copies the
   // selection onto the doll instead of only printing it in game.
   const [inventoryImportArmed, setInventoryImportArmed] = useState(false);
+  // Reforge mode — database items' stats can be edited, within the keep
+  // reforge rules, to match an item reforged in game.
+  const [reforgeMode, setReforgeMode] = useState(false);
   const [pendingInventoryImport, setPendingInventoryImport] = useState<
     InventoryItem[] | null
   >(null);
@@ -2219,6 +2309,81 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     return "";
   };
 
+  // A database item's stats are fixed unless it is being reforged, and a
+  // reforge only works with the lines it can keep — up to as many as it had.
+  const buildSlotEffects = (
+    item: InventoryItem,
+    reforging: boolean,
+  ): CraftEffect[] => {
+    const reforgeBase = reforging ? getItemReforgeBase(item) : null;
+    const bonuses = readItemBonuses(item);
+    const rows = reforgeBase ? getReforgeLines(bonuses) : bonuses;
+    const now = Date.now();
+    const effects: CraftEffect[] = rows.map((bonus, i) => ({
+      id: now + i + 1,
+      type: getEffectTypeFromBonusType(bonus.type),
+      effect: bonus.type,
+      value: bonus.value,
+    }));
+    const maxRows = reforgeBase
+      ? getReforgeLines(reforgeBase.bonuses).length
+      : isDatabaseItem(item)
+        ? effects.length
+        : 4;
+    if (effects.length === 0 || effects.length < maxRows)
+      effects.push({ id: now, type: "", effect: 0, value: 0 });
+    return effects;
+  };
+
+  const handleToggleReforge = () => {
+    const reforging = !reforgeMode;
+    setReforgeMode(reforging);
+    const item = selectedDollSlot !== null ? items[selectedDollSlot] : null;
+    if (item && isDatabaseItem(item))
+      setCraftEffects(buildSlotEffects(item, reforging));
+  };
+
+  const handleResetReforge = () => {
+    if (selectedDollSlot === null) return;
+    const item = items[selectedDollSlot];
+    const base = item?.reforgeBase;
+    if (!item || !base) return;
+    const restored = applyReforgedLines(
+      item,
+      base,
+      getReforgeLines(base.bonuses),
+    );
+    setItemsWithHistory((prev) => ({ ...prev, [selectedDollSlot]: restored }));
+    setCraftEffects(buildSlotEffects(restored, reforgeMode));
+  };
+
+  // Reforge state for the item open in the slot editor. A database item that
+  // isn't being reforged keeps the stats it dropped with.
+  const editorItem = selectedDollSlot !== null ? items[selectedDollSlot] : null;
+  const editorCanReforge = getItemReforgeBase(editorItem) !== null;
+  const editorReforgeBase = reforgeMode ? getItemReforgeBase(editorItem) : null;
+  const editorStatsLocked =
+    !!editorItem && isDatabaseItem(editorItem) && !editorReforgeBase;
+
+  /** Holds the row just edited to what the reforge rules leave room for. */
+  const limitReforgeRow = (
+    effects: CraftEffect[],
+    rowId: number,
+  ): CraftEffect[] => {
+    if (!editorReforgeBase) return effects;
+    const row = effects.find((e) => e.id === rowId);
+    if (!row?.effect) return effects;
+    const max = getReforgeLineMax(
+      editorReforgeBase,
+      row.effect,
+      editorItem?.level,
+      effectsToBonuses(effects.filter((e) => e.id !== rowId)),
+    );
+    return row.value > max
+      ? effects.map((e) => (e.id === rowId ? { ...e, value: max } : e))
+      : effects;
+  };
+
   // The recipe the inline slot editor forges from — it decides the piece's
   // model, stats and, through its item level, how much imbue the piece holds.
   const craftSelectedRecipe = useMemo(
@@ -2265,6 +2430,24 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     // For drop items, patch the existing item's bonus fields so the stats overview
     // stays in sync, but don't replace it with a crafted_ item.
     if (isEditingDropItem) {
+      const slotItem = items[craftSlot];
+      if (slotItem && isDatabaseItem(slotItem)) {
+        if (!reforgeMode) return;
+        setItemsWithHistory((prev) => {
+          const existing = prev[craftSlot];
+          const base = getItemReforgeBase(existing);
+          if (!existing || !base) return prev;
+          const updated = applyReforgedLines(
+            existing,
+            base,
+            effectsToBonuses(craftEffects),
+          );
+          return updated === existing
+            ? prev
+            : { ...prev, [craftSlot]: updated };
+        });
+        return;
+      }
       setItemsWithHistory((prev) => {
         const existing = prev[craftSlot];
         if (!existing) return prev;
@@ -2384,6 +2567,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     craftSlot,
     selectedDollSlot,
     isEditingDropItem,
+    reforgeMode,
   ]);
 
   // Open craft state for a doll slot inline (no modal)
@@ -2401,27 +2585,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         existingItem.craftedBy === "Chatlog Import";
       setIsEditingDropItem(isDropItem);
       setCraftItemName(existingItem.name || "");
-      const existingEffects: CraftEffect[] = [];
-      for (let i = 1; i <= 10; i++) {
-        const bonusType = existingItem[
-          `bonus${i}Type` as keyof InventoryItem
-        ] as number | undefined;
-        const bonusValue = existingItem[`bonus${i}` as keyof InventoryItem] as
-          | number
-          | undefined;
-        if (bonusType && bonusValue) {
-          existingEffects.push({
-            id: Date.now() + i,
-            type: getEffectTypeFromBonusType(bonusType),
-            effect: bonusType,
-            value: bonusValue,
-          });
-        }
-      }
-      if (existingEffects.length === 0)
-        existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
-      else if (existingEffects.length < 4)
-        existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      const existingEffects = buildSlotEffects(existingItem, reforgeMode);
       const matchedRecipe = getBestMatchingCraftRecipeForItem(
         existingItem,
         slot,
@@ -2560,7 +2724,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       if (field === "type" && value === "" && prev.length > 1) {
         return updated.filter((e) => e.id !== id);
       }
-      return updated;
+      return limitReforgeRow(updated, id);
     });
   };
 
@@ -2834,10 +2998,20 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   // A spellcrafted piece takes one gem per bonus, so a bonus another row already
   // holds is off this row's list — the row keeps its own pick. Drop items aren't
   // spellcrafted and keep the full realm list, class skills first.
+  // A reforge, like a spellcraft, keeps one line per bonus, and only offers
+  // the bonuses the keep forge accepts on this item.
   const getRowEffectOptions = (
     row: CraftEffect,
     crafted: boolean,
   ): { value: number; label: string }[] => {
+    if (editorReforgeBase) {
+      const used = getUsedBonusTypes(craftEffects, row.id);
+      return getClassFirstEffects(row.type, effectClassId).filter(
+        (o) =>
+          o.value === row.effect ||
+          (!used.has(o.value) && canReforgeLineTo(editorReforgeBase, o.value)),
+      );
+    }
     if (!crafted) return getClassFirstEffects(row.type, effectClassId);
     const options = getEffectsForCurrentRealm(row.type);
     const used = getUsedBonusTypes(craftEffects, row.id);
@@ -2847,6 +3021,13 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   // A category with nothing left to offer — "H.P." once another row holds it —
   // drops off the type list rather than leaving a row that can't be filled in.
   const getRowTypeOptions = (row: CraftEffect, crafted: boolean) => {
+    if (editorReforgeBase)
+      return EFFECT_TYPES.filter(
+        (t) =>
+          t.value === row.type ||
+          getRowEffectOptions({ ...row, type: t.value, effect: 0 }, crafted)
+            .length > 0,
+      );
     if (!crafted) return EFFECT_TYPES;
     const used = getUsedBonusTypes(craftEffects, row.id);
     return EFFECT_TYPES.filter(
@@ -3046,7 +3227,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
               className="cursor-pointer w-[24px] h-[24px]"
             />
           )}
-          {item?.craftedBy === "Chatlog Import" && (
+          {isReforgedItem(item) && (
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
@@ -3407,8 +3588,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
               }}
             />
           )}
-          {/* Purple overlay for chatlog-imported items */}
-          {isFromChatlog && (
+          {/* Purple overlay for reforged items */}
+          {isReforgedItem(item) && (
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
@@ -5927,6 +6108,22 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
               const isCurrentItemSpellcrafted =
                 isCurrentItemCrafted &&
                 isCraftableEquipmentSlot(selectedDollSlot);
+              const maxEffectRows = editorReforgeBase
+                ? getReforgeLines(editorReforgeBase.bonuses).length
+                : isCurrentItemSpellcrafted
+                  ? 4
+                  : 10;
+              const reforgeUtilityUsed = getReforgeLinesUtility(
+                effectsToBonuses(craftEffects),
+              );
+              const reforgeUtilityBudget = editorReforgeBase
+                ? getReforgeUtilityBudget(editorReforgeBase)
+                : 0;
+              const bonusesLostToReforge = editorReforgeBase
+                ? editorReforgeBase.bonuses.filter(
+                    (b) => !canReforgeProperty(b.type),
+                  )
+                : [];
               return (
                 <div
                   className="flex-shrink-0 flex flex-col bg-neutral-900/85 border border-neutral-700/60 overflow-hidden"
@@ -5968,6 +6165,21 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                           {formatImbueValue(craftImbueCapacity)}
                         </span>
                       )}
+                      {/* Reforge utility spent — the original item's utility is the budget */}
+                      {editorReforgeBase && (
+                        <BTTooltip tooltip="Utility used / the original item's utility">
+                          <span
+                            className={`text-[13px] font-mono ${
+                              reforgeUtilityUsed > reforgeUtilityBudget + 0.01
+                                ? "text-red-400"
+                                : "text-purple-300"
+                            }`}
+                          >
+                            {reforgeUtilityUsed.toFixed(1)}&nbsp;/&nbsp;
+                            {reforgeUtilityBudget.toFixed(1)}
+                          </span>
+                        </BTTooltip>
+                      )}
                       {/* Search DB */}
                       <BTTooltip tooltip="Search Item Database">
                         <button
@@ -5989,6 +6201,29 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                               d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
                             />
                           </svg>
+                        </button>
+                      </BTTooltip>
+                      {/* Reforge mode */}
+                      <BTTooltip
+                        tooltip={
+                          !editorCanReforge
+                            ? `Reforge mode ${reforgeMode ? "on" : "off"} — only dropped armor, weapons and instruments with reforgeable stats can be reforged`
+                            : reforgeMode
+                              ? "Reforge mode on — edit this item's stats within the keep reforge rules"
+                              : "Reforge mode — turn on to edit this item's stats within the keep reforge rules"
+                        }
+                      >
+                        <button
+                          aria-label="Reforge mode"
+                          aria-pressed={reforgeMode}
+                          onClick={handleToggleReforge}
+                          className={`w-[22px] h-[22px] flex items-center justify-center text-[13px] ysabeauBold leading-none border transition-colors ${
+                            reforgeMode
+                              ? "bg-purple-500/10 border-purple-500/40 text-purple-300"
+                              : "border-transparent text-neutral-500 hover:text-purple-300"
+                          } ${editorCanReforge ? "" : "opacity-50"}`}
+                        >
+                          R
                         </button>
                       </BTTooltip>
                       {/* Import from Inventory delve */}
@@ -6148,6 +6383,25 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                             .length > 1;
                         const effectImbue =
                           craftImbueByEffectId.get(effect.id) ?? 0;
+                        if (editorStatsLocked) {
+                          if (!effect.effect) return null;
+                          return (
+                            <div
+                              key={effect.id}
+                              className="flex items-center gap-0.5 text-[13px]"
+                            >
+                              <span className="w-3 text-neutral-600 text-center flex-shrink-0">
+                                {idx + 1}
+                              </span>
+                              <span className="flex-1 min-w-0 pl-2 py-1 text-neutral-300 truncate">
+                                {getPropertyName(effect.effect)}
+                              </span>
+                              <span className="w-14 py-1 text-center font-mono text-neutral-300">
+                                {effect.value}
+                              </span>
+                            </div>
+                          );
+                        }
                         return (
                           <Fragment key={effect.id}>
                             <div
@@ -6185,13 +6439,10 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                       const filtered = prev.filter(
                                         (eff) => eff.id !== effect.id,
                                       );
-                                      const maxRows = isCurrentItemSpellcrafted
-                                        ? 4
-                                        : 10;
                                       const newLast =
                                         filtered[filtered.length - 1];
                                       if (
-                                        filtered.length < maxRows &&
+                                        filtered.length < maxEffectRows &&
                                         newLast?.type
                                       ) {
                                         return [
@@ -6228,20 +6479,24 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                     : [];
                                   const firstValue = firstValueOpts[0] ?? 0;
                                   setCraftEffects((prev) => {
-                                    const updated = prev.map((eff) =>
-                                      eff.id === effect.id
-                                        ? {
-                                            ...eff,
-                                            type: t,
-                                            effect: firstEffect?.value ?? 0,
-                                            value: firstValue,
-                                          }
-                                        : eff,
+                                    const updated = limitReforgeRow(
+                                      prev.map((eff) =>
+                                        eff.id === effect.id
+                                          ? {
+                                              ...eff,
+                                              type: t,
+                                              effect: firstEffect?.value ?? 0,
+                                              value: firstValue,
+                                            }
+                                          : eff,
+                                      ),
+                                      effect.id,
                                     );
-                                    const maxRows = isCurrentItemSpellcrafted
-                                      ? 4
-                                      : 10;
-                                    if (isLast && t && prev.length < maxRows) {
+                                    if (
+                                      isLast &&
+                                      t &&
+                                      prev.length < maxEffectRows
+                                    ) {
                                       return [
                                         ...updated,
                                         {
@@ -6387,6 +6642,19 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                         );
                       })}
                     </div>
+                    {editorStatsLocked && editorCanReforge && (
+                      <p className="pt-1 text-[13px] text-neutral-500">
+                        Turn on Reforge mode (R) to change this item's stats.
+                      </p>
+                    )}
+                    {bonusesLostToReforge.length > 0 && (
+                      <p className="pt-1 text-[13px] text-neutral-500">
+                        Not reforgeable, removed once the stats change:{" "}
+                        {bonusesLostToReforge
+                          .map((b) => `${getPropertyName(b.type)} ${b.value}`)
+                          .join(", ")}
+                      </p>
+                    )}
                   </div>
 
                   {/* Craft / Make Order buttons — crafted armor and weapons */}
@@ -6518,6 +6786,22 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                               return u > 0 ? u.toFixed(1) : "—";
                             })()}
                       </span>
+                      {isReforgedItem(items[selectedDollSlot]) && (
+                        <span className="text-[13px] text-purple-300">
+                          (Reforged)
+                        </span>
+                      )}
+                      {items[selectedDollSlot]?.reforgeBase && (
+                        <BTTooltip tooltip="Put this item back to its original stats">
+                          <button
+                            aria-label="Reset reforge"
+                            onClick={handleResetReforge}
+                            className="ml-auto px-1.5 py-0.5 text-[13px] text-neutral-400 border border-neutral-700/60 hover:text-purple-300 hover:border-purple-500/40 transition-colors"
+                          >
+                            Reset
+                          </button>
+                        </BTTooltip>
+                      )}
                     </div>
 
                     {/* Name */}

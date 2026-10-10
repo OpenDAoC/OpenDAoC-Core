@@ -126,6 +126,10 @@ namespace DOL.GS
                                             chargeValue = kvp.Value["chargeValue"]?.Value<int>() ?? 0
                                         };
                                     }
+                                    else if (TemplateReforgedItem.IsReforged(kvp.Value))
+                                    {
+                                        templateItems[slot] = TemplateReforgedItem.CreateStoredData(id_nb: id, source: kvp.Value);
+                                    }
                                     else
                                     {
                                         // Regular database item - just store id_nb

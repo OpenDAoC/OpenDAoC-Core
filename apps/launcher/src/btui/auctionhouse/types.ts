@@ -1,4 +1,5 @@
 import { eInventorySlot, eObjectType } from "../../util";
+import type { ReforgeBase } from "../keepreforge/reforgeRules";
 
 export interface MenuSearchData {
   name?: string;
@@ -96,6 +97,9 @@ export class InventoryItem {
   enchancementType?: number;
   craftedBy?: string;
   craftedIn?: string;
+
+  // Template builder only: set once an item's stats are reforged.
+  reforgeBase?: ReforgeBase;
 
   enhancePointsNeeded?: number;
 
