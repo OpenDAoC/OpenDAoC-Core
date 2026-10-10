@@ -33,6 +33,7 @@ namespace DOL.GS.API.Realtime
         Task ConsignmentMerchantUpdated(ConsignmentMerchantUpdateMessage message);
         Task ConsignmentMerchantSelected(ConsignmentMerchantSelectedMessage message);
         Task OpenWindowRequested(OpenWindowUpdateMessage message);
+        Task CloseWindowRequested(CloseWindowUpdateMessage message);
         Task CurrentCraftQueueUpdated(CurrentCraftQueueUpdateMessage message);
         Task QueueStateUpdated(QueueStateUpdateMessage message);
         Task QuestProgressUpdated(QuestProgressUpdateMessage message);
@@ -325,6 +326,11 @@ namespace DOL.GS.API.Realtime
         public string WindowName { get; set; }
         public int Scale { get; set; }
         public string ExtraDataJson { get; set; }
+    }
+
+    public sealed class CloseWindowUpdateMessage
+    {
+        public string WindowName { get; set; }
     }
 
     public sealed class CurrentCraftQueueUpdateMessage

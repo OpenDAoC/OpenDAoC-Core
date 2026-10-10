@@ -151,6 +151,16 @@ namespace BlackthornLauncher
             _ = LauncherSignalRNotifier.NotifyOpenWindowAsync(token, dto.WindowName, dto.Scale, extraDataJson);
         }
 
+        public static void PushCloseWindow(string token, string windowName)
+        {
+            if (string.IsNullOrEmpty(token) || string.IsNullOrWhiteSpace(windowName))
+            {
+                return;
+            }
+
+            _ = LauncherSignalRNotifier.NotifyCloseWindowAsync(token, windowName);
+        }
+
         public static void PushCurrentCraftQueue(string token, List<string> idnbs)
         {
             if (string.IsNullOrEmpty(token))
