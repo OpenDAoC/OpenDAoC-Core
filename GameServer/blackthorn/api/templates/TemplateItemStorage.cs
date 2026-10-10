@@ -8,19 +8,67 @@ using Newtonsoft.Json.Linq;
 
 namespace DOL.GS
 {
+    /// <summary>The bonus1..bonus10 fields a stored template item carries, read and written in one place.</summary>
+    public static class TemplateBonusFields
+    {
+        public const int Slots = 10;
+
+        private static readonly string[] TypeKeys = CreateKeys(format: "bonus{0}Type");
+        private static readonly string[] ValueKeys = CreateKeys(format: "bonus{0}");
+
+        private static string[] CreateKeys(string format)
+        {
+            string[] keys = new string[Slots];
+            for (int i = 0; i < Slots; i++)
+                keys[i] = string.Format(format, i + 1);
+            return keys;
+        }
+
+        public static string TypeKey(int slot) => TypeKeys[slot];
+        public static string ValueKey(int slot) => ValueKeys[slot];
+        public static int ReadType(JObject source, int slot) => source[TypeKeys[slot]]?.Value<int>() ?? 0;
+        public static int ReadValue(JObject source, int slot) => source[ValueKeys[slot]]?.Value<int>() ?? 0;
+
+        public static void Write(JObject target, IReadOnlyList<KeepReforgeStatLine> lines)
+        {
+            for (int i = 0; i < Slots; i++)
+            {
+                bool hasLine = i < lines.Count;
+                target[TypeKeys[i]] = hasLine ? lines[i].property : 0;
+                target[ValueKeys[i]] = hasLine ? lines[i].value : 0;
+            }
+        }
+
+        public static bool Same(JObject left, JObject right)
+        {
+            for (int i = 0; i < Slots; i++)
+            {
+                if (ReadType(source: left, slot: i) != ReadType(source: right, slot: i)
+                    || ReadValue(source: left, slot: i) != ReadValue(source: right, slot: i))
+                    return false;
+            }
+
+            return true;
+        }
+    }
+
     /// <summary>
-    /// How template items are stored. A database item is its id_nb. A crafted item, a builder reforge and a
-    /// unique item (one the item cache doesn't hold, such as a keep-forged item) are stored as objects.
+    /// How template items are stored. A database item is its id_nb. A crafted item and a builder reforge are
+    /// objects. A unique item, which the item cache doesn't hold, is stored whole with the stats a reforge of
+    /// it is measured against, so it stays in the template after the item itself is sold or salvaged.
     /// </summary>
     public static class TemplateItemStorage
     {
         public const string SnapshotKey = "snapshot";
+        public const string BaseKey = "base";
         private const string CraftedPrefix = "crafted_";
-        private const int BonusSlots = 10;
 
         private enum FieldKind { Int, Bool, String }
 
         private readonly record struct CraftedField(string Name, FieldKind Kind, object Default);
+
+        /// <summary>A unique item as a template stores it: the item, and the stats a reforge of it is measured against.</summary>
+        private sealed record UniqueRecord(JObject Snapshot, TemplateReforgeBase Base);
 
         private static readonly CraftedField[] CraftedFields = CreateCraftedFields();
 
@@ -47,10 +95,10 @@ namespace DOL.GS
                 new("reforged", FieldKind.Bool, false),
             };
 
-            for (int i = 1; i <= BonusSlots; i++)
+            for (int i = 0; i < TemplateBonusFields.Slots; i++)
             {
-                fields.Add(new($"bonus{i}", FieldKind.Int, 0));
-                fields.Add(new($"bonus{i}Type", FieldKind.Int, 0));
+                fields.Add(new(TemplateBonusFields.ValueKey(slot: i), FieldKind.Int, 0));
+                fields.Add(new(TemplateBonusFields.TypeKey(slot: i), FieldKind.Int, 0));
             }
 
             return fields.ToArray();
@@ -73,15 +121,17 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Converts an item sent by the template builder into its stored form. An item unchanged from
-        /// <paramref name="previous"/>, what the template already stored in that slot, is kept as it was: a
-        /// unique item stays in the template after it is sold or salvaged, and is read from the database only
-        /// when it is first added. Returns false, with an error, for an item that can't be found or a builder
-        /// reforge the keep forge rules reject.
+        /// Converts an item sent by the template builder into its stored form. <paramref name="previous"/> is
+        /// what the template (or the template it was copied from) already stored in that slot: an unchanged item
+        /// is kept as it was, and a unique item is measured against the record stored with it rather than looked
+        /// up again. Returns false, with an error, only for a builder reforge the keep forge rules reject. A null
+        /// <paramref name="stored"/> with <paramref name="missing"/> set means the item no longer exists and was
+        /// left out.
         /// </summary>
-        public static bool TryCreateStoredItem(JObject source, JToken previous, out object stored, out string error)
+        public static bool TryCreateStoredItem(JObject source, JToken previous, GamePlayer player, out object stored, out bool missing, out string error)
         {
             stored = null;
+            missing = false;
             error = null;
             string id_nb = source["id_nb"]?.ToString();
             if (string.IsNullOrEmpty(id_nb))
@@ -89,71 +139,63 @@ namespace DOL.GS
 
             if (id_nb.StartsWith(CraftedPrefix, StringComparison.Ordinal))
             {
-                Dictionary<string, object> crafted = ReadCraftedFields(source);
+                Dictionary<string, object> crafted = ReadCraftedFields(source: source);
                 crafted["isCrafted"] = true;
                 crafted["id_nb"] = id_nb;
                 stored = crafted;
                 return true;
             }
 
-            bool reforged = TemplateReforgedItem.IsReforged(source);
+            bool reforged = TemplateReforgedItem.IsReforged(data: source);
             if (IsUnchanged(source: source, id_nb: id_nb, reforged: reforged, previous: previous))
             {
                 stored = previous;
                 return true;
             }
 
-            if (reforged)
+            UniqueRecord unique = ReadUniqueRecord(stored: previous, id_nb: id_nb);
+            DbItemTemplate template = unique == null ? StartDbCache.GetItemTemplate(idNb: id_nb) : null;
+            if (template != null)
             {
-                bool valid = TemplateReforgedItem.TryCreateStoredData(source: source, stored: out JObject reforgedData, error: out error);
-                stored = reforgedData;
-                return valid;
-            }
-
-            if (!TryResolveItem(id_nb: id_nb, item: out DbItemTemplate item, keepReforged: out bool keepReforged))
-            {
-                error = $"{id_nb} could not be found";
-                return false;
-            }
-
-            stored = item is DbItemUnique unique
-                ? new JObject
+                if (!reforged)
                 {
-                    ["id_nb"] = id_nb,
-                    [SnapshotKey] = CreateSnapshot(unique: unique, keepReforged: keepReforged),
+                    stored = id_nb;
+                    return true;
                 }
-                : id_nb;
-            return true;
-        }
 
-        /// <summary>
-        /// Finds an item by id: the item cache for an ordinary item, otherwise the database for a unique item.
-        /// A unique item is read through the inventory row holding it, as the keep forge's creator and
-        /// breadcrumb marks live on that row rather than on the unique template.
-        /// </summary>
-        public static bool TryResolveItem(string id_nb, out DbItemTemplate item, out bool keepReforged)
-        {
-            keepReforged = false;
-            item = null;
-            if (string.IsNullOrEmpty(id_nb))
-                return false;
+                return TryStoreReforge(
+                    source: source,
+                    id_nb: template.Id_nb,
+                    reforgeBase: TemplateReforgedItem.GetTemplateBase(template: template),
+                    objectType: template.Object_Type,
+                    level: template.Level,
+                    unique: null,
+                    stored: out stored,
+                    error: out error);
+            }
 
-            item = StartDbCache.GetItemTemplate(id_nb);
-            if (item != null)
+            unique ??= FindLiveUnique(id_nb: id_nb, player: player);
+            if (unique == null)
+            {
+                missing = true;
                 return true;
+            }
 
-            DbInventoryItem holder = GameServer.Database.SelectObject<DbInventoryItem>(DB.Column("UTemplate_Id").IsEqualTo(id_nb));
-            if (holder?.Template is not DbItemUnique unique)
-                return false;
+            if (!reforged)
+            {
+                stored = CreateUniqueData(id_nb: id_nb, unique: unique);
+                return true;
+            }
 
-            item = unique;
-            keepReforged = KeepReforgeService.IsKeepReforged(holder);
-            return true;
-        }
-
-        public static JObject CreateSnapshot(DbItemUnique unique, bool keepReforged)
-        {
-            return JObject.FromObject(new AppInventoryItem(unique) { reforged = keepReforged, unique = true });
+            return TryStoreReforge(
+                source: source,
+                id_nb: id_nb,
+                reforgeBase: unique.Base,
+                objectType: unique.Snapshot["object_type"]?.Value<int>() ?? 0,
+                level: unique.Snapshot["level"]?.Value<int>() ?? 0,
+                unique: unique,
+                stored: out stored,
+                error: out error);
         }
 
         public static object Load(JToken stored, int slot)
@@ -162,12 +204,12 @@ namespace DOL.GS
             {
                 case { Type: JTokenType.String }:
                 {
-                    DbItemTemplate template = StartDbCache.GetItemTemplate(stored.ToString());
-                    return template == null ? null : new AppInventoryItem(template) { slot = slot };
+                    DbItemTemplate template = StartDbCache.GetItemTemplate(idNb: stored.ToString());
+                    return template == null ? null : new AppInventoryItem(template: template) { slot = slot };
                 }
                 case JObject data when data["isCrafted"]?.Value<bool>() == true:
                 {
-                    Dictionary<string, object> crafted = ReadCraftedFields(data);
+                    Dictionary<string, object> crafted = ReadCraftedFields(source: data);
                     string id_nb = data["id_nb"]?.ToString() ?? $"{CraftedPrefix}{DateTime.Now.Ticks}";
                     if (data["name"] == null)
                         crafted["name"] = "Crafted Item";
@@ -177,9 +219,9 @@ namespace DOL.GS
                     crafted["isCrafted"] = true;
                     return crafted;
                 }
-                case JObject data when TemplateReforgedItem.IsReforged(data):
+                case JObject data when TemplateReforgedItem.IsReforged(data: data):
                 {
-                    AppInventoryItem reforged = TemplateReforgedItem.Load(data);
+                    AppInventoryItem reforged = TemplateReforgedItem.Load(stored: data);
                     if (reforged != null)
                         reforged.slot = slot;
                     return reforged;
@@ -195,27 +237,79 @@ namespace DOL.GS
             }
         }
 
+        private static bool TryStoreReforge(JObject source, string id_nb, TemplateReforgeBase reforgeBase, int objectType, int level, UniqueRecord unique, out object stored, out string error)
+        {
+            stored = null;
+            if (!TemplateReforgedItem.TryValidate(source: source, reforgeBase: reforgeBase, objectType: objectType, level: level, lines: out List<KeepReforgeStatLine> lines, error: out error))
+                return false;
+
+            JObject data = unique == null ? new JObject { ["id_nb"] = id_nb } : CreateUniqueData(id_nb: id_nb, unique: unique);
+            data["reforged"] = true;
+            TemplateBonusFields.Write(target: data, lines: lines);
+            stored = data;
+            return true;
+        }
+
+        private static JObject CreateUniqueData(string id_nb, UniqueRecord unique)
+        {
+            return new JObject
+            {
+                ["id_nb"] = id_nb,
+                [SnapshotKey] = unique.Snapshot,
+                [BaseKey] = JObject.FromObject(unique.Base),
+            };
+        }
+
+        /// <summary>The unique item already stored in this slot, so it is never looked up again.</summary>
+        private static UniqueRecord ReadUniqueRecord(JToken stored, string id_nb)
+        {
+            if (stored is not JObject data
+                || data["id_nb"]?.ToString() != id_nb
+                || data[SnapshotKey] is not JObject snapshot
+                || data[BaseKey] is not JObject storedBase)
+                return null;
+
+            return new UniqueRecord(Snapshot: snapshot, Base: storedBase.ToObject<TemplateReforgeBase>());
+        }
+
+        /// <summary>
+        /// A unique item still in the game, read from its inventory row: the snapshot, the base and the keep
+        /// forge marks (which live on that row, not on the unique template) all come from the same row. The
+        /// requesting player's own inventory is checked first, as an item just looted may not be saved yet.
+        /// </summary>
+        private static UniqueRecord FindLiveUnique(string id_nb, GamePlayer player)
+        {
+            DbInventoryItem holder = null;
+            if (player != null)
+            {
+                foreach (DbInventoryItem item in player.Inventory.AllItems)
+                {
+                    if (string.Equals(item.UTemplate_Id, id_nb, StringComparison.OrdinalIgnoreCase))
+                    {
+                        holder = item;
+                        break;
+                    }
+                }
+            }
+
+            holder ??= GameServer.Database.SelectObject<DbInventoryItem>(DB.Column("UTemplate_Id").IsEqualTo(id_nb));
+            if (holder?.Template is not DbItemUnique)
+                return null;
+
+            return new UniqueRecord(
+                Snapshot: JObject.FromObject(new AppInventoryItem(item: holder)),
+                Base: TemplateReforgedItem.CreateBase(item: holder));
+        }
+
         private static bool IsUnchanged(JObject source, string id_nb, bool reforged, JToken previous)
         {
             return previous switch
             {
                 { Type: JTokenType.String } => !reforged && previous.ToString() == id_nb,
-                JObject data when data["id_nb"]?.ToString() == id_nb && TemplateReforgedItem.IsReforged(data) == reforged =>
-                    !reforged || SameBonuses(left: source, right: data),
+                JObject data when data["id_nb"]?.ToString() == id_nb && TemplateReforgedItem.IsReforged(data: data) == reforged =>
+                    !reforged || TemplateBonusFields.Same(left: source, right: data),
                 _ => false,
             };
-        }
-
-        private static bool SameBonuses(JObject left, JObject right)
-        {
-            for (int i = 1; i <= BonusSlots; i++)
-            {
-                if ((left[$"bonus{i}Type"]?.Value<int>() ?? 0) != (right[$"bonus{i}Type"]?.Value<int>() ?? 0)
-                    || (left[$"bonus{i}"]?.Value<int>() ?? 0) != (right[$"bonus{i}"]?.Value<int>() ?? 0))
-                    return false;
-            }
-
-            return true;
         }
 
         private static Dictionary<string, object> ReadCraftedFields(JObject source)

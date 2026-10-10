@@ -30,6 +30,8 @@ namespace DOL.GS
             public int ClassId { get; set; }
             public int Level { get; set; }
             public object Items { get; set; }
+            /// <summary>The template a copy was made from, whose stored items the copy keeps.</summary>
+            public string SourceId { get; set; }
         }
 
         private const int MaxDescriptionLength = 350;
@@ -76,7 +78,16 @@ namespace DOL.GS
                     }
                 }
 
-                Dictionary<int, JToken> previousItems = TemplateItemStorage.ReadStoredItems(template?.TemplateData);
+                string previousData = template?.TemplateData;
+                if (template == null && !string.IsNullOrEmpty(request.SourceId))
+                {
+                    DBTemplate source = GameServer.Database.FindObjectByKey<DBTemplate>(request.SourceId);
+                    if (source != null && (source.IsPublic || string.Equals(source.AccountName, accountName, StringComparison.OrdinalIgnoreCase)))
+                        previousData = source.TemplateData;
+                }
+
+                Dictionary<int, JToken> previousItems = TemplateItemStorage.ReadStoredItems(templateData: previousData);
+                List<int> missingSlots = new();
                 var itemsJson = JsonConvert.SerializeObject(request.Items);
                 var itemsDict = JsonConvert.DeserializeObject<Dictionary<string, JObject>>(itemsJson);
                 var templateItems = new Dictionary<int, object>();
@@ -89,13 +100,15 @@ namespace DOL.GS
                             continue;
 
                         previousItems.TryGetValue(slot, out JToken previous);
-                        if (!TemplateItemStorage.TryCreateStoredItem(source: kvp.Value, previous: previous, stored: out object stored, error: out string itemError))
+                        if (!TemplateItemStorage.TryCreateStoredItem(source: kvp.Value, previous: previous, player: Player, stored: out object stored, missing: out bool missing, error: out string itemError))
                         {
                             await c.Response.WriteAsJsonAsync(new { success = false, error = itemError });
                             return;
                         }
 
-                        if (stored != null)
+                        if (missing)
+                            missingSlots.Add(slot);
+                        else if (stored != null)
                             templateItems[slot] = stored;
                     }
                 }
@@ -144,6 +157,7 @@ namespace DOL.GS
                 {
                     success = true,
                     templateId = template.ObjectId,
+                    missingSlots = missingSlots,
                     lastTimeRowUpdated = now.ToString("o")
                 });
             }

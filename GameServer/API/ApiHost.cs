@@ -1085,7 +1085,7 @@ namespace DOL.GS.API
             this.id_nb = item.Id_nb;
             this.slot = item.SlotPosition;
             this.name = item.Name;
-            this.reforged = KeepReforgeService.IsKeepReforged(item);
+            this.reforged = KeepReforgeService.IsKeepReforged(item: item);
             this.unique = !string.IsNullOrEmpty(item.UTemplate_Id);
             if (template == null)
             {

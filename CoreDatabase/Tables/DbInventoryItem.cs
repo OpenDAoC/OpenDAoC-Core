@@ -951,6 +951,20 @@ namespace DOL.Database
 				return m_Breadcrumbs;
 			}
 		}
+		/// <summary>Whether a breadcrumb with this message exists, checked under the lock so a breadcrumb added meanwhile can't break the read.</summary>
+		public bool HasBreadcrumb(string message)
+		{
+			lock (breadcrumbsLock)
+			{
+				foreach (ItemBreadcrumb breadcrumb in m_Breadcrumbs)
+				{
+					if (string.Equals(breadcrumb?.message, message, StringComparison.OrdinalIgnoreCase))
+						return true;
+				}
+			}
+
+			return false;
+		}
 		public void CopyBreadcrumbsFrom(List<ItemBreadcrumb> breadcrumbs)
 		{
 			m_Breadcrumbs = breadcrumbs;

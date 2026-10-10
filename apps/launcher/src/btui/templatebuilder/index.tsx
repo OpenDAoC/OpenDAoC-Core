@@ -73,6 +73,22 @@ import {
   getOrderBids,
   hasReviewableBids,
 } from "../api/craftOrders";
+/** Saves a template and says which unique items it had to leave out because
+ *  they no longer exist in game — something the player has to act on. */
+const saveTemplateWithWarnings: typeof saveTemplate = async (...args) => {
+  const result = await saveTemplate(...args);
+  if (result.success && result.missingSlots?.length) {
+    const items = args[1];
+    const names = result.missingSlots
+      .map((slot) => items[slot]?.name ?? inventorySlotToName(slot))
+      .join(", ");
+    notify.warning(
+      `No longer in the game, so left out of the template: ${names}`,
+    );
+  }
+  return result;
+};
+
 // toast notifications are intentionally disabled in the template builder.
 // Craft order actions are the exception — they surface server errors the user
 // has to act on, so they notify through `notify` instead of this stub.
@@ -1063,7 +1079,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       Object.entries(items).filter(([, v]) => v !== null),
     ) as Record<string, InventoryItem>;
     try {
-      const result = await saveTemplate(
+      const result = await saveTemplateWithWarnings(
         templateName,
         itemsToSave,
         builderClassId || playerInfo?.classId || 0,
@@ -1200,7 +1216,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       const itemsToSave = Object.fromEntries(
         Object.entries(items).filter(([, v]) => v !== null),
       ) as Record<string, InventoryItem>;
-      const result = await saveTemplate(
+      const result = await saveTemplateWithWarnings(
         templateName,
         itemsToSave,
         builderClassId || playerInfo?.classId || 0,
@@ -1264,7 +1280,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       return;
     }
     try {
-      const result = await saveTemplate(
+      const result = await saveTemplateWithWarnings(
         template.name,
         template.items,
         template.classId,
@@ -1310,7 +1326,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       const itemsToSave = Object.fromEntries(
         Object.entries(items).filter(([, v]) => v !== null),
       ) as Record<string, InventoryItem>;
-      const result = await saveTemplate(
+      const result = await saveTemplateWithWarnings(
         templateName,
         itemsToSave,
         builderClassId || playerInfo?.classId || 0,
@@ -1510,13 +1526,15 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     }
 
     try {
-      const result = await saveTemplate(
+      const result = await saveTemplateWithWarnings(
         templateName + " (Clone)",
         items,
         builderClassId || playerInfo?.classId || 0,
         undefined,
         templateLevel,
         templateDescription,
+        undefined,
+        loadedTemplateId ?? undefined,
       );
       if (result.success) {
         toast.success("Template cloned successfully!");
@@ -4127,7 +4145,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       setTemplateIsPublic(false);
       setView("builder");
       try {
-        const result = await saveTemplate(
+        const result = await saveTemplateWithWarnings(
           cloneName,
           template.items,
           template.classId,
@@ -4588,7 +4606,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                               setTemplateIsPublic(false);
                               setView("builder");
                               try {
-                                const result = await saveTemplate(
+                                const result = await saveTemplateWithWarnings(
                                   cloneName,
                                   t.items,
                                   t.classId,

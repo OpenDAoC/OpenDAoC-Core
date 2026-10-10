@@ -33,7 +33,7 @@ namespace DOL.GS
         protected static Dictionary<string, object> LoadTemplateItems(string templateData)
         {
             Dictionary<string, object> loadedItems = new();
-            foreach (KeyValuePair<int, JToken> kvp in TemplateItemStorage.ReadStoredItems(templateData))
+            foreach (KeyValuePair<int, JToken> kvp in TemplateItemStorage.ReadStoredItems(templateData: templateData))
             {
                 object item;
                 try

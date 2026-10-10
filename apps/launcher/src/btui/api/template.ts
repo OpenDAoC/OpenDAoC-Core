@@ -32,11 +32,15 @@ export const saveTemplate = async (
   level?: number,
   description?: string,
   isPublic?: boolean,
+  // The template a copy is made from, so the copy keeps its stored items.
+  sourceId?: string,
 ): Promise<{
   success: boolean;
   templateId?: string;
   lastTimeRowUpdated?: string;
   error?: string;
+  // Slots holding unique items that no longer exist, left out of the save.
+  missingSlots?: number[];
 }> => {
   // Clean items to match the API contract:
   // - Crafted items (id_nb starts with "crafted_"): send whitelisted fields + isCrafted: true
@@ -125,6 +129,7 @@ export const saveTemplate = async (
     level,
     description,
     isPublic,
+    sourceId,
   });
 };
 

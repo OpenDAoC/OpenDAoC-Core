@@ -379,7 +379,7 @@ public sealed class KeepReforgeUtilityBudgetTests
             ["bonus2"] = 15,
         };
 
-        Assert.True(TemplateItemStorage.TryCreateStoredItem(source: source, previous: null, stored: out object stored, error: out string error), error);
+        Assert.True(TemplateItemStorage.TryCreateStoredItem(source: source, previous: null, player: null, stored: out object stored, missing: out _, error: out string error), error);
         var loaded = (Dictionary<string, object>)TemplateItemStorage.Load(stored: JObject.FromObject(stored), slot: 21);
 
         Assert.Equal("Reforged Mithril Helm", loaded["name"]);
@@ -402,7 +402,7 @@ public sealed class KeepReforgeUtilityBudgetTests
             [TemplateItemStorage.SnapshotKey] = JObject.FromObject(new AppInventoryItem { id_nb = "Unique_sold_since", name = "Sold Helm" }),
         };
 
-        Assert.True(TemplateItemStorage.TryCreateStoredItem(source: new JObject { ["id_nb"] = "Unique_sold_since" }, previous: previous, stored: out object stored, error: out string error), error);
+        Assert.True(TemplateItemStorage.TryCreateStoredItem(source: new JObject { ["id_nb"] = "Unique_sold_since" }, previous: previous, player: null, stored: out object stored, missing: out _, error: out string error), error);
         Assert.Same(previous, stored);
     }
 
@@ -427,6 +427,66 @@ public sealed class KeepReforgeUtilityBudgetTests
         Assert.IsNotType<TemplateReforgedItem>(loaded);
         Assert.Equal((int)eProperty.Dexterity, loaded.bonus1Type);
         Assert.Equal(9, loaded.bonus1);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_ReforgesAStoredUniqueAgainstItsStoredRecordOnceTheItemIsGone()
+    {
+        JObject previous = CreateStoredUnique(id_nb: "Unique_gone");
+        var withinBudget = new JObject
+        {
+            ["id_nb"] = "Unique_gone",
+            ["reforged"] = true,
+            ["bonus1Type"] = (int)eProperty.Dexterity,
+            ["bonus1"] = 15,
+        };
+        var overBudget = new JObject
+        {
+            ["id_nb"] = "Unique_gone",
+            ["reforged"] = true,
+            ["bonus1Type"] = (int)eProperty.Dexterity,
+            ["bonus1"] = 30,
+        };
+
+        bool accepted = TemplateItemStorage.TryCreateStoredItem(source: withinBudget, previous: previous, player: null, stored: out object stored, missing: out bool missing, error: out string error);
+        bool rejected = !TemplateItemStorage.TryCreateStoredItem(source: overBudget, previous: previous, player: null, stored: out _, missing: out _, error: out string overError);
+
+        Assert.True(accepted, error);
+        Assert.False(missing);
+        var data = Assert.IsType<JObject>(stored);
+        Assert.Equal((int)eProperty.Dexterity, data["bonus1Type"]!.Value<int>());
+        Assert.NotNull(data[TemplateItemStorage.SnapshotKey]);
+        Assert.NotNull(data[TemplateItemStorage.BaseKey]);
+        Assert.True(rejected);
+        Assert.Contains("utility", overError);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void HasBreadcrumb_FindsTheKeepReforgeMarker()
+    {
+        var item = new DbInventoryItem();
+        item.AddBreadcrumb("Keep Reforged");
+
+        Assert.True(item.HasBreadcrumb(message: "keep reforged"));
+        Assert.False(item.HasBreadcrumb(message: "Enhanced"));
+    }
+
+    private static JObject CreateStoredUnique(string id_nb)
+    {
+        return new JObject
+        {
+            ["id_nb"] = id_nb,
+            [TemplateItemStorage.SnapshotKey] = JObject.FromObject(new AppInventoryItem { id_nb = id_nb, name = "Gone Helm", object_type = (int)eObjectType.Plate, level = 50, unique = true }),
+            [TemplateItemStorage.BaseKey] = JObject.FromObject(new TemplateReforgeBase
+            {
+                id_nb = id_nb,
+                name = "Gone Helm",
+                utility = 10,
+                bonuses = new List<TemplateReforgeBonus> { new() { type = (int)eProperty.Strength, value = 15 } },
+            }),
+        };
     }
 
     private static DbInventoryItem CreatePlateItem((eProperty property, int value)[] bonuses)

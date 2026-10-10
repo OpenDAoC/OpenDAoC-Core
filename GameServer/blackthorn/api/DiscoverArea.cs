@@ -49,9 +49,12 @@ namespace DOL.GS
 
         private static object ExecuteDiscover(BTPlayer player, string npcId)
         {
-            if (ExplorationProgressService.TryParseZoneTomeKey(key: npcId, zoneId: out _))
+            // A zone tome's area is unlocked by the tome, never by walking into it.
+            if (ExplorationProgressService.TryParseZoneTomeKey(key: npcId, zoneId: out ushort tomeZoneId))
             {
-                return new { success = true, alreadyDiscovered = true };
+                return ExplorationProgressService.HasZoneTome(player: player, zoneId: tomeZoneId)
+                    ? new { success = true, alreadyDiscovered = true, error = (string)null }
+                    : new { success = false, alreadyDiscovered = false, error = "requires the zone tome" };
             }
 
             if (player.IsRiding || player.IsOnHorse)

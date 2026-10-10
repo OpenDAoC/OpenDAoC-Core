@@ -123,7 +123,7 @@ namespace DOL.GS
                     if (!t.IsPublic && !isOwner)
                         continue;
 
-                    var loadedItems = LoadTemplateItems(t.TemplateData);
+                    var loadedItems = LoadTemplateItems(templateData: t.TemplateData);
 
                     result.Add(new
                     {
