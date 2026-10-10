@@ -14,11 +14,7 @@
     <offer-npcs>
         <npc npcId="epic-midgard-masrim" />
     </offer-npcs>
-    <items>
-        <item id="rog43materials"
-              name="Masrim's Materials for Fionnuala"
-              model="498" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="25, 23" />

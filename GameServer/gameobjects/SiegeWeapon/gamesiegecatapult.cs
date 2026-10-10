@@ -192,7 +192,7 @@ namespace DOL.GS
 					continue;
 				}
 
-				int damageAmount = GetDamageToTarget(living) + Util.Random(50);
+				int damageAmount = GetDamageToTarget(living) + Util.Random(GetDamageVariance(living));
 
 				AttackData attackData = new AttackData();
 				attackData.Target = living;

@@ -63,6 +63,7 @@
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.6.0" />
         <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="4.0.732401" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+        <PackageReference Include="OpenSkillSharp" Version="1.1.0" />
         <PackageReference Include="OpenTelemetry.Exporter.Console" Version="1.17.0" />
         <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.17.0" />
         <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.17.0" />

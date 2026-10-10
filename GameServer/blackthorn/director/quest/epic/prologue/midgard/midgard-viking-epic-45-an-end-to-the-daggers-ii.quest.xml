@@ -14,26 +14,7 @@
     <offer-npcs>
         <npc npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c" />
     </offer-npcs>
-    <items>
-        <item id="vik45note"
-              name="Note for Audun from Arica"
-              model="498" />
-        <item id="vik45pin"
-              name="Lightning Bolt Pin"
-              templateId="dbe_11114" />
-        <item id="vik45skaldpin"
-              name="Crystalized Musical Note"
-              templateId="dbe_11114" />
-        <item id="vik45berserkerpin"
-              name="Badge of Courage"
-              templateId="dbe_11114" />
-        <item id="vik45warriorpin"
-              name="Hand-Shaped Pin"
-              templateId="dbe_11114" />
-        <item id="vik45savagepin"
-              name="Kelgor's Tooth"
-              templateId="dbe_11114" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="22, 31, 24, 21, 32" />
@@ -69,15 +50,15 @@
              money="30000"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="vik45warriorpin"
+        <item itemId="dbe_791180"
               class="22" />
-        <item itemId="vik45berserkerpin"
+        <item itemId="dbe_508530"
               class="31" />
-        <item itemId="vik45skaldpin"
+        <item itemId="dbe_92487"
               class="24" />
-        <item itemId="vik45pin"
+        <item itemId="dbe_11114"
               class="21" />
-        <item itemId="vik45savagepin"
+        <item itemId="dbe_921974"
               class="32" />
     </rewards>
 </quest>

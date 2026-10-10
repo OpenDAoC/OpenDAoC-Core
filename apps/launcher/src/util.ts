@@ -135,6 +135,7 @@ export enum WindowType {
   WSTest,
   Dashboard,
   Standing,
+  ScoutReport,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",
@@ -675,7 +676,7 @@ export enum eObjectType {
   LeftAxe = 17,
   HandToHand = 25,
   // Hibernia weapons
-  RecurvedBow = 18,
+  RecurveBow = 18,
   Blades = 19,
   Blunt = 20,
   Piercing = 21,
@@ -830,7 +831,7 @@ export enum eProperty {
   Skill_Music = 80,
   Skill_Celtic_Dual = 81,
   Skill_Celtic_Spear = 82,
-  Skill_RecurvedBow = 83,
+  Skill_RecurveBow = 83,
   Skill_Valor = 84,
   Skill_Subterranean = 85,
   Skill_BoneArmy = 86,

@@ -494,8 +494,8 @@
     "WikiURL": "https://blackthorn-daoc.com/wiki/buff-command"
   },
   {
-    "Title": "Predator",
-    "Description": "The Predator System is Blackthorn's unique RvR hunting feature that creates intense 1v1 PvP encounters in the Old Frontiers. Use /predator for more information or read the wiki.",
+    "Title": "Contender",
+    "Description": "Contender is Blackthorn's RvR matchmaking hunt in the Old Frontiers: solo players and groups of any size are matched against enemy forces of similar strength within your current frontier region, based on each player's individual rating added together. Players in a battlegroup cannot take part. Use /contender for more information or read the wiki.",
     "ClassID": [0],
     "PlayerMinLevel": 47,
     "PlayerMaxLevel": 0,
@@ -504,7 +504,7 @@
     "TipID": 39,
     "IsNewbieTip": false,
     "CanOpenUI": false,
-    "WikiURL": "https://blackthorn-daoc.com/wiki/predator"
+    "WikiURL": "https://blackthorn-daoc.com/wiki/contender"
   },
   {
     "Title": "Relics",

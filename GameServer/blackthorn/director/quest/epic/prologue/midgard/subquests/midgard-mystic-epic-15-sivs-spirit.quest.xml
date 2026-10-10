@@ -1,23 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-mystic-epic-15-sivs-spirit"
-       version="5"
+       version="6"
        name="Epic - Siv's Spirit"
        startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
        minLevel="15"
        maxLevel="50"
-       repeatLimit="1">
+       repeatLimit="1"
+       nativeOffer="false">
     <summary>Find Siv Alfevson's spirit, confront his dead wife Ulga, and return the first piece of the Grenlock Crest to Anrid.</summary>
     <story>Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. Even in death he watches over their descendants. The crest fragment entrusted to him passed to his wife, Ulga, whose suspicious spirit refuses to surrender it willingly.</story>
-    <offer-npcs>
-        <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" />
-    </offer-npcs>
-    <items>
-        <item id="midgard_mystic_epic_15_grenlock_crest_piece"
-              name="Grenlock Crest Piece"
-              model="507"
-              description="THIS ITEM IS PART OF THE SIV'S SPIRIT EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    </items>
+    <notes>Nested route for the Grenlock Clan archive quest cquest=173, cross-checked with Siv's Spirit cquest=208 and the linked reward pages citem=2221, citem=2965, citem=5167, and citem=22797. Live MariaDB verification on 2026-10-05 through /home/codex/BT-Live.cnf confirms Anrid Mob_ID ff2858f4-53c0-4134-9cbf-89265f1cd764 in Jordheim region 101 zone 120, Siv Alfevson Mob_ID 15aa66d2-93ea-4cd2-a409-cfc2b56094ec level 20 in East Svealand zone 101 at x 740669 y 782206 z 4712, and unique named Ulga Mob_ID fe187832-1ad3-45ff-b92f-8bcb71897038 level 13 in West Svealand zone 102 at x 690078 y 760343 z 5848. The archive describes Ulga as a named spirit who attacks after the crest exchange; the exact UUID is therefore correct and no normal name-matched mob objective is substituted. The child remains gated by the parent quest step complete-sivs-spirit and consumes its one quest-owned crest piece on delivery or abandonment. The archive reward pages are Runed Mystical Boots, Spirit-dweller's Gloves, Boned Mystical Boots, and Soothsayer Gem for the historical Warlock branch. Live templates dbe_751592, dbe_296707, and dbe_356518 verify the reachable Runemaster, Spiritmaster, and Bonedancer appearances and explicit archive-stat overrides are authored under custom quest item IDs. The Warlock reward is omitted because the parent exposes no live Warlock trainer or eligible class branch. The archive confirms XP and coin but gives no numeric amounts for this nested chapter; the existing server values remain 91,920 experience and 300 copper. Archive coordinates are historical and are not copied into player-facing text.</notes>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="29, 27, 30" />
@@ -32,27 +26,27 @@
         <step id="speak-with-siv">
             <title>The Youngest Son</title>
             <description>Life is never to be taken for granted, for one always reaps what one sows. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Siv Alfevson in East Svealand and follow the prompts.</goal>
+            <goal>Speak with Siv Alfevson in East Svealand.</goal>
             <npc-behaviors>
                 <npc npcId="15aa66d2-93ea-4cd2-a409-cfc2b56094ec">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Life is never to be taken for [granted], for one always reaps what one sows. The wider story begins here: Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. The immediate scene is this: Life is never to be taken for granted, for one always reaps what one sows. This meeting is more than a routine errand; the answer may…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Life is never to be taken for [granted] for one always reaps what they sow.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="granted">
                         <actions>
-                            <say-to-player target="event-player">I fled for years from the consuming northern storm. My brothers and I founded a new home after it destroyed our homeland. Father left us only pieces of his armour and the Grenlock Crest. I remain to watch over what survives of [our clan]. The wider story begins here: Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. The immediate scene is this: Life is never to be taken for granted, for one always reaps what one sows. This meeting is more than a routine errand; the answer may….</say-to-player>
+                            <say-to-player target="event-player">I traveled many years, running in fear from the terrible consuming northern storm. After may years my brothers and I settled our armies and clan and built shelter and a new civilization after the terrible storm that wiped away our homeland. Our father stayed behind, leaving us with only pieces of his armor and pieces of our great clan crest of Grenlock. I too stay behind to watch over what is left of [our clan] here in these parts.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="our clan">
                         <actions>
-                            <say-to-player target="event-player">Little remains beyond our people and the scattered crest fragments. You must recover my piece from my long-dead wife, [Ulga], whatever the cost. The wider story begins here: Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. The immediate scene is this: Life is never to be taken for granted, for one always reaps what one sows. This meeting is more than a routine errand; the answer may…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">There is little of the Grenlock Clan left, only our people and the shards of the crest my father entrusted me to us, both now scattered to the wind. You must make sure to gather the crest piece from my long dead wife, [Ulga]. This must be done at all costs!</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="Ulga">
                         <actions>
-                            <say-to-player target="event-player">Find her soul in West Svealand and ask for the Grenlock Crest. Should you succeed, the clan may yet be made whole. The gods guard you; I can help no further. The wider story begins here: Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. The immediate scene is this: Life is never to be taken for granted, for one always reaps what one sows. This meeting is more than a routine errand; the answer may….</say-to-player>
+                            <say-to-player target="event-player">Search for her soul and ask for the Grenlock Crest shard. Should you succeed, the House of Hel shall make us whole! I can assist you no more. May the gods guard you on the rest of your journey, just as they have done with me.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -60,29 +54,34 @@
             <objectives>
                 <whisper-npc npcId="15aa66d2-93ea-4cd2-a409-cfc2b56094ec"
                              phrase="granted"
-                             prompt="Siv Alfevson says life must never be taken for [granted]. The wider story begins here: Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. The immediate scene is this: Life is never to be taken for granted, for one always reaps what one sows. This meeting is more than a routine errand; the answer may…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Siv Alfevson says life must never be taken for [granted]." />
                 <whisper-npc npcId="15aa66d2-93ea-4cd2-a409-cfc2b56094ec"
                              phrase="our clan"
-                             prompt="Siv remains in East Svealand to watch over [our clan]. The wider story begins here: Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. The immediate scene is this: Life is never to be taken for granted, for one always reaps what one sows. This meeting is more than a routine errand; the answer may…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Siv remains in East Svealand to watch over [our clan]." />
                 <whisper-npc npcId="15aa66d2-93ea-4cd2-a409-cfc2b56094ec"
                              phrase="Ulga"
-                             prompt="Siv says his wife [Ulga] guards the crest fragment. The wider story begins here: Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. The immediate scene is this: Life is never to be taken for granted, for one always reaps what one sows. This meeting is more than a routine errand; the answer may…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Siv says his wife [Ulga] guards the crest fragment." />
             </objectives>
         </step>
         <step id="ask-ulga-for-the-crest">
             <title>Ulga's Suspicion</title>
             <description>Ulga greets your arrival warily and demands to know why a stranger has come seeking the crest. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Ulga in West Svealand about the crest.</goal>
+            <goal>Speak with Siv's wife Ulga north of Blodfelag Encampment within West Svealand.</goal>
             <npc-behaviors>
                 <npc npcId="fe187832-1ad3-45ff-b92f-8bcb71897038">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">How may I help you, young one? Why have you come here? The wider story begins here: Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. The immediate scene is this: Ulga greets your arrival warily and demands to know why a stranger has come seeking the crest. This meeting is more than a routine errand…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">How may I help you young one? [crest]</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="crest">
                         <actions>
-                            <say-to-player target="event-player">The only way you could know about the Grenlock Crest is if my husband Siv spoke to you - or if you are an agent of evil! It is doubtful he sent you. If you wish the crest, you must take it by force! The wider story begins here: Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. The immediate scene is this: Ulga greets your arrival warily and demands to know why a stranger has come seeking the crest. This meeting is more than a routine errand….</say-to-player>
+                            <say-to-player target="event-player">The only way you could know about the Grenlock Crest is if my husband [Siv] had spoken to you or you are an agent of evil!</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Siv">
+                        <actions>
+                            <say-to-player target="event-player">It is doubtful that he has sent you! If you wish the crest, you must take it by force!</say-to-player>
                             <start-attack target="event-player" />
                         </actions>
                     </on-whisper>
@@ -96,7 +95,10 @@
             <objectives>
                 <whisper-npc npcId="fe187832-1ad3-45ff-b92f-8bcb71897038"
                              phrase="crest"
-                             prompt="Ask Ulga for the Grenlock [crest]. The wider story begins here: Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. The immediate scene is this: Ulga greets your arrival warily and demands to know why a stranger has come seeking the crest. This meeting is more than a routine errand…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Ask Ulga for the Grenlock [crest]." />
+                <whisper-npc npcId="fe187832-1ad3-45ff-b92f-8bcb71897038"
+                             phrase="Siv"
+                             prompt="The only way you could know about the Grenlock Crest is if my husband [Siv] had spoken to you or you are an agent of evil!" />
             </objectives>
         </step>
         <step id="defeat-ulga">
@@ -110,20 +112,7 @@
                 <give-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
                            count="1" />
                 <message>You recover a piece of the Grenlock Crest from Ulga.</message>
-            </on-complete>
-        </step>
-        <step id="return-the-piece">
-            <title>The First Piece Recovered</title>
-            <description>What you carry now bears the weight of The First Piece Recovered. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Grenlock Crest Piece to Anrid in Jordheim.</goal>
-            <objectives>
-                <deliver-item npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
-                              itemId="midgard_mystic_epic_15_grenlock_crest_piece" />
-            </objectives>
-            <on-complete>
-                <remove-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
-                             count="1" />
-                <complete-quest>Anrid says, "I see you have met Siv. He was kind to his people and always wished the best for his family. Perhaps one day the Grenlock Clan name will be restored. Safe journey." You complete Siv's Spirit.</complete-quest>
+                <complete-quest>Return to Anrid in Jordheim</complete-quest>
             </on-complete>
         </step>
     </steps>
@@ -131,13 +120,13 @@
              money="300"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="dbe_135415"
+        <item itemId="dbe_751592"
               count="1"
               class="29" />
         <item itemId="dbe_296707"
               count="1"
               class="27" />
-        <item itemId="dbe_296707"
+        <item itemId="dbe_356518"
               count="1"
               class="30" />
     </rewards>

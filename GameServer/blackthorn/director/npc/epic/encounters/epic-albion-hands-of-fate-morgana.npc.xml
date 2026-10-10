@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="epic-albion-hands-of-fate-morgana"
+     version="2"
+     name="Morgana"
+     model="65"
+     level="90"
+     size="50"
+     realm="0"
+     speed="240"
+     factionId="64"
+    guild="">
+    <behaviors>
+        <aggressive aggroLevel="0" aggroRange="0" />
+    </behaviors>
+    <equipment>
+        <item slot="TorsoArmor"
+              model="58"
+              color="43" />
+    </equipment>
+    <spells>
+        <spell key="hands-of-fate-morgana-fireball"
+               name="Morgana's Fireball"
+               type="DirectDamage"
+               target="Enemy"
+               level="90"
+               range="1500"
+               damage="315"
+               damageType="10"
+               castTime="2"
+               clientEffect="3475"
+               icon="3475"
+               power="0"
+               costPower="false"
+               isDynamic="true" />
+    </spells>
+    <on-spawn>
+        <actions>
+            <play-effect effectId="208"
+                         target="self"
+                         radius="1800" />
+            <start-attack target="director:8ae4dc04-ddf9-454c-acfe-7c4b363f1094" />
+            <cast spell="hands-of-fate-morgana-fireball"
+                  target="current-target"
+                  delay="750ms" />
+        </actions>
+    </on-spawn>
+    <on-combat-end>
+        <actions>
+            <say>The Shade is silent now, and the words you carried here belong to me. Do not mistake what you witnessed for a victory or imagine that your courage gave you the right to challenge my will. The old keeper was guarding an affair that has outlived kings, oaths, and the hands of every mortal who tried to claim it. You brought the relics where they were demanded, and that is the only reason you still stand. Keep the Ebony Collar if you must, but never interfere in my affairs again, or the next fire will be meant for you.</say>
+        </actions>
+    </on-combat-end>
+    <cue id="fire-over-the-barrows">
+        <conditions>
+            <in-combat />
+            <has-target />
+        </conditions>
+        <repeat every="8s">
+            <cast spell="hands-of-fate-morgana-fireball"
+                  target="current-target" />
+        </repeat>
+    </cue>
+</npc>

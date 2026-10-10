@@ -7,6 +7,17 @@ import {
   type LinuxProcessMemory,
 } from "./linux-game-patcher.ts";
 import { buildNameplatePatchPlan } from "./nameplate.ts";
+import {
+  buildMinimapZoneTitlePatchPlan,
+  MINIMAP_ZONE_TITLE_CAVE_EXPECTED,
+  MINIMAP_ZONE_TITLE_CAVE_VA,
+  MINIMAP_ZONE_TITLE_HOOK_EXPECTED,
+  MINIMAP_ZONE_TITLE_HOOK_VA,
+  MINIMAP_ZONE_TITLE_REFRESH_CAVE_EXPECTED,
+  MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA,
+  MINIMAP_ZONE_TITLE_REFRESH_HOOK_EXPECTED,
+  MINIMAP_ZONE_TITLE_REFRESH_HOOK_VA,
+} from "../native/minimap-zone-title-patch.ts";
 
 const PID = 4242;
 const BASE = 0x100000;
@@ -103,9 +114,14 @@ test("Linux runtime patching covers camera, classic icons, and nameplates", asyn
     values.set(address(virtualAddress), Uint8Array.from(bytes));
   const putFill = (virtualAddress: number, length: number) =>
     put(virtualAddress, new Array(length).fill(0xcc));
+  const minimapPlan = buildMinimapZoneTitlePatchPlan(BigInt(base));
 
   put(0x004ac5e0, [0x00, 0x00, 0xfa, 0x43]);
   put(0x0096752c, [0x00, 0x00, 0xfa, 0x43]);
+  put(Number(MINIMAP_ZONE_TITLE_CAVE_VA), Array.from(MINIMAP_ZONE_TITLE_CAVE_EXPECTED));
+  put(Number(MINIMAP_ZONE_TITLE_HOOK_VA), Array.from(MINIMAP_ZONE_TITLE_HOOK_EXPECTED));
+  put(Number(MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA), Array.from(MINIMAP_ZONE_TITLE_REFRESH_CAVE_EXPECTED));
+  put(Number(MINIMAP_ZONE_TITLE_REFRESH_HOOK_VA), Array.from(MINIMAP_ZONE_TITLE_REFRESH_HOOK_EXPECTED));
   putFill(0x005dfb05, 12);
   put(0x004fb6f2, [0x57, 0x57, 0x8d, 0x45, 0xf0, 0x50]);
   putFill(0x005dfb20, 13);
@@ -152,6 +168,26 @@ test("Linux runtime patching covers camera, classic icons, and nameplates", asyn
   assert.deepEqual(
     values.get(address(0x0096752c)),
     Uint8Array.of(0x00, 0x00, 0x16, 0x44),
+  );
+  assert.deepEqual(
+    Buffer.from(values.get(address(Number(MINIMAP_ZONE_TITLE_CAVE_VA))) ?? []),
+    minimapPlan.cave,
+  );
+  assert.deepEqual(
+    Buffer.from(values.get(address(Number(MINIMAP_ZONE_TITLE_HOOK_VA))) ?? []),
+    minimapPlan.hook,
+  );
+  assert.deepEqual(
+    Buffer.from(
+      values.get(address(Number(MINIMAP_ZONE_TITLE_REFRESH_CAVE_VA))) ?? [],
+    ),
+    minimapPlan.refreshCave,
+  );
+  assert.deepEqual(
+    Buffer.from(
+      values.get(address(Number(MINIMAP_ZONE_TITLE_REFRESH_HOOK_VA))) ?? [],
+    ),
+    minimapPlan.refreshHook,
   );
   assert.ok(writes.some(({ address: value }) => value === address(0x005dfb05)));
   assert.ok(writes.some(({ address: value }) => value === address(0x005dfb20)));

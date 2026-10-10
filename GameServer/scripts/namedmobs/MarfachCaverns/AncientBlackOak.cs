@@ -9,6 +9,7 @@ namespace DOL.GS
     {
         public AncientBlackOak() : base()
         {
+            IsNamed = true;
         }
         public override void OnAttackedByEnemy(AttackData ad) // on Boss actions
         {

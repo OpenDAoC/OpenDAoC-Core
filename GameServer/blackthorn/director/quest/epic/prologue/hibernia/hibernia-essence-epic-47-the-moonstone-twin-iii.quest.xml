@@ -14,16 +14,7 @@
     <offer-npcs>
         <npc npcId="epic-hibernia-brigit" />
     </offer-npcs>
-    <items>
-        <item id="e47rioldna"
-              name="Rioldna's Stone"
-              model="101"
-              description="A cold stone released when Rioldna's unnatural hold on the mortal world is broken." />
-        <item id="e47queen"
-              name="Faerie Queen's Stone"
-              model="101"
-              description="A pale stone claimed from the Faerie Queen after her three maidens are defeated." />
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />

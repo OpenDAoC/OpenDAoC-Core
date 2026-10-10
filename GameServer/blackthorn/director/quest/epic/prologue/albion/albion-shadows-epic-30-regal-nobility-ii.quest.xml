@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="albion-shadows-epic-30-regal-nobility-ii"
        version="10"
-       name="Epic - Regal Nobility: The Assassin's Mark"
+       name="Epic - Regal Nobility II"
        startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
        minLevel="30"
        maxLevel="50"
@@ -10,45 +10,23 @@
        nextQuestId="albion-shadows-epic-40-hidden-insurrection">
     <summary>Carry Rhodri's case to Scribe Veral in Camelot, race back to Snowdonia Fortress, and survive the Arawnite assassin waiting for you.</summary>
     <story>Sir Dillus is dead, Llyn Barfog has chosen alliance, and Captain Rhodri is ready to take the case before Camelot's court. You must carry his written intentions to Scribe Veral while Rhodri and Sir Bors prepare to follow. Yet a local report has already reached the scribe: the Arawnites have marked someone for assassination. The warning names Bors as the likely target, but the enemy has watched every step of your investigation - and may value the agent who exposed them more than the knight who commands from safety.</story>
-    <items>
-        <item id="albion_shadows_epic_30_document_for_veral"
-              name="Document for Scribe Veral"
-              model="498"
-              description="THIS ITEM IS PART OF THE REGAL NOBILITY: THE ASSASSIN'S MARK EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_shadows_epic_30_regal_nobility_ii_reward_13"
-              name="Shadows Champion's Cloak (Cabalist)"
-              model="57"
-              templateId="dbe_350767" />
-        <item id="albion_shadows_epic_30_regal_nobility_ii_reward_9"
-              name="Shadows Champion's Cloak (Infiltrator)"
-              model="57"
-              templateId="Boogieman_Mantle" />
-        <item id="albion_shadows_epic_30_regal_nobility_ii_reward_11"
-              name="Shadows Champion's Cloak (Mercenary)"
-              model="57"
-              templateId="Boogieman_Mantle" />
-        <item id="albion_shadows_epic_30_regal_nobility_ii_reward_12"
-              name="Shadows Champion's Cloak (Necromancer)"
-              model="57"
-              templateId="dbe_350767" />
-        <item id="albion_shadows_epic_30_regal_nobility_ii_reward_19"
-              name="Shadows Champion's Cloak (Reaver)"
-              model="57"
-              templateId="Boogieman_Mantle" />
-        <item id="albion_shadows_epic_30_regal_nobility_ii_reward_33"
-              name="Shadows Champion's Cloak (Heretic)"
-              model="559"
-              templateId="BT_Cryptic_Shroud636" />
-    </items>
+    <notes>
+        Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=315. The archive identifies Regal Nobility (level 30), Albion, Captain Rhodri in Snowdonia, levels 30 through 50, and the Mercenary, Cabalist, Infiltrator, Reaver, Necromancer, and Heretic roster. Its route is Captain Rhodri to Scribe Veral in Camelot, the clickable local report, the return to the Snowdonia border keep, the Arawnite Assassin encounter, and the final return to Rhodri. The archive's displayed XP is 60,878,593 at level 37; the page says the quest grants coin but does not publish a canonical numeric amount, so the existing server value of 20,000 copper is retained. The next chapter is Hidden Insurrection.
+
+        Live MariaDB verification on 2026-10-03 through /home/codex/BT-Live.cnf: Captain Rhodri is Mob_ID 45d3ac8c-b693-4acf-af70-e0f36585e1d4, level 50, realm 1 Albion, region 239 Albion, zone 12 Snowdonia, at 527928, 359821, 9088, inside the Snowdonia Fortress area 8b2d90af-c5c0-4df2-9f7f-962044734ae2. Scribe Veral is Mob_ID 7f8d2499-568c-483e-a255-eebdaa09e8c0, level 8, realm 1 Albion, region 10, zone 26 City of Camelot, at 35308, 21876, 8447, inside the Camelot Bind Area record. No normal database mob row named Arawnite Assassin exists; epic-albion-arawnite-assassin is therefore a quest-created NPC Director definition, spawned near the player after the verified Rhodri interaction and tracked by its definition ID. No class trainer opening is used because the archive explicitly starts at Captain Rhodri.
+
+        The live itemtemplate table has no exact rows for the six archive reward names. Verified base templates and explicit archive overrides are used instead: BT_Bloodforged_Gauntlets332 for Gauntlets of Blinding Speed, Boogieman_Mantle for both cloaks, Tribunus_Staff_of_the_Damned for both staffs, and Decaying_Legions_Shield for Shield of Heretics. The archive-linked reward records provide the names, class mapping, level 30 requirements, Albion realm, quality, bonus level, weight, utility, damage or armor values, and stat lines applied below. The archive page does not publish AF or absorption for Shield of Heretics, so those two values remain from its verified live shield base rather than being invented.
+    </notes>
+    
     <eligibility>
         <realm value="Albion" />
-        <class-any value="13, 9, 11, 12, 19, 33" />
+        <class-any value="13, 9, 11, 12, 19" />
         <quest-completed questId="albion-shadows-epic-25-regal-nobility-i" />
     </eligibility>
     <on-accept>
         <give-item itemId="albion_shadows_epic_30_document_for_veral"
                    count="1" />
-        <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You have returned just in time. We have prepared our case for Camelot. Take this document to Scribe Veral and inform him of our wish to support Barfog. Sir Bors and I will follow shortly. The wider story begins here: Sir Dillus is dead, Llyn Barfog has chosen alliance, and Captain Rhodri is ready to take the case before Camelot's court. The immediate scene is this: Carry Rhodri's case to Scribe Veral in Camelot, race back to Snowdonia Fortress, and survive the Arawnite assassin waiting for you.</say>
+        <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You have returned just in time. We have prepared our case for Camelot. Take this document to Scribe Veral and inform him of our wish to support Barfog. Sir Bors and I will follow shortly.</say>
     </on-accept>
     <on-abandon>
         <remove-item itemId="albion_shadows_epic_30_document_for_veral"
@@ -57,13 +35,13 @@
     <steps>
         <step id="deliver-rhodris-case">
             <title>The Case for Llyn Barfog</title>
-            <description>What you carry now bears the weight of The Case for Llyn Barfog. Travel to Camelot and find Scribe Veral in the house behind the castle.</description>
-            <goal>Give Document for Scribe Veral to Scribe Veral in Camelot.</goal>
+            <description>What you carry now bears the weight of The Case for Llyn Barfog. Travel to the City of Camelot and find Scribe Veral there.</description>
+            <goal>Give the Documents you received from Captain Rhodri to Scribe Veral in Camelot.</goal>
             <npc-behaviors>
                 <npc npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Hail, traveller! How may I be of service to you? The wider story begins here: Sir Dillus is dead, Llyn Barfog has chosen alliance, and Captain Rhodri is ready to take the case before Camelot's court. The immediate scene is this: What you carry now bears the weight of The Case for Llyn Barfog. Travel to Camelot and find Scribe Veral in the house behind the castle. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Hail, traveller! How may I be of service to you?</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -75,7 +53,6 @@
             <on-complete>
                 <remove-item itemId="albion_shadows_epic_30_document_for_veral"
                              count="1" />
-                <say npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0">You are from Sir Bors? How can it be that you have not seen the [local report] yet? The wider story begins here: Sir Dillus is dead, Llyn Barfog has chosen alliance, and Captain Rhodri is ready to take the case before Camelot's court. The immediate scene is this: What you carry now bears the weight of The Case for Llyn Barfog. Travel to Camelot and find Scribe Veral in the house behind the castle. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
             </on-complete>
         </step>
         <step id="hear-the-assassination-report">
@@ -84,9 +61,14 @@
             <goal>Speak with Scribe Veral in Camelot about the local report.</goal>
             <npc-behaviors>
                 <npc npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You are from Sir Bors? How can it be that you have not seen the [local report] yet?</say-to-player>
+                        </actions>
+                    </on-interact>
                     <on-whisper phrase="local report">
                         <actions>
-                            <say-to-player target="event-player">There is news that Bors is marked for assassination. The report does not name who will attempt it, only that it will happen soon. I will take your case before King Constantine; you must return with haste and thwart this treachery! The wider story begins here: Sir Dillus is dead, Llyn Barfog has chosen alliance, and Captain Rhodri is ready to take the case before Camelot's court. The immediate scene is this: You are from Sir Bors? How can it be that you have not seen the local report yet.</say-to-player>
+                            <say-to-player target="event-player">There is news that Bors is marked for assassination. The report does not name who will attempt it, only that it will happen soon. I will take your case before King Constantine; you must return with haste and thwart this treachery!</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -94,7 +76,7 @@
             <objectives>
                 <whisper-npc npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0"
                              phrase="local report"
-                             prompt="Scribe Veral has received a [local report] concerning Sir Bors. The wider story begins here: Sir Dillus is dead, Llyn Barfog has chosen alliance, and Captain Rhodri is ready to take the case before Camelot's court. The immediate scene is this: You are from Sir Bors? How can it be that you have not seen the local report yet. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Scribe Veral has received a [local report] concerning Sir Bors." />
             </objectives>
         </step>
         <step id="spring-the-assassins-trap">
@@ -105,7 +87,7 @@
                 <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">An assassin? Bors is not here yet - then the warning drew you back into a trap! The wider story begins here: Sir Dillus is dead, Llyn Barfog has chosen alliance, and Captain Rhodri is ready to take the case before Camelot's court. The immediate scene is this: An assassin? Bors is not here yet - then the warning drew you back into a trap. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">An assassin? Bors is not here yet - then the warning drew you back into a trap!</say-to-player>
                             <spawn-npc-director definitionId="epic-albion-arawnite-assassin"
                                                 target="event-player"
                                                 count="1"
@@ -130,12 +112,12 @@
                 <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
             </objectives>
             <on-complete>
-                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You have done us the greatest of services. These Arawnites have caused nothing but trouble since you dispatched Sir Dillus. Sir Bors can offer nothing that would fully repay the debt you fashioned this day. Let this be the beginning of what we owe. The wider story begins here: Sir Dillus is dead, Llyn Barfog has chosen alliance, and Captain Rhodri is ready to take the case before Camelot's court. The immediate scene is this: The assassin's boast dies with him. The Arawnites tried to turn your warning into the road to your own murder.</say>
+                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You have done us the greatest of services. These Arawnites have caused nothing but trouble since you dispatched Sir Dillus. Sir Bors can offer nothing that would fully repay the debt you fashioned this day. Let this be the beginning of what we owe.</say>
                 <complete-quest>Captain Rhodri closes the case against Sir Dillus and honours the agent who survived its final trap.</complete-quest>
             </on-complete>
         </step>
     </steps>
-    <rewards experience="136925760"
+    <rewards experience="60878593"
              money="20000"
              realmPoints="0"
              bountyPoints="0">

@@ -84,6 +84,21 @@ namespace DOL.GS.Spells
 
 		public DruidNaturePet(INpcTemplate template) : base(template)
 		{
+			InitializeFormFromModel();
+		}
+
+		private void InitializeFormFromModel()
+		{
+			for (int formIndex = 0; formIndex < SupportedForms.Length; formIndex++)
+			{
+				FormOption form = SupportedForms[formIndex];
+				if (Model != form.Model)
+					continue;
+
+				Race = form.Race;
+				BodyType = form.BodyType;
+				return;
+			}
 		}
 
 		private static bool TryGetFormByWhisper(string text, out FormOption selectedForm)

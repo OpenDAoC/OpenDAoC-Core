@@ -159,12 +159,18 @@ namespace DOL.GS.Commands
             {
                 client.Out.SendMessage("Old Frontiers bolster has been disabled.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-                // Check if player is in Predator system - must DQ them before removing bolster
+                // Check if player is in Contender system - must DQ them before removing bolster
                 // This prevents exploiting level changes while in the system
-                if (PredatorService.PlayerIsActive(player))
+                if (ContenderHuntState.PlayerIsActive(player))
                 {
-                    client.Out.SendMessage("You have been removed from the Predator system because you disabled bolster.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    PredatorService.RemovePlayer(player);
+                    client.Out.SendMessage("You have been removed from the Contender system because you disabled bolster.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                    var contenderUnit = ContenderHuntState.GetBountyForContender(player);
+
+                    if (contenderUnit != null)
+                        ContenderRoster.RemoveMemberFromUnit(contenderUnit, player, false);
+                    else
+                        ContenderRoster.RemovePlayer(player);
                 }
 
                 // Remove the bolster effect if currently active (check BEFORE changing setting!)

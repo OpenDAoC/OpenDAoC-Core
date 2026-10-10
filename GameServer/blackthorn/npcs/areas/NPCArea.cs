@@ -71,6 +71,14 @@ namespace Blackthorn.GS
             // Trigger the EnterNPCArea action
             player.OnDoAction(EPlayerAction.EnterNPCArea, new EnterNPCAreaEventArgs(this));
 
+            // Exploration-area controllers are backed by DbMob rows, so their stable
+            // quest reference is the NPC InternalID rather than a DbArea ID. Keep the
+            // description signal as well for special areas authored against their name.
+            if (!string.IsNullOrWhiteSpace(InternalID))
+                QuestDirectorNpcBehaviorService.Progress(
+                    player,
+                    new QuestDirectorObjectiveSignal("enter-area", AreaId: InternalID));
+
             if (!string.IsNullOrWhiteSpace(DisplayMessage))
                 QuestDirectorNpcBehaviorService.Progress(
                     player,

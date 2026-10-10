@@ -213,7 +213,7 @@ namespace DOL.GS
 {
 	public class MasterOfPain : GameEpicBoss
 	{
-		public MasterOfPain() : base() { }
+		public MasterOfPain() : base() { IsNamed = true; }
 
 		[ScriptLoadedEvent]
 		public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)

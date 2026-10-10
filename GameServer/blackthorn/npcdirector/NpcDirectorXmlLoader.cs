@@ -88,11 +88,13 @@ public static class NpcDirectorXmlLoader
             throw Error(sourcePath, root, $"Unknown melee damage type '{meleeDamageTypeName}'.");
         bool social = OptionalBool(root, "social", false, sourcePath);
         uint flags = OptionalUInt(root, "flags", 0, sourcePath);
+        bool protectFromNpcAttacks = OptionalBool(root, "protectFromNpcAttacks", false, sourcePath);
         short speed = (short)OptionalInt(root, "speed", 200, sourcePath, 0, short.MaxValue);
         string guildName = Optional(root, "guild", string.Empty);
         int respawnInterval = OptionalDuration(root, "respawnInterval", -1, sourcePath);
         NpcDirectorSpawnDefinition spawn = ParseSpawn(root.Element("spawn"), sourcePath);
         int thinkInterval = OptionalInt(root, "thinkInterval", 500, sourcePath, 100, 60000);
+        bool cloakHoodUp = OptionalBool(root, "cloakHoodUp", false, sourcePath);
 
         List<NpcDirectorEventDefinition> events = new();
         List<NpcDirectorCueDefinition> cues = new();
@@ -179,6 +181,7 @@ public static class NpcDirectorXmlLoader
             MeleeDamageTypeSpecified = meleeDamageTypeSpecified,
             Social = social,
             Flags = flags,
+            ProtectFromNpcAttacks = protectFromNpcAttacks,
             Speed = speed,
             GuildName = guildName,
             RespawnInterval = respawnInterval,
@@ -187,6 +190,7 @@ public static class NpcDirectorXmlLoader
             Passive = passive,
             AggroLevel = aggroLevel,
             AggroRange = aggroRange,
+            CloakHoodUp = cloakHoodUp,
             EquipmentTemplateID = equipmentTemplateId,
             EquipmentSpecified = root.Element("equipment") != null || root.Element("equiptemplate") != null,
             InitialState = initialState,
@@ -280,7 +284,7 @@ public static class NpcDirectorXmlLoader
         return id;
     }
 
-    private static NpcDirectorEventDefinition ParseEvent(XElement element, NpcDirectorEventType type, string sourcePath)
+    private static NpcDirectorEventDefinition ParseEvent(XElement element, NpcDirectorEventType type, string sourcePath, bool allowQuestActions = false)
     {
         return new NpcDirectorEventDefinition
         {
@@ -288,7 +292,7 @@ public static class NpcDirectorXmlLoader
             Phrase = type == NpcDirectorEventType.Whisper ? Required(element, "phrase", sourcePath) : null,
             ItemId = type == NpcDirectorEventType.ReceiveItem ? Required(element, "itemId", sourcePath) : null,
             Conditions = ParseConditions(element.Element("conditions"), sourcePath),
-            Actions = ParseActions(element.Element("actions") ?? element, sourcePath)
+            Actions = ParseActions(element.Element("actions") ?? element, sourcePath, allowQuestActions)
         };
     }
 
@@ -352,7 +356,7 @@ public static class NpcDirectorXmlLoader
         return result;
     }
 
-    private static IReadOnlyList<NpcDirectorActionDefinition> ParseActions(XElement parent, string sourcePath)
+    private static IReadOnlyList<NpcDirectorActionDefinition> ParseActions(XElement parent, string sourcePath, bool allowQuestActions = false)
     {
         List<NpcDirectorActionDefinition> result = new();
         foreach (XElement element in parent.Elements())
@@ -369,7 +373,7 @@ public static class NpcDirectorXmlLoader
                 "set-state" => new() { Type = NpcDirectorActionType.SetState, Target = Required(element, "name", sourcePath), Value = Required(element, "value", sourcePath) },
                 "clear-state" => new() { Type = NpcDirectorActionType.ClearState, Target = Required(element, "name", sourcePath) },
                 "remember-event-player" => new() { Type = NpcDirectorActionType.RememberEventPlayer, Target = Required(element, "as", sourcePath) },
-                "start-attack" => new() { Type = NpcDirectorActionType.StartAttack, Target = Optional(element, "target", "event-player"), DelayMs = OptionalDuration(element, "delay", 0, sourcePath) },
+                "start-attack" => new() { Type = NpcDirectorActionType.StartAttack, Target = Optional(element, "target", "event-player"), DelayMs = OptionalDuration(element, "delay", 0, sourcePath), ResetAtTether = OptionalBool(element, "resetAtTether", false, sourcePath) },
                 "stop-attack" => new() { Type = NpcDirectorActionType.StopAttack },
                 "cast" => new() { Type = NpcDirectorActionType.Cast, Value = Optional(element, "spell", Optional(element, "spellId", string.Empty)) is string spell && !string.IsNullOrWhiteSpace(spell) ? spell : throw Error(sourcePath, element, "<cast> requires spell (a director key/name) or spellId (a database ID)."), Target = Optional(element, "target", "current-target"), DelayMs = OptionalDuration(element, "delay", 0, sourcePath) },
                 "start-timer" => new() { Type = NpcDirectorActionType.StartTimer, Target = Required(element, "id", sourcePath), Number = ParseDuration(Required(element, "duration", sourcePath), element, sourcePath) },
@@ -391,6 +395,7 @@ public static class NpcDirectorXmlLoader
                 "spawn-npc-director" => new() { Type = NpcDirectorActionType.SpawnNpcDirector, Value = Required(element, "definitionId", sourcePath), Target = Optional(element, "target", "current-target"), Number = OptionalInt(element, "count", 1, sourcePath, 1, 50), SecondaryNumber = OptionalInt(element, "radius", 200, sourcePath, 0, 5000), Spawn = ParseActionSpawn(element, sourcePath) },
                 "despawn-summons" => new() { Type = NpcDirectorActionType.DespawnSummons },
                 "reset-encounter" => new() { Type = NpcDirectorActionType.ResetEncounter },
+                "start-quest" when allowQuestActions => new() { Type = NpcDirectorActionType.StartQuest, Value = Required(element, "questId", sourcePath) },
                 _ => throw Error(sourcePath, element, $"Unknown action <{element.Name.LocalName}>.")
             };
             result.Add(action);
@@ -415,8 +420,10 @@ public static class NpcDirectorXmlLoader
         {
             switch (child.Name.LocalName)
             {
+                // Child-quest selection is a player whisper flow. Other event types do not
+                // return pending quest starts to the Quest Director dispatcher.
                 case "on-interact": events.Add(ParseEvent(child, NpcDirectorEventType.Interact, sourcePath)); break;
-                case "on-whisper": events.Add(ParseEvent(child, NpcDirectorEventType.Whisper, sourcePath)); break;
+                case "on-whisper": events.Add(ParseEvent(child, NpcDirectorEventType.Whisper, sourcePath, allowQuestActions: true)); break;
                 case "on-receive-item": events.Add(ParseEvent(child, NpcDirectorEventType.ReceiveItem, sourcePath)); break;
                 case "on-death": events.Add(ParseEvent(child, NpcDirectorEventType.Death, sourcePath)); break;
                 default: throw Error(sourcePath, child, $"Quest-scoped NPC behavior only supports <on-interact>, <on-whisper>, <on-receive-item>, and <on-death>, not <{child.Name.LocalName}>.");

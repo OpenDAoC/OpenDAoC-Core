@@ -41,6 +41,7 @@ export enum MessageType {
   QueueStateUpdate = 22,
   LootRollUpdate = 23,
   PlayerMoneyWeight = 25,
+  ScoutReportUpdate = 26,
   GroupJoinRequest = 50,
 
   /**
@@ -56,4 +57,5 @@ export enum MessageType {
   RefetchExplorationPolygons = 1004,
   FloatingUiEvent = 1005,
   ActiveWeaponSlot = 1006,
+  CloseWindow = 1007,
 }

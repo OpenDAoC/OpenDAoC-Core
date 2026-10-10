@@ -1465,6 +1465,20 @@ export class SignalRService {
     );
 
     connection.on(
+      "CloseWindowRequested",
+      (message: { WindowName?: string; windowName?: string }) => {
+        const windowName = message.WindowName ?? message.windowName;
+        console.info("[SignalR] CloseWindowRequested received", message);
+        if (!windowName) return;
+
+        this.routeIncomingServerMessage({
+          Type: MessageType.CloseWindow,
+          Data: { WindowName: windowName },
+        });
+      },
+    );
+
+    connection.on(
       "CurrentCraftQueueUpdated",
       (message: { Idnbs: string[] }) => {
         handleServerMessage({

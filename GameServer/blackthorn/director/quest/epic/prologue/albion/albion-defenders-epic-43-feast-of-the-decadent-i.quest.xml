@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-defenders-epic-43-feast-of-the-decadent-i"
-       version="2"
+       version="3"
        name="Epic - Feast of the Decadent (Level 43)"
-       startNpcId="726ede61-70ed-4b55-b0a2-1de11fe9867f"
+       startNpcId="72e7471e-7230-4822-a39d-b03310062461"
        minLevel="43"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="albion-defenders-epic-45-feast-of-the-decadent-ii">
     <summary>Trace the fury spreading among Snowdonia's bwcas through a blood-marked hide and Tylwyth Teg vision brew.</summary>
     <story>Angry bwcas have begun striking Albion's outposts. Arly Camden believes their blood carries evidence of the power provoking them.</story>
-    <notes>Sources: Allakhazam quest 303 and the supplied Feast of the Decadent DOCX/live log. Production verified: the four Camelot class trainers, Arly Camden, angry bwca populations, Caelin Finan, Elvinia Dareal, and Tylwyth Teg rangers. The supplied log records 2,956,179,840 completion XP; the older page's 985 million is a rounded/version-dependent report. Reward names, class assignments, magic levels, bonuses, quality, and level requirements are source-authored. The supplied capture's bonus level is retained for Ring of Prayers.</notes>
+    <notes>Sources: Allakhazam quest 303 and the repository's Feast of the Decadent source log. The archive route begins with the character's own class trainer, then sends the player to Arly Camden, an Angry Bwca, Caelin Finian, Elvinia Dareal, a Tylwyth Teg Ranger, and back to Elvinia; the live proper name is Caelin Finan. Live MariaDB verification on 2026-10-01: Captain Alphin (Armsman, class 2, Mob_ID 72e7471e-7230-4822-a39d-b03310062461, level 50, realm 1, Region010/region 10, 31231/31725/8016), Brother Ethelbald (Friar, class 10, Mob_ID 1b1b6822-448f-4ee2-ba48-af83b46ba5fd, level 50, realm 1, region 10, 30480/29921/8032), Lieutenant Kaherdin (Scout, class 3, Mob_ID accb6cb9-44a2-480d-a01a-fdcbda3a2706, level 50, realm 1, region 10, 32095/30451/8000), and Master Cear (Theurgist, class 5, Mob_ID 8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f, level 50, realm 1, region 10, 32051/29784/8000) are verified class trainers in the City of Camelot zone. Arly Camden (Mob_ID 726ede61-70ed-4b55-b0a2-1de11fe9867f, level 50, realm 1, region 239, 585495/478359/3368) and Caelin Finan (Mob_ID 7cfdce19-7740-45a9-abc8-679fc4b8b273, level 54, realm 1, region 239, 584442/477784/3368) are in Forest Sauvage near the named Castle Sauvage area. Elvinia Dareal (Mob_ID b489f1cd-ee47-4409-84ad-edf70e0c1cd0, level 50, realm 1, region 239, 437357/651336/2724) is in Avalon Marsh near Caer Witrin. Live Angry Bwca population is 139 rows in region 239, realm 0, level 45-47, template 60157897: 96 in Snowdonia, 35 in the Pennine Mountains, and 8 in Lyonesse; live Tylwyth Teg Ranger population is 99 rows in region 239, realm 0, level 46-47, templates 60167343/60167344: 82 in Snowdonia and 17 in the Pennine Mountains. The archive supports the Snowdonia/Pennine route; the required name-match objectives remain global because the Quest Director loader has no zone filter, so the eight live Lyonesse Angry Bwcas are a documented runtime limitation rather than an arbitrary UUID substitution. The repository source log records 2,956,179,840 completion XP; the archive page reports XP and coin but publishes no numeric coin amount, so money remains 0 pending a numeric source. Reward pages verify Ring of Shielding Power (Theurgist), Ring of the Stalwart Arm (Armsman), Ring of Vigilant Defense (Scout), and Ring of Prayers (Friar), all magic level 45, quality 100, weight 0.20, level 43-50, bonus level 27, and utilities 57.00/44.00/44.00/49.00 respectively. The live base template ringofarawn is level 40, realm 0, weight 0.10, and has unrelated bonuses, so explicit XML overrides preserve the archive reward values, including realm 1, utility, and Ring of Prayers bonus level 27.</notes>
     <offer-npcs>
         <npc npcId="72e7471e-7230-4822-a39d-b03310062461"
              class="2" />
@@ -21,102 +21,7 @@
         <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f"
              class="5" />
     </offer-npcs>
-    <items>
-        <item id="albion_defenders_epic_43_bwca_hide"
-              name="Blood Marked Bwca Hide"
-              model="142" />
-        <item id="albion_defenders_epic_43_elven_brew"
-              name="Bottle of Elven Brew"
-              model="490" />
-        <item id="albion_defenders_epic_43_ring_stalwart"
-              name="Ring of the Stalwart Arm"
-              model="103"
-              templateId="ringofarawn">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="20"
-                   bonus1="16"
-                   bonus1Type="1"
-                   bonus2="16"
-                   bonus2Type="3"
-                   bonus3="16"
-                   bonus3Type="2"
-                   bonus4="6"
-                   bonus4Type="17"
-                   bonusLevel="27"
-                   levelRequirement="43"
-                   allowedClasses="2" />
-        </item>
-        <item id="albion_defenders_epic_43_ring_prayers"
-              name="Ring of Prayers"
-              model="103"
-              templateId="ringofarawn">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="48"
-                   bonus2="18"
-                   bonus2Type="2"
-                   bonus3="15"
-                   bonus3Type="6"
-                   bonus4="6"
-                   bonus4Type="18"
-                   bonusLevel="24"
-                   levelRequirement="43"
-                   allowedClasses="10" />
-        </item>
-        <item id="albion_defenders_epic_43_ring_vigilant"
-              name="Ring of Vigilant Defense"
-              model="103"
-              templateId="ringofarawn">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="16"
-                   bonus1Type="3"
-                   bonus2="16"
-                   bonus2Type="2"
-                   bonus3="16"
-                   bonus3Type="4"
-                   bonus4="6"
-                   bonus4Type="19"
-                   bonusLevel="27"
-                   levelRequirement="43"
-                   allowedClasses="3" />
-        </item>
-        <item id="albion_defenders_epic_43_ring_shielding"
-              name="Ring of Shielding Power"
-              model="103"
-              templateId="ringofarawn">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="29"
-                   bonus2="3"
-                   bonus2Type="34"
-                   bonus3="3"
-                   bonus3Type="51"
-                   bonus4="18"
-                   bonus4Type="5"
-                   bonusLevel="27"
-                   levelRequirement="43"
-                   allowedClasses="5" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="2, 10, 3, 5" />
@@ -129,6 +34,90 @@
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="00-class-trainer-armsman"
+              optional="true">
+            <title>Captain Alphin's Charge</title>
+            <description>Begin the Defenders' investigation with Captain Alphin, your Armsman trainer in the City of Camelot. He will send you to Castle Sauvage before the search leaves the capital.</description>
+            <goal>Speak with Captain Alphin, your Armsman trainer, in the City of Camelot.</goal>
+            <conditions>
+                <class value="2" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="72e7471e-7230-4822-a39d-b03310062461">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Defenders need an investigator who can meet danger without mistaking noise for proof. Reports from Albion's outposts say that bwcas, creatures once more fearful than fierce, have begun attacking with a purpose no patrol can explain. Your discipline as an Armsman makes you suited to face the first danger directly. Go to Arly Camden at Castle Sauvage, hear what he has learned, and carry the evidence onward to the officers he names. When the blood-marked hide and the vision brew reveal the cause, return to the chain rather than leaving the realm to fight a hidden enemy alone.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="72e7471e-7230-4822-a39d-b03310062461" />
+            </objectives>
+        </step>
+        <step id="00-class-trainer-friar"
+              optional="true">
+            <title>Brother Ethelbald's Charge</title>
+            <description>Begin the Defenders' investigation with Brother Ethelbald, your Friar trainer in the City of Camelot. He will send you to Castle Sauvage before the search leaves the capital.</description>
+            <goal>Speak with Brother Ethelbald, your Friar trainer, in the City of Camelot.</goal>
+            <conditions>
+                <class value="10" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Defenders need someone who can read fear in a living creature without allowing that fear to rule the judgment that follows. Bwcas near Albion's outposts have turned upon travelers and garrisons, and the change is too deliberate to dismiss as an ordinary season of unrest. Your life as a Friar has taught you to balance mercy with resolve, so take this charge to Arly Camden at Castle Sauvage. Hear his account, face the angry bwcas he identifies, and bring each piece of evidence to the next witness until the hidden power behind the violence can be named.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd" />
+            </objectives>
+        </step>
+        <step id="00-class-trainer-scout"
+              optional="true">
+            <title>Lieutenant Kaherdin's Charge</title>
+            <description>Begin the Defenders' investigation with Lieutenant Kaherdin, your Scout trainer in the City of Camelot. He will send you to Castle Sauvage before the search leaves the capital.</description>
+            <goal>Speak with Lieutenant Kaherdin, your Scout trainer, in the City of Camelot.</goal>
+            <conditions>
+                <class value="3" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Defenders have heard that strange attacks are spreading along Albion's frontier, but their first reports contain only frightened witnesses and no reliable cause. A Scout's patience, distance, and eye for a change in a pattern may succeed where a hurried patrol has failed. Take the assignment to Arly Camden at Castle Sauvage, listen until you know which angry bwcas matter, and bring the evidence he requests to Caelin Finan. From there the trail will cross the realm to Elvinia Dareal, whose vision may turn scattered encounters into a warning that Albion can act upon.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706" />
+            </objectives>
+        </step>
+        <step id="00-class-trainer-theurgist"
+              optional="true">
+            <title>Master Cear's Charge</title>
+            <description>Begin the Defenders' investigation with Master Cear, your Theurgist trainer in the City of Camelot. He will send you to Castle Sauvage before the search leaves the capital.</description>
+            <goal>Speak with Master Cear, your Theurgist trainer, in the City of Camelot.</goal>
+            <conditions>
+                <class value="5" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Magic has begun to press upon creatures that once fled from the smallest disturbance, and the Defenders fear that an unseen influence is turning instinct into an army. A Theurgist understands that a force can be present long before its source is visible, which makes your judgment valuable to this investigation. Travel first to Arly Camden at Castle Sauvage, learn how the angry bwcas are being identified, and follow the evidence to Caelin Finan and Elvinia Dareal. The final vision may expose the power that started the attacks, but only if you carry every handoff with care.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f" />
+            </objectives>
+        </step>
         <step id="01-arly">
             <title>Attacks from the Bwcas</title>
             <description>Arly Camden waits within Castle Sauvage. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
@@ -149,7 +138,7 @@
         <step id="02-bwca">
             <title>Blood-Marked Hide</title>
             <description>Only an angry bwca, not an ordinary bwca, carries the evidence Arly requires. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat an angry bwca in Snowdonia.</goal>
+            <goal>Defeat an angry bwca in Snowdonia or the Pennine Mountains.</goal>
             <objectives>
                 <kill mobId="angry bwca"
                       match="name" />
@@ -187,13 +176,13 @@
         </step>
         <step id="04-elvinia">
             <title>A Vision Requires Brew</title>
-            <description>Elvinia Dareal lives at Caer Witrin in Avalon Marsh. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the Blood Marked Bwca Hide to Elvinia Dareal in Avalon Marsh.</goal>
+            <description>Elvinia Dareal waits at Caer Witrin in Avalon Marsh. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give the Blood Marked Bwca Hide to Elvinia Dareal at Caer Witrin in Avalon Marsh.</goal>
             <npc-behaviors>
                 <npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0">
                     <on-receive-item itemId="albion_defenders_epic_43_bwca_hide">
                         <actions>
-                            <say-to-player target="event-player">Caelin was right: this mark is not written upon the hide but forced through the creature's blood. I can follow it in vision, yet not without the brew carried by Tylwyth Teg rangers. Those elves range through Corrigan Wood and the northern Snowdonia border. Slay one and bring me its Bottle of Elven Brew. The draught will let me endure the bwca's terror without mistaking it for my own, and the hide will reveal whether one focus or several are disturbing the creatures. Do not drink the bottle yourself; its enchantment is prepared for elven senses and could leave a mortal wandering inside another being's memories.</say-to-player>
+                            <say-to-player target="event-player">Caelin was right: this mark is not written upon the hide but forced through the creature's blood. I can follow it in vision, yet not without the brew carried by Tylwyth Teg rangers. Those elves patrol Snowdonia and the Pennine Mountains, and their draught is prepared for a purpose that mortal hands should not test. Slay one ranger and bring me its Bottle of Elven Brew. The brew will let me endure the bwca's terror without mistaking it for my own, and the hide will reveal whether one focus or several are disturbing the creatures. Do not drink the bottle yourself; its enchantment is prepared for elven senses and could leave a mortal wandering inside another being's memories.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -210,8 +199,8 @@
         </step>
         <step id="05-ranger">
             <title>Tylwyth Teg Brew</title>
-            <description>Tylwyth Teg rangers patrol Corrigan Wood and the northern Snowdonia border. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat a Tylwyth Teg ranger and recover its brew in Snowdonia.</goal>
+            <description>Tylwyth Teg rangers patrol Snowdonia and the Pennine Mountains. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat a Tylwyth Teg ranger in Snowdonia or the Pennine Mountains and recover its brew.</goal>
             <objectives>
                 <kill mobId="tylwyth teg ranger"
                       match="name" />
@@ -225,12 +214,12 @@
         <step id="06-vision">
             <title>The Disturbed Foci</title>
             <description>Elvinia can now complete the vision begun with the blood-marked hide. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the Bottle of Elven Brew to Elvinia Dareal in Snowdonia.</goal>
+            <goal>Give the Bottle of Elven Brew to Elvinia Dareal at Caer Witrin in Avalon Marsh.</goal>
             <npc-behaviors>
                 <npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0">
                     <on-receive-item itemId="albion_defenders_epic_43_elven_brew">
                         <actions>
-                            <say-to-player target="event-player">The brew has opened the path, and the hide's memory divides around two distant fires. Two magical foci are driving the bwcas into violence: one moves beneath the Snowdonian night, while the other burns with an undead will inside Stonehenge Barrows. I need time to separate their images and prepare safe instructions. Take the ring of your calling as payment for the roads you have already crossed, then return when you have achieved your forty-fifth season. By then I will know the first focus by name and have a sealed message ready for the watcher who can identify the second.</say-to-player>
+                            <say-to-player target="event-player">The brew has opened the path, and the hide's memory divides around two distant magical presences. Two foci are driving the bwcas into violence: one moves beneath the Snowdonian night, while the other answers with an undead will inside Stonehenge Barrows. I need time to separate their images and prepare safe instructions. Take the ring of your calling as payment for the roads you have already crossed, then return when you have achieved your forty-fifth season. By then I will know the first focus by name and have a message ready for the watcher who can identify the second.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>

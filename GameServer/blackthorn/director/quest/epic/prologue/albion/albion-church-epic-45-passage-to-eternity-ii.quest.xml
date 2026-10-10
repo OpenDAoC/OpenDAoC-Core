@@ -17,59 +17,7 @@
         <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
              class="6" />
     </offer-npcs>
-    <items>
-        <item id="albion_church_epic_45_sockburn_wormtooth"
-              name="Sockburn Wormtooth"
-              model="105" />
-        <item id="albion_church_epic_45_cloak_defiant_soul"
-              name="Cloak of Defiant Soul"
-              model="57"
-              templateId="Glimmering_Mantle">
-            <stats level="47"
-                   quality="100"
-                   objectType="41"
-                   itemType="26"
-                   weight="20"
-                   bonus="35"
-                   bonus1="16"
-                   bonus1Type="6"
-                   bonus2="6"
-                   bonus2Type="18"
-                   bonus3="44"
-                   bonus3Type="10"
-                   bonus4="7"
-                   bonus4Type="9"
-                   bonusLevel="29"
-                   levelRequirement="45"
-                   realm="1"
-                   utility="28"
-                   allowedClasses="6" />
-        </item>
-        <item id="albion_church_epic_45_cape_iron_will"
-              name="Cape of the Iron Will"
-              model="57"
-              templateId="Glimmering_Mantle">
-            <stats level="47"
-                   quality="100"
-                   objectType="41"
-                   itemType="26"
-                   weight="20"
-                   bonus="35"
-                   bonus1="16"
-                   bonus1Type="1"
-                   bonus2="18"
-                   bonus2Type="4"
-                   bonus3="16"
-                   bonus3Type="6"
-                   bonus4="6"
-                   bonus4Type="15"
-                   bonusLevel="28"
-                   levelRequirement="45"
-                   realm="1"
-                   utility="28"
-                   allowedClasses="1" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="6, 1" />

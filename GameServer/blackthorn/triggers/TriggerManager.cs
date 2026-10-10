@@ -279,9 +279,14 @@ namespace Blackthorn.GS
             var dbTriggers = GameServer.Database.SelectAllObjects<DBTrigger>();
             var dbTriggerResults = GameServer.Database.SelectAllObjects<DBTriggerResult>();
             log.Info($"TriggerManager dbstuff loaded");
+            ILookup<string, DBTriggerResult> resultsByTriggerId = dbTriggerResults
+                .Where(a => a.TriggerID != null)
+                .ToLookup(a => a.TriggerID);
             foreach (DBTrigger dbTrigger in dbTriggers)
             {
-                List<DBTriggerResult> results = dbTriggerResults.Where(a => a.TriggerID == dbTrigger.ObjectId).ToList();
+                List<DBTriggerResult> results = dbTrigger.ObjectId == null
+                    ? new List<DBTriggerResult>()
+                    : resultsByTriggerId[dbTrigger.ObjectId].ToList();
 
                 /*
                 

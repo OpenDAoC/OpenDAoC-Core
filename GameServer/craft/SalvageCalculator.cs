@@ -705,7 +705,7 @@ namespace DOL.GS.SalvageCalc
 
                 List< (DbItemTemplate item, int count)> craftIngreds;
                 var craftedItemTier = TryGetCraftedItemTier(player, Item, out craftIngreds);
-                sumCraftIngredsPrice = craftIngreds.Sum(a => a.item.Price * a.count);
+                sumCraftIngredsPrice = craftIngreds.Sum(a => a.item.UnitPrice * a.count);
               
                 if (craftedItemTier >= 0)
                 {

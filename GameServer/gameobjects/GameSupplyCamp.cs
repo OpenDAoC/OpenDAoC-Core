@@ -22,6 +22,7 @@ namespace DOL.GS
         internal const int SUPPLY_LINES_DURATION_MS = 20 * 60 * 1000;
 
         private DbSupplyCamp m_dbCamp;
+        private ResourceGenerationTimer m_resourceTimer;
 
         /// <summary>How close a group member must be to share in the capture. Matches a scouting post.</summary>
         public const ushort CAPTURE_CREDIT_RADIUS = 2000;
@@ -118,11 +119,16 @@ namespace DOL.GS
             SpawnAllGuards();
             SpawnMerchant();
 
+            m_resourceTimer = new ResourceGenerationTimer(this);
+            m_resourceTimer.Start(GetCurrentResourceIntervalMs());
+
             return true;
         }
 
         public override bool RemoveFromWorld()
         {
+            m_resourceTimer?.Stop();
+            m_resourceTimer = null;
             DespawnBanner();
             DespawnAllGuards();
             DespawnMerchant();
@@ -258,6 +264,13 @@ namespace DOL.GS
             player.Out.SendMessage($"Controlled by: {GlobalConstants.RealmToName(Realm)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage($"Guards: {AliveGuardCount}/{ExpectedGuardCount} alive", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage($"Siege merchant: {(IsMerchantAlive ? "alive" : "slain")}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            if (Realm != eRealm.None && !IsEnemyOf(player))
+            {
+                double rate = RelicBonusPolicy.GetCampResourceRateMultiplier(RelicMgr.GetRealmState(Realm), Properties.RELIC_CAMP_RESOURCE_RATE_PERCENT);
+                string relicNote = rate > 1.0 ? $", {(rate - 1.0) * 100.0:0.#}% faster for your realm's enemy relics" : string.Empty;
+                player.Out.SendMessage($"Resources: {FrontierResourceStore.GetCampTotal(this)}/{FrontierResourceStore.GetCampCapacity()}, one every {GetCurrentResourceIntervalMs() / 1000.0:0.#}s{relicNote}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
 
             int immunity = GetCaptureImmunityRemaining();
 
@@ -568,6 +581,45 @@ namespace DOL.GS
                     _respawn(_camp);
 
                 return 0;
+            }
+        }
+
+        private static int GetResourceIntervalMs()
+        {
+            return Math.Max(1, Properties.CAMP_RESOURCE_INTERVAL) * 1000;
+        }
+
+        /// <summary>
+        /// The time until this camp's next resource. The enemy relics of the realm holding it speed
+        /// it up, read each time a resource is made so a relic changing hands counts from the next one.
+        /// </summary>
+        private int GetCurrentResourceIntervalMs()
+        {
+            return RelicBonusPolicy.GetCampResourceIntervalMs(
+                baseIntervalMs: GetResourceIntervalMs(),
+                state: RelicMgr.GetRealmState(Realm),
+                percentPerEnemyRelic: Properties.RELIC_CAMP_RESOURCE_RATE_PERCENT);
+        }
+
+        private void GenerateResource()
+        {
+            if (Realm != eRealm.None)
+                FrontierResourceStore.AddToCamp(this, FrontierMobilityPolicy.GetFrontierRealm(CurrentRegionID), 1);
+        }
+
+        private class ResourceGenerationTimer : ECSGameTimerWrapperBase
+        {
+            private readonly GameSupplyCamp _camp;
+
+            public ResourceGenerationTimer(GameSupplyCamp camp) : base(camp)
+            {
+                _camp = camp;
+            }
+
+            protected override int OnTick(ECSGameTimer timer)
+            {
+                _camp.GenerateResource();
+                return _camp.GetCurrentResourceIntervalMs();
             }
         }
     }

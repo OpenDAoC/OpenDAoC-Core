@@ -137,6 +137,8 @@ export interface CompassWindowOptions {
 /** The map window's toggles. Its own view state — which zone it is showing,
  *  where it is scrolled, what is selected — is per-session and stays out. */
 export interface MapWindowSettings {
+  /** Use the selected game client's ui/maps/zNNN.dds images in BTMap. */
+  useClientMapImages?: boolean;
   showAreaRegions?: boolean;
   showAreaLabels?: boolean;
   /** Per-marker-type visibility, keyed by `MapMarkerType`. */
@@ -254,6 +256,9 @@ export interface UiOptions extends BtuiRendererOptions {
   linuxWineExecutable?: string;
   linuxWinePrefix?: string;
   linuxWinePrefixPrompted?: boolean;
+  /** Version of the anti-scripting policy this install last accepted; 0 when
+   * the player has never accepted it. Login stays blocked until it matches. */
+  scriptingPolicyAcceptedVersion?: number;
   floatingUiPosition?: FloatingUiPosition;
   nameplateDistancePatch: NameplateDistancePatchOptions;
   /** Allow the native bridge to paste clipboard text into DAoC chat. */

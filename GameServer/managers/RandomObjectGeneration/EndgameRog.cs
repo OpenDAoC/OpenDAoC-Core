@@ -20,6 +20,8 @@ namespace DOL.GS
 
     public static partial class EndgameRog
     {
+        internal const int FrontierMobMinimumLevel = 50;
+
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         private const int ChestItemType = 25;
@@ -35,19 +37,30 @@ namespace DOL.GS
         [ScriptLoadedEvent]
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
-            int unassigned = 0;
+            int missing = 0;
+            int checkedSpells = 0;
 
             foreach (ProcEntry entry in ProcValues)
             {
-                if (entry.SpellId != 0)
+                // Unassigned families are not part of the current proc distributions.
+                if (entry.SpellId == 0 || entry.Tier != eProcTier.D)
                     continue;
 
-                unassigned++;
-                log.Warn($"ENDGAME ROG: proc spell unassigned for {entry.Describe()}");
+                ProcEntry maximum = ProcIndex[(entry.Type, entry.Variant, eProcTier.A, entry.Chest)];
+                for (int value = entry.Value; value <= maximum.Value; value++)
+                {
+                    int spellId = GetProcSpellId(entry.Type, entry.Variant, entry.Chest, value);
+                    checkedSpells++;
+                    if (spellId != 0 && SkillBase.GetSpellByID(spellId) != null)
+                        continue;
+
+                    missing++;
+                    log.Warn($"ENDGAME ROG: missing proc spell {spellId} for {entry.Type} {entry.Variant} chest {entry.Chest} value {value}");
+                }
             }
 
-            if (unassigned > 0)
-                log.Warn($"ENDGAME ROG: {unassigned} of {ProcValues.Length} proc spells are unassigned and will generate items without a proc.");
+            if (missing > 0)
+                log.Warn($"ENDGAME ROG: {missing} of {checkedSpells} active proc spell mappings are missing from the spell cache.");
         }
 
         public static EndgameRogResult Generate(EndgameRogSource source, eRealm realm, eCharacterClass cls, GamePlayer player)
@@ -136,32 +149,42 @@ namespace DOL.GS
             (eProcType Type, int Weight)[] distribution = IsArmor(item.Object_Type) ? ArmorProcDistribution : WeaponProcDistribution;
 
             eProcType procType = PickWeighted(distribution);
-            eProcTier tier = (eProcTier)Util.Random((int)row.TierMin, (int)row.TierMax);
             bool chest = item.Item_Type == ChestItemType;
 
             eDamageType variant = eDamageType.Natural;
             if (ProcVariants.TryGetValue(procType, out eDamageType[] variants))
                 variant = variants[Util.Random(0, variants.Length - 1)];
 
-            if (!ProcIndex.TryGetValue((procType, variant, tier, chest), out ProcEntry entry) && chest)
-                ProcIndex.TryGetValue((procType, variant, tier, false), out entry);
+            ProcEntry minimum = FindProcEntry(procType, variant, row.TierMin, chest);
+            ProcEntry maximum = FindProcEntry(procType, variant, row.TierMax, chest);
 
-            if (entry == null)
+            if (minimum == null || maximum == null)
             {
-                log.Warn($"ENDGAME ROG: no proc table entry for {procType} {variant} tier {tier} chest {chest}");
-                return $"{procType} {tier}";
+                log.Warn($"ENDGAME ROG: no proc table range for {procType} {variant} tiers {row.TierMin}-{row.TierMax} chest {chest}");
+                return $"{procType} {row.TierMin}-{row.TierMax}";
             }
 
-            if (entry.SpellId == 0 || SkillBase.GetSpellByID(entry.SpellId) == null)
+            int value = Util.Random(minimum.Value, maximum.Value);
+            int spellId = GetProcSpellId(procType, variant, minimum.Chest, value);
+            if (spellId == 0 || SkillBase.GetSpellByID(spellId) == null)
             {
-                log.Warn($"ENDGAME ROG: proc spell unassigned for {entry.Describe()}, item generated without a proc");
-                return entry.Describe();
+                string description = $"{procType} {variant} chest {minimum.Chest} value {value} spell {spellId}";
+                log.Warn($"ENDGAME ROG: missing proc spell for {description}, item generated without a proc");
+                return description;
             }
 
-            item.ProcSpellID = entry.SpellId;
+            item.ProcSpellID = spellId;
             item.ProcChance = 10;
             item.LevelRequirement = 47;
             return null;
+        }
+
+        private static ProcEntry FindProcEntry(eProcType type, eDamageType variant, eProcTier tier, bool chest)
+        {
+            if (!ProcIndex.TryGetValue((type, variant, tier, chest), out ProcEntry entry) && chest)
+                ProcIndex.TryGetValue((type, variant, tier, false), out entry);
+
+            return entry;
         }
 
         private static void ApplySkin(GeneratedUniqueItem item, SourceRow row)

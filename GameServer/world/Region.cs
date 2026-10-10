@@ -252,7 +252,11 @@ namespace DOL.GS
                 {
                     case 163: //new frontiers
                     case 165: //Cathal Valley
-                    case 233: //Summoners Hall
+                    case 277: // Hall of the Corrrupt [BT]
+                    case 276: // Marfach Caverns [BT]
+                    case 246: // Doden's Gruva [BT]
+                    //case 233: //Summoners Hall
+                    case 248: //Summoners Hall [BT]
                     case 234: //1to4BG
                     case 235: //5to9BG
                     case 236: //10to14BG
@@ -1039,6 +1043,23 @@ namespace DOL.GS
                         return true; // Tir na Nog
                     default:
                         return false;
+                }
+            }
+        }
+
+        public virtual ushort CompassHeadingOffset
+        {
+            get
+            {
+                switch (Skin)
+                {
+                    case 10: // Camelot City
+                        return 1024;
+                    case 101: // Jordheim
+                    case 201: // Tir na Nog
+                        return 2048;
+                    default:
+                        return 0;
                 }
             }
         }

@@ -151,6 +151,16 @@ namespace BlackthornLauncher
             _ = LauncherSignalRNotifier.NotifyOpenWindowAsync(token, dto.WindowName, dto.Scale, extraDataJson);
         }
 
+        public static void PushCloseWindow(string token, string windowName)
+        {
+            if (string.IsNullOrEmpty(token) || string.IsNullOrWhiteSpace(windowName))
+            {
+                return;
+            }
+
+            _ = LauncherSignalRNotifier.NotifyCloseWindowAsync(token, windowName);
+        }
+
         public static void PushCurrentCraftQueue(string token, List<string> idnbs)
         {
             if (string.IsNullOrEmpty(token))
@@ -471,6 +481,7 @@ namespace BlackthornLauncher
         NameplateDistancePatch = 22,
         LootRollUpdate = 23,
         PlayerMoneyWeight = 25,
+        ScoutReportUpdate = 26,
         // 1-999 belongs to this enum. The launcher allocates its own client-side synthetic types
         // (built from named SignalR channels, wrapped in this envelope so one switch dispatches
         // everything) at 1001 and up, so nothing below 1000 can collide with them. Avoid 99: it is

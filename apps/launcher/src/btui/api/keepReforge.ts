@@ -133,8 +133,6 @@ export interface KeepReforgeIntel {
   capturedCount: number;
   completionSoonCount: number;
   nextCompletionSeconds: number;
-  enemyRelicEmpowered?: boolean;
-  speedMultiplier?: number;
 }
 
 export interface KeepReforgeState {
@@ -146,6 +144,12 @@ export interface KeepReforgeState {
     realm: number;
     isExposed?: boolean;
     reforgeIntel?: KeepReforgeIntel;
+    storedResources?: {
+      albion: number;
+      midgard: number;
+      hibernia: number;
+    };
+    canUseStorage?: boolean;
   };
   maxLines: number;
   reforgeHours: number;
@@ -235,6 +239,10 @@ export const updateKeepReforge = async (
 
 export const depositKeepReforgeMaterials = async (orderId: string) => {
   return await httpPost("keep-reforge/deposit", { orderId });
+};
+
+export const depositKeepReforgeStorage = async (orderId: string) => {
+  return await httpPost("keep-reforge/deposit-storage", { orderId });
 };
 
 export const startKeepReforge = async (orderId: string) => {

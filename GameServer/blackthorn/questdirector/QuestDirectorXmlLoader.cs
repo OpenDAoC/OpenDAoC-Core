@@ -25,7 +25,7 @@ public sealed class QuestDirectorLoadException : Exception
 
 public static class QuestDirectorXmlLoader
 {
-    private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "interact-object", "whisper-npc", "kill", "collect-item", "use-item", "equip-item", "use-command", "deliver-item", "enter-area", "timer", "quest-completed" };
+    private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "interact-object", "whisper-npc", "kill", "collect-item", "use-item", "equip-item", "use-command", "deliver-item", "enter-area", "timer", "quest-completed", "reach-level", "encounter" };
     private static readonly HashSet<string> Conditions = new(StringComparer.OrdinalIgnoreCase) { "level", "realm", "class", "class-any", "quest-completed", "quest-completed-any", "quest-active", "quest-step", "has-item", "state-is", "in-area", "near-npc" };
     private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "grant-experience", "grant-money", "set-state", "clear-state", "start-timer", "start-quest", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path", "die-npc", "despawn-summons", "play-effect", "spawn-npc-director", "start-attack" };
     private static readonly HashSet<string> RawMovement = new(StringComparer.OrdinalIgnoreCase) { "x", "y", "z", "heading", "destinationX", "destinationY", "destinationZ" };
@@ -65,7 +65,7 @@ public static class QuestDirectorXmlLoader
             if (goal.Length > 94) throw Error(path, s.Element("goal"), "A step goal cannot exceed 94 characters.");
             List<QuestDirectorAction> onProgress = ParseActions(s.Element("on-progress"), path);
             List<QuestDirectorAction> onComplete = ParseActions(s.Element("on-complete"), path);
-            List<QuestDirectorNpcBehavior> npcBehaviors = ParseNpcBehaviors(s.Element("npc-behaviors"), path);
+            List<QuestDirectorNpcBehavior> npcBehaviors = ParseNpcBehaviors(s.Element("npc-behaviors"), objectives, path);
             ValidateWhisperResponses(objectives, onComplete, npcBehaviors, path, s);
             ValidateInteractionResponses(objectives, onComplete, npcBehaviors, path, s);
             steps.Add(new(stepId, string.IsNullOrWhiteSpace(title) ? (string.IsNullOrWhiteSpace(description) ? stepId : description) : title, description, Bool(s, "optional", false, path), ParseConditions(s.Element("conditions"), path), objectives, ParseActions(s.Element("on-start"), path), onComplete, npcBehaviors, ParseTransitions(s.Element("transitions"), path))
@@ -97,7 +97,8 @@ public static class QuestDirectorXmlLoader
             Category = Optional(root, "category", "Epic").Trim(),
             Notes = Text(root.Element("notes")),
             NextQuestId = Optional(root, "nextQuestId", string.Empty).Trim(),
-            OfferNpcs = ParseOfferNpcs(root.Element("offer-npcs"), path)
+            OfferNpcs = ParseOfferNpcs(root.Element("offer-npcs"), path),
+            NativeOffer = Bool(root, "nativeOffer", true, path)
         };
     }
 
@@ -178,7 +179,7 @@ public static class QuestDirectorXmlLoader
         {
             string type = element.Name.LocalName;
             if (!Objectives.Contains(type)) throw Error(path, element, $"Unknown objective <{type}>.");
-            string target = Optional(element, "target", Optional(element, "npcId", Optional(element, "mobId", Optional(element, "command", Optional(element, "questId", string.Empty))))).Trim();
+            string target = Optional(element, "target", Optional(element, "npcId", Optional(element, "mobId", Optional(element, "command", Optional(element, "questId", Optional(element, "level", string.Empty)))))).Trim();
             string itemId = Optional(element, "itemId", string.Empty).Trim();
             string areaId = Optional(element, "areaId", string.Empty).Trim();
             string phrase = Optional(element, "phrase", string.Empty).Trim();
@@ -195,6 +196,11 @@ public static class QuestDirectorXmlLoader
                 case "deliver-item": RequireValue(target, element, path, "<deliver-item> requires npcId."); RequireValue(itemId, element, path, "<deliver-item> requires itemId."); break;
                 case "enter-area": RequireValue(areaId, element, path, "<enter-area> requires areaId."); break;
                 case "quest-completed": RequireValue(target, element, path, "<quest-completed> requires questId."); break;
+                case "reach-level":
+                    if (!int.TryParse(target, out int level) || level is < 1 or > 50)
+                        throw Error(path, element, "<reach-level> requires a whole-number level from 1 through 50.");
+                    break;
+                case "encounter": RequireValue(target, element, path, "<encounter> requires npcId."); break;
                 case "timer" when durationMs <= 0: throw Error(path, element, "<timer> requires a positive duration.");
             }
             if (match is not "id" and not "name") throw Error(path, element, $"<{type}> match must be 'id' or 'name'.");
@@ -212,17 +218,20 @@ public static class QuestDirectorXmlLoader
         List<QuestDirectorTransition> result = new();
         if (parent == null) return result;
         bool sawFallback = false;
-        HashSet<string> targets = new(StringComparer.OrdinalIgnoreCase);
         foreach (XElement transition in parent.Elements())
         {
             if (transition.Name.LocalName != "transition") throw Error(path, transition, "Only <transition> is valid inside <transitions>.");
             OnlyChildren(transition, path, "conditions");
             AtMostOneEach(transition, path, "conditions");
             string to = Required(transition, "to", path);
-            if (!targets.Add(to)) throw Error(path, transition, $"Transition target '{to}' is declared more than once on this step.");
             List<QuestDirectorCondition> conditions = ParseConditions(transition.Element("conditions"), path);
             if (sawFallback) throw Error(path, transition, "An unconditional transition must be the final transition.");
-            if (conditions.Count == 0) sawFallback = true;
+            if (conditions.Count == 0)
+            {
+                if (result.Any(existing => existing.To.Equals(to, StringComparison.OrdinalIgnoreCase)))
+                    throw Error(path, transition, $"Transition fallback target '{to}' is declared more than once on this step.");
+                sawFallback = true;
+            }
             result.Add(new(to, conditions));
         }
         if (result.Count > 0 && !sawFallback)
@@ -265,7 +274,7 @@ public static class QuestDirectorXmlLoader
         for (int i = 0; i < steps.Count; i++)
             if (!reachable[i]) throw Error(path, stepsNode, $"Step '{steps[i].Id}' is unreachable from the first step.");
     }
-    private static List<QuestDirectorNpcBehavior> ParseNpcBehaviors(XElement parent, string path)
+    private static List<QuestDirectorNpcBehavior> ParseNpcBehaviors(XElement parent, IReadOnlyList<QuestDirectorObjective> objectives, string path)
     {
         List<QuestDirectorNpcBehavior> result = new();
         if (parent == null) return result;
@@ -283,7 +292,10 @@ public static class QuestDirectorXmlLoader
             if (match == "id" && string.IsNullOrWhiteSpace(directorId) && NpcDirectorRegistry.TryGetById(npcId, out _))
                 directorId = npcId;
             if (!npcIds.Add(npcId)) throw Error(path, npc, $"NPC '{npcId}' is declared more than once in this step.");
-            try { result.Add(new(npcId, directorId, NpcDirectorXmlLoader.ParseQuestEvents(npc, path, !string.IsNullOrWhiteSpace(directorId)), match)); }
+            bool isEncounterObserver = match == "id" && objectives.Any(objective =>
+                objective.Type.Equals("encounter", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(objective.Target, npcId, StringComparison.OrdinalIgnoreCase));
+            try { result.Add(new(npcId, directorId, NpcDirectorXmlLoader.ParseQuestEvents(npc, path, isEncounterObserver || !string.IsNullOrWhiteSpace(directorId)), match)); }
             catch (NpcDirectorLoadException ex) { throw Error(path, npc, ex.Message); }
         }
         return result;

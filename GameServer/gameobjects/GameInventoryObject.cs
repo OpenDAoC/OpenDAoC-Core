@@ -79,24 +79,47 @@ namespace DOL.GS
             {
                 Dictionary<int, DbInventoryItem> updatedItems = new(2);
 
+                bool stacking = toItem != null && toItem.IsStackable && fromItem.Count < toItem.MaxCount
+                    && toItem.Count < toItem.MaxCount && toItem.Name.Equals(fromItem.Name);
+                DbInventoryItem incoming = null;
+                DbInventoryItem outgoing = null;
+                int incomingCount = 0;
+                if (IsHousingInventorySlot(fromClientSlot) && IsBackpackSlot(toClientSlot))
+                {
+                    incoming = fromItem;
+                    incomingCount = stacking ? Math.Min(count == 0 ? fromItem.Count : Math.Min(count, fromItem.Count), toItem.MaxCount - toItem.Count)
+                        : toItem != null || count == 0 ? fromItem.Count : Math.Min(count, fromItem.Count);
+                    outgoing = toItem != null && !stacking ? toItem : null;
+                }
+                else if (IsBackpackSlot(fromClientSlot) && IsHousingInventorySlot(toClientSlot) && toItem != null && !stacking)
+                {
+                    incoming = toItem;
+                    incomingCount = toItem.Count;
+                    outgoing = fromItem;
+                }
+
+                // Reject before debiting the vault: AddItem/AddCountToStack may reject the carry cap.
+                if (!KeepReforgeService.CanReceiveFrontierResourcesFromVault(player, incoming, incomingCount, outgoing))
+                {
+                    updatedItems[(int)fromClientSlot] = fromItem;
+                    updatedItems[(int)toClientSlot] = toItem;
+                    return updatedItems;
+                }
+
                 if (toItem == null)
                     MoveItemToEmptySlot(thisObject, player, fromClientSlot, toClientSlot, fromItem, count, updatedItems);
                 else if (toItem.IsStackable && fromItem.Count < toItem.MaxCount && toItem.Count < toItem.MaxCount && toItem.Name.Equals(fromItem.Name))
-                {
-                    // `count` is inconsistent here.
-                    // With account vaults, it seems to always be 0, so we can treat it as an error if it isn't.
-                    // With consignment merchants, it takes the stack's size, but stacking / splitting is disallowed anyway.
-                    // Others... ?
-                    if (count != 0)
-                    {
-                        SendUnsupportedActionMessage(player);
-                        return updatedItems;
-                    }
-
-                    StackItems(thisObject, player, fromClientSlot, toClientSlot, fromItem, toItem, updatedItems);
-                }
+                    StackItems(thisObject, player, fromClientSlot, toClientSlot, fromItem, toItem, count == 0 ? fromItem.Count : Math.Min(count, fromItem.Count), updatedItems);
                 else
                     SwapItems(thisObject, player, fromClientSlot, toClientSlot, fromItem, toItem, updatedItems);
+
+                if (updatedItems.Count == 0)
+                {
+                    GetItemInSlot(fromClientSlot, out DbInventoryItem currentFromItem);
+                    GetItemInSlot(toClientSlot, out DbInventoryItem currentToItem);
+                    updatedItems[(int) fromClientSlot] = currentFromItem;
+                    updatedItems[(int) toClientSlot] = currentToItem;
+                }
 
                 return updatedItems;
             }
@@ -354,10 +377,10 @@ namespace DOL.GS
             }
         }
 
-        private static void StackItems(this IGameInventoryObject thisObject, GamePlayer player, eInventorySlot fromClientSlot, eInventorySlot toClientSlot, DbInventoryItem fromItem, DbInventoryItem toItem, Dictionary<int, DbInventoryItem> updatedItems)
+        private static void StackItems(this IGameInventoryObject thisObject, GamePlayer player, eInventorySlot fromClientSlot, eInventorySlot toClientSlot, DbInventoryItem fromItem, DbInventoryItem toItem, int requestedCount, Dictionary<int, DbInventoryItem> updatedItems)
         {
             // Assumes that neither stacks are full. If that's the case, `SwapItems` should have been called instead.
-            int count = fromItem.Count + toItem.Count > fromItem.MaxCount ? toItem.MaxCount - toItem.Count : fromItem.Count;
+            int count = Math.Min(requestedCount, toItem.MaxCount - toItem.Count);
 
             if (IsBackpackSlot(fromClientSlot))
             {

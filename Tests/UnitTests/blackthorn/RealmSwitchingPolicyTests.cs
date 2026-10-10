@@ -77,6 +77,65 @@ public sealed class RealmSwitchingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void GetStampAction_StampsWithoutTimer()
+    {
+        DateTime now = DateTime.UtcNow;
+
+        ERealmTimerStamp actual = RealmSwitchingPolicy.GetStampAction(RealmTimerSnapshot.Empty, eRealm.Albion, now, 60, TimeSpan.FromMinutes(3));
+
+        Assert.Equal(ERealmTimerStamp.Start, actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetStampAction_StampsExpiredTimerForAnotherRealm()
+    {
+        DateTime now = DateTime.UtcNow;
+        RealmTimerSnapshot timer = new RealmTimerSnapshot((int)eRealm.Midgard, now.AddMinutes(-61));
+
+        ERealmTimerStamp actual = RealmSwitchingPolicy.GetStampAction(timer, eRealm.Albion, now, 60, TimeSpan.FromMinutes(3));
+
+        Assert.Equal(ERealmTimerStamp.Start, actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetStampAction_RefreshesOwnRealmTimerPastInterval()
+    {
+        DateTime now = DateTime.UtcNow;
+        RealmTimerSnapshot timer = new RealmTimerSnapshot((int)eRealm.Albion, now.AddMinutes(-55));
+
+        ERealmTimerStamp actual = RealmSwitchingPolicy.GetStampAction(timer, eRealm.Albion, now, 60, TimeSpan.FromMinutes(3));
+
+        Assert.Equal(ERealmTimerStamp.Refresh, actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetStampAction_SkipsOwnRealmTimerWithinInterval()
+    {
+        DateTime now = DateTime.UtcNow;
+        RealmTimerSnapshot timer = new RealmTimerSnapshot((int)eRealm.Albion, now.AddMinutes(-2));
+
+        ERealmTimerStamp actual = RealmSwitchingPolicy.GetStampAction(timer, eRealm.Albion, now, 60, TimeSpan.FromMinutes(3));
+
+        Assert.Equal(ERealmTimerStamp.None, actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetStampAction_KeepsActiveTimerForAnotherRealm()
+    {
+        DateTime now = DateTime.UtcNow;
+        RealmTimerSnapshot timer = new RealmTimerSnapshot((int)eRealm.Midgard, now.AddMinutes(-30));
+
+        ERealmTimerStamp actual = RealmSwitchingPolicy.GetStampAction(timer, eRealm.Albion, now, 60, TimeSpan.FromMinutes(3));
+
+        Assert.Equal(ERealmTimerStamp.None, actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void GetEffectiveTimer_UsesDeviceTimerBeforeAccountTimer()
     {
         DateTime now = DateTime.UtcNow;

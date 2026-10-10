@@ -129,7 +129,7 @@ namespace DOL.GS
                 }
 
                 GameInventoryItem boughtItem = GameInventoryItem.Create(template);
-                if (!player.Inventory.AddTemplate(boughtItem, amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                if (!TryAddPurchase(player, template, boughtItem, amountToBuy))
                 {
                     player.Out.SendMessage("You do not have enough inventory space to buy that.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
@@ -161,6 +161,30 @@ namespace DOL.GS
                 if (player is BTPlayer btPlayer)
                     btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(boughtItem, amountToBuy));
             }
+        }
+
+        /// <summary>
+        /// Stackable goods go through <c>AddTemplate</c>. Anything that does not stack cannot: armor
+        /// and cloaks are usually authored with a <c>MaxCount</c> of 0, which <c>AddTemplate</c>
+        /// reads as room for nothing in every slot. Those get one empty slot per unit instead, and
+        /// the room for all of them is checked first so a purchase is never half delivered.
+        /// </summary>
+        private static bool TryAddPurchase(GamePlayer player, DbItemTemplate template, GameInventoryItem firstItem, int count)
+        {
+            if (template.IsStackable)
+                return player.Inventory.AddTemplate(firstItem, count, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+
+            if (player.Inventory.CountSlots(false, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) < count)
+                return false;
+
+            for (int i = 0; i < count; i++)
+            {
+                GameInventoryItem item = i == 0 ? firstItem : GameInventoryItem.Create(template);
+                if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item))
+                    return false;
+            }
+
+            return true;
         }
 
         public override void OnPlayerSell(GamePlayer player, DbInventoryItem item)

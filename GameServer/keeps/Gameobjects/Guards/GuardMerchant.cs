@@ -42,6 +42,33 @@ namespace DOL.GS.Keeps
 			return base.AddToWorld();
 		}
 
+		public override bool Interact(GamePlayer player)
+		{
+			if (!base.Interact(player))
+				return false;
+
+			if (IsBlueprintCustomer(player))
+				SayTo(player, "I also keep siege plans for this keep. Tell me which one you need.\n\n" + SiegeBlueprintShop.GetMenu());
+
+			return true;
+		}
+
+		public override bool WhisperReceive(GameLiving source, string text)
+		{
+			if (!base.WhisperReceive(source, text))
+				return false;
+
+			if (source is GamePlayer player && IsBlueprintCustomer(player))
+				SiegeBlueprintShop.TryPurchase(this, player, text);
+
+			return true;
+		}
+
+		private bool IsBlueprintCustomer(GamePlayer player)
+		{
+			return player.Realm == Realm && FrontierResourceStore.IsStorageKeep(Component?.Keep);
+		}
+
 		public override double GetArmorAbsorb(eArmorSlot slot)
 		{
 			return base.GetArmorAbsorb(slot) - 0.05;

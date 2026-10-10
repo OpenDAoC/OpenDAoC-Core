@@ -165,56 +165,56 @@ namespace DOL.GS
             }
         }
 
-        // SpellId 0 means unassigned: the world builders create these spells and the IDs are filled in here by hand.
+        // Tier endpoints use existing world spells. SpellId 0 is reserved for currently unused proc families.
         private static readonly ProcEntry[] ProcValues =
         {
-            new(eProcType.DirectDamage, eDamageType.Cold, eProcTier.D, false, 97, 0),
-            new(eProcType.DirectDamage, eDamageType.Cold, eProcTier.C, false, 99, 0),
-            new(eProcType.DirectDamage, eDamageType.Cold, eProcTier.B, false, 101, 0),
-            new(eProcType.DirectDamage, eDamageType.Cold, eProcTier.A, false, 103, 0),
-            new(eProcType.DirectDamage, eDamageType.Heat, eProcTier.D, false, 97, 0),
-            new(eProcType.DirectDamage, eDamageType.Heat, eProcTier.C, false, 99, 0),
-            new(eProcType.DirectDamage, eDamageType.Heat, eProcTier.B, false, 101, 0),
-            new(eProcType.DirectDamage, eDamageType.Heat, eProcTier.A, false, 103, 0),
-            new(eProcType.DirectDamage, eDamageType.Spirit, eProcTier.D, false, 97, 0),
-            new(eProcType.DirectDamage, eDamageType.Spirit, eProcTier.C, false, 99, 0),
-            new(eProcType.DirectDamage, eDamageType.Spirit, eProcTier.B, false, 101, 0),
-            new(eProcType.DirectDamage, eDamageType.Spirit, eProcTier.A, false, 103, 0),
-            new(eProcType.DirectDamage, eDamageType.Energy, eProcTier.D, false, 97, 0),
-            new(eProcType.DirectDamage, eDamageType.Energy, eProcTier.C, false, 99, 0),
-            new(eProcType.DirectDamage, eDamageType.Energy, eProcTier.B, false, 101, 0),
-            new(eProcType.DirectDamage, eDamageType.Energy, eProcTier.A, false, 103, 0),
+            new(eProcType.DirectDamage, eDamageType.Cold, eProcTier.D, false, 97, 311361),
+            new(eProcType.DirectDamage, eDamageType.Cold, eProcTier.C, false, 99, 311363),
+            new(eProcType.DirectDamage, eDamageType.Cold, eProcTier.B, false, 101, 311365),
+            new(eProcType.DirectDamage, eDamageType.Cold, eProcTier.A, false, 103, 311367),
+            new(eProcType.DirectDamage, eDamageType.Heat, eProcTier.D, false, 97, 311381),
+            new(eProcType.DirectDamage, eDamageType.Heat, eProcTier.C, false, 99, 311383),
+            new(eProcType.DirectDamage, eDamageType.Heat, eProcTier.B, false, 101, 311385),
+            new(eProcType.DirectDamage, eDamageType.Heat, eProcTier.A, false, 103, 311387),
+            new(eProcType.DirectDamage, eDamageType.Spirit, eProcTier.D, false, 97, 311391),
+            new(eProcType.DirectDamage, eDamageType.Spirit, eProcTier.C, false, 99, 311393),
+            new(eProcType.DirectDamage, eDamageType.Spirit, eProcTier.B, false, 101, 311395),
+            new(eProcType.DirectDamage, eDamageType.Spirit, eProcTier.A, false, 103, 321396),
+            new(eProcType.DirectDamage, eDamageType.Energy, eProcTier.D, false, 97, 311371),
+            new(eProcType.DirectDamage, eDamageType.Energy, eProcTier.C, false, 99, 311373),
+            new(eProcType.DirectDamage, eDamageType.Energy, eProcTier.B, false, 101, 311375),
+            new(eProcType.DirectDamage, eDamageType.Energy, eProcTier.A, false, 103, 321377),
 
-            new(eProcType.Lifedrain, eDamageType.Body, eProcTier.D, false, 67, 0),
-            new(eProcType.Lifedrain, eDamageType.Body, eProcTier.C, false, 69, 0),
-            new(eProcType.Lifedrain, eDamageType.Body, eProcTier.B, false, 69, 0),
-            new(eProcType.Lifedrain, eDamageType.Body, eProcTier.A, false, 73, 0),
-            new(eProcType.Lifedrain, eDamageType.Cold, eProcTier.D, false, 67, 0),
-            new(eProcType.Lifedrain, eDamageType.Cold, eProcTier.C, false, 69, 0),
-            new(eProcType.Lifedrain, eDamageType.Cold, eProcTier.B, false, 69, 0),
-            new(eProcType.Lifedrain, eDamageType.Cold, eProcTier.A, false, 73, 0),
+            new(eProcType.Lifedrain, eDamageType.Body, eProcTier.D, false, 67, 311251),
+            new(eProcType.Lifedrain, eDamageType.Body, eProcTier.C, false, 69, 311253),
+            new(eProcType.Lifedrain, eDamageType.Body, eProcTier.B, false, 71, 311255),
+            new(eProcType.Lifedrain, eDamageType.Body, eProcTier.A, false, 73, 311257),
+            new(eProcType.Lifedrain, eDamageType.Cold, eProcTier.D, false, 67, 311261),
+            new(eProcType.Lifedrain, eDamageType.Cold, eProcTier.C, false, 69, 311263),
+            new(eProcType.Lifedrain, eDamageType.Cold, eProcTier.B, false, 71, 311265),
+            new(eProcType.Lifedrain, eDamageType.Cold, eProcTier.A, false, 73, 311267),
 
-            new(eProcType.DamageOverTime, eDamageType.Body, eProcTier.D, false, 65, 0),
-            new(eProcType.DamageOverTime, eDamageType.Body, eProcTier.C, false, 66, 0),
-            new(eProcType.DamageOverTime, eDamageType.Body, eProcTier.B, false, 66, 0),
-            new(eProcType.DamageOverTime, eDamageType.Body, eProcTier.A, false, 68, 0),
-            new(eProcType.DamageOverTime, eDamageType.Energy, eProcTier.D, false, 65, 0),
-            new(eProcType.DamageOverTime, eDamageType.Energy, eProcTier.C, false, 66, 0),
-            new(eProcType.DamageOverTime, eDamageType.Energy, eProcTier.B, false, 66, 0),
-            new(eProcType.DamageOverTime, eDamageType.Energy, eProcTier.A, false, 68, 0),
-            new(eProcType.DamageOverTime, eDamageType.Heat, eProcTier.D, false, 65, 0),
-            new(eProcType.DamageOverTime, eDamageType.Heat, eProcTier.C, false, 66, 0),
-            new(eProcType.DamageOverTime, eDamageType.Heat, eProcTier.B, false, 66, 0),
-            new(eProcType.DamageOverTime, eDamageType.Heat, eProcTier.A, false, 68, 0),
-            new(eProcType.DamageOverTime, eDamageType.Matter, eProcTier.D, false, 65, 0),
-            new(eProcType.DamageOverTime, eDamageType.Matter, eProcTier.C, false, 66, 0),
-            new(eProcType.DamageOverTime, eDamageType.Matter, eProcTier.B, false, 66, 0),
-            new(eProcType.DamageOverTime, eDamageType.Matter, eProcTier.A, false, 68, 0),
+            new(eProcType.DamageOverTime, eDamageType.Body, eProcTier.D, false, 65, 311240),
+            new(eProcType.DamageOverTime, eDamageType.Body, eProcTier.C, false, 66, 311241),
+            new(eProcType.DamageOverTime, eDamageType.Body, eProcTier.B, false, 67, 311242),
+            new(eProcType.DamageOverTime, eDamageType.Body, eProcTier.A, false, 68, 311243),
+            new(eProcType.DamageOverTime, eDamageType.Energy, eProcTier.D, false, 65, 311530),
+            new(eProcType.DamageOverTime, eDamageType.Energy, eProcTier.C, false, 66, 311531),
+            new(eProcType.DamageOverTime, eDamageType.Energy, eProcTier.B, false, 67, 311532),
+            new(eProcType.DamageOverTime, eDamageType.Energy, eProcTier.A, false, 68, 311533),
+            new(eProcType.DamageOverTime, eDamageType.Heat, eProcTier.D, false, 65, 311540),
+            new(eProcType.DamageOverTime, eDamageType.Heat, eProcTier.C, false, 66, 311541),
+            new(eProcType.DamageOverTime, eDamageType.Heat, eProcTier.B, false, 67, 311542),
+            new(eProcType.DamageOverTime, eDamageType.Heat, eProcTier.A, false, 68, 311543),
+            new(eProcType.DamageOverTime, eDamageType.Matter, eProcTier.D, false, 65, 311550),
+            new(eProcType.DamageOverTime, eDamageType.Matter, eProcTier.C, false, 66, 311551),
+            new(eProcType.DamageOverTime, eDamageType.Matter, eProcTier.B, false, 67, 311552),
+            new(eProcType.DamageOverTime, eDamageType.Matter, eProcTier.A, false, 68, 311553),
 
-            new(eProcType.DamageAdd, eDamageType.Natural, eProcTier.D, false, 114, 0),
-            new(eProcType.DamageAdd, eDamageType.Natural, eProcTier.C, false, 115, 0),
-            new(eProcType.DamageAdd, eDamageType.Natural, eProcTier.B, false, 115, 0),
-            new(eProcType.DamageAdd, eDamageType.Natural, eProcTier.A, false, 117, 0),
+            new(eProcType.DamageAdd, eDamageType.Natural, eProcTier.D, false, 114, 311010),
+            new(eProcType.DamageAdd, eDamageType.Natural, eProcTier.C, false, 115, 311011),
+            new(eProcType.DamageAdd, eDamageType.Natural, eProcTier.B, false, 116, 311012),
+            new(eProcType.DamageAdd, eDamageType.Natural, eProcTier.A, false, 117, 311013),
 
             new(eProcType.AoeDirectDamage, eDamageType.Natural, eProcTier.D, false, 87, 0),
             new(eProcType.AoeDirectDamage, eDamageType.Natural, eProcTier.C, false, 89, 0),
@@ -226,23 +226,23 @@ namespace DOL.GS
             new(eProcType.DamageShield, eDamageType.Natural, eProcTier.B, false, 85, 0),
             new(eProcType.DamageShield, eDamageType.Natural, eProcTier.A, false, 89, 0),
 
-            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.D, false, 103, 0),
-            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.C, false, 106, 0),
-            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.B, false, 106, 0),
-            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.A, false, 112, 0),
-            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.D, true, 122, 0),
-            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.C, true, 129, 0),
-            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.B, true, 136, 0),
-            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.A, true, 143, 0),
+            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.D, false, 103, 311002),
+            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.C, false, 106, 311005),
+            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.B, false, 109, 311008),
+            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.A, false, 112, 311017),
+            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.D, true, 122, 311024),
+            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.C, true, 129, 311034),
+            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.B, true, 136, 311041),
+            new(eProcType.MeleeHealthBuffer, eDamageType.Natural, eProcTier.A, true, 143, 311048),
 
-            new(eProcType.Heal, eDamageType.Natural, eProcTier.D, false, 87, 0),
-            new(eProcType.Heal, eDamageType.Natural, eProcTier.C, false, 89, 0),
-            new(eProcType.Heal, eDamageType.Natural, eProcTier.B, false, 89, 0),
-            new(eProcType.Heal, eDamageType.Natural, eProcTier.A, false, 93, 0),
-            new(eProcType.Heal, eDamageType.Natural, eProcTier.D, true, 105, 0),
-            new(eProcType.Heal, eDamageType.Natural, eProcTier.C, true, 110, 0),
-            new(eProcType.Heal, eDamageType.Natural, eProcTier.B, true, 115, 0),
-            new(eProcType.Heal, eDamageType.Natural, eProcTier.A, true, 120, 0),
+            new(eProcType.Heal, eDamageType.Natural, eProcTier.D, false, 87, 390866),
+            new(eProcType.Heal, eDamageType.Natural, eProcTier.C, false, 89, 390868),
+            new(eProcType.Heal, eDamageType.Natural, eProcTier.B, false, 91, 390870),
+            new(eProcType.Heal, eDamageType.Natural, eProcTier.A, false, 93, 390872),
+            new(eProcType.Heal, eDamageType.Natural, eProcTier.D, true, 105, 311420),
+            new(eProcType.Heal, eDamageType.Natural, eProcTier.C, true, 110, 311421),
+            new(eProcType.Heal, eDamageType.Natural, eProcTier.B, true, 115, 311422),
+            new(eProcType.Heal, eDamageType.Natural, eProcTier.A, true, 120, 311423),
 
             new(eProcType.Endurance, eDamageType.Natural, eProcTier.D, false, 73, 0),
             new(eProcType.Endurance, eDamageType.Natural, eProcTier.C, false, 76, 0),
@@ -254,20 +254,20 @@ namespace DOL.GS
             new(eProcType.Power, eDamageType.Natural, eProcTier.B, false, 96, 0),
             new(eProcType.Power, eDamageType.Natural, eProcTier.A, false, 102, 0),
 
-            new(eProcType.Haste, eDamageType.Natural, eProcTier.D, false, 21, 0),
-            new(eProcType.Haste, eDamageType.Natural, eProcTier.C, false, 22, 0),
-            new(eProcType.Haste, eDamageType.Natural, eProcTier.B, false, 22, 0),
-            new(eProcType.Haste, eDamageType.Natural, eProcTier.A, false, 24, 0),
+            new(eProcType.Haste, eDamageType.Natural, eProcTier.D, false, 21, 24272),
+            new(eProcType.Haste, eDamageType.Natural, eProcTier.C, false, 22, 24273),
+            new(eProcType.Haste, eDamageType.Natural, eProcTier.B, false, 23, 24274),
+            new(eProcType.Haste, eDamageType.Natural, eProcTier.A, false, 24, 24275),
 
             new(eProcType.HealthRegen, eDamageType.Natural, eProcTier.D, false, 53, 0),
             new(eProcType.HealthRegen, eDamageType.Natural, eProcTier.C, false, 55, 0),
             new(eProcType.HealthRegen, eDamageType.Natural, eProcTier.B, false, 55, 0),
             new(eProcType.HealthRegen, eDamageType.Natural, eProcTier.A, false, 59, 0),
 
-            new(eProcType.DexQuiDebuff, eDamageType.Natural, eProcTier.D, false, 57, 0),
-            new(eProcType.DexQuiDebuff, eDamageType.Natural, eProcTier.C, false, 58, 0),
-            new(eProcType.DexQuiDebuff, eDamageType.Natural, eProcTier.B, false, 58, 0),
-            new(eProcType.DexQuiDebuff, eDamageType.Natural, eProcTier.A, false, 60, 0),
+            new(eProcType.DexQuiDebuff, eDamageType.Natural, eProcTier.D, false, 57, 312100),
+            new(eProcType.DexQuiDebuff, eDamageType.Natural, eProcTier.C, false, 58, 312101),
+            new(eProcType.DexQuiDebuff, eDamageType.Natural, eProcTier.B, false, 59, 312102),
+            new(eProcType.DexQuiDebuff, eDamageType.Natural, eProcTier.A, false, 60, 312103),
 
             new(eProcType.StrConDebuff, eDamageType.Natural, eProcTier.D, false, 57, 0),
             new(eProcType.StrConDebuff, eDamageType.Natural, eProcTier.C, false, 58, 0),
@@ -281,6 +281,59 @@ namespace DOL.GS
         };
 
         private static readonly Dictionary<(eProcType Type, eDamageType Variant, eProcTier Tier, bool Chest), ProcEntry> ProcIndex = new();
+
+        private static int GetProcSpellId(eProcType type, eDamageType variant, bool chest, int value)
+        {
+            // Spell IDs are consecutive except for the explicitly mapped world-spell gaps.
+            return type switch
+            {
+                eProcType.DirectDamage => variant switch
+                {
+                    eDamageType.Cold => 311361 + value - 97,
+                    eDamageType.Heat => 311381 + value - 97,
+                    eDamageType.Spirit => value == 103 ? 321396 : 311391 + value - 97,
+                    eDamageType.Energy => value >= 102 ? 321376 + value - 102 : 311371 + value - 97,
+                    _ => 0
+                },
+                eProcType.Lifedrain => variant switch
+                {
+                    eDamageType.Body => 311251 + value - 67,
+                    eDamageType.Cold => 311261 + value - 67,
+                    _ => 0
+                },
+                eProcType.DamageOverTime => variant switch
+                {
+                    eDamageType.Body => 311240 + value - 65,
+                    eDamageType.Matter => 311550 + value - 65,
+                    eDamageType.Energy => 311530 + value - 65,
+                    eDamageType.Heat => 311540 + value - 65,
+                    _ => 0
+                },
+                eProcType.DamageAdd => 311010 + value - 114,
+                eProcType.MeleeHealthBuffer when chest => value switch
+                {
+                    122 => 311024,
+                    123 => 311025,
+                    124 => 311029,
+                    _ => 311030 + value - 125
+                },
+                eProcType.MeleeHealthBuffer => value >= 111 ? 311016 + value - 111 : 311002 + value - 103,
+                eProcType.Heal when chest => value switch
+                {
+                    105 => 311420,
+                    110 => 311421,
+                    115 => 311422,
+                    120 => 311423,
+                    < 110 => 311429 + value - 106,
+                    < 115 => 311433 + value - 111,
+                    _ => 311437 + value - 116
+                },
+                eProcType.Heal => 390866 + value - 87,
+                eProcType.DexQuiDebuff => 312100 + value - 57,
+                eProcType.Haste => 24272 + value - 21,
+                _ => 0
+            };
+        }
 
         private static void BuildProcIndex()
         {

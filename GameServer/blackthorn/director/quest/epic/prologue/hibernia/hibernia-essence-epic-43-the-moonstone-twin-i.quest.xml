@@ -21,107 +21,7 @@
         <npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
              class="49" />
     </offer-npcs>
-    <items>
-        <item id="e43half"
-              name="Half-Stone"
-              model="101" />
-        <item id="e43bard"
-              name="Ring of Nature's Song"
-              model="103"
-              templateId="ringofarawn">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="77"
-                   bonus2="3"
-                   bonus2Type="78"
-                   bonus3="18"
-                   bonus3Type="8"
-                   bonus4="40"
-                   bonus4Type="10"
-                   bonusLevel="26"
-                   levelRequirement="43"
-                   realm="3"
-                   utility="52"
-                   allowedClasses="48" />
-        </item>
-        <item id="e43champ"
-              name="Lifter's Belt"
-              model="597"
-              templateId="dbe_97763">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="32"
-                   weight="5"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="84"
-                   bonus2="18"
-                   bonus2Type="1"
-                   bonus3="6"
-                   bonus3Type="11"
-                   bonus4="40"
-                   bonus4Type="10"
-                   bonusLevel="26"
-                   levelRequirement="43"
-                   realm="3"
-                   utility="49"
-                   allowedClasses="45" />
-        </item>
-        <item id="e43ench"
-              name="Enchanted Gold Chain"
-              model="101"
-              templateId="dbe_107129">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="29"
-                   weight="2"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="70"
-                   bonus2="16"
-                   bonus2Type="2"
-                   bonus3="16"
-                   bonus3Type="5"
-                   bonus4="44"
-                   bonus4Type="10"
-                   bonusLevel="26"
-                   levelRequirement="43"
-                   realm="3"
-                   utility="47.3"
-                   allowedClasses="41" />
-        </item>
-        <item id="e43shade"
-              name="Cloak of Night"
-              model="560"
-              templateId="dbe_725669">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="26"
-                   weight="0"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="49"
-                   bonus2="15"
-                   bonus2Type="3"
-                   bonus3="18"
-                   bonus3Type="2"
-                   bonus4="6"
-                   bonus4Type="17"
-                   bonusLevel="27"
-                   levelRequirement="43"
-                   realm="3"
-                   utility="37"
-                   allowedClasses="49" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
@@ -169,7 +69,7 @@
         <step id="03-seren">
             <title>The Night Court</title>
             <description>Seren, the arrow merchant near Blanche, knows where the Faerie Court gathers in the Cursed Forest.</description>
-            <goal>Ask Seren in Blanche about the Faerie Court.</goal>
+            <goal>Ask Seren in the tavern of Tir Na Nog about the Faerie Court.</goal>
             <npc-behaviors>
                 <npc npcId="4ee0b488-d562-49e2-ad5d-abd9b92a38c6">
                     <on-interact>
@@ -224,13 +124,13 @@
         <item itemId="e43bard"
               count="1"
               class="48" />
-        <item itemId="e43champ"
+        <item itemId="dbe_97763"
               count="1"
               class="45" />
-        <item itemId="e43ench"
+        <item itemId="dbe_107129"
               count="1"
               class="41" />
-        <item itemId="e43shade"
+        <item itemId="dbe_725669"
               count="1"
               class="49" />
     </rewards>

@@ -22,61 +22,7 @@
         <class-any value="6, 1" />
         <quest-completed questId="albion-church-epic-25-point-of-reason" />
     </eligibility>
-    <items>
-        <item id="albion_church_epic_30_bone_figurine"
-              name="Bone Figurine"
-              model="593"
-              description="A small Bone Figurine recovered during the Church's investigation into Aricoer's case." />
-        <item id="quest_blessed_figurine"
-              name="Blessed Figurine"
-              model="593"
-              description="A second bone figurine carrying the Church's holiest prayers." />
-        <item id="albion_church_epic_30_symbol_of_faith"
-              name="Glowing Symbol of Faith"
-              model="59"
-              templateId="Decaying_Legions_Shield">
-            <stats quality="100"
-                   weight="35"
-                   bonus="15"
-                   bonus1="10"
-                   bonus1Type="3"
-                   bonus2="10"
-                   bonus2Type="6"
-                   bonus3="6"
-                   bonus3Type="13"
-                   bonus4="28"
-                   bonus4Type="10"
-                   levelRequirement="30"
-                   realm="1"
-                   utility="32.30"
-                   allowedClasses="6" />
-        </item>
-        <item id="albion_church_epic_30_blessed_vindicators"
-              name="Blessed Vindicators"
-              model="49"
-              templateId="BT_Bloodforged_Gauntlets332">
-            <stats quality="100"
-                   dpsAf="64"
-                   speedAbs="34"
-                   objectType="36"
-                   itemType="22"
-                   weight="25"
-                   bonus="15"
-                   bonus1="3"
-                   bonus1Type="40"
-                   bonus2="9"
-                   bonus2Type="1"
-                   bonus3="4"
-                   bonus3Type="12"
-                   bonus4="4"
-                   bonus4Type="11"
-                   bonusLevel="19"
-                   levelRequirement="30"
-                   realm="1"
-                   utility="37.00"
-                   allowedClasses="1" />
-        </item>
-    </items>
+    
     <on-abandon>
         <remove-item itemId="albion_church_epic_30_bone_figurine"
                      count="1" />
@@ -212,7 +158,7 @@
         </step>
         <step id="give-erich-the-bone-figurine">
             <title>Erich's Mistaken Pet</title>
-            <description>Travel through Cornwall toward the hill northeast of Cornwall Station and give the Bone Figurine to Erich among the giant skeletons.</description>
+            <description>Travel through Cornwall toward the Roman Fort and give the Bone Figurine to Erich among the giant skeletons.</description>
             <goal>Give Bone Figurine to Erich in Cornwall.</goal>
             <npc-behaviors>
                 <npc npcId="35ce1739-2385-4e8a-8643-d81bcd621170">

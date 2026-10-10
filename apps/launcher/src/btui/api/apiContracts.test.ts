@@ -47,6 +47,7 @@ import {
   cancelKeepReforge,
   createKeepReforge,
   depositKeepReforgeMaterials,
+  depositKeepReforgeStorage,
   getKeepReforgeState,
   startKeepReforge,
 } from "./keepReforge";
@@ -63,6 +64,7 @@ import {
   requestDynamicMapUpdate,
   takeLootChestItem,
 } from "./player";
+import { toggleScoutWindowAutoOpen } from "./scoutReport";
 import { toggleTips } from "./tips";
 
 describe("BTUI API request contracts", () => {
@@ -79,6 +81,10 @@ describe("BTUI API request contracts", () => {
     await toggleTips(false);
     expect(httpPost).toHaveBeenLastCalledWith("toggle-tips", {
       tipsEnabled: false,
+    });
+    await toggleScoutWindowAutoOpen(false);
+    expect(httpPost).toHaveBeenLastCalledWith("toggle-scout-window", {
+      autoOpen: false,
     });
     await getPlayerInfo();
     expect(httpGet).toHaveBeenLastCalledWith("player-info");
@@ -213,6 +219,10 @@ describe("BTUI API request contracts", () => {
     await getKeepReforgeState();
     await createKeepReforge("item", []);
     await depositKeepReforgeMaterials("order");
+    await depositKeepReforgeStorage("order");
+    expect(httpPost).toHaveBeenLastCalledWith("keep-reforge/deposit-storage", {
+      orderId: "order",
+    });
     await startKeepReforge("order");
     await cancelKeepReforge("order");
     expect(httpGet).toHaveBeenLastCalledWith("keep-reforge/state");

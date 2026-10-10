@@ -144,10 +144,10 @@ public class BountyManager
 
         if (eArgs?.Target is not GamePlayer) return;
 
-        // SECONDARY QUEUE DISABLED - All predator participation now opt-in via /predator join
+        // SECONDARY QUEUE DISABLED - All contender participation now opt-in via /contender join
         // if (player.Group == null && player.effectListComponent.ContainsEffectForEffectType(eEffect.BGBolster) && player.LevelToUse == 50)
         // {
-        //     PredatorService.AddPlayerToSecondaryQueue(player);
+        //     ContenderService.AddPlayerToSecondaryQueue(player);
         // }
 
         var activeBounties = GetActiveBountiesForPlayer(player);

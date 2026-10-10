@@ -10,8 +10,8 @@ namespace DOL.GS
         // Maximum rested buffer units a player can accumulate.
         public const long MAX_RESTED_BUFFER = 50000;
 
-        // How much larger the pool is for a player holding the RestedIncrease standing bonus.
-        public const long RESTED_INCREASE_MULTIPLIER = 2;
+        // How much larger the pool is for a player holding the RestedIncrease standing bonus, before relics.
+        public const double RESTED_INCREASE_MULTIPLIER = 2.0;
 
         // Base values for buffer drain calculations.
         private const long RP_PER_KILL_ESTIMATE = 1000;
@@ -34,9 +34,19 @@ namespace DOL.GS
         /// </summary>
         public static long GetMaxRestedBuffer(GamePlayer player)
         {
-            return RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.RestedIncrease, value: out _)
-                ? MAX_RESTED_BUFFER * RESTED_INCREASE_MULTIPLIER
-                : MAX_RESTED_BUFFER;
+            if (!RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.RestedIncrease, value: out _))
+                return MAX_RESTED_BUFFER;
+
+            return (long) (MAX_RESTED_BUFFER * GetRestedIncreaseMultiplier(relicFactor: RelicMgr.GetStandingFactor(player.Realm)));
+        }
+
+        /// <summary>
+        /// How many times the usual size the pool is for a holder of the RestedIncrease bonus. The
+        /// realm's relics scale what the bonus adds, so a factor of 1.2 makes a doubled pool 2.2 times.
+        /// </summary>
+        public static double GetRestedIncreaseMultiplier(double relicFactor)
+        {
+            return RelicBonusPolicy.ScaleMultiplier(value: RESTED_INCREASE_MULTIPLIER, factor: relicFactor);
         }
 
         /// <summary>

@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-epic-07-traveler-s-way"
+       version="2"
+       name="Epic - Traveler's Way"
+       startNpcId="a72c50f4-a318-4a65-9d35-2f0ec385b4a3"
+       minLevel="7"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Carry Midgard's goodwill from a Jordheim trainer to Val, Lalida, and Ruk, then receive the class reward suited to your discipline.</summary>
+    <story>At level seven, a guild trainer sends a new Midgard traveler beyond Jordheim as a sign of the house's good faith. Val needs help against army ant workers in East Svealand, Lalida redirects the journey in Fort Atla, and Ruk closes the road with the reward recorded for the traveler's class.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?cquest=19&amp;realm=Midgard, Traveler's Way (Mid), last updated Sun Sep 10 19:50:25 2006. The archive lists Midgard, Jordheim, Trainer, All classes, levels 7-50, and the Val/Lalida/Ruk route. The live MariaDB verifies the two Jordheim trainer rows for each enabled classic Midgard class, Val Mob_ID 18cc9e78-8a0c-428d-bb11-51b8dfa3f852 in East Svealand, Lalida Mob_ID 90d1d151-9b48-41d7-8d27-126b90f41012 in Fort Atla, Ruk Mob_ID ce79e96a-598c-421b-89cb-57286f8cb566, Dvalin Area_ID c28979dd-73cc-4331-b8e2-ba1183ba595b, Fort Atla Area_ID 5783ee28-0d53-4381-a848-5f7178ca3e83, and neutral level-6 army ant workers in region 240. This single definition replaces the four class files and keeps the archive's one-quest structure. The imported adaptation grants 250 copper when Val accepts the ant legs and 2600 experience on completion. Verified live item templates supply the Cap of Mindbending, Traveler's Cloak, Ruby Studded Jerkin, and Ring of the Stealthy. Ring of Health is defined locally with the verified archive stats because no exact live template exists. The archive's later Valkyrie and Warlock reward variants are not enabled as offer branches because the live Jordheim data has no verified trainer anchors for those classes.</notes>
+    <offer-npcs>
+        <npc npcId="a72c50f4-a318-4a65-9d35-2f0ec385b4a3"
+             class="31" />
+        <!-- Jordheim trainer for Berserker -->
+        <npc npcId="096204f0-1191-4141-a3e1-ca0c47118197"
+             class="21" />
+        <!-- Jordheim trainer for Thane -->
+        <npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d"
+             class="24" />
+        <!-- Jordheim trainer for Skald -->
+        <npc npcId="1c31f8b5-4e45-4371-98de-3bbab1db3eef"
+             class="32" />
+        <!-- Jordheim trainer for Savage -->
+        <npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
+             class="22" />
+        <!-- Jordheim trainer for Warrior -->
+        <npc npcId="947e56ad-4e01-46ad-b074-776e93b71b7a"
+             class="26" />
+        <!-- Jordheim trainer for Healer -->
+        <npc npcId="3f3fa60a-4522-47e6-810a-495ab86f25c3"
+             class="28" />
+        <!-- Jordheim trainer for Shaman -->
+        <npc npcId="77015216-843b-4855-8746-06af6d2a1d66"
+             class="25" />
+        <!-- Jordheim trainer for Hunter -->
+        <npc npcId="99582027-5af0-4f1b-bef5-17b92f0aaf72"
+             class="23" />
+        <!-- Jordheim trainer for Shadowblade -->
+        <npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d"
+             class="29" />
+        <!-- Jordheim trainer for Runemaster -->
+        <npc npcId="2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87"
+             class="27" />
+        <!-- Jordheim trainer for Spiritmaster -->
+        <npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759"
+             class="30" />
+        <!-- Jordheim trainer for Bonedancer -->
+    </offer-npcs>
+    
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="31, 21, 24, 32, 22, 26, 28, 25, 23, 29, 27, 30" />
+    </eligibility>
+    <on-accept>
+        <dialogue>Well then, if you wish to journey these lands, I shall send you to Val. He can be found in the guard tower on the road to East Svealand. Do explore!</dialogue>
+    </on-accept>
+    <on-abandon>
+        <remove-item itemId="midgard_epic_07_traveler_s_way_army_ant_worker_legs"
+                     count="3" />
+    </on-abandon>
+    <steps>
+        <step id="meet-val">
+            <title>Val's Request</title>
+            <description>Val's watch near Dvalin has been strained by army ant workers, and the long road from Jordheim has brought you to the person who can direct your first service.</description>
+            <goal>Tell Val in East Svealand that you can spare some time.</goal>
+            <npc-behaviors>
+                <npc npcId="18cc9e78-8a0c-428d-bb11-51b8dfa3f852">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Aye there. You've come a ways, haven't you now? Spare me [some time], could you? You have traveled from Jordheim to the East Svealand road, and Val can tell that the journey has brought you here with more purpose than simple curiosity. The watch near Dvalin has been troubled by army ant workers pressing into the paths used by travelers, and the guards need someone willing to turn a short promise into useful aid. If you can lend that time, speak the words plainly and Val will explain what must be done, what proof he needs brought back, and why this small service will carry your trainer's goodwill farther than any boast.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="some time">
+                        <actions>
+                            <say-to-player target="event-player">Just bring me a few of those ant parts; these little ant workers have been everywhere lately. You could rid us of a few, couldn't you now.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="18cc9e78-8a0c-428d-bb11-51b8dfa3f852"
+                             phrase="some time"
+                             prompt="Val has watched the East Svealand road long enough to know that a passing promise is not the same as aid. Tell him you can spare [some time] and hear the full request: army ant workers are pressing close to the watch near Dvalin, travelers are being put at risk, and three defeated workers will give Val the proof he needs to send you onward. Your answer is a small commitment, but it is also the first measure of the goodwill your trainer asked you to carry beyond Jordheim." />
+            </objectives>
+            <on-complete>
+                <dialogue>Val accepts your offer and gives the danger its proper name: army ant workers have become too numerous around the road near Dvalin. He does not ask for a trophy or a boast. He asks for three workers defeated and the useful parts they leave behind, because a guard can only persuade travelers that the road is safer when the evidence is gathered by someone who has faced the swarm. Take the task seriously, then return to Val so the road's next obligation can be placed in your hands.</dialogue>
+            </on-complete>
+        </step>
+        <step id="collect-ant-legs">
+            <title>Army Ant Workers</title>
+            <description>The army ant workers around Dvalin are the immediate danger on Val's road watch.</description>
+            <goal>Defeat three army ant workers in East Svealand.</goal>
+            <objectives>
+                <kill mobId="army ant worker"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-progress>
+                <give-item itemId="midgard_epic_07_traveler_s_way_army_ant_worker_legs"
+                           count="1" />
+            </on-progress>
+        </step>
+        <step id="return-ant-legs">
+            <title>Proof for Val</title>
+            <description>Three sets of army ant worker legs are enough for Val to judge that the road's immediate danger has been answered.</description>
+            <goal>Give Army Ant Worker Legs to Val in East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="18cc9e78-8a0c-428d-bb11-51b8dfa3f852">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Val sees the proof you carried back from the road and understands what it cost to obtain it. The three sets of legs are not a decoration for a hall; they are evidence that the workers threatening travelers have been driven back by someone who answered when Midgard asked for help. Hand them over so he can close this part of the watch, pay the coin promised for the service, and send you to Lalida in Fort Atla. Your journey will continue, but the goodwill you carried from Jordheim has now been made visible in action.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="18cc9e78-8a0c-428d-bb11-51b8dfa3f852"
+                              itemId="midgard_epic_07_traveler_s_way_army_ant_worker_legs" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_epic_07_traveler_s_way_army_ant_worker_legs"
+                             count="3" />
+                <grant-money amount="250" />
+                <dialogue>Val accepts the ant legs and pays the road's debt in coin. The danger near Dvalin has been thinned, but the errand that brought you here was never only about the swarm. Val sends you onward to Lalida in Fort Atla, where an old request has changed and another person now needs a messenger. Travel south into Gotar and carry the same patience there: listen before assuming you know why you were sent, because the final reward of Traveler's Way will be chosen for the discipline you serve.</dialogue>
+            </on-complete>
+        </step>
+        <step id="speak-with-lalida">
+            <title>A Traveler in Fort Atla</title>
+            <description>Val's unfinished obligation leads from East Svealand into Gotar, where Lalida waits in Fort Atla.</description>
+            <goal>Tell Lalida in Gotar that you have come to Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="90d1d151-9b48-41d7-8d27-126b90f41012">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You look a traveler from far off. What brings you to [Fort Atla]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Fort Atla">
+                        <actions>
+                            <say-to-player target="event-player">Oh. Val must have sent you. I had requested his aid, but it is no longer necessary...but since you've come this way, speak with Ruk. She owes me one, tell her Lalida says hello.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="90d1d151-9b48-41d7-8d27-126b90f41012"
+                             phrase="Fort Atla"
+                             prompt="Lalida sees that the long road has brought you to [Fort Atla] and asks what Val intended you to find here. Tell her plainly where you are and listen to the changed request: her need for Val's aid has passed, but Ruk owes her a favor. Lalida wants you to carry the words 'Lalida says hello' to Ruk in the settlement, because the greeting is the key that opens the final exchange. This is the last handoff before your class receives the gift earned by the journey." />
+            </objectives>
+            <on-complete>
+                <dialogue>Lalida confirms that Val's work is finished and gives you the final message. Ruk, the merchant in Fort Atla, owes Lalida a favor, and the greeting must be spoken exactly enough for its meaning to survive the road between them. Find Ruk in the settlement and say that Lalida says hello. Do not mistake the short phrase for a trivial formality: it is the proof that each person in this chain trusts the next traveler to carry a promise without embellishing it or letting it be forgotten.</dialogue>
+            </on-complete>
+        </step>
+        <step id="give-ruk-lalidas-greeting">
+            <title>Lalida Says Hello</title>
+            <description>Ruk's answer to Lalida's greeting will close the road and reveal the gift prepared for your class.</description>
+            <npc-behaviors>
+                <npc npcId="ce79e96a-598c-421b-89cb-57286f8cb566">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ruk welcomes you as a traveler who has crossed much of Midgard, but she does not yet know whether you carry a real message or only another stranger's story. She asks how she may help, and the answer belongs to Lalida. Speak the exact greeting [Lalida says hello] so Ruk can recognize the favor being called in. When she understands, the road from Jordheim, through Val's watch and Lalida's changed request, will finally resolve in a gift chosen for the discipline that has carried you this far.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Lalida says hello">
+                        <actions>
+                            <say-to-player target="event-player">Ruk's expression changes when Lalida's greeting reaches her. The words are brief, but they carry the whole road behind them: a trainer's faith in Jordheim, Val's need near Dvalin, three army ant workers defeated in East Svealand, and Lalida's decision to trust a traveler with an old favor in Fort Atla. Ruk is glad the message arrived, and she quietly prepares the class-specific reward that belongs to this completed act of service. Receive it with the understanding that the gift is a sign of trust, not merely payment for miles walked.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="ce79e96a-598c-421b-89cb-57286f8cb566"
+                             phrase="Lalida says hello"
+                             prompt="Ruk asks what brings you to her shop, and Lalida has given you one precise answer. Say [Lalida says hello] so Ruk can identify the favor behind your visit. The greeting is the final proof of the chain that began with your Jordheim trainer: Val trusted you with the East Svealand road, Lalida trusted you with her changed request, and Ruk will trust you with a class-specific gift once the message is delivered. Speak it clearly, then let Ruk decide what the completed journey deserves." />
+            </objectives>
+            <on-complete>
+                <complete-quest>Ruk accepts Lalida's greeting and quietly places the reward for your discipline in your hands. The road from Jordheim is complete: Val's watch near Dvalin has been aided, the army ant workers have been defeated, Lalida's favor has been carried into Fort Atla, and Ruk has answered the message. You have completed Traveler's Way, but the meaning of the gift should remain with you when the next epic calls. Midgard has learned your house's goodwill through what you did, not merely through what your trainer promised.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="2600"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="dbe_164029"
+              count="1"
+              class="29" />
+        <item itemId="dbe_164029"
+              count="1"
+              class="27" />
+        <item itemId="dbe_164029"
+              count="1"
+              class="30" />
+        <item itemId="dbe_88835"
+              count="1"
+              class="25" />
+        <item itemId="midgard_epic_07_traveler_s_way_ring_of_health"
+              count="1"
+              class="26" />
+        <item itemId="midgard_epic_07_traveler_s_way_ring_of_health"
+              count="1"
+              class="28" />
+        <item itemId="dbe_140792"
+              count="1"
+              class="31" />
+        <item itemId="dbe_140792"
+              count="1"
+              class="21" />
+        <item itemId="dbe_140792"
+              count="1"
+              class="32" />
+        <item itemId="dbe_140792"
+              count="1"
+              class="24" />
+        <item itemId="dbe_140792"
+              count="1"
+              class="22" />
+        <item itemId="dbe_428866"
+              count="1"
+              class="23" />
+    </rewards>
+</quest>

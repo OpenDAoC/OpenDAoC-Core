@@ -79,11 +79,13 @@ namespace DOL.GS.GameEvents
             List<DbItemTemplate> allItems = new List<DbItemTemplate>();
       
             allItems.AddRange(ingredientItems);
-            allItems.AddRange(craftedItems); 
+            allItems.AddRange(craftedItems);
+            var recipeIds = new HashSet<string>(allCraftedItems.Select(a => a.Id_nb), StringComparer.OrdinalIgnoreCase);
+            var ingredientIds = new HashSet<string>(allCraftedXItems.Select(a => a.IngredientId_nb), StringComparer.OrdinalIgnoreCase);
             foreach (var item in allItems)
             {
-                bool recipeExists = allCraftedItems.Exists(a => string.Equals(a.Id_nb, item.Id_nb, StringComparison.OrdinalIgnoreCase));
-                bool ingredientExists = allCraftedXItems.Exists(a => string.Equals(a.IngredientId_nb, item.Id_nb, StringComparison.OrdinalIgnoreCase));
+                bool recipeExists = recipeIds.Contains(item.Id_nb);
+                bool ingredientExists = ingredientIds.Contains(item.Id_nb);
 
                 if (!recipeExists && !ingredientExists) {
                    // allItems.Remove(item);
@@ -101,15 +103,25 @@ namespace DOL.GS.GameEvents
                 ci.Id_nb = ci.Id_nb.ToLower(); 
             }
 
+            // First entry wins, matching the List.Find/FirstOrDefault scans these replace.
+            var itemsById = new Dictionary<string, DbItemTemplate>(allItems.Count);
+            foreach (var item in allItems)
+            {
+                if (item.Id_nb != null)
+                    itemsById.TryAdd(item.Id_nb, item);
+            }
+            var ingredientsByCraftedId = allCraftedXItems.ToLookup(a => a.CraftedItemId_nb);
+
             log.Info($"Getting cooked items");
-            foreach (var craftTypeGroup in allCraftedItems.GroupBy(a => a.CraftingSkillType)) 
-            { 
+            foreach (var craftTypeGroup in allCraftedItems.GroupBy(a => a.CraftingSkillType))
+            {
                 List<CraftItem> cookedCraftItems = new List<CraftItem>();
                 List<CraftIngredient> typeIngredients = new List<CraftIngredient>();
+                var typeIngredientsById = new Dictionary<string, CraftIngredient>();
                 foreach (var dbCraftItem in craftTypeGroup.ToList())
                 {
                     //   if (dbCraftItem.CraftedItemID != "6775") continue;
-                    DbItemTemplate item = allItems.Find(a => a.Id_nb == dbCraftItem.Id_nb);
+                    itemsById.TryGetValue(dbCraftItem.Id_nb, out DbItemTemplate item);
                     if (item == null)
                     {
                         // log.Error($"Couldn't find {dbCraftItem.Id_nb}!!!");
@@ -130,11 +142,11 @@ namespace DOL.GS.GameEvents
                         item = craftItemAppItem,
 
                     };
-                    var ingredientsCraftedXItems = allCraftedXItems.Where(a => a.CraftedItemId_nb == dbCraftItem.Id_nb);
+                    var ingredientsCraftedXItems = ingredientsByCraftedId[dbCraftItem.Id_nb];
                     List<(DbItemTemplate item, int count)> loopIngredientItems = new List<(DbItemTemplate item, int count)>();
                     foreach (var ingredient in ingredientsCraftedXItems)
                     {
-                        DbItemTemplate ingredientItem = allItems.FirstOrDefault(a => a.Id_nb == ingredient.IngredientId_nb);
+                        itemsById.TryGetValue(ingredient.IngredientId_nb, out DbItemTemplate ingredientItem);
                         if (ingredientItem == null)
                         {
                             //log.Error($"Couldn't find ingredientItem {ingredient.IngredientId_nb}!!!");
@@ -143,17 +155,17 @@ namespace DOL.GS.GameEvents
                     DbInventoryItem tI = new DbInventoryItem(ingredientItem);
                     AppInventoryItem ingredappItem = new AppInventoryItem(tI);*/
 
-                        var existingIngredient = typeIngredients.FirstOrDefault(a => a.id_nb == ingredient.IngredientId_nb);
-                        if (existingIngredient == null)
+                        if (!typeIngredientsById.ContainsKey(ingredient.IngredientId_nb))
                         {
-                            existingIngredient = new CraftIngredient()
+                            var newIngredient = new CraftIngredient()
                             {
                                 id_nb = ingredient.IngredientId_nb.ToLower(),
                                 model = ingredientItem.Model,
                                 name = ingredientItem.Name,
-                                price = ingredientItem.Price
+                                price = ingredientItem.UnitPrice
                             };
-                            typeIngredients.Add(existingIngredient);
+                            typeIngredients.Add(newIngredient);
+                            typeIngredientsById.TryAdd(newIngredient.id_nb, newIngredient);
                         }
                         if (craftItem.ingredients.Exists(A => A.id_nb == ingredient.IngredientId_nb)) continue;
 

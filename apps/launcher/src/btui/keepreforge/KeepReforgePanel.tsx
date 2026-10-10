@@ -35,6 +35,7 @@ import {
   claimKeepReforge,
   createKeepReforge,
   depositKeepReforgeMaterials,
+  depositKeepReforgeStorage,
   getKeepReforgeState,
   previewKeepReforge,
   previewKeepReforgeOrder,
@@ -46,6 +47,7 @@ import {
   DEFAULT_FRONTIER_RESOURCE_CARRY_CAP,
   FRONTIER_RESOURCES,
   FrontierResource,
+  FrontierResourceKey,
   ResourceCountChip,
   cappedCarryTotals,
 } from "../components/FrontierResources";
@@ -275,9 +277,6 @@ function CookTimeBadge({
   const inactiveHours = state?.inactiveReforgeHours ?? activeHours * 2;
   const currentHours = state?.currentReforgeHours ?? activeHours;
   const initiationSeconds = state?.initiationSeconds ?? 10;
-  const relicEmpowered =
-    !!state?.keep?.reforgeIntel?.enemyRelicEmpowered ||
-    (state?.keep?.reforgeIntel?.speedMultiplier ?? 1) > 1;
   const remainingLabel =
     selectedOrder?.secondsRemaining && selectedOrder.secondsRemaining > 0
       ? secondsToLabel(selectedOrder.secondsRemaining)
@@ -301,13 +300,7 @@ function CookTimeBadge({
           <div>
             Inactive keep base cook time: {hoursToLabel(inactiveHours)}.
           </div>
-          <div>
-            Holding an enemy mounted relic cuts the starting cook time in half.
-          </div>
-          <div>
-            This keep is currently {currentCookLabel}
-            {relicEmpowered ? " with the relic bonus applied" : ""}.
-          </div>
+          <div>This keep is currently {currentCookLabel}.</div>
           <div>
             After a {initiationSeconds}s initiation, each extra frontier
             resource delivered to the order cuts 15m from the remaining timer.
@@ -464,6 +457,25 @@ export default function KeepReforgePanel() {
               : !isAwaitingResources
                 ? "This order already has its frontier resources."
                 : "This order is not accepting resources.";
+  const keepStoredResources: Partial<Record<FrontierResourceKey, number>> =
+    state?.keep?.storedResources ?? {};
+  const keepStorageResources = FRONTIER_RESOURCES.filter(
+    (resource) => resource.capped,
+  );
+  const showUseKeepStorage =
+    !!state?.keep?.canUseStorage &&
+    selectedOrderAtCurrentKeep &&
+    keepStorageResources.some(
+      (resource) =>
+        (selectedOrder?.[`${resource.key}ResourcesStored`] ?? 0) <
+        (selectedOrder?.[`${resource.key}ResourcesRequired`] ?? 0),
+    );
+  const keepStorageSummary = keepStorageResources
+    .map(
+      (resource) =>
+        `${keepStoredResources[resource.key] ?? 0} ${resource.shortName}`,
+    )
+    .join(", ");
   const startDisabledReason = !selectedOrder
     ? "Select a forge order."
     : busy
@@ -1139,6 +1151,27 @@ export default function KeepReforgePanel() {
           >
             Add Resources
           </BTTextButton>
+          {selectedOrder && showUseKeepStorage && (
+            <>
+              <BTTextButton
+                fullWidth
+                disabled={busy || !selectedOrder.canDeposit}
+                tooltip={`Fill this order's missing frontier resources from ${state?.keep?.name}'s storage.`}
+                onClick={() =>
+                  orderAction(
+                    selectedOrder,
+                    depositKeepReforgeStorage,
+                    "Keep storage resources added.",
+                  )
+                }
+              >
+                Use Keep Storage
+              </BTTextButton>
+              <div className="text-center text-sm leading-[16px] text-neutral-400">
+                Stored: {keepStorageSummary}
+              </div>
+            </>
+          )}
           <BTTextButton
             fullWidth
             disabled={busy || !selectedOrder?.canStart}

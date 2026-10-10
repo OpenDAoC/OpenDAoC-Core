@@ -26,6 +26,7 @@ public sealed class NpcDirectorRuntime : IDisposable
     public long NextScheduledTick => _nextScheduledTick;
     private readonly List<ScheduledAction> _scheduled = new();
     private readonly List<GameNPC> _summons = new();
+    private readonly List<string> _pendingQuestStarts = new();
     private bool _spawned;
     private bool _wasInCombat;
     internal bool HasLiveEncounter
@@ -43,6 +44,12 @@ public sealed class NpcDirectorRuntime : IDisposable
     private bool _questEncounterActive;
     private eRealm _originalQuestEncounterRealm;
     private bool _originalQuestEncounterPlayerAttackable;
+    private bool _resetAtTether;
+
+    internal bool NeedsTetherMonitor => _resetAtTether && _body?.ObjectState == GameObject.eObjectState.Active &&
+        _body.IsAlive && (_brain.HasAggro || _body.TargetObject != null);
+
+    internal int EncounterTickInterval => Math.Max(500, _definition.ThinkInterval);
 
     public NpcDirectorRuntime(NpcDirectorDefinition definition, GameNPC body, StandardMobBrain brain, bool questScoped = false)
     {
@@ -72,6 +79,13 @@ public sealed class NpcDirectorRuntime : IDisposable
     {
         using var ownership = Gate.Enter();
         if (_disposed) return;
+        if (_resetAtTether && _body.IsAlive && _body.IsOutOfTetherRange &&
+            (_brain.HasAggro || _body.TargetObject != null))
+        {
+            ResetAtTether();
+            return;
+        }
+
         long now = GameLoop.GameLoopTime;
         if (!_spawned)
         {
@@ -117,10 +131,13 @@ public sealed class NpcDirectorRuntime : IDisposable
         return Dispatch(NpcDirectorEventType.Interact, player);
     }
 
-    public void OnWhisper(GamePlayer player, string phrase)
+    public IReadOnlyList<string> OnWhisper(GamePlayer player, string phrase)
     {
         using var ownership = Gate.Enter();
+        _pendingQuestStarts.Clear();
         Dispatch(NpcDirectorEventType.Whisper, player, phrase);
+        if (_pendingQuestStarts.Count == 0) return Array.Empty<string>();
+        return new List<string>(_pendingQuestStarts);
     }
 
     public void OnReset()
@@ -140,6 +157,8 @@ public sealed class NpcDirectorRuntime : IDisposable
         // the death handler just spawned. Existing summons can still be cleaned up
         // explicitly with <despawn-summons /> and all summons are removed by Dispose().
         Dispatch(NpcDirectorEventType.Death, player);
+        _resetAtTether = false;
+        RestoreQuestEncounter();
     }
 
     public bool OnReceiveItem(GamePlayer player, string itemId)
@@ -260,6 +279,8 @@ public sealed class NpcDirectorRuntime : IDisposable
             case NpcDirectorActionType.StartAttack:
                 if (target != null && target.IsAlive)
                 {
+                    _brain.AddToAggroList(target, 100);
+                    _resetAtTether = action.ResetAtTether;
                     PrepareQuestEncounter(target);
                     _body.TargetObject = target;
                     _body.attackComponent.RequestStartAttack(target);
@@ -358,6 +379,15 @@ public sealed class NpcDirectorRuntime : IDisposable
                 _body.StopAttack();
                 _body.ReturnToSpawnPoint(_body.MaxSpeed);
                 _body.Health = _body.MaxHealth;
+                _resetAtTether = false;
+                break;
+            case NpcDirectorActionType.StartQuest:
+                if (!_questScoped || eventPlayer == null || string.IsNullOrWhiteSpace(action.Value))
+                {
+                    Log.Warn($"NPC Director '{_definition.Id}' ignored a quest start without a quest-scoped event player or quest ID.");
+                    break;
+                }
+                _pendingQuestStarts.Add(action.Value);
                 break;
         }
     }
@@ -467,6 +497,23 @@ public sealed class NpcDirectorRuntime : IDisposable
         _body.Realm = eRealm.None;
         _body.TempProperties.SetProperty(NpcDirectorRegistry.PlayerAttackableProperty, true);
         _questEncounterActive = true;
+    }
+
+    private void ResetAtTether()
+    {
+        _body.MoveInRegion(_body.CurrentRegionID, _body.SpawnPoint.X, _body.SpawnPoint.Y, _body.SpawnPoint.Z, _body.SpawnHeading);
+        _body.Health = _body.MaxHealth;
+
+        foreach (ECSGameEffect effect in _body.effectListComponent.GetEffects())
+        {
+            if (effect.SpellHandler?.Spell.IsHarmful == true)
+                effect.End();
+        }
+
+        _brain.ClearAggroList();
+        _brain.FSM.SetCurrentState(eFSMStateType.IDLE);
+        _resetAtTether = false;
+        RestoreQuestEncounter();
     }
 
     private void DespawnSummons()

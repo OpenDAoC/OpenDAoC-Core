@@ -361,10 +361,14 @@ namespace DOL.GS.Housing
 
         public Point3D GetHookPointLocation(uint n)
         {
-            if (n > HousingConstants.MaxHookpointLocations)
+            if (n > HousingConstants.MaxHookpointLocations || Model <= 0)
                 return null;
 
-            int[] coords = HousingConstants.RelativeHookpointsCoords[Model][n];
+            var hookpointsForModel = HousingConstants.RelativeHookpointsCoords[Model];
+            if (hookpointsForModel == null)
+                return null;
+
+            int[] coords = hookpointsForModel[n];
             return coords == null ? null : new(X + coords[0], Y + coords[1], 25000 + coords[2]);
         }
 

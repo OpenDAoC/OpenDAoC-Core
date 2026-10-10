@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-albion-aslis-summoned-skeleton" version="1" name="summoned skeleton" model="50" level="18" size="55" realm="0" speed="220" guild="Shaman Aslis's Dead">
-  <on-spawn><actions><start-attack target="event-player" /></actions></on-spawn>
+<npc visibility="live"
+     id="epic-albion-aslis-summoned-skeleton"
+     version="1"
+     name="giant skeleton"
+     model="26"
+     level="18"
+     size="55"
+     realm="0"
+     speed="220">
+    <on-spawn>
+        <actions>
+            <start-attack target="event-player" />
+        </actions>
+    </on-spawn>
 </npc>

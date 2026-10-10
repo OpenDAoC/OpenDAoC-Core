@@ -1,27 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-defenders-epic-48-feast-of-the-decadent-iii"
-       version="2"
+       version="3"
        name="Epic - Feast of the Decadent (Level 48)"
        startNpcId="726ede61-70ed-4b55-b0a2-1de11fe9867f"
        minLevel="48"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="albion-defenders-epic-50-feast-of-the-decadent-iv">
-    <summary>Slay the enraged bwca and Soulfear, then carry the recovered Scrolls of Fate through your class trainer to Lidmann Halsey.</summary>
+    <summary>Defeat the enraged bwca and Soulfear, then carry the Scrolls of Fate through your class trainer to Lidmann Halsey.</summary>
     <story>The destroyed foci did not end the disturbance. Soulfear now directs a stronger bwca and holds scrolls that reveal the final threat.</story>
-    <notes>Sources: Allakhazam quest 499 and the supplied Feast of the Decadent DOCX/live log. Production verified: the four class trainers, Arly Camden, enraged bwca populations, Vera Astyrian, Soulfear, and Lidmann Halsey. The prior import incorrectly claimed Lidmann was missing. The supplied log records 2,906,652,672 XP from Lidmann. This chapter grants no item reward and preserves the source's class-specific trainer handoff.</notes>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=499, including the walkthrough and its historical comments; the supplied Feast of the Decadent DOCX/live log supplies the exact completion XP. The canonical route is Arly Camden in Castle Sauvage, one live-name match for an enraged bwca in Snowdonia, Arly again, Vera Astyrian in Snowdonia Fortress, the unique Soulfear, the player's verified class trainer in the City of Camelot, and Lidmann Halsey in Avalon Marsh. The archive lists two possible enraged-bwca search locations; the production population contains 25 exact-name rows in Snowdonia, so the objective intentionally uses one global match='name' target rather than transient spawn UUIDs. The archive's old spelling is Lidmann Halsley; the live NPC is Lidmann Halsey. The live database has no Gwarwyn's Exile or Alderley Edge North Area row and no verified tower object for Lidmann, so player-facing text uses only verified Castle Sauvage, Snowdonia, Snowdonia Fortress, City of Camelot, and Avalon Marsh anchors. Live MariaDB verification through /home/codex/BT-Live.cnf on 2026-10-01: Arly Camden is Mob_ID 726ede61-70ed-4b55-b0a2-1de11fe9867f, level 50, realm 1, region 239 Albion, zone 11 Forest Sauvage, x 585495 y 478359 z 3368, inside Castle Sauvage (Area_ID bef3d815-6acc-4473-9557-472381bd9938); Vera Astyrian is Mob_ID 987f46fc-30aa-417d-81fb-7b447cf1e0c6, level 50, realm 1, region 239 Albion, zone 12 Snowdonia, x 527919 y 360261 z 8320, inside Snowdonia Fortress (Area_ID 8b2d90af-c5c0-4df2-9f7f-962044734ae2); Soulfear is Mob_ID 9e8072c6-469a-4e8c-9874-268403aef058, level 54, realm 0, region 239 Albion, zone 12 Snowdonia, x 550151 y 364633 z 4621, unique named NPC; Lidmann Halsey is Mob_ID 38f2eb44-bd21-4760-ab03-cfb084423172, level 50, realm 1, region 239 Albion, zone 9 Avalon Marsh, x 466464 y 634554 z 1954, with Adibard's Retreat (Area_ID 0320973a-28f5-4ea6-ba05-b365efd2c886) as the nearest named area but not an enclosing area. The four class trainers are Captain Alphin (Armsman, 72e7471e-7230-4822-a39d-b03310062461), Brother Ethelbald (Friar, 1b1b6822-448f-4ee2-ba48-af83b46ba5fd), Lieutenant Kaherdin (Scout, accb6cb9-44a2-480d-a01a-fdcbda3a2706), and Master Cear (Theurgist, 8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f), all level 50, realm 1, region 10 Region010, zone 26 City of Camelot, with their verified trainer class templates. The custom quest items are defined as Enraged Bwca Hide and Scrolls of Fate and are synchronized quest items, not completion rewards. The log records 2,906,652,672 XP from Lidmann; money, realm points, bounty points, and completion item rewards are zero. The next chapter is albion-defenders-epic-50-feast-of-the-decadent-iv, offered by the same verified Lidmann Halsey at level 50. The historical post-1.79 character-creation restriction remains a runtime limitation because the current eligibility contract has no creation-era condition.</notes>
     <offer-npcs>
         <npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f" />
     </offer-npcs>
-    <items>
-        <item id="albion_defenders_epic_48_enraged_hide"
-              name="Enraged Bwca Hide"
-              model="142" />
-        <item id="albion_defenders_epic_48_scrolls_fate"
-              name="Scrolls of Fate"
-              model="498" />
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="2, 10, 3, 5" />
@@ -36,13 +29,13 @@
     <steps>
         <step id="01-arly">
             <title>The Enraged Bwca</title>
-            <description>Arly Camden has traced a stronger bwca to Gwarwyn's Exile in Snowdonia. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Receive Arly Camden's orders in Snowdonia.</goal>
+            <description>Arly Camden waits in Castle Sauvage, where the Defenders can act on the latest report from Snowdonia.</description>
+            <goal>Receive Arly Camden's orders in Castle Sauvage.</goal>
             <npc-behaviors>
                 <npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The two foci are broken, yet something stronger has gathered the surviving bwcas around itself. An enraged bwca now appears among the camps north of the Snowdonia mile gate, sometimes rising at the fire only after several angry bwcas have been slain. Find it and bring me its hide. If the same blood mark has returned, then Dathmul and Lichas were instruments rather than masters. I will compare the token with Elvinia's earlier vision and send you to Vera Astyrian if it bears the sign I expect. Do not waste time clearing every camp; seek the named enraged creature, recover the hide, and return directly to Castle Sauvage.</say-to-player>
+                            <say-to-player target="event-player">The two foci are broken, yet the disturbance has not released its hold on Snowdonia. Reports now identify a stronger bwca among the creatures roaming that zone, and its hide may confirm whether Dathmul and Wizard Lichas were only instruments rather than masters. Defeat an enraged bwca wherever the verified population is found in Snowdonia, then bring the hide back to me in Castle Sauvage. I will compare what you recover with Elvinia Dareal's earlier vision and, if the influence is the same, direct you to Vera Astyrian at Snowdonia Fortress. Do not spend your strength on unrelated enemies or wait for one particular spawn; the named enraged creature is the objective.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -53,7 +46,7 @@
         </step>
         <step id="02-bwca">
             <title>A Stronger Beast</title>
-            <description>The enraged bwca appears among angry bwca camps in Snowdonia near Gwarwyn's Exile. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <description>An enraged bwca roams Snowdonia. Defeat one of the verified creatures and recover the hide Arly Camden requested.</description>
             <goal>Defeat an enraged bwca in Snowdonia.</goal>
             <objectives>
                 <kill mobId="enraged bwca"
@@ -66,14 +59,14 @@
             </on-complete>
         </step>
         <step id="03-hide">
-            <title>The Mark Returns</title>
-            <description>Arly Camden must compare the new hide with the earlier evidence. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <title>The Influence Confirmed</title>
+            <description>Return the Enraged Bwca Hide to Arly Camden in Castle Sauvage so he can compare it with the earlier evidence.</description>
             <goal>Give the Enraged Bwca Hide to Arly Camden.</goal>
             <npc-behaviors>
                 <npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f">
                     <on-receive-item itemId="albion_defenders_epic_48_enraged_hide">
                         <actions>
-                            <say-to-player target="event-player">The mark is the same, but now it is arranged like writing rather than a wound. Dathmul and Lichas were indeed only foci through which another will reached the bwcas. Vera Astyrian at the Snowdonia border keep has identified the final focus and insists that the name be spoken only to the champion who will face it. Go to her immediately. The hide has served its purpose and will be destroyed here. Whatever Vera sends you against is close enough to the disturbed camps that delay may allow it to raise another enraged creature before our patrols can recover.</say-to-player>
+                            <say-to-player target="event-player">The hide confirms that the same unnatural influence still reaches the bwcas, which means Dathmul and Wizard Lichas were only foci through which another will acted. Vera Astyrian at Snowdonia Fortress has resolved the remaining threat and will give its name only to the champion who must face it. Go to her without delay. I will keep the hide here after this handoff; your part is to carry Vera's instruction into Snowdonia and end the source before the disturbance can gather strength again. Once you have learned the name, return with the Scrolls of Fate to your own trainer in the City of Camelot, who will steady their changing message and send you onward to Lidmann Halsey in Avalon Marsh.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -90,13 +83,13 @@
         </step>
         <step id="04-vera">
             <title>The Final Focus</title>
-            <description>Vera Astyrian waits at Snowdonia Fortress. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
+            <description>Vera Astyrian waits in Snowdonia Fortress with the name of the force behind the renewed disturbance.</description>
             <goal>Learn the final focus from Vera Astyrian in Snowdonia Fortress.</goal>
             <npc-behaviors>
                 <npc npcId="987f46fc-30aa-417d-81fb-7b447cf1e0c6">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The final focus is Soulfear, a named cyhraeth haunting Alderley Edge North near the lake in Snowdonia. Lesser cyhraeth attend her, and the Church maintains a presence nearby if you require assistance. Soulfear has been guiding the other spirits and driving the bwcas into ever greater fury. Slay her and recover the Scrolls of Fate she carries. Those pages contain the purpose behind the disturbances, but their script changes for each reader. Speed them to your own class trainer in Camelot; the bond between trainer and student will hold the words steady. Your trainer will return the Scrolls and send you to Lidmann Halsey at Adribard's Retreat.</say-to-player>
+                            <say-to-player target="event-player">The final focus is Soulfear, the named enemy reported in Snowdonia. Other spirits may gather around her, but your required task is to defeat Soulfear and recover the Scrolls of Fate she carries. Their message changes unless it is steadied by the bond between a Defender and the trainer of that class. Take the Scrolls to your own trainer in the City of Camelot, where the words can be held long enough to guide the next handoff. Your trainer will return them and send you to Lidmann Halsey in Avalon Marsh, whose study must continue until you reach level 50.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -107,7 +100,7 @@
         </step>
         <step id="05-soulfear">
             <title>Soulfear</title>
-            <description>Soulfear haunts the northern shore near Alderley Edge North in Snowdonia. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <description>Soulfear has been verified in Snowdonia. Defeat her and recover the Scrolls of Fate for the next handoff.</description>
             <goal>Defeat Soulfear and recover the Scrolls of Fate in Snowdonia.</goal>
             <objectives>
                 <kill mobId="9e8072c6-469a-4e8c-9874-268403aef058" />
@@ -138,8 +131,8 @@
         </step>
         <step id="06-armsman">
             <title>Captain Alphin</title>
-            <description>Your Armsman trainer must steady the Scrolls' changing script. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the Scrolls of Fate to Captain Alphin.</goal>
+            <description>Captain Alphin is your Armsman trainer in the City of Camelot and must steady the Scrolls of Fate.</description>
+            <goal>Give the Scrolls of Fate to Captain Alphin, your Armsman trainer, in the City of Camelot.</goal>
             <objectives>
                 <deliver-item npcId="72e7471e-7230-4822-a39d-b03310062461"
                               itemId="albion_defenders_epic_48_scrolls_fate"
@@ -157,8 +150,8 @@
         </step>
         <step id="06-friar">
             <title>Brother Ethelbald</title>
-            <description>Your Friar trainer must steady the Scrolls' changing script. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the Scrolls of Fate to Brother Ethelbald.</goal>
+            <description>Brother Ethelbald is your Friar trainer in the City of Camelot and must steady the Scrolls of Fate.</description>
+            <goal>Give the Scrolls of Fate to Brother Ethelbald, your Friar trainer, in the City of Camelot.</goal>
             <objectives>
                 <deliver-item npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd"
                               itemId="albion_defenders_epic_48_scrolls_fate"
@@ -176,8 +169,8 @@
         </step>
         <step id="06-scout">
             <title>Lieutenant Kaherdin</title>
-            <description>Your Scout trainer must steady the Scrolls' changing script. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the Scrolls of Fate to Lieutenant Kaherdin.</goal>
+            <description>Lieutenant Kaherdin is your Scout trainer in the City of Camelot and must steady the Scrolls of Fate.</description>
+            <goal>Give the Scrolls of Fate to Lieutenant Kaherdin, your Scout trainer, in the City of Camelot.</goal>
             <objectives>
                 <deliver-item npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706"
                               itemId="albion_defenders_epic_48_scrolls_fate"
@@ -195,8 +188,8 @@
         </step>
         <step id="06-theurgist">
             <title>Master Cear</title>
-            <description>Your Theurgist trainer must steady the Scrolls' changing script. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the Scrolls of Fate to Master Cear.</goal>
+            <description>Master Cear is your Theurgist trainer in the City of Camelot and must steady the Scrolls of Fate.</description>
+            <goal>Give the Scrolls of Fate to Master Cear, your Theurgist trainer, in the City of Camelot.</goal>
             <objectives>
                 <deliver-item npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f"
                               itemId="albion_defenders_epic_48_scrolls_fate"
@@ -214,13 +207,13 @@
         </step>
         <step id="07-lidmann">
             <title>The Scrolls Under Study</title>
-            <description>Lidmann Halsey stands at the tower guarding Adribard's Retreat. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the Scrolls of Fate to Lidmann Halsey in the tower guarding Adribard's Retreat.</goal>
+            <description>Lidmann Halsey waits in Avalon Marsh to study the Scrolls of Fate after your trainer has steadied them.</description>
+            <goal>Give the Scrolls of Fate to Lidmann Halsey in Avalon Marsh.</goal>
             <npc-behaviors>
                 <npc npcId="38f2eb44-bd21-4760-ab03-cfb084423172">
                     <on-receive-item itemId="albion_defenders_epic_48_scrolls_fate">
                         <actions>
-                            <say-to-player target="event-player">Your trainer has fixed the script long enough for me to begin. The Scrolls describe a Cailleach sisterhood in Lyonesse: warriors who call themselves paladins while serving the fate Morgana has written for them. Their leader's name is hidden beneath several turning signs, and forcing the page now would destroy the warning with the cipher. Leave the Scrolls here and return when you have reached your fiftieth season. By then I will have separated prophecy from command and can send you to the witness who knows where the sisterhood gathers. You have ended Soulfear and the bwca disturbances; now prepare for the company-sized battle those disturbances were meant to conceal.</say-to-player>
+                            <say-to-player target="event-player">Your trainer has steadied the Scrolls long enough for me to study their message. They speak of a Cailleach sisterhood in Lyonesse, warriors who call themselves paladins while serving the fate Morgana prepared for them. The warning is not yet stable enough to reveal its leader or the road to her gathering place, and forcing the work now would lose the meaning your trainer preserved. Leave the Scrolls with me and return when you have reached level 50. You ended Soulfear and the renewed bwca disturbance; prepare now for the company-sized battle that those earlier threats were meant to conceal.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>

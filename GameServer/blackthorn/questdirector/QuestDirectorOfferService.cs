@@ -180,7 +180,7 @@ public static class QuestDirectorOfferService
             {
                 Current = 0,
                 Max = 1,
-                Description = $"Talk to {first.Name} to start the quest",
+                Description = $"Talk to {first.Name} in {first.Location} to start the quest",
                 isComplete = false,
                 ID = 9999
             }
@@ -208,7 +208,7 @@ public static class QuestDirectorOfferService
         }
     }
 
-    private sealed record OfferLocation(string Name, ushort ZoneId, int X, int Y, int Z);
+    private sealed record OfferLocation(string Name, string Location, ushort ZoneId, int X, int Y, int Z);
 
     private static List<OfferLocation> ResolveOfferLocations(GamePlayer player, QuestDirectorDefinition offer)
     {
@@ -226,6 +226,7 @@ public static class QuestDirectorOfferService
     /// </summary>
     internal static IReadOnlyList<string> ResolveGiverIds(GamePlayer player, QuestDirectorDefinition offer)
     {
+        if (offer == null || !offer.NativeOffer) return Array.Empty<string>();
         List<string> ids = new();
         HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
         if (offer.OfferNpcs.Count > 0)
@@ -280,7 +281,9 @@ public static class QuestDirectorOfferService
         if (!TryResolveNpcAnchor(giverId, out string name, out GameNPC npc, out ushort regionId, out int x, out int y, out int z, out _)) return;
         Zone zone = npc?.CurrentZone ?? WorldMgr.GetRegion(regionId)?.GetZone(x, y);
         if (zone == null) return;
-        locations.Add(new OfferLocation(name, zone.ID, x - zone.XOffset, y - zone.YOffset, z));
+        string location = QuestDirectorNavigationService.DescribeDestination(
+            npc, regionId, x, y, z, includeZoneWithArea: false);
+        locations.Add(new OfferLocation(name, location, zone.ID, x - zone.XOffset, y - zone.YOffset, z));
     }
 
     private static BTUIQuestMapPoint[] ResolveMapPoints(QuestDirectorStep step)
@@ -375,6 +378,7 @@ public static class QuestDirectorOfferService
 
     private static bool CanOfferFrom(QuestDirectorDefinition definition, string giverId, GamePlayer player)
     {
+        if (!definition.NativeOffer) return false;
         QuestDirectorOfferNpc configured = definition.OfferNpcs.FirstOrDefault(offer => string.Equals(offer.NpcId, giverId, StringComparison.OrdinalIgnoreCase));
         if (configured != null)
             return string.IsNullOrWhiteSpace(configured.ClassName) || QuestDirectorConditionEvaluator.MatchesClass(player, configured.ClassName);

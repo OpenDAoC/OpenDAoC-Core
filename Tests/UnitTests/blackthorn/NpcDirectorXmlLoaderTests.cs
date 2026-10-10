@@ -87,6 +87,20 @@ public sealed class NpcDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void CloakHoodStateIsParsedAndPersisted()
+    {
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse("""
+            <npc id="hooded-director" name="Hooded Keeper" model="10" level="20" cloakHoodUp="true" />
+            """);
+        DbMob mob = new() { ObjectId = "hooded-director" };
+
+        NpcDirectorRegistry.ApplyDefinitionToPersistedMob(mob, definition);
+
+        Assert.True(definition.CloakHoodUp);
+        Assert.True(mob.IsCloakHoodUp);
+    }
+
+    [Fact]
     public void ParsesNpcClassTypeAndPersistsIt()
     {
         NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse("""
@@ -753,7 +767,7 @@ public sealed class NpcDirectorXmlLoaderTests
         Assert.NotNull(directory);
         string epicDirectory = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic");
         string[] paths = Directory.GetFiles(epicDirectory, "*.npc.xml", SearchOption.AllDirectories);
-        ushort[] classicHomelandRegions = [201, 239, 240, 241];
+        ushort[] classicHomelandRegions = [20, 201, 239, 240, 241];
 
         Assert.NotEmpty(paths);
         foreach (string path in paths)

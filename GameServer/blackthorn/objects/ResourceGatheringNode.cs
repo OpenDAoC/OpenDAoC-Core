@@ -34,8 +34,8 @@ namespace DOL.GS
 
         public ResourceGatheringKind ResourceKind { get; set; } = ResourceGatheringKind.Ore;
         public int ResourceTier { get; set; }
-        public int YieldCountMin { get; set; } = 2;
-        public int YieldCountMax { get; set; } = 3;
+        public int YieldCountMin { get; set; } = 4;
+        public int YieldCountMax { get; set; } = 6;
         public int GatherSeconds { get; set; } = DefaultGatherSeconds;
         public int RespawnMinSeconds { get; set; } = DefaultRespawnMinSeconds;
         public int RespawnMaxSeconds { get; set; } = DefaultRespawnMaxSeconds;
@@ -51,7 +51,7 @@ namespace DOL.GS
             SetAppearance();
         }
 
-        public void Configure(ResourceGatheringKind kind, int tier, int yieldMin = 2, int yieldMax = 3, int respawnMinSeconds = DefaultRespawnMinSeconds, int respawnMaxSeconds = DefaultRespawnMaxSeconds)
+        public void Configure(ResourceGatheringKind kind, int tier, int yieldMin = 4, int yieldMax = 6, int respawnMinSeconds = DefaultRespawnMinSeconds, int respawnMaxSeconds = DefaultRespawnMaxSeconds)
         {
             ResourceKind = kind;
             ResourceTier = Math.Clamp(tier, 0, 9);
@@ -73,8 +73,8 @@ namespace DOL.GS
         public void MarkAsKeepReforgeSupplyNode()
         {
             IsKeepReforgeSupplyNode = true;
-            YieldCountMin = 2;
-            YieldCountMax = 3;
+            YieldCountMin = 4;
+            YieldCountMax = 6;
             SetAppearance();
         }
 
@@ -82,8 +82,8 @@ namespace DOL.GS
         {
             IsKeepReforgeSupplyNode = true;
             FrontierResourceRealm = NormalizeFrontierResourceRealm(resourceRealm);
-            YieldCountMin = 2;
-            YieldCountMax = 3;
+            YieldCountMin = 4;
+            YieldCountMax = 6;
             SetAppearance();
         }
 
@@ -358,7 +358,7 @@ namespace DOL.GS
 
         private static int RollResourceYield()
         {
-            return Util.Chance(50) ? 2 : 3;
+            return Util.Random(4, 6);
         }
 
         private DbItemTemplate GetRewardTemplate(eRealm playerRealm)
@@ -566,8 +566,8 @@ namespace DOL.GS
 
             if (IsKeepReforgeSupplyNode)
             {
-                YieldCountMin = 2;
-                YieldCountMax = 3;
+                YieldCountMin = 4;
+                YieldCountMax = 6;
             }
         }
     }

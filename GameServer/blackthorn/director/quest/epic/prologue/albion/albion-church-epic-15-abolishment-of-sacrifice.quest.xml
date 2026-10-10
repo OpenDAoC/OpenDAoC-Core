@@ -22,46 +22,7 @@
         <class-any value="1, 6" />
         <quest-completed questId="albion-church-epic-11-list-of-denial" />
     </eligibility>
-    <items>
-        <item id="quest_humberton_tithe"
-              name="Humberton Tithe"
-              model="485"
-              description="THIS ITEM IS PART OF THE ABOLISHMENT OF SACRIFICE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_church_epic_15_redoubled_leggings"
-              name="Redoubled Leggings"
-              model="182"
-              templateId="dbe_135916">
-            <stats allowedClasses="1" />
-        </item>
-        <item id="albion_church_epic_15_faithbound_shield"
-              name="Faithbound Shield"
-              model="61"
-              templateId="dbe_716348">
-            <stats level="17"
-                   quality="100"
-                   dpsAf="63"
-                   speedAbs="43"
-                   hand="0"
-                   damageType="2"
-                   objectType="42"
-                   itemType="11"
-                   weight="35"
-                   bonus="10"
-                   bonus1="4"
-                   bonus1Type="1"
-                   bonus2="7"
-                   bonus2Type="3"
-                   bonus3="7"
-                   bonus3Type="6"
-                   bonus4="2"
-                   bonus4Type="196"
-                   bonusLevel="11"
-                   levelRequirement="0"
-                   realm="1"
-                   utility="16.00"
-                   allowedClasses="6" />
-        </item>
-    </items>
+    
     <on-abandon>
         <remove-item itemId="quest_humberton_tithe"
                      count="1" />
@@ -231,10 +192,10 @@
              money="3000"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="albion_church_epic_15_redoubled_leggings"
+        <item itemId="dbe_135916"
               count="1"
               class="1" />
-        <item itemId="albion_church_epic_15_faithbound_shield"
+        <item itemId="dbe_716348"
               count="1"
               class="6" />
     </rewards>

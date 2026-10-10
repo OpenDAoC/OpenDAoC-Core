@@ -16,24 +16,11 @@
         <npc npcId="62406fb9-64ba-4d8e-9958-5bdb6a65602c"
              class="28" />
     </offer-npcs>
-    <items>
-        <item id="midgard_seer_epic_11_darksongs_hair"
-              name="Lock of Darksong's Hair"
-              model="500"
-              description="Proof that Darksong's spirit has been put to rest." />
-        <item id="midgard_seer_epic_11_darksong_s_dirge_reward_26"
-              name="Seer Envoy's Bracer (Healer)"
-              model="598"
-              templateId="BT_Envious_Serpentbrace927" />
-        <item id="midgard_seer_epic_11_darksong_s_dirge_reward_28"
-              name="Seer Envoy's Bracer (Shaman)"
-              model="598"
-              templateId="BT_Envious_Serpentbrace927" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="26, 28" />
-        <quest-completed questId="midgard-seer-epic-07-traveler-s-way" />
+        <quest-completed questId="midgard-epic-07-traveler-s-way" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="midgard_seer_epic_11_darksongs_hair"
@@ -64,7 +51,7 @@
             <on-complete>
                 <remove-item itemId="midgard_seer_epic_11_darksongs_hair"
                              count="1" />
-                <dialogue>Lilib tells you to return to your trainer with the story of Darksong being put to rest. The wider story begins here: Darksong and her husband were killed while traveling. The immediate scene is this: A lock of Darksong's hair remains as proof that her wandering has ended, and Lilib waits nearby to receive it. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Lilib tells you to return to your trainer with the story of Darksong being put to rest.</dialogue>
             </on-complete>
         </step>
         <step id="report-darksongs-rest"

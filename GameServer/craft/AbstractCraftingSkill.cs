@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using Blackthorn.GS.QuestDirector;
 using Discord;
 using DOL.Database;
 using DOL.Events;
@@ -271,14 +272,11 @@ namespace DOL.GS
 
 			ArrayList missingMaterials = null;
 
-			long totalPrice = 0;
 			lock (player.Inventory.Lock)
 			{
 				foreach (var ingredient in recipe.Ingredients)
 				{
 					DbItemTemplate material = ingredient.Material;
-
-					totalPrice += material.Price * ingredient.Count;
 
 					bool result = false;
 					int count = ingredient.Count;
@@ -539,6 +537,9 @@ namespace DOL.GS
 					{
 						InventoryLogging.LogInventoryAction("(craft)", player, eInventoryActionType.Other, existingItem.Template, countToAdd);
 						lastCraftedItem = existingItem as GameInventoryItem; // Track for final messages, cast to GameInventoryItem
+						QuestDirectorNpcBehaviorService.Progress(
+							player,
+							new QuestDirectorObjectiveSignal("collect-item", ItemId: existingItem.Id_nb, Amount: countToAdd));
 						// count incremented, continue with next change
 						continue;
 					}
@@ -626,7 +627,12 @@ namespace DOL.GS
 
 				if (slot.Key > 0)	// Create new item in the backpack
 				{
-					player.Inventory.AddItem((eInventorySlot)slot.Key, newItem);
+					if (player.Inventory.AddItem((eInventorySlot)slot.Key, newItem))
+					{
+						QuestDirectorNpcBehaviorService.Progress(
+							player,
+							new QuestDirectorObjectiveSignal("collect-item", ItemId: newItem.Id_nb, Amount: newItem.Count));
+					}
 					InventoryLogging.LogInventoryAction("(craft)", player, eInventoryActionType.Craft, newItem.Template, newItem.Count);
 				}
 				else					// Create new item on the ground
@@ -778,6 +784,12 @@ namespace DOL.GS
             var divisorMod = 4;
             int craftingTime = (int)(baseMultiplier * materialsCount / divisorMod);
 
+			if (craftingTime > Properties.MAX_CRAFT_TIME * 2 && player.Client.Account.PrivLevel > 1)
+            {
+                player.Out.SendMessage($"Reduced {craftingTime} to {Properties.MAX_CRAFT_TIME * 2} (2 times max time)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+            craftingTime = Math.Min(craftingTime, Properties.MAX_CRAFT_TIME * 2);
+
             return craftingTime;
         }
 
@@ -829,10 +841,6 @@ namespace DOL.GS
 				previous = craftingTime;
 			}
 
-			double relicMultiplier = RelicMgr.GetRealmCraftSpeedMultiplier(player.Realm);
-			craftingTime = (int)(craftingTime / relicMultiplier);
-			Trace(step: "Relic bonus", before: previous, factor: relicMultiplier, after: craftingTime);
-			previous = craftingTime;
 
 			if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.CraftingSpeed, value: out double standingCraftSpeed) && standingCraftSpeed > 0)
 			{
@@ -928,9 +936,9 @@ namespace DOL.GS
             // otherwise moving the most load towards 94%, the higher the item con to the crafter skill
             //1.87 patch raises min quality to 96%
 
-            int masterpieceChance = 2;
+            double masterpieceChance = 2;
             if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.MasterpieceChance, value: out double standingMasterpiece))
-                masterpieceChance += (int) standingMasterpiece;
+                masterpieceChance += standingMasterpiece;
 
 
 			if (player.HasPrimaryCraftingBenefits(m_eskill))
@@ -939,7 +947,7 @@ namespace DOL.GS
             // legendary
             if (player.GetCraftingSkillValue(m_eskill) >= 1000)
 			{
-                if (Util.Chance(masterpieceChance))
+                if (Util.Chance(masterpieceChance * 0.01))
 				{
 					return 100;	// 2% chance for master piece
 				}
@@ -949,7 +957,7 @@ namespace DOL.GS
 			var con = GetItemCon(player.GetCraftingSkillValue(m_eskill), recipeLevel);
 			if (con < ConColor.Green)
 			{
-				if (Util.Chance(masterpieceChance))
+				if (Util.Chance(masterpieceChance * 0.01))
 					return 100; // grey items get 2% chance to be master piece
 				return 96 + Util.Random(3); // handle grey items like legendary
 			}

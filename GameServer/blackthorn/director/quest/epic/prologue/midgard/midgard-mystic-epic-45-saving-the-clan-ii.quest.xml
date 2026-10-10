@@ -3,93 +3,17 @@
        id="midgard-mystic-epic-45-saving-the-clan-ii"
        version="2"
        name="Epic - Saving the Clan (Level 45)"
-       startNpcId="f4dbbad1-aae8-473a-94d5-ce81f5f44ee5"
+       startNpcId="epic-midgard-mystic-danica"
        minLevel="45"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="midgard-mystic-epic-48-saving-the-clan-iii">
     <summary>Recover Canute's remains, medicinal plants, and the cup-engraved totem from Valthjof.</summary>
     <story>Cnute's lost kinsman and the clan's curse converge at the jotun Valthjof.</story>
-    <notes>Sources: Allakhazam quest 1779 and supplied Saving the Clan capture, steps 10-17. The capture records the remains/plants/totem handoffs, 1,541,981,548 XP, three gold plus silver, and the Spiritmaster's Spirit Bone Pin. Allakhazam's three class-specific pin rewards are authored with their published stats. Cnute and Valthjof are production verified.</notes>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Midgard&amp;cquest=1779, including the walkthrough, comment, and linked reward pages citem=14645, citem=15529, and citem=15964. The archive identifies Danica in Mularn as the start NPC, then Cnute in Audliten, the unique named Valthjof in Vanern Swamp, the remains/plants/totem handoffs, and the three class rewards for the live Runemaster (29), Spiritmaster (27), and Bonedancer (30) IDs. The supplied capture records 1,541,981,548 XP, 30,000 copper, and the Spiritmaster's Spirit Bone Pin. Live MariaDB verification on 2026-10-08 confirms Danica (epic-midgard-mystic-danica, level 50, realm 2, region 240, Vale of Mularn, x 802846 y 727419 z 4760), Cnute (f4dbbad1-aae8-473a-94d5-ce81f5f44ee5, level 50, realm 2, region 240, East Svealand, inside the verified Audliten area at x 726988 y 759135 z 4756), and the single unique Valthjof row (0948164e-2587-4aab-996d-085a594c3e41, level 56, realm 0, region 240, Vanern Swamp, x 642476 y 903299 z 1822, template 60167523). Valthjof remains an exact UUID objective because the live database identifies one named spawn rather than a normal name-based population. The reward templates exist as quest-local rows; the archive gives utility 54 and Midgard realm, so those values are explicit below instead of inheriting the live base row's utility 56 and neutral realm. The archive's post-1.79 character-creation restriction is historical and is not represented by a current Quest Director condition. No class-trainer opening is added because the archive starts with Danica, not a trainer. The next chapter is the level-48 Danica quest midgard-mystic-epic-48-saving-the-clan-iii.</notes>
     <offer-npcs>
-        <npc npcId="f4dbbad1-aae8-473a-94d5-ce81f5f44ee5" />
+        <npc npcId="epic-midgard-mystic-danica" />
     </offer-npcs>
-    <items>
-        <item id="myst45body"
-              name="Canute's Remains"
-              model="503" />
-        <item id="myst45plants"
-              name="Bag of Plants"
-              model="602" />
-        <item id="myst45totem"
-              name="Cup-Engraved Totem"
-              model="110" />
-        <item id="myst45spiritpin"
-              name="Spirit Bone Pin"
-              model="598"
-              templateId="Star Sapphire Spined Bracer">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="60"
-                   bonus2="3"
-                   bonus2Type="61"
-                   bonus3="18"
-                   bonus3Type="3"
-                   bonus4="18"
-                   bonus4Type="4"
-                   bonusLevel="28"
-                   levelRequirement="45"
-                   allowedClasses="27" />
-        </item>
-        <item id="myst45runepin"
-              name="Rune Carved Pin"
-              model="598"
-              templateId="Star Sapphire Spined Bracer">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="25"
-                   bonus1="3"
-                   bonus1Type="60"
-                   bonus2="3"
-                   bonus2Type="61"
-                   bonus3="18"
-                   bonus3Type="3"
-                   bonus4="18"
-                   bonus4Type="4"
-                   bonusLevel="20"
-                   levelRequirement="45"
-                   allowedClasses="29" />
-        </item>
-        <item id="myst45bonepin"
-              name="Bone Carved Pin"
-              model="598"
-              templateId="Star Sapphire Spined Bracer">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="24"
-                   weight="0"
-                   bonus="30"
-                   bonus1="3"
-                   bonus1Type="60"
-                   bonus2="3"
-                   bonus2Type="61"
-                   bonus3="18"
-                   bonus3Type="3"
-                   bonus4="18"
-                   bonus4Type="4"
-                   levelRequirement="45"
-                   allowedClasses="30" />
-        </item>
-    </items>
     <eligibility>
         <realm value="Midgard" />
         <class-any value="29, 27, 30" />
@@ -104,21 +28,51 @@
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="00-danica">
+            <title>Danica's Warning</title>
+            <description>Danica has learned that the Grenlock curse is reaching another family member. She waits in Mularn to send you toward Audliten, where Cnute needs help before the loss of his kinsman becomes another wound the clan cannot heal.</description>
+            <goal>Speak with Danica in Mularn about the Grenlock Clan.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-mystic-danica">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I have watched the Grenlock curse turn family grief into fear, silence, and broken promises. Cnute's kin is now in danger, and I will not let the book and scrolls you recovered become another forgotten tale. Travel to Audliten in East Svealand and find Cnute. Tell him you came to help the clan. He will name the danger in Vanern Swamp and tell you what must be brought home before the jotun camps erase the last truth of this family.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-midgard-mystic-danica" />
+            </objectives>
+        </step>
         <step id="01-cnute">
             <title>Help the Clan</title>
-            <description>Cnute waits in Audliten. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Tell Cnute you came to help the Clan in Audliten.</goal>
+            <description>Cnute waits in Audliten, carrying news of a family loss tied to the Grenlock curse. The words you bring from Danica must become a promise of action before the trail leads into Vanern Swamp.</description>
+            <goal>Tell Cnute you came to help the clan in Audliten.</goal>
+            <npc-behaviors>
+                <npc npcId="f4dbbad1-aae8-473a-94d5-ce81f5f44ee5">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I can see Danica's purpose in your arrival. If you have come to [help the clan], understand that I am not asking for simple vengeance. My kinsman entered the jotun camps and did not return, and his fate is entangled with the shadow that has followed the Grenlock family for generations. Speak those words and accept the burden behind them. I will tell you where Valthjof waits, what danger surrounds him, and why bringing home what was lost may give the living one last honest farewell.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="help the clan">
+                        <actions>
+                            <say-to-player target="event-player">Then hear me, traveler, and carry the promise beyond Audliten. My kinsman went among the jotun camps and was taken from the family before we could bring him home. Valthjof is the name tied to that silence, but the battle will not be the whole of your duty. When Valthjof falls in Vanern Swamp, recover the remains, the bag of plants, and the cup-engraved totem that remain with him. Bring the remains and plants back to me so I can give my kinsman the farewell he was denied; then take the totem to Danica in Mularn, because she alone can judge what its presence means for the Grenlock curse and the chapter that follows.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
-                <interact-npc npcId="f4dbbad1-aae8-473a-94d5-ce81f5f44ee5" />
+                <whisper-npc npcId="f4dbbad1-aae8-473a-94d5-ce81f5f44ee5"
+                             phrase="help the clan"
+                             prompt="Danica sent you to Cnute in Audliten, where the Grenlock Clan's next crisis has become personal. Tell Cnute [help the clan] to show that you understand the request is more than a demand for revenge: his kinsman entered the jotun camps and did not return, and Valthjof now stands between the family and the truth of that loss. Cnute will explain the danger in Vanern Swamp, identify what must be recovered, and send you toward the exact enemy whose defeat can bring the remains, plants, and cup-engraved totem back into the chain of living hands. Carry Danica's trust with you when you answer." />
             </objectives>
-            <on-complete>
-                <message>Cnute sends you to Valthjof by the jotun camps in Vanern Swamp.</message>
-            </on-complete>
         </step>
         <step id="02-valthjof">
             <title>Canute's Fate</title>
-            <description>Valthjof waits by the water near the jotun camps and calls allies when threatened. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat Valthjof in the jotun camps.</goal>
+            <description>Valthjof waits among the jotun camps in Vanern Swamp and calls allies when threatened. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Valthjof north west of Clay Jotun Camp in Vanern Swamp.</goal>
             <objectives>
                 <kill mobId="0948164e-2587-4aab-996d-085a594c3e41" />
             </objectives>
@@ -134,7 +88,7 @@
         <step id="03-cnute">
             <title>Remains and Remedy</title>
             <description>Return Canute's remains and the plants to Cnute. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give both to Cnute in the jotun Valthjof.</goal>
+            <goal>Give Canute's Remains and the Bag of Plants to Cnute in Audliten.</goal>
             <objectives>
                 <deliver-item npcId="f4dbbad1-aae8-473a-94d5-ce81f5f44ee5"
                               itemId="myst45body"
@@ -143,6 +97,20 @@
                               itemId="myst45plants"
                               count="1" />
             </objectives>
+            <npc-behaviors>
+                <npc npcId="f4dbbad1-aae8-473a-94d5-ce81f5f44ee5">
+                    <on-receive-item itemId="myst45body">
+                        <actions>
+                            <say-to-player target="event-player">You have returned my kinsman's remains, and I can finally give him the farewell Valthjof denied him. The Grenlock Clan has carried too much grief from one generation to the next, with every silence leaving the curse another place to hide. This is more than the end of a hunt in Vanern Swamp; you have brought a lost name back to the living. Give me the bag of plants as well, and I will prepare what our family needs before the totem goes to Danica.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="myst45plants">
+                        <actions>
+                            <say-to-player target="event-player">The plants have reached me, and they may help me prepare the farewell my kinsman was denied. I will not let the Grenlock Clan remember him only as another life swallowed by the jotun camps. You have carried his story back to Audliten, but the cup-engraved totem still troubles me. Take it to Danica in Mularn; she has followed the curse longer than I have, and she may recognize what this last relic means before the next danger reaches our family.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <on-complete>
                 <remove-item itemId="myst45body"
                              count="1" />

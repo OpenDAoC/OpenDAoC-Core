@@ -27,16 +27,7 @@
         <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb"
              class="41" />
     </offer-npcs>
-    <items>
-        <item id="hibernia_essence_epic_15_fagans_signet"
-              name="Fagan's Signet"
-              model="103"
-              description="A signet entrusted to you by Fagan, carrying his authority among those who know the Moonstone's history." />
-        <item id="hibernia_essence_epic_15_nocks_head"
-              name="Nock's Head"
-              model="100"
-              description="The grim token Macnol demanded before he would reveal what he knows." />
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />

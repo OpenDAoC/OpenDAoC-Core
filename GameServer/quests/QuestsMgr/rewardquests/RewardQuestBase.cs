@@ -1129,6 +1129,12 @@ namespace DOL.GS.Quests
         {
             get { return m_goals; }
         }
+
+        /// <summary>
+        /// Goals serialized into the native reward window. Legacy quests expose every goal;
+        /// specialized quest projections may limit this to the relevant completion goal.
+        /// </summary>
+        public virtual IReadOnlyList<DQRQuestGoal> RewardWindowGoals => Goals;
         
 
 

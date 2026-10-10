@@ -186,12 +186,21 @@ namespace DOL.GS
             set;
         }
 
-        public int HighestRecentGroupSize { get; set; } = 1;
-        public DateTime HighestGroupSizeTime { get; set; } = DateTime.MinValue;
+        public int HighestRecentGroupSize
+        {
+            get => GroupSizeCache.GetState(this).Size;
+            set => GroupSizeCache.SetState(this, value, HighestGroupSizeTime);
+        }
+
+        public DateTime HighestGroupSizeTime
+        {
+            get => GroupSizeCache.GetState(this).Time;
+            set => GroupSizeCache.SetState(this, HighestRecentGroupSize, value);
+        }
 
         /// <summary>
         /// Immediately clears the group size memory back to the player's current
-        /// (or solo) size. Called on zone change, logout, and death+release.
+        /// (or solo) size. Called on death+release.
         /// See <see cref="GroupSizeCache"/> for full documentation.
         /// </summary>
         public void ResetGroupSizeCache() => GroupSizeCache.Reset(this);
@@ -555,6 +564,7 @@ namespace DOL.GS
                 isTipsEnabled = !HideTips,
                 isBtuiMenuEnabled = !HideBtuiMenu,
                 isHidingClientEffects = HideGameEffectIcons,
+                isScoutWindowAutoOpen = !HideScoutReportWindow,
                 playerMoney = GetCurrentMoney(),
                 inventoryWeight = Inventory.InventoryWeight,
                 inventoryWeightMax = MaxCarryingCapacity,
@@ -648,7 +658,7 @@ namespace DOL.GS
 
             // Weapon hits and their damage adds are reported as one number by
             // WeaponAction once every add has fired.
-            if (_pendingDamageSource is FloatingUiDamageSource.Weapon or FloatingUiDamageSource.DamageAdd)
+            if (_pendingDamageSource is FloatingUiDamageSource.Weapon or FloatingUiDamageSource.OffHandWeapon or FloatingUiDamageSource.DamageAdd)
                 return;
 
             long totalDamage = (long)damageAmount + criticalAmount;
@@ -746,9 +756,6 @@ namespace DOL.GS
 
         public override void OnZoneChanged(Zone oldZone, Zone newZone)
         {
-            // Zone transition (loading screen) clears group size memory immediately.
-            ResetGroupSizeCache();
-
             base.OnZoneChanged(oldZone, newZone);
 
             if (newZone?.IsDungeon == true)
@@ -921,6 +928,11 @@ namespace DOL.GS
         /// See <see cref="GroupSizeCache.GetEffectiveSize"/> for full documentation.
         /// </summary>
         public int GetScoutingEffectiveGroupSize() => GroupSizeCache.GetEffectiveSize(this);
+
+        /// <summary>
+        /// The most recent scouting report this player received, reshown by /scout.
+        /// </summary>
+        public ScoutReport LastScoutReport { get; set; }
 
         private Zone _lastZone;
 
@@ -1256,6 +1268,7 @@ namespace DOL.GS
                 // first would meet the one restored. The objective sweep holds them moments later.
                 RealmPointSharingPolicy.PayPending(this);
                 RealmObjectiveService.PayPending(this);
+                RealmObjectiveService.SendRunningObjectives(this);
             }
             else if (e == GamePlayerEvent.RegionChanged)
             {
@@ -2283,6 +2296,9 @@ namespace DOL.GS
         {
             base.SaveIntoDatabase();
 
+            if (Interlocked.Exchange(ref _realmSwitchingTimerUnsaved, false))
+                RealmSwitchingTimer.SaveTimer(this);
+
             AuditLogService.Record(this, AuditLogService.PlayerProgression,
                 AuditLogService.SnapshotPlayerProgression(this));
 
@@ -2958,15 +2974,9 @@ namespace DOL.GS
 
             castingComponent?.UpdateSequences();
 
-            foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
-            {
-                eQuestIndicator indicator = npc.GetQuestIndicator(this);
-
-                if (indicator == eQuestIndicator.None && !npc.HasQuestsToOffer())
-                    continue;
-
-                Out.SendNPCsQuestEffect(npc, indicator);
-            }
+            // Some client models disappear when they receive a quest visual effect
+            // with the None indicator. There is no effect to refresh in that case.
+            RefreshQuestIndicators(includeNone: false);
 
         }
 
@@ -3129,9 +3139,6 @@ namespace DOL.GS
         
         public override bool Quit(bool forced)
         {
-            // Logout clears group size memory immediately.
-            ResetGroupSizeCache();
-
             // Stop the removal timer if it's running
             _thidrankiRemovalTimer?.Stop();
             _thidrankiRemovalTimer = null;
@@ -3172,7 +3179,9 @@ namespace DOL.GS
 
             // A release can refuse or merely toggle auto release and leave the player dead. A
             // resurrection after that must still drop the buffs, so disarm on every such return.
-            if (!IsAlive)
+            // Health rather than IsAlive tells the two apart: a release into another region leaves
+            // the player out of the world until the client loads it, which IsAlive reads as dead.
+            if (Health <= 0)
                 _releasingWithPotionBuffs = false;
 
             if (inJail)
@@ -3618,17 +3627,45 @@ namespace DOL.GS
             if (zone != null && BorderKeeps.IsInBorderKeepSafeArea(zone.ID, Y))
                 return;
 
-            if (RealmSwitchingTimer.GetTimeLeftOnTimer(this) > 0)
-                return;
+            switch (RealmSwitchingTimer.GetStampAction(this))
+            {
+                case ERealmTimerStamp.Start:
+                    if (!RealmSwitchingTimer.StartTimer(this))
+                        return;
 
-            if (!RealmSwitchingTimer.StartTimer(this))
-                return;
+                    break;
+                case ERealmTimerStamp.Refresh:
+                    if (!RealmSwitchingTimer.RefreshTimer(this))
+                        return;
+
+                    Volatile.Write(ref _realmSwitchingTimerUnsaved, true);
+                    break;
+                default:
+                    return;
+            }
 
             if (ServerProperties.Properties.LOG_REALM_SWITCHING)
             {
                 string zoneDescription = zone?.Description ?? $"region {regionId}";
-                log.Info($"Player {Name} ({Client.Account.Name}) entered RvR zone {zoneDescription} in {Realm}, setting realm switching timer");
+                log.Info($"Player {Name} ({Client.Account.Name}) is in RvR zone {zoneDescription} in {Realm}, setting realm switching timer");
             }
+        }
+
+        private long _nextRealmSwitchingTimerRefresh;
+        private bool _realmSwitchingTimerUnsaved;
+
+        /// <summary>
+        /// Called on every position update in RvR. Re-checks the timer once per
+        /// <see cref="RealmSwitchingTimer.RefreshInterval"/> so a player who stays in RvR keeps it current.
+        /// </summary>
+        public void RefreshRealmSwitchingTimer()
+        {
+            long now = GameLoop.GameLoopTime;
+            if (now < _nextRealmSwitchingTimerRefresh)
+                return;
+
+            _nextRealmSwitchingTimerRefresh = now + (long)RealmSwitchingTimer.RefreshInterval.TotalMilliseconds;
+            CheckRealmSwitchingTimer();
         }
 
         /// <summary>

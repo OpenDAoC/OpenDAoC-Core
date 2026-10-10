@@ -16,96 +16,7 @@
         <class-any value="4, 8, 7" />
         <quest-completed questId="albion-academy-epic-25-animare-il-morti" />
     </eligibility>
-    <items>
-        <item id="quest_lunaris_spell_components"
-              name="Lunaris Spell Components"
-              model="490"
-              description="THIS ITEM IS PART OF THE LEGIONE PERSO EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_academy_epic_30_glowing_adamantium_staff_fire_tempest"
-              name="Glowing Adamantium Staff of the Fire Tempest"
-              model="468"
-              templateId="Tribunus_Staff_of_the_Damned">
-            <stats level="31"
-                   quality="100"
-                   dpsAf="108"
-                   speedAbs="40"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="20"
-                   bonus="15"
-                   bonus1="28"
-                   bonus1Type="5"
-                   bonus2="26"
-                   bonus2Type="127"
-                   bonus3="26"
-                   bonus3Type="126"
-                   bonus4="30"
-                   bonus4Type="124"
-                   bonusLevel="0"
-                   levelRequirement="30"
-                   realm="1"
-                   utility="18.70"
-                   allowedClasses="7" />
-        </item>
-        <item id="albion_academy_epic_30_staff_of_compliance"
-              name="Staff of Compliance"
-              model="19"
-              templateId="Tribunus_Staff_of_the_Damned">
-            <stats level="31"
-                   quality="100"
-                   dpsAf="108"
-                   speedAbs="40"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="10"
-                   bonus="20"
-                   bonus1="28"
-                   bonus1Type="5"
-                   bonus2="26"
-                   bonus2Type="130"
-                   bonus3="26"
-                   bonus3Type="129"
-                   bonus4="30"
-                   bonus4Type="132"
-                   bonusLevel="20"
-                   levelRequirement="30"
-                   realm="1"
-                   utility="18.70"
-                   allowedClasses="8" />
-        </item>
-        <item id="albion_academy_epic_30_shield_of_swirling_notes"
-              name="Shield of Swirling Notes"
-              model="60"
-              templateId="Decaying_Legions_Shield">
-            <stats level="31"
-                   quality="100"
-                   dpsAf="105"
-                   speedAbs="30"
-                   hand="0"
-                   damageType="1"
-                   objectType="42"
-                   itemType="11"
-                   weight="5"
-                   bonus="20"
-                   bonus1="6"
-                   bonus1Type="2"
-                   bonus2="6"
-                   bonus2Type="4"
-                   bonus3="6"
-                   bonus3Type="8"
-                   bonus4="8"
-                   bonus4Type="17"
-                   bonusLevel="20"
-                   levelRequirement="30"
-                   realm="1"
-                   utility="28.00"
-                   allowedClasses="4" />
-        </item>
-    </items>
+    
     <on-accept>
     </on-accept>
     <on-abandon>
@@ -171,7 +82,7 @@
                 <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
             </objectives>
             <on-complete>
-                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Morgana revealed herself at last. Though she took Lunaris from us, you have exposed the power raising Albion's dead. The Academy will not forget your courage. The wider story begins here: The Academy has chosen the final subject for its Roman summoning spell. The immediate scene is this: Morgana turns her power upon Lunaris Primus Pilus. Do not attack her. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Morgana revealed herself at last. Though she took Lunaris from us, you have exposed the power raising Albion's dead. The Academy will not forget your courage.</say>
                 <complete-quest>You report Morgana's intervention and complete Legione Perso.</complete-quest>
             </on-complete>
         </step>

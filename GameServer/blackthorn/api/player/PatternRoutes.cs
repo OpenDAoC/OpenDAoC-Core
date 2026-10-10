@@ -95,6 +95,10 @@ namespace DOL.GS
             if (pattern == null || targetItem == null)
                 return false;
 
+            // Recharge changes the existing item in place; it never creates a replacement.
+            if (pattern is BlackthornRecharge)
+                return false;
+
             if (pattern is BlackthornPattern_Skin or BlackthornPattern_Glow)
                 return !PatternInventoryHelper.IsEquippedItem(targetItem);
 
@@ -835,41 +839,95 @@ namespace DOL.GS
             GameLoopService.Instance.Post(static state =>
             {
                 var (player, responseCompletionSource, patternObjectId, targetObjectId, selectedModelId, selectedEffectId) = state;
-                List<DbInventoryItem> backpackItems = PatternInventoryHelper.GetPatternSourceItems(player);
-                List<DbInventoryItem> targetItems = PatternInventoryHelper.GetPatternTargetItems(player);
-
-                BlackthornPattern pattern = backpackItems
-                    .FirstOrDefault(item => item.ObjectId == patternObjectId) as BlackthornPattern;
-                DbInventoryItem targetItem = targetItems.FirstOrDefault(item => item.ObjectId == targetObjectId);
-
-                if (pattern == null || targetItem == null)
+                try
                 {
-                    responseCompletionSource.SetResult(new { success = false, error = "pattern or target item not found" });
-                    return;
-                }
+                    List<DbInventoryItem> backpackItems = PatternInventoryHelper.GetPatternSourceItems(player);
+                    List<DbInventoryItem> targetItems = PatternInventoryHelper.GetPatternTargetItems(player);
 
-                if (!pattern.CanBeUsedBy(player, out string usageFailureReason))
-                {
-                    responseCompletionSource.SetResult(new { success = false, error = usageFailureReason });
-                    return;
-                }
+                    BlackthornPattern pattern = backpackItems
+                        .FirstOrDefault(item => item.ObjectId == patternObjectId) as BlackthornPattern;
+                    DbInventoryItem targetItem = targetItems.FirstOrDefault(item => item.ObjectId == targetObjectId);
 
-                if (!pattern.CanApplyToItem(targetItem, out string failureReason))
-                {
-                    responseCompletionSource.SetResult(new { success = false, error = failureReason });
-                    return;
-                }
+                    if (pattern == null || targetItem == null)
+                    {
+                        responseCompletionSource.SetResult(new { success = false, error = "pattern or target item not found" });
+                        return;
+                    }
 
-                object patternSnapshot = AuditLogService.SnapshotItem(pattern);
-                object targetItemSnapshot = AuditLogService.SnapshotItem(targetItem);
-                bool applied;
-                string error = null;
-                player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplySuccessProperty);
-                player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyMessageProperty);
-                player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyFailureCodeProperty);
+                    if (!pattern.CanBeUsedBy(player, out string usageFailureReason))
+                    {
+                        responseCompletionSource.SetResult(new { success = false, error = usageFailureReason });
+                        return;
+                    }
 
-                if (!PatternApplicationPreflight.CanApply(player, pattern, targetItem, out string preflightFailureCode, out string preflightFailureReason))
-                {
+                    if (!pattern.CanApplyToItem(targetItem, out string failureReason))
+                    {
+                        responseCompletionSource.SetResult(new { success = false, error = failureReason });
+                        return;
+                    }
+
+                    object patternSnapshot = AuditLogService.SnapshotItem(pattern);
+                    object targetItemSnapshot = AuditLogService.SnapshotItem(targetItem);
+                    bool applied;
+                    string error = null;
+                    player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplySuccessProperty);
+                    player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyMessageProperty);
+                    player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyFailureCodeProperty);
+
+                    if (!PatternApplicationPreflight.CanApply(player, pattern, targetItem, out string preflightFailureCode, out string preflightFailureReason))
+                    {
+                        AuditLogService.Record(player, AuditLogService.PatternUsedViaApi, new
+                        {
+                            player = AuditLogService.SnapshotPlayer(player),
+                            pattern = patternSnapshot,
+                            targetItem = targetItemSnapshot,
+                            patternType = pattern.GetType().Name,
+                            selectedModelId = selectedModelId > 0 ? (int?)selectedModelId : null,
+                            selectedEffectId = selectedEffectId > 0 ? (int?)selectedEffectId : null,
+                            apiSuccess = false,
+                            patternConsumed = false,
+                            failureCode = preflightFailureCode,
+                            message = (string)null,
+                            error = preflightFailureReason
+                        });
+                        responseCompletionSource.SetResult(new
+                        {
+                            success = false,
+                            patternConsumed = false,
+                            errorCode = preflightFailureCode,
+                            error = preflightFailureReason
+                        });
+                        return;
+                    }
+
+                    if (pattern is BlackthornPattern_Skin skinPattern)
+                    {
+                        applied = ApplySkinPattern(player, skinPattern, targetItem, selectedModelId, out error);
+                    }
+                    else if (pattern is BlackthornPattern_Glow glowPattern)
+                    {
+                        applied = ApplyGlowPattern(player, glowPattern, targetItem, selectedEffectId, out error);
+                    }
+                    else if (pattern.Id_nb?.Contains("ethereal", StringComparison.OrdinalIgnoreCase) == true)
+                    {
+                        applied = pattern.Combine(player, targetItem);
+                    }
+                    else
+                    {
+                        applied = pattern.ApplyPattern(player, targetItem);
+                    }
+
+                    bool apiSuccess = player.TempProperties.GetProperty<bool>(BlackthornPattern.LastApiApplySuccessProperty, applied);
+                    string apiMessage = player.TempProperties.GetProperty<string>(BlackthornPattern.LastApiApplyMessageProperty, null);
+                    string failureCode = player.TempProperties.GetProperty<string>(BlackthornPattern.LastApiApplyFailureCodeProperty, null);
+                    player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplySuccessProperty);
+                    player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyMessageProperty);
+                    player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyFailureCodeProperty);
+
+                    string message = apiMessage ?? (apiSuccess ? $"Applied {pattern.Name} to {targetItem.Name}." : null);
+                    string responseError = apiSuccess ? null : error ?? apiMessage ?? "Pattern could not be applied.";
+                    failureCode ??= apiSuccess ? null : error != null ? "application_rejected" : "application_failed";
+
                     AuditLogService.Record(player, AuditLogService.PatternUsedViaApi, new
                     {
                         player = AuditLogService.SnapshotPlayer(player),
@@ -878,73 +936,27 @@ namespace DOL.GS
                         patternType = pattern.GetType().Name,
                         selectedModelId = selectedModelId > 0 ? (int?)selectedModelId : null,
                         selectedEffectId = selectedEffectId > 0 ? (int?)selectedEffectId : null,
-                        apiSuccess = false,
-                        patternConsumed = false,
-                        failureCode = preflightFailureCode,
-                        message = (string)null,
-                        error = preflightFailureReason
+                        apiSuccess,
+                        patternConsumed = applied,
+                        failureCode,
+                        message,
+                        error = responseError
                     });
+
                     responseCompletionSource.SetResult(new
                     {
-                        success = false,
-                        patternConsumed = false,
-                        errorCode = preflightFailureCode,
-                        error = preflightFailureReason
+                        success = apiSuccess,
+                        patternConsumed = applied,
+                        errorCode = failureCode,
+                        message,
+                        error = responseError
                     });
-                    return;
                 }
-
-                if (pattern is BlackthornPattern_Skin skinPattern)
+                catch (Exception exception)
                 {
-                    applied = ApplySkinPattern(player, skinPattern, targetItem, selectedModelId, out error);
+                    // Propagate gameplay failures to the HTTP handler so it can finish the request.
+                    responseCompletionSource.TrySetException(exception);
                 }
-                else if (pattern is BlackthornPattern_Glow glowPattern)
-                {
-                    applied = ApplyGlowPattern(player, glowPattern, targetItem, selectedEffectId, out error);
-                }
-                else if (pattern.Id_nb?.Contains("ethereal", StringComparison.OrdinalIgnoreCase) == true)
-                {
-                    applied = pattern.Combine(player, targetItem);
-                }
-                else
-                {
-                    applied = pattern.ApplyPattern(player, targetItem);
-                }
-
-                bool apiSuccess = player.TempProperties.GetProperty<bool>(BlackthornPattern.LastApiApplySuccessProperty, applied);
-                string apiMessage = player.TempProperties.GetProperty<string>(BlackthornPattern.LastApiApplyMessageProperty, null);
-                string failureCode = player.TempProperties.GetProperty<string>(BlackthornPattern.LastApiApplyFailureCodeProperty, null);
-                player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplySuccessProperty);
-                player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyMessageProperty);
-                player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyFailureCodeProperty);
-
-                string message = apiMessage ?? (apiSuccess ? $"Applied {pattern.Name} to {targetItem.Name}." : null);
-                string responseError = apiSuccess ? null : error ?? apiMessage ?? "Pattern could not be applied.";
-                failureCode ??= apiSuccess ? null : error != null ? "application_rejected" : "application_failed";
-
-                AuditLogService.Record(player, AuditLogService.PatternUsedViaApi, new
-                {
-                    player = AuditLogService.SnapshotPlayer(player),
-                    pattern = patternSnapshot,
-                    targetItem = targetItemSnapshot,
-                    patternType = pattern.GetType().Name,
-                    selectedModelId = selectedModelId > 0 ? (int?)selectedModelId : null,
-                    selectedEffectId = selectedEffectId > 0 ? (int?)selectedEffectId : null,
-                    apiSuccess,
-                    patternConsumed = applied,
-                    failureCode,
-                    message,
-                    error = responseError
-                });
-
-                responseCompletionSource.SetResult(new
-                {
-                    success = apiSuccess,
-                    patternConsumed = applied,
-                    errorCode = failureCode,
-                    message,
-                    error = responseError
-                });
             }, (Player, responseCompletionSource, dto.patternObjectId, dto.targetObjectId, dto.selectedModelId, dto.selectedEffectId));
 
             await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);

@@ -3,6 +3,7 @@ import { isCefInGame, isTauri } from "../http/http";
 import { FIXED_NAMEPLATE_PLAYER_RANGE } from "../models/config";
 import { MessageType } from "../websockets/MessageType";
 import {
+  closeWindow,
   extractWindowPayload,
   getCefWindowRoute,
   openWindow,
@@ -300,6 +301,14 @@ export function handleServerMessage(
         forceShow: true,
       });
       break;
+    case MessageType.CloseWindow:
+      // Like an open, a close is a launcher-level action: companion surfaces
+      // keep their feed but must not each act on it.
+      if (options.executeGlobalActions === false) break;
+      if (message.Data?.WindowName) {
+        void closeWindow(message.Data.WindowName);
+      }
+      break;
     case MessageType.OpenLink:
       if (options.executeGlobalActions === false) break;
       console.info("[Realtime] Handling OpenLink message", {
@@ -310,6 +319,9 @@ export function handleServerMessage(
       break;
     case MessageType.LootRollUpdate:
       emit("lootrollupdate", message.Data);
+      break;
+    case MessageType.ScoutReportUpdate:
+      emit("scoutreportupdate", message.Data);
       break;
     case MessageType.ClientState:
       console.debug(

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Blackthorn.GS.NpcDirector;
 using Blackthorn.GS.SpellDirector;
+using DOL.Database;
 using DOL.GS;
 using DOL.GS.Scripts;
 
@@ -26,6 +27,8 @@ public sealed record QuestDirectorDefinition(
     public string Notes { get; init; } = string.Empty;
     public string NextQuestId { get; init; } = string.Empty;
     public IReadOnlyList<QuestDirectorOfferNpc> OfferNpcs { get; init; } = Array.Empty<QuestDirectorOfferNpc>();
+    /// <summary>When false, the quest may only be started by an authored quest action or event.</summary>
+    public bool NativeOffer { get; init; } = true;
 }
 
 public sealed record QuestDirectorOfferNpc(string NpcId, string ClassName);
@@ -318,7 +321,10 @@ public sealed class QuestDirectorRuntimeState
                 return QuestDirectorProgressResult.NoMatch(CurrentStepId);
 
             QuestDirectorCompiledDefinition.Step compiledStep = _compiled.Steps[CurrentStepIndex];
-            HydrateCompletedQuestObjectives(step, compiledStep);
+            HydrateAutomaticObjectives(step, compiledStep);
+            int hydratedObjectives = CountCompletedObjectives(compiledStep);
+            if (hydratedObjectives >= step.RequiredObjectives)
+                return CompleteCurrentStep(step, hydratedObjectives, step.RequiredObjectives);
             if (signal.Type == null || !compiledStep.ObjectivesByType.TryGetValue(signal.Type, out int[] candidates))
                 return QuestDirectorProgressResult.NoMatch(step.Id);
             for (int candidateIndex = 0; candidateIndex < candidates.Length; candidateIndex++)
@@ -344,13 +350,7 @@ public sealed class QuestDirectorRuntimeState
                     return new(true, false, false, false, step.Id, step.Id, current, required, progressActions);
                 }
 
-                int completedObjectives = 0;
-                for (int objectiveIndex = 0; objectiveIndex < step.Objectives.Count; objectiveIndex++)
-                {
-                    int candidateRequired = compiledStep.Required[objectiveIndex];
-                    if (ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[objectiveIndex], out int candidateProgress) && candidateProgress >= candidateRequired)
-                        completedObjectives++;
-                }
+                int completedObjectives = CountCompletedObjectives(compiledStep);
                 if (completedObjectives < step.RequiredObjectives)
                 {
                     ApplyInternalActions(progressActions);
@@ -373,16 +373,30 @@ public sealed class QuestDirectorRuntimeState
         return result;
     }
 
-    private void HydrateCompletedQuestObjectives(QuestDirectorStep step, QuestDirectorCompiledDefinition.Step compiledStep)
+    private void HydrateAutomaticObjectives(QuestDirectorStep step, QuestDirectorCompiledDefinition.Step compiledStep)
     {
         if (_conditionEvaluator == null) return;
         for (int i = 0; i < step.Objectives.Count; i++)
         {
             QuestDirectorObjective objective = step.Objectives[i];
-            if (!objective.Type.Equals("quest-completed", StringComparison.OrdinalIgnoreCase)) continue;
-            QuestDirectorCondition completed = new("quest-completed", string.Empty, objective.Target, 1, 0, false);
-            if (_conditionEvaluator(completed)) ObjectiveProgress[compiledStep.ProgressKeys[i]] = compiledStep.Required[i];
+            QuestDirectorCondition condition;
+            if (objective.Type.Equals("quest-completed", StringComparison.OrdinalIgnoreCase))
+                condition = new("quest-completed", string.Empty, objective.Target, 1, 0, false);
+            else if (objective.Type.Equals("reach-level", StringComparison.OrdinalIgnoreCase))
+                condition = new("level", string.Empty, objective.Target, 1, 0, false);
+            else
+                continue;
+            if (_conditionEvaluator(condition)) ObjectiveProgress[compiledStep.ProgressKeys[i]] = compiledStep.Required[i];
         }
+    }
+
+    private int CountCompletedObjectives(QuestDirectorCompiledDefinition.Step compiledStep)
+    {
+        int completed = 0;
+        for (int i = 0; i < compiledStep.Required.Length; i++)
+            if (ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[i], out int progress) && progress >= compiledStep.Required[i])
+                completed++;
+        return completed;
     }
 
     /// <summary>
@@ -670,7 +684,7 @@ public sealed class QuestDirectorRuntimeState
                 ? signal.TargetName
                 : signal.Target;
         if (!SameWhenRequired(objective.Target, actualTarget)) return false;
-        if (!SameWhenRequired(objective.ItemId, signal.ItemId)) return false;
+        if (!SameItemWhenRequired(objective.ItemId, signal.ItemId)) return false;
         if (!SameWhenRequired(objective.AreaId, signal.AreaId)) return false;
         if (!string.IsNullOrWhiteSpace(objective.Phrase) &&
             !string.Equals(objective.Phrase.Trim(), signal.Phrase?.Trim(), StringComparison.OrdinalIgnoreCase)) return false;
@@ -679,6 +693,19 @@ public sealed class QuestDirectorRuntimeState
 
     private static bool SameWhenRequired(string required, string actual) =>
         string.IsNullOrWhiteSpace(required) || string.Equals(required.Trim(), actual?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private static bool SameItemWhenRequired(string required, string actual)
+    {
+        if (string.IsNullOrWhiteSpace(required)) return true;
+        if (string.IsNullOrWhiteSpace(actual)) return false;
+        if (string.Equals(required.Trim(), actual.Trim(), StringComparison.OrdinalIgnoreCase)) return true;
+
+        int uniqueSeparator = actual.IndexOf(DbItemUnique.UNIQUE_SEPARATOR, StringComparison.Ordinal);
+        return uniqueSeparator > 0 && string.Equals(
+            required.Trim(),
+            actual[..uniqueSeparator].Trim(),
+            StringComparison.OrdinalIgnoreCase);
+    }
 
     private void BeginCompletion()
     {
@@ -718,6 +745,8 @@ public sealed class QuestDirectorRuntimeState
             "deliver-item" => $"Deliver {item} to {target}{count}.",
             "enter-area" => $"Enter {objective.AreaId}.",
             "quest-completed" => $"Complete {target}{count}.",
+            "reach-level" => $"Reach level {target}.",
+            "encounter" => $"Witness the scripted encounter{count}.",
             "timer" => $"Wait for the step timer ({TimeSpan.FromMilliseconds(Math.Min(progress, required)):g}/{TimeSpan.FromMilliseconds(required):g}).",
             _ => $"Complete {objective.Type}{count}."
         };

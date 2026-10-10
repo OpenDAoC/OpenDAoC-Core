@@ -205,11 +205,11 @@ namespace DOL.GS.Keeps
 		{
 			get
 			{
-				if (!InCombat)
-					return false;
+				if (InCombat)
+					return true;
 
-				if (_combatGuardKills < SIEGE_GUARD_KILL_THRESHOLD)
-					return false;
+				if (_combatGuardKills >= SIEGE_GUARD_KILL_THRESHOLD)
+					return true;
 
 				foreach (GameKeepComponent component in this.KeepComponents)
 				{
@@ -222,7 +222,7 @@ namespace DOL.GS.Keeps
 
 				foreach (GameKeepDoor door in this.Doors.Values)
 				{
-					if (door.MaxHealth <= 0)
+					if (!door.IsAttackableDoor || door.MaxHealth <= 0)
 						continue;
 
 					if (door.Health * 100 < door.MaxHealth * SIEGE_STRUCTURE_HEALTH_PERCENT)
@@ -937,6 +937,7 @@ namespace DOL.GS.Keeps
 			Guild.ClaimedKeeps.Remove(this);
 			PlayerMgr.BroadcastRelease(this);
 			Guild = null;
+			FrontierResourceStore.SetReforgeAccess(this, ReforgeAccessLevel.Nobody);
 			StopDeductionTimer();
 			StopChangeLevelTimer();
 			ChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_LEVEL);

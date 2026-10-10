@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-coplin-alfevson" version="1" name="Coplin Alfevson" model="157" level="20" size="49" realm="2" speed="0" respawnInterval="5m" flags="1" guild="Spirit of the Grenlock Clan">
-  <spawn regionId="240" x="775527" y="884934" z="4750" heading="2048" />
-  <behaviors><passive /></behaviors>
-</npc>

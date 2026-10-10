@@ -256,6 +256,16 @@ namespace DOL.GS
             maxRank: Properties.REALM_STANDING_MAX_RANK,
             unswornMaxRank: Properties.REALM_STANDING_UNSWORN_MAX_RANK);
 
+        /// <summary>
+        /// The settings for one realm, with the daily cap its relics set right now. The rollover
+        /// reads this as it banks a day, so the cap is whatever the realm held at that moment.
+        /// </summary>
+        public static StandingRolloverSettings GetSettingsForRealm(eRealm realm)
+        {
+            StandingRolloverSettings settings = Settings;
+            return settings.WithDailyCap(RelicBonusPolicy.GetDailyCap(baseCap: settings.DailyCap, state: RelicMgr.GetRealmState(realm)));
+        }
+
         public static int GetCurrentDayKey()
         {
             return RealmStandingPolicy.GetStandingDay(

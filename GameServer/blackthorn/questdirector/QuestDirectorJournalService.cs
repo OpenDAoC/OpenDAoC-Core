@@ -193,6 +193,7 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
 {
     private QuestDirectorRuntimeState _runtime;
     private readonly bool _announceAssignment;
+    private readonly List<DQRQuestGoal> _rewardWindowGoals = new(1);
 
     internal QuestDirectorJournalQuest(GamePlayer player, QuestDirectorRuntimeState runtime, bool announceAssignment)
         : this(player, runtime, QuestDirectorOfferService.BuildNativeOffer(player, runtime.BoundDefinition), announceAssignment)
@@ -222,6 +223,15 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
     public override string FinishText => QuestDirectorJournalService.BuildDescription(_runtime);
     public override string QuestLogDescription { get => QuestDirectorJournalService.BuildDescription(_runtime); set { } }
     public override bool IsDoingQuest() => QuestDirectorJournalService.IsVisible(_runtime.Status);
+    public override IReadOnlyList<DQRQuestGoal> RewardWindowGoals
+    {
+        get
+        {
+            _rewardWindowGoals.Clear();
+            if (CurrentGoal != null) _rewardWindowGoals.Add(CurrentGoal);
+            return _rewardWindowGoals;
+        }
+    }
 
     internal void Bind(QuestDirectorRuntimeState runtime)
     {

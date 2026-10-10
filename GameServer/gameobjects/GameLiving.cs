@@ -2902,7 +2902,7 @@ namespace DOL.GS
 					ChangeMana(this, eManaChangeType.Regenerate, GetModified(eProperty.PowerRegenerationAmount));
 
 					if (showCampfirePowerMessage)
-						DOL.GS.Spells.TinderboxCampfireEffect.SendRestRegenMessage(player, eProperty.PowerRegenerationAmount, Math.Min(Mana - manaBefore, campfirePowerRegen));
+						DOL.GS.Spells.TinderboxCampfireEffect.SendRestRegenMessage(player, eProperty.PowerRegenerationAmount, campfirePowerRegen, Mana - manaBefore);
 				}
 
 			int totalRegenPeriod = Properties.POWER_REGEN_TIMER;

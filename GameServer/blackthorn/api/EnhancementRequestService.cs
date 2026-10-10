@@ -79,6 +79,21 @@ namespace DOL.GS
             }
         }
 
+        public static List<EnhancementRequest> GetPendingForEnhancer(BTPlayer enhancerPlayer)
+        {
+            if (enhancerPlayer == null)
+                return new List<EnhancementRequest>();
+
+            lock (SyncRoot)
+            {
+                PruneExpiredLocked();
+                return Requests.Values
+                    .Where(request => request.EnhancerPlayer == enhancerPlayer)
+                    .OrderBy(request => request.ExpiresAtUtc)
+                    .ToList();
+            }
+        }
+
         public static EnhancementRequest PeekForTarget(BTPlayer targetPlayer, string requestId)
         {
             if (targetPlayer == null || string.IsNullOrWhiteSpace(requestId))

@@ -10,5 +10,7 @@
      speed="200"
      flags="1">
     <equiptemplate id="8719cf9c-96a8-4362-9d4e-70f669a8d235" />
-    <behaviors><passive /></behaviors>
+    <behaviors>
+        <passive />
+    </behaviors>
 </npc>

@@ -517,6 +517,14 @@ function launcherResourceRoot(): string {
     : path.join(app.getAppPath(), "resources");
 }
 
+function launcherRealmwarXmlDirectory(): string {
+  return path.join(
+    app.getAppPath(),
+    app.isPackaged ? "dist" : "public",
+    "realmwar_xml",
+  );
+}
+
 function isAccessDenied(error: unknown): boolean {
   const seen = new Set<unknown>();
   let current: unknown = error;
@@ -564,6 +572,7 @@ async function runElevatedClientWorker(jobPath: string): Promise<void> {
     const context = await createLauncherServiceContext({
       executableDirectory: root,
       resourcesRoot: launcherResourceRoot(),
+      realmwarXmlDirectory: launcherRealmwarXmlDirectory(),
       logger: console,
       fetch: legacyFetch,
     });
@@ -600,12 +609,14 @@ async function runElevatedClientWorker(jobPath: string): Promise<void> {
 
 async function registerServiceCommands(): Promise<void> {
   const electronFetch: typeof globalThis.fetch = legacyFetch;
-  // regions.dat is embedded into the Electron main bundle at build time. Keep
-  // resourceRoot external because it still contains writable/bootstrap assets.
+  // regions.dat is embedded into the Electron main bundle at build time. The
+  // BobsUI realm-war XML is shipped with the renderer assets, while
+  // resourceRoot still contains writable/bootstrap assets.
   const resourceRoot = launcherResourceRoot();
   const context = await createLauncherServiceContext({
     executableDirectory: app.getPath("userData"),
     resourcesRoot: resourceRoot,
+    realmwarXmlDirectory: launcherRealmwarXmlDirectory(),
     logger: console,
     fetch: electronFetch,
   });
@@ -1061,11 +1072,23 @@ async function registerServiceCommands(): Promise<void> {
     handlers.getLauncherConfigPath(),
   );
   registerCommand("get_config", () => handlers.getConfig());
+  registerCommand("get_client_map_image", (args) =>
+    handlers.getClientMapImage(Number(args.zoneId)),
+  );
   registerCommand("bt_store_get", () => btStore.getSnapshot());
   registerCommand("bt_store_apply", (args) => btStore.apply(args.patches));
   registerCommand("set_config", async (args) => {
     const result = await handlers.setConfig(args.val as never);
     const activeConfig = await handlers.getConfig();
+    if (activeConfig.uiOptions.mapSettings) {
+      btStore.apply([
+        {
+          op: "add",
+          path: ["mapSettings"],
+          value: activeConfig.uiOptions.mapSettings,
+        },
+      ]);
+    }
     sendRuntimeEvent(
       "btui-config-changed",
       args.val && typeof args.val === "object" && !Array.isArray(args.val)

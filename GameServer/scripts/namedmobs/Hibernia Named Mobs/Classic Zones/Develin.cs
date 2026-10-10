@@ -46,7 +46,8 @@ namespace DOL.AI.Brain
 		public int DevelinAddsKilled = 0;
 		public override void Think()
 		{
-			if (Body is Develin develin && DevelinAddsKilled >= develin.KillsRequireToSpawn && Body.CurrentRegion.IsNightTime)
+			// [BT] Develin can now be revealed at any time
+			if (Body is Develin develin && DevelinAddsKilled >= develin.KillsRequireToSpawn /*&& Body.CurrentRegion.IsNightTime*/)
 			{
 				if (changed)
 				{
@@ -109,7 +110,8 @@ namespace DOL.GS
 		private DevelinBrain _develinBrain;
 		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
-			if (CurrentRegion.IsNightTime)
+			// [BT] Add kills now count at any time. Previously this block was restricted by:
+			// if (CurrentRegion.IsNightTime)
 			{
 				if (_develinBrain == null || _develinBrain.Body == null || _develinBrain.Body.Brain != _develinBrain || _develinBrain.Body.ObjectState is not eObjectState.Active)
 				{
@@ -147,4 +149,3 @@ namespace DOL.AI.Brain
 		}
 	}
 }
-

@@ -267,6 +267,7 @@ namespace DOL.GS
     {
         public Ogress() : base()
         {
+            IsNamed = true;
         }
         public override int GetResist(eDamageType damageType)
         {

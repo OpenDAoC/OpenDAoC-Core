@@ -12,6 +12,7 @@ import {
 import { applyNameplatePatch } from "./nameplate-patch.ts";
 import { applyNameplateTablePatch } from "./nameplate-table-patch.ts";
 import { applyDrawDistanceStartupPatch } from "./draw-distance-patch.ts";
+import { applyMinimapZoneTitlePatch } from "./minimap-zone-title-patch.ts";
 import { applyRealmWarRelicMapPatch } from "./realmwar-relic-patch.ts";
 import { applySiegeVehiclePatch } from "./siege-vehicle-patch.ts";
 import type { Win32Api } from "./win32-types.ts";
@@ -167,6 +168,7 @@ export async function launchWindowsGameSuspended(
     await applyGameStartupBranding(api, process.processId, request.iconPath);
     applyClassicIconsDefaultPatch(api, process.processId);
     applyCameraDistancePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+    applyMinimapZoneTitlePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
     applyRealmWarRelicMapPatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
     // The image is mapped before a suspended process is returned, but the
     // loader has not populated Toolhelp's module list yet. Client 1.127 is a

@@ -678,9 +678,10 @@ namespace DOL.GS
             /// </summary>
             public static string GetSharedZoneLabel(GamePlayer player)
             {
+                /*
                 if (player.HidesLocationFromOthers)
                     return "Unknown";
-
+                */
                 return player.CurrentZone?.Description ?? "Unknown";
             }
 

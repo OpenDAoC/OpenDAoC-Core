@@ -288,6 +288,8 @@ namespace DOL.GS
 {
 	public class BalorEye : GameNPC
 	{
+		public BalorEye() : base() { IsNamed = true; }
+
 		public override int MaxHealth
 		{
 			get { return 5000; }

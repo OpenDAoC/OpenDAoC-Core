@@ -623,8 +623,15 @@ namespace DOL.GS
                 if (line == null)
                     continue;
 
-                ISpellHandler handler = ScriptMgr.CreateSpellHandler(player, spell, line);
-                handler.Spell.Duration = savedEffect.Duration;
+                // The spell is shared by every caster, so the remaining time goes on a copy of it.
+                Spell restoredSpell = spell.Copy();
+                restoredSpell.Duration = savedEffect.Duration;
+
+                ISpellHandler handler = ScriptMgr.CreateSpellHandler(player, restoredSpell, line);
+
+                if (handler is SpellHandler spellHandler)
+                    spellHandler.IsRestoringSavedEffect = true;
+
                 handler.StartSpell(player);
             }
         }

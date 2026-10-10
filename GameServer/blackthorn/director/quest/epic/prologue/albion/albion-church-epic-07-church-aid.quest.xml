@@ -21,64 +21,7 @@
         <realm value="Albion" />
         <class-any value="6, 1" />
     </eligibility>
-    <items>
-        <item id="quest_church_letter"
-              name="Church Letter"
-              model="499"
-              description="A sealed letter from your class trainer for Captain Ryder." />
-        <item id="quest_river_sprite_toe"
-              name="River Sprite Toe"
-              model="508"
-              description="A toe taken from a River Sprite for Cemmeth Budgwold." />
-        <item id="albion_church_epic_07_blessed_pendant"
-              name="Blessed Pendant"
-              model="101"
-              templateId="BT_Shadowfire_Amulet500">
-            <stats level="8"
-                   quality="100"
-                   objectType="41"
-                   itemType="29"
-                   weight="12"
-                   bonus="5"
-                   bonus1="1"
-                   bonus1Type="20"
-                   bonus2="4"
-                   bonus2Type="1"
-                   bonus3="3"
-                   bonus3Type="3"
-                   bonus4="3"
-                   bonus4Type="4"
-                   bonusLevel="5"
-                   levelRequirement="7"
-                   realm="1"
-                   utility="11.70"
-                   allowedClasses="1" />
-        </item>
-        <item id="albion_church_epic_07_ring_of_rejuvenation"
-              name="Ring of Rejuvenation"
-              model="103"
-              templateId="BT_Whispering_Vow289">
-            <stats level="9"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="10"
-                   bonus="5"
-                   bonus1="1"
-                   bonus1Type="42"
-                   bonus2="3"
-                   bonus2Type="3"
-                   bonus3="3"
-                   bonus3Type="2"
-                   bonus4="4"
-                   bonus4Type="6"
-                   bonusLevel="5"
-                   levelRequirement="7"
-                   realm="1"
-                   utility="11.70"
-                   allowedClasses="6" />
-        </item>
-    </items>
+    
     <on-abandon>
         <remove-item itemId="quest_church_letter"
                      count="1" />

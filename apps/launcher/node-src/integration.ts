@@ -5,6 +5,7 @@ import {
 import type { ChildProcess } from "node:child_process";
 import { watch } from "node:fs";
 import path from "node:path";
+import { ClientMapImages } from "./services/client-map-images.ts";
 import {
   cefWindowCommandForRoute,
   ConfigStore,
@@ -76,6 +77,7 @@ export async function createLauncherServiceContext(options: {
   processes?: ProcessAdapter;
   logger?: Logger;
   resourcesRoot?: string;
+  realmwarXmlDirectory?: string;
   patchBaseUrl?: string;
   fetch?: typeof globalThis.fetch;
 }): Promise<LauncherServiceContext> {
@@ -124,6 +126,7 @@ export async function createLauncherServiceContext(options: {
             options.executableDirectory,
             "client-cache",
           ),
+          realmwarXmlDirectory: options.realmwarXmlDirectory,
           patchBaseUrl: options.patchBaseUrl,
           fetch: options.fetch,
           platform,
@@ -223,6 +226,7 @@ export function createLauncherServiceHandlers(
   // rather than launching the hardware inventory processes for every window.
   // A failed attempt is evicted so a subsequent request can recover.
   let hwidRequest: { key: string; result: Promise<string> } | undefined;
+  const clientMapImages = new ClientMapImages();
   const activeDaocProcessId = async (): Promise<number> => {
     if (context.state.daocPid) return context.state.daocPid;
     const process = findDaocProcess(await context.processes.list());
@@ -262,6 +266,11 @@ export function createLauncherServiceHandlers(
     },
     getLauncherConfigPath: () => context.config.file,
     getConfig: () => context.config.load(),
+    getClientMapImage: async (zoneId: number) => {
+      const config = await context.config.load();
+      if (!config.uiOptions.mapSettings?.useClientMapImages) return null;
+      return clientMapImages.load(config.gamePath, zoneId);
+    },
     setConfig: (value: LauncherConfig) => context.config.save(value),
     setIconVersion: async (version: "old" | "new") => {
       const config = await context.config.load();

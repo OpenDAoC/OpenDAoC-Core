@@ -1,43 +1,164 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-shadows-epic-48-lord-of-deceit-iii"
-       version="2"
+       version="3"
        name="Epic - Lord of Deceit (Level 48)"
-       startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+       startNpcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
        minLevel="48"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="albion-shadows-epic-50-lord-of-deceit-iv">
-    <summary>Use Sir Tilian's intelligence to seize an Ellyll seer's journal and prepare Rhodri's assault on Lord Elidyn.</summary>
-    <story>The Ravenclan book names the Ellyllon as the uprising's sponsors. Their village seer holds the defenses of the main fortress.</story>
-    <notes>Sources: Allakhazam quest 465 and supplied Lord of Deceit DOCX/live log. Production verified Captain Rhodri, Sir Tilian (the prior shell falsely called him absent), and three level-59 Ellyll seers in the Pennine village. The live log records 4,290,772,992 XP from Rhodri. This chapter has no item reward.</notes>
+    <summary>Begin with your class trainer, defeat an Ellyll seer, and deliver the journal that will prepare Captain Rhodri's assault.</summary>
+    <story>The Ravenclan history names the Ellyllon as the power behind the uprising. Their seer keeps the knowledge that may save Albion's next assault.</story>
+    <notes>
+        Sources: Allakhazam quest 465, its walkthrough and comments, the linked level-50 chapter, and the supplied Lord of Deceit live log. The archive identifies an Albion regular quest for Mercenary, Cabalist, Infiltrator, Reaver, Necromancer, and Heretic characters from level 48 through 50. This adaptation begins with the player's own class trainer, continues to Captain Rhodri at Snowdonia Fortress, requires one Ellyll Seer defeat in Pennine Mountains, and delivers the journal to Rhodri for the final report. The archive contains a historical intermediary route, but this implementation intentionally uses Captain Rhodri exclusively. The journal is consumed once on Rhodri's delivery and the final Rhodri conversation completes the chapter.
+
+        Live MariaDB verification on 2026-10-03 through /home/codex/BT-Live.cnf: Magus Agyfen is the level-50 Cabalist trainer at 15d9eccd-1c32-44a6-9c2e-40ced10783da; Master Eadig is the level-50 Infiltrator trainer at 3da67908-4a4c-47d9-90b7-d9cd9c76d5ed; Master Almund is the level-50 Mercenary trainer at 99992240; Tatia is the level-50 Necromancer trainer at 28981c35-381d-4600-a37f-d3ec378b7855; and Charone is the level-25 Reaver trainer at 8a5ed225-fcfb-4c5b-94d9-29cf46e8a186. All five are realm-1 NPCs in region 10, Region010, zone 26 City of Camelot, inside the Camelot Bind Area. No Camelot HereticTrainer exists. The two verified live Heretic-compatible trainers are level-25 Disciple Vahreen at fcd77d06-acf8-4b23-8183-9dca12b9abd9 in Humberton Village, Black Mtns. South, and 3b653576-45d1-412a-b9de-436492740fa6 in Cotswold Village, Camelot Hills; both are realm-1 DiscipleTrainer NPCs. The archive says Camelot Trainer for every class, so the Heretic branch follows the live trainer population and accepts either verified Vahreen.
+
+        Captain Rhodri is level 50, realm 1, region 239 Albion, zone 12 Snowdonia, inside Snowdonia Fortress, at 527928/359821/9088. MariaDB contains exactly three normal rows named "ellyll seer": all are level 59, realm 0, region 239 Albion, zone 14 Pennine Mountains, template 60160431, at 572378/402374/4962, 572631/402309/4986, and 572569/402571/5022. Because this is a normal archive mob objective, the quest intentionally uses one name-matched kill rather than a UUID list; the live population is verified but the objective is global within the Quest Director name-matching limitation. No named database area covers the seer village, so player-facing text uses the verified Pennine Mountains zone only.
+
+        The carried Ellyllon Journal is the verified live item template s48journal, model 498, level 0, quality 1, object type 0, item type 0, weight 0, realm 0, with no class restriction or bonuses. It is defined as a quest-owned item, given after the name-matched kill, delivered to Captain Rhodri, consumed once on that delivery, and removed on abandonment. This chapter has no completion item reward. The live log records 4,290,772,992 completion XP; the archive confirms XP and coin qualitatively but publishes no stable numeric coin amount, so the captured XP is retained and money remains 0 rather than inventing a payout. Realm points and bounty points remain zero. The next definition is albion-shadows-epic-50-lord-of-deceit-iv, the level-50 chapter with class-aware trainer offers and Captain Rhodri as its shared assault contact. The archive's historical post-1.79 character-creation restriction is not representable by the current Quest Director contract.
+    </notes>
     <offer-npcs>
-        <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+        <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
+             class="13" />
+        <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"
+             class="9" />
+        <npc npcId="99992240"
+             class="11" />
+        <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855"
+             class="12" />
+        <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186"
+             class="19" />
     </offer-npcs>
-    <items>
-        <item id="s48journal"
-              name="Ellyllon Journal"
-              model="498" />
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
-        <class-any value="13, 9, 11, 12, 19" />
+        <class-any value="13, 9, 11, 12, 19, 33" />
         <quest-completed questId="albion-shadows-epic-45-lord-of-deceit-ii" />
     </eligibility>
+    <on-accept>
+        <message>Your class trainer has sent you to learn how the Ellyllon defend their fortress. Find Captain Rhodri at Snowdonia Fortress and carry his instruction into Pennine Mountains.</message>
+    </on-accept>
     <on-abandon>
         <remove-item itemId="s48journal"
                      count="1" />
     </on-abandon>
     <steps>
-        <step id="01-rhodri">
-            <title>The Ellyllon Defense</title>
-            <description>Captain Rhodri has deciphered the Ravenclan history. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Captain Rhodri in the Ravenclan.</goal>
+        <step id="speak-with-cabalist-trainer"
+              optional="true">
+            <title>Begin with Magus Agyfen</title>
+            <description>Magus Agyfen waits in Camelot with the first instruction for a Cabalist who has completed the earlier Lord of Deceit chapter.</description>
+            <goal>Speak with Magus Agyfen, your Cabalist trainer, in Camelot.</goal>
+            <conditions>
+                <class value="13" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Magus Agyfen has no patience for a victory that leaves its meaning unexamined. The Ravenclan history has named the Ellyllon as the power behind the goblin uprising, but knowledge of their allegiance is not knowledge of their defenses. Go to Captain Rhodri at Snowdonia Fortress. He has watched the Ellyllon threat gather beyond Albion's border and can tell you which keeper of their war-lore must be silenced before the soldiers move. Hear Rhodri's instruction, defeat an Ellyll seer in Pennine Mountains, and carry the journal's intelligence back into the final report.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da" />
+            </objectives>
+        </step>
+        <step id="speak-with-infiltrator-trainer"
+              optional="true">
+            <title>Begin with Master Eadig</title>
+            <description>Master Eadig waits in Camelot with the first instruction for an Infiltrator who has completed the earlier Lord of Deceit chapter.</description>
+            <goal>Speak with Master Eadig, your Infiltrator trainer, in Camelot.</goal>
+            <conditions>
+                <class value="9" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Eadig measures the danger by the silence surrounding the Ellyllon's plans. Belgrik's history proved who finances the uprising, yet a fortress cannot be taken by a force that knows only its enemy's name. Travel to Captain Rhodri at Snowdonia Fortress and learn which seer keeps the village's useful knowledge. Then enter Pennine Mountains, defeat that Ellyll seer, and recover the journal that records patrols, reinforcements, and the defenses Lord Elidyn can summon. Bring the intelligence back to Rhodri so he can act on evidence rather than rumor.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" />
+            </objectives>
+        </step>
+        <step id="speak-with-mercenary-trainer"
+              optional="true">
+            <title>Begin with Master Almund</title>
+            <description>Master Almund waits in Camelot with the first instruction for a Mercenary who has completed the earlier Lord of Deceit chapter.</description>
+            <goal>Speak with Master Almund, your Mercenary trainer, in Camelot.</goal>
+            <conditions>
+                <class value="11" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="99992240">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Master Almund reminds you that strength is useful only when it reaches the right target. Sir Bors may gather an army for Lord Elidyn's fortress, but Captain Rhodri still lacks a clear account of the village defenses that will meet that army first. Go to Rhodri at Snowdonia Fortress, accept his direction, and defeat an Ellyll seer in Pennine Mountains. The journal you recover is not plunder; it is the difference between a disciplined assault and a charge that feeds Albion's soldiers to an enemy already prepared for them. Return the account to Rhodri intact.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="99992240" />
+            </objectives>
+        </step>
+        <step id="speak-with-necromancer-trainer"
+              optional="true">
+            <title>Begin with Tatia</title>
+            <description>Tatia waits in Camelot with the first instruction for a Necromancer who has completed the earlier Lord of Deceit chapter.</description>
+            <goal>Speak with Tatia, your Necromancer trainer, in Camelot.</goal>
+            <conditions>
+                <class value="12" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Tatia knows that the dead preserve what the living fail to record, and the Ellyllon have been careful to keep their record from Albion. The Ravenclan book exposed the hand behind the uprising, but Captain Rhodri needs to know how Lord Elidyn's fortress will answer an assault. Go to Rhodri at Snowdonia Fortress, listen to his report, and defeat an Ellyll seer in Pennine Mountains. Recover the journal and carry its account faithfully; a report changed by haste can bury more soldiers than the enemy's own magic. Return it to the captain who must decide how the assault begins.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="28981c35-381d-4600-a37f-d3ec378b7855" />
+            </objectives>
+        </step>
+        <step id="speak-with-reaver-trainer"
+              optional="true">
+            <title>Begin with Charone</title>
+            <description>Charone waits in Camelot with the first instruction for a Reaver who has completed the earlier Lord of Deceit chapter.</description>
+            <goal>Speak with Charone, your Reaver trainer, in Camelot.</goal>
+            <conditions>
+                <class value="19" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Charone has seen corruption thrive when a realm mistakes a partial victory for a finished battle. The Ellyllon have already funded the trouble in Barfog, and now Albion must learn what waits behind their fortress before Rhodri's soldiers cross the border. Go to Captain Rhodri at Snowdonia Fortress. He will send you into Pennine Mountains against an Ellyll seer whose journal holds the patrol knowledge and defensive lore that Lord Elidyn would rather keep hidden. Return that intelligence to Rhodri so the final assault is aimed at the enemy's design, not merely at its walls.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186" />
+            </objectives>
+        </step>
+        <step id="02-rhodri">
+            <title>Captain Rhodri's Briefing</title>
+            <description>Captain Rhodri waits at Snowdonia Fortress with the verified direction for the Ellyllon journal.</description>
+            <goal>Speak with Captain Rhodri in Snowdonia Fortress.</goal>
             <npc-behaviors>
                 <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The isolationist papers showed only our own scouts, but Belgrik's Book of Lore was decisive: the Ellyllon financed the goblins and directed the insurrection. Sir Bors is preparing an assault upon their Pennine fortress, yet attacking without knowledge of its defenses has already cost us enough agents. Travel to Castle Sauvage and speak with Sir Tilian. He has watched the Ellyllon village below the fortress and knows which keeper of lore can be reached before the main battle. Follow his direction, recover the intelligence intact, and let Tilian annotate it before you return. What you learn will decide whether our next force enters as an army or a procession of corpses.</say-to-player>
+                            <say-to-player target="event-player">Captain Rhodri has watched the Ellyllon threat gather beyond Albion's border and knows that their seer keeps more than superstition. The journal records patrols, reinforcements, and the defenses Lord Elidyn can call when Albion approaches, while the village itself is guarded less heavily than the keep because its people trust distance to hide them. Travel into Pennine Mountains and defeat an Ellyll seer. Bring the journal directly back to me at Snowdonia Fortress so the intelligence reaches the officer who must decide how the assault begins.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -46,27 +167,10 @@
                 <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
             </objectives>
         </step>
-        <step id="02-tilian">
-            <title>The Village Seer</title>
-            <description>Sir Tilian waits at Castle Sauvage. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Sir Tilian in Castle Sauvage.</goal>
-            <npc-behaviors>
-                <npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The Ellyllon maintain a seer in the village beneath their main fortress. The settlement is guarded more lightly than the keep because its folk believe distance and secrecy protect it, and the seer's journal records patrols, reinforcements, and the defenses Lord Elidyn can summon. Enter the village in the Pennine Mountains, slay an Ellyll seer, and bring the journal to me before Rhodri sees it. I will add the observations gathered by my scouts so the two accounts can be read together. Do not attempt the fortress yet. Elidyn calls every nearby Ellyll when threatened and turns faerie magic upon the battlefield; the journal is meant to keep the final assault from becoming a blind sacrifice.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <interact-npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e" />
-            </objectives>
-        </step>
         <step id="03-seer">
             <title>The Ellyllon Journal</title>
-            <description>Find an Ellyll seer within the Pennine village below the fortress. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Slay an Ellyll seer in the Ravenclan.</goal>
+            <description>Defeat an ellyll seer in Pennine Mountains and recover the journal carried by the defeated seer.</description>
+            <goal>Defeat an ellyll seer in Pennine Mountains.</goal>
             <objectives>
                 <kill mobId="ellyll seer"
                       match="name" />
@@ -74,30 +178,22 @@
             <on-complete>
                 <give-item itemId="s48journal"
                            count="1" />
-                <message>You recover the Ellyllon Journal.</message>
+                <message>You recover the Ellyllon Journal from the defeated seer.</message>
             </on-complete>
         </step>
-        <step id="04-tilian">
-            <title>Tilian's Notes</title>
-            <description>Sir Tilian must review and annotate the seer's journal. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the journal to Sir Tilian in the Ravenclan.</goal>
-            <objectives>
-                <deliver-item npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e"
-                              itemId="s48journal"
-                              count="1" />
-            </objectives>
-            <on-complete>
-                <remove-item itemId="s48journal"
-                             count="1" />
-                <give-item itemId="s48journal"
-                           count="1" />
-                <message>Sir Tilian adds his scouts' observations and returns the journal for Captain Rhodri.</message>
-            </on-complete>
-        </step>
-        <step id="05-rhodri">
-            <title>The Assault Prepared</title>
-            <description>Carry the annotated journal to Snowdonia Fortress. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the journal to Captain Rhodri in Snowdonia Fortress.</goal>
+        <step id="04-journal-rhodri">
+            <title>Deliver the Seer's Journal</title>
+            <description>Deliver the Ellyllon Journal to Captain Rhodri in Snowdonia Fortress.</description>
+            <goal>Deliver the Ellyllon Journal to Captain Rhodri.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Captain Rhodri receives the journal as the intelligence Albion needs before the next assault. Its account of Ellyllon patrols, reinforcements, and Lord Elidyn's defenses gives him something firmer than a frightened scout's rumor, and it lets Sir Bors weigh the cost of moving against the fortress. Keep the report intact as you place it in Rhodri's hands; the final decision will no longer be made in ignorance of the village's patrols or the strength Lord Elidyn can summon.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
                               itemId="s48journal"
@@ -106,7 +202,27 @@
             <on-complete>
                 <remove-item itemId="s48journal"
                              count="1" />
-                <complete-quest>Rhodri begins preparing the assault. Return at level 50.</complete-quest>
+                <message>The Ellyllon Journal has been delivered, and its intelligence is now part of Albion's assault report.</message>
+            </on-complete>
+        </step>
+        <step id="05-rhodri">
+            <title>The Assault Prepared</title>
+            <description>Captain Rhodri waits at Snowdonia Fortress for your final report before the level-fifty assault.</description>
+            <goal>Speak with Captain Rhodri in Snowdonia Fortress to complete the report.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Captain Rhodri has the intelligence he needed: the Ellyllon are not merely a distant people behind a wall, but an organized power whose seer tracks the movements and weaknesses of anyone who approaches Lord Elidyn. You kept the account intact and returned it to the officer who must direct Albion's next assault, giving Sir Bors knowledge strong enough to replace rumor. Continue your training, and when you reach level 50, return to Captain Rhodri at Snowdonia Fortress to face Lord Elidyn and claim the armor of your calling.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+            </objectives>
+            <on-complete>
+                <complete-quest>Rhodri begins preparing the assault. Return at level 50 for the final Lord of Deceit chapter.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -46,6 +46,10 @@ export interface RealmStandingRealm {
   todayActions: number;
   pendingDecision: boolean;
   isSworn: boolean;
+  /** Standing points this realm may bank in a day, as its relics set it right now. */
+  dailyCap?: number;
+  /** What the realm's relics make its standing bonuses worth, where 1 is unchanged. */
+  relicFactor?: number;
   ranks: RealmStandingRank[];
 }
 

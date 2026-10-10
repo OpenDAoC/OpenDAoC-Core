@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using DOL.GS.ServerProperties;
 
@@ -10,11 +11,11 @@ namespace DOL.GS
     ///
     /// How it works:
     ///   - Every player carries <see cref="BTPlayer.HighestRecentGroupSize"/> and
-    ///     <see cref="BTPlayer.HighestGroupSizeTime"/>.
+    ///     <see cref="BTPlayer.HighestGroupSizeTime"/>, stored here per character so
+    ///     they survive a relog.
     ///   - As long as the cache is active, <see cref="GetEffectiveSize"/> returns
     ///     the highest size the player has been part of, not their current count.
-    ///   - The cache is wiped immediately on zone change, logout, or
-    ///     death + release via <see cref="Reset"/>.
+    ///   - The cache is wiped immediately on death + release via <see cref="Reset"/>.
     ///   - When a player leaves a group, <see cref="StartCountdown"/> stamps the
     ///     exact departure time so the cache expires after
     ///     <see cref="Properties.GROUP_SIZE_CACHE_DURATION"/> minutes.
@@ -25,7 +26,7 @@ namespace DOL.GS
     /// Systems that consume this:
     ///   - <see cref="ScoutingPostService"/> — the observer's effective size
     ///     controls which enemy groups are visible in intel reports.
-    ///   - <see cref="PredatorService"/>    — recently-grouped players cannot
+    ///   - <see cref="ContenderService"/>    — recently-grouped players cannot
     ///     enter the solo hunt until their cache clears.
     ///
     /// To use in a future system, call <see cref="GetEffectiveSize"/> or
@@ -34,6 +35,24 @@ namespace DOL.GS
     /// </summary>
     public static class GroupSizeCache
     {
+        public readonly record struct State(int Size, DateTime Time);
+
+        private static readonly State Solo = new(1, DateTime.MinValue);
+        private static readonly ConcurrentDictionary<string, State> _states = new();
+
+        public static State GetState(BTPlayer player)
+        {
+            return _states.TryGetValue(player.InternalID, out State state) ? state : Solo;
+        }
+
+        public static void SetState(BTPlayer player, int size, DateTime time)
+        {
+            if (size <= 1 && time == DateTime.MinValue)
+                _states.TryRemove(player.InternalID, out _);
+            else
+                _states[player.InternalID] = new State(size, time);
+        }
+
         // ─────────────────────────────────────────────────────────────────────
         // Public API
         // ─────────────────────────────────────────────────────────────────────
@@ -41,7 +60,7 @@ namespace DOL.GS
         /// <summary>
         /// Immediately clears the group size memory back to the player's current
         /// (or solo) size.
-        /// Called by BTPlayer on zone change, logout, and death+release.
+        /// Called by BTPlayer on death+release.
         /// </summary>
         public static void Reset(BTPlayer player)
         {
@@ -116,7 +135,7 @@ namespace DOL.GS
         /// cache has not yet expired or been cleared.
         ///
         /// Use this for eligibility gates that require a player to have been
-        /// truly solo for the full cache duration (e.g. Predator solo hunt).
+        /// truly solo for the full cache duration (e.g. Contender solo hunt).
         /// </summary>
         public static bool IsRecentGroupMember(BTPlayer player)
         {

@@ -43,9 +43,9 @@ public sealed class EpicQuestStructureValidationTests
         // This is intentionally an audit assertion, not a blanket failure: fixed-giver continuation
         // chapters and unresolved production trainer anchors must be reviewed against source/DB data.
         // Keep the count explicit so a new incomplete class list cannot disappear silently.
-        Assert.True(warnings.Count == 8, string.Join(Environment.NewLine, warnings));
-        Assert.Contains(warnings, warning => warning.Contains("albion-church-epic-07-church-aid", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(warnings, warning => warning.Contains("midgard-mystic-epic-07-traveler-s-way", StringComparison.OrdinalIgnoreCase));
+        Assert.True(warnings.Count == 3, string.Join(Environment.NewLine, warnings));
+        Assert.Contains(warnings, warning => warning.Contains("hibernia-essence-epic-15-seek-the-moonstone-i", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(warnings, warning => warning.Contains("albion-shadows-epic-50-lord-of-deceit-iv", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

@@ -42,11 +42,27 @@ public static class SpellDirectorRegistry
         }
     }
 
-    public static bool Validate(IEnumerable<SpellDirectorDefinition> embedded, out string message)
+    public static bool Validate(IEnumerable<SpellDirectorDefinition> embedded, out string message) =>
+        Validate(embedded, null, out message);
+
+    /// <summary>
+    /// Reads and parses the standalone spell files. Pass the result to Validate when validating
+    /// many embedded spell sets in a row, so the files are not re-read for every set.
+    /// </summary>
+    public static IReadOnlyList<SpellDirectorDefinition> LoadFileDefinitions()
+    {
+        List<SpellDirectorDefinition> definitions = new();
+        if (Directory.Exists(_directory))
+            foreach (string path in Directory.EnumerateFiles(_directory, "*.spell.xml", SearchOption.AllDirectories))
+                definitions.AddRange(SpellDirectorXmlLoader.LoadFile(path));
+        return definitions;
+    }
+
+    public static bool Validate(IEnumerable<SpellDirectorDefinition> embedded, IReadOnlyList<SpellDirectorDefinition> fileDefinitions, out string message)
     {
         try
         {
-            LoadDefinitions(embedded, out Dictionary<int, SpellDirectorDefinition> loaded, out _);
+            LoadDefinitions(embedded, out Dictionary<int, SpellDirectorDefinition> loaded, out _, fileDefinitions);
             List<Spell> live = new();
             foreach (SpellDirectorDefinition definition in loaded.Values)
                 if (definition.Visibility == DirectorVisibility.Live) live.Add(definition.Spell);
@@ -77,14 +93,13 @@ public static class SpellDirectorRegistry
     private static void LoadDefinitions(
         IEnumerable<SpellDirectorDefinition> embedded,
         out Dictionary<int, SpellDirectorDefinition> loaded,
-        out Dictionary<string, SpellDirectorDefinition> loadedByKey)
+        out Dictionary<string, SpellDirectorDefinition> loadedByKey,
+        IReadOnlyList<SpellDirectorDefinition> fileDefinitions = null)
     {
         loaded = new Dictionary<int, SpellDirectorDefinition>();
         loadedByKey = new Dictionary<string, SpellDirectorDefinition>(StringComparer.OrdinalIgnoreCase);
-        if (Directory.Exists(_directory))
-            foreach (string path in Directory.EnumerateFiles(_directory, "*.spell.xml", SearchOption.AllDirectories))
-                foreach (SpellDirectorDefinition definition in SpellDirectorXmlLoader.LoadFile(path))
-                    Add(loaded, loadedByKey, definition);
+        foreach (SpellDirectorDefinition definition in fileDefinitions ?? LoadFileDefinitions())
+            Add(loaded, loadedByKey, definition);
         if (embedded != null)
             foreach (SpellDirectorDefinition definition in embedded)
                 Add(loaded, loadedByKey, definition);

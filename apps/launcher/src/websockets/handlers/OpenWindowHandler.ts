@@ -54,6 +54,7 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Merchant: { path: "/btui/merchant" },
   LootChest: { path: "/btui/lootchest" },
   LootRoll: { path: "/btui/lootroll" },
+  ScoutReport: { path: "/btui/scoutreport" },
   Craft: { path: "/btui/craft", tab: "Craft" },
   Enhance: { path: "/btui/craft", tab: "Enhance" },
   // The template builder and keep forge are craft window tabs; older servers
@@ -545,6 +546,24 @@ export const showWindowIfInGame = (windowName: string) => {
         error,
       }),
     );
+};
+
+/**
+ * Put a window away because the server asked, e.g. the player walked out of
+ * range of the NPC that opened it. Only in-game CEF surfaces can be closed this
+ * way; companion windows are left to the player. A window that is not up, or
+ * has no CEF surface, is a no-op.
+ */
+export const closeWindow = async (windowName: string) => {
+  if (!isLauncherCefMode) return;
+  try {
+    await setCefWindowVisibility(windowName, false);
+  } catch (error) {
+    console.warn("[WindowHandler] failed to close window", {
+      windowName,
+      error,
+    });
+  }
 };
 
 export const setCefWindowVisibility = async (

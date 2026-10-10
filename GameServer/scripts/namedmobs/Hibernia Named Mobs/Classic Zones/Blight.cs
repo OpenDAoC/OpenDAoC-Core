@@ -9,7 +9,7 @@ namespace DOL.GS
 {
 	public class Blight : GameEpicBoss
 	{
-		public Blight() : base() { }
+		public Blight() : base() { IsNamed = true; }
 		public BlightController Owner;
 
 		[ScriptLoadedEvent]
@@ -230,6 +230,7 @@ namespace DOL.GS
 	{
 		public FireBlight() : base()
 		{
+			IsNamed = true;
 		}
 		public BlightController Owner;
 		public override int GetResist(eDamageType damageType)
@@ -338,6 +339,7 @@ namespace DOL.GS
 	{
 		public LateBlight() : base()
 		{
+			IsNamed = true;
 		}
 		public BlightController Owner;
 		public override int GetResist(eDamageType damageType)
@@ -445,6 +447,7 @@ namespace DOL.GS
 	{
 		public FleshBlight() : base()
 		{
+			IsNamed = true;
 		}
 		public BlightController Owner;
 		public override int GetResist(eDamageType damageType)

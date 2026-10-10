@@ -1,134 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-shadows-epic-43-lord-of-deceit-i"
-       version="2"
+       version="4"
        name="Epic - Lord of Deceit (Level 43)"
-       startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+       startNpcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
        minLevel="43"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="albion-shadows-epic-45-lord-of-deceit-ii">
-    <summary>Expose the hand supplying Tepok's goblins, warn Twr ap Alsig, and seize Delfina's Tylwyth Teg reports.</summary>
-    <story>The dwarves blamed for the goblin insurrection may be innocent. Rhodri needs evidence from Tepok's mine and the Pennine camps.</story>
-    <notes>Sources: Allakhazam quest 363, all six linked reward records, and the supplied Lord of Deceit DOCX/live log. Production verified Rhodri, Overseer Tepok, Twr ap Alsig, and Delphina (Mob_ID d3a5f1d4-07b8-458c-b5ff-9b463a86f668) at the Tylwyth Teg camp west of Caer Boldiam. The live log records 2,956,179,840 XP. Every ring explicitly preserves its documented class, magic level, bonuses, quality, and level requirement; the supplied capture's bonus level is retained for Ring of Shades.</notes>
+    <summary>Expose the hand supplying Tepok's goblins, warn Twr ap Alsig, and return Delfina's translated Tylwyth Teg reports to Rhodri.</summary>
+    <story>The dwarves blamed for the goblin insurrection may be innocent. Rhodri needs evidence from Tepok's mine and the Pennine camps, then a translation from Twr ap Alsig before the chapter can close.</story>
+    <notes>Sources: Allakhazam quest 363 and its linked reward records, plus the supplied Lord of Deceit DOCX/live log. Live MariaDB verification: Magus Agyfen is the Cabalist trainer (Mob_ID 15d9eccd-1c32-44a6-9c2e-40ced10783da), Master Eadig the Infiltrator trainer (3da67908-4a4c-47d9-90b7-d9cd9c76d5ed), Master Almund the Mercenary trainer (99992240), Tatia the Necromancer trainer (28981c35-381d-4600-a37f-d3ec378b7855), and Charone the Reaver trainer (8a5ed225-fcfb-4c5b-94d9-29cf46e8a186), all in City of Camelot, region 10. The live world also verifies Captain Rhodri (45d3ac8c-b693-4acf-af70-e0f36585e1d4) in Snowdonia Fortress, Overseer Tepok (5db51516-1a8b-4db9-9e77-de01c329665e) in Tepok's Mine, Twr ap Alsig (0acf83c7-1577-419d-9b18-fc03bce1f8b3) in Llyn Barfog, and Delfina (d3a5f1d4-07b8-458c-b5ff-9b463a86f668) in Pennine Mountains. Delfina is the exact live name; the nearby verified camp row is Delphina's Camp. Tepok and Delfina are unique named targets, so their UUID objectives are intentional. The archive includes a later Heretic variant, but no HereticTrainer is present in the live Camelot data and the canonical follow-on chapter has the same five-class roster, so no unverifiable Heretic branch or reward is authored. The archive route omitted from the previous file's live flow is the final Twr translation return; this version restores it. The live log records 2,956,179,840 XP and the archive records no numeric coin reward, so experience and money 0 are retained. Each reward preserves the archive's level, quality, ring structure, class, bonuses, level requirement, Albion realm, and utility; the base ringofarawn template is the verified live structural template.</notes>
     <offer-npcs>
-        <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+        <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
+             class="13" />
+        <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"
+             class="9" />
+        <npc npcId="99992240"
+             class="11" />
+        <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855"
+             class="12" />
+        <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186"
+             class="19" />
     </offer-npcs>
-    <items>
-        <item id="s43bag"
-              name="Tepok's Bag of Precious Items"
-              model="488" />
-        <item id="s43dispatch"
-              name="Goblin Dispatch"
-              model="498" />
-        <item id="s43reports"
-              name="Tylwyth Teg Reports"
-              model="498" />
-        <item id="s43i"
-              name="Ring of Shades"
-              templateId="ringofarawn">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="20"
-                   bonus1="3"
-                   bonus1Type="23"
-                   bonus2="18"
-                   bonus2Type="1"
-                   bonus3="15"
-                   bonus3Type="2"
-                   bonus4="3"
-                   bonus4Type="31"
-                   bonusLevel="24"
-                   levelRequirement="43"
-                   allowedClasses="9" />
-        </item>
-        <item id="s43m"
-              name="Ring of Shadowy Embers"
-              templateId="ringofarawn">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="16"
-                   bonus1Type="2"
-                   bonus2="16"
-                   bonus2Type="4"
-                   bonus3="6"
-                   bonus3Type="19"
-                   bonus4="44"
-                   bonus4Type="10"
-                   bonusLevel="26"
-                   levelRequirement="43"
-                   allowedClasses="11" />
-        </item>
-        <item id="s43c"
-              name="Construct Ring"
-              templateId="ringofarawn">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="20"
-                   bonus1="3"
-                   bonus1Type="37"
-                   bonus2="3"
-                   bonus2Type="21"
-                   bonus3="3"
-                   bonus3Type="47"
-                   bonus4="18"
-                   bonus4Type="5"
-                   levelRequirement="43"
-                   allowedClasses="13" />
-        </item>
-        <item id="s43n"
-              name="Ring of Forbidden Rites"
-              templateId="ringofarawn">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="18"
-                   bonus1Type="5"
-                   bonus2="3"
-                   bonus2Type="27"
-                   bonus3="3"
-                   bonus3Type="39"
-                   bonus4="3"
-                   bonus4Type="26"
-                   bonusLevel="27"
-                   levelRequirement="43"
-                   allowedClasses="12" />
-        </item>
-        <item id="s43r"
-              name="Jewelled Skull Ring"
-              templateId="ringofarawn">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="18"
-                   bonus1Type="1"
-                   bonus2="15"
-                   bonus2Type="3"
-                   bonus3="3"
-                   bonus3Type="33"
-                   bonus4="3"
-                   bonus4Type="46"
-                   bonusLevel="27"
-                   levelRequirement="43"
-                   allowedClasses="19" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="13, 9, 11, 12, 19" />
@@ -141,29 +36,195 @@
                      count="1" />
         <remove-item itemId="s43reports"
                      count="1" />
+        <remove-item itemId="s43translation"
+                     count="1" />
+        <remove-item itemId="s43translated"
+                     count="1" />
     </on-abandon>
     <steps>
+        <step id="speak-with-cabalist-trainer"
+              optional="true">
+            <title>Begin with Magus Agyfen</title>
+            <description>Magus Agyfen waits in Camelot with the next instruction for a Cabalist who has completed the earlier Guild of Shadows charge.</description>
+            <goal>Tell Magus Agyfen that you are interested in the mission.</goal>
+            <conditions>
+                <class value="13" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hail! I trust you are well? I have a mission for you should you be [interested]. Many in our order have begun to speak at length of your missions for Sir Bors. It seems you have succeeded where many have failed, and I would watch my back when around the likes of them. That is why I hesitate to deliver this message from Captain Rhodri: I do not know what it contains, but I was told it could prove profitable. Whatever god you worship, may it watch over you. Speak the word when you are interested, and I shall wish you safe travels before you take the road to Snowdonia.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="interested">
+                        <actions>
+                            <say-to-player target="event-player">Many in our order have begun to speak at length of your missions for Sir Bors. It seems you have succeeded where many have failed, and I would watch my back when around the likes of them. It is because of this that I hesitate to deliver this message from Captain Rhodri. I do not know what it contains, but I was informed it would be very profitable. May whatever god you worship watch over you. I can offer only luck and safe travels; take the road to Captain Rhodri in Snowdonia and let his message decide what service the realm now requires.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
+                             phrase="interested"
+                             prompt="Magus Agyfen has a message from Captain Rhodri and will explain it if you are [interested]. He has heard of your missions for Sir Bors, knows that the next charge may prove profitable, and wants to be certain you understand that the road leads from Camelot to Snowdonia before he sends you onward. Answer him plainly, then carry the message into the next chapter of the investigation." />
+            </objectives>
+            <on-complete>
+                <message>Magus Agyfen has entrusted you with Rhodri's investigation and sent you to Snowdonia.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-infiltrator-trainer"
+              optional="true">
+            <title>Begin with Master Eadig</title>
+            <description>Master Eadig waits in Camelot with the next instruction for an Infiltrator who has completed the earlier Guild of Shadows charge.</description>
+            <goal>Tell Master Eadig that you are interested in the mission.</goal>
+            <conditions>
+                <class value="9" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hail! I trust you are well? I have a mission for you should you be [interested]. Our order has begun speaking at length of your missions for Sir Bors, and it seems you have succeeded where many have failed. I would watch my back around those who resent that success, which is why I hesitate to deliver this message from Captain Rhodri. I do not know what it contains, but I was told it could prove profitable. Whatever god you worship, may it watch over you. Answer that you are interested, and I shall send you safely toward Snowdonia.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="interested">
+                        <actions>
+                            <say-to-player target="event-player">Many in our order have begun to speak at length of your missions for Sir Bors. It seems you have succeeded where many have failed, and I would watch my back when around the likes of them. It is because of this that I hesitate to deliver this message from Captain Rhodri. I do not know what it contains, but I was informed it would be very profitable. May whatever god you worship watch over you. I can offer only luck and safe travels; take the road to Captain Rhodri in Snowdonia, where the message will reveal what service the realm now requires.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"
+                             phrase="interested"
+                             prompt="Master Eadig has a message from Captain Rhodri and will explain it if you are [interested]. He has heard of your missions for Sir Bors, knows that the next charge may prove profitable, and wants to be certain you understand that the road leads from Camelot to Snowdonia before he sends you onward. Answer him plainly, then carry the message into the next chapter of the investigation." />
+            </objectives>
+            <on-complete>
+                <message>Master Eadig has entrusted you with Rhodri's investigation and sent you to Snowdonia.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-mercenary-trainer"
+              optional="true">
+            <title>Begin with Master Almund</title>
+            <description>Master Almund waits in Camelot with the next instruction for a Mercenary who has completed the earlier Guild of Shadows charge.</description>
+            <goal>Tell Master Almund that you are interested in the mission.</goal>
+            <conditions>
+                <class value="11" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="99992240">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hail! I trust you are well? I have a mission for you should you be [interested]. Our order has begun speaking at length of your missions for Sir Bors, and it seems you have succeeded where many have failed. I would watch my back around those who resent that success, which is why I hesitate to deliver this message from Captain Rhodri. I do not know what it contains, but I was told it could prove profitable. Whatever god you worship, may it watch over you. Answer that you are interested, and I shall send you safely toward Snowdonia.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="interested">
+                        <actions>
+                            <say-to-player target="event-player">Many in our order have begun to speak at length of your missions for Sir Bors. It seems you have succeeded where many have failed, and I would watch my back when around the likes of them. It is because of this that I hesitate to deliver this message from Captain Rhodri. I do not know what it contains, but I was informed it would be very profitable. May whatever god you worship watch over you. I can offer only luck and safe travels; take the road to Captain Rhodri in Snowdonia, where the message will reveal what service the realm now requires.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="99992240"
+                             phrase="interested"
+                             prompt="Master Almund has a message from Captain Rhodri and will explain it if you are [interested]. He has heard of your missions for Sir Bors, knows that the next charge may prove profitable, and wants to be certain you understand that the road leads from Camelot to Snowdonia before he sends you onward. Answer him plainly, then carry the message into the next chapter of the investigation." />
+            </objectives>
+            <on-complete>
+                <message>Master Almund has entrusted you with Rhodri's investigation and sent you to Snowdonia.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-necromancer-trainer"
+              optional="true">
+            <title>Begin with Tatia</title>
+            <description>Tatia waits in Camelot with the next instruction for a Necromancer who has completed the earlier Guild of Shadows charge.</description>
+            <goal>Tell Tatia that you are interested in the mission.</goal>
+            <conditions>
+                <class value="12" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hail! I trust you are well? I have a mission for you should you be [interested]. Our order has begun speaking at length of your missions for Sir Bors, and it seems you have succeeded where many have failed. I would watch my back around those who resent that success, which is why I hesitate to deliver this message from Captain Rhodri. I do not know what it contains, but I was told it could prove profitable. Whatever god you worship, may it watch over you. Answer that you are interested, and I shall send you safely toward Snowdonia.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="interested">
+                        <actions>
+                            <say-to-player target="event-player">Many in our order have begun to speak at length of your missions for Sir Bors. It seems you have succeeded where many have failed, and I would watch my back when around the likes of them. It is because of this that I hesitate to deliver this message from Captain Rhodri. I do not know what it contains, but I was informed it would be very profitable. May whatever god you worship watch over you. I can offer only luck and safe travels; take the road to Captain Rhodri in Snowdonia, where the message will reveal what service the realm now requires.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="28981c35-381d-4600-a37f-d3ec378b7855"
+                             phrase="interested"
+                             prompt="Tatia has a message from Captain Rhodri and will explain it if you are [interested]. She has heard of your missions for Sir Bors, knows that the next charge may prove profitable, and wants to be certain you understand that the road leads from Camelot to Snowdonia before she sends you onward. Answer her plainly, then carry the message into the next chapter of the investigation." />
+            </objectives>
+            <on-complete>
+                <message>Tatia has entrusted you with Rhodri's investigation and sent you to Snowdonia.</message>
+            </on-complete>
+        </step>
+        <step id="speak-with-reaver-trainer"
+              optional="true">
+            <title>Begin with Charone</title>
+            <description>Charone waits in Camelot with the next instruction for a Reaver who has completed the earlier Guild of Shadows charge.</description>
+            <goal>Tell Charone that you are interested in the mission.</goal>
+            <conditions>
+                <class value="19" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hail! I trust you are well? I have a mission for you should you be [interested]. Our order has begun speaking at length of your missions for Sir Bors, and it seems you have succeeded where many have failed. I would watch my back around those who resent that success, which is why I hesitate to deliver this message from Captain Rhodri. I do not know what it contains, but I was told it could prove profitable. Whatever god you worship, may it watch over you. Answer that you are interested, and I shall send you safely toward Snowdonia.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="interested">
+                        <actions>
+                            <say-to-player target="event-player">Many in our order have begun to speak at length of your missions for Sir Bors. It seems you have succeeded where many have failed, and I would watch my back when around the likes of them. It is because of this that I hesitate to deliver this message from Captain Rhodri. I do not know what it contains, but I was informed it would be very profitable. May whatever god you worship watch over you. I can offer only luck and safe travels; take the road to Captain Rhodri in Snowdonia, where the message will reveal what service the realm now requires.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186"
+                             phrase="interested"
+                             prompt="Charone has a message from Captain Rhodri and will explain it if you are [interested]. She has heard of your missions for Sir Bors, knows that the next charge may prove profitable, and wants to be certain you understand that the road leads from Camelot to Snowdonia before she sends you onward. Answer her plainly, then carry the message into the next chapter of the investigation." />
+            </objectives>
+            <on-complete>
+                <message>Charone has entrusted you with Rhodri's investigation and sent you to Snowdonia.</message>
+            </on-complete>
+        </step>
         <step id="01-rhodri">
             <title>Tepok's Precious Bag</title>
             <description>Captain Rhodri waits at Snowdonia Fortress. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Receive Rhodri's orders in Snowdonia Fortress.</goal>
+            <goal>Tell Captain Rhodri that you are willing to assist in Snowdonia Fortress.</goal>
             <npc-behaviors>
                 <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Sir Bors needs the insight you earned among the people of Barfog. Twr ap Alsig believes dwarves are financing Tepok and the goblin uprising, but I doubt Midgard's folk would stomach such partners. Descend into Tepok's Mine, locate Overseer Tepok, and slay him. He carries a bag of precious possessions that may identify who truly sends the supplies. Bring that bag to me unopened. The mine is deep and Tepok is guarded, so take whatever companion you require; speed matters, but evidence matters more. If the contents clear the dwarves, you will carry our warning to Twr ap Alsig before we turn our search north into the Pennines.</say-to-player>
+                            <say-to-player target="event-player">I had not expected you to arrive so soon. Give me a moment to gather my thoughts. It is good to see you in excellent health, and Sir Bors will be most pleased that you answered his call. We are in need of your skill and the insight you have gained among the people of Barfog. As I indicated in your message, you will be rewarded well for your efforts. The matter concerns Tepok's Mine and the dwarves blamed for its supplies, but I will explain the charge fully if you are willing to [assist us].</say-to-player>
                         </actions>
                     </on-interact>
+                    <on-whisper phrase="assist us">
+                        <actions>
+                            <say-to-player target="event-player">This is good! I am relieved this matter will be resolved quickly in your hands. The people of Barfog need an answer, and I shall not waste more of your time than necessary. Twr ap Alsig believes that dwarves have been assisting Tepok with funds and supplies, yet I truly doubt that dwarves would stomach working with such creatures. Sir Bors has decided that you must descend into Tepok's Mine, locate and defeat Overseer Tepok, and recover the bag of precious items he carries. It may contain clues to the dwarves' location. Bring it back to me unopened, and let the evidence decide where we turn next.</say-to-player>
+                        </actions>
+                    </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                             phrase="assist us"
+                             prompt="Captain Rhodri has called you to Snowdonia and asks whether you are willing to [assist us]. He needs your skill, your knowledge of Barfog, and your willingness to descend into Tepok's Mine after the evidence behind the goblin supplies. Answer him directly so he can state the full charge and send you toward Overseer Tepok." />
             </objectives>
         </step>
         <step id="02-tepok">
             <title>Overseer Tepok</title>
             <description>Descend deep into Tepok's Mine. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Slay Overseer Tepok in Tepok's Mine.</goal>
+            <goal>Defeat Overseer Tepok in Tepok's Mine.</goal>
             <objectives>
                 <kill mobId="5db51516-1a8b-4db9-9e77-de01c329665e" />
             </objectives>
@@ -173,14 +234,32 @@
                 <message>You recover Tepok's bag of precious items.</message>
             </on-complete>
         </step>
-        <step id="03-bag">
+        <step id="03-bag"
+              requiredObjectives="2">
             <title>The Supplier's Dispatch</title>
             <description>Rhodri must inspect Tepok's bag. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Tepok's bag to Captain Rhodri in Snowdonia Fortress.</goal>
+            <goal>Give Tepok's bag to Captain Rhodri and name Twr ap Alsig in Snowdonia Fortress.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ah! Were you able to retrieve Tepok's precious bag? I have been waiting for word from the mine, because every hour the evidence remains elsewhere gives the hidden suppliers another chance to move their trail. Hand the bag to me so I can examine what Tepok carried, compare it with the reports from Barfog, and determine whether the dwarves truly financed this uprising or whether someone has used their name as a shield. What you recovered may decide where the next warning must travel.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Twr ap Alsig">
+                        <actions>
+                            <say-to-player target="event-player">This is what we have been looking for! [Twr ap Alsig] has been deceived. I knew the dwarves had nothing to do with this plot, and this dispatch proves as much. The writer speaks of supplies that originated within Pennine and from a group that makes its home there. I do not fully rule out the dwarves, but we would be wise to turn our attention north and into the mountains. Carry the dispatch to Twr ap Alsig, then return here so we can decide what the scouts discover.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
                               itemId="s43bag"
                               count="1" />
+                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                             phrase="Twr ap Alsig"
+                             prompt="Captain Rhodri has read the dispatch and says [Twr ap Alsig] has been deceived. The evidence clears the dwarves from the first suspicion and points toward supplies that originated in Pennine. Name Twr ap Alsig so Rhodri knows you understand where the dispatch must go, then carry it to the verified outpost in Llyn Barfog." />
             </objectives>
             <on-complete>
                 <remove-item itemId="s43bag"
@@ -205,34 +284,115 @@
                 <message>Twr ap Alsig accepts the evidence. Return to Rhodri and report that your work is done.</message>
             </on-complete>
         </step>
-        <step id="05-rhodri">
+        <step id="05-rhodri"
+              requiredObjectives="2">
             <title>The Pennine Camps</title>
             <description>Rhodri's scouts found a destroyed supply tunnel beneath the pass wall. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Report to Captain Rhodri in Snowdonia Fortress.</goal>
+            <goal>Tell Captain Rhodri that your work is done in Snowdonia Fortress.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Were you able to deliver the dispatch to Twr ap Alsig? I need to know whether the warning reached the outpost and whether the message was heard as a charge from Sir Bors or as another empty promise. Tell me that your [work is done] once you have completed the handoff, and I will give you the next account from the scouts. Their report may explain how the goblins received supplies from the north and why the borderlands have become so difficult to read.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="work is done">
+                        <actions>
+                            <say-to-player target="event-player">Very well then! We can now move forward with our plans. While you were away, Sir Bors instructed his scouts to scour the borderlands, and what they found was quite alarming. It seems the goblins tunnelled under the pass wall and used that passage to receive supplies from the north. Before we could follow them to the source, our [scouts were spotted] and the tunnel was destroyed. We do not know how many such passages remain, so the investigation must continue without exposing another patrol.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                             phrase="work is done"
+                             prompt="Captain Rhodri asks whether you delivered the dispatch to Twr ap Alsig. Tell him that your [work is done] so he can reveal what Sir Bors's scouts discovered beneath the border pass and explain why the next part of the investigation must enter Pennine without relying on another exposed patrol." />
             </objectives>
-            <on-complete>
-                <message>Rhodri orders you to infiltrate the Tylwyth Teg camp west of Caer Boldiam and take Delfina's reports.</message>
-            </on-complete>
+        </step>
+        <step id="05-scouts-spotted">
+            <title>The Scouts' Warning</title>
+            <description>Rhodri has told you that the scouts found a tunnel beneath the pass, but the patrol was seen before it could follow the supply trail.</description>
+            <goal>Tell Captain Rhodri that the scouts were spotted.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-whisper phrase="scouts were spotted">
+                        <actions>
+                            <say-to-player target="event-player">Aye, the scouts were spotted, and that failure has cost us the easy road to the source. We are unsure whether other passages cross beneath the border, but if they do, we shall find them. Pennine remains our best lead, and we can no longer limit our source of information to observation alone. Someone must enter the camps of each race in Pennine and return with solid reports. You have already carried evidence between Snowdonia, Tepok's Mine, and Llyn Barfog; now the next answer must come from a place where a scout cannot safely remain.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                             phrase="scouts were spotted"
+                             prompt="Captain Rhodri says that the tunnel was lost because his [scouts were spotted]. The patrol can no longer observe Pennine safely, so someone must enter the camps and return with reports instead of watching from a distance. Acknowledge the scouts' warning and let Rhodri explain the deliberate risk of the next mission." />
+            </objectives>
+        </step>
+        <step id="05-venture-into-camps">
+            <title>Into the Camps</title>
+            <description>Rhodri cannot risk another scout patrol. The investigation now depends on someone willing to enter the Pennine camps and return with reliable reports.</description>
+            <goal>Tell Captain Rhodri that you will venture into the camps.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-whisper phrase="venture into the camps">
+                        <actions>
+                            <say-to-player target="event-player">Not to worry, friend of the Guild; we will not send you into these camps blindly. We have observed the inhabitants of Pennine for some time, and that knowledge will help you distinguish the Tylwyth Teg from the other peoples who live among the mountains. You must move carefully, because our scouts can no longer remain near the routes without drawing attention. If you are prepared to enter the camps, tell me that you are [willing to assist] us, and I shall give you the first target and the report that must be brought back.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                             phrase="venture into the camps"
+                             prompt="The scouts can no longer observe Pennine without being seen. Captain Rhodri asks you to [venture into the camps] of the races living there, gather reports through direct action, and return before the supply trail disappears. Confirm that you understand this is a deliberate mission into guarded territory, then hear the final request he will place in your hands." />
+            </objectives>
+        </step>
+        <step id="05-willing-to-assist">
+            <title>The First Pennine Camp</title>
+            <description>Rhodri has explained why observation failed and asks whether you are willing to carry the investigation into the Pennine camps.</description>
+            <goal>Tell Captain Rhodri that you are willing to assist.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-whisper phrase="willing to assist">
+                        <actions>
+                            <say-to-player target="event-player">Then let us begin. Your first task will be to enter a camp of Tylwyth Teg elves in the Pennine Mountains. There is one among them named Delfina, and she carries the reports of her people to and from their homelands. Our time is short, so do not turn the mission into a contest or chase every danger around her. Locate Delfina, defeat her, recover the reports she carries, and bring them back to me. I await your return, because the papers may show whether the northern suppliers are connected to the goblin uprising.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                             phrase="willing to assist"
+                             prompt="Captain Rhodri is ready to begin the Pennine mission if you are [willing to assist]. He will send you into a Tylwyth Teg camp to find the verified named target Delfina, recover the reports she carries, and bring them back to Snowdonia. Give him your answer so the assignment can move from preparation to the field." />
+            </objectives>
         </step>
         <step id="06-delfina">
             <title>Delfina's Reports</title>
-            <description>Delphina travels among the Tylwyth Teg west of Caer Boldiam Spire in Pennine. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Slay Delphina in the Tylwyth Teg.</goal>
+            <description>Delfina keeps to her camp in the Pennine Mountains among the Tylwyth Teg. The danger is more than a name in a report; her defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Delfina in the Pennine Mountains.</goal>
             <objectives>
                 <kill mobId="d3a5f1d4-07b8-458c-b5ff-9b463a86f668" />
             </objectives>
             <on-complete>
                 <give-item itemId="s43reports"
                            count="1" />
-                <message>You recover the Tylwyth Teg Reports from Delphina.</message>
+                <message>You recover the Tylwyth Teg Reports from Delfina.</message>
             </on-complete>
         </step>
         <step id="07-reports">
             <title>First Pennine Evidence</title>
-            <description>Return Delfina's reports to Snowdonia Fortress. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <description>Return Delfina's reports to Snowdonia Fortress. Rhodri must read the evidence before Twr ap Alsig can translate its meaning and the investigation can reach its next chapter.</description>
             <goal>Give the reports to Captain Rhodri in Snowdonia Fortress.</goal>
+            <npc-behaviors>
+                <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Once again your swiftness is most impressive! Do you have Delfina's reports? I have waited for your return because the Pennine evidence may connect the northern camps to the supplies that reached Tepok, but a report is useful only when it arrives intact and in the hands of someone who can compare it with the dispatch. Give the reports to me so I can review what Delfina carried, then I will send the record to Twr ap Alsig for the translation that the investigation still lacks.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
                               itemId="s43reports"
@@ -241,7 +401,42 @@
             <on-complete>
                 <remove-item itemId="s43reports"
                              count="1" />
-                <complete-quest>Rhodri begins reviewing Delfina's reports. Return at level 45.</complete-quest>
+                <give-item itemId="s43translation"
+                           count="1" />
+                <message>Rhodri has reviewed Delfina's reports and sends you to Twr ap Alsig in Llyn Barfog so the record can be translated.</message>
+            </on-complete>
+        </step>
+        <step id="08-translation">
+            <title>Twr's Translation</title>
+            <description>Carry Delfina's reports to Twr ap Alsig in Llyn Barfog. His reading will turn the Pennine evidence into a warning Rhodri can use.</description>
+            <goal>Give Delfina's reports to Twr ap Alsig in Llyn Barfog.</goal>
+            <objectives>
+                <deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"
+                              itemId="s43translation"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="s43translation"
+                             count="1" />
+                <give-item itemId="s43translated"
+                           count="1" />
+                <message>Twr ap Alsig translates the reports and gives the completed record back to you. Carry it to Captain Rhodri in Snowdonia Fortress.</message>
+            </on-complete>
+        </step>
+        <step id="09-translation-return">
+            <title>The Completed Translation</title>
+            <description>Return the completed translation to Captain Rhodri in Snowdonia Fortress. The warning can finally be judged against every witness and every place that carried the investigation forward.</description>
+            <goal>Give the completed translation to Captain Rhodri in Snowdonia Fortress.</goal>
+            <objectives>
+                <deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"
+                              itemId="s43translated"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="s43translated"
+                             count="1" />
+                <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">This does not bode well. I did not review the documents in depth, but I see no mention of goblins in the translated record. Our scribes will have to examine the reports more closely before we can decide what the northern camps truly reveal. You have done well, and your speed has carried the evidence farther than our scouts could manage. We will require your assistance once we have had time to study Delfina's reports. Return to me later and perhaps I will have news. For now, take your rest and know that this chapter has given us a lead instead of another rumor.</say>
+                <complete-quest>Rhodri has the completed translation. The evidence will shape the next chapter when you return at level 45.</complete-quest>
             </on-complete>
         </step>
     </steps>

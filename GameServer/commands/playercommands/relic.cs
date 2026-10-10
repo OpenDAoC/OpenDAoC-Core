@@ -1,4 +1,4 @@
-﻿/*
+/*
 * DAWN OF LIGHT - The first free open source DAoC server emulator
 *
 * This program is free software; you can redistribute it and/or
@@ -24,6 +24,7 @@ using System.Collections;
 using DOL.Language;
 using DOL.GS.Keeps;
 using DOL.GS.ServerRules;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
@@ -124,12 +125,13 @@ namespace DOL.GS.Commands
             relicInfo.Add("");
             relicInfo.Add("");
             relicInfo.Add("Blackthorn Relic Rules:");
-            relicInfo.Add($"- Holding an enemy mounted relic grants +{RelicMgr.AnyRelicEconomyBonusPercent}% XP, RP, BP, and gold, plus +{RelicMgr.AnyRelicCraftSpeedBonusPercent}% craft speed.");
-            relicInfo.Add($"- Holding an enemy Strength relic grants up to +{RelicMgr.EnemyRelicPowerBonusPercent}% melee damage.");
-            relicInfo.Add($"- Holding an enemy Magic relic grants up to +{RelicMgr.EnemyRelicPowerBonusPercent}% spell damage and healing.");
-            relicInfo.Add($"- Enemy relic power decays by {RelicMgr.EnemyRelicDailyDecayPercent}% per day after capture.");
+            relicInfo.Add($"- Each enemy Strength relic: +{RelicBonusPolicy.MonsterDamagePerEnemyRelic * 100.0:0.#}% weapon damage to monsters and guards.");
+            relicInfo.Add($"- Each enemy Power relic: +{RelicBonusPolicy.MonsterDamagePerEnemyRelic * 100.0:0.#}% spell damage to monsters and guards.");
+            relicInfo.Add($"- Each enemy relic: +{RelicBonusPolicy.StructureDamagePerEnemyRelic * 100.0:0.#}% damage to structures and siege from any source, and +{RelicBonusPolicy.GuardBonusPerEnemyRelic * 100.0:0.#}% damage and health for your realm's guards.");
+            relicInfo.Add($"- Each enemy relic: your realm's supply camps generate resources {Properties.RELIC_CAMP_RESOURCE_RATE_PERCENT}% faster, and repairing a keep with resources increases by {Properties.RELIC_REPAIR_BONUS_PERCENT}%");
+            relicInfo.Add($"- Each enemy relic: realm standing bonuses are worth {RelicBonusPolicy.StandingGainPerEnemyRelic * 100.0:0.#}% more and the daily standing cap rises by a little.");
+            relicInfo.Add($"- Each of your relics an enemy holds: realm standing bonuses are worth {RelicBonusPolicy.StandingLossPerHomeRelicLost * 100.0:0.#}% less and the daily standing cap falls by a little.");
             relicInfo.Add("- Enemy relics are meant to be defended inside captured keeps in their own frontier.");
-            relicInfo.Add("- A keep holding an enemy relic completes Keep Reforge work twice as fast.");
             relicInfo.Add("");
             relicInfo.Add("");
             relicInfo.Add("Relic Chains:");
@@ -143,16 +145,27 @@ namespace DOL.GS.Commands
             relicInfo.Add("Hibernia Power: Dun Crauchon -> Dun Crimthain -> Dun nGed -> Dun Scathaig");
             relicInfo.Add("");
             relicInfo.Add("");
-            relicInfo.Add($"{GlobalConstants.RealmToName(client.Player.Realm)} active bonuses:");
-            relicInfo.Add($"- Economy: +{RelicMgr.GetRealmEconomyBonusPercent(client.Player.Realm)}%");
-            relicInfo.Add($"- Craft speed: +{RelicMgr.GetRealmCraftSpeedBonusPercent(client.Player.Realm)}%");
-            relicInfo.Add($"- Strength relic damage: +{RelicMgr.GetEnemyRelicBonusPercent(client.Player.Realm, eRelicType.Strength)}%");
-            relicInfo.Add($"- Magic relic damage/healing: +{RelicMgr.GetEnemyRelicBonusPercent(client.Player.Realm, eRelicType.Magic)}%");
+            eRealm realm = client.Player.Realm;
+            RealmRelicState state = RelicMgr.GetRealmState(realm);
+            relicInfo.Add($"{GlobalConstants.RealmToName(realm)} active bonuses:");
+            relicInfo.Add($"- Enemy relics held: {state.EnemyRelics}. Own relics lost: {state.HomeRelicsLost}.");
+            relicInfo.Add($"- Weapon damage to monsters and guards: {FormatPercent(RelicBonusPolicy.GetMonsterDamageMultiplier(state, eRelicType.Strength))}");
+            relicInfo.Add($"- Spell damage to monsters and guards: {FormatPercent(RelicBonusPolicy.GetMonsterDamageMultiplier(state, eRelicType.Magic))}");
+            relicInfo.Add($"- Damage to structures: {FormatPercent(RelicBonusPolicy.GetStructureDamageMultiplier(state))}");
+            relicInfo.Add($"- Guard damage and health: {FormatPercent(RelicBonusPolicy.GetGuardMultiplier(state))}");
+            relicInfo.Add($"- Supply camp resource rate: {FormatPercent(RelicBonusPolicy.GetCampResourceRateMultiplier(state, Properties.RELIC_CAMP_RESOURCE_RATE_PERCENT))}");
+            relicInfo.Add($"- Keep repair per resource tick: {RelicBonusPolicy.GetRepairPercent(basePercent: RepairCommandHandler.StructureRepairPercent, state: state, percentPerEnemyRelic: Properties.RELIC_REPAIR_BONUS_PERCENT)}% of the structure");
+            relicInfo.Add($"- Realm standing bonuses: {FormatPercent(state.StandingFactor)}");
             relicInfo.Add("");
             relicInfo.Add("");
             relicInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.UseRealmCommand"));
 
             client.Out.SendCustomTextWindow(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Relic.Title"), relicInfo);
+        }
+
+        private static string FormatPercent(double multiplier)
+        {
+            return ((multiplier - 1.0) * 100.0).ToString("+0.#;-0.#;0") + "%";
         }
    }
 }

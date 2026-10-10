@@ -76,6 +76,7 @@ const FLOATING_UI_DAMAGE_SOURCE = {
   DamageShield: 5,
   Proc: 6,
   Siege: 7,
+  OffHandWeapon: 8,
 } as const;
 
 type FloatingUiPayload = {
@@ -283,7 +284,10 @@ function isWeaponFamily(eventType: string, source: number | null): boolean {
   switch (eventType) {
     case "DamageDone":
     case "DamageTaken":
-      return source === FLOATING_UI_DAMAGE_SOURCE.Weapon;
+      return (
+        source === FLOATING_UI_DAMAGE_SOURCE.Weapon ||
+        source === FLOATING_UI_DAMAGE_SOURCE.OffHandWeapon
+      );
     case "Blocked":
     case "Parried":
     case "Evaded":

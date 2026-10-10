@@ -17,6 +17,13 @@ namespace {
 constexpr std::uintptr_t kGameImageBase = 0x00400000;
 constexpr std::uintptr_t kCameraDistanceDefault = 0x004ac5e0;
 constexpr std::uintptr_t kCameraDistanceLimit = 0x0096752c;
+constexpr std::uintptr_t kMinimapZoneTitleHook = 0x005302c0;
+constexpr std::uintptr_t kMinimapZoneTitleCave = 0x005e06f5;
+constexpr std::uintptr_t kMinimapZoneTitleRefreshHook = 0x0052f88a;
+constexpr std::uintptr_t kMinimapZoneTitleRefreshCave = 0x005e0730;
+constexpr std::uintptr_t kMinimapZoneTitleControlSynchronizer = 0x005306eb;
+constexpr std::size_t kMinimapZoneTitleCaveSize = 16;
+constexpr std::size_t kMinimapZoneTitleRefreshCaveSize = 12;
 constexpr std::uintptr_t kTrainerMoveCloseBranch = 0x0043850f;
 constexpr std::uintptr_t kVehicleRemovalBranch = 0x0042f6ae;
 constexpr std::uintptr_t kVehicleCollisionHook = 0x00465b71;
@@ -169,6 +176,69 @@ bool apply_checked_patch(HANDLE process, std::uintptr_t address,
     if (!same_bytes(current, expected)) return false;
     const std::vector<std::uint8_t> bytes(replacement);
     return write_process(process, address, bytes.data(), bytes.size());
+}
+
+bool append_jump(std::vector<std::uint8_t>& bytes, std::uint8_t opcode,
+                 std::uintptr_t from, std::uintptr_t target);
+
+bool apply_checked_buffer_patch(
+    HANDLE process, std::uintptr_t address,
+    const std::vector<std::uint8_t>& expected,
+    const std::vector<std::uint8_t>& replacement) {
+    std::vector<std::uint8_t> current(expected.size());
+    if (!read_process(process, address, current.data(), current.size()))
+        return false;
+    if (same_bytes(current, replacement)) return true;
+    if (!same_bytes(current, expected)) return false;
+    return write_process(process, address, replacement.data(),
+                         replacement.size());
+}
+
+bool patch_minimap_zone_title(HANDLE process) {
+    std::vector<std::uint8_t> cave;
+    cave.reserve(kMinimapZoneTitleCaveSize);
+    cave.insert(cave.end(), {0x8b, 0xf7});
+    // mov esi,edi: 0x5306eb expects the controller in ESI.
+    if (!append_jump(cave, 0xe8, kMinimapZoneTitleCave + 2,
+                     kMinimapZoneTitleControlSynchronizer))
+        return false;
+    cave.insert(cave.end(), {0x5f, 0x5e, 0x5b, 0xc9, 0xc2, 0x18, 0x00});
+    cave.resize(kMinimapZoneTitleCaveSize, 0xcc);
+
+    std::vector<std::uint8_t> hook;
+    if (!append_jump(hook, 0xe9, kMinimapZoneTitleHook,
+                     kMinimapZoneTitleCave))
+        return false;
+
+    std::vector<std::uint8_t> refresh_cave;
+    refresh_cave.reserve(kMinimapZoneTitleRefreshCaveSize);
+    if (!append_jump(refresh_cave, 0xe8, kMinimapZoneTitleRefreshCave,
+                     kMinimapZoneTitleControlSynchronizer))
+        return false;
+    refresh_cave.insert(refresh_cave.end(), {0x5e, 0x5b, 0xc2, 0x08, 0x00});
+    refresh_cave.resize(kMinimapZoneTitleRefreshCaveSize, 0xcc);
+
+    std::vector<std::uint8_t> refresh_hook;
+    if (!append_jump(refresh_hook, 0xe9, kMinimapZoneTitleRefreshHook,
+                     kMinimapZoneTitleRefreshCave))
+        return false;
+
+    const std::vector<std::uint8_t> cave_expected(
+        kMinimapZoneTitleCaveSize, 0xcc);
+    const std::vector<std::uint8_t> refresh_cave_expected(
+        kMinimapZoneTitleRefreshCaveSize, 0xcc);
+    if (!apply_checked_buffer_patch(process, kMinimapZoneTitleCave,
+                                    cave_expected, cave) ||
+        !apply_checked_buffer_patch(
+            process, kMinimapZoneTitleHook,
+            {0x5f, 0x5e, 0x5b, 0xc9, 0xc2}, hook) ||
+        !apply_checked_buffer_patch(process, kMinimapZoneTitleRefreshCave,
+                                    refresh_cave_expected, refresh_cave) ||
+        !apply_checked_buffer_patch(
+            process, kMinimapZoneTitleRefreshHook,
+            {0x5e, 0x5b, 0xc2, 0x08, 0x00}, refresh_hook))
+        return false;
+    return true;
 }
 
 std::optional<std::wstring> environment_value(const wchar_t* name) {
@@ -740,6 +810,7 @@ bool patch_runtime(HANDLE process) {
                              {0x00, 0x00, 0xfa, 0x43},
                              {0x00, 0x00, 0x16, 0x44}))
         return false;
+    if (!patch_minimap_zone_title(process)) return false;
     if (!patch_realmwar_relic_map(process)) return false;
     if (!apply_checked_patch(
             process, 0x005dfb05,

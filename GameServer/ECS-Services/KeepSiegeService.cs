@@ -43,6 +43,8 @@ namespace DOL.GS
 
             _lastServiceTick = currentTime;
 
+            SiegeControlAreaNotifications.Tick();
+
             List<KeepSiegePool> poolsToProcess;
             lock (_poolLock)
             {
@@ -307,7 +309,7 @@ namespace DOL.GS
             }
         }
 
-        private static AbstractGameKeep GetKeepFromNearbyCampOrPost(GamePlayer victim)
+        private static AbstractGameKeep GetKeepFromNearbyCampOrPost(GamePlayer victim, bool requireUnderSiege = false)
         {
             foreach (GameSupplyCamp camp in SupplyCampService.Instance.GetCampsByRegion(victim.CurrentRegionID))
             {
@@ -317,8 +319,9 @@ namespace DOL.GS
                 if (victim.GetDistanceTo(camp) > Properties.CAMP_SIEGE_RADIUS)
                     continue;
 
-                if (HasActivePool(camp.LinkedKeepID))
-                    return GameServer.KeepManager.GetKeepByID(camp.LinkedKeepID);
+                AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(camp.LinkedKeepID);
+                if (keep != null && (requireUnderSiege ? keep.IsUnderSiege : HasActivePool(camp.LinkedKeepID)))
+                    return keep;
             }
 
             foreach (GameScoutingPost post in ScoutingPostService.Instance.GetPostsByRegion(victim.CurrentRegionID))
@@ -329,8 +332,9 @@ namespace DOL.GS
                 if (victim.GetDistanceTo(post) > Properties.CAMP_SIEGE_RADIUS)
                     continue;
 
-                if (HasActivePool(post.LinkedKeepID))
-                    return GameServer.KeepManager.GetKeepByID(post.LinkedKeepID);
+                AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(post.LinkedKeepID);
+                if (keep != null && (requireUnderSiege ? keep.IsUnderSiege : HasActivePool(post.LinkedKeepID)))
+                    return keep;
             }
 
             return null;
@@ -681,6 +685,31 @@ namespace DOL.GS
 
             if (!IsSiegeRelevantTarget(target))
                 return;
+
+            if (target is GamePlayer victim && attacker.Realm != eRealm.None && victim.Realm != eRealm.None
+                && attacker.Realm != victim.Realm && attacker.CurrentRegionID == victim.CurrentRegionID
+                && victim.CurrentRegionID != 249)
+            {
+                // Use the victim's location, just as kill credit does. Damage starts tracking,
+                // but only kills fund the pool and enrol kill participants.
+                AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(
+                    victim.CurrentRegionID, victim.X, victim.Y, victim.Z, Properties.KEEP_SIEGE_RADIUS);
+
+                if (keep == null || !keep.IsUnderSiege)
+                    keep = GetKeepFromNearbyCampOrPost(victim, requireUnderSiege: true);
+
+                if (keep != null)
+                {
+                    lock (_poolLock)
+                    {
+                        if (!_keepPools.ContainsKey(keep.KeepID))
+                        {
+                            _keepPools[keep.KeepID] = new KeepSiegePool(keep.KeepID, keep.Realm);
+                            log.Info($"[KEEP SIEGE] Started siege pool for {keep.Name} (ID: {keep.KeepID}) from player combat");
+                        }
+                    }
+                }
+            }
 
             lock (_poolLock)
             {

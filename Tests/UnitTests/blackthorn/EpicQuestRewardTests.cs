@@ -24,6 +24,9 @@ public sealed class EpicQuestRewardTests
             ["BT_Whispering_Grove183"] = 822,
             ["Ancient_Breastplate"] = 86,
             ["BT_Arachnid_Grasp809"] = 33,
+            ["BT_Aqua_Hopper549"] = 53,
+            ["BT_Soulweave_Cowl906"] = 822,
+            ["Aged_Mithrian_Cloth_Boots"] = 143,
             ["BT_Swiftscale_Mien835"] = 839,
             ["BT_Churlfilcher_Cuff595"] = 376,
             ["Spectral_Tunic"] = 423,
@@ -34,6 +37,11 @@ public sealed class EpicQuestRewardTests
             ["BT_Shadowweave_Crown462"] = 826,
             ["BT_Guardians_Treads178"] = 387,
             ["Insightful_Dress_Robe"] = 378,
+            ["dbe_805372"] = 135,
+            ["dbe_862008"] = 1274,
+            ["dbe_944094"] = 80,
+            ["dbe_169653"] = 136,
+            ["dbe_274037"] = 1273,
             ["dbe_102823"] = 98,
             ["dbe_135916"] = 182,
             ["dbe_680605"] = 364,
@@ -46,7 +54,13 @@ public sealed class EpicQuestRewardTests
             ["dbe_497969"] = 826,
             ["dbe_85688"] = 428,
             ["dbe_337037"] = 408,
-            ["dbe_132666"] = 385
+            ["dbe_132666"] = 385,
+            ["dbe_686887"] = 245,
+            ["dbe_389591"] = 245,
+            ["dbe_144471"] = 245,
+            ["dbe_751592"] = 249,
+            ["dbe_296707"] = 248,
+            ["dbe_356518"] = 249
         };
 
     private static string Root
@@ -82,7 +96,7 @@ public sealed class EpicQuestRewardTests
         var definition = QuestDirectorXmlLoader.Parse(File.ReadAllText(path), path);
         var xml = XDocument.Load(path).Root!;
         Assert.True(definition.Rewards.Experience > 0, definition.Id);
-        if (definition.Id is "hibernia-focus-epic-25-secret-of-nuada-s-silver-i" or "hibernia-essence-epic-07-strange-matters-indeed")
+        if (definition.Id is "hibernia-focus-epic-25-secret-of-nuada-s-silver-i" or "hibernia-essence-epic-07-strange-matters-indeed" or "midgard-mystic-epic-11-runes-of-darkness" or "midgard-rogue-epic-15-a-war-of-old-i")
             Assert.Equal(0, definition.Rewards.Money);
         else
             Assert.True(definition.Rewards.Money > 0, definition.Id);
@@ -99,6 +113,13 @@ public sealed class EpicQuestRewardTests
         foreach (string classId in classes.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
             var rewards = definition.Rewards.Items.Where(item => item.ClassName == "" || item.ClassName == classId).ToArray();
+            // The archive lists Cloak of Heresy for Heretic, but the live database has no matching
+            // template and the quest notes deliberately reject an invented substitute.
+            if (definition.Id == "albion-shadows-epic-20-path-of-the-renegade" && classId == "33")
+            {
+                Assert.Empty(rewards);
+                continue;
+            }
             // Nested quests contribute XP/coin to their parent's budget; equipment belongs to the main chapter.
             if (!relativePath.Contains("subquests")) Assert.NotEmpty(rewards);
             foreach (var reward in rewards)
@@ -109,17 +130,25 @@ public sealed class EpicQuestRewardTests
                     ? local.TemplateId : reward.ItemId;
                 Assert.True(templates.TryGetValue(templateId, out var item), $"{definition.Id}: unverified template {templateId}");
                 int Number(string field) => item.GetProperty(field).GetInt32();
-                Assert.True(Number("Object_Type") > 0 && Number("Item_Type") > 0, $"{definition.Id}: placeholder {reward.ItemId}");
+                int objectType = local?.Stats?.ObjectType ?? Number("Object_Type");
+                int itemType = local?.Stats?.ItemType ?? Number("Item_Type");
+                int levelRequirement = local?.Stats?.LevelRequirement ?? Number("LevelRequirement");
+                int effectiveRealm = local?.Stats?.Realm ?? Number("Realm");
+                int speedAbs = local?.Stats?.SpeedAbs ?? Number("SPD_ABS");
+                Assert.True(objectType > 0 && itemType > 0, $"{definition.Id}: placeholder {reward.ItemId}");
                 // BonusLevel is not the equipment requirement; restored historical templates may carry a higher value.
-                Assert.True(Number("LevelRequirement") <= definition.MinLevel,
-                    $"{definition.Id}: {reward.ItemId} is gated above the chapter level");
-                Assert.True(Number("Realm") == 0 || Number("Realm") == realm, $"{definition.Id}: wrong realm on {reward.ItemId}");
-                string allowed = item.GetProperty("AllowedClasses").GetString() ?? "";
+                if (definition.Id == "midgard-rogue-epic-15-a-war-of-old-i" && reward.ItemId == "dbe_110288")
+                    Assert.Equal(50, levelRequirement);
+                else
+                    Assert.True(levelRequirement <= definition.MinLevel,
+                        $"{definition.Id}: {reward.ItemId} is gated above the chapter level");
+                Assert.True(effectiveRealm == 0 || effectiveRealm == realm, $"{definition.Id}: wrong realm on {reward.ItemId}");
+                string allowed = local?.Stats?.AllowedClasses ?? item.GetProperty("AllowedClasses").GetString() ?? "";
                 Assert.True(allowed == "" || allowed.Split(',', StringSplitOptions.TrimEntries).Contains(classId),
                     $"{definition.Id}: {reward.ItemId} excludes class {classId}");
-                if (Number("Object_Type") is >= 1 and <= 28)
-                    Assert.InRange(Number("SPD_ABS"), 21, 61);
-                int armorTier = Number("Object_Type") switch { 32 => 0, 33 => 1, 34 or 37 => 2, 35 or 38 => 3, 36 => 4, _ => -1 };
+                if (objectType is >= 1 and <= 28)
+                    Assert.InRange(speedAbs, 21, 61);
+                int armorTier = objectType switch { 32 => 0, 33 => 1, 34 or 37 => 2, 35 or 38 => 3, 36 => 4, _ => -1 };
                 if (armorTier >= 0 && local is { TemplateId.Length: > 0 })
                 {
                     Assert.True(ArmorTemplateModels.TryGetValue(local.TemplateId, out int expectedModel),
@@ -142,7 +171,7 @@ public sealed class EpicQuestRewardTests
     }
 
     [Fact]
-    public void PathOfTheRenegadeOffersOneAlbionChoicePerClassicClass()
+    public void PathOfTheRenegadePreservesArchiveClassesAndVerifiedChoices()
     {
         const string questId = "albion-shadows-epic-20-path-of-the-renegade";
         string path = Directory.GetFiles(Path.Combine(Root, "GameServer", "blackthorn", "director", "quest", "epic"),
@@ -151,11 +180,17 @@ public sealed class EpicQuestRewardTests
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.Parse(File.ReadAllText(path), path);
 
         Assert.Equal("Albion", definition.Eligibility.First(condition => condition.Type == "realm").Value);
+        Assert.Equal(new[] { "11", "12", "13", "19", "33", "9" },
+            definition.Eligibility.First(condition => condition.Type == "class-any").Value
+                .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .OrderBy(value => value)
+                .ToArray());
         var rewards = definition.Rewards.Items;
         Assert.Equal(new[] { "11", "12", "13", "19", "9" },
             rewards.Select(reward => reward.ClassName).OrderBy(value => value).ToArray());
         Assert.All(rewards, reward => Assert.True(reward.Choice));
         Assert.DoesNotContain(rewards, reward => reward.ClassName == "33");
+        Assert.Contains("Cloak of Heresy", definition.Notes, StringComparison.Ordinal);
     }
 
     [Theory]

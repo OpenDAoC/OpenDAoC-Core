@@ -1,46 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-defenders-epic-25-legend-of-the-lake-iii"
-       version="9"
+       version="10"
        name="Epic - Legend of the Lake III"
-       startNpcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"
+       startNpcId="99992215"
        minLevel="25"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="albion-defenders-epic-30-hands-of-fate">
-    <summary>Revisit Magess Islia and Sir Verin, recover the Scrolls of Fate and Tome of the Dead, then take all three relics to Lady Nimue.</summary>
-    <story>The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. Magess Islia has broken the spell upon the sealed box, while Sir Verin's friars have translated the dead man's tome. Together with Shaman Aslis's Ebony Collar, these relics may finally reveal the path fate has prepared for you.</story>
+    <summary>Revisit Lady Nimue, Sir Verin, and Magess Islia, recover the Scrolls of Fate and Tome of the Dead, then receive the reward while keeping all three relics for the level-30 chapter.</summary>
+    <story>The people you aided while searching for Excalibur have finished studying the relics recovered during that journey. Sir Verin's friars have translated the dead man's tome, and Magess Islia has completed her work on the fate-bound scrolls. Together with Shaman Aslis's Ebony Collar, these relics may finally reveal the path fate has prepared for you.</story>
+    <notes>
+        Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=186, Legend of Lake, level 25, last updated 2006-10-25. The archived walkthrough identifies Lady Nimue, Magess Islia, and Sir Verin; sends the player to Sir Verin at Swanton Keep for the Tome of Undead, then Magess Islia in Camelot for the Scrolls of Fate, then back to Lady Nimue for the reward; and says to keep the collar, tome, and scrolls in the vault until level 30. The archive describes the opening as finding those who helped the player, so Lady Nimue is the verified live entry point and the four-step order is Nimue, Verin, Islia, Nimue. The historical post-1.79 character-creation restriction in the archive is not expressible through the current Quest Director eligibility contract.
+
+        Live MariaDB verification on 2026-09-30 through /home/codex/BT-Live.cnf: Lady Nimue is Mob_ID 99992215, level 95, realm 1, region 239 Albion, zone 0 Camelot Hills, x 574097 y 498308 z 2427. Sir Verin is Mob_ID 6e89201e-efe8-4d86-91b3-5cdbd67ddd2d, level 40, realm 1, region 239 Albion, zone 3 Black Mtns. North, x 511758 y 381906 z 7992, inside the verified Swanton Keep area. Magess Islia is Mob_ID 8a0815d6-51a2-4320-b2df-a6b5670720a8, level 50, realm 1, region 10, zone 26 City of Camelot, x 36629 y 22327 z 9192. Loremaster Alain is Mob_ID 85b3468b-5b92-4c69-80fa-790bf0ae3d22, level 62, realm 1, region 10, zone 26 City of Camelot, x 33490 y 30944 z 8194. The verified Swanton Keep area is area 93faaf4e-f07b-4534-a31b-d8cbd4bdbcad centered at x 510845 y 381386 z 7992 with radius 1000. Islia and Alain are in the live City of Camelot zone and no separate named Academy area row was returned, so player goals use Camelot and NPC names without inventing a landmark. No mob objective is required by the archive or live route; no spawn UUID list is authored.
+
+        The archive-linked reward pages are citem 2451 Zealot's Staff of the Pious, citem 2635 Wind Threaded Cloak, citem 5219 Shadow-oak Longbow, and citem 5220 Master of Arms Platemail. The live ItemTemplate bases are dbe_435536 Fane's Sparring Staff, Glimmering_Mantle Glimmering Mantle, BT_Thornwood_Arc Longbow594 Cadwallen's Arc Longbow, and Ancient_Breastplate Ancient Breastplate. The quest-local stats below preserve the archive names, class mapping, quality, level requirements, bonuses, utility, and weights while retaining the verified live base levels. The output models remain the repository's established quest models. The archive confirms XP and coin but does not publish numeric amounts; the existing server adaptation of 17976711 XP and 10000 copper is retained and is not claimed as archive-exact. Realm points and bounty points remain zero.
+
+        The Scrolls of Fate and Tome of the Dead are created by this quest and removed only when this quest is abandoned. Completion intentionally does not consume them or the prior Ebony Collar: the archive requires all three relics to be kept for Hands of Fate. The linked next definition is level 30 and now begins with the verified live Loremaster Alain in Camelot, matching the archive's handoff even though the server's later Hands of Fate chapter remains custom.
+    </notes>
     <eligibility>
         <realm value="Albion" />
         <class-any value="2, 10, 3, 5" />
         <quest-completed questId="albion-defenders-epic-20-legend-of-the-lake-ii" />
     </eligibility>
-    <items>
-        <item id="albion_defenders_epic_25_scrolls_of_fate"
-              name="Scrolls of Fate"
-              model="499"
-              description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_defenders_epic_25_tome_of_the_dead"
-              name="Tome of the Dead"
-              model="499"
-              description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_defenders_epic_25_zealots_staff_of_the_pious"
-              name="Zealot's Staff of the Pious"
-              model="19"
-              templateId="dbe_435536" />
-        <item id="albion_defenders_epic_25_wind_threaded_cloak"
-              name="Wind Threaded Cloak"
-              model="57"
-              templateId="Glimmering_Mantle" />
-        <item id="albion_defenders_epic_25_shadow_oak_longbow"
-              name="Shadow-oak Longbow"
-              model="471"
-              templateId="BT_Thornwood_Arc Longbow594" />
-        <item id="albion_defenders_epic_25_master_of_arms_platemail"
-              name="Master of Arms Platemail"
-              model="86"
-              templateId="Ancient_Breastplate" />
-    </items>
+    
     <on-abandon>
         <remove-item itemId="albion_defenders_epic_25_scrolls_of_fate"
                      count="1" />
@@ -50,79 +34,36 @@
     <steps>
         <step id="follow-fates-path">
             <title>Fate's Important Path</title>
-            <description>Lady Nimue did not expect your swift return, yet fate has already prepared another path for you. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Lady Nimue in Campacorentin Forest about the path.</goal>
+            <description>Lady Nimue sends you to the two allies whose work can complete the meaning of the relics recovered during the search for Excalibur.</description>
+            <goal>Speak with Lady Nimue in Camelot Hills about the relics.</goal>
             <npc-behaviors>
-                <npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29">
+                <npc npcId="99992215">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Welcome back. I am surprised you have returned so quickly. Fate must surely have an important [path] for you. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: Lady Nimue did not expect your swift return, yet fate has already prepared another path for you. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Your return at this threshold is no accident. When you stood with the Defenders against the northern threat, you carried away more than memories: you carried a collar tied to a dead shaman and the promise that its meaning would be uncovered. Sir Verin and Magess Islia have each taken part in that work, and I have learned enough to know that their answers must be gathered before fate can be read. Go first to Sir Verin at Swanton Keep in the Black Mountains North. Hear what the friars have translated, then seek Magess Islia in Camelot for the other revelation. Bring both relics back to me in Camelot Hills, and I will tell you what path opens at level thirty. Do not surrender the Ebony Collar; the three pieces belong together.</say-to-player>
                         </actions>
                     </on-interact>
-                    <on-whisper phrase="path">
-                        <actions>
-                            <say-to-player target="event-player">You have come far since we first spoke. Your deeds already spread through the fate of others. The keys to your understanding have now produced their fruit. They do not know it yet, but in their possession are the tools you require. Seek them out and return to me when you have completed this task. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey.</say-to-player>
-                        </actions>
-                    </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"
-                             phrase="path"
-                             prompt="Lady Nimue says fate has prepared an important [path] for you. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: Lady Nimue did not expect your swift return, yet fate has already prepared another path for you. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                <interact-npc npcId="99992215" />
             </objectives>
-        </step>
-        <step id="recover-scrolls-of-fate">
-            <title>The Spell-Bound Scrolls</title>
-            <description>The spell upon the recovered box has been broken, revealing the Scrolls of Fate concealed within. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Tell Magess Islia in Camelot that you will break the spell.</goal>
-            <npc-behaviors>
-                <npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">We were able to [break the spell] on that box you recovered. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: The spell upon the recovered box has been broken, revealing the Scrolls of Fate concealed within. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-interact>
-                    <on-whisper phrase="break the spell">
-                        <actions>
-                            <say-to-player target="event-player">Yes! It took us quite some time. Unfortunately, what it contained was two scrolls that are unreadable. As they serve no purpose here, I will give them to you in hopes you can find some use for them. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: The spell upon the recovered box has been broken, revealing the Scrolls of Fate concealed within.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <whisper-npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8"
-                             phrase="break the spell"
-                             prompt="Magess Islia says she was able to [break the spell] on the recovered box. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: The spell upon the recovered box has been broken, revealing the Scrolls of Fate concealed within. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
-            </objectives>
-            <on-complete>
-                <give-item itemId="albion_defenders_epic_25_scrolls_of_fate"
-                           count="1" />
-                <message>You receive the Scrolls of Fate from Magess Islia.</message>
-            </on-complete>
         </step>
         <step id="recover-tome-of-the-dead">
             <title>The Friars' Translation</title>
-            <description>You receive the Scrolls of Fate from Magess Islia. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Sir Verin in Black Mountains North about the contents.</goal>
+            <description>Sir Verin's friars have translated the dead man's tome and can entrust their work to you.</description>
+            <goal>Speak with Sir Verin at Swanton Keep in Black Mountains North.</goal>
             <npc-behaviors>
                 <npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">I am glad you have returned to us! I have news! We were able to determine the [contents] of the tome you found for us. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: You receive the Scrolls of Fate from Magess Islia. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">I am glad you have returned. The friars have completed the difficult work you entrusted to us, and the dead man's tome no longer speaks only in fragments. We preserved its meaning without losing the warnings hidden in its account, for the words concern a fate that reaches beyond this keep and beyond any single warrior. I will give you the Tome of the Dead so that Lady Nimue may weigh its testimony beside the other relics. Guard it carefully, carry it to Magess Islia in Camelot when you leave, and remember that this translation is only one part of the answer. The collar you already possess and the scrolls still awaiting Islia must remain with you until the three can be understood together.</say-to-player>
                         </actions>
                     </on-interact>
-                    <on-whisper phrase="contents">
-                        <actions>
-                            <say-to-player target="event-player">Aye! Our friars have produced a copy of the tome in our own language. I would gladly give it to you. While its contents tell us much, it may lend more help in your travels. The immediate scene is this: Take the tome! The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: You receive the Scrolls of Fate from Magess Islia. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                        </actions>
-                    </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <whisper-npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d"
-                             phrase="contents"
-                             prompt="Sir Verin says his friars have determined the [contents] of the tome. The wider story begins here: The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. The immediate scene is this: You receive the Scrolls of Fate from Magess Islia. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                <interact-npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" />
             </objectives>
             <on-complete>
                 <give-item itemId="albion_defenders_epic_25_tome_of_the_dead"
@@ -130,16 +71,38 @@
                 <message>You receive the Tome of the Dead from Sir Verin.</message>
             </on-complete>
         </step>
-        <step id="return-the-three-relics">
-            <title>The Three Keys</title>
-            <description>You receive the Tome of the Dead from Sir Verin. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Lady Nimue in Campacorentin Forest.</goal>
+        <step id="recover-scrolls-of-fate">
+            <title>The Fate-Bound Scrolls</title>
+            <description>Magess Islia has completed her study and can release the Scrolls of Fate to you.</description>
+            <goal>Speak with Magess Islia in Camelot about the Scrolls of Fate.</goal>
+            <npc-behaviors>
+                <npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The work is finished, though the answer is less comforting than I hoped. I have broken through the spell that kept the fate-bound scrolls from yielding their meaning, and I can now place the Scrolls of Fate in your hands. Their words are not a simple prediction: they describe a road shaped by the collar of the dead, the translation Sir Verin's friars recovered, and the choices you make when those signs point toward danger. Take these scrolls back to Lady Nimue in Camelot Hills. Do not discard them, and do not treat them as a conclusion. They are the second of three relics, and their purpose will remain incomplete until the collar, the Tome of the Dead, and the Scrolls of Fate are kept together for the next chapter.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
-                <interact-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" />
+                <interact-npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8" />
             </objectives>
             <on-complete>
-                <dialogue>Lady Nimue says, "Your path has shown itself! The legends you must seek will come from the pages of the tome you hold. The wisdom of your fate will rise from the scrolls. The key to your understanding lies in the polished metal of the shaman collar. Seek out one known as Alain. He can read the tome and reveal the wisdom contained in the scrolls. He is within the walls of The Academy in Camelot. Evil comes on the heels of those who tarry!"</dialogue>
-                <complete-quest>You complete Legend of the Lake III. Keep the Ebony Collar of the Dead, Scrolls of Fate, and Tome of the Dead. At level 30, take all three to Loremaster Alain in The Academy in Camelot to begin Hands of Fate.</complete-quest>
+                <give-item itemId="albion_defenders_epic_25_scrolls_of_fate"
+                           count="1" />
+                <message>You receive the Scrolls of Fate from Magess Islia.</message>
+            </on-complete>
+        </step>
+        <step id="return-the-three-relics">
+            <title>The Three Keys</title>
+            <description>With the Tome of the Dead and Scrolls of Fate in hand, return to Lady Nimue and learn what the three relics demand of you next.</description>
+            <goal>Speak with Lady Nimue in Camelot Hills about the three relics.</goal>
+            <objectives>
+                <interact-npc npcId="99992215" />
+            </objectives>
+            <on-complete>
+                <dialogue>Lady Nimue receives the news and lets the silence around the three relics settle before she speaks. Your work with Sir Verin and Magess Islia has joined the Ebony Collar of the Dead, the Tome of the Dead, and the Scrolls of Fate into one account, but the account is not finished here. Keep all three relics; this chapter does not consume them. When you reach level thirty, bring the collar, tome, and scrolls to Loremaster Alain in Camelot. He is the verified live beginning of Hands of Fate and will direct the next inquiry. The reward you have earned is yours now, while the relics remain in your care because the next chapter depends upon the choices and warnings they preserve.</dialogue>
+                <complete-quest>You complete Legend of the Lake III. Keep the Ebony Collar of the Dead, Scrolls of Fate, and Tome of the Dead for the level-30 Hands of Fate chapter with Loremaster Alain in Camelot.</complete-quest>
             </on-complete>
         </step>
     </steps>

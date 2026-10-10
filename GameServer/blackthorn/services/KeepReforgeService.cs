@@ -52,8 +52,6 @@ namespace DOL.GS
         public int capturedCount { get; set; }
         public int completionSoonCount { get; set; }
         public int nextCompletionSeconds { get; set; }
-        public bool enemyRelicEmpowered { get; set; }
-        public double speedMultiplier { get; set; } = 1.0;
     }
 
     public sealed class FrontierResourceInfo
@@ -136,6 +134,8 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static readonly Dictionary<string, DbItemTemplate> _frontierResourceTemplates = new Dictionary<string, DbItemTemplate>();
         private static readonly object _frontierResourceTemplateLock = new object();
+        private static readonly Dictionary<string, DbFrontierResourceStorage> _resourceStorages = new Dictionary<string, DbFrontierResourceStorage>();
+        private static readonly object _resourceStorageLock = new object();
 
         public const int MaxLines = 10;
         public const int NearbyKeepRadius = 4500;
@@ -146,24 +146,31 @@ namespace DOL.GS
         public const int CrafterSkillReward = 5;
         public const int CrafterMaterialCost = 0;
         public const int InitiationSeconds = 10;
-        public const int FrontierResourceCarryCap = 5;
+        public const int FrontierResourceCarryCap = 10;
 
         /// <summary>
         /// The stack size the frontier resource item templates are built with. It has to cover the
-        /// largest cap any player can reach, or a bonus holder could not stack what they may carry.
+        /// largest cap any player can reach, or a bonus holder could not stack what they may carry:
+        /// the standing cap of 20 with the ten above the base scaled by four enemy relics.
         /// </summary>
-        public const int MaxFrontierResourceCarryCap = 10;
+        public const int MaxFrontierResourceCarryCap = 28;
 
         /// <summary>
         /// How many of each frontier resource this player may carry. Realm standing raises the cap
-        /// as an absolute total, not as a delta on the base. Veil Dust is not capped.
+        /// as an absolute total, not as a delta on the base, and the realm's relics scale only what
+        /// that total adds above the base. Veil Dust is not capped.
         /// </summary>
         public static int GetFrontierResourceCarryCap(GamePlayer player)
         {
             if (player != null
                 && RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.ResourceCarryCap, value: out double standingCap))
             {
-                return Math.Clamp((int) standingCap, FrontierResourceCarryCap, MaxFrontierResourceCarryCap);
+                int cap = RelicBonusPolicy.GetResourceCarryCap(
+                    baseCap: FrontierResourceCarryCap,
+                    standingCap: (int) standingCap,
+                    factor: RelicMgr.GetStandingFactor(player.Realm));
+
+                return Math.Clamp(cap, FrontierResourceCarryCap, MaxFrontierResourceCarryCap);
             }
 
             return FrontierResourceCarryCap;
@@ -177,6 +184,7 @@ namespace DOL.GS
 
         public const int RealmResourcesPerSet = 5;
         public const int ResourceBountyRewardPerResource = 10;
+        private const int ResourceRewardBatchSize = 5;
         public const int FeedBlocksRequired = 0;
         public const int ResourceTimeReductionSeconds = 15 * 60;
         public const int ResourceContributionPoints = 5;
@@ -188,6 +196,7 @@ namespace DOL.GS
         private const string StorageTypeCamp = "camp";
         private const string InitiationTimerProperty = "BLACKTHORN_KEEP_REFORGE_INITIATION";
         private const string ResourceTaskProgressKey = "FrontierResourceDelivery";
+        private const string CampCollectedProgressKey = "FrontierCampCollected";
         private const string FrontierResourceDescription = "These frontier-won supplies are pledged to the keep forge. Use this resource at a keep lord to reforge an item.";
         private const string VeilDustDescription = "These mainland-won supplies are pledged to the keep forge. Use this resource at a keep lord to reforge an item or extract an item pattern.";
         public const string VeilDustTemplateId = "dbe_948376";
@@ -289,12 +298,9 @@ namespace DOL.GS
         /// How long a reforge takes. The crafter who starts it may hold a realm standing bonus that
         /// shortens it, so the duration is resolved from whoever actually begins the work.
         /// </summary>
-        public static int GetReforgeDurationHours(AbstractGameKeep keep, eRealm realm, GamePlayer crafter = null)
+        public static int GetReforgeDurationHours(AbstractGameKeep keep, GamePlayer crafter = null)
         {
             int hours = IsActiveReforgeKeep(keep) ? ActiveReforgeHours : InactiveReforgeHours;
-            if (realm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia
-                && RelicMgr.RealmHoldsEnemyMountedRelic(realm))
-                hours /= 2;
 
             if (crafter != null
                 && RealmStandingBonusMgr.IsEligibleFor(player: crafter, bonus: EStandingBonus.ReforgeDuration, value: out double standingDuration))
@@ -626,6 +632,24 @@ namespace DOL.GS
             return count;
         }
 
+        internal static bool CanReceiveFrontierResourcesFromVault(GamePlayer player, DbInventoryItem incoming, int count, DbInventoryItem outgoing = null)
+        {
+            EFrontierResource kind = GetFrontierResourceKind(incoming);
+            if (!IsCarryCapped(kind) || count <= 0)
+                return true;
+
+            int carried = GetCarriedFrontierResourceCount(player, kind);
+            if (GetFrontierResourceKind(outgoing) == kind)
+                carried -= Math.Max(1, outgoing.Count);
+
+            int cap = GetFrontierResourceCarryCap(player);
+            if (carried + count <= cap)
+                return true;
+
+            player.Out.SendMessage($"You can only carry {cap} {GetFrontierResourceInfo(kind).name} at a time.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            return false;
+        }
+
         public static bool CanCarryFrontierResource(GamePlayer player, DbInventoryItem item, int count = 0)
         {
             EFrontierResource kind = GetFrontierResourceKind(item);
@@ -732,43 +756,125 @@ namespace DOL.GS
             return camp == null ? null : GetResourceStorage(StorageTypeCamp, camp.CampID);
         }
 
-        public static int TurnInCarriedResourcesToKeep(BTPlayer player, AbstractGameKeep keep)
+        public static void RecordStorageTurnIn(GamePlayer player, eRealm resourceRealm, int turnedIn, int unrewarded, AbstractGameKeep keep, GameSupplyCamp camp)
         {
-            player?.Out.SendMessage("Select a keep reforge order and use Add Resources to add resources directly to it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            return 0;
+            if (player is not BTPlayer btPlayer || turnedIn <= 0 || (keep == null && camp == null))
+                return;
+
+            int albion = resourceRealm == eRealm.Albion ? turnedIn : 0;
+            int midgard = resourceRealm == eRealm.Midgard ? turnedIn : 0;
+            int hibernia = resourceRealm == eRealm.Hibernia ? turnedIn : 0;
+            int rewarded = turnedIn - unrewarded;
+
+            AwardResourceContribution(btPlayer, rewarded);
+            AwardResourceTaskCompletions(btPlayer, rewarded, keep != null ? StorageTypeKeep : StorageTypeCamp, keep?.KeepID ?? camp.CampID);
+            AuditLogService.Record(btPlayer, AuditLogService.KeepReforgeResourcesTurnedIn, new
+            {
+                player = AuditLogService.SnapshotPlayer(btPlayer),
+                deliveryTarget = keep != null ? "keep" : "camp",
+                keep = keep != null ? SnapshotKeep(keep) : null,
+                camp = camp == null ? null : new
+                {
+                    id = camp.CampID,
+                    name = camp.CampName,
+                    realm = camp.Realm.ToString(),
+                    regionId = camp.CurrentRegionID,
+                    x = camp.X,
+                    y = camp.Y,
+                    z = camp.Z,
+                },
+                resources = SnapshotResourceCounts(albion, midgard, hibernia),
+                totalTurnedIn = turnedIn,
+                unrewarded,
+            });
         }
 
-        public static int TurnInCarriedResourcesToCamp(BTPlayer player, GameSupplyCamp camp)
+        public static void RecordCampCollection(GamePlayer player, GameSupplyCamp camp, int albion, int midgard, int hibernia)
         {
-            if (player == null || camp == null || camp.Realm != player.Realm)
+            if (player == null || camp == null || albion + midgard + hibernia <= 0)
+                return;
+
+            DbCharacterXTaskProgress progress = GetResourceTaskProgress(player, true, CampCollectedProgressKey);
+            Dictionary<string, int> collected = ReadCampCollected(progress);
+            AddCampCollected(collected, camp.CampID, eRealm.Albion, albion);
+            AddCampCollected(collected, camp.CampID, eRealm.Midgard, midgard);
+            AddCampCollected(collected, camp.CampID, eRealm.Hibernia, hibernia);
+            SaveCampCollected(progress, collected);
+        }
+
+        public static int TakeUnrewardedCampTurnIn(GamePlayer player, eRealm resourceRealm, int carriedBefore, int turnedIn, AbstractGameKeep keep, GameSupplyCamp camp)
+        {
+            camp ??= keep != null ? SupplyCampService.Instance.GetCampLinkedToKeep(keep.KeepID) : null;
+
+            if (player == null || camp == null || turnedIn <= 0)
                 return 0;
 
-            int turnedIn = TakeCarriedResources(player, GetCampResourceStorage(camp), out int albion, out int midgard, out int hibernia);
-            if (turnedIn > 0)
+            DbCharacterXTaskProgress progress = GetResourceTaskProgress(player, false, CampCollectedProgressKey);
+
+            if (progress == null)
+                return 0;
+
+            Dictionary<string, int> collected = ReadCampCollected(progress);
+            string key = GetCampCollectedKey(camp.CampID, resourceRealm);
+
+            if (!collected.TryGetValue(key, out int pending))
+                return 0;
+
+            pending = Math.Min(pending, carriedBefore);
+            int unrewarded = Math.Min(turnedIn, pending);
+            SetCampCollected(collected, key, pending - unrewarded);
+            SaveCampCollected(progress, collected);
+
+            if (unrewarded > 0)
+                player.Out.SendMessage($"{(unrewarded < turnedIn ? $"{unrewarded} of these" : "These")} resources came from {camp.CampName}'s own supply and earn no rewards.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            return unrewarded;
+        }
+
+        private static string GetCampCollectedKey(int campId, eRealm resourceRealm)
+        {
+            return $"{campId}:{resourceRealm}";
+        }
+
+        private static void AddCampCollected(Dictionary<string, int> collected, int campId, eRealm resourceRealm, int amount)
+        {
+            string key = GetCampCollectedKey(campId, resourceRealm);
+            SetCampCollected(collected, key, (collected.TryGetValue(key, out int current) ? current : 0) + amount);
+        }
+
+        private static void SetCampCollected(Dictionary<string, int> collected, string key, int value)
+        {
+            if (value > 0)
+                collected[key] = value;
+            else
+                collected.Remove(key);
+        }
+
+        private static Dictionary<string, int> ReadCampCollected(DbCharacterXTaskProgress progress)
+        {
+            if (string.IsNullOrWhiteSpace(progress?.Progress))
+                return new();
+
+            try
             {
-                AwardResourceContribution(player, turnedIn);
-                AwardResourceTaskCompletions(player, turnedIn, StorageTypeCamp, camp.CampID);
-                AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesTurnedIn, new
-                {
-                    player = AuditLogService.SnapshotPlayer(player),
-                    deliveryTarget = "camp",
-                    camp = new
-                    {
-                        id = camp.CampID,
-                        name = camp.CampName,
-                        realm = camp.Realm.ToString(),
-                        regionId = camp.CurrentRegionID,
-                        x = camp.X,
-                        y = camp.Y,
-                        z = camp.Z,
-                    },
-                    resources = SnapshotResourceCounts(albion, midgard, hibernia),
-                    totalTurnedIn = turnedIn,
-                });
-                player.Out.SendMessage($"You turn in {turnedIn} frontier resources to {camp.CampName}: {FormatResourceCounts(albion, midgard, hibernia)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return JsonConvert.DeserializeObject<Dictionary<string, int>>(progress.Progress) ?? new();
+            }
+            catch
+            {
+                return new();
+            }
+        }
+
+        private static void SaveCampCollected(DbCharacterXTaskProgress progress, Dictionary<string, int> collected)
+        {
+            if (collected.Count == 0)
+            {
+                GameServer.Database.DeleteObject(progress);
+                return;
             }
 
-            return turnedIn;
+            progress.Progress = JsonConvert.SerializeObject(collected);
+            GameServer.Database.SaveObject(progress);
         }
 
         public static bool HasActiveReforgeAtKeep(AbstractGameKeep keep)
@@ -862,17 +968,6 @@ namespace DOL.GS
                 player.Out.SendMessage($"Resource task progress: {task.current}/{task.target} resources gathered for {task.locationName}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             return task;
-        }
-
-        public static string GetCampResourceTaskText(GameSupplyCamp camp)
-        {
-            if (camp == null)
-                return string.Empty;
-
-            DbFrontierResourceStorage storage = GetCampResourceStorage(camp);
-            return "Frontier Resource Task: gather 5 frontier resources from nodes, then return here. "
-                + "A full delivery earns task rewards and adds raw resources to this camp.\n"
-                + $"Stored raw resources: {FormatResourceCounts(storage.AlbionResources, storage.MidgardResources, storage.HiberniaResources)}.";
         }
 
         public static string GetKeepResourceTaskText(AbstractGameKeep keep)
@@ -1299,6 +1394,81 @@ namespace DOL.GS
                     && needsStartResources;
         }
 
+        private static bool NeedsRealmResources(DbKeepReforgeOrder order)
+        {
+            return order.AlbionResourcesStored < order.AlbionResourcesRequired
+                || order.MidgardResourcesStored < order.MidgardResourcesRequired
+                || order.HiberniaResourcesStored < order.HiberniaResourcesRequired;
+        }
+
+        public static bool DepositKeepStorage(BTPlayer player, string orderId, out string error)
+        {
+            error = null;
+            if (!IsEnabled)
+            {
+                error = "Keep reforging is not enabled.";
+                return false;
+            }
+
+            DbKeepReforgeOrder order = GetOrder(orderId);
+            bool requireExposed = order?.Status == (int)KeepReforgeOrderStatus.InProgress;
+            if (!CanUseOrderAtCurrentKeep(player, order, requireExposed, out error))
+                return false;
+
+            AbstractGameKeep keep = GetNearbyFriendlyKeep(player);
+            if (order.Status == (int)KeepReforgeOrderStatus.InProgress
+                || !CanDepositResources((KeepReforgeOrderStatus)order.Status, NeedsRealmResources(order), ExposedKeepService.Instance.IsExposed(keep, player.Realm)))
+            {
+                error = "That order does not need resources from keep storage";
+                return false;
+            }
+
+            if (!FrontierResourceStore.CanUseForReforge(player, keep))
+            {
+                error = $"You may not use {keep.Name}'s resource storage";
+                return false;
+            }
+
+            int albion = FrontierResourceStore.ConsumeKeepRealm(keep, eRealm.Albion, Math.Min(RealmResourcesPerSet, order.AlbionResourcesRequired - order.AlbionResourcesStored));
+            int midgard = FrontierResourceStore.ConsumeKeepRealm(keep, eRealm.Midgard, Math.Min(RealmResourcesPerSet, order.MidgardResourcesRequired - order.MidgardResourcesStored));
+            int hibernia = FrontierResourceStore.ConsumeKeepRealm(keep, eRealm.Hibernia, Math.Min(RealmResourcesPerSet, order.HiberniaResourcesRequired - order.HiberniaResourcesStored));
+            int deposited = albion + midgard + hibernia;
+            if (deposited <= 0)
+            {
+                error = $"{keep.Name}'s storage has none of the resources this order needs.";
+                return false;
+            }
+
+            order.AlbionResourcesStored += albion;
+            order.MidgardResourcesStored += midgard;
+            order.HiberniaResourcesStored += hibernia;
+            GameServer.Database.SaveObject(order);
+
+            AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesDeposited, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                order = SnapshotOrder(order),
+                deliveryTarget = "keepStorage",
+                keep = SnapshotKeep(keep),
+                phase = "initial",
+                resources = SnapshotResourceCounts(albion, midgard, hibernia),
+                totalDeposited = deposited,
+                storedResources = SnapshotResourceCounts(order.AlbionResourcesStored, order.MidgardResourcesStored, order.HiberniaResourcesStored, order.VeilDustResourcesStored),
+                requiredResources = SnapshotResourceCounts(order.AlbionResourcesRequired, order.MidgardResourcesRequired, order.HiberniaResourcesRequired, order.VeilDustResourcesRequired),
+            });
+            player.Out.SendMessage($"You add {deposited} frontier resources from {keep.Name}'s storage to {order.ItemName}: {FormatResourceCounts(albion, midgard, hibernia)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            if (OrderHasInitialResources(order))
+            {
+                order.Status = (int)KeepReforgeOrderStatus.ReadyForCrafter;
+                GameServer.Database.SaveObject(order);
+                player.Out.SendMessage($"{order.ItemName} has all frontier resources. A {CraftingMgr.GetSkillFriendlyName((eCraftingSkill)order.RequiredCraftSkill)} crafter can now start it.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                NotifyOwnerExcept(order, $"{order.ItemName} is ready for a crafter at {order.KeepName}.", player.ObjectId);
+            }
+
+            return true;
+        }
+
         public static bool UpdateStats(BTPlayer player, string orderId, IEnumerable<KeepReforgeStatLine> stats, out string error)
         {
             error = null;
@@ -1518,8 +1688,6 @@ namespace DOL.GS
             KeepReforgeIntel intel = new()
             {
                 activeOrderCount = orders.Count,
-                enemyRelicEmpowered = RelicMgr.KeepHoldsEnemyRelic(keep),
-                speedMultiplier = RelicMgr.GetKeepReforgeSpeedMultiplier(keep),
             };
 
             DateTime nextCompletion = DateTime.MinValue;
@@ -1824,7 +1992,7 @@ namespace DOL.GS
             order.FeedBlockSeconds = 0;
             order.NextFeedAt = DateTime.MinValue;
             AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(order.KeepId);
-            int durationHours = GetReforgeDurationHours(keep, (eRealm)order.Realm, player);
+            int durationHours = GetReforgeDurationHours(keep: keep, crafter: player);
             order.CompletesAt = DateTime.UtcNow.AddHours(durationHours);
             GameServer.Database.SaveObject(order);
             NotifyOwner(order, $"{order.ItemName} debug-started reforging at {order.KeepName}. It will complete in {durationHours} hours.");
@@ -2239,70 +2407,30 @@ namespace DOL.GS
         private static DbFrontierResourceStorage GetResourceStorage(string storageType, int storageKey)
         {
             string id = $"{storageType}:{storageKey}";
-            DbFrontierResourceStorage storage = GameServer.Database.FindObjectByKey<DbFrontierResourceStorage>(id);
-            if (storage != null)
+
+            lock (_resourceStorageLock)
+            {
+                if (_resourceStorages.TryGetValue(id, out DbFrontierResourceStorage storage))
+                    return storage;
+
+                storage = GameServer.Database.FindObjectByKey<DbFrontierResourceStorage>(id);
+                if (storage == null)
+                {
+                    storage = new DbFrontierResourceStorage
+                    {
+                        StorageId = id,
+                        StorageType = storageType,
+                        StorageKey = storageKey,
+                        LastUpdated = DateTime.UtcNow,
+                    };
+
+                    if (!GameServer.Database.AddObject(storage))
+                        return storage;
+                }
+
+                _resourceStorages[id] = storage;
                 return storage;
-
-            storage = new DbFrontierResourceStorage
-            {
-                StorageId = id,
-                StorageType = storageType,
-                StorageKey = storageKey,
-                LastUpdated = DateTime.UtcNow,
-            };
-            GameServer.Database.AddObject(storage);
-            return storage;
-        }
-
-        private static int TakeCarriedResources(BTPlayer player, DbFrontierResourceStorage storage, out int albion, out int midgard, out int hibernia)
-        {
-            albion = 0;
-            midgard = 0;
-            hibernia = 0;
-            if (player?.Inventory == null || storage == null)
-                return 0;
-
-            List<DbInventoryItem> resources = new();
-            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-            {
-                if (IsFrontierResource(item))
-                {
-                    resources.Add(item);
-                }
             }
-
-            foreach (DbInventoryItem item in resources)
-            {
-                int count = Math.Max(1, item.Count);
-                switch (GetFrontierResourceRealm(item))
-                {
-                    case eRealm.Albion:
-                        albion += count;
-                        storage.AlbionResources += count;
-                        break;
-                    case eRealm.Midgard:
-                        midgard += count;
-                        storage.MidgardResources += count;
-                        break;
-                    case eRealm.Hibernia:
-                        hibernia += count;
-                        storage.HiberniaResources += count;
-                        break;
-                    default:
-                        continue;
-                }
-
-                player.Inventory.RemoveItem(item);
-            }
-
-            int total = albion + midgard + hibernia;
-            if (total > 0)
-            {
-                storage.LastUpdated = DateTime.UtcNow;
-                GameServer.Database.SaveObject(storage);
-            }
-
-            return total;
         }
 
         private static int DepositCarriedResourcesIntoOrder(BTPlayer player, DbKeepReforgeOrder order, out int albion, out int midgard, out int hibernia, out int veilDust)
@@ -2564,10 +2692,10 @@ namespace DOL.GS
 
         private static void AwardResourceTaskCompletions(BTPlayer player, int resourceCount, string taskType, int locationId)
         {
-            if (player == null || resourceCount < FrontierResourceCarryCap)
+            if (player == null || resourceCount < ResourceRewardBatchSize)
                 return;
 
-            int completions = resourceCount / FrontierResourceCarryCap;
+            int completions = resourceCount / ResourceRewardBatchSize;
             FrontierResourceTaskState task = GetResourceTask(player);
             bool targetedCompletion = task != null
                 && string.Equals(task.taskType, taskType, StringComparison.OrdinalIgnoreCase)
@@ -2585,7 +2713,7 @@ namespace DOL.GS
             for (int i = 0; i < completions; i++)
             {
                 player.FrontierParticipant?.AddEffort(50);
-                player.GainBountyPoints(FrontierResourceCarryCap * ResourceBountyRewardPerResource, false, false, true);
+                player.GainBountyPoints(ResourceRewardBatchSize * ResourceBountyRewardPerResource, false, false, true);
                 player.AddMoney(EMoneySource.QuestReward, Money.GetMoney(0, 0, Math.Max(0, player.Level / 4), 0, 0));
             }
 
@@ -2599,7 +2727,7 @@ namespace DOL.GS
             player.Out.SendMessage($"You complete {completions} frontier resource task{(completions == 1 ? string.Empty : "s")} and earn task rewards.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
-        private static DbCharacterXTaskProgress GetResourceTaskProgress(BTPlayer player, bool create)
+        private static DbCharacterXTaskProgress GetResourceTaskProgress(GamePlayer player, bool create, string key = ResourceTaskProgressKey)
         {
             if (player == null)
                 return null;
@@ -2607,7 +2735,7 @@ namespace DOL.GS
             DbCharacterXTaskProgress progress = null;
             foreach (DbCharacterXTaskProgress item in GameServer.Database.SelectObjects<DbCharacterXTaskProgress>(DB.Column(nameof(DbCharacterXTaskProgress.Character_ID)).IsEqualTo(player.InternalID)))
             {
-                if (string.Equals(item.Task, ResourceTaskProgressKey, StringComparison.Ordinal))
+                if (string.Equals(item.Task, key, StringComparison.Ordinal))
                 {
                     progress = item;
                     break;
@@ -2620,7 +2748,7 @@ namespace DOL.GS
             progress = new DbCharacterXTaskProgress
             {
                 Character_ID = player.InternalID,
-                Task = ResourceTaskProgressKey,
+                Task = key,
             };
             GameServer.Database.AddObject(progress);
             return progress;
@@ -2634,34 +2762,6 @@ namespace DOL.GS
 
             progress.Progress = JsonConvert.SerializeObject(state);
             GameServer.Database.SaveObject(progress);
-        }
-
-        private static bool TryFeedInitialResourceSet(DbKeepReforgeOrder order, DbFrontierResourceStorage storage)
-        {
-            if (order == null || storage == null)
-                return false;
-
-            int albTake = Math.Min(storage.AlbionResources, Math.Max(0, order.AlbionResourcesRequired - order.AlbionResourcesStored));
-            int midTake = Math.Min(storage.MidgardResources, Math.Max(0, order.MidgardResourcesRequired - order.MidgardResourcesStored));
-            int hibTake = Math.Min(storage.HiberniaResources, Math.Max(0, order.HiberniaResourcesRequired - order.HiberniaResourcesStored));
-
-            if (albTake + midTake + hibTake > 0)
-            {
-                storage.AlbionResources -= albTake;
-                storage.MidgardResources -= midTake;
-                storage.HiberniaResources -= hibTake;
-                storage.LastUpdated = DateTime.UtcNow;
-                order.AlbionResourcesStored += albTake;
-                order.MidgardResourcesStored += midTake;
-                order.HiberniaResourcesStored += hibTake;
-                GameServer.Database.SaveObject(storage);
-                GameServer.Database.SaveObject(order);
-            }
-
-            return order.AlbionResourcesStored >= order.AlbionResourcesRequired
-                && order.MidgardResourcesStored >= order.MidgardResourcesRequired
-                && order.HiberniaResourcesStored >= order.HiberniaResourcesRequired
-                && order.VeilDustResourcesStored >= order.VeilDustResourcesRequired;
         }
 
         private static bool StoreItemForOrder(DbInventoryItem item)
@@ -2763,81 +2863,6 @@ namespace DOL.GS
             return 100;
         }
 
-        private static void FeedKeepReforges(AbstractGameKeep keep)
-        {
-            // Keep reforge resources are handled by selected orders.
-        }
-
-        private static void PullCampResourcesIntoKeep(AbstractGameKeep keep)
-        {
-            if (keep == null)
-                return;
-
-            DbFrontierResourceStorage keepStorage = GetKeepResourceStorage(keep);
-            foreach (GameSupplyCamp camp in SupplyCampService.Instance.GetCampsByRegion(keep.CurrentRegion.ID))
-            {
-                if (camp.Realm != keep.Realm)
-                {
-                    continue;
-                }
-
-                DbFrontierResourceStorage campStorage = GetCampResourceStorage(camp);
-                if (campStorage == null)
-                    continue;
-
-                keepStorage.AlbionResources += campStorage.AlbionResources;
-                keepStorage.MidgardResources += campStorage.MidgardResources;
-                keepStorage.HiberniaResources += campStorage.HiberniaResources;
-                campStorage.AlbionResources = 0;
-                campStorage.MidgardResources = 0;
-                campStorage.HiberniaResources = 0;
-                campStorage.LastUpdated = DateTime.UtcNow;
-                GameServer.Database.SaveObject(campStorage);
-            }
-
-            keepStorage.LastUpdated = DateTime.UtcNow;
-            GameServer.Database.SaveObject(keepStorage);
-        }
-
-        private static bool TryConsumeStoredResources(DbFrontierResourceStorage storage, int count)
-        {
-            if (storage == null || count <= 0)
-                return false;
-
-            if (storage.AlbionResources + storage.MidgardResources + storage.HiberniaResources < count)
-                return false;
-
-            int remaining = count;
-            int albionTake = Math.Min(storage.AlbionResources, remaining);
-            storage.AlbionResources -= albionTake;
-            remaining -= albionTake;
-
-            int midgardTake = Math.Min(storage.MidgardResources, remaining);
-            storage.MidgardResources -= midgardTake;
-            remaining -= midgardTake;
-
-            int hiberniaTake = Math.Min(storage.HiberniaResources, remaining);
-            storage.HiberniaResources -= hiberniaTake;
-            remaining -= hiberniaTake;
-
-            storage.LastUpdated = DateTime.UtcNow;
-            GameServer.Database.SaveObject(storage);
-            return remaining == 0;
-        }
-
-        private static int ReduceInProgressReforgeByResources(DbKeepReforgeOrder order, DbFrontierResourceStorage storage, int resourceCount)
-        {
-            if (order == null || order.Status != (int)KeepReforgeOrderStatus.InProgress)
-                return 0;
-
-            int count = Math.Max(0, resourceCount);
-            if (count == 0 || !TryConsumeStoredResources(storage, count))
-                return 0;
-
-            ApplyReforgeTimeReduction(order, count, notifyOwner: true);
-            return count;
-        }
-
         private static int ApplyInProgressResourceReduction(DbKeepReforgeOrder order, int resourceCount)
         {
             if (order == null || order.Status != (int)KeepReforgeOrderStatus.InProgress)
@@ -2889,15 +2914,7 @@ namespace DOL.GS
             if (keep == null || capturedByRealm is not (eRealm.Albion or eRealm.Midgard or eRealm.Hibernia))
                 return;
 
-            DbFrontierResourceStorage storage = GameServer.Database.FindObjectByKey<DbFrontierResourceStorage>($"{StorageTypeKeep}:{keep.KeepID}");
-            if (storage != null && storage.AlbionResources + storage.MidgardResources + storage.HiberniaResources > 0)
-            {
-                storage.AlbionResources = 0;
-                storage.MidgardResources = 0;
-                storage.HiberniaResources = 0;
-                storage.LastUpdated = DateTime.UtcNow;
-                GameServer.Database.SaveObject(storage);
-            }
+            FrontierResourceStore.ClearKeep(keep);
 
             DbKeepReforgeOrder sourceOrder = null;
             if (orders != null)
@@ -3150,7 +3167,7 @@ namespace DOL.GS
             order.FeedBlocksRequired = 0;
             order.FeedBlockSeconds = 0;
             order.NextFeedAt = DateTime.MinValue;
-            int durationHours = GetReforgeDurationHours(keep, (eRealm)order.Realm, player);
+            int durationHours = GetReforgeDurationHours(keep: keep, crafter: player);
             order.CompletesAt = DateTime.UtcNow.AddHours(durationHours);
             GameServer.Database.SaveObject(order);
 
@@ -3410,9 +3427,6 @@ namespace DOL.GS
         {
             if (order == null || order.Status != (int)KeepReforgeOrderStatus.InProgress)
                 return;
-
-            AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(order.KeepId);
-            FeedKeepReforges(keep);
 
             DateTime now = DateTime.UtcNow;
             if (order.CompletesAt <= now)

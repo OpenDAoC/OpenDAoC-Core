@@ -290,6 +290,19 @@ namespace DOL.GS.API.Realtime
             }));
         }
 
+        public static Task<bool> NotifyCloseWindowAsync(string token, string windowName)
+        {
+            if (Properties.LAUNCHER_DEBUG_LOGGING)
+            {
+                log.Info($"SignalR CloseWindow requested: recipient={DescribeTokenRecipient(token)}, window='{windowName}', connections={DescribeConnectionLookup(token)}");
+            }
+
+            return SendToTokenOrAccountConnections(token, "CloseWindowRequested", client => client.CloseWindowRequested(new CloseWindowUpdateMessage
+            {
+                WindowName = windowName,
+            }));
+        }
+
         public static Task<bool> NotifyCurrentCraftQueueAsync(string token, List<string> idnbs)
         {
             return SendToTokenConnections(

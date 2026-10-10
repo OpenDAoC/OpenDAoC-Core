@@ -272,6 +272,50 @@ namespace DOL.GS.Services
         }
 
         /// <summary>
+        /// Sends a Discord embed to a channel.
+        /// </summary>
+        public static async Task<bool> SendEmbedToChannel(string channelId, object embed)
+        {
+            try
+            {
+                if (!DiscordRuntimeSettings.NotificationsEnabled)
+                    return false;
+
+                if (string.IsNullOrEmpty(ServerProperties.Properties.DISCORD_BOT_TOKEN))
+                {
+                    log.Error("Discord bot token not configured");
+                    return false;
+                }
+
+                var sendMessageUrl = $"{DiscordApiBaseUrl}/channels/{channelId}/messages";
+                var messageRequest = new { embeds = new[] { embed }, allowed_mentions = new { parse = Array.Empty<string>() } };
+                var content = new StringContent(
+                    JsonConvert.SerializeObject(messageRequest),
+                    Encoding.UTF8,
+                    "application/json"
+                );
+
+                httpClient.DefaultRequestHeaders.Clear();
+                httpClient.DefaultRequestHeaders.Add("Authorization", $"Bot {ServerProperties.Properties.DISCORD_BOT_TOKEN}");
+
+                var response = await httpClient.PostAsync(sendMessageUrl, content);
+                var responseBody = await response.Content.ReadAsStringAsync();
+                if (!response.IsSuccessStatusCode)
+                {
+                    log.Error($"Failed to send Discord embed: {responseBody}");
+                    return false;
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error sending Discord embed: {ex.Message}", ex);
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Sends a message to a Discord thread
         /// </summary>
         /// <param name="threadId">The ID of the thread</param>

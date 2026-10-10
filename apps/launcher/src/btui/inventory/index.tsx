@@ -3145,7 +3145,7 @@ function InventoryWindow() {
 
             {vaultMode && (
               <div
-                className="relative flex min-h-0 flex-col pl-2"
+                className="relative left-[15px] flex min-h-0 flex-col pl-2"
                 style={{ width: vaultColumnWidth }}
               >
                 {/* Mirrors the inventory column's weapons row so the vault
@@ -3156,7 +3156,24 @@ function InventoryWindow() {
                     aria-hidden="true"
                   />
                 )}
-                <div className="relative z-40 pt-2 pb-1 pl-[30px] flex items-center gap-1">
+                {/* Pulled up into the frame's top border like the inventory's
+                    controls row, so the name row plus the tabs row keep the
+                    same flow height as the inventory header. */}
+                <div className="relative z-40 -mt-3 flex h-[16px] items-center gap-4 pl-[30px] text-sm leading-none text-neutral-300 whitespace-nowrap">
+                  <span>{activeVaultConfig.label}</span>
+                  {activeSlotRange && (
+                    <span
+                      className={
+                        vaultUsedCount >= vaultCapacity
+                          ? "text-orange-400"
+                          : undefined
+                      }
+                    >
+                      Items: {vaultUsedCount} / {vaultCapacity}
+                    </span>
+                  )}
+                </div>
+                <div className="relative z-40 pt-1 pb-1 pl-[30px] flex items-center gap-1">
                   {VAULT_TABS.map((tab) => (
                     <BTTooltip
                       key={tab.key}
@@ -3191,20 +3208,6 @@ function InventoryWindow() {
                       </button>
                     </BTTooltip>
                   ))}
-                  <div className="ml-auto flex items-center gap-2 whitespace-nowrap text-sm text-neutral-300">
-                    <span>{activeVaultConfig.label}</span>
-                    {activeSlotRange && (
-                      <span
-                        className={
-                          vaultUsedCount >= vaultCapacity
-                            ? "text-orange-400"
-                            : undefined
-                        }
-                      >
-                        Items: {vaultUsedCount} / {vaultCapacity}
-                      </span>
-                    )}
-                  </div>
                 </div>
 
                 <div className="relative z-0 -mt-[2px] flex min-h-0 flex-1 items-stretch gap-1">

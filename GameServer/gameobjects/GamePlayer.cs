@@ -725,6 +725,16 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Gets or sets whether the scouting report window stays closed when new intel arrives
+        /// (delegate to property on the account)
+        /// </summary>
+        public bool HideScoutReportWindow
+        {
+            get { return Client?.Account != null && Client.Account.HideScoutReportWindow; }
+            set { if (Client?.Account != null) Client.Account.HideScoutReportWindow = value; }
+        }
+
+        /// <summary>
         /// Gets or sets the gain XP flag for this player
         /// (delegate to property in DBCharacter)
         /// </summary>
@@ -1297,12 +1307,17 @@ namespace DOL.GS
                 }
                 trace?.Mark("unload-elo");
 
-                if(PredatorService.PlayerIsActive(_owner) || PredatorService.IsPlayerQueued(_owner))
+                if(ContenderHuntState.PlayerIsActive(_owner) || ContenderHuntState.IsPlayerQueued(_owner))
                 {
                     //cooldown penalty for logging out mid-hunt
-                    PredatorService.DisqualifyPlayer(_owner);
+                    var contenderUnit = ContenderHuntState.GetBountyForContender(_owner);
+
+                    if (contenderUnit != null)
+                        ContenderRoster.RemoveMemberFromUnit(contenderUnit, _owner, true);
+                    else
+                        ContenderRoster.DisqualifyPlayer(_owner);
                 }
-                trace?.Mark("predator-cleanup");
+                trace?.Mark("contender-cleanup");
 
                 _onQuitTimerEnd();
                 trace?.Mark("quit-event");
@@ -2988,7 +3003,7 @@ namespace DOL.GS
             ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
 
             if (showCampfireHealthMessage)
-                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.HealthRegenerationAmount, Math.Min(Health - healthBefore, campfireHealthRegen));
+                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.HealthRegenerationAmount, campfireHealthRegen, Health - healthBefore);
 
             if (InCombat)
                 return HealthRegenerationPeriod * 2;
@@ -3049,7 +3064,7 @@ namespace DOL.GS
                 ChangeEndurance(this, eEnduranceChangeType.Regenerate, regen);
 
             if (showCampfireEnduranceMessage)
-                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.EnduranceRegenerationAmount, Math.Min(Endurance - enduranceBefore, campfireEnduranceRegen));
+                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.EnduranceRegenerationAmount, campfireEnduranceRegen, Endurance - enduranceBefore);
 
             if (sprinting)
             {
@@ -4355,10 +4370,6 @@ namespace DOL.GS
 
             bool isFlat = (options & ERealmPointGainOptions.Flat) != 0;
 
-            int relicBonus = isFlat ? 0 : RelicMgr.GetRealmEconomyBonusPercent(Realm);
-            if (amount > 0 && relicBonus > 0)
-                amount += (amount * relicBonus) / 100;
-
             long bonusRP = 0;
             if (!isFlat && RestedExperience.RestedBuffer > 0 && amount > 0)
             {
@@ -4394,8 +4405,8 @@ namespace DOL.GS
 
                 // The messages below report what was earned rather than what was credited, so both
                 // halves of the award are cut back to the share that was actually kept.
-                amount = (long) (amount * RealmPointSharingPolicy.KeptShare);
-                bonusRP = (long) (bonusRP * RealmPointSharingPolicy.KeptShare);
+                amount = (long) (amount * share.KeptShare);
+                bonusRP = (long) (bonusRP * share.KeptShare);
             }
 
             if (notify)
@@ -4600,10 +4611,6 @@ namespace DOL.GS
                     amount += (amount * bpBonus) / 100;
                 }
             }
-
-            int relicBonus = RelicMgr.GetRealmEconomyBonusPercent(Realm);
-            if (amount > 0 && relicBonus > 0)
-                amount += (amount * relicBonus) / 100;
 
             long bonusBP = 0;
             if (RestedExperience.RestedBuffer > 0 && amount > 0)
@@ -5210,7 +5217,6 @@ namespace DOL.GS
             long bonusXP = 0;
             double restedXpPercent = 0;
             double zoneXpPercent = 0;
-            double relicXpPercent = 0;
             double standingXpPercent = 0;
 
             // Release and other bookkeeping paths can submit zero XP. XP-off must prevent
@@ -5274,15 +5280,6 @@ namespace DOL.GS
 
             if (expTotal > 0)
             {
-                int relicBonus = RelicMgr.GetRealmEconomyBonusPercent(Realm);
-                if (relicBonus > 0)
-                {
-                    long relicXP = expTotal * relicBonus / 100;
-                    expTotal += relicXP;
-                    appliedXpChargeBonus += appliedXpChargeBonus * relicBonus / 100;
-                    relicXpPercent = relicBonus * 0.01;
-                }
-
                 int xpPointsBonus = GetModified(eProperty.XpPoints);
                 if (xpPointsBonus > 0)
                 {
@@ -5342,7 +5339,6 @@ namespace DOL.GS
                 string expOutpostBonusStr = string.Empty;
                 string expRestedBonusStr = string.Empty;
                 string expZoneBonusStr = string.Empty;
-                string expRelicBonusStr = string.Empty;
                 string expStandingBonusStr = string.Empty;
                 string expDownlevelPenaltyStr = string.Empty;
                 string expXpChargeBonusStr = string.Empty;
@@ -5378,14 +5374,12 @@ namespace DOL.GS
                     expXpChargeBonusStr = $" + {arguments.AppliedXpChargeBonus.ToString("N0", format)} XP charge bonus";
                 if (zoneXpPercent > 0)
                     expZoneBonusStr = $" + {zoneXpPercent:P0} zone bonus";
-                if (relicXpPercent > 0)
-                    expRelicBonusStr = $" + {relicXpPercent:P0} relic bonus";
                 if (standingXpPercent > 0)
                     expStandingBonusStr = $" + {standingXpPercent:P0} realm standing bonus";
                 //expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
 
                 //string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr + expRestedBonusStr;
-                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expXpChargeBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr}{expStandingBonusStr} )";
+                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expXpChargeBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expStandingBonusStr} )";
 
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
@@ -5451,6 +5445,12 @@ namespace DOL.GS
                     {
                         //update the mob colours
                         Out.SendLevelUpSound();
+
+                        // A level decrease can make an offer unavailable. Unlike the
+                        // level-up refresh, send None effects too so stale indicators
+                        // are removed from the client immediately.
+                        if (value < oldLevel)
+                            RefreshQuestIndicators();
                     }
                 }
             }
@@ -5715,6 +5715,23 @@ namespace DOL.GS
 
             // save player to database
             SaveIntoDatabase();
+        }
+
+        /// <summary>
+        /// Re-evaluates quest indicators for NPCs currently visible to this player.
+        /// Quest completion can make a prerequisite-gated offer available without a
+        /// level-up or NPC respawn, so the client needs an explicit repaint.
+        /// </summary>
+        public void RefreshQuestIndicators(bool includeNone = true)
+        {
+            foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                eQuestIndicator indicator = npc.GetQuestIndicator(this);
+                if (!includeNone && indicator == eQuestIndicator.None)
+                    continue;
+
+                Out.SendNPCsQuestEffect(npc, indicator);
+            }
         }
 
         protected virtual string GetExperienceSourceDataForTimeXLevel()
@@ -6242,72 +6259,46 @@ namespace DOL.GS
             }
         }
 
-        public override void ModifyAttack(AttackData attackData)
+        public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
         {
-            // Apply damage reduction when mounted on a ram (disabled permanently if the ram was hit by boiling oil)
-            if (SiegeWeapon != null && SiegeWeapon is GameSiegeRam ram && !ram.ProtectionDisabled)
+            // Apply at damage intake so direct damage and DoT ticks are protected too.
+            // Controlling a ram alone does not grant protection: the player must occupy a seat.
+            if (IsAlive && Steed is GameSiegeRam ram
+                && ram.ObjectState == eObjectState.Active && ram.IsAlive
+                && ram.RiderArrayLocation(this) >= 0)
             {
-                int reductionPercent = ram.Level switch
+                double reductionPercent = ram.Level switch
                 {
-                    0 => 0,   // 0% reduction - full damage
-                    1 => 25,  // 25% reduction
-                    2 => 50,  // 50% reduction
-                    3 => 75,  // 75% reduction
+                    0 => 60,
+                    1 => 65,
+                    2 => 70,
+                    3 => 75,
                     _ => 0
                 };
 
+                reductionPercent *= ram.ProtectionMultiplier;
+
                 if (reductionPercent > 0)
                 {
-                    double damageReduction = 1.0 - (reductionPercent / 100.0);
+                    double remainingPercent = 100 - reductionPercent;
+                    int reducedDamage = damageAmount > 0 ? (int)((long)damageAmount * remainingPercent / 100) : damageAmount;
+                    int reducedCritical = criticalAmount > 0 ? (int)((long)criticalAmount * remainingPercent / 100) : criticalAmount;
+                    long absorbed = (long)damageAmount - reducedDamage + criticalAmount - reducedCritical;
+                    damageAmount = reducedDamage;
+                    criticalAmount = reducedCritical;
 
-                    // Calculate total damage before reduction
-                    int totalDamageBefore = attackData.Damage + attackData.CriticalDamage;
-
-                    // Apply reduction
-                    attackData.Damage = (int)(attackData.Damage * damageReduction);
-                    attackData.CriticalDamage = (int)(attackData.CriticalDamage * damageReduction);
-                    attackData.StyleDamage = (int)(attackData.StyleDamage * damageReduction);
-
-                    // Calculate total damage after reduction
-                    int totalDamageAfter = attackData.Damage + attackData.CriticalDamage;
-
-                    // Store the absorbed amount as a negative modifier (will show as "damage! (-absorbed)")
-                    int absorbed = totalDamageAfter - totalDamageBefore;
-                    attackData.Modifier += absorbed; // Add to existing modifier in case there are other effects
-
-                    // Send feedback messages to both players (only if damage was actually absorbed)
-                    if (absorbed < 0)
+                    if (absorbed > 0)
                     {
-                        string ramType = ram.Level switch
-                        {
-                            1 => "light ram",
-                            2 => "medium ram",
-                            3 => "heavy ram",
-                            _ => "ram"
-                        };
-
-                        // Message to attacker
-                        if (attackData.Attacker is GamePlayer attacker && attacker.IsAlive)
-                        {
-                            attacker.Out.SendMessage($"Your target is protected by a {ramType}! ({reductionPercent}% damage absorbed)",
+                        if (source is GamePlayer attacker && attacker.IsAlive)
+                            attacker.Out.SendMessage($"Your target is protected by a {ram.Name}! ({reductionPercent}% damage absorbed)",
                                 eChatType.CT_Action, eChatLoc.CL_SystemWindow);
-                        }
 
-                        // Message to defender (this player)
-                        if (this.IsAlive)
-                        {
-                            this.Out.SendMessage($"The {ram.Name} absorbs {-absorbed} damage ({reductionPercent}%)!",
-                                eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
-                        }
+                        Out.SendMessage($"The {ram.Name} absorbs {absorbed} damage ({reductionPercent}%)!",
+                            eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
                     }
                 }
             }
 
-            base.ModifyAttack(attackData);
-        }
-
-        public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
-        {
             if (Duel != null && !IsDuelPartner(source as GameLiving))
                 Duel.Stop();
 
@@ -7659,10 +7650,8 @@ namespace DOL.GS
         /// <param name="cl">message chat location</param>
         public virtual void AddMoney(EMoneySource source, object sourceData, long money, string messageFormat, eChatType ct, eChatLoc cl)
         {
-            if (money > 0 && ShouldApplyRelicGoldBonus(source))
+            if (money > 0 && ShouldApplyGoldBonus(source))
             {
-                money = (long)(money * RelicMgr.GetRealmRewardMultiplier(Realm));
-
                 int goldBonus = GetModified(eProperty.MythicalCoin);
 
                 if (goldBonus > 0)
@@ -7688,7 +7677,7 @@ namespace DOL.GS
                 btp.WebSocket.SendPlayerMoneyWeight();
         }
 
-        private static bool ShouldApplyRelicGoldBonus(EMoneySource source)
+        private static bool ShouldApplyGoldBonus(EMoneySource source)
         {
             return source is EMoneySource.MobKill
                 or EMoneySource.PlayerKill
@@ -9251,8 +9240,8 @@ namespace DOL.GS
             PeriodicQuestService.OnPlayerJoin(this);
             ClientService.Instance.OnPlayerJoin(this);
 
-            // Load predator progression from database (safe if no progression exists)
-            PredatorService.LoadProgression(this);
+            // Load contender progression from database (safe if no progression exists)
+            ContenderReputation.LoadProgression(this);
 
             if (RestedExperience?.RestedBuffer > 0)
             {
@@ -13682,9 +13671,9 @@ namespace DOL.GS
                     // if (iConvokerEffect != null)
                     //     range += (int)iConvokerEffect.Spell.Value;
 
-                    // Predator system: Add stealth detection bonus if observer/target are in a hunting pair
+                    // Contender system: Add stealth detection bonus if observer/target are in a hunting pair
                     // This prevents stealthers from avoiding combat indefinitely
-                    range += PredatorService.GetStealthDetectionBonus(this, enemyPlayer);
+                    range += ContenderStealth.GetStealthDetectionBonus(this, enemyPlayer);
 
                     // Stealth Lore only helps players who cannot stealth themselves.
                     if (!HasSpecialization(Specs.Stealth) && effectListComponent.ContainsEffectForEffectType(eEffect.StealthLore))

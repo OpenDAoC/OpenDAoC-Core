@@ -1,76 +1,149 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-shadows-epic-07-supply-run"
-       version="9"
-       name="Epic - Supply Run"
-       startNpcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a"
+       version="10"
+       name="Epic - Traveler's Way - Supply Run"
+       startNpcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
        minLevel="7"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="albion-shadows-epic-11-entry-into-tomorrow">
-    <summary>Carry Lundeg Tranyth's supplies along the road past Prydwen Keep to Guard Blaen's threatened outpost.</summary>
-    <story>The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts. Lundeg Tranyth needs someone swift enough to reach Lady Aelawen beyond the bridge and disciplined enough to remain on the road under her protection. The parcel may look ordinary, but delivering it proves that the Guild of Shadows can move what Albion needs through country where a marching patrol would draw every hostile eye.</story>
-    <items>
-        <item id="albion_shadows_epic_07_supplies"
-              name="Supplies"
-              model="488"
-              description="THIS ITEM IS PART OF THE SUPPLY RUN EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_shadows_epic_07_supply_run_reward_13"
-              name="Shadows Initiate's Jewel (Cabalist)"
-              model="114"
-              templateId="BT_Bogmire_Trinket740" />
-        <item id="albion_shadows_epic_07_supply_run_reward_9"
-              name="Shadows Initiate's Jewel (Infiltrator)"
-              model="111"
-              templateId="BT_Glimmering_Eye608" />
-        <item id="albion_shadows_epic_07_supply_run_reward_12"
-              name="Shadows Initiate's Jewel (Necromancer)"
-              model="114"
-              templateId="BT_Bogmire_Trinket740" />
-        <item id="albion_shadows_epic_07_supply_run_reward_19"
-              name="Shadows Initiate's Jewel (Reaver)"
-              model="111"
-              templateId="BT_Glimmering_Eye608" />
-        <item id="albion_shadows_epic_07_supply_run_reward_33"
-              name="Shadows Initiate's Jewel (Heretic)"
-              model="111"
-              templateId="BT_Glimmering_Eye608" />
-        <item id="albion_shadows_epic_07_supply_run_usable_11"
-              name="Sleeves of Might"
-              model="33"
-              templateId="BT_Arachnid_Grasp809" />
-    </items>
+    <summary>Begin with your class trainer, collect Lundeg Tranyth's supplies in Cotswold, and deliver them to Guard Blaen at the West Downs outpost in Salisbury Plains.</summary>
+    <story>
+        The Guild of Shadows measures a new agent by the work that can be carried safely through ordinary country. Lundeg Tranyth has prepared provisions for Guard Blaen, whose outpost at West Downs is running short while the road toward Salisbury Plains grows dangerous. Lady Aelawen knows the safer line between the settled roads and the frontier post. Carry the parcel from Cotswold to her, accept her warning, and place the supplies in Blaen's hands so the next chapter can find Albion's watch still standing.
+    </story>
+    <notes>
+        Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=328, Traveler's Way - Supply Run, version 1. The page lists Albion, Trainer as the start NPC, Mercenary, Cabalist, Infiltrator, Reaver, and Heretic as the eligible classes, levels 7 through 50, Regular type, and positive experience and coin rewards. Its walkthrough route is Lundeg Tranyth, Lady Aelawen near the Salisbury Plains road, and Commander Blaen at the needy outpost. The separate archive entry cquest=370 is version 2, with Bline, Thol Dunnin, Snowdonia Station, Swanton Keep, and Ley Manton, so that route is intentionally excluded. The linked reward index contains a Necromancer Bone Chip Pin, but the version-one class table and main reward text contain five classes; this definition follows the five-class version-one route and does not silently add Necromancer.
+
+        Live MariaDB verification on 2026-10-02 through /home/codex/BT-Live.cnf: Magus Agyfen is the Cabalist trainer at 15d9eccd-1c32-44a6-9c2e-40ced10783da, level 50, realm 1, region 10, coordinates 32210,26804,7995, template 60163584. Master Eadig is the Infiltrator trainer at 3da67908-4a4c-47d9-90b7-d9cd9c76d5ed, level 50, realm 1, region 10, coordinates 31749,28047,8000, template 60163764. Master Almund is the Mercenary trainer at 99992240, level 50, realm 1, region 10, coordinates 31731,27150,8000, template 60163746. Charone is the Reaver trainer at 8a5ed225-fcfb-4c5b-94d9-29cf46e8a186, level 25, realm 1, region 10, coordinates 32537,26741,7830, template 60159103. Disciple Vahreen is the Heretic trainer at fcd77d06-acf8-4b23-8183-9dca12b9abd9 in region 239 at 508536,476315,2304 and at 3b653576-45d1-412a-b9de-436492740fa6 in region 239 at 561594,512050,2448; both are level 25, realm 1, class DOL.GS.Trainer.DiscipleTrainer, template 60159962. No generic Heretic NPC is substituted.
+
+        The shared route anchors are Lundeg Tranyth at f6994910-bfcd-4be7-9c66-6e8df1b6d46a, level 15, realm 1, region 239, coordinates 559748,513895,2619; Lady Aelawen at d22717e1-17ab-4735-be6b-f7945c1f8db8, level 50, realm 1, region 239, coordinates 585708,536071,2072; Guard Blaen at a7bddcd9-79d0-4863-ab93-cae615f0717d, level 24, realm 1, region 239, coordinates 578764,557360,2157; and Captain Dillon at a0ed2247-cac8-4e85-8b44-1282b6a7df2c, level 43, realm 1, region 239, coordinates 536186,490780,3133. Region 239 has the verified Camelot Hills and Salisbury Plains zones. Lundeg is inside the named Cotswold Village area, Guard Blaen is inside West Downs, and Lady Aelawen is on the verified Camelot Hills route toward Salisbury Plains. No bridge, escort trigger, merchant, sign, or inspectable object is invented.
+
+        The archive reward pages identify Silvered Cap of the Intuit for Cabalists, Sleeves of Might for Mercenaries, Falconheaded Cloak Pin for Infiltrators, Twisted Bone Bracelet for Reavers, and Heretical Boots of Ire for Heretics. The live base templates used below are BT_Soulweave_Cowl906, BT_Aqua_Hopper549, BT_Bogmire_Trinket740, BT_Aithnes_Bracelet301, and Aged_Mithrian_Cloth_Boots. Their unrelated live bonuses are overridden with the archived armor, slot, class, bonus, quality, weight, utility, and level values. The archive does not publish numeric models, so the verified live base models are retained. The archive confirms experience and coin but does not publish numeric amounts; the existing server adaptation of 4600 experience and 500 coin is retained and is not claimed as archive-exact. Realm and bounty points remain zero.
+    </notes>
+    <offer-npcs>
+        <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
+             class="13" />
+        <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"
+             class="9" />
+        <npc npcId="99992240"
+             class="11" />
+        <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186"
+             class="19" />
+    </offer-npcs>
+    
     <eligibility>
         <realm value="Albion" />
-        <class-any value="13, 9, 11, 12, 19, 33" />
+        <class-any value="13, 9, 11, 19" />
     </eligibility>
-    <on-accept>
-        <say npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">Are you here to help [deliver supplies]? The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. The immediate scene is this: Carry Lundeg Tranyth's supplies along the road past Prydwen Keep to Guard Blaen's threatened outpost. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
-    </on-accept>
     <on-abandon>
         <remove-item itemId="albion_shadows_epic_07_supplies"
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="speak-with-cabalist-trainer"
+              optional="true">
+            <title>Begin with Magus Agyfen</title>
+            <description>Magus Agyfen waits in Camelot with the first instruction for a Cabalist entering the Guild of Shadows supply route.</description>
+            <goal>Speak with Magus Agyfen, your Cabalist trainer, in Camelot.</goal>
+            <conditions>
+                <class value="13" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A Cabalist learns to read the pressure hidden beneath an ordinary task. Lundeg Tranyth has provisions waiting in Cotswold, and Guard Blaen's outpost at West Downs cannot afford another missed supply wagon. Go to Lundeg, listen for the words that open this duty, and carry what he gives you toward Lady Aelawen on the road to Salisbury Plains. Your first proof is not a spell or a battle; it is the discipline to move a simple parcel through dangerous country without allowing fear, haste, or pride to lose it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da" />
+            </objectives>
+        </step>
+        <step id="speak-with-infiltrator-trainer"
+              optional="true">
+            <title>Begin with Master Eadig</title>
+            <description>Master Eadig waits in Camelot with the first instruction for an Infiltrator entering the Guild of Shadows supply route.</description>
+            <goal>Speak with Master Eadig, your Infiltrator trainer, in Camelot.</goal>
+            <conditions>
+                <class value="9" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">An Infiltrator is trusted with a road because silence, patience, and judgment can protect more lives than a loud victory. Lundeg Tranyth is holding provisions in Cotswold for Guard Blaen, whose outpost at West Downs watches the edge of Salisbury Plains. Find Lundeg and accept the parcel through the proper words. Then meet Lady Aelawen on the road beyond Camelot Hills and let her warning guide your passage. The Guild will remember whether you treated this modest charge as beneath you, or understood that every safe delivery keeps the realm's larger work alive.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" />
+            </objectives>
+        </step>
+        <step id="speak-with-mercenary-trainer"
+              optional="true">
+            <title>Begin with Master Almund</title>
+            <description>Master Almund waits in Camelot with the first instruction for a Mercenary entering the Guild of Shadows supply route.</description>
+            <goal>Speak with Master Almund, your Mercenary trainer, in Camelot.</goal>
+            <conditions>
+                <class value="11" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="99992240">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A Mercenary earns trust by finishing the work that keeps others alive after the banners have moved on. Lundeg Tranyth has gathered provisions in Cotswold for Guard Blaen at West Downs, where the Salisbury Plains watch is short of what it needs. Go to Lundeg and take responsibility for the parcel. Lady Aelawen can tell you how the road bends toward the outpost, but the weight remains yours from the moment you receive it until Blaen accepts it. Carrying supplies without losing them is the first hard promise of this chapter.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="99992240" />
+            </objectives>
+        </step>
+        <step id="speak-with-reaver-trainer"
+              optional="true">
+            <title>Begin with Charone</title>
+            <description>Charone waits in Camelot with the first instruction for a Reaver entering the Guild of Shadows supply route.</description>
+            <goal>Speak with Charone, your Reaver trainer, in Camelot.</goal>
+            <conditions>
+                <class value="19" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A Reaver knows that strength is not measured only by what it can break. Lundeg Tranyth in Cotswold needs an agent who can carry provisions through the unsettled road toward Salisbury Plains, where Guard Blaen holds West Downs with too few supplies. Speak with Lundeg, accept the parcel in the Guild's name, and meet Lady Aelawen before the road opens onto the frontier. If you bring the provisions to Blaen intact, you will have shown the restraint that makes power useful instead of merely dangerous.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186" />
+            </objectives>
+        </step>
         <step id="take-the-supplies">
-            <title>Lundeg's Little Quest</title>
-            <description>Ah, hail good adventurer. You seem a strong and able soul. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Tell Lundeg Tranyth in Camelot Hills that you will deliver supplies.</goal>
+            <title>Lundeg's Supply Charge</title>
+            <description>Lundeg Tranyth is waiting in Cotswold with provisions intended for Guard Blaen's outpost.</description>
+            <goal>Tell Lundeg Tranyth in Cotswold that you will deliver supplies.</goal>
             <npc-behaviors>
                 <npc npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Ah, hail good adventurer. You seem a strong and able soul. Would you care to go on a little [quest] of mine? The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. The immediate scene is this: Ah, hail good adventurer. You seem a strong and able soul. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You have arrived at the right moment. Guard Blaen's people at West Downs are counting every sack, and the road toward Salisbury Plains has become uncertain enough that a marked wagon would invite trouble. I need an agent who understands that the value of these provisions is not in the parcel itself, but in the lives and watchfires it preserves when the next shipment cannot pass. If you are willing to carry them, say that you will take the [quest], then speak the promise that you will [deliver supplies].</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="quest">
                         <actions>
-                            <say-to-player target="event-player">The guards nearest Salisbury Plains need provisions. Say you will [deliver supplies], and I will entrust them to you. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. The immediate scene is this: Ah, hail good adventurer. You seem a strong and able soul. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">This is the Guild's first measure of your judgment. You are not being sent to seek glory, and there is no enemy here for you to defeat in order to feel useful. Guard Blaen needs provisions at West Downs, Lady Aelawen knows the road that leads toward Salisbury Plains, and the parcel must arrive without becoming a story about an agent who mistook an errand for a stage. When you are ready to accept that responsibility, say [deliver supplies] and I will place the provisions in your keeping.</say-to-player>
                         </actions>
                     </on-whisper>
                     <on-whisper phrase="deliver supplies">
                         <actions>
-                            <say-to-player target="event-player">Speak with Lady Aelawen just past the bridge toward Salisbury Plains. She is the escort to the nearest supply station; stay close to her. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. The immediate scene is this: Ah, hail good adventurer. You seem a strong and able soul. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Then take the provisions and keep them close. Find Lady Aelawen along the road from Camelot Hills toward Salisbury Plains; she has knowledge of the safer approach to the outpost and can warn you where the frontier watch is thinnest. After you have heard her, continue to Guard Blaen at West Downs and put these supplies directly into his hands. The Guild will judge this charge by the condition of the parcel and by the steadiness with which you complete it.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -78,24 +151,23 @@
             <objectives>
                 <whisper-npc npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a"
                              phrase="deliver supplies"
-                             prompt="Lundeg Tranyth needs someone to [deliver supplies] to the threatened outpost. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. The immediate scene is this: Ah, hail good adventurer. You seem a strong and able soul. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Lundeg Tranyth needs an agent to carry provisions from Cotswold toward Guard Blaen's outpost at West Downs. Speak the promise to [deliver supplies] only when you understand that the parcel must reach Salisbury Plains intact, that Lady Aelawen is the next verified contact on the road, and that the Guild is measuring your judgment rather than offering a battle for easy renown. Once you accept, the parcel becomes your responsibility until Blaen receives it, and abandoning it or treating the journey as a trivial errand will leave the frontier watch without the support it was promised." />
             </objectives>
             <on-complete>
                 <give-item itemId="albion_shadows_epic_07_supplies"
                            count="1" />
-                <message>You receive the Supplies from Lundeg Tranyth.</message>
+                <message>Lundeg Tranyth places the Supplies in your keeping.</message>
             </on-complete>
         </step>
         <step id="meet-lady-aelawen">
-            <title>The Escort Beyond the Bridge</title>
-            <description>You receive the Supplies from Lundeg Tranyth. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Lady Aelawen in Camelot Hills.</goal>
+            <title>Lady Aelawen's Roadward Warning</title>
+            <description>Lady Aelawen waits on the bridge near Prydwen Keep toward Salisbury Plains and knows the approach to Blaen's outpost.</description>
+            <goal>Speak with Lady Aelawen on the road toward Salisbury Plains.</goal>
             <npc-behaviors>
                 <npc npcId="d22717e1-17ab-4735-be6b-f7945c1f8db8">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Glad you have arrived! I have been escorting several adventurers delivering supplies. Stay on the path. There are bandits roaming and many hungry beasts! The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. The immediate scene is this: You receive the Supplies from Lundeg Tranyth. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
-                            <say-to-player target="event-player">Stay near me. I am your protection, for it is vital these supplies get to Guard Blaen. If we get separated, follow the road to the merchants. He is there. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. The immediate scene is this: You receive the Supplies from Lundeg Tranyth. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">I can see from the way you guard that parcel that Lundeg has chosen someone who understands its true weight. The road beyond Camelot Hills is not a grand battlefield, yet it is full of small failures that become graves when no one takes responsibility for them: a traveler who leaves the road, a warning ignored, a supply bundle abandoned because danger was inconvenient. Keep your purpose before you. Guard Blaen is holding West Downs for the people behind him, and the provisions you carry are their ordinary hope made tangible. Continue toward Salisbury Plains, find Blaen at the outpost, and place the supplies in his hands. I will not turn this duty into spectacle; my warning is the escort, and your judgment must carry you the rest of the way.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -106,14 +178,13 @@
         </step>
         <step id="deliver-to-guard-blaen">
             <title>Guard Blaen's Outpost</title>
-            <description>What you carry now bears the weight of Guard Blaen's Outpost. Follow the road southwest from Lady Aelawen to the merchants at the Salisbury Plains outpost.</description>
-            <goal>Give Supplies to Guard Blaen in Salisbury Plains.</goal>
+            <description>Carry the Supplies to Guard Blaen at West Downs in Salisbury Plains and deliver them before the outpost's stores fail.</description>
+            <goal>Give the Supplies to Guard Blaen at West Downs.</goal>
             <npc-behaviors>
                 <npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Well met, citizen. If you are travelling south, avoid the dangers by sticking to the road. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. The immediate scene is this: What you carry now bears the weight of Guard Blaen's Outpost. Follow the road southwest from Lady Aelawen to the merchants at the Salisbury….</say-to-player>
-                            <say-to-player target="event-player">Have you supplies for me from Lundeg Tranyth? Give them to me. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. The immediate scene is this: What you carry now bears the weight of Guard Blaen's Outpost. Follow the road southwest from Lady Aelawen to the merchants at the Salisbury…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Hold there, traveler. West Downs has seen enough strangers arrive with promises that disappear before the stores are opened. If Lundeg Tranyth trusted you with provisions, then you have crossed the most difficult part of this road: you accepted a duty that offered no glory and kept carrying it when the frontier became uncomfortable. Tell me whether you have brought the supplies for this watch. If you have, place them in my hands, because every ration will be divided among people who cannot leave their post simply because the next wagon is late.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -125,19 +196,23 @@
             <on-complete>
                 <remove-item itemId="albion_shadows_epic_07_supplies"
                              count="1" />
-                <say npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d">Well done! I shall have these delivered the rest of the way. It is far too dangerous for you in [Salisbury Plains]. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. The immediate scene is this: What you carry now bears the weight of Guard Blaen's Outpost. Follow the road southwest from Lady Aelawen to the merchants at the Salisbury….</say>
+                <say npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d">These provisions will reach the watch before the stores fail. You carried them from Cotswold through Camelot Hills, listened to Lady Aelawen's warning, and did not allow the road to make you careless. That is the kind of quiet service a frontier survives upon. I will take responsibility for the distribution from here. When the Guild asks what you learned, remember that Albion is defended as much by supplies that arrive as by swords drawn in anger, and that the name [Salisbury Plains] carries the weight of every person who depends on this outpost.</say>
             </on-complete>
         </step>
         <step id="ask-about-salisbury-plains">
             <title>The Road Ahead</title>
-            <description>Guard Blaen can send the supplies onward, but his warning turns to the dangers waiting beyond the outpost.</description>
-            <goal>Speak with Guard Blaen in Salisbury Plains about Salisbury Plains.</goal>
+            <description>Guard Blaen has accepted the supplies and can tell you what this frontier road demands of the Guild.</description>
+            <goal>Ask Guard Blaen about Salisbury Plains.</goal>
             <npc-behaviors>
                 <npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">These stores were empty because too many travelers believe the frontier ends where the safe road does. You have carried your share of its burden, and I will see the provisions divided before the next patrol rides out. Yet a courier who knows only the weight of a parcel has not learned the weight of the country that receives it. Lady Aelawen spoke of this road; beyond its safer approach lies [Salisbury Plains], where every patrol and provision carries more lives than its keeper can see. Then take the settled road home. The Guild has no need to spend your life before you have reached the strength to bear its next secret.</say-to-player>
+                        </actions>
+                    </on-interact>
                     <on-whisper phrase="Salisbury Plains">
                         <actions>
-                            <say-to-player target="event-player">Yes, it is a dangerous place. We will have need of you when you are more experienced. But here, take this gift. We are very thankful for these supplies. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. The immediate scene is this: Guard Blaen can send the supplies onward, but his warning turns to the dangers waiting beyond the outpost.</say-to-player>
-                            <say-to-player target="event-player">I suggest you catch up to Lady Aelawen and follow the road back. I cannot guarantee your safety should you choose to explore farther. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. The immediate scene is this: Guard Blaen can send the supplies onward, but his warning turns to the dangers waiting beyond the outpost.</say-to-player>
+                            <say-to-player target="event-player">Salisbury Plains is not a name to be spoken lightly by someone who has only seen its road from a safe hill. The plain carries merchants, patrols, farmers, and frightened travelers, and each one believes the watch will still be present when trouble reaches them. Today you helped make that belief true. We have no need to send you farther into danger at your present experience, so take Lady Aelawen's caution seriously and return by the settled road. When you reach level eleven and the Guild opens the next charge, seek Captain Dillon near Ludlow. He will ask whether you can carry a harder secret than a parcel, and the answer will begin with what you did here.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -145,10 +220,10 @@
             <objectives>
                 <whisper-npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d"
                              phrase="Salisbury Plains"
-                             prompt="Guard Blaen says the country beyond the outpost is known as [Salisbury Plains]. The wider story begins here: The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts.…. The immediate scene is this: Guard Blaen can send the supplies onward, but his warning turns to the dangers waiting beyond the outpost. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Guard Blaen has accepted the provisions and is ready to explain why the frontier matters. Ask him about [Salisbury Plains] to close the supply charge, hear the warning attached to the road, and learn where the next Guild chapter will begin once you have reached the required experience. The answer is not a request to inspect a hidden object or search an invented landmark; it is the final spoken acknowledgment that the supplies arrived, the outpost can continue its watch, and your next chapter will wait for the proper level." />
             </objectives>
             <on-complete>
-                <complete-quest>Guard Blaen accepts the supplies and remembers that you kept Albion's frontier road open. At level 11, seek Captain Dillon near Ludlow for Entry into Tomorrow.</complete-quest>
+                <complete-quest>Guard Blaen accepts the Supplies and records your service at West Downs. When you are level 11, seek Captain Dillon near Ludlow for Entry Into Tomorrow.</complete-quest>
             </on-complete>
         </step>
     </steps>
@@ -156,23 +231,17 @@
              money="500"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="albion_shadows_epic_07_supply_run_usable_11"
-              count="1"
-              class="11" />
-        <item itemId="albion_shadows_epic_07_supply_run_reward_13"
+        <item itemId="albion_shadows_epic_07_reward_cabalist_cap"
               count="1"
               class="13" />
-        <item itemId="albion_shadows_epic_07_supply_run_reward_9"
+        <item itemId="Sleeves_of_Might"
+              count="1"
+              class="11" />
+        <item itemId="albion_shadows_epic_07_reward_infiltrator_pin"
               count="1"
               class="9" />
-        <item itemId="albion_shadows_epic_07_supply_run_reward_12"
-              count="1"
-              class="12" />
-        <item itemId="albion_shadows_epic_07_supply_run_reward_19"
+        <item itemId="albion_shadows_epic_07_reward_reaver_bracelet"
               count="1"
               class="19" />
-        <item itemId="albion_shadows_epic_07_supply_run_reward_33"
-              count="1"
-              class="33" />
     </rewards>
 </quest>

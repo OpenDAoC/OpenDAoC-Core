@@ -222,6 +222,7 @@ namespace DOL.GS.Quests
                 m_questPlayer.AddFinishedQuest(this);
 
             m_questPlayer.SaveIntoDatabase();
+            m_questPlayer.RefreshQuestIndicators();
         }
 
         public virtual void AbortQuest()

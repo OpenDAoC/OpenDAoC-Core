@@ -71,6 +71,8 @@ public static class QuestDirectorNpcBehaviorService
     private sealed record ScopedRuntime(QuestDirectorDefinition Definition, QuestDirectorStep Step, NpcDirectorRuntime Runtime)
     {
         public ECSGameTimer Timer;
+        public ECSGameTimer EncounterTimer;
+        public DOLEventHandler DeathHandler;
     }
     private sealed record ScopedTimer(string StepId, ECSGameTimer Timer);
     private static readonly ConditionalWeakTable<GamePlayer, PlayerBindings> Bindings = new();
@@ -103,6 +105,7 @@ public static class QuestDirectorNpcBehaviorService
                 bindings.EventHandlersAttached = true;
             }
             ScheduleStepTimer(player, bindings, runtime);
+            EnsureEncounterHandlers(player, bindings, runtime);
             QuestDirectorJournalService.Attach(player, runtime, announceAssignment);
         }
     }
@@ -298,9 +301,10 @@ public static class QuestDirectorNpcBehaviorService
         {
             for (int i = bindings.Runtimes.Count - 1; i >= 0; i--)
             {
-                string prompt = FormatCurrentWhisperPrompt(bindings.Runtimes[i], npcIds);
-                if (string.IsNullOrWhiteSpace(prompt)) continue;
-                npc.SayTo(player, prompt);
+                IReadOnlyList<string> prompts = FormatCurrentWhisperPrompts(bindings.Runtimes[i], npcIds);
+                if (prompts.Count == 0) continue;
+                for (int promptIndex = 0; promptIndex < prompts.Count; promptIndex++)
+                    npc.SayTo(player, prompts[promptIndex]);
                 return true;
             }
         }
@@ -309,29 +313,32 @@ public static class QuestDirectorNpcBehaviorService
 
     internal static string FormatCurrentWhisperPrompt(QuestDirectorRuntimeState runtime, IReadOnlyCollection<string> npcIds)
     {
-        if (runtime?.Status != QuestDirectorRuntimeStatus.Active || runtime.CurrentStep == null || npcIds == null || npcIds.Count == 0)
-            return null;
+        IReadOnlyList<string> prompts = FormatCurrentWhisperPrompts(runtime, npcIds);
+        return prompts.Count == 0 ? null : string.Join(" ", prompts);
+    }
 
-        List<(string Phrase, string Prompt)> phrases = new();
+    internal static IReadOnlyList<string> FormatCurrentWhisperPrompts(
+        QuestDirectorRuntimeState runtime,
+        IReadOnlyCollection<string> npcIds)
+    {
+        if (runtime?.Status != QuestDirectorRuntimeStatus.Active || runtime.CurrentStep == null || npcIds == null || npcIds.Count == 0)
+            return Array.Empty<string>();
+
+        List<string> prompts = new();
+        HashSet<string> phrases = new(StringComparer.OrdinalIgnoreCase);
         foreach (QuestDirectorObjective objective in runtime.CurrentStep.Objectives)
         {
             if (!objective.Type.Equals("whisper-npc", StringComparison.OrdinalIgnoreCase) ||
                 string.IsNullOrWhiteSpace(objective.Phrase) ||
                 !npcIds.Contains(objective.Target, StringComparer.OrdinalIgnoreCase)) continue;
             string phrase = objective.Phrase.Trim().Trim('[', ']');
-            if (phrase.Length > 0 && !phrases.Any(entry => entry.Phrase.Equals(phrase, StringComparison.OrdinalIgnoreCase)))
-                phrases.Add((phrase, objective.Prompt?.Trim() ?? string.Empty));
+            if (phrase.Length == 0 || !phrases.Add(phrase)) continue;
+            prompts.Add(string.IsNullOrWhiteSpace(objective.Prompt)
+                ? $"Ask me about [{phrase}]."
+                : objective.Prompt.Trim());
         }
 
-        return phrases.Count switch
-        {
-            0 => null,
-            1 when !string.IsNullOrWhiteSpace(phrases[0].Prompt) => phrases[0].Prompt,
-            1 => $"Ask me about [{phrases[0].Phrase}].",
-            _ => string.Join(" ", phrases.Select(entry => !string.IsNullOrWhiteSpace(entry.Prompt)
-                ? entry.Prompt
-                : $"Ask me about [{entry.Phrase}]."))
-        };
+        return prompts;
     }
 
     public static bool Progress(GamePlayer player, QuestDirectorObjectiveSignal signal) => Progress(player, signal, null);
@@ -467,6 +474,8 @@ public static class QuestDirectorNpcBehaviorService
                 if (result.StepCompleted) PruneNpcRuntimes(bindings, runtime, false);
                 if (result.Actions.Count > 0)
                     QuestDirectorActionExecutor.Execute(player, runtime, RouteProgressDialogue(signal, result.Actions), false, deliveredItem: deliveredItem);
+                if (runtime.Status == QuestDirectorRuntimeStatus.Active)
+                    EnsureEncounterHandlers(player, bindings, runtime);
                 if (result.ObjectiveCompleted)
                 {
                     if (runtime.Status == QuestDirectorRuntimeStatus.Abandoned)
@@ -972,10 +981,16 @@ public static class QuestDirectorNpcBehaviorService
                         if (nameIndex < nameCandidates.Length && nameCandidates[nameIndex] == j) nameIndex++;
                         if (directorIndex < directorCandidates.Length && directorCandidates[directorIndex] == j) directorIndex++;
                         QuestDirectorNpcBehavior behavior = step.NpcBehaviors[j];
-                        NpcDirectorRuntime runtime = GetRuntime(bindings, quest, step, behavior, npc, j);
+                        NpcDirectorRuntime runtime = GetRuntime(player, bindings, quest, step, behavior, npc, j);
                         if (runtime == null) continue;
                         if (receiveItem) handled |= runtime.OnReceiveItem(player, phrase);
-                        else { if (whisper) runtime.OnWhisper(player, phrase); else handled |= runtime.OnInteract(player); }
+                        else if (whisper)
+                        {
+                            IReadOnlyList<string> questStarts = runtime.OnWhisper(player, phrase);
+                            for (int questIndex = 0; questIndex < questStarts.Count; questIndex++)
+                                QuestDirectorActionExecutor.TryStartQuest(player, questStarts[questIndex]);
+                        }
+                        else handled |= runtime.OnInteract(player);
                         ArmNpcActions(player, bindings, quest, npc, j);
                     }
                 }
@@ -1004,13 +1019,13 @@ public static class QuestDirectorNpcBehaviorService
                         && !string.IsNullOrWhiteSpace(behavior.DirectorId)
                         && string.Equals(behavior.DirectorId, attachedDirector.DefinitionId, StringComparison.OrdinalIgnoreCase);
                     if (!matchesNpc && !matchesDirector) continue;
-                    GetRuntime(bindings, quest, step, behavior, npc, j)?.OnDeath(player);
+                    GetRuntime(player, bindings, quest, step, behavior, npc, j)?.OnDeath(player);
                 }
             }
         }
     }
 
-    private static NpcDirectorRuntime GetRuntime(PlayerBindings bindings, QuestDirectorRuntimeState quest, QuestDirectorStep step, QuestDirectorNpcBehavior behavior, GameNPC npc, int behaviorIndex)
+    private static NpcDirectorRuntime GetRuntime(GamePlayer player, PlayerBindings bindings, QuestDirectorRuntimeState quest, QuestDirectorStep step, QuestDirectorNpcBehavior behavior, GameNPC npc, int behaviorIndex)
     {
         if (npc.Brain is not StandardMobBrain brain) return null;
         var key = (quest, npc, behaviorIndex);
@@ -1023,7 +1038,18 @@ public static class QuestDirectorNpcBehaviorService
         List<NpcDirectorEventDefinition> events = new();
         if (inherited != null) events.AddRange(inherited.Events);
         events.AddRange(behavior.Events);
-        if (events.Count == 0) return null;
+        bool hasEncounterObjective = false;
+        for (int objectiveIndex = 0; objectiveIndex < step.Objectives.Count; objectiveIndex++)
+        {
+            QuestDirectorObjective objective = step.Objectives[objectiveIndex];
+            if (objective.Type.Equals("encounter", StringComparison.OrdinalIgnoreCase) &&
+                (string.IsNullOrWhiteSpace(objective.Target) || string.Equals(objective.Target, npc.InternalID, StringComparison.OrdinalIgnoreCase)))
+            {
+                hasEncounterObjective = true;
+                break;
+            }
+        }
+        if (events.Count == 0 && !hasEncounterObjective) return null;
         NpcDirectorDefinition definition = new()
         {
             Id = $"{quest.QuestId}:{step.Id}:{behaviorIndex}",
@@ -1035,8 +1061,56 @@ public static class QuestDirectorNpcBehaviorService
             Events = events
         };
         NpcDirectorRuntime runtime = new(definition, npc, brain, questScoped: true);
-        bindings.NpcRuntimes[key] = new(quest.BoundDefinition, step, runtime);
+        ScopedRuntime scoped = new(quest.BoundDefinition, step, runtime);
+        scoped.DeathHandler = (_, sender, args) =>
+        {
+            if (sender is not GameNPC dyingNpc || string.IsNullOrWhiteSpace(dyingNpc.InternalID))
+                return;
+
+            // An encounter objective is completed only by the authored encounter
+            // actor. A player killing the existing Shade must not complete this step.
+            if (args is not DyingEventArgs dyingArgs ||
+                dyingArgs.Killer is not GameNPC killer ||
+                killer.Brain is not NpcDirectorBrain killerDirector ||
+                !string.Equals(killerDirector.DefinitionId, "epic-albion-hands-of-fate-morgana", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            EnqueueProgress(player, new("encounter", dyingNpc.InternalID));
+        };
+        GameEventMgr.AddHandler(npc, GameLivingEvent.Dying, scoped.DeathHandler);
+        bindings.NpcRuntimes[key] = scoped;
         return runtime;
+    }
+
+    private static void EnsureEncounterHandlers(GamePlayer player, PlayerBindings bindings, QuestDirectorRuntimeState quest)
+    {
+        if (player == null || bindings == null || quest?.Status != QuestDirectorRuntimeStatus.Active || quest.CurrentStep == null)
+            return;
+
+        QuestDirectorStep step = quest.CurrentStep;
+        for (int behaviorIndex = 0; behaviorIndex < step.NpcBehaviors.Count; behaviorIndex++)
+        {
+            QuestDirectorNpcBehavior behavior = step.NpcBehaviors[behaviorIndex];
+            if (!behavior.Match.Equals("id", StringComparison.OrdinalIgnoreCase)) continue;
+
+            GameNPC npc = WorldMgr.GetNPCByInternalID(behavior.NpcId);
+            if (npc == null && !string.IsNullOrWhiteSpace(behavior.DirectorId))
+            {
+                List<GameNPC> worldNpcs = WorldMgr.GetAllNPCs();
+                for (int index = 0; index < worldNpcs.Count; index++)
+                {
+                    if (worldNpcs[index].Brain is NpcDirectorBrain director &&
+                        string.Equals(director.DefinitionId, behavior.DirectorId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        npc = worldNpcs[index];
+                        break;
+                    }
+                }
+            }
+
+            if (npc != null)
+                GetRuntime(player, bindings, quest, step, behavior, npc, behaviorIndex);
+        }
     }
 
     private static QuestDirectorStep FindStep(QuestDirectorDefinition definition, string stepId)
@@ -1064,6 +1138,9 @@ public static class QuestDirectorNpcBehaviorService
             if (!all && quest.Status == QuestDirectorRuntimeStatus.Active && entry.Value.Runtime.HasLiveEncounter) continue;
             (stale ??= new()).Add(entry.Key);
             if (entry.Value.Timer != null) StopTimer(bindings, entry.Value.Timer);
+            if (entry.Value.EncounterTimer != null) StopTimer(bindings, entry.Value.EncounterTimer);
+            if (entry.Value.DeathHandler != null)
+                GameEventMgr.RemoveHandler(entry.Key.Npc, GameLivingEvent.Dying, entry.Value.DeathHandler);
             entry.Value.Runtime.Dispose();
         }
         if (stale != null)
@@ -1073,6 +1150,7 @@ public static class QuestDirectorNpcBehaviorService
     private static void ArmNpcActions(GamePlayer player, PlayerBindings bindings, QuestDirectorRuntimeState quest, GameNPC npc, int index)
     {
         if (!bindings.NpcRuntimes.TryGetValue((quest, npc, index), out ScopedRuntime scoped)) return;
+        ArmEncounterMonitor(player, bindings, quest, scoped);
         if (scoped.Runtime.NextScheduledTick != long.MaxValue && scoped.Timer?.IsAlive == true &&
             scoped.Timer.NextTick <= scoped.Runtime.NextScheduledTick) return;
         if (scoped.Timer != null) StopTimer(bindings, scoped.Timer);
@@ -1084,10 +1162,54 @@ public static class QuestDirectorNpcBehaviorService
             if (!ReferenceEquals(quest.BoundDefinition, scoped.Definition) || !ReferenceEquals(quest.CurrentStep, scoped.Step) ||
                 quest.Status != QuestDirectorRuntimeStatus.Active) { PruneNpcRuntimes(bindings, quest, false); return 0; }
             scoped.Runtime.ExecuteScheduled(GameLoop.GameLoopTime);
+            ArmEncounterMonitor(player, bindings, quest, scoped);
             long next = scoped.Runtime.NextScheduledTick;
             if (next == long.MaxValue) { scoped.Timer = null; return 0; }
             return (int)Math.Clamp(next - GameLoop.GameLoopTime, 1, int.MaxValue);
         }, delay);
+    }
+
+    private static void ArmEncounterMonitor(GamePlayer player, PlayerBindings bindings, QuestDirectorRuntimeState quest, ScopedRuntime scoped)
+    {
+        if (!scoped.Runtime.NeedsTetherMonitor)
+        {
+            if (scoped.EncounterTimer != null)
+            {
+                StopTimer(bindings, scoped.EncounterTimer);
+                scoped.EncounterTimer = null;
+            }
+            return;
+        }
+
+        if (scoped.EncounterTimer?.IsAlive == true)
+            return;
+
+        int interval = scoped.Runtime.EncounterTickInterval;
+        scoped.EncounterTimer = ScheduleCallback(player, quest, _ =>
+        {
+            if (!ReferenceEquals(quest.BoundDefinition, scoped.Definition) || quest.Status != QuestDirectorRuntimeStatus.Active ||
+                (!ReferenceEquals(quest.CurrentStep, scoped.Step) && !scoped.Runtime.HasLiveEncounter))
+            {
+                scoped.EncounterTimer = null;
+                PruneNpcRuntimes(bindings, quest, false);
+                return 0;
+            }
+
+            if (!scoped.Runtime.NeedsTetherMonitor)
+            {
+                scoped.EncounterTimer = null;
+                return 0;
+            }
+
+            scoped.Runtime.Tick();
+            if (!scoped.Runtime.NeedsTetherMonitor)
+            {
+                scoped.EncounterTimer = null;
+                return 0;
+            }
+
+            return scoped.Runtime.EncounterTickInterval;
+        }, interval);
     }
 
     // All callbacks share the player's progression gate. Stop/remove and callback execution
@@ -1139,7 +1261,14 @@ public static class QuestDirectorNpcBehaviorService
             foreach (ECSGameTimer timer in bindings.OwnedTimers.Keys) timer.Stop();
             bindings.OwnedTimers.Clear();
             bindings.Timers.Clear();
-            foreach (ScopedRuntime scoped in bindings.NpcRuntimes.Values) scoped.Runtime.Dispose();
+            foreach (KeyValuePair<(QuestDirectorRuntimeState Quest, GameNPC Npc, int Behavior), ScopedRuntime> entry in bindings.NpcRuntimes)
+            {
+                if (entry.Value.EncounterTimer != null)
+                    StopTimer(bindings, entry.Value.EncounterTimer);
+                if (entry.Value.DeathHandler != null)
+                    GameEventMgr.RemoveHandler(entry.Key.Npc, GameLivingEvent.Dying, entry.Value.DeathHandler);
+                entry.Value.Runtime.Dispose();
+            }
             bindings.NpcRuntimes.Clear();
             bindings.NpcScopes.Clear();
             if (bindings.EventHandlersAttached)

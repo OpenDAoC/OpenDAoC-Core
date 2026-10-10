@@ -25,6 +25,7 @@ public sealed class NpcDirectorDefinition
     public bool MeleeDamageTypeSpecified { get; init; }
     public bool Social { get; init; }
     public uint Flags { get; init; }
+    public bool ProtectFromNpcAttacks { get; init; }
     public short Speed { get; init; } = 200;
     public string GuildName { get; init; } = string.Empty;
     public int RespawnInterval { get; init; } = -1;
@@ -33,6 +34,7 @@ public sealed class NpcDirectorDefinition
     public bool Passive { get; init; }
     public int AggroLevel { get; init; } = 100;
     public int AggroRange { get; init; } = 500;
+    public bool CloakHoodUp { get; init; }
     public string EquipmentTemplateID { get; init; }
     public bool EquipmentSpecified { get; init; }
     public IReadOnlyDictionary<string, string> InitialState { get; init; } = new Dictionary<string, string>();
@@ -96,6 +98,7 @@ public sealed class NpcDirectorActionDefinition
     public string Target { get; init; }
     public string Value { get; init; }
     public string Text { get; init; }
+    public bool ResetAtTether { get; init; }
     public NpcDirectorSpawnDefinition Spawn { get; init; }
     public int Number { get; init; }
     public int SecondaryNumber { get; init; }
@@ -161,7 +164,8 @@ public enum NpcDirectorActionType
     SpawnNpcTemplate,
     SpawnNpcDirector,
     DespawnSummons,
-    ResetEncounter
+    ResetEncounter,
+    StartQuest
 }
 
 /// <summary>Compiled once per shared definition, preserving authored order within each event key.</summary>

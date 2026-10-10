@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-helen-escort-sentry" version="1" name="Escort Sentry" model="139" level="20" size="50" realm="2" speed="0" respawnInterval="5m" guild="Guard of Dvalin">
-  <spawn regionId="240" x="734515" y="789875" z="4827" heading="1911" />
-  <behaviors><passive /></behaviors>
+<npc visibility="live"
+     id="epic-midgard-helen-escort-sentry"
+     version="1"
+     name="Escort Sentry"
+     model="139"
+     level="20"
+     size="50"
+     realm="2"
+     speed="0"
+     respawnInterval="5m">
+    <spawn regionId="240"
+           x="734515"
+           y="789875"
+           z="4827"
+           heading="1911" />
+    <equiptemplate id="4717ed26-3c6b-4ec3-9b0e-f658493cecaf" />
+    <behaviors>
+        <passive />
+    </behaviors>
 </npc>

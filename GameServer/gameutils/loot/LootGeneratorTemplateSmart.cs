@@ -516,8 +516,6 @@ namespace DOL.GS
                                             tempProp + dropCooldown < GameLoop.GameLoopTime)
                                         {
                                             long nextDropTime = GameLoop.GameLoopTime;
-                                            var numRelics = RelicMgr.GetRelicCount(player.Realm);
-                                            if (numRelics > 0) nextDropTime -= 10000 * numRelics;
 
                                             loot.AddFixed(drop, lootTemplate.Count);
                                             player.TempProperties.SetProperty(XPItemKey, nextDropTime);
@@ -660,8 +658,6 @@ namespace DOL.GS
                                             tempProp + dropCooldown < GameLoop.GameLoopTime)
                                         {
                                             long nextDropTime = GameLoop.GameLoopTime;
-                                            var numRelics = RelicMgr.GetRelicCount(player.Realm);
-                                            if (numRelics > 0) nextDropTime -= 10000 * numRelics;
 
                                             loot.AddFixed(drop, lootTemplate.Count);
                                             player.TempProperties.SetProperty(XPItemKey, nextDropTime);

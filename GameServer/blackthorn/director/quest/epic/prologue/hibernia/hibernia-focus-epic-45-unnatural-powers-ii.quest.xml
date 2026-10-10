@@ -20,17 +20,7 @@
         <class-any value="40, 44, 50, 46" />
         <quest-completed questId="hibernia-focus-epic-43-unnatural-powers-i" />
     </eligibility>
-    <items>
-        <item id="focus45staff"
-              model="19"
-              name="Crystal Staff" />
-        <item id="focus45letter"
-              model="498"
-              name="Ilisa's Reprimand" />
-        <item id="focus45gift"
-              model="602"
-              name="Gift for Ainrebh" />
-    </items>
+    
     <steps>
         <step id="01-torrance">
             <title>Torrance's Course</title>

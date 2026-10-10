@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-academy-epic-11-wisdom"
-       version="9"
+       version="10"
        name="Epic - Wisdom"
        startNpcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a"
        minLevel="11"
@@ -24,24 +24,7 @@
         <class-any value="4, 8, 7" />
         <quest-completed value="albion-academy-epic-07-stones-of-power" />
     </eligibility>
-    <items>
-        <item id="albion_academy_epic_11_ancient_book"
-              name="Ancient Three-Tongued Book"
-              model="498"
-              description="An ancient book written in three languages. Its meaning must be carried from the Academy to three sages and then returned to the trainer who entrusted it to you." />
-        <item id="albion_academy_epic_11_wisdom_reward_4"
-              name="Academy Envoy's Bracer (Minstrel)"
-              model="598"
-              templateId="BT_Spectral_Bracer709" />
-        <item id="albion_academy_epic_11_wisdom_reward_8"
-              name="Academy Envoy's Bracer (Sorcerer)"
-              model="598"
-              templateId="Tacticians_Ornamental_Honor_Bracer" />
-        <item id="albion_academy_epic_11_wisdom_reward_7"
-              name="Academy Envoy's Bracer (Wizard)"
-              model="598"
-              templateId="Tacticians_Ornamental_Honor_Bracer" />
-    </items>
+    
     <steps>
         <step id="speak-with-master-dubri"
               title="Speak with Master Dubri"
@@ -236,7 +219,6 @@
             <on-complete>
                 <give-item itemId="albion_academy_epic_11_ancient_book"
                            count="1" />
-                <say npcId="09b27bcd-1c44-4d54-a1a0-eaf275c1e56a">Sage Nelson receives the book and studies the Lemnian tongue, spoken on the island of Lemnos. The first language yields enough of its meaning for the lesson to continue, but the translation is not complete and the book must remain in motion. Carry it onward to Sage Lissa in Black Mtns. South. She has mastered another of the ancient languages and will take the next part of the work from me. When Lissa has finished, she will return the book and direct you to Sage Crystal. Treat each handoff as part of one lesson rather than three separate errands, because the truth of the book depends on the order in which its keepers hear it.</say>
             </on-complete>
         </step>
         <step id="sage-lissa"
@@ -261,7 +243,6 @@
             <on-complete>
                 <give-item itemId="albion_academy_epic_11_ancient_book"
                            count="1" />
-                <say npcId="92066446-1b03-4826-ad5d-09f272b59fcc">Sage Lissa studies the second language and finds that its meaning changes when it is heard beside the Lemnian words Nelson preserved. She returns the book because the work still needs its final keeper. Carry it through Black Mtns. South to Sage Crystal near Ludlow, where the last language and the question that binds the lesson together are waiting. Crystal will ask you to solve a simple riddle after she has studied the book. Listen before you answer, remember what Nelson and I taught you, and do not return to Camelot until Crystal has accepted your answer and placed the final duty back in your hands.</say>
             </on-complete>
         </step>
         <step id="sage-crystal"
@@ -286,7 +267,7 @@
             <on-complete>
                 <give-item itemId="albion_academy_epic_11_ancient_book"
                            count="1" />
-                <say npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86">Sage Crystal studies the final language and closes the book once the three translations stand together. A hundred brothers lie beside one another, each bearing different words. They cannot speak their own thoughts, only another's voice. I hold them together, bound as one, while the meaning reaches the person who opens and hears them. What are they? Think about the thing you carried from Camelot, the object that allowed three sages to preserve many voices without making those voices the same. When you know the answer, speak the word [books] to me. If you understood the journey rather than merely surviving it, the answer will be simple, and I will tell you how to carry the book home.</say>
+                <say npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86">I have studied the final language and closed the book now that the three translations stand together. A hundred brothers lie beside one another, each bearing different words. They cannot speak their own thoughts, only another's voice. I hold them together, bound as one, while the meaning reaches the person who opens and hears them. What are they? Think about the thing you carried from Camelot: it allowed three sages to preserve many voices without forcing those voices to become the same. Do not answer because I have supplied a convenient word; answer only when the riddle's image and the journey's lesson meet in your own mind. When you know what the hundred brothers are, tell me your answer, and I will explain how to carry the book home. The final test is not whether you can repeat a phrase, but whether you understood how separate knowledge becomes wisdom when it is gathered with care.</say>
             </on-complete>
         </step>
         <step id="answer-sage-crystals-riddle"
@@ -306,7 +287,7 @@
             <objectives>
                 <whisper-npc npcId="2383aacf-a1ce-4ec3-ad98-303fe1732f86"
                              phrase="books"
-                             prompt="Sage Crystal has asked you to name the hundred silent brothers that lie beside one another, each carrying different words and lending another voice to the reader. The clue points back to the Ancient Three-Tongued Book and to the lesson shared by Nelson, Lissa, and Crystal. Choose the answer that names what can preserve many voices while remaining bound together as one work. Speak the exact answer [books] to Sage Crystal when you are ready. Once she accepts it, carry the book back toward Camelot, pass through Humberton Village, and return it to your own class trainer rather than to another sage or scholar." />
+                             prompt="Sage Crystal has asked you to name the hundred silent brothers that lie beside one another, each carrying different words and lending another voice to the reader. The clue points back to the Ancient Three-Tongued Book and to the lesson shared by Nelson, Lissa, and Crystal. Think through the image before answering rather than waiting for Crystal to provide the solution in conversation. When you are ready to submit the response, use the in-game command /whisper books while Sage Crystal is targeted, or select the journal's clickable [books] phrase. Once she accepts it, carry the book back toward Camelot, pass through Humberton Village, and return it to your own class trainer rather than to another sage or scholar." />
             </objectives>
         </step>
         <step id="return-to-master-dubri"

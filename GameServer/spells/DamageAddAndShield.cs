@@ -27,7 +27,7 @@ namespace DOL.GS.Spells
             if (!AreArgumentsValid(attackData, out GameLiving attacker, out GameLiving target))
                 return;
 
-            double damage = CalculateDamage(attackData, target, effectiveness);
+            double damage = Math.Max(1, CalculateDamage(attackData, target, effectiveness));
             AttackData ad = CreateAttackData(damage, attacker, target);
             attackData.DamageAddDamage += ad.Damage;
 
@@ -76,7 +76,7 @@ namespace DOL.GS.Spells
             if (!AreArgumentsValid(attackData, out GameLiving target, out GameLiving attacker))
                 return;
 
-            double damage = CalculateDamage(attackData, target, effectiveness);
+            double damage = Math.Max(1, CalculateDamage(attackData, target, effectiveness));
             AttackData ad = CreateAttackData(damage, attacker, target);
 
             if (attacker is GamePlayer playerAttacker)

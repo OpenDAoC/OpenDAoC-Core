@@ -447,7 +447,7 @@ namespace DOL.GS
                 {
                     StandingBonusGrant.Flat(EStandingBonus.RvRFirstKill, 1.05),
                     // An absolute cap, not a delta: the player may carry this many of each resource.
-                    StandingBonusGrant.Amount(EStandingBonus.ResourceCarryCap, 10),
+                    StandingBonusGrant.Amount(EStandingBonus.ResourceCarryCap, 20),
                     StandingBonusGrant.Amount(EStandingBonus.FirstKillBonus, 2)
                 }),
 
@@ -685,7 +685,7 @@ namespace DOL.GS
                 EStandingBonus.HorseRouteSpeed => "Horse Route Speed",
                 EStandingBonus.ReforgeDuration => "Reforge Duration",
                 EStandingBonus.CraftBuyDistance => "Craft Buy Distance",
-                EStandingBonus.TinderboxDuration => "Campfire Duration",
+                EStandingBonus.TinderboxDuration => "Campfire Buff",
                 EStandingBonus.UnlockSpecSwap => "Spec Swap Unlock",
                 EStandingBonus.UnlockStatRespec => "Stat Respec",
                 EStandingBonus.CraftingSpeed => "Crafting Speed",
@@ -761,22 +761,29 @@ namespace DOL.GS
         /// </summary>
         public static string DescribeGrant(StandingBonusGrant grant)
         {
-            return BuildSentence(grant, grant.BaseValue, asCatalogOffer: true);
+            return BuildSentence(grant, grant.BaseValue, asCatalogOffer: true, stillGrowing: grant.IsScaling, relicFactor: 1.0);
         }
 
         /// <summary>
         /// A full sentence describing what a grant is actually worth to a player who took it at
-        /// <paramref name="grantRank"/> and now holds <paramref name="currentRank"/>.
+        /// <paramref name="grantRank"/> and now holds <paramref name="currentRank"/>, in a realm
+        /// whose relics make standing bonuses worth <paramref name="relicFactor"/>.
         /// </summary>
-        public static string DescribeGrantAtRank(StandingBonusGrant grant, int grantRank, int currentRank)
+        public static string DescribeGrantAtRank(StandingBonusGrant grant, int grantRank, int currentRank, double relicFactor)
         {
             if (grant.IsTiered)
-                return DescribeTier(grant, grant.GetTierAtRank(currentRank));
+                return AppendRelicNote(DescribeTier(grant, grant.GetTierAtRank(currentRank)), grant.Bonus, relicFactor);
 
-            return BuildSentence(grant, grant.GetValueAtRank(grantRank, currentRank), asCatalogOffer: false);
+            // Whether the grant has climbed to its ceiling is a question about the ladder, so it is
+            // asked of the value before the relics move it.
+            double ladderValue = grant.GetValueAtRank(grantRank, currentRank);
+            bool stillGrowing = grant.IsScaling && (grant.MaxValue <= 0.0 || ladderValue != grant.MaxValue);
+            double value = GetRelicScaledValue(grant: grant, value: ladderValue, relicFactor: relicFactor);
+
+            return BuildSentence(grant, value, asCatalogOffer: false, stillGrowing: stillGrowing, relicFactor: relicFactor);
         }
 
-        private static string BuildSentence(StandingBonusGrant grant, double value, bool asCatalogOffer)
+        private static string BuildSentence(StandingBonusGrant grant, double value, bool asCatalogOffer, bool stillGrowing, double relicFactor)
         {
             if (grant.IsTiered)
                 return DescribeTier(grant, 1);
@@ -785,22 +792,52 @@ namespace DOL.GS
                 return $"{GetBonusName(grant.Bonus)}. This bonus is not active yet.";
 
             if (IsSwitchBonus(grant.Bonus))
-                return GetUnlockSentence(grant.Bonus);
+                return AppendRelicNote(GetUnlockSentence(grant.Bonus, relicFactor), grant.Bonus, relicFactor);
 
             string sentence = string.Format(GetEffectTemplate(grant.Bonus), FormatMagnitude(grant, value));
 
-            if (grant.IsScaling)
+            if (stillGrowing)
             {
                 if (asCatalogOffer)
                     sentence += $", plus {FormatStepMagnitude(grant)} per additional rank{DescribeCeiling(grant)}";
-                else if (grant.MaxValue <= 0.0 || value < grant.MaxValue)
+                else
                     sentence += $". It grows {FormatStepMagnitude(grant)} per rank{DescribeCeiling(grant)}";
             }
 
             sentence += ".";
 
-            string caveat = GetCaveat(grant.Bonus);
-            return caveat == null ? sentence : $"{sentence} {caveat}";
+            string caveat = GetCaveat(grant.Bonus, relicFactor);
+
+            if (caveat != null)
+                sentence = $"{sentence} {caveat}";
+
+            return AppendRelicNote(sentence, grant.Bonus, relicFactor);
+        }
+
+        /// <summary>
+        /// Every bonus a realm's relics change, in the words a player reads. The catalog offer is
+        /// always written at the normal state, and a held bonus is written as the realm's relics make
+        /// it, with this line to say why the numbers differ from the ladder.
+        /// </summary>
+        public static bool IsRelicAffected(EStandingBonus bonus)
+        {
+            return IsRelicScaled(bonus)
+                || bonus is EStandingBonus.ResourceCarryCap
+                    or EStandingBonus.RestedIncrease
+                    or EStandingBonus.CraftBuyDistance
+                    or EStandingBonus.RealmPointSharing
+                    or EStandingBonus.MarkEnemy
+                    or EStandingBonus.RvrObjective
+                    or EStandingBonus.PveObjective;
+        }
+
+        private static string AppendRelicNote(string sentence, EStandingBonus bonus, double relicFactor)
+        {
+            if (!IsRelicAffected(bonus) || Math.Abs(relicFactor - 1.0) < 1e-9)
+                return sentence;
+
+            string direction = relicFactor > 1.0 ? "stronger" : "weaker";
+            return $"{sentence} Your realm's relics currently make this {Math.Abs(relicFactor - 1.0) * 100.0:0.#}% {direction}.";
         }
 
         private static string DescribeCeiling(StandingBonusGrant grant)
@@ -838,11 +875,43 @@ namespace DOL.GS
         /// <summary>
         /// How much further than the base radius a merchant may stand and still sell to the
         /// crafting window for a holder of <see cref="EStandingBonus.CraftBuyDistance"/>. The distance
-        /// jumps on the oath rather than on a rank, so it lives here rather than in a grant value.
+        /// jumps on the oath rather than on a rank, so it lives here rather than in a grant value,
+        /// and the realm's relics scale it like any other amount.
         /// </summary>
-        public static int GetCraftBuyDistanceBonus(bool isSworn)
+        public static int GetCraftBuyDistanceBonus(bool isSworn, double relicFactor)
         {
-            return isSworn ? 1000 : 0;
+            return isSworn ? (int) RelicBonusPolicy.ScaleAmount(value: CraftBuyDistanceSwornBonus, factor: relicFactor) : 0;
+        }
+
+        private const int CraftBuyDistanceSwornBonus = 1000;
+
+        /// <summary>
+        /// Whether the realm's relics scale the magnitude <see cref="RealmStandingBonusMgr.IsEligibleFor(GamePlayer, EStandingBonus, out double)"/>
+        /// reports for this bonus. Switches and step unlocks carry no magnitude to scale. The frontier
+        /// resource cap scales only the part above the base cap, the rested pool, craft buy distance,
+        /// the realm point sharing cost, the mark enemy reward and the objective rewards are scaled
+        /// where they are paid, and horse route speed is deliberately left alone.
+        /// </summary>
+        public static bool IsRelicScaled(EStandingBonus bonus)
+        {
+            return bonus is EStandingBonus.SiegeMaster
+                or EStandingBonus.CraftingSpeed
+                or EStandingBonus.GroupExperienceGain
+                or EStandingBonus.TinderboxDuration
+                or EStandingBonus.FirstKillBonus
+                or EStandingBonus.RvRFirstKill
+                or EStandingBonus.MasterpieceChance
+                or EStandingBonus.ReforgeDuration
+                or EStandingBonus.HomeTurf
+                or EStandingBonus.DropChance;
+        }
+
+        /// <summary>A grant's value as the realm's relics make it, unchanged for a bonus relics do not scale.</summary>
+        public static double GetRelicScaledValue(StandingBonusGrant grant, double value, double relicFactor)
+        {
+            return IsRelicScaled(grant.Bonus)
+                ? RealmStandingBonusMgr.ApplyRelicFactor(value: value, isAmount: grant.IsAmount, factor: relicFactor)
+                : value;
         }
 
         /// <summary>
@@ -899,7 +968,7 @@ namespace DOL.GS
                 EStandingBonus.ReforgeDuration => "Reduces the time a keep reforge takes by {0}",
                 EStandingBonus.TinderboxDuration => "Makes the campfire rest buff last {0} minutes longer after you leave the fire",
                 EStandingBonus.CraftingSpeed => "Increases your crafting speed by {0}",
-                EStandingBonus.SiegeMaster => "Makes a siege ram swing and a keep structure repair {0} quicker",
+                EStandingBonus.SiegeMaster => "Increases siege ram swing speed and keep structure repair speed by {0}",
                 EStandingBonus.HomeTurf => "Fills your rested pool {0} faster for time spent logged out in one of your realm's towns or its capital",
                 EStandingBonus.GroupExperienceGain => "Increases kill experience for you and everyone sharing the kill by {0}",
                 EStandingBonus.DropChance => "Increases the chance a monster drops gear, seals, alchemy ingredients or remains by {0} (multiplicatively)",
@@ -908,58 +977,58 @@ namespace DOL.GS
         }
 
         /// <summary>An extra sentence for a bonus whose rules are not obvious from the effect alone.</summary>
-        private static string GetCaveat(EStandingBonus bonus)
+        private static string GetCaveat(EStandingBonus bonus, double relicFactor)
         {
             return bonus switch
             {
-                EStandingBonus.ResourceCarryCap => "The base limit is 5. Veil Dust is not limited.",
+                EStandingBonus.ResourceCarryCap => "The base limit is 10. Veil Dust is not limited.",
                 EStandingBonus.HomeTurf => "It also lets you log out instantly in any of them, where others wait out the timer, and realm teleporters are free.",
-                EStandingBonus.SiegeMaster => $"Each repair also pays {SiegeMasterPolicy.RepairContributionPoints} contribution point, on top of what the repair earns anyway. Only the growth per rank and a second contribution point need an oath: unsworn it stays at what it is worth here.",
+                EStandingBonus.SiegeMaster => $"Each repair also gives you {SiegeMasterPolicy.RepairContributionPoints} additional contribution point.",
                 EStandingBonus.GroupExperienceGain => $"It applies whether you are solo or grouped, and if several people sharing a kill have it, only the strongest applies. A shared kill pays a further {RealmStandingBonusMgr.NewcomerExperienceBonus * 100.0:0.#}% when anyone sharing it has yet to bring a character to level 50 on any realm.",
-                EStandingBonus.RvRFirstKill => $"The first time you kill a particular enemy it pays a First Kill bonus instead: the experience a monster of their level would pay, and {(RvRFirstKillPolicy.FirstKillRealmPointMultiplier - 1.0) * 100.0:0.#}% more realm points, sworn or not. Realm points from every other source are unaffected.",
+                EStandingBonus.RvRFirstKill => $"The first time you kill a particular enemy it pays a First Kill bonus instead: the experience a monster of their level would pay, and {(RvRFirstKillPolicy.GetFirstKillRealmPointMultiplier(relicFactor) - 1.0) * 100.0:0.#}% more realm points, sworn or not. Realm points from every other source are unaffected.",
                 EStandingBonus.DropChance => $"It is a share of the chance the drop already had, so a rare drop gains as much proportionally as a common one. A seal, alchemy ingredient or remains trophy is never carried past {DropChancePolicy.MaximumBoostedChance:0.#}%, and one already likelier than that is unaffected. Gear drops are not raised on monsters of level 5 and below, and a named monster whose drop is already certain gains nothing. If several people who share the kill have it, only the strongest applies.",
                 _ => null
             };
         }
 
-        private static string GetUnlockSentence(EStandingBonus bonus)
+        private static string GetUnlockSentence(EStandingBonus bonus, double relicFactor)
         {
             return bonus switch
             {
                 EStandingBonus.StandingChannel => "Unlocks the realm standing chat channel, /loyalist, and the matching group on the forums.",
-                EStandingBonus.FrontierMobility => "Lets the relic keep teleporter send you to any home keep that stands behind the exposed one rather than only to the front, sends you to your realm's portal keep when you release from a death in an enemy frontier, and lets the porter at that portal keep send you home at once instead of at the next ceremony. A keep under siege is no more open to you than it is to anyone else.",
+                EStandingBonus.FrontierMobility => "Lets the relic keep teleporter send you to any home keep that stands behind the exposed one rather than only to the front, sends you to your realm's portal keep when you release from a death in an enemy frontier, and lets the porter at that portal keep send you home at once instead of at the next ceremony. While you are anywhere in a frontier, everyone in your group shares these with you. A keep under siege is no more open to you than it is to anyone else.",
                 EStandingBonus.UnlockStatRespec => "Unlocks /customize, which reopens the stat window in a capital city so you can redistribute the points your character was created with. Each stat respec costs 1000 gold.",
                 EStandingBonus.AccountVault => "Opens the second page of your account vault, doubling what it holds. Should you ever give this bonus up, you will be able to remove things from that vault, but not add things in again.",
                 EStandingBonus.SkinGlowExtraction => "Lets you cut the appearance off an item into a pattern anyone of its realm and class can trade for and use, or the glow off a weapon or shield into one anyone can use. The item must first be primed at a keep and worn in battle until it is fully charged. An appearance needs 1000 in the craft that makes the item, a glow 1000 in Spellcrafting or Alchemy.",
-                EStandingBonus.RestedIncrease => "Doubles the rested buffer you can hold, so a full pool is worth twice as much. It fills at the same rate, so filling it takes two weeks away rather than one.",
+                EStandingBonus.RestedIncrease => $"Makes the rested buffer you can hold {RestedExperienceUtil.GetRestedIncreaseMultiplier(relicFactor):0.#} times the usual size, so a full pool is worth that much more. It fills at the same rate, so filling it takes {RestedExperienceUtil.GetRestedIncreaseMultiplier(relicFactor):0.#} weeks away rather than one.",
                 EStandingBonus.SummonNpc => "Unlocks a Realm Standing spell line carrying three summons: a merchant, a vault keeper and an account vault keeper. Each one answers for five minutes, none of them can be called while you are in combat, and all three share a one hour timer.",
                 EStandingBonus.StandingMerchant => "Lets you buy zone tomes, tinderboxes, respec stones and more for Veil Dust from the standing merchants.",
                 EStandingBonus.DoubleDailies => "Lets you complete each of your daily quests twice in a day rather than once. Both the solo daily and the group daily can be taken again from the same giver once you have turned the first one in, and the second run pays exactly what the first did. The allowance goes back to one of each at the daily rotation.",
                 EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach.",
-                EStandingBonus.RealmPointSharing => $"Unlocks /rpshare, which names one of your own characters of this realm to share with. Every character on the account playing this realm then keeps {RealmPointSharingPolicy.KeptShare * 100.0:0.#}% of the realm points an enemy player kill pays them, sets {RealmPointSharingPolicy.TargetShare * 100.0:0.#}% aside for the character you named, and loses the last {RealmPointSharingPolicy.CostShare * 100.0:0.#}% as the price of sharing. Only realm points from enemy player kills are shared: keeps, siege, quests and everything else pay you in full, as do the kills of the character you are sharing with. What is set aside is collected the next time you play that character.",
+                EStandingBonus.RealmPointSharing => $"Unlocks /rpshare, which names one of your own characters of this realm to share with. Every character on the account playing this realm then keeps {RealmPointSharingPolicy.GetKeptShare(relicFactor) * 100.0:0.#}% of the realm points an enemy player kill pays them, sets {RealmPointSharingPolicy.TargetShare * 100.0:0.#}% aside for the character you named, and loses the last {RealmPointSharingPolicy.GetCostShare(relicFactor) * 100.0:0.#}% as the price of sharing. Only realm points from enemy player kills are shared: keeps, siege, quests and everything else pay you in full, as do the kills of the character you are sharing with. What is set aside is collected the next time you play that character.",
                 EStandingBonus.Bannerlord => $"Holds back word of a scout post or supply camp you take: the announcement to the region and the map both wait {BannerlordPolicy.AnnouncementDelayMilliseconds / 1000} seconds, so the enemy hears about it late. Anyone standing at it sees your banner go up at once. While you are sworn, a scout post falls {(int) (BannerlordPolicy.SwornCaptureSpeedBonus * 100.0)}% quicker for everyone taking it with you, so long as you are standing there yourself. It also adds a Realm Standing spell that calls on the last scout post you helped take for one scouting report from anywhere in its zone, so long as it is still held from that capture. The spell takes three seconds to cast, or none while you are sworn.",
-                EStandingBonus.NeverWasteADrop => "Your potions go further: a twenty minute potion runs for thirty, and drinking more of the same potion stacks its timer up to an hour instead of half an hour. While you are sworn, they also survive dying: when you die to the enemy in RvR and release, any potion buff with more than ten minutes left on it is still running when you arrive at your release point instead of being lost with the rest. Being resurrected instead, or dying to a monster or in a duel, does not count.",
-                EStandingBonus.MarkEnemy => $"Unlocks /mark, which reports the enemy player you have targeted to your realm when their group is larger than yours: everyone of your realm in the zone is told where it was sighted, and the whole realm sees which polygon the group was in on the map for {MarkEnemyPolicy.DurationMinutes} minutes.  Neither group may be in combat. When any of your realm next earns realm points killing one of that group, everyone who marked it collects {MarkEnemyPolicy.RealmPointReward} realm points. Should another realm make that kill first, the mark is lost.",
-                EStandingBonus.RvrObjective => DescribeRvrObjective(),
-                EStandingBonus.PveObjective => DescribePveObjective(),
+                EStandingBonus.NeverWasteADrop => "Your potions last 30 minutes instead of 20. Your max potion time goes up to 60 minutes. If you are sworn, when you die to the enemy in RvR and release, any potion buff with more than 10 minutes left on it will be restored. Being resurrected, dying to a monster or via a duel does not count.",
+                EStandingBonus.MarkEnemy => $"Unlocks /mark, which reports the enemy player you have targeted to your realm when their group is larger than yours: everyone of your realm in the zone is told where it was sighted, and the whole realm sees which polygon the group was in on the map for {MarkEnemyPolicy.DurationMinutes} minutes.  Neither group may be in combat. When any of your realm next earns realm points killing one of that group, everyone who marked it collects {MarkEnemyPolicy.GetRealmPointReward(relicFactor)} realm points. Should another realm make that kill first, the mark is lost.",
+                EStandingBonus.RvrObjective => DescribeRvrObjective(relicFactor),
+                EStandingBonus.PveObjective => DescribePveObjective(relicFactor),
                 EStandingBonus.ExtractionCrafter => $"Lets you hand any extracted skin or any glow pattern to a keep lord of your realm where it is stored forever. While an item reforges at that keep, you may apply a look from that those patterns onto it for {KeepReforgeAppearanceService.ApplicationResourceCost} of each frontier resource and {KeepReforgeAppearanceService.ApplicationResourceCost} {KeepReforgeService.VeilDustName}, once for a skin and once for a glow. You can do this on your own items, or onto another player's when they have asked for it and named you. A glow pattern opens its whole family of glows.",
                 _ =>$"Unlocks {GetBonusName(bonus)}."
             };
         }
 
-        private static string DescribeRvrObjective()
+        private static string DescribeRvrObjective(double relicFactor)
         {
             RealmObjectiveCategorySettings rvr = RealmObjectivePolicy.RvR;
 
             return $"Lets you choose your realm's RvR objective from the Objectives tab of this window: a keep, the homeland, Darkness Falls or a relic, which stands for {rvr.Duration.TotalHours:0.#} hours or until it is won. "
                 + "When none is running you may start one at once. While one runs you may vote for what follows it, and only you can see your vote. "
-                + $"Everyone of your realm who takes part is rewarded if it is won, with up to {rvr.RealmPoints:N0} realm points, {rvr.BountyPoints:N0} bounty points, {rvr.Money / Money.GetMoney(0, 0, 1, 0, 0):N0} gold and {rvr.ExperienceBubbles:0.#} bubbles of experience depending on the objective, "
+                + $"Everyone of your realm who takes part is rewarded if it is won, with up to {RelicBonusPolicy.ScaleReward(amount: rvr.RealmPoints, factor: relicFactor):N0} realm points, {RelicBonusPolicy.ScaleReward(amount: rvr.BountyPoints, factor: relicFactor):N0} bounty points, {RelicBonusPolicy.ScaleReward(amount: rvr.Money, factor: relicFactor) / Money.GetMoney(0, 0, 1, 0, 0):N0} gold and {rvr.ExperienceBubbles * relicFactor:0.#} bubbles of experience depending on the objective, "
                 + $"{(RealmObjectivePolicy.SwornMultiplier - 1.0) * 100.0:0.#}% more while sworn. Whoever called for or voted for it earns {(RealmObjectivePolicy.SponsorMultiplier - 1.0) * 100.0:0.#}% more for taking part, "
                 + $"or {RealmObjectivePolicy.AbsentSponsorShare * 100.0:0.#}% of its value without. Each account is rewarded once per objective, on the first of its characters to take part, "
                 + $"and an account that earned realm points for another realm in the last {RvrObjectiveRealmLockout.Window.TotalHours:0} hours cannot take part until those hours have passed.";
         }
 
-        private static string DescribePveObjective()
+        private static string DescribePveObjective(double relicFactor)
         {
             RealmObjectiveCategorySettings pve = RealmObjectivePolicy.PvE;
 
@@ -968,7 +1037,7 @@ namespace DOL.GS
                 + "A low level dungeon downlevels everyone of your realm inside to its level once a fifteen minute grace period has passed. "
                 + "A kill, of the Summoners, the High Lords, Beliathan, the Princes, Legion or your realm's dragon, rewards everyone who shares in any of its kills the moment the last one falls. "
                 + "When none is running you may start one at once. While one runs you may vote for what follows it, and only you can see your vote. "
-                + $"Rewards run up to {pve.Money / Money.GetMoney(0, 0, 1, 0, 0):N0} gold, {pve.ExperienceBubbles:0.#} bubbles of experience and a reward item depending on the objective, "
+                + $"Rewards run up to {RelicBonusPolicy.ScaleReward(amount: pve.Money, factor: relicFactor) / Money.GetMoney(0, 0, 1, 0, 0):N0} gold, {pve.ExperienceBubbles * relicFactor:0.#} bubbles of experience and a reward item depending on the objective, "
                 + $"{(RealmObjectivePolicy.SwornMultiplier - 1.0) * 100.0:0.#}% more while sworn. Whoever called for or voted for it earns {(RealmObjectivePolicy.SponsorMultiplier - 1.0) * 100.0:0.#}% more for taking part, "
                 + $"or {RealmObjectivePolicy.AbsentSponsorShare * 100.0:0.#}% of its value without. Each account is rewarded once per objective, on the first of its characters to take part.";
         }

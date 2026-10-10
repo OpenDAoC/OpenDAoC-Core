@@ -36,6 +36,9 @@ namespace DOL.GS.Commands
 		private static readonly string[] woodNames = { "rowan", "elm", "oak", "oaken", "ironwood", "heartwood", "runewood", "stonewood", "ebonwood", "dyrwood", "duskwood" };
 		private const int repairDuration = 20;
 
+		/// <summary>Percent of a keep door or wall's health one successful repair tick restores before relics.</summary>
+		public const int StructureRepairPercent = 5;
+
 		// Helper to get the keep associated with a repair target
 		private static AbstractGameKeep GetKeepFromTarget(GameLiving obj)
 		{
@@ -247,14 +250,30 @@ namespace DOL.GS.Commands
 				return false;
 			}
 
-			int repairamount = GetNeededWoodForOneTick(obj.Level);
-			int playerswood = CalculatePlayersWood(player);
-			int woodDifference = repairamount - playerswood;
+			AbstractGameKeep resourceKeep = GetResourceKeep(obj);
 
-			if (woodDifference > 0)
+			if (resourceKeep != null)
 			{
-				DisplayMessage(player, "You need another " + woodDifference + " unit" + (woodDifference > 1 ? "s" : "") + " of wood!");
-				return false;
+				int resourceCost = GetResourcesForOneTick(resourceKeep);
+				int resourceDifference = resourceCost - FrontierResourceStore.CountCarried(player) - FrontierResourceStore.GetAvailable(resourceKeep, player.Realm);
+
+				if (resourceDifference > 0)
+				{
+					DisplayMessage(player, $"You need another {resourceDifference} resource{(resourceDifference > 1 ? "s" : "")}! Each repair needs {resourceCost}, taken from your pack first and then from keep storage.");
+					return false;
+				}
+			}
+			else
+			{
+				int repairamount = GetNeededWoodForOneTick(obj.Level);
+				int playerswood = CalculatePlayersWood(player);
+				int woodDifference = repairamount - playerswood;
+
+				if (woodDifference > 0)
+				{
+					DisplayMessage(player, "You need another " + woodDifference + " unit" + (woodDifference > 1 ? "s" : "") + " of wood!");
+					return false;
+				}
 			}
 
 			if (player.GetCraftingSkillValue(eCraftingSkill.WoodWorking) < 1)
@@ -301,16 +320,25 @@ namespace DOL.GS.Commands
 
 			if (Util.Chance(CalculateRepairChance(player,obj)))
 			{
-				if (obj is GameKeepDoor)
+				AbstractGameKeep resourceKeep = GetResourceKeep(obj);
+
+				if (resourceKeep != null && !TryConsumeResources(player, resourceKeep, GetResourcesForOneTick(resourceKeep)))
 				{
-					GameKeepDoor door = obj as GameKeepDoor;
-					door.Repair((int)(door.MaxHealth * 0.05));
+					DisplayMessage(player, "You do not have enough resources to repair the component!");
+					return 0;
 				}
-				else if (obj is GameKeepComponent)
-				{
-					GameKeepComponent component = obj as GameKeepComponent;
-					component.Repair((int)(component.MaxHealth * 0.05));
-				}
+
+				// A repair paid for in frontier resources restores more for each enemy relic the realm
+				// holds. One paid for in wood is unaffected.
+				int repairPercent = resourceKeep != null
+					? RelicBonusPolicy.GetRepairPercent(basePercent: StructureRepairPercent, state: RelicMgr.GetRealmState(player.Realm), percentPerEnemyRelic: Properties.RELIC_REPAIR_BONUS_PERCENT)
+					: StructureRepairPercent;
+				int repairAmount = obj.MaxHealth * repairPercent / 100;
+
+				if (obj is GameKeepDoor door)
+					door.Repair(repairAmount);
+				else if (obj is GameKeepComponent component)
+					component.Repair(repairAmount);
 				else if (obj is GameSiegeWeapon)
 				{
 					GameSiegeWeapon weapon = obj as GameSiegeWeapon;
@@ -322,21 +350,23 @@ namespace DOL.GS.Commands
 					return 0;
 				}
 
-				RemoveWU(player, GetNeededWoodForOneTick(obj.Level));
-				DisplayMessage(player, "You successfully repair the component by 5%!");
+				if (resourceKeep == null)
+					RemoveWU(player, GetNeededWoodForOneTick(obj.Level));
+
+				DisplayMessage(player, $"You successfully repair the component by {repairPercent}%!");
 
 				// Award participation points for repairing keep walls
 				if (player is BTPlayer btPlayer)
 				{
 					Zone repairedZone = obj switch
 					{
-						GameKeepDoor door => door.Component?.CurrentZone,
-						GameKeepComponent component => component.CurrentZone,
+						GameKeepDoor repairedDoor => repairedDoor.Component?.CurrentZone,
+						GameKeepComponent repairedComponent => repairedComponent.CurrentZone,
 						_ => null
 					};
 
-					// Each repair tick is 5% of the structure, so the Siege Master bonus is paid once
-					// per tick on top of whatever the repair already earned.
+					// The Siege Master bonus is paid once per repair tick on top of whatever the
+					// repair already earned.
 					int siegeMastery = SiegeMasterPolicy.GetRepairContribution(player);
 
 					if (repairedZone != null)
@@ -354,13 +384,7 @@ namespace DOL.GS.Commands
 					}
 				}
 
-				// Track wall/door repairs for keep siege activity (5% of max health repaired)
-				int repairAmount = 0;
-				if (obj is GameKeepDoor door2)
-					repairAmount = (int)(door2.MaxHealth * 0.05);
-				else if (obj is GameKeepComponent comp2)
-					repairAmount = (int)(comp2.MaxHealth * 0.05);
-
+				// Track wall/door repairs for keep siege activity
 				if (repairAmount > 0)
 					KeepSiegeService.TrackSiegeDamage(player, repairAmount);
 
@@ -390,6 +414,28 @@ namespace DOL.GS.Commands
 			int skillneeded = (obj.Level + 1) * 50;
 			double chance = skill / skillneeded;
 			return chance;
+		}
+
+		private static AbstractGameKeep GetResourceKeep(GameLiving obj)
+		{
+			AbstractGameKeep keep = GetKeepFromTarget(obj);
+			return FrontierResourceStore.IsStorageKeep(keep) ? keep : null;
+		}
+
+		private static int GetResourcesForOneTick(AbstractGameKeep keep)
+		{
+			return FrontierResourceStore.GetOwnedLinkedCamp(keep, keep.Realm) != null ? 3 : 5;
+		}
+
+		private static bool TryConsumeResources(GamePlayer player, AbstractGameKeep keep, int cost)
+		{
+			int carried = Math.Min(FrontierResourceStore.CountCarried(player), cost);
+
+			if (!FrontierResourceStore.TryConsume(keep, player.Realm, cost - carried))
+				return false;
+
+			FrontierResourceStore.TakeCarried(player, carried);
+			return true;
 		}
 
 		private static int GetNeededWoodForOneTick(int level)

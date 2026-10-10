@@ -344,6 +344,10 @@ namespace DOL.GS.Scripts
         public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             RedisManager.InitializeConnection();
+            // Update stored resource stack limits before vaults and item caches use the templates.
+            KeepReforgeService.EnsureFrontierResourceTemplate(EFrontierResource.AvalonHerbs);
+            KeepReforgeService.EnsureFrontierResourceTemplate(EFrontierResource.RunicOre);
+            KeepReforgeService.EnsureFrontierResourceTemplate(EFrontierResource.CelticLumber);
             //log.Info("Loading db cache");
             EnsureItemCache();
             EnsureGuildFinderCache();

@@ -75,7 +75,9 @@ namespace DOL.GS
                 if (RealmStandingBonusMgr.GetBonusTier(player: player, bonus: EStandingBonus.CraftBuyDistance) > 0)
                 {
                     anyRange = player.CurrentRegion?.IsCapitalCity == true;
-                    radius += RealmStandingCatalog.GetCraftBuyDistanceBonus(isSworn: RealmStandingBonusMgr.IsSwornToCurrentRealm(player: player));
+                    radius += RealmStandingCatalog.GetCraftBuyDistanceBonus(
+                        isSworn: RealmStandingBonusMgr.IsSwornToCurrentRealm(player: player),
+                        relicFactor: RelicMgr.GetStandingFactor(player.Realm));
                 }
 
                 if (anyRange)
@@ -107,7 +109,7 @@ namespace DOL.GS
                                 {
                                     continue;
                                 }
-                                long totalValue = ingredient.count * item.Price;
+                                long totalValue = ingredient.count * item.UnitPrice;
                                 if (player.GetCurrentMoney() < totalValue)
                                 {
                                     responseCompletionSource.SetResult(new
@@ -124,7 +126,7 @@ namespace DOL.GS
                                     });
                                     return;
                                 }
-                                if (merchant.OnPlayerBuy(player, slot, page, ingredient.count, true))
+                                if (merchant.OnPlayerBuyUnits(player: player, item_slot: slot, pagenumber: page, count: ingredient.count, ignoreRangeRequirement: true))
                                 {
                                     ingredient.count = 0;
                                 }

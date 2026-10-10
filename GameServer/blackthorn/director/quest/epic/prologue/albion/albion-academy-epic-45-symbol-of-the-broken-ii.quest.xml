@@ -19,76 +19,7 @@
         <npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b"
              class="7" />
     </offer-npcs>
-    <items>
-        <item id="albion_academy_epic_45_dathmul_dust"
-              name="Dathmul's Dust"
-              model="513" />
-        <item id="albion_academy_epic_45_cape_of_coruscating_harmony"
-              name="Cape of Coruscating Harmony"
-              model="57"
-              templateId="Glimmering_Mantle">
-            <stats level="47"
-                   quality="100"
-                   objectType="41"
-                   itemType="26"
-                   weight="20"
-                   bonus="35"
-                   bonus1="13"
-                   bonus1Type="1"
-                   bonus2="13"
-                   bonus2Type="2"
-                   bonus3="15"
-                   bonus3Type="8"
-                   bonus4="8"
-                   bonus4Type="14"
-                   bonusLevel="28"
-                   levelRequirement="45"
-                   allowedClasses="4" />
-        </item>
-        <item id="albion_academy_epic_45_cloak_of_mental_acuity"
-              name="Cloak of Mental Acuity"
-              model="57"
-              templateId="Glimmering_Mantle">
-            <stats level="47"
-                   quality="100"
-                   objectType="41"
-                   itemType="26"
-                   weight="20"
-                   bonus="35"
-                   bonus1="16"
-                   bonus1Type="2"
-                   bonus2="16"
-                   bonus2Type="5"
-                   bonus3="6"
-                   bonus3Type="9"
-                   bonus4="48"
-                   bonus4Type="10"
-                   levelRequirement="45"
-                   allowedClasses="8" />
-        </item>
-        <item id="albion_academy_epic_45_bernors_well_used_cloak"
-              name="Bernor's Well-Used Cloak"
-              model="57"
-              templateId="Glimmering_Mantle">
-            <stats level="47"
-                   quality="100"
-                   objectType="41"
-                   itemType="26"
-                   weight="20"
-                   bonus="35"
-                   bonus1="16"
-                   bonus1Type="2"
-                   bonus2="16"
-                   bonus2Type="5"
-                   bonus3="48"
-                   bonus3Type="10"
-                   bonus4="6"
-                   bonus4Type="196"
-                   bonusLevel="28"
-                   levelRequirement="45"
-                   allowedClasses="7" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="4, 8, 7" />

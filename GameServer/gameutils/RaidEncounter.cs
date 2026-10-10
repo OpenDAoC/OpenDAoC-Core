@@ -47,7 +47,16 @@ namespace DOL.GS
         /// <summary>
         /// The brain that drives the encounter's lifecycle. Brains of linked adds share the instance but never snapshot or clear it.
         /// </summary>
-        public StandardMobBrain Owner { get; }
+        public StandardMobBrain Owner { get; private set; }
+
+        /// <summary>
+        /// Hands the encounter, roster included, to the brain of the next phase of a multi-body fight.
+        /// </summary>
+        public void TransferOwnership(StandardMobBrain newOwner)
+        {
+            Owner = newOwner;
+            newOwner.RaidEncounter = this;
+        }
 
         public bool Active => _active;
         public int Size { get; set; }

@@ -17,66 +17,14 @@
         <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
              class="6" />
     </offer-npcs>
-    <items>
-        <item id="albion_church_epic_43_templar_focus_gem"
-              name="Templar Focus Gem"
-              model="110" />
-        <item id="albion_church_epic_43_ring_defiant_soul"
-              name="Ring of Defiant Soul"
-              model="103"
-              templateId="ringofarawn">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="15"
-                   bonus1Type="3"
-                   bonus2="15"
-                   bonus2Type="2"
-                   bonus3="6"
-                   bonus3Type="13"
-                   bonus4="6"
-                   bonus4Type="9"
-                   bonusLevel="27"
-                   levelRequirement="43"
-                   realm="1"
-                   utility="32.00"
-                   allowedClasses="6" />
-        </item>
-        <item id="albion_church_epic_43_ring_iron_will"
-              name="Ring of the Iron Will"
-              model="103"
-              templateId="ringofarawn">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="16"
-                   bonus1Type="3"
-                   bonus2="16"
-                   bonus2Type="2"
-                   bonus3="16"
-                   bonus3Type="6"
-                   bonus4="6"
-                   bonus4Type="11"
-                   bonusLevel="27"
-                   levelRequirement="43"
-                   realm="1"
-                   utility="44.00"
-                   allowedClasses="1" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="6, 1" />
         <quest-completed questId="albion-church-epic-40-departed-fellowship" />
     </eligibility>
     <on-abandon>
-        <remove-item itemId="albion_church_epic_43_templar_focus_gem"
+        <remove-item itemId="quest_templar_focus_gem"
                      count="1" />
     </on-abandon>
     <steps>
@@ -126,7 +74,7 @@
                       match="name" />
             </objectives>
             <on-complete>
-                <give-item itemId="albion_church_epic_43_templar_focus_gem"
+                <give-item itemId="quest_templar_focus_gem"
                            count="1" />
                 <message>You recover a Templar Focus Gem from the defeated templar.</message>
             </on-complete>
@@ -137,7 +85,7 @@
             <goal>Give the Templar Focus Gem to Bertie Dracon, then ask about the Path of Purity.</goal>
             <npc-behaviors>
                 <npc npcId="59a35560-fd55-4686-bbe3-df0bd31021e4">
-                    <on-receive-item itemId="albion_church_epic_43_templar_focus_gem">
+                    <on-receive-item itemId="quest_templar_focus_gem">
                         <actions>
                             <say-to-player target="event-player">Bertie Dracon studies the focus gem through narrowed eyes and recognizes the pressure it carries. It belongs to an oath that should have ended with Uther's judgment, yet the Templars in Hadrian's Wall still bear its influence as though the years between then and now were only a breath. This is not proof that every member understands the force guiding them, but it is enough to show that the Path of Purity has been restored by design. The gem must remain with you while we learn what the order intends next. When you are ready, ask me about the [path of purity], and I will tell you what the order's next move demands before you carry this proof toward Stonehenge Barrows.</say-to-player>
                         </actions>
@@ -151,16 +99,16 @@
             </npc-behaviors>
             <objectives>
                 <deliver-item npcId="59a35560-fd55-4686-bbe3-df0bd31021e4"
-                              itemId="albion_church_epic_43_templar_focus_gem"
+                              itemId="quest_templar_focus_gem"
                               count="1" />
                 <whisper-npc npcId="59a35560-fd55-4686-bbe3-df0bd31021e4"
                              phrase="path of purity"
                              prompt="Bertie has received the Templar Focus Gem, but the delivery is only the beginning of his account. Ask him about the [path of purity] and let him explain how the returned order's old grievance is turning toward Stonehenge Barrows. His answer will complete the report at Swanton Keep and send you onward to meet the Templar Avenger before the danger can gather strength. Listen for the connection between the gem, the disgraced oath, and the threat now moving beyond the frontier, so the Church's warning becomes knowledge rather than rumor." />
             </objectives>
             <on-complete>
-                <remove-item itemId="albion_church_epic_43_templar_focus_gem"
+                <remove-item itemId="quest_templar_focus_gem"
                              count="1" />
-                <give-item itemId="albion_church_epic_43_templar_focus_gem"
+                <give-item itemId="quest_templar_focus_gem"
                            count="1" />
             </on-complete>
         </step>

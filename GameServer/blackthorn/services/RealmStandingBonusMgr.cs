@@ -9,20 +9,25 @@ namespace DOL.GS
     /// </summary>
     public sealed class StandingBonusTable
     {
-        internal StandingBonusTable(double[] values, int[] tiers)
+        internal StandingBonusTable(double[] values, bool[] isAmount, int[] tiers)
         {
             Values = values;
+            IsAmount = isAmount;
             Tiers = tiers;
         }
 
         /// <summary>Magnitude per bonus. 0.0 means not held; 1.0 means held with no magnitude.</summary>
         public double[] Values { get; }
 
+        /// <summary>Per bonus, true when its value is a literal amount rather than a multiplier.</summary>
+        public bool[] IsAmount { get; }
+
         /// <summary>Step unlock reached per bonus, 0 when the bonus has no tiers or is not held.</summary>
         public int[] Tiers { get; }
 
         public static StandingBonusTable Empty { get; } = new(
             new double[(int)EStandingBonus.Count],
+            new bool[(int)EStandingBonus.Count],
             new int[(int)EStandingBonus.Count]);
     }
 
@@ -54,7 +59,7 @@ namespace DOL.GS
         /// <summary>
         /// Whether the player currently has the given bonus, and at what magnitude. A switch style
         /// bonus reports 1.0; a scaling bonus reports its value at the player's current rank, so
-        /// 1.15 is 15% more.
+        /// 1.15 is 15% more. A bonus that relics scale is reported as the realm's relics make it.
         /// </summary>
         public static bool IsEligibleFor(GamePlayer player, EStandingBonus bonus, out double value)
         {
@@ -63,7 +68,8 @@ namespace DOL.GS
             if (!IsResolvable(bonus))
                 return false;
 
-            return TryReadValue(GetTable(player, (int)(player?.Realm ?? eRealm.None)), bonus, out value);
+            eRealm realm = player?.Realm ?? eRealm.None;
+            return TryReadValue(GetTable(player, (int)realm), bonus, realm, out value);
         }
 
         /// <summary>
@@ -77,7 +83,7 @@ namespace DOL.GS
             if (!IsResolvable(bonus))
                 return false;
 
-            return TryReadValue(GetTable(accountName, (int)realm), bonus, out value);
+            return TryReadValue(GetTable(accountName, (int)realm), bonus, realm, out value);
         }
 
         /// <summary>
@@ -124,7 +130,7 @@ namespace DOL.GS
 
             for (int candidate = 1; candidate < RealmStandingState.RealmSlots; candidate++)
             {
-                if (!TryReadValue(state.GetBonusTable(candidate), bonus, out value))
+                if (!TryReadValue(state.GetBonusTable(candidate), bonus, (eRealm)candidate, out value))
                     continue;
 
                 realm = (eRealm)candidate;
@@ -299,7 +305,7 @@ namespace DOL.GS
             return RealmStandingService.GetState(accountName)?.GetBonusTable(realm);
         }
 
-        private static bool TryReadValue(StandingBonusTable table, EStandingBonus bonus, out double value)
+        private static bool TryReadValue(StandingBonusTable table, EStandingBonus bonus, eRealm realm, out double value)
         {
             value = NoBonus;
 
@@ -312,8 +318,23 @@ namespace DOL.GS
             if (stored == 0.0)
                 return false;
 
-            value = stored;
+            value = RealmStandingCatalog.IsRelicScaled(bonus)
+                ? ApplyRelicFactor(value: stored, isAmount: table.IsAmount[(int)bonus], factor: RelicMgr.GetStandingFactor(realm))
+                : stored;
+
             return true;
+        }
+
+        /// <summary>
+        /// A standing value as the realm's relics make it. A multiplier moves by its distance from no
+        /// change and an amount moves literally, so a factor of 1.2 turns 15% into 18% and 3 points
+        /// into 3.6. Only call this for a bonus <see cref="RealmStandingCatalog.IsRelicScaled"/> names.
+        /// </summary>
+        public static double ApplyRelicFactor(double value, bool isAmount, double factor)
+        {
+            return isAmount
+                ? RelicBonusPolicy.ScaleAmount(value: value, factor: factor)
+                : RelicBonusPolicy.ScaleMultiplier(value: value, factor: factor);
         }
 
         private static int ReadTier(StandingBonusTable table, EStandingBonus bonus)
@@ -385,7 +406,7 @@ namespace DOL.GS
                 values[index] = isAmount[index] ? accumulated[index] : 1.0 + accumulated[index];
             }
 
-            return new StandingBonusTable(values, tiers);
+            return new StandingBonusTable(values, isAmount, tiers);
         }
 
         private static void ApplyGrant(StandingBonusGrant grant, int grantRank, int currentRank, double[] accumulated, bool[] held, bool[] isAmount, int[] tiers)

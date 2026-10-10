@@ -13,11 +13,7 @@
     <offer-npcs>
         <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" />
     </offer-npcs>
-    <items>
-        <item id="vik50tome"
-              name="Tome of Enchantment"
-              model="500" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="22, 31, 24, 21, 32" />

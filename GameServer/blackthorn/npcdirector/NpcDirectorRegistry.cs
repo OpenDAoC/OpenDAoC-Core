@@ -15,6 +15,7 @@ namespace Blackthorn.GS.NpcDirector;
 public static class NpcDirectorRegistry
 {
     public const string PlayerAttackableProperty = "NPC_DIRECTOR_PLAYER_ATTACKABLE";
+    public const string ProtectFromNpcAttacksProperty = "NPC_DIRECTOR_PROTECT_FROM_NPC_ATTACKS";
     private static readonly Logger Log = LoggerManager.Create(typeof(NpcDirectorRegistry));
     private static readonly object Sync = new();
     private static IReadOnlyDictionary<string, NpcDirectorDefinition> _byId =
@@ -27,6 +28,9 @@ public static class NpcDirectorRegistry
 
     public static bool IsPlayerAttackable(GameNPC npc) =>
         npc?.TempProperties.GetProperty<bool>(PlayerAttackableProperty) == true;
+
+    public static bool IsProtectedFromNpcAttacks(GameNPC npc) =>
+        npc?.TempProperties.GetProperty<bool>(ProtectFromNpcAttacksProperty) == true;
 
     public static bool Initialize(string directory)
     {
@@ -251,6 +255,7 @@ public static class NpcDirectorRegistry
         created.RespawnInterval = definition.RespawnInterval;
         created.LoadedFromScript = true;
         ApplyQuestNpcFlags(created, definition);
+        ApplyCloakAppearance(created, definition);
         NpcDirectorBrain brain = new(definition)
         {
             AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
@@ -301,6 +306,7 @@ public static class NpcDirectorRegistry
         created.RespawnInterval = definition.RespawnInterval;
         created.LoadedFromScript = true;
         ApplyQuestNpcFlags(created, definition);
+        ApplyCloakAppearance(created, definition);
         created.SetOwnBrain(new NpcDirectorBrain(definition)
         {
             AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
@@ -445,6 +451,7 @@ public static class NpcDirectorRegistry
         mob.Speed = definition.Speed;
         mob.RespawnInterval = ToDatabaseRespawnInterval(definition.RespawnInterval);
         mob.Flags = GetConfiguredFlags(definition);
+        mob.IsCloakHoodUp = definition.CloakHoodUp;
         mob.AggroLevel = definition.Passive ? 0 : definition.AggroLevel;
         mob.AggroRange = definition.AggroRange;
         mob.Brain = string.Empty;
@@ -602,8 +609,14 @@ public static class NpcDirectorRegistry
         npc.MaxSpeedBase = definition.Speed;
         npc.RespawnInterval = definition.RespawnInterval;
         ApplyQuestNpcFlags(npc, definition);
+        ApplyCloakAppearance(npc, definition);
         ApplyEquipment(npc, definition);
         return true;
+    }
+
+    private static void ApplyCloakAppearance(GameNPC npc, NpcDirectorDefinition definition)
+    {
+        npc.IsCloakHoodUp = definition.CloakHoodUp;
     }
 
     private static void ValidateNpcClassType(NpcDirectorDefinition definition, string path)
@@ -676,6 +689,10 @@ public static class NpcDirectorRegistry
             npc.TempProperties.SetProperty(PlayerAttackableProperty, true);
         else
             npc.TempProperties.RemoveProperty(PlayerAttackableProperty);
+
+        npc.TempProperties.SetProperty(
+            ProtectFromNpcAttacksProperty,
+            definition.ProtectFromNpcAttacks ? true : null);
     }
 
     private static void ApplyEquipment(GameNPC npc, NpcDirectorDefinition definition)

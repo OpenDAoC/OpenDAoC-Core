@@ -415,7 +415,7 @@ namespace DOL.GS
 						double routeSpeedMultiplier = GetHorseRouteSpeedMultiplier(player);
 						mount.FixedSpeed = true;
 						mount.PathSpeedMultiplier = routeSpeedMultiplier;
-						mount.MaxSpeedBase = (short) Math.Min(short.MaxValue, 1500 * routeSpeedMultiplier);
+						mount.MaxSpeedBase = (short) Math.Min(NpcMovementComponent.MAX_SPEED_FOR_CLIENT, 1500 * routeSpeedMultiplier);
 						mount.AddToWorld();
 						mount.CurrentPathPoint = path;
 						new MountHorseAction(player, mount).Start(400);

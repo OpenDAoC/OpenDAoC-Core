@@ -1,50 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-defenders-epic-15-barbaric-tales"
-       version="4"
+       version="9"
        name="Epic - Barbaric Tales"
-       startNpcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d"
+       startNpcId="99992215"
+       nativeOffer="false"
        minLevel="15"
        maxLevel="50"
        repeatLimit="1">
     <summary>Recover two goblin tomes for Sir Verin from Mystic Ulfwag and Grilk.</summary>
-    <story>Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Two goblin mystics carry complementary tomes: Mystic Ulfwag among the goblins of Black Mountains North, and Grilk near Tepok's Mine in Black Mountains South. Together their barbaric tales may reconstruct the Tome of Legends.</story>
+    <story>Lady Nimue believes that the enemies gathered beyond Albion's roads preserve a distorted memory of Arthur's age. Sir Verin has learned that two goblin mystics carry separate tomes whose accounts may be joined into a single history. Recover Mystic Ulfwag's tome from Black Mountains North and Grilk's tome from Black Mountains South, return both to Sir Verin at Swanton Keep, and carry the completed account back to Lady Nimue.</story>
+    <notes>Archive source: Allakhazam quest 301 and its preserved walkthrough/comments, including the comments about the required Sir Verin phrase and the two named goblins. The archive also carries the historical note that the quest was created after patch 1.79 and was no longer received; this live definition remains enabled because its parent chain is active in this server. Live MariaDB verification used /home/codex/BT-Live.cnf on 2026-09-29. The archive names Lady Nimue in Avalon Marsh, but the live database has no Lady Nimue row in Avalon Marsh: the recurring route-compatible row is Lady Nimue (Mob_ID 99dc6eb7-3b3d-4177-b518-aa156d93dc29), level 95, realm 1, region 239 Albion, zone 8 Campacorentin Forest, x 489609 y 628984 z 1792, template 60163064. A second live row named Lady Nimue exists in Camelot Hills (Mob_ID 99992215); it is not selected because the surrounding level-15 Defenders route and adjacent live definitions use the Campacorentin Forest row. Sir Verin is the unique live row (Mob_ID 6e89201e-efe8-4d86-91b3-5cdbd67ddd2d), level 40, realm 1, region 239 Albion, zone 3 Black Mtns. North, x 511758 y 381906 z 7992, template 60166108, inside the verified Swanton Keep area. Mystic Ulfwag is the unique live row (Mob_ID 32b59208-a0c6-4be6-b1a3-ca9e6fc17461), level 12, realm 0, region 239 Albion, zone 3 Black Mtns. North, x 501889 y 395264 z 6272, template 12116. Grilk is the unique live row (Mob_ID f78934ae-5fee-4a58-9679-143440c516be), level 13, realm 0, region 239 Albion, zone 2 Black Mtns. South, x 487363 y 439739 z 5317, template 12180. Because Ulfwag and Grilk are unique named mobs, the quest uses exact UUID objectives; no normal-mob name-match alternatives exist in the archive. No class-specific trainer opening applies: the archive identifies Lady Nimue as the start NPC and restricts the quest to Armsman, Scout, Friar, and Theurgist. The archived comments conflict between the spellings "barbarians" and "barbariens"; the direct walkthrough instruction and the meaningful canonical word support "barbarians". The archive lists the four Legend of the Lake I completion rewards for convenience, but those are parent-quest rewards, not Barbaric Tales rewards; this subquest therefore has no reward item template of its own. The live parent chain remains Legend of the Lake I, whose next quest is albion-defenders-epic-20-legend-of-the-lake-ii at level 20 from Lady Nimue in Campacorentin Forest.</notes>
     <eligibility>
         <realm value="Albion" />
         <class-any value="2, 10, 3, 5" />
         <quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" />
     </eligibility>
-    <items>
-        <item id="albion_defenders_epic_15_ulfwag_tome"
-              model="499"
-              name="Ulfwag's Goblin Tome" />
-        <item id="albion_defenders_epic_15_grilk_tome"
-              model="499"
-              name="Grilk's Goblin Tome" />
-    </items>
+    
     <steps>
-        <step id="hear-verins-tale">
-            <title>The Tome of Legends</title>
-            <description>Lady Nimue sent you to read fate in a tome. Its pages survive as two barbaric tales carried by goblin mystics.</description>
-            <goal>Speak with Sir Verin in Black Mountains North about the barbaric tales.</goal>
+        <step id="ask-sir-verin">
+            <title>Sir Verin's Charge</title>
+            <description>Sir Verin at Swanton Keep knows why the two goblin tomes matter. Ask him about the barbarians before you set out.</description>
+            <goal>Ask Sir Verin in Black Mountains North about the barbarians.</goal>
             <npc-behaviors>
                 <npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Lady Nimue sent you to read fate in a tome. Its pages survive as two [barbaric tales] carried by goblin mystics. The wider story begins here: Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. The immediate scene is this: Lady Nimue sent you to read fate in a tome. Its pages survive as two barbaric tales carried by goblin mystics. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">I study you as though weighing whether a new voice can carry an old warning without twisting it. The northern barbarians have inherited stories about Arthur's age, but those stories are broken into rival accounts and each goblin mystic guards a different part. If you can bear the truth without mistaking it for treasure, ask me about the [barbarians]. I will name the two keepers, explain what must be recovered, and send you directly toward the first living witness.</say-to-player>
                         </actions>
                     </on-interact>
-                    <on-whisper phrase="barbaric tales">
+                    <on-whisper phrase="barbarians">
                         <actions>
-                            <say-to-player target="event-player">Mystic Ulfwag keeps one tome in the goblin camp here in Black Mountains North. Grilk keeps the other inside the house near Tepok's Mine in Black Mountains South. Recover both and return them to me. The wider story begins here: Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. The immediate scene is this: Lady Nimue sent you to read fate in a tome. Its pages survive as two barbaric tales carried by goblin mystics.</say-to-player>
+                            <say-to-player target="event-player">The first keeper is Mystic Ulfwag, a goblin mystic whose camp lies in Black Mountains North. The second is Grilk, who holds another account in Black Mountains South. Defeat each named keeper and recover the tome that follows each victory, then bring both tomes back to me at Swanton Keep. I will join their accounts into the history Lady Nimue needs, and only after that should you return to her. Do not mistake either goblin for a nameless patrol; these two witnesses are the reason this task exists.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
                 <whisper-npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d"
-                             phrase="barbaric tales"
-                             prompt="Sir Verin says two [barbaric tales] preserve the Tome of Legends. The wider story begins here: Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. The immediate scene is this: Lady Nimue sent you to read fate in a tome. Its pages survive as two barbaric tales carried by goblin mystics. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             phrase="barbarians"
+                             prompt="Sir Verin asks whether you understand the [barbarians] whose broken history he needs you to recover. Hear his account before you leave Swanton Keep: Mystic Ulfwag holds one goblin tome in Black Mountains North, while Grilk guards the second in Black Mountains South. The two named keepers are the witnesses, and their separate tomes must both return to Sir Verin before Lady Nimue can receive the completed history. Your answer matters because the road ahead is a recovery mission, not a search for an invented sign or forgotten landmark." />
             </objectives>
             <transitions>
                 <transition to="recover-ulfwags-tome" />
@@ -52,7 +47,7 @@
         </step>
         <step id="recover-ulfwags-tome">
             <title>Mystic Ulfwag's Tome</title>
-            <description>Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Two goblin mystics carry complementary tomes: Mystic Ulfwag among the goblins of Black Mountains North, and Grilk near Tepok's Mine in Black Mountains South.</description>
+            <description>Mystic Ulfwag is the first named keeper. Defeat him in Black Mountains North and recover the tome that his defeat places in your hands.</description>
             <goal>Defeat Mystic Ulfwag in Black Mountains North.</goal>
             <objectives>
                 <kill mobId="32b59208-a0c6-4be6-b1a3-ca9e6fc17461" />
@@ -68,7 +63,7 @@
         </step>
         <step id="recover-grilks-tome">
             <title>Grilk's Tome</title>
-            <description>You recover Ulfwag's Goblin Tome. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <description>Ulfwag's account is secured, but it is only half the history Sir Verin needs. Defeat Grilk in Black Mountains South and recover the second tome.</description>
             <goal>Defeat Grilk in Black Mountains South.</goal>
             <objectives>
                 <kill mobId="f78934ae-5fee-4a58-9679-143440c516be" />
@@ -79,37 +74,49 @@
                 <message>You recover Grilk's Goblin Tome.</message>
             </on-complete>
             <transitions>
-                <transition to="return-ulfwags-tome" />
+                <transition to="return-tomes-to-verin" />
             </transitions>
         </step>
-        <step id="return-ulfwags-tome">
-            <title>The First Barbaric Tome</title>
-            <description>What you carry now bears the weight of The First Barbaric Tome. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Ulfwag's Goblin Tome to Sir Verin in Black Mountains North.</goal>
+        <step id="return-tomes-to-verin"
+              requiredObjectives="2">
+            <title>The Two Barbaric Tomes</title>
+            <description>Carry both goblin tomes back to Sir Verin at Swanton Keep. He must receive Ulfwag's and Grilk's accounts before he can join the two halves into the book of knowledge Lady Nimue needs; deliver either tome first.</description>
+            <goal>Give both goblin tomes to Sir Verin at Swanton Keep.</goal>
             <objectives>
                 <deliver-item npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d"
                               itemId="albion_defenders_epic_15_ulfwag_tome" />
-            </objectives>
-            <on-complete>
-                <remove-item itemId="albion_defenders_epic_15_ulfwag_tome"
-                             count="1" />
-            </on-complete>
-            <transitions>
-                <transition to="return-grilks-tome" />
-            </transitions>
-        </step>
-        <step id="return-grilks-tome">
-            <title>The Completed Tome</title>
-            <description>What you carry now bears the weight of The Completed Tome. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Grilk's Goblin Tome to Sir Verin in Black Mountains North.</goal>
-            <objectives>
                 <deliver-item npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d"
                               itemId="albion_defenders_epic_15_grilk_tome" />
             </objectives>
             <on-complete>
+                <remove-item itemId="albion_defenders_epic_15_ulfwag_tome"
+                             count="1" />
                 <remove-item itemId="albion_defenders_epic_15_grilk_tome"
                              count="1" />
-                <complete-quest />
+                <dialogue>Sir Verin accepts both goblin tomes and sets their two accounts beside one another, where the separate voices finally become a single book of knowledge. Ulfwag's northern memory and Grilk's southern answer no longer stand as disconnected trophies; together they form the history Lady Nimue asked you to recover. The two tomes have both been delivered and removed from your keeping, and Sir Verin has completed the judgment that gives this road its meaning. Return to Lady Nimue in Camelot Hills and report what the joined account reveals so the parent quest can record this child completion. If this was your first selected road, Nimue still holds the second choice; if it was your second, both required tales are now ready for the final parent return.</dialogue>
+            </on-complete>
+            <transitions>
+                <transition to="return-to-lady-nimue" />
+            </transitions>
+        </step>
+        <step id="return-to-lady-nimue">
+            <title>Return to Lady Nimue</title>
+            <description>Sir Verin has joined the two recovered accounts. Return to Lady Nimue in Camelot Hills and report the completed history so the parent quest can record this child completion and determine whether your second selection or final return is ready.</description>
+            <goal>Speak with Lady Nimue in Camelot Hills.</goal>
+            <npc-behaviors>
+                <npc npcId="99992215">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Lady Nimue listens as you describe Ulfwag's and Grilk's separate accounts, then closes her eyes as though the joined history has reached across a distance no road could measure. She explains that the barbaric tales are valuable not because they flatter Albion, but because they show how memory can survive in an enemy hand and still contain a warning for the realm. Your part in this chapter is complete: Sir Verin has received both tomes, and you have carried their meaning back to the keeper who first sent you into the northern roads.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="99992215" />
+            </objectives>
+            <on-complete>
+                <complete-quest>Lady Nimue accepts Sir Verin's completed account and records what the two goblin tomes reveal. You have completed Barbaric Tales.</complete-quest>
             </on-complete>
         </step>
     </steps>

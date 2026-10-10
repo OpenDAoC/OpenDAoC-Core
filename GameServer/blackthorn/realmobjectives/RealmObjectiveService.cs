@@ -527,6 +527,10 @@ namespace DOL.GS
             List<Payment> payments = new();
             DateTime now = DateTime.UtcNow;
 
+            // Read once as the objective settles, so a reward written down for a character to
+            // collect later pays exactly what it would have paid in person.
+            double relicFactor = RelicMgr.GetStandingFactor(active.Realm);
+
             foreach (DBRealmObjectiveParticipant participant in active.Participants.Values)
             {
                 // A clear asks for the whole roster, so an account that shared in only part of it
@@ -541,7 +545,8 @@ namespace DOL.GS
                     valueFraction: active.Definition.ValueFraction,
                     participated: participated,
                     sponsored: sponsored,
-                    sworn: sworn);
+                    sworn: sworn,
+                    relicFactor: relicFactor);
 
                 if (reward.IsEmpty)
                     continue;
@@ -1109,7 +1114,50 @@ namespace DOL.GS
             {
                 player.Out.SendMessage(headline, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage(active.Definition.Description, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                DOL.GS.Keeps.PlayerMgr.PlayRealmHorn(player, active.Realm);
             }
+        }
+
+        /// <summary>
+        /// Reminds a player who has just come in from character select of every objective their
+        /// realm is pursuing, in the help channel. Not sent on a zone change.
+        /// </summary>
+        public static void SendRunningObjectives(GamePlayer player)
+        {
+            if (player == null || !RealmStandingService.IsAllowedForPrivLevel((int) (player.Client?.Account?.PrivLevel ?? 0)))
+                return;
+
+            string accountName = RealmStandingService.NormalizeAccountName(player.Client?.Account?.Name);
+            List<string> lines = null;
+            DateTime now = DateTime.UtcNow;
+
+            lock (_lock)
+            {
+                foreach (ERealmObjectiveCategory category in new[] { ERealmObjectiveCategory.RvR, ERealmObjectiveCategory.PvE })
+                {
+                    if (!_active.TryGetValue((player.Realm, category), out ActiveObjective active))
+                        continue;
+
+                    TimeSpan left = active.Row.EndsAt - now;
+                    string line = $"[{category} Objective] {GlobalConstants.RealmToName(active.Realm)} is pursuing {active.Definition.Name}, with {RvrObjectiveRealmLockout.DescribeRemaining(left > TimeSpan.Zero ? left : TimeSpan.Zero)} left.";
+
+                    if (active.Definition.Settlement is ERealmObjectiveSettlement.AtExpiry
+                        && active.Participants.TryGetValue(accountName, out DBRealmObjectiveParticipant participant))
+                    {
+                        line += $" You have shared in {RealmObjectivePolicy.CountMask(participant.ProgressMask)} of {active.Definition.TargetNames.Count} kills.";
+                    }
+
+                    (lines ??= new List<string>(2)).Add(line);
+                }
+            }
+
+            if (lines == null)
+                return;
+
+            for (int index = 0; index < lines.Count; index++)
+                ChatUtil.SendHelpMessage(player, lines[index]);
+
+            ChatUtil.SendHelpMessage(player, "See the Objectives tab of the Realm Standing window (/standing) for details.");
         }
 
         private static void AnnounceToRealm(eRealm realm, string message)

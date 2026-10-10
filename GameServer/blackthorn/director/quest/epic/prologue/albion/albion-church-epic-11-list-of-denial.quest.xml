@@ -19,70 +19,7 @@
         <class-any value="6, 1" />
         <quest-completed questId="albion-church-epic-07-church-aid" />
     </eligibility>
-    <items>
-        <item id="quest_battle_plans"
-              name="Battle Plans"
-              model="499"
-              description="THIS ITEM IS PART OF THE LIST OF DENIAL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_church_epic_11_helm_of_the_observant"
-              name="Helm of the Observant"
-              model="1236"
-              templateId="BT_Arachnid_Veil693">
-            <stats level="12"
-                   quality="100"
-                   dpsAf="26"
-                   speedAbs="19"
-                   objectType="34"
-                   itemType="21"
-                   weight="24"
-                   bonus="5"
-                   bonus1="6"
-                   bonus1Type="2"
-                   bonus2="6"
-                   bonus2Type="6"
-                   bonus3="2"
-                   bonus3Type="17"
-                   bonus4="2"
-                   bonus4Type="196"
-                   bonus5="0"
-                   bonus5Type="0"
-                   bonus6="0"
-                   bonus6Type="0"
-                   bonusLevel="0"
-                   levelRequirement="11"
-                   realm="1"
-                   utility="16"
-                   allowedClasses="6" />
-        </item>
-        <item id="albion_church_epic_11_bracer_of_the_stoic_defender"
-              name="Bracer of the Stoic Defender"
-              model="598"
-              templateId="BT_Spectral_Bracer709">
-            <stats level="12"
-                   quality="100"
-                   objectType="41"
-                   itemType="33"
-                   weight="10"
-                   bonus="5"
-                   bonus1="6"
-                   bonus1Type="1"
-                   bonus2="6"
-                   bonus2Type="3"
-                   bonus3="1"
-                   bonus3Type="13"
-                   bonus4="16"
-                   bonus4Type="10"
-                   bonus5="0"
-                   bonus5Type="0"
-                   bonus6="0"
-                   bonus6Type="0"
-                   bonusLevel="7"
-                   levelRequirement="11"
-                   realm="1"
-                   utility="14"
-                   allowedClasses="1" />
-        </item>
-    </items>
+    
     <on-abandon>
         <remove-item itemId="quest_battle_plans"
                      count="1" />

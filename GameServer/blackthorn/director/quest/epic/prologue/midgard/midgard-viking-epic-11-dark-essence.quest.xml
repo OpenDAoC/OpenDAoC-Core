@@ -14,22 +14,11 @@
         <npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
              class="22" />
     </offer-npcs>
-    <items>
-        <item id="midgard_viking_epic_11_hill_cat_teeth"
-              name="Hill Cat Teeth"
-              model="106" />
-        <item id="midgard_viking_epic_11_hrrgyfs_tooth"
-              name="Hrrgyf's Tooth"
-              model="106" />
-        <item id="midgard_viking_epic_11_dark_essence_reward_22"
-              name="Viking Envoy's Bracer (Warrior)"
-              model="619"
-              templateId="BT_Ethereal_Bands163" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class value="22" />
-        <quest-completed questId="midgard-viking-epic-07-traveler-s-way" />
+        <quest-completed questId="midgard-epic-07-traveler-s-way" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="midgard_viking_epic_11_hill_cat_teeth"
@@ -63,7 +52,7 @@
             <on-complete>
                 <remove-item itemId="midgard_viking_epic_11_hill_cat_teeth"
                              count="5" />
-                <dialogue>Thordia sends you to Viking Karl at the guard tower in the hills. The wider story begins here: Thordia demands proof that a young Warrior deserves honor in Tyr's house. The immediate scene is this: Five fresh teeth mark the first trial complete, but Thordia must examine the trophies before revealing the greater hunt. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Thordia sends you to Viking Karl at the guard tower in the hills.</dialogue>
             </on-complete>
         </step>
         <step id="meet-karl">
@@ -74,7 +63,7 @@
                 <npc npcId="c97aa986-7b6e-4ab4-975a-0252db692e4d">
                     <on-whisper phrase="on the hunt">
                         <actions>
-                            <say-to-player target="event-player">Karl asks you to kill Hrrgyf and bring back her tooth. The wider story begins here: Thordia demands proof that a young Warrior deserves honor in Tyr's house. The immediate scene is this: Thordia's greater trial leads to Viking Karl, whose hunters have suffered beneath the claws of a beast named Hrrgyf. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Karl asks you to kill Hrrgyf and bring back her tooth.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -82,10 +71,10 @@
             <objectives>
                 <whisper-npc npcId="c97aa986-7b6e-4ab4-975a-0252db692e4d"
                              phrase="on the hunt"
-                             prompt="Karl asks whether you are [on the hunt]. The wider story begins here: Thordia demands proof that a young Warrior deserves honor in Tyr's house. The immediate scene is this: Thordia's greater trial leads to Viking Karl, whose hunters have suffered beneath the claws of a beast named Hrrgyf. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Karl asks whether you are [on the hunt]." />
             </objectives>
             <on-complete>
-                <dialogue>Karl asks you to kill Hrrgyf and bring back her tooth. The wider story begins here: Thordia demands proof that a young Warrior deserves honor in Tyr's house. The immediate scene is this: Thordia's greater trial leads to Viking Karl, whose hunters have suffered beneath the claws of a beast named Hrrgyf. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Karl asks you to kill Hrrgyf and bring back her tooth.</dialogue>
             </on-complete>
         </step>
         <step id="kill-hrrgyf">
@@ -112,7 +101,7 @@
                 <remove-item itemId="midgard_viking_epic_11_hrrgyfs_tooth"
                              count="1" />
                 <grant-money amount="300" />
-                <dialogue>Karl sends you back to Thordia. The wider story begins here: Thordia demands proof that a young Warrior deserves honor in Tyr's house. The immediate scene is this: Hrrgyf's tooth is the proof Karl needs before he can send word of your victory back to Thordia. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Karl sends you back to Thordia.</dialogue>
             </on-complete>
         </step>
         <step id="finish">

@@ -646,7 +646,7 @@ namespace DOL.GS
                             false)
                         .AddField("**RvR Systems**", 
                             $"[Keep Reforging & More]({rvrWikiLink})\n" +
-                            "Discover participation systems, predator mechanics, realm porting, relics, scouts & more.", 
+                            "Discover participation systems, contender mechanics, realm porting, relics, scouts & more.", 
                             false)
                         .AddField("\u200B", 
                             $"Need more help? [Check the full wiki]({wikiLink}) or ask in #support!", 

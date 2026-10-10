@@ -8,7 +8,7 @@ using DOL.GS.Styles;
 
 namespace DOL.GS
 {
-	public class Skeaghshee : GameEpicBoss
+	public class Skeaghshee : GameGroupBoss
 	{
 		public Skeaghshee() : base() { }
 

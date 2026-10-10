@@ -103,6 +103,7 @@ export class ClientOperations {
     bootstrap: ClientBootstrapInstaller;
     processes: ProcessAdapter;
     cacheDirectory?: string;
+    realmwarXmlDirectory?: string;
     patchBaseUrl?: string;
     fetch?: typeof globalThis.fetch;
     patcher?: ClientPatcher;
@@ -117,6 +118,7 @@ export class ClientOperations {
     bootstrap: ClientBootstrapInstaller;
     processes: ProcessAdapter;
     cacheDirectory?: string;
+    realmwarXmlDirectory?: string;
     patchBaseUrl?: string;
     fetch?: typeof globalThis.fetch;
     patcher?: ClientPatcher;
@@ -467,7 +469,9 @@ export class ClientOperations {
 
     const patchCustomUi = async () => {
       if (mode === "repairing") return;
-      const result = await patchCustomUiRegions(gamePath, options.signal);
+      const result = await patchCustomUiRegions(gamePath, options.signal, {
+        realmwarXmlDirectory: this.options.realmwarXmlDirectory,
+      });
       if (result.changed.length > 0) {
         console.info("[ClientPatcher] patched custom UI regions.dat files", {
           files: result.changed,
