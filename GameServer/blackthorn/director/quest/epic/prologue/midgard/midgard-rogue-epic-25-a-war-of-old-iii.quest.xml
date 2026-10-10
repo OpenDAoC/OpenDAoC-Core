@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="midgard-rogue-epic-25-a-war-of-old-iii"
        version="6"
-       name="Epic - A War of Old III: The Witch"
+       name="Epic - A War of Old III"
        startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
        minLevel="25"
        maxLevel="50"

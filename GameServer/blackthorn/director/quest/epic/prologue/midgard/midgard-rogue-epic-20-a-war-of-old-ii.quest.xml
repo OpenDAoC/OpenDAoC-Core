@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="midgard-rogue-epic-20-a-war-of-old-ii"
        version="6"
-       name="Epic - A War of Old II: Lieutenant Salurn"
+       name="Epic - A War of Old II"
        startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
        minLevel="20"
        maxLevel="50"

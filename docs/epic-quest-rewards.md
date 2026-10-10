@@ -79,7 +79,7 @@ The amounts below exclude intermediate payouts. An item count includes all class
 | [midgard-mystic-epic-30-forgotten-journey](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-mystic-epic-30-forgotten-journey.quest.xml) | 30 | 71,886,023 | 20,000 | 3 |
 | [midgard-rogue-epic-07-traveler-s-way](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-rogue-epic-07-traveler-s-way.quest.xml) | 7 | 1,150 | 300 | 2 |
 | [midgard-rogue-epic-11-masrim-s-spell](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-rogue-epic-11-masrim-s-spell.quest.xml) | 11 | 76,000 | 1,500 | 2 |
-| [midgard-rogue-epic-15-a-war-of-old-i](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-rogue-epic-15-a-war-of-old-i.quest.xml) | 15 | 860,160 | 3,000 | 2 |
+| [midgard-rogue-epic-15-a-war-of-old-i](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-rogue-epic-15-a-war-of-old-i.quest.xml) | 15 | 860,160 | 0 | 2 |
 | [midgard-rogue-epic-20-a-war-of-old-ii](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-rogue-epic-20-a-war-of-old-ii.quest.xml) | 20 | 2,583,696 | 6,000 | 2 |
 | [midgard-rogue-epic-25-a-war-of-old-iii](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-rogue-epic-25-a-war-of-old-iii.quest.xml) | 25 | 10,597,216 | 10,000 | 2 |
 | [midgard-rogue-epic-30-a-war-of-old-iv](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-rogue-epic-30-a-war-of-old-iv.quest.xml) | 30 | 76,562,168 | 20,000 | 2 |

@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="midgard-rogue-epic-30-a-war-of-old-iv"
        version="7"
-       name="Epic - A War of Old IV: Pellinistra"
+       name="Epic - A War of Old IV"
        startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
        minLevel="30"
        maxLevel="50"

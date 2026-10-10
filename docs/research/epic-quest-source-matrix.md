@@ -708,8 +708,8 @@ This is the source ledger for all 66 level 7-30 Quest Director prologues. It rec
 #### Level 15: A War of Old I
 
 - **Implementation status:** Restored from the locally captured Scout Argyle quest log and production anchors. The fabricated Yrsa / vigil / Kelda route was removed.
-- **Verified sequence:** trainer to Morlin Caan; carry Morlin's ring to Masrim; say `[ready to begin]`; kill Scout Argyle and his undead scout patrol below Vindsaul Faste; report to Masrim and Morlin.
-- **Captured rewards:** 860,160 total quest XP. Shadowblades receive Boots of the Slinker (`dbe_101919`). The Hunter reward remains unverified and is not substituted.
+- **Verified sequence:** trainer to Morlin Caan; speak with Masrim in Fort Atla; say `[ready to begin]`; kill Scout Argyle in the live Gotar route; report to Masrim and Morlin. The archive describes Undead Scouts alongside Argyle, but the active quest objective intentionally requires Argyle alone. The archive does not document an item handoff between Morlin and Masrim.
+- **Captured rewards:** 860,160 total quest XP. Shadowblades receive Boots of the Slinker (`dbe_101919`); the live Hunter template is Beastfriend's Bracer (`dbe_110288`).
 
 - **Original giver/start:** Trainer
 - **Locations/zones:** Gotar

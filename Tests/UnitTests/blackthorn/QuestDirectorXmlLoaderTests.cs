@@ -3067,10 +3067,12 @@ public sealed class QuestDirectorXmlLoaderTests
         IReadOnlyList<QuestDirectorObjective> salurnObjectives = salurn.Steps.SelectMany(step => step.Objectives).ToList();
 
         Assert.Equal("77015216-843b-4855-8746-06af6d2a1d66", argyle.StartNpcId);
-        Assert.Contains(argyleObjectives, objective => objective.Type == "deliver-item" && objective.Target == "epic-midgard-masrim" && objective.ItemId == "midgard_rogue_epic_15_morlin_ring");
+        Assert.Contains(argyleObjectives, objective => objective.Type == "interact-npc" && objective.Target == "epic-midgard-masrim");
+        Assert.DoesNotContain(argyleObjectives, objective => objective.Type is "give-item" or "deliver-item" or "remove-item");
         Assert.Contains(argyleObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-midgard-masrim" && objective.Phrase == "ready to begin");
         Assert.Contains(argyleObjectives, objective => objective.Type == "kill" && objective.Target == "d7187d48-ac6f-448d-adce-1fe644e100ef");
-        Assert.Contains(argyleObjectives, objective => objective.Type == "kill" && objective.Target == "undead scout" && objective.Match == "name" && objective.Count == 2);
+        Assert.Equal(1, argyleObjectives.Count(objective => objective.Type == "kill"));
+        Assert.DoesNotContain(argyleObjectives, objective => objective.Type == "kill" && objective.Match == "name");
         Assert.True(argyle.Rewards.Experience >= 860160);
         Assert.Contains(argyle.Rewards.Items, reward => reward.ItemId == "dbe_101919" && reward.ClassName == "23");
 
