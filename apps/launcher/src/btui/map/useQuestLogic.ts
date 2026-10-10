@@ -14,6 +14,7 @@ import { MapMarkerType } from "../components/MapMarker";
 import { getConLevel, isValidZoneId } from "../../util";
 import { isAreaTaskQuest } from "../questState";
 import { useCharacterChange } from "../hooks/useCharacterChange";
+import { isQuestAbandoned } from "../abandonedQuests";
 import {
   discoverQuestStarts,
   loadQuestStartDiscoveries,
@@ -740,10 +741,11 @@ export const useQuestLogic = ({
     [displayedHeatmapQuestIds, quests],
   );
 
-  // Heatmaps only belong to quests the player is currently on, so a quest that
-  // has since been handed in - by claiming a reward or by finishing on its own
-  // - drops its heatmap. Quests missing from the list entirely are left alone,
-  // since that only means the lists haven't loaded yet.
+  // A finished or abandoned quest drops its heatmap. playerHas alone is not
+  // trusted: a region port can briefly leave a held quest out of the player's
+  // journal, so the merged list shows its catalog copy (epics especially, as
+  // the catalog always lists them). Quests missing from the list entirely are
+  // left alone, since that only means the lists haven't loaded yet.
   useEffect(() => {
     if (!quests?.length || heatmapQuestIds.length === 0) {
       return;
@@ -752,7 +754,7 @@ export const useQuestLogic = ({
     setHeatmapQuestIds((prev) => {
       const next = prev.filter((questId) => {
         const quest = quests.find((a) => a.id === questId);
-        return !quest || (!!quest.playerHas && !quest.isFinished);
+        return !quest || (!quest.isFinished && !isQuestAbandoned(questId));
       });
       return next.length === prev.length ? prev : next;
     });
