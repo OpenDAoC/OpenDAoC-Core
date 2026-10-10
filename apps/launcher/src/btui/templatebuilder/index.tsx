@@ -516,7 +516,7 @@ const getItemReforgeBase = (
   item: InventoryItem | null | undefined,
 ): ReforgeBase | null => {
   if (!item || !isDatabaseItem(item)) return null;
-  if (!isReforgeableObjectType(item.object_type)) return null;
+  if (!isReforgeableObjectType(item.object_type) || item.stackable) return null;
   const base = item.reforgeBase ?? {
     id_nb: item.id_nb,
     name: item.name,
@@ -6272,7 +6272,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                       <BTTooltip
                         tooltip={
                           !editorCanReforge
-                            ? `Reforge mode ${reforgeMode ? "on" : "off"} — only dropped armor, weapons and instruments with reforgeable stats can be reforged`
+                            ? `Reforge mode ${reforgeMode ? "on" : "off"} — only dropped armor, weapons and instruments that don't stack and have reforgeable stats can be reforged`
                             : reforgeMode
                               ? "Reforge mode on — edit this item's stats within the keep reforge rules"
                               : "Reforge mode — turn on to edit this item's stats within the keep reforge rules"

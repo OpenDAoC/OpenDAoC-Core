@@ -103,6 +103,8 @@ export class InventoryItem {
   // Set by the server for a random generated drop: a one-of-a-kind item, even
   // after it is enhanced or reforged.
   unique?: boolean;
+  // The item stacks (thrown weapons, say), so it can never be reforged.
+  stackable?: boolean;
   // Template builder only: the original an item's stats were reforged from.
   reforgeBase?: ReforgeBase;
 

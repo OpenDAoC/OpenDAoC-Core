@@ -69,7 +69,7 @@ namespace DOL.GS
                 reforged = KeepReforgeService.IsKeepReforged(item: item),
                 objectType = item.Object_Type,
                 level = item.Level,
-                stacked = item.Count > 1 || item.IsStackable,
+                stacked = KeepReforgeService.IsStacked(item: item),
                 utility = KeepReforgeService.GetItemUtility(item: item),
                 bonuses = bonuses,
             };

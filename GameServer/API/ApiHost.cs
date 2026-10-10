@@ -505,6 +505,7 @@ namespace DOL.GS.API
         private readonly int _count;
         private readonly int _level;
         private readonly bool _isTradable;
+        private readonly bool _stackable;
         private readonly bool _isTrash;
         private readonly int _bonus1;
         private readonly int _bonus2;
@@ -554,6 +555,7 @@ namespace DOL.GS.API
             _count = template.PackSize;
             _level = template.Level;
             _isTradable = template.IsTradable;
+            _stackable = template.IsStackable;
             _isTrash = template.PackageID?.Contains("trashloot") == true;
             _bonus1 = template.Bonus1;
             _bonus2 = template.Bonus2;
@@ -609,6 +611,7 @@ namespace DOL.GS.API
             target.count = _count;
             target.level = _level;
             target.isTradable = _isTradable;
+            target.stackable = _stackable;
             target.isTrash = _isTrash;
             target.bonus1 = _bonus1;
             target.bonus2 = _bonus2;
@@ -983,6 +986,11 @@ namespace DOL.GS.API
             get;
             set;
         }
+        public bool stackable
+        {
+            get;
+            set;
+        }
         public string craftedIn
         {
             get;
@@ -1088,7 +1096,7 @@ namespace DOL.GS.API
             // Generated drops and keep-forged items are always stored as their own copy, so only those
             // need either check.
             bool ownCopy = !string.IsNullOrEmpty(item.UTemplate_Id);
-            this.unique = ownCopy && GeneratedUniqueItem.IsGenerated(template: item.Template);
+            this.unique = ownCopy && GeneratedUniqueItem.IsGenerated(template: template);
             this.reforged = ownCopy && KeepReforgeService.IsKeepReforged(item: item);
             if (template == null)
             {

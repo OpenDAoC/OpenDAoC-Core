@@ -124,7 +124,7 @@ namespace DOL.GS
         /// The items a template (or the template it was copied from) already stored, grouped by id_nb, so an item
         /// moved to another slot still finds what was stored for it.
         /// </summary>
-        public static Dictionary<string, List<JToken>> GroupStoredItemsById(Dictionary<int, JToken> storedItems)
+        public static Dictionary<string, List<JToken>> GroupStoredItemsById(IReadOnlyDictionary<int, JToken> storedItems)
         {
             Dictionary<string, List<JToken>> byId = new(StringComparer.OrdinalIgnoreCase);
             foreach (JToken stored in storedItems.Values)
@@ -158,7 +158,7 @@ namespace DOL.GS
         /// with an error, only for a builder reforge the keep forge rules reject. A null <paramref name="stored"/>
         /// with <paramref name="missing"/> set means the item no longer exists and was left out.
         /// </summary>
-        public static bool TryCreateStoredItem(JObject source, IReadOnlyList<JToken> previous, GamePlayer player, out object stored, out bool missing, out string error)
+        public static bool TryCreateStoredItem(JObject source, IEnumerable<JToken> previous, GamePlayer player, out object stored, out bool missing, out string error)
         {
             stored = null;
             missing = false;
@@ -289,7 +289,7 @@ namespace DOL.GS
         }
 
         /// <summary>The unique item already stored for this id_nb, so it is never looked up again.</summary>
-        private static UniqueRecord ReadUniqueRecord(IReadOnlyList<JToken> previous, string id_nb)
+        private static UniqueRecord ReadUniqueRecord(IEnumerable<JToken> previous, string id_nb)
         {
             foreach (JToken stored in previous)
             {
@@ -333,7 +333,7 @@ namespace DOL.GS
         }
 
         /// <summary>What was already stored for exactly this item, or null when it is new or changed.</summary>
-        private static JToken FindUnchanged(JObject source, string id_nb, bool reforged, IReadOnlyList<JToken> previous)
+        private static JToken FindUnchanged(JObject source, string id_nb, bool reforged, IEnumerable<JToken> previous)
         {
             foreach (JToken stored in previous)
             {

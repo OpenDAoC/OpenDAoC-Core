@@ -1013,9 +1013,15 @@ namespace DOL.GS
 
             return IsEligible(
                 objectType: item.Object_Type,
-                stacked: item.Count > 1 || item.IsStackable,
+                stacked: IsStacked(item: item),
                 storedUtility: GetItemUtility(item: item),
                 error: out error);
+        }
+
+        /// <summary>A stack, or an item that stacks: never reforgeable.</summary>
+        public static bool IsStacked(DbInventoryItem item)
+        {
+            return item.Count > 1 || item.IsStackable;
         }
 
         /// <summary>
@@ -1060,7 +1066,7 @@ namespace DOL.GS
 
             return ValidateStats(
                 objectType: item.Object_Type,
-                stacked: item.Count > 1 || item.IsStackable,
+                stacked: IsStacked(item: item),
                 storedUtility: GetItemUtility(item: item),
                 itemLevel: item.Level,
                 currentStats: GetCurrentStatLines(item: item),

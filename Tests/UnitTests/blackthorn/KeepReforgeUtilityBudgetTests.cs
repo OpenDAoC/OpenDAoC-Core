@@ -495,12 +495,32 @@ public sealed class KeepReforgeUtilityBudgetTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void IsGenerated_RecognisesRandomDropsEvenAfterTheyAreKeepForged()
+    public void IsGenerated_FollowsEveryKindOfRandomDropThroughTheKeepForgeCopy()
     {
-        Assert.True(GeneratedUniqueItem.IsGenerated(template: new DbItemTemplate { Description = GeneratedUniqueItem.GeneratedDescriptionMarker + "Wizard" }));
-        Assert.True(GeneratedUniqueItem.IsGenerated(template: new DbItemTemplate { Description = "Reforged in Caer Benowyc. " + GeneratedUniqueItem.GeneratedDescriptionMarker + "Wizard" }));
-        Assert.False(GeneratedUniqueItem.IsGenerated(template: new DbItemTemplate { Description = "Reforged in Caer Benowyc." }));
-        Assert.False(GeneratedUniqueItem.IsGenerated(template: new DbItemTemplate()));
+        var regular = new DbItemUnique { Name = "Regular", PackageID = GeneratedUniqueItem.GeneratedPackageId, Description = GeneratedUniqueItem.GeneratedDescriptionMarker + "Wizard" };
+        var endgame = new DbItemUnique { Name = "Endgame", PackageID = GeneratedUniqueItem.EndgamePackageId, Description = GeneratedUniqueItem.EndgameDescriptionMarker + "Wizard" };
+        var beforePackageIds = new DbItemUnique { Name = "Before package ids", Description = GeneratedUniqueItem.GeneratedDescriptionMarker + "Wizard" };
+
+        foreach (DbItemUnique drop in new[] { regular, endgame, beforePackageIds })
+        {
+            // The keep forge copies its source into a new unique item and prepends its own description line.
+            var forged = new DbInventoryItem(template: new DbItemUnique(template: drop));
+            InvokePrependReforgeDescription(item: forged, keepName: "Caer Benowyc");
+
+            Assert.StartsWith("Reforged in Caer Benowyc.\n", forged.Description);
+            Assert.True(GeneratedUniqueItem.IsGenerated(template: forged.Template), drop.Name);
+        }
+
+        var forgedCraft = new DbInventoryItem(template: new DbItemUnique(template: new DbItemUnique { Name = "Crafted" }));
+        InvokePrependReforgeDescription(item: forgedCraft, keepName: "Caer Benowyc");
+        Assert.False(GeneratedUniqueItem.IsGenerated(template: forgedCraft.Template));
+    }
+
+    private static void InvokePrependReforgeDescription(DbInventoryItem item, string keepName)
+    {
+        typeof(KeepReforgeService)
+            .GetMethod("PrependReforgeDescription", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, new object[] { item, new DbKeepReforgeOrder { KeepName = keepName } });
     }
 
     private static JObject CreateStoredUnique(string id_nb)
