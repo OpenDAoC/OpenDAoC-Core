@@ -17,7 +17,7 @@ namespace DOL.GS
         public const string NamedTomeType = "namedzonetome";
         public const string NamedKillType = "namedkill";
         public const string ZoneTomeType = "zonetome";
-        public const string ZoneTomeKeyPrefix = "zonedb_";
+        private const string ZoneTomeKeyPrefix = "zonedb_";
         private const string AlbionFallbackRedeemerId = "85b3468b-5b92-4c69-80fa-790bf0ae3d22";
         private const string MidgardFallbackRedeemerId = "6d2f9921-babf-47b4-958d-a7665f1c745d";
         private const string HiberniaFallbackRedeemerId = "83399ca6-2b90-47e0-aceb-cf271c450cab";
@@ -73,6 +73,14 @@ namespace DOL.GS
         public static string GetNamedTomeKey(ushort zoneId) => $"namedzonetome_{zoneId}";
         public static string GetZoneTomeKey(ushort zoneId) => ZoneTomeKeyPrefix + zoneId;
 
+        public static bool TryParseZoneTomeKey(string key, out ushort zoneId)
+        {
+            zoneId = 0;
+            return key != null
+                && key.StartsWith(ZoneTomeKeyPrefix, StringComparison.Ordinal)
+                && ushort.TryParse(key.AsSpan(start: ZoneTomeKeyPrefix.Length), out zoneId);
+        }
+
         public static bool HasZoneTome(BTPlayer player, ushort zoneId) => HasExplored(player: player, key: GetZoneTomeKey(zoneId: zoneId));
 
         public static HashSet<ushort> GetUnlockedZoneTomeIds(BTPlayer player)
@@ -99,9 +107,7 @@ namespace DOL.GS
 
             foreach (string key in exploredKeys)
             {
-                if (key != null
-                    && key.StartsWith(ZoneTomeKeyPrefix, StringComparison.Ordinal)
-                    && ushort.TryParse(key.AsSpan(start: ZoneTomeKeyPrefix.Length), out ushort zoneId))
+                if (TryParseZoneTomeKey(key: key, zoneId: out ushort zoneId))
                 {
                     zoneIds.Add(zoneId);
                 }

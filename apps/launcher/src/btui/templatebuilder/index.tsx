@@ -122,6 +122,7 @@ import {
   getReforgeLines,
   getReforgeLinesUtility,
   getReforgeUtilityBudget,
+  getReforgedItemName,
   isReforgeableObjectType,
   isReforgedItem,
 } from "../keepreforge/reforgeRules";
@@ -492,16 +493,18 @@ const effectsToBonuses = (effects: Iterable<CraftEffect>): ReforgeBonus[] => {
   return bonuses;
 };
 
-/** The pre-reforge stats a database item is measured against, or null when the
- *  item can't be reforged here. An item reforged in game and imported has no
- *  known original stats until the server resolves them on save and reload. */
+/** The stats a database item is measured against, or null when it can't be
+ *  reforged. As at the keep forge, an item is measured as it is now, so a
+ *  unique item (one already reforged in game included) is its own base. */
 const getItemReforgeBase = (
   item: InventoryItem | null | undefined,
 ): ReforgeBase | null => {
   if (!item || !isDatabaseItem(item)) return null;
   if (!isReforgeableObjectType(item.object_type)) return null;
-  if (!item.reforgeBase && isReforgedItem(item)) return null;
   const base = item.reforgeBase ?? {
+    id_nb: item.id_nb,
+    name: item.name,
+    reforged: item.reforged,
     utility: item.utility ?? 0,
     bonuses: readItemBonuses(item),
   };
@@ -536,25 +539,37 @@ const withItemBonuses = (
   return updated;
 };
 
+/** Puts a reforged item back to the item it was made from. */
+const restoreReforgedItem = (
+  item: InventoryItem,
+  base: ReforgeBase,
+): InventoryItem => {
+  const restored = withItemBonuses(item, base.bonuses);
+  restored.id_nb = base.id_nb ?? restored.id_nb;
+  restored.name = base.name ?? restored.name;
+  restored.utility = base.utility;
+  delete restored.reforgeBase;
+  if (base.reforged) restored.reforged = true;
+  else delete restored.reforged;
+  return restored;
+};
+
 /** Gives `item` the reforged `lines`, or puts it back to its original stats
- *  when the lines match what it started with. */
+ *  when the lines match what it started with. Once edited here, an item is no
+ *  longer the copy a keep forge made, so it loses that flag. */
 const applyReforgedLines = (
   item: InventoryItem,
   base: ReforgeBase,
   lines: ReforgeBonus[],
 ): InventoryItem => {
-  if (sameBonuses(lines, getReforgeLines(base.bonuses))) {
-    if (!item.reforgeBase) return item;
-    const restored = withItemBonuses(item, base.bonuses);
-    restored.utility = base.utility;
-    delete restored.reforgeBase;
-    return restored;
-  }
-  if (item.reforgeBase && sameBonuses(lines, readItemBonuses(item)))
-    return item;
+  if (sameBonuses(lines, readItemBonuses(item))) return item;
+  if (sameBonuses(lines, getReforgeLines(base.bonuses)))
+    return item.reforgeBase ? restoreReforgedItem(item, base) : item;
   const reforged = withItemBonuses(item, lines);
+  reforged.name = getReforgedItemName(base.name ?? item.name);
   reforged.utility = Math.round(getReforgeLinesUtility(lines) * 100) / 100;
   reforged.reforgeBase = base;
+  delete reforged.reforged;
   return reforged;
 };
 
@@ -1998,6 +2013,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     item.dps_af = baseDps > 0 ? Math.round(baseDps * 10) : 0;
     item.spd_abs = weaponSpeed > 0 ? Math.round(weaponSpeed * 10) : 0;
     item.craftedBy = "Chatlog Import";
+    // A chatlog is only text, so the keep forge's "Reforged" name is the one
+    // sign the item was reforged.
+    item.reforged = /^reforged /i.test(itemName.trim());
 
     bonuses.slice(0, 10).forEach((b, i) => {
       (item as any)[`bonus${i + 1}Type`] = b.type;
@@ -2346,11 +2364,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     const item = items[selectedDollSlot];
     const base = item?.reforgeBase;
     if (!item || !base) return;
-    const restored = applyReforgedLines(
-      item,
-      base,
-      getReforgeLines(base.bonuses),
-    );
+    const restored = restoreReforgedItem(item, base);
     setItemsWithHistory((prev) => ({ ...prev, [selectedDollSlot]: restored }));
     setCraftEffects(buildSlotEffects(restored, reforgeMode));
   };
@@ -2377,8 +2391,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       editorItem?.level,
       effectsToBonuses(effects.filter((e) => e.id !== rowId)),
     );
-    return row.value > max
-      ? effects.map((e) => (e.id === rowId ? { ...e, value: max } : e))
+    const value = Math.min(max, Math.max(0, row.value));
+    return value !== row.value
+      ? effects.map((e) => (e.id === rowId ? { ...e, value } : e))
       : effects;
   };
 
@@ -6204,11 +6219,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                       <BTTooltip
                         tooltip={
                           !editorCanReforge
-                            ? editorItem &&
-                              isDatabaseItem(editorItem) &&
-                              isReforgedItem(editorItem)
-                              ? `Reforge mode ${reforgeMode ? "on" : "off"} — this item was reforged in game. Save and reopen the template to edit it against its original stats`
-                              : `Reforge mode ${reforgeMode ? "on" : "off"} — only dropped armor, weapons and instruments with reforgeable stats can be reforged`
+                            ? `Reforge mode ${reforgeMode ? "on" : "off"} — only dropped armor, weapons and instruments with reforgeable stats can be reforged`
                             : reforgeMode
                               ? "Reforge mode on — edit this item's stats within the keep reforge rules"
                               : "Reforge mode — turn on to edit this item's stats within the keep reforge rules"

@@ -227,7 +227,6 @@ namespace DOL.GS
     {
         private const double ZoneBounds = 65536.0;
         private const long LevelCacheSeconds = 60;
-        internal const string DungeonZoneKeyPrefix = ExplorationProgressService.ZoneTomeKeyPrefix;
 
         private static readonly object CacheLock = new();
         private static Dictionary<ushort, ExplorationZonePolygonCacheEntry> _zonePolygonCacheByZone = new();
@@ -404,7 +403,7 @@ namespace DOL.GS
 
             var polygon = new ExplorationPolygonDefinition
             {
-                NpcId = $"{DungeonZoneKeyPrefix}{zone.ID}",
+                NpcId = ExplorationProgressService.GetZoneTomeKey(zoneId: zone.ID),
                 Name = zone.Description,
                 AggroRange = 0,
                 CenterX = zoneWidth / 2,

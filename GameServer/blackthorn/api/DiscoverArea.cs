@@ -15,12 +15,6 @@ namespace DOL.GS
     [APIRoute(APIMethod.POST, "/map/discover-area", "Discover an exploration area by NPC id")]
     public class DiscoverArea : InGameRouteHandler
     {
-        private static bool IsDungeonPolygonId(string npcId)
-        {
-            return !string.IsNullOrWhiteSpace(npcId)
-                && npcId.StartsWith(GetExplorationPolygons.DungeonZoneKeyPrefix, StringComparison.Ordinal);
-        }
-
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             await base.HandleRequest(c, taskCompletionSource);
@@ -55,7 +49,7 @@ namespace DOL.GS
 
         private static object ExecuteDiscover(BTPlayer player, string npcId)
         {
-            if (IsDungeonPolygonId(npcId))
+            if (ExplorationProgressService.TryParseZoneTomeKey(key: npcId, zoneId: out _))
             {
                 return new { success = true, alreadyDiscovered = true };
             }

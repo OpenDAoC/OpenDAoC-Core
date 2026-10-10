@@ -3452,6 +3452,12 @@ namespace DOL.GS
 
         public static bool HasReforgeProcUpgradeApplied(DbInventoryItem item)
         {
+            return IsKeepReforged(item);
+        }
+
+        /// <summary>Whether a keep forge has reforged this item.</summary>
+        public static bool IsKeepReforged(DbInventoryItem item)
+        {
             if (item == null)
                 return false;
 
@@ -3465,7 +3471,13 @@ namespace DOL.GS
                 && item.Creator.StartsWith(KeepReforgeCreatorPrefix, StringComparison.OrdinalIgnoreCase))
                 return true;
 
-            return item.Description?.Contains(KeepReforgeDescriptionPrefix, StringComparison.OrdinalIgnoreCase) == true;
+            return IsKeepReforged(item.Template);
+        }
+
+        /// <summary>Whether a keep forge made this unique template. Only the description marker lives on the template.</summary>
+        public static bool IsKeepReforged(DbItemTemplate template)
+        {
+            return template?.Description?.Contains(KeepReforgeDescriptionPrefix, StringComparison.OrdinalIgnoreCase) == true;
         }
 
         private static void ApplyReforgeProcUpgrade(DbInventoryItem item, bool alreadyApplied)

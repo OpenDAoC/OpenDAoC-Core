@@ -14,6 +14,10 @@ export interface ReforgeBonus {
 /** The item as it was before reforging: what the stat budget and line count
  *  are measured against, and what un-reforging restores. */
 export interface ReforgeBase {
+  id_nb?: string;
+  name?: string;
+  // The base itself came from a keep forge, so restoring it keeps that mark.
+  reforged?: boolean;
   utility: number;
   bonuses: ReforgeBonus[];
 }
@@ -91,12 +95,19 @@ export function isReforgeableObjectType(objectType: number) {
   );
 }
 
-/** The keep forge renames what it reforges to "Reforged <name>", so an item
- *  imported from the game is recognised by its name. */
+/** Reforged here (it carries its original) or by a keep forge in game (the
+ *  server flags it from the forge's marker). */
 export function isReforgedItem(
-  item: { name?: string; reforgeBase?: ReforgeBase } | null | undefined,
+  item: { reforged?: boolean; reforgeBase?: ReforgeBase } | null | undefined,
 ) {
-  return !!item && (!!item.reforgeBase || /^reforged\s/i.test(item.name ?? ""));
+  return !!item && (!!item.reforgeBase || !!item.reforged);
+}
+
+/** The name a keep forge gives what it reforges. */
+export function getReforgedItemName(name: string) {
+  const trimmed = name.trim();
+  if (!trimmed) return "Reforged Item";
+  return /^reforged /i.test(trimmed) ? trimmed : `Reforged ${trimmed}`;
 }
 
 export function getReforgeLinesUtility(lines: Iterable<ReforgeBonus>) {

@@ -8,6 +8,7 @@ import {
   getReforgeLineMax,
   getReforgeLines,
   getReforgeUtilityBudget,
+  getReforgedItemName,
   isReforgedItem,
 } from "./reforgeRules";
 
@@ -64,9 +65,16 @@ describe("reforgeRules", () => {
     expect(getReforgeLineCap(eProperty.Strength, 50)).toBe(75);
   });
 
-  it("recognises items the keep forge renamed", () => {
-    expect(isReforgedItem({ name: "Reforged Mithril Helm" })).toBe(true);
-    expect(isReforgedItem({ name: "Mithril Helm" })).toBe(false);
-    expect(isReforgedItem({ name: "Helm", reforgeBase: base })).toBe(true);
+  it("trusts the reforge flag and base, not the name", () => {
+    expect(isReforgedItem({ reforged: true })).toBe(true);
+    expect(isReforgedItem({ reforgeBase: base })).toBe(true);
+    expect(isReforgedItem({})).toBe(false);
+  });
+
+  it("names reforged items the way the keep forge does", () => {
+    expect(getReforgedItemName("Mithril Helm")).toBe("Reforged Mithril Helm");
+    expect(getReforgedItemName("Reforged Mithril Helm")).toBe(
+      "Reforged Mithril Helm",
+    );
   });
 });

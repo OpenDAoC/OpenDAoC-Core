@@ -74,77 +74,17 @@ namespace DOL.GS
                 {
                     foreach (var kvp in itemsDict)
                     {
-                        if (int.TryParse(kvp.Key, out int slot))
-                        {
-                            if (kvp.Value.TryGetValue("id_nb", out JToken idToken))
-                            {
-                                string id = idToken.ToString();
-                                if (!string.IsNullOrEmpty(id))
-                                {
-                                    // Check if this is a crafted item (id starts with "crafted_")
-                                    if (id.StartsWith("crafted_"))
-                                    {
-                                        // Store the full crafted item data
-                                        templateItems[slot] = new {
-                                            isCrafted = true,
-                                            id_nb = id,
-                                            name = kvp.Value["name"]?.ToString() ?? "",
-                                            model = kvp.Value["model"]?.Value<int>() ?? 0,
-                                            level = kvp.Value["level"]?.Value<int>() ?? 51,
-                                            quality = kvp.Value["quality"]?.Value<int>() ?? 100,
-                                            object_type = kvp.Value["object_type"]?.Value<int>() ?? 0,
-                                            item_type = kvp.Value["item_type"]?.Value<int>() ?? 0,
-                                            dps_af = kvp.Value["dps_af"]?.Value<int>() ?? 0,
-                                            spd_abs = kvp.Value["spd_abs"]?.Value<int>() ?? 0,
-                                            hand = kvp.Value["hand"]?.Value<int>() ?? 0,
-                                            conditionPercent = kvp.Value["conditionPercent"]?.Value<int>() ?? 100,
-                                            isTradable = kvp.Value["isTradable"]?.Value<bool>() ?? true,
-                                            craftedBy = kvp.Value["craftedBy"]?.ToString() ?? "",
-                                            bonus1 = kvp.Value["bonus1"]?.Value<int>() ?? 0,
-                                            bonus1Type = kvp.Value["bonus1Type"]?.Value<int>() ?? 0,
-                                            bonus2 = kvp.Value["bonus2"]?.Value<int>() ?? 0,
-                                            bonus2Type = kvp.Value["bonus2Type"]?.Value<int>() ?? 0,
-                                            bonus3 = kvp.Value["bonus3"]?.Value<int>() ?? 0,
-                                            bonus3Type = kvp.Value["bonus3Type"]?.Value<int>() ?? 0,
-                                            bonus4 = kvp.Value["bonus4"]?.Value<int>() ?? 0,
-                                            bonus4Type = kvp.Value["bonus4Type"]?.Value<int>() ?? 0,
-                                            bonus5 = kvp.Value["bonus5"]?.Value<int>() ?? 0,
-                                            bonus5Type = kvp.Value["bonus5Type"]?.Value<int>() ?? 0,
-                                            bonus6 = kvp.Value["bonus6"]?.Value<int>() ?? 0,
-                                            bonus6Type = kvp.Value["bonus6Type"]?.Value<int>() ?? 0,
-                                            bonus7 = kvp.Value["bonus7"]?.Value<int>() ?? 0,
-                                            bonus7Type = kvp.Value["bonus7Type"]?.Value<int>() ?? 0,
-                                            bonus8 = kvp.Value["bonus8"]?.Value<int>() ?? 0,
-                                            bonus8Type = kvp.Value["bonus8Type"]?.Value<int>() ?? 0,
-                                            bonus9 = kvp.Value["bonus9"]?.Value<int>() ?? 0,
-                                            bonus9Type = kvp.Value["bonus9Type"]?.Value<int>() ?? 0,
-                                            bonus10 = kvp.Value["bonus10"]?.Value<int>() ?? 0,
-                                            bonus10Type = kvp.Value["bonus10Type"]?.Value<int>() ?? 0,
-                                            procType = kvp.Value["procType"]?.ToString() ?? "",
-                                            procValue = kvp.Value["procValue"]?.Value<int>() ?? 0,
-                                            chargeType = kvp.Value["chargeType"]?.ToString() ?? "",
-                                            chargeValue = kvp.Value["chargeValue"]?.Value<int>() ?? 0
-                                        };
-                                    }
-                                    else if (TemplateReforgedItem.IsReforged(kvp.Value))
-                                    {
-                                        if (!TemplateReforgedItem.TryCreateStoredData(source: kvp.Value, stored: out JObject stored, error: out string reforgeError))
-                                        {
-                                            string itemName = kvp.Value["name"]?.ToString();
-                                            await c.Response.WriteAsJsonAsync(new { success = false, error = $"{(string.IsNullOrEmpty(itemName) ? "An item" : itemName)} can't be reforged that way: {reforgeError}" });
-                                            return;
-                                        }
+                        if (!int.TryParse(kvp.Key, out int slot))
+                            continue;
 
-                                        templateItems[slot] = stored;
-                                    }
-                                    else
-                                    {
-                                        // Regular database item - just store id_nb
-                                        templateItems[slot] = id;
-                                    }
-                                }
-                            }
+                        if (!TemplateItemStorage.TryCreateStoredItem(source: kvp.Value, stored: out object stored, error: out string itemError))
+                        {
+                            await c.Response.WriteAsJsonAsync(new { success = false, error = itemError });
+                            return;
                         }
+
+                        if (stored != null)
+                            templateItems[slot] = stored;
                     }
                 }
 

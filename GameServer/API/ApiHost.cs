@@ -973,6 +973,11 @@ namespace DOL.GS.API
             get;
             set;
         }
+        public bool reforged
+        {
+            get;
+            set;
+        }
         public string craftedIn
         {
             get;
@@ -1075,6 +1080,7 @@ namespace DOL.GS.API
             this.id_nb = item.Id_nb;
             this.slot = item.SlotPosition;
             this.name = item.Name;
+            this.reforged = KeepReforgeService.IsKeepReforged(item);
             if (template == null)
             {
                 this.utility = item.Utility > 0 ? item.Utility : 0;

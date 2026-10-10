@@ -1,6 +1,7 @@
 using DOL.Database;
 using DOL.GS;
 using System.Reflection;
+using Newtonsoft.Json.Linq;
 
 namespace Blackthorn.UnitTests;
 
@@ -328,13 +329,15 @@ public sealed class KeepReforgeUtilityBudgetTests
     [Trait("Category", "Unit")]
     public void GetBonusLines_KeepsNegativeAndUnreforgeableBonusesUnlessFiltered()
     {
-        var item = CreatePlateItem(
+        var item = CreatePlateItem(bonuses: new[]
+        {
             (eProperty.Strength, 15),
             (eProperty.Dexterity, -5),
-            (eProperty.MeleeSpeed, 3));
+            (eProperty.MeleeSpeed, 3),
+        });
 
         List<KeepReforgeStatLine> all = KeepReforgeService.GetBonusLines(item: item, reforgeableOnly: false);
-        List<KeepReforgeStatLine> reforgeable = KeepReforgeService.GetCurrentStatLines(item);
+        List<KeepReforgeStatLine> reforgeable = KeepReforgeService.GetCurrentStatLines(item: item);
 
         Assert.Equal(new[] { (int)eProperty.Strength, (int)eProperty.Dexterity, (int)eProperty.MeleeSpeed }, all.Select(line => line.property));
         Assert.Equal(-5, all[1].value);
@@ -345,13 +348,13 @@ public sealed class KeepReforgeUtilityBudgetTests
     [Trait("Category", "Unit")]
     public void ValidateStats_RejectsStatsBeyondTheOriginalUtility()
     {
-        var item = CreatePlateItem((eProperty.Strength, 15), (eProperty.Resist_Body, 5));
+        var item = CreatePlateItem(bonuses: new[] { (eProperty.Strength, 15), (eProperty.Resist_Body, 5) });
 
-        KeepReforgeValidationResult withinBudget = KeepReforgeService.ValidateStats(item, new[]
+        KeepReforgeValidationResult withinBudget = KeepReforgeService.ValidateStats(item: item, requestedStats: new[]
         {
             new KeepReforgeStatLine { property = (int)eProperty.Strength, value = 30 },
         });
-        KeepReforgeValidationResult overBudget = KeepReforgeService.ValidateStats(item, new[]
+        KeepReforgeValidationResult overBudget = KeepReforgeService.ValidateStats(item: item, requestedStats: new[]
         {
             new KeepReforgeStatLine { property = (int)eProperty.Strength, value = 30 },
             new KeepReforgeStatLine { property = (int)eProperty.Resist_Body, value = 5 },
@@ -361,7 +364,34 @@ public sealed class KeepReforgeUtilityBudgetTests
         Assert.False(overBudget.success);
     }
 
-    private static DbInventoryItem CreatePlateItem(params (eProperty property, int value)[] bonuses)
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_RoundTripsCraftedItemsThroughOneFieldList()
+    {
+        var source = new JObject
+        {
+            ["id_nb"] = "crafted_chatlog_1",
+            ["name"] = "Reforged Mithril Helm",
+            ["quality"] = 99,
+            ["reforged"] = true,
+            ["bonus2Type"] = (int)eProperty.Strength,
+            ["bonus2"] = 15,
+        };
+
+        Assert.True(TemplateItemStorage.TryCreateStoredItem(source: source, stored: out object stored, error: out string error), error);
+        var loaded = (Dictionary<string, object>)TemplateItemStorage.Load(stored: JObject.FromObject(stored), slot: 21);
+
+        Assert.Equal("Reforged Mithril Helm", loaded["name"]);
+        Assert.Equal(99, loaded["quality"]);
+        Assert.Equal(51, loaded["level"]);
+        Assert.Equal(true, loaded["reforged"]);
+        Assert.Equal((int)eProperty.Strength, loaded["bonus2Type"]);
+        Assert.Equal(15, loaded["bonus2"]);
+        Assert.Equal(21, loaded["slot"]);
+        Assert.Equal("crafted_chatlog_1", loaded["objectId"]);
+    }
+
+    private static DbInventoryItem CreatePlateItem((eProperty property, int value)[] bonuses)
     {
         var template = new DbItemTemplate
         {

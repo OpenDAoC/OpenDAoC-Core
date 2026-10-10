@@ -98,7 +98,9 @@ export class InventoryItem {
   craftedBy?: string;
   craftedIn?: string;
 
-  // Template builder only: set once an item's stats are reforged.
+  // Set by the server when a keep forge reforged this exact item.
+  reforged?: boolean;
+  // Template builder only: the original an item's stats were reforged from.
   reforgeBase?: ReforgeBase;
 
   enhancePointsNeeded?: number;

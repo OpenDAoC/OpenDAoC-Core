@@ -1,6 +1,5 @@
 import { httpGet, httpPost } from "../../http/http";
 import { InventoryItem } from "../auctionhouse";
-import { isReforgedItem } from "../keepreforge/reforgeRules";
 
 export interface Template {
   id: string;
@@ -61,6 +60,7 @@ export const saveTemplate = async (
         conditionPercent: item.conditionPercent ?? 100,
         isTradable: item.isTradable ?? true,
         craftedBy: item.craftedBy ?? "",
+        reforged: item.reforged ?? false,
         bonus1: item.bonus1 ?? 0,
         bonus1Type: item.bonus1Type ?? 0,
         bonus2: item.bonus2 ?? 0,
@@ -93,9 +93,11 @@ export const saveTemplate = async (
       // item row. Sending them here allows the server to persist and return
       // them once it supports storing extra fields for DB items.
       const dbItem: Record<string, unknown> = { id_nb: item.id_nb };
-      if (isReforgedItem(item)) {
+      // Reforged here: the server checks the stats against the original item.
+      // A copy a keep forge made is stored by the server from its own record.
+      if (item.reforgeBase && !item.reforged) {
+        dbItem.id_nb = item.reforgeBase.id_nb ?? item.id_nb;
         dbItem.reforged = true;
-        dbItem.name = item.name;
         for (let i = 1; i <= 10; i++) {
           const key = `bonus${i}` as keyof InventoryItem;
           const typeKey = `bonus${i}Type` as keyof InventoryItem;

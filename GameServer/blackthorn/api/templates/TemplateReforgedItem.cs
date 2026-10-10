@@ -13,40 +13,149 @@ namespace DOL.GS
         public int value { get; set; }
     }
 
+    /// <summary>The item a reforge was made from: what its stats are measured against and what Reset restores.</summary>
     public sealed class TemplateReforgeBase
     {
+        public string id_nb { get; set; }
+        public string name { get; set; }
+        public bool reforged { get; set; }
         public double utility { get; set; }
         public List<TemplateReforgeBonus> bonuses { get; set; }
     }
 
     /// <summary>
-    /// A database item whose stats were reforged in the template builder. Its stats pass the same
-    /// <see cref="KeepReforgeService.ValidateStats"/> rules a keep forge order does, and it carries the
-    /// original item's stats so the builder can keep measuring edits against them.
+    /// An item the template builder reforged, carrying the item it was made from. Its stats were checked
+    /// against <see cref="KeepReforgeService.ValidateStats"/> when saved. Like the keep forge, a reforge is
+    /// measured against the item as it was, so a unique item (one already reforged in game included) is
+    /// its own base.
     /// </summary>
     public sealed class TemplateReforgedItem : AppInventoryItem
     {
         private const int BonusSlots = 10;
+        private const string BaseKey = "base";
 
         public TemplateReforgeBase reforgeBase { get; set; }
 
-        private TemplateReforgedItem(DbItemTemplate template, DbInventoryItem original, List<KeepReforgeStatLine> stats, double finalUtility) : base(template)
+        public TemplateReforgedItem()
         {
-            List<KeepReforgeStatLine> originalLines = KeepReforgeService.GetBonusLines(item: original, reforgeableOnly: false);
-            List<TemplateReforgeBonus> originalBonuses = new(originalLines.Count);
-            foreach (KeepReforgeStatLine line in originalLines)
-                originalBonuses.Add(new TemplateReforgeBonus { type = line.property, value = line.value });
+        }
 
-            reforgeBase = new TemplateReforgeBase { utility = utility, bonuses = originalBonuses };
-            name = KeepReforgeService.GetReforgedItemName(name);
-            utility = finalUtility;
+        private TemplateReforgedItem(DbItemTemplate original) : base(original)
+        {
+            reforgeBase = CreateBase(original);
+        }
 
+        public static bool IsReforged(JObject data)
+        {
+            return data?["reforged"]?.Value<bool>() == true;
+        }
+
+        public static TemplateReforgeBase CreateBase(DbItemTemplate original)
+        {
+            List<KeepReforgeStatLine> lines = KeepReforgeService.GetBonusLines(item: new DbInventoryItem(original), reforgeableOnly: false);
+            List<TemplateReforgeBonus> bonuses = new(lines.Count);
+            foreach (KeepReforgeStatLine line in lines)
+                bonuses.Add(new TemplateReforgeBonus { type = line.property, value = line.value });
+
+            return new TemplateReforgeBase
+            {
+                id_nb = original.Id_nb,
+                name = original.Name,
+                reforged = KeepReforgeService.IsKeepReforged(original),
+                utility = original.Utility > 0 ? original.Utility : ItemUtilityCalculator.GetTotalUtility(original),
+                bonuses = bonuses,
+            };
+        }
+
+        /// <summary>Checks a builder reforge against the keep forge rules and returns what to store, in the order it was entered.</summary>
+        public static bool TryCreateStoredData(JObject source, out JObject stored, out string error)
+        {
+            stored = null;
+            string id_nb = source["id_nb"]?.ToString();
+            DbItemTemplate original = string.IsNullOrEmpty(id_nb) ? null : StartDbCache.GetItemTemplate(id_nb);
+            DbItemUnique unique = original == null && !string.IsNullOrEmpty(id_nb)
+                ? GameServer.Database.FindObjectByKey<DbItemUnique>(id_nb)
+                : null;
+            original ??= unique;
+            if (original == null)
+            {
+                error = $"{id_nb} can't be reforged: the item could not be found";
+                return false;
+            }
+
+            if (!TryReadLines(source: source, lines: out List<KeepReforgeStatLine> lines, error: out error))
+            {
+                error = $"{original.Name} can't be reforged that way: {error}";
+                return false;
+            }
+
+            KeepReforgeValidationResult validation = KeepReforgeService.ValidateStats(item: new DbInventoryItem(original), requestedStats: lines);
+            if (!validation.success)
+            {
+                error = $"{original.Name} can't be reforged that way: {validation.error}";
+                return false;
+            }
+
+            stored = new JObject
+            {
+                ["id_nb"] = original.Id_nb,
+                ["reforged"] = true,
+            };
+
+            for (int i = 0; i < BonusSlots; i++)
+            {
+                bool hasLine = i < lines.Count;
+                stored[$"bonus{i + 1}Type"] = hasLine ? lines[i].property : 0;
+                stored[$"bonus{i + 1}"] = hasLine ? lines[i].value : 0;
+            }
+
+            // A unique item isn't in the item cache, so it and its base are stored whole.
+            if (unique != null)
+            {
+                stored[TemplateItemStorage.SnapshotKey] = TemplateItemStorage.CreateSnapshot(unique);
+                stored[BaseKey] = JObject.FromObject(CreateBase(unique));
+            }
+
+            error = null;
+            return true;
+        }
+
+        /// <summary>Rebuilds a stored builder reforge. Its stats passed the reforge rules when they were saved.</summary>
+        public static TemplateReforgedItem Load(JObject stored)
+        {
+            TemplateReforgedItem item;
+            if (stored[TemplateItemStorage.SnapshotKey] is JObject snapshot && stored[BaseKey] is JObject storedBase)
+            {
+                item = snapshot.ToObject<TemplateReforgedItem>();
+                item.reforgeBase = storedBase.ToObject<TemplateReforgeBase>();
+            }
+            else
+            {
+                string id_nb = stored["id_nb"]?.ToString();
+                DbItemTemplate original = string.IsNullOrEmpty(id_nb) ? null : StartDbCache.GetItemTemplate(id_nb);
+                if (original == null)
+                    return null;
+
+                item = new TemplateReforgedItem(original);
+            }
+
+            item.reforged = false;
+            item.name = KeepReforgeService.GetReforgedItemName(item.reforgeBase.name ?? item.name);
+            TryReadLines(source: stored, lines: out List<KeepReforgeStatLine> lines, error: out _);
+            item.ApplyLines(lines);
+            return item;
+        }
+
+        private void ApplyLines(List<KeepReforgeStatLine> lines)
+        {
             int[] types = new int[BonusSlots];
             int[] values = new int[BonusSlots];
-            for (int i = 0; i < stats.Count && i < BonusSlots; i++)
+            double total = 0;
+            for (int i = 0; i < lines.Count && i < BonusSlots; i++)
             {
-                types[i] = stats[i].property;
-                values[i] = stats[i].value;
+                types[i] = lines[i].property;
+                values[i] = lines[i].value;
+                total += KeepReforgeService.GetUtility(property: types[i], value: values[i]);
             }
 
             bonus1Type = types[0]; bonus1 = values[0];
@@ -59,86 +168,30 @@ namespace DOL.GS
             bonus8Type = types[7]; bonus8 = values[7];
             bonus9Type = types[8]; bonus9 = values[8];
             bonus10Type = types[9]; bonus10 = values[9];
+            utility = Math.Round(total, 2);
         }
 
-        public static bool IsReforged(JObject data)
+        private static bool TryReadLines(JObject source, out List<KeepReforgeStatLine> lines, out string error)
         {
-            return data?["reforged"]?.Value<bool>() == true;
-        }
-
-        /// <summary>
-        /// The item a reforge was made from. A keep-forged item's id is "&lt;original id&gt;#&lt;unique id&gt;",
-        /// so an item imported from the game resolves to the item it was reforged from.
-        /// </summary>
-        public static DbItemTemplate FindOriginalTemplate(string id_nb)
-        {
-            if (string.IsNullOrEmpty(id_nb))
-                return null;
-
-            DbItemTemplate template = StartDbCache.GetItemTemplate(id_nb);
-            if (template != null)
-                return template;
-
-            int separator = id_nb.IndexOf(DbItemUnique.UNIQUE_SEPARATOR, StringComparison.Ordinal);
-            return separator > 0 ? StartDbCache.GetItemTemplate(id_nb.Substring(0, separator)) : null;
-        }
-
-        /// <summary>Returns the reforged item, or the original item when the stored stats no longer pass the reforge rules.</summary>
-        public static AppInventoryItem Create(DbItemTemplate template, JObject reforgedBonuses)
-        {
-            DbInventoryItem original = new(template);
-            KeepReforgeValidationResult validation = KeepReforgeService.ValidateStats(item: original, requestedStats: ReadLines(reforgedBonuses));
-            return validation.success
-                ? new TemplateReforgedItem(template: template, original: original, stats: validation.stats, finalUtility: validation.finalUtility)
-                : new AppInventoryItem(template);
-        }
-
-        public static bool TryCreateStoredData(JObject source, out JObject stored, out string error)
-        {
-            stored = null;
-            DbItemTemplate template = FindOriginalTemplate(source["id_nb"]?.ToString());
-            if (template == null)
-            {
-                error = "the item it was reforged from could not be found";
-                return false;
-            }
-
-            KeepReforgeValidationResult validation = KeepReforgeService.ValidateStats(item: new DbInventoryItem(template), requestedStats: ReadLines(source));
-            if (!validation.success)
-            {
-                error = validation.error;
-                return false;
-            }
-
-            stored = new JObject
-            {
-                ["id_nb"] = template.Id_nb,
-                ["reforged"] = true,
-            };
-
-            for (int i = 0; i < BonusSlots; i++)
-            {
-                bool hasLine = i < validation.stats.Count;
-                stored[$"bonus{i + 1}Type"] = hasLine ? validation.stats[i].property : 0;
-                stored[$"bonus{i + 1}"] = hasLine ? validation.stats[i].value : 0;
-            }
-
+            lines = new List<KeepReforgeStatLine>(BonusSlots);
             error = null;
-            return true;
-        }
-
-        private static List<KeepReforgeStatLine> ReadLines(JObject source)
-        {
-            List<KeepReforgeStatLine> lines = new(BonusSlots);
             for (int i = 1; i <= BonusSlots; i++)
             {
                 int property = source[$"bonus{i}Type"]?.Value<int>() ?? 0;
                 int value = source[$"bonus{i}"]?.Value<int>() ?? 0;
-                if (property > 0 && value != 0)
-                    lines.Add(new KeepReforgeStatLine { property = property, value = value });
+                if (property <= 0 || value == 0)
+                    continue;
+
+                if (value < 0)
+                {
+                    error = "stat values can't be negative";
+                    return false;
+                }
+
+                lines.Add(new KeepReforgeStatLine { property = property, value = value });
             }
 
-            return lines;
+            return true;
         }
     }
 }
