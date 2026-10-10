@@ -36,7 +36,7 @@
             <on-complete>
                 <give-item itemId="oona_head"
                            count="1" />
-                <dialogue>You collect Oona's Head. The wider story begins here: The Hibernian plot ends with Oona and the undead host guarding her at the confluence of Raumarik's rivers. The immediate scene is this: In Raumarik, follow the western river south beyond the bears and savage winter wolves to the peninsula where the rivers meet. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>You collect Oona's Head.</dialogue>
             </on-complete>
         </step>
         <step id="02-masrim">
@@ -53,7 +53,7 @@
                              count="1" />
                 <give-item itemId="rog50pouch"
                            count="1" />
-                <dialogue>Masrim seals her proof in a pouch and sends you to Morlin Caan in Jordheim. The wider story begins here: The Hibernian plot ends with Oona and the undead host guarding her at the confluence of Raumarik's rivers. The immediate scene is this: Return to Masrim in Fort Atla. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Masrim seals her proof in a pouch and sends you to Morlin Caan in Jordheim.</dialogue>
             </on-complete>
         </step>
         <step id="03-morlin">

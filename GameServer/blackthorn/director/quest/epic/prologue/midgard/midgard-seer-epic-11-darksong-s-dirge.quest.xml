@@ -51,7 +51,7 @@
             <on-complete>
                 <remove-item itemId="midgard_seer_epic_11_darksongs_hair"
                              count="1" />
-                <dialogue>Lilib tells you to return to your trainer with the story of Darksong being put to rest. The wider story begins here: Darksong and her husband were killed while traveling. The immediate scene is this: A lock of Darksong's hair remains as proof that her wandering has ended, and Lilib waits nearby to receive it. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Lilib tells you to return to your trainer with the story of Darksong being put to rest.</dialogue>
             </on-complete>
         </step>
         <step id="report-darksongs-rest"

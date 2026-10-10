@@ -33,7 +33,7 @@
             <on-complete>
                 <remove-item itemId="rog45scroll"
                              count="1" />
-                <dialogue>Masrim cannot read the scroll herself and asks you to read its contents aloud. The wider story begins here: Ajniollia's scroll contains the next proof Masrim needs, but her blindness forces you to read it aloud. The immediate scene is this: Masrim waits in Fort Atla for Ajniollia's scroll. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Masrim cannot read the scroll herself and asks you to read its contents aloud.</dialogue>
             </on-complete>
         </step>
         <step id="02-read">
@@ -44,7 +44,7 @@
                 <npc npcId="epic-midgard-masrim">
                     <on-whisper phrase="what the scroll says">
                         <actions>
-                            <say-to-player target="event-player">Tell Masrim [what the scroll says]. The wider story begins here: Ajniollia's scroll contains the next proof Masrim needs, but her blindness forces you to read it aloud. The immediate scene is this: Tell Masrim what the scroll says. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Tell Masrim [what the scroll says].</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>

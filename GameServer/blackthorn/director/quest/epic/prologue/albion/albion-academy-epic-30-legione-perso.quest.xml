@@ -82,7 +82,7 @@
                 <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
             </objectives>
             <on-complete>
-                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Morgana revealed herself at last. Though she took Lunaris from us, you have exposed the power raising Albion's dead. The Academy will not forget your courage. The wider story begins here: The Academy has chosen the final subject for its Roman summoning spell. The immediate scene is this: Morgana turns her power upon Lunaris Primus Pilus. Do not attack her. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Morgana revealed herself at last. Though she took Lunaris from us, you have exposed the power raising Albion's dead. The Academy will not forget your courage.</say>
                 <complete-quest>You report Morgana's intervention and complete Legione Perso.</complete-quest>
             </on-complete>
         </step>

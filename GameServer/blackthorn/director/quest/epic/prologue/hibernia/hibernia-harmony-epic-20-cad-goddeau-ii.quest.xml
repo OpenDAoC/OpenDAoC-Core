@@ -29,12 +29,12 @@
                 <npc npcId="c0982b15-d36d-442a-b3bc-da853a66ef59">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">I am grateful that you crossed the Siabra camp to reach me, but why now, after so many years? What has changed beyond these walls? Tell me if [the Old Hermit has awakened]. The wider story begins here: The Old Hermit's awakening is a warning, not a victory. The immediate scene is this: Harkin is grateful that you crossed the Siabra camp, but cannot understand why anyone sought him after so many years. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">I am grateful that you crossed the Siabra camp to reach me, but why now, after so many years? What has changed beyond these walls? Tell me if [the Old Hermit has awakened].</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="the Old Hermit has awakened">
                         <actions>
-                            <say-to-player target="event-player">What? Then Morven has awakened as well. That is a personal matter you need not yet concern yourself with. Take this Parched Scroll to Callough, the merchant at Tir Uphorst, west of this camp. He has carried messages for me at great risk and can tell you what must follow. The wider story begins here: The Old Hermit's awakening is a warning, not a victory. The immediate scene is this: Harkin is grateful that you crossed the Siabra camp, but cannot understand why anyone sought him after so many years.</say-to-player>
+                            <say-to-player target="event-player">What? Then Morven has awakened as well. That is a personal matter you need not yet concern yourself with. Take this Parched Scroll to Callough, the merchant at Tir Uphorst, west of this camp. He has carried messages for me at great risk and can tell you what must follow.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -42,7 +42,7 @@
             <objectives>
                 <whisper-npc npcId="c0982b15-d36d-442a-b3bc-da853a66ef59"
                              phrase="the Old Hermit has awakened"
-                             prompt="Druid Harkin asks why you came. Tell him [the Old Hermit has awakened]. The wider story begins here: The Old Hermit's awakening is a warning, not a victory. The immediate scene is this: Harkin is grateful that you crossed the Siabra camp, but cannot understand why anyone sought him after so many years. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Druid Harkin asks why you came. Tell him [the Old Hermit has awakened]." />
             </objectives>
             <on-complete>
                 <give-item itemId="hibernia_harmony_epic_20_parched_scroll"
@@ -58,12 +58,12 @@
                 <npc npcId="8ef76f03-3635-4be4-97dc-2a9bd378e7e9">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have news from Harkin? Give me his scroll and I will read it. The wider story begins here: The Old Hermit's awakening is a warning, not a victory. The immediate scene is this: What you carry now bears the weight of The Merchant Beneath the Mushroom. Deliver the Parched Scroll to Callough at Tir Uphorst in the…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You have news from Harkin? Give me his scroll and I will read it.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_harmony_epic_20_parched_scroll">
                         <actions>
-                            <say-to-player target="event-player">You freed Druid Harkin. That is wonderful; I have smuggled messages to him at great risk for years. He writes of Cad Goddeau and [some other]. This is ill news indeed. The wider story begins here: The Old Hermit's awakening is a warning, not a victory. The immediate scene is this: What you carry now bears the weight of The Merchant Beneath the Mushroom. Deliver the Parched Scroll to Callough at Tir Uphorst in the…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You freed Druid Harkin. That is wonderful; I have smuggled messages to him at great risk for years. He writes of Cad Goddeau and [some other]. This is ill news indeed.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -86,7 +86,7 @@
                 <npc npcId="8ef76f03-3635-4be4-97dc-2a9bd378e7e9">
                     <on-whisper phrase="some other">
                         <actions>
-                            <say-to-player target="event-player">Yes, a druid in ability, though he followed neither the Path of Harmony nor the ethos of the druid class. He bent nature and its creatures to serve him because he believed it his right. After Cad Goddeau, [druid fought druid]. The wider story begins here: The Old Hermit's awakening is a warning, not a victory. The immediate scene is this: The Old Hermit's awakening is a warning, not a victory. Druid Harkin has spent years imprisoned among the Siabra distorters in the Cliffs….</say-to-player>
+                            <say-to-player target="event-player">Yes, a druid in ability, though he followed neither the Path of Harmony nor the ethos of the druid class. He bent nature and its creatures to serve him because he believed it his right. After Cad Goddeau, [druid fought druid].</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -94,7 +94,7 @@
             <objectives>
                 <whisper-npc npcId="8ef76f03-3635-4be4-97dc-2a9bd378e7e9"
                              phrase="some other"
-                             prompt="Callough says Harkin wrote of Cad Goddeau and [some other]. The wider story begins here: The Old Hermit's awakening is a warning, not a victory. The immediate scene is this: The Old Hermit's awakening is a warning, not a victory. Druid Harkin has spent years imprisoned among the Siabra distorters in the Cliffs…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Callough says Harkin wrote of Cad Goddeau and [some other]." />
             </objectives>
         </step>
         <step id="hear-of-the-secret-war">
@@ -105,12 +105,12 @@
                 <npc npcId="8ef76f03-3635-4be4-97dc-2a9bd378e7e9">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Few outside the order know that after the Battle of the Trees, [druid fought druid]. The wider story begins here: The Old Hermit's awakening is a warning, not a victory. The immediate scene is this: Few outside the order know that after the Battle of the Trees, druid fought druid. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Few outside the order know that after the Battle of the Trees, [druid fought druid].</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="druid fought druid">
                         <actions>
-                            <say-to-player target="event-player">It was a secret civil war within the druid class. Most records were buried, but you must continue what Harkin and the Old Hermit began. It is the [path of Cad Goddeau] you now walk. The wider story begins here: The Old Hermit's awakening is a warning, not a victory. The immediate scene is this: Few outside the order know that after the Battle of the Trees, druid fought druid. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">It was a secret civil war within the druid class. Most records were buried, but you must continue what Harkin and the Old Hermit began. It is the [path of Cad Goddeau] you now walk.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -118,7 +118,7 @@
             <objectives>
                 <whisper-npc npcId="8ef76f03-3635-4be4-97dc-2a9bd378e7e9"
                              phrase="druid fought druid"
-                             prompt="Callough says that after Cad Goddeau, [druid fought druid]. The wider story begins here: The Old Hermit's awakening is a warning, not a victory. The immediate scene is this: Few outside the order know that after the Battle of the Trees, druid fought druid. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Callough says that after Cad Goddeau, [druid fought druid]." />
             </objectives>
         </step>
         <step id="accept-the-path">
@@ -129,12 +129,12 @@
                 <npc npcId="8ef76f03-3635-4be4-97dc-2a9bd378e7e9">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have awakened Handreas and freed Harkin. Whether you intended it or not, you walk the [path of Cad Goddeau]. The wider story begins here: The Old Hermit's awakening is a warning, not a victory. The immediate scene is this: You have awakened Handreas and freed Harkin. Whether you intended it or not, you walk the path of Cad Goddeau. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You have awakened Handreas and freed Harkin. Whether you intended it or not, you walk the [path of Cad Goddeau].</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="path of Cad Goddeau">
                         <actions>
-                            <say-to-player target="event-player">After the civil war, the druids destroyed most of the knowledge that had twisted trees into a deadly infantry. Not all of it vanished. Someone has searched for the remnants ever since. At level 25, find Cathbad beside the fire in Howth. Tell him I walk the path of Cad Goddeau, then ask for Bas' Jewel. The wider story begins here: The Old Hermit's awakening is a warning, not a victory. The immediate scene is this: You have awakened Handreas and freed Harkin. Whether you intended it or not, you walk the path of Cad Goddeau.</say-to-player>
+                            <say-to-player target="event-player">After the civil war, the druids destroyed most of the knowledge that had twisted trees into a deadly infantry. Not all of it vanished. Someone has searched for the remnants ever since. At level 25, find Cathbad beside the fire in Howth. Tell him I walk the path of Cad Goddeau, then ask for Bas' Jewel.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -142,7 +142,7 @@
             <objectives>
                 <whisper-npc npcId="8ef76f03-3635-4be4-97dc-2a9bd378e7e9"
                              phrase="path of Cad Goddeau"
-                             prompt="Callough says you now walk the [path of Cad Goddeau]. The wider story begins here: The Old Hermit's awakening is a warning, not a victory. The immediate scene is this: You have awakened Handreas and freed Harkin. Whether you intended it or not, you walk the path of Cad Goddeau. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Callough says you now walk the [path of Cad Goddeau]." />
             </objectives>
             <on-complete>
                 <grant-money amount="1000" />

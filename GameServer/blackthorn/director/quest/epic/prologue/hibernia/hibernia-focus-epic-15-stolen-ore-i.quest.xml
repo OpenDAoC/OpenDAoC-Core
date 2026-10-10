@@ -176,12 +176,12 @@
                 <npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have returned from Cucugar's hollow with the proof I asked for. Place the sample in my hands and let me judge whether its strange brightness belongs to the old silver veins or to some craft the Sheevra have laid upon them. If the stone confirms our fear, Dera in Mag Mell must study it before the knowledge disappears into another enemy's forge. The wider story begins here: Sheevra miners have begun prospecting in the Silvermine Mountains and have uncovered an unusual vein of ore.</say-to-player>
+                            <say-to-player target="event-player">You have returned from Cucugar's hollow with the proof I asked for. Place the sample in my hands and let me judge whether its strange brightness belongs to the old silver veins or to some craft the Sheevra have laid upon them. If the stone confirms our fear, Dera in Mag Mell must study it before the knowledge disappears into another enemy's forge.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_focus_epic_15_ore_sample">
                         <actions>
-                            <say-to-player target="event-player">This is no common fragment. The silver within it holds a patient enchantment, and I will not risk keeping the only proof here in the mountains. I return Cucugar's Ore Sample to you. Carry it to Dera beside Mag Mell's forge, and accept this Ore Necklace as the reward chosen for the Eldritch path. She must receive the sample before its hidden nature can be understood. The wider story begins here: Sheevra miners have begun prospecting in the Silvermine Mountains and have uncovered an unusual vein of ore.</say-to-player>
+                            <say-to-player target="event-player">This is no common fragment. The silver within it holds a patient enchantment, and I will not risk keeping the only proof here in the mountains. I return Cucugar's Ore Sample to you. Carry it to Dera beside Mag Mell's forge, and accept this Ore Necklace as the reward chosen for the Eldritch path. She must receive the sample before its hidden nature can be understood.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -213,12 +213,12 @@
                 <npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have returned from Cucugar's hollow with the proof I asked for. Place the sample in my hands and let me judge whether its strange brightness belongs to the old silver veins or to some craft the Sheevra have laid upon them. If the stone confirms our fear, Dera in Mag Mell must study it before the knowledge disappears into another enemy's forge. The wider story begins here: Sheevra miners have begun prospecting in the Silvermine Mountains and have uncovered an unusual vein of ore.</say-to-player>
+                            <say-to-player target="event-player">You have returned from Cucugar's hollow with the proof I asked for. Place the sample in my hands and let me judge whether its strange brightness belongs to the old silver veins or to some craft the Sheevra have laid upon them. If the stone confirms our fear, Dera in Mag Mell must study it before the knowledge disappears into another enemy's forge.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_focus_epic_15_ore_sample">
                         <actions>
-                            <say-to-player target="event-player">This is no common fragment. The silver within it holds a patient enchantment, and I will not risk keeping the only proof here in the mountains. I return Cucugar's Ore Sample to you. Carry it to Dera beside Mag Mell's forge, and accept this Ore Bow as the reward chosen for the Hero path. She must receive the sample before its hidden nature can be understood. The wider story begins here: Sheevra miners have begun prospecting in the Silvermine Mountains and have uncovered an unusual vein of ore.</say-to-player>
+                            <say-to-player target="event-player">This is no common fragment. The silver within it holds a patient enchantment, and I will not risk keeping the only proof here in the mountains. I return Cucugar's Ore Sample to you. Carry it to Dera beside Mag Mell's forge, and accept this Ore Bow as the reward chosen for the Hero path. She must receive the sample before its hidden nature can be understood.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -250,12 +250,12 @@
                 <npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have returned from Cucugar's hollow with the proof I asked for. Place the sample in my hands and let me judge whether its strange brightness belongs to the old silver veins or to some craft the Sheevra have laid upon them. If the stone confirms our fear, Dera in Mag Mell must study it before the knowledge disappears into another enemy's forge. The wider story begins here: Sheevra miners have begun prospecting in the Silvermine Mountains and have uncovered an unusual vein of ore.</say-to-player>
+                            <say-to-player target="event-player">You have returned from Cucugar's hollow with the proof I asked for. Place the sample in my hands and let me judge whether its strange brightness belongs to the old silver veins or to some craft the Sheevra have laid upon them. If the stone confirms our fear, Dera in Mag Mell must study it before the knowledge disappears into another enemy's forge.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_focus_epic_15_ore_sample">
                         <actions>
-                            <say-to-player target="event-player">This is no common fragment. The silver within it holds a patient enchantment, and I will not risk keeping the only proof here in the mountains. I return Cucugar's Ore Sample to you. Carry it to Dera beside Mag Mell's forge, and accept this Ore Ring as the reward chosen for the Ranger path. She must receive the sample before its hidden nature can be understood. The wider story begins here: Sheevra miners have begun prospecting in the Silvermine Mountains and have uncovered an unusual vein of ore.</say-to-player>
+                            <say-to-player target="event-player">This is no common fragment. The silver within it holds a patient enchantment, and I will not risk keeping the only proof here in the mountains. I return Cucugar's Ore Sample to you. Carry it to Dera beside Mag Mell's forge, and accept this Ore Ring as the reward chosen for the Ranger path. She must receive the sample before its hidden nature can be understood.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -287,12 +287,12 @@
                 <npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have returned from Cucugar's hollow with the proof I asked for. Place the sample in my hands and let me judge whether its strange brightness belongs to the old silver veins or to some craft the Sheevra have laid upon them. If the stone confirms our fear, Dera in Mag Mell must study it before the knowledge disappears into another enemy's forge. The wider story begins here: Sheevra miners have begun prospecting in the Silvermine Mountains and have uncovered an unusual vein of ore.</say-to-player>
+                            <say-to-player target="event-player">You have returned from Cucugar's hollow with the proof I asked for. Place the sample in my hands and let me judge whether its strange brightness belongs to the old silver veins or to some craft the Sheevra have laid upon them. If the stone confirms our fear, Dera in Mag Mell must study it before the knowledge disappears into another enemy's forge.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_focus_epic_15_ore_sample">
                         <actions>
-                            <say-to-player target="event-player">This is no common fragment. The silver within it holds a patient enchantment, and I will not risk keeping the only proof here in the mountains. I return Cucugar's Ore Sample to you. Carry it to Dera beside Mag Mell's forge, and accept this Silver Threaded Forest Cloak as the reward chosen for the Warden path. She must receive the sample before its hidden nature can be understood. The wider story begins here: Sheevra miners have begun prospecting in the Silvermine Mountains and have uncovered an unusual vein of ore.</say-to-player>
+                            <say-to-player target="event-player">This is no common fragment. The silver within it holds a patient enchantment, and I will not risk keeping the only proof here in the mountains. I return Cucugar's Ore Sample to you. Carry it to Dera beside Mag Mell's forge, and accept this Silver Threaded Forest Cloak as the reward chosen for the Warden path. She must receive the sample before its hidden nature can be understood.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -320,7 +320,7 @@
                 <npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Chief Proinnsias sent word ahead, and I can hear the old silver answering from the sample before you even place it on my forge-stone. Give me Cucugar's Ore Sample and I will begin testing the metal. Do not mistake its quiet surface for weakness; enchantments that sleep inside ore often wake only when the right hand, heat, and word meet them together. The wider story begins here: Sheevra miners have begun prospecting in the Silvermine Mountains and have uncovered an unusual vein of ore.</say-to-player>
+                            <say-to-player target="event-player">Chief Proinnsias sent word ahead, and I can hear the old silver answering from the sample before you even place it on my forge-stone. Give me Cucugar's Ore Sample and I will begin testing the metal. Do not mistake its quiet surface for weakness; enchantments that sleep inside ore often wake only when the right hand, heat, and word meet them together.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_focus_epic_15_ore_sample">

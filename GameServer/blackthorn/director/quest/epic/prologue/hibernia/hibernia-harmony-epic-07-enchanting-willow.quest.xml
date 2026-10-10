@@ -165,7 +165,7 @@
                 <interact-npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8" />
             </objectives>
             <on-complete>
-                <dialogue>Ciar sends you to confront Lucan, but her eagerness to see the ghost destroyed gives you reason to hear his side first. The wider story begins here: A woman named Ciar claims that a spirit called Lucan has made her prisoner. The immediate scene is this: Ciar has finally found someone willing to hear her. She names the cruel spirit Lucan as both guardian and jailer. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Ciar sends you to confront Lucan, but her eagerness to see the ghost destroyed gives you reason to hear his side first.</dialogue>
             </on-complete>
         </step>
         <step id="hear-lucans-testimony">

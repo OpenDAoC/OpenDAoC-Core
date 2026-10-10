@@ -29,12 +29,12 @@
                 <kill mobId="bee45b97-cf50-4852-b25f-108eecae993a" />
             </objectives>
             <on-start>
-                <dialogue>Genlu Edrill warns you not to mistake Korban for an ordinary Red Dagger. Her ancestors stole the blood and power of Midgard's first seithkona, and Korban's clan has nursed that stolen strength for generations. The wider story begins here: Genlu Edrill has learned that the Red Daggers count a seithkona among their number. The immediate scene is this: She appears there at night among the standing stones. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Genlu Edrill warns you not to mistake Korban for an ordinary Red Dagger. Her ancestors stole the blood and power of Midgard's first seithkona, and Korban's clan has nursed that stolen strength for generations.</dialogue>
             </on-start>
             <on-complete>
                 <give-item itemId="midgard_viking_epic_20_scroll_of_the_seithkona"
                            count="1" />
-                <dialogue>Korban falls with a curse that her clan will avenge her. Among her possessions you find the Scroll of the Seithkona, proof that the Red Daggers command secrets older than their order. The wider story begins here: Genlu Edrill has learned that the Red Daggers count a seithkona among their number. The immediate scene is this: She appears there at night among the standing stones. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Korban falls with a curse that her clan will avenge her. Among her possessions you find the Scroll of the Seithkona, proof that the Red Daggers command secrets older than their order.</dialogue>
             </on-complete>
         </step>
         <step id="deliver-the-scroll">
@@ -46,7 +46,7 @@
                               itemId="midgard_viking_epic_20_scroll_of_the_seithkona" />
             </objectives>
             <on-complete>
-                <dialogue>The Gythja studies the scroll's rites and demands to know who possessed such dangerous lore. Tell her: [Korban]. The wider story begins here: Genlu Edrill has learned that the Red Daggers count a seithkona among their number. The immediate scene is this: What you carry now bears the weight of Lore for the Temple. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>The Gythja studies the scroll's rites and demands to know who possessed such dangerous lore. Tell her: [Korban].</dialogue>
             </on-complete>
         </step>
         <step id="name-korban">
@@ -57,7 +57,7 @@
                 <npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181">
                     <on-whisper phrase="Korban">
                         <actions>
-                            <say-to-player target="event-player">The name confirms the Gythja's fear. The priesthood knows only fragments of the weapon the Daggers seek. Lynnleigh knows more. Find her on the tiny island outside Vasudheim and ask her about Thane's Blood. The wider story begins here: Genlu Edrill has learned that the Red Daggers count a seithkona among their number. The immediate scene is this: The Gythja studies the scroll's rites and demands to know who possessed such dangerous lore.</say-to-player>
+                            <say-to-player target="event-player">The name confirms the Gythja's fear. The priesthood knows only fragments of the weapon the Daggers seek. Lynnleigh knows more. Find her on the tiny island outside Vasudheim and ask her about Thane's Blood.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -65,10 +65,10 @@
             <objectives>
                 <whisper-npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181"
                              phrase="Korban"
-                             prompt="This is seithkona lore, but its marks have been bent toward the Red Daggers' purpose. Who carried it? Tell me: [Korban]. The wider story begins here: Genlu Edrill has learned that the Red Daggers count a seithkona among their number. The immediate scene is this: The Gythja studies the scroll's rites and demands to know who possessed such dangerous lore. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="This is seithkona lore, but its marks have been bent toward the Red Daggers' purpose. Who carried it? Tell me: [Korban]." />
             </objectives>
             <on-complete>
-                <dialogue>The name confirms the Gythja's fear. The priesthood knows only fragments of the weapon the Daggers seek. Lynnleigh knows more. Find her on the tiny island outside Vasudheim and ask her about Thane's Blood. The wider story begins here: Genlu Edrill has learned that the Red Daggers count a seithkona among their number. The immediate scene is this: The Gythja studies the scroll's rites and demands to know who possessed such dangerous lore.</dialogue>
+                <dialogue>The name confirms the Gythja's fear. The priesthood knows only fragments of the weapon the Daggers seek. Lynnleigh knows more. Find her on the tiny island outside Vasudheim and ask her about Thane's Blood.</dialogue>
             </on-complete>
         </step>
         <step id="ask-about-thanes-blood">
@@ -79,7 +79,7 @@
                 <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
                     <on-whisper phrase="Thane's Blood">
                         <actions>
-                            <say-to-player target="event-player">Lynnleigh recoils at the name. Even the Gythja and Gothi know little of Thane's Blood. She asks whether you truly believe it is needed to [defeat the Daggers]. The wider story begins here: Genlu Edrill has learned that the Red Daggers count a seithkona among their number. The immediate scene is this: The name confirms the Gythja's fear. The priesthood knows only fragments of the weapon the Daggers seek. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Lynnleigh recoils at the name. Even the Gythja and Gothi know little of Thane's Blood. She asks whether you truly believe it is needed to [defeat the Daggers].</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -87,10 +87,10 @@
             <objectives>
                 <whisper-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
                              phrase="Thane's Blood"
-                             prompt="I have mourned Joseph and sworn revenge upon the Red Daggers. I have already told you what I know, so why have you returned? Speak plainly if this concerns [Thane's Blood]. The wider story begins here: Genlu Edrill has learned that the Red Daggers count a seithkona among their number. The immediate scene is this: The name confirms the Gythja's fear. The priesthood knows only fragments of the weapon the Daggers seek. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="I have mourned Joseph and sworn revenge upon the Red Daggers. I have already told you what I know, so why have you returned? Speak plainly if this concerns [Thane's Blood]." />
             </objectives>
             <on-complete>
-                <dialogue>Lynnleigh recoils at the name. Even the Gythja and Gothi know little of Thane's Blood. She asks whether you truly believe it is needed to [defeat the Daggers]. The wider story begins here: Genlu Edrill has learned that the Red Daggers count a seithkona among their number. The immediate scene is this: The name confirms the Gythja's fear. The priesthood knows only fragments of the weapon the Daggers seek. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Lynnleigh recoils at the name. Even the Gythja and Gothi know little of Thane's Blood. She asks whether you truly believe it is needed to [defeat the Daggers].</dialogue>
             </on-complete>
         </step>
         <step id="pledge-to-defeat-the-daggers">
@@ -101,7 +101,7 @@
                 <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
                     <on-whisper phrase="defeat the Daggers">
                         <actions>
-                            <say-to-player target="event-player">Lynnleigh recoils at the name. Even the Gythja and Gothi know little of Thane's Blood. The wider story begins here: Genlu Edrill has learned that the Red Daggers count a seithkona among their number. The immediate scene is this: Lynnleigh recoils at the name. Even the Gythja and Gothi know little of Thane's Blood. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Lynnleigh recoils at the name. Even the Gythja and Gothi know little of Thane's Blood.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -109,7 +109,7 @@
             <objectives>
                 <whisper-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
                              phrase="defeat the Daggers"
-                             prompt="The priests scarcely understand what they have named. Do you truly mean to use Thane's Blood to [defeat the Daggers]? The wider story begins here: Genlu Edrill has learned that the Red Daggers count a seithkona among their number. The immediate scene is this: Lynnleigh recoils at the name. Even the Gythja and Gothi know little of Thane's Blood. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="The priests scarcely understand what they have named. Do you truly mean to use Thane's Blood to [defeat the Daggers]?" />
             </objectives>
             <on-complete>
                 <complete-quest>Lynnleigh promises to reveal what she knows, but not until you are strong enough to face Thane's Blood and survive. Return to Lynnleigh on her tiny island outside Vasudheim when you reach level 25.</complete-quest>

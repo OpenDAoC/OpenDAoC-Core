@@ -54,13 +54,13 @@
             <objectives>
                 <whisper-npc npcId="15aa66d2-93ea-4cd2-a409-cfc2b56094ec"
                              phrase="granted"
-                             prompt="Siv Alfevson says life must never be taken for [granted]. The wider story begins here: Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. The immediate scene is this: Life is never to be taken for granted, for one always reaps what one sows. This meeting is more than a routine errand; the answer may…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Siv Alfevson says life must never be taken for [granted]." />
                 <whisper-npc npcId="15aa66d2-93ea-4cd2-a409-cfc2b56094ec"
                              phrase="our clan"
-                             prompt="Siv remains in East Svealand to watch over [our clan]. The wider story begins here: Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. The immediate scene is this: Life is never to be taken for granted, for one always reaps what one sows. This meeting is more than a routine errand; the answer may…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Siv remains in East Svealand to watch over [our clan]." />
                 <whisper-npc npcId="15aa66d2-93ea-4cd2-a409-cfc2b56094ec"
                              phrase="Ulga"
-                             prompt="Siv says his wife [Ulga] guards the crest fragment. The wider story begins here: Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. The immediate scene is this: Life is never to be taken for granted, for one always reaps what one sows. This meeting is more than a routine errand; the answer may…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Siv says his wife [Ulga] guards the crest fragment." />
             </objectives>
         </step>
         <step id="ask-ulga-for-the-crest">
@@ -95,7 +95,7 @@
             <objectives>
                 <whisper-npc npcId="fe187832-1ad3-45ff-b92f-8bcb71897038"
                              phrase="crest"
-                             prompt="Ask Ulga for the Grenlock [crest]. The wider story begins here: Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. The immediate scene is this: Ulga greets your arrival warily and demands to know why a stranger has come seeking the crest. This meeting is more than a routine errand…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Ask Ulga for the Grenlock [crest]." />
                 <whisper-npc npcId="fe187832-1ad3-45ff-b92f-8bcb71897038"
                              phrase="Siv"
                              prompt="The only way you could know about the Grenlock Crest is if my husband [Siv] had spoken to you or you are an agent of evil!" />

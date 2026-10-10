@@ -33,7 +33,7 @@
                 <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
                     <on-whisper phrase="Thane's Blood">
                         <actions>
-                            <say-to-player target="event-player">Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of [Thane's Blood]. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Lynnleigh kept her promise. Thane's Blood is no tavern tale but an ancient axe whose rage cannot be held by ordinary hands. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of [Thane's Blood].</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -41,10 +41,10 @@
             <objectives>
                 <whisper-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
                              phrase="Thane's Blood"
-                             prompt="You have returned stronger, as I demanded. The name that frightened the Gythja still frightens me. Ask, if you are ready, about [Thane's Blood]. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Lynnleigh kept her promise. Thane's Blood is no tavern tale but an ancient axe whose rage cannot be held by ordinary hands. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="You have returned stronger, as I demanded. The name that frightened the Gythja still frightens me. Ask, if you are ready, about [Thane's Blood]." />
             </objectives>
             <on-complete>
-                <dialogue>Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of [Thane's Blood]. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Lynnleigh kept her promise. Thane's Blood is no tavern tale but an ancient axe whose rage cannot be held by ordinary hands. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of [Thane's Blood].</dialogue>
             </on-complete>
         </step>
         <step id="ask-genlu">
@@ -55,7 +55,7 @@
                 <npc npcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8">
                     <on-whisper phrase="Thane's Blood">
                         <actions>
-                            <say-to-player target="event-player">Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask after the same doomed weapon. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask after the same doomed weapon.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -63,10 +63,10 @@
             <objectives>
                 <whisper-npc npcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8"
                              phrase="Thane's Blood"
-                             prompt="I remember your warning and the seithkona scroll. If Lynnleigh has finally spoken the axe's name, ask me of [Thane's Blood]. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="I remember your warning and the seithkona scroll. If Lynnleigh has finally spoken the axe's name, ask me of [Thane's Blood]." />
             </objectives>
             <on-complete>
-                <dialogue>Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask after the same doomed weapon. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask after the same doomed weapon.</dialogue>
             </on-complete>
         </step>
         <step id="ask-kol">
@@ -77,7 +77,7 @@
                 <npc npcId="13f5c758-76a7-427c-9439-b193cbd87553">
                     <on-whisper phrase="Thane's Blood">
                         <actions>
-                            <say-to-player target="event-player">Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -85,10 +85,10 @@
             <objectives>
                 <whisper-npc npcId="13f5c758-76a7-427c-9439-b193cbd87553"
                              phrase="Thane's Blood"
-                             prompt="Another warrior chasing the same old legend? Very well. Ask your question about [Thane's Blood], then take it to someone who still believes. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Another warrior chasing the same old legend? Very well. Ask your question about [Thane's Blood], then take it to someone who still believes." />
             </objectives>
             <on-complete>
-                <dialogue>Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it.</dialogue>
             </on-complete>
         </step>
         <step id="ask-dahn">
@@ -99,7 +99,7 @@
                 <npc npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b">
                     <on-whisper phrase="Thane's Blood">
                         <actions>
-                            <say-to-player target="event-player">Dahn cannot reveal where the axe lies, but he can fashion a vessel capable of bearing its power. Bring him the soul of a cold light, a chiseler's venom, and the skin of a flurry from Yggdra Forest or Uppland. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Dahn cannot reveal where the axe lies, but he can fashion a vessel capable of bearing its power. Bring him the soul of a cold light, a chiseler's venom, and the skin of a flurry from Yggdra Forest or Uppland.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -107,10 +107,10 @@
             <objectives>
                 <whisper-npc npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b"
                              phrase="Thane's Blood"
-                             prompt="Kol sent you because he has forgotten that legends begin as truth. I have not. Ask me about [Thane's Blood]. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Kol sent you because he has forgotten that legends begin as truth. I have not. Ask me about [Thane's Blood]." />
             </objectives>
             <on-complete>
-                <dialogue>Dahn cannot reveal where the axe lies, but he can fashion a vessel capable of bearing its power. Bring him the soul of a cold light, a chiseler's venom, and the skin of a flurry from Yggdra Forest or Uppland. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Dahn cannot reveal where the axe lies, but he can fashion a vessel capable of bearing its power. Bring him the soul of a cold light, a chiseler's venom, and the skin of a flurry from Yggdra Forest or Uppland.</dialogue>
             </on-complete>
         </step>
         <step id="gather-the-reagents">
@@ -132,7 +132,7 @@
                            count="1" />
                 <give-item itemId="midgard_viking_epic_25_flurry_skin"
                            count="1" />
-                <dialogue>The cold light's soul chills its vessel, the chiseler's venom hisses against it, and the flurry skin binds both without freezing. Return all three to Dahn in Audliten. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Dahn cannot reveal where the axe lies, but he can fashion a vessel capable of bearing its power. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>The cold light's soul chills its vessel, the chiseler's venom hisses against it, and the flurry skin binds both without freezing. Return all three to Dahn in Audliten.</dialogue>
             </on-complete>
         </step>
         <step id="give-dahn-the-reagents">
@@ -148,7 +148,7 @@
                               itemId="midgard_viking_epic_25_flurry_skin" />
             </objectives>
             <on-complete>
-                <dialogue>Dahn works the three substances into the secret of a smith's charm. He sends you to the Gythja of Bragi in Jordheim with the words that reveal what he has learned: the Thane's Blood flows from many hands. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: What you carry now bears the weight of Dahn's Smith-Charm. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Dahn works the three substances into the secret of a smith's charm. He sends you to the Gythja of Bragi in Jordheim with the words that reveal what he has learned: the Thane's Blood flows from many hands.</dialogue>
             </on-complete>
         </step>
         <step id="tell-the-gythja">
@@ -159,7 +159,7 @@
                 <npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181">
                     <on-whisper phrase="the Thane's Blood flows from many hands">
                         <actions>
-                            <say-to-player target="event-player">Dahn works the three substances into the secret of a smith's charm. He sends you to the Gythja of Bragi in Jordheim with the words that reveal what he has learned: the Thane's Blood flows from many hands. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Dahn works the three substances into the secret of a smith's charm. He sends you to the Gythja of Bragi in Jordheim with the words that…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Dahn works the three substances into the secret of a smith's charm. He sends you to the Gythja of Bragi in Jordheim with the words that reveal what he has learned: the Thane's Blood flows from many hands.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -167,7 +167,7 @@
             <objectives>
                 <whisper-npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181"
                              phrase="the Thane's Blood flows from many hands"
-                             prompt="Dahn would not send you before the work was ready. Show proper respect, then tell me his words: [the Thane's Blood flows from many hands]. The wider story begins here: Lynnleigh kept her promise. The immediate scene is this: Dahn works the three substances into the secret of a smith's charm. He sends you to the Gythja of Bragi in Jordheim with the words that…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Dahn would not send you before the work was ready. Show proper respect, then tell me his words: [the Thane's Blood flows from many hands]." />
             </objectives>
             <on-complete>
                 <complete-quest>The Gythja understands: every hand that forged, stole, guarded, or sought the axe has fed its legend. Return to the Gythja of Bragi in Jordheim at level 30. Then she will send you to face Thane's Blood itself.</complete-quest>

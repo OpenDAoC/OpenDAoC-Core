@@ -162,7 +162,7 @@
                 <npc npcId="7889471d-a778-4194-b93e-a2c1b1a73fc6">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Wug took a clay jug from one of our merchants and fled to the hill south-west of Tir na mBeo. Look near the circle of flat stones and the badger trees. He is small, green, and much easier to hear than to see. The wider story begins here: A careless lucradan named Wug stole a merchant's clay jug from Tir na mBeo, then lost the one possession he values more: his lucky rabbit's foot.…. The immediate scene is this: Wug stole a clay jug from one of Tir na mBeo's merchants and fled toward the hill southwest of town.</say-to-player>
+                            <say-to-player target="event-player">Wug took a clay jug from one of our merchants and fled to the hill south-west of Tir na mBeo. Look near the circle of flat stones and the badger trees. He is small, green, and much easier to hear than to see.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -179,7 +179,7 @@
                 <npc npcId="epic-hibernia-harmony-wug">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The jug? Wug might know about a jug. But a badger swallowed Wug's lucky rabbit's foot, and Wug bargains badly without his luck. Bring the foot back and then we speak of pottery. The wider story begins here: A careless lucradan named Wug stole a merchant's clay jug from Tir na mBeo, then lost the one possession he values more: his lucky rabbit's foot.…. The immediate scene is this: The jug? Wug might know about a jug. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The jug? Wug might know about a jug. But a badger swallowed Wug's lucky rabbit's foot, and Wug bargains badly without his luck. Bring the foot back and then we speak of pottery.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -210,12 +210,12 @@
                 <npc npcId="epic-hibernia-harmony-wug">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You found it! Give Wug his Lucky Rabbit's Foot, and the clay jug is yours. A bargain made with good luck cannot go wrong. The wider story begins here: A careless lucradan named Wug stole a merchant's clay jug from Tir na mBeo, then lost the one possession he values more: his lucky rabbit's foot.…. The immediate scene is this: What you carry now bears the weight of Luck for Pottery. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You found it! Give Wug his Lucky Rabbit's Foot, and the clay jug is yours. A bargain made with good luck cannot go wrong.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_harmony_epic_11_lucky_rabbits_foot">
                         <actions>
-                            <say-to-player target="event-player">Wug's luck returns! Take the jug to Anrai and tell her Wug merely borrowed it for a very long while. The wider story begins here: A careless lucradan named Wug stole a merchant's clay jug from Tir na mBeo, then lost the one possession he values more: his lucky rabbit's foot.…. The immediate scene is this: What you carry now bears the weight of Luck for Pottery. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Wug's luck returns! Take the jug to Anrai and tell her Wug merely borrowed it for a very long while.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -241,12 +241,12 @@
                 <npc npcId="7889471d-a778-4194-b93e-a2c1b1a73fc6">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You found Wug and survived his idea of a bargain. Give me the Stolen Clay Jug so its owner can have it back. The wider story begins here: A careless lucradan named Wug stole a merchant's clay jug from Tir na mBeo, then lost the one possession he values more: his lucky rabbit's foot.…. The immediate scene is this: What you carry now bears the weight of The Jug Comes Home. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You found Wug and survived his idea of a bargain. Give me the Stolen Clay Jug so its owner can have it back.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_harmony_epic_11_clay_jug">
                         <actions>
-                            <say-to-player target="event-player">Not a crack in it. You chose patience where a blade would have been easier, and Tir na mBeo has its property back. At level 15, speak with your Path of Harmony trainer in Tir na Nog to begin Cad Goddeau. The wider story begins here: A careless lucradan named Wug stole a merchant's clay jug from Tir na mBeo, then lost the one possession he values more: his lucky rabbit's foot.…. The immediate scene is this: What you carry now bears the weight of The Jug Comes Home.</say-to-player>
+                            <say-to-player target="event-player">Not a crack in it. You chose patience where a blade would have been easier, and Tir na mBeo has its property back. At level 15, speak with your Path of Harmony trainer in Tir na Nog to begin Cad Goddeau.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>

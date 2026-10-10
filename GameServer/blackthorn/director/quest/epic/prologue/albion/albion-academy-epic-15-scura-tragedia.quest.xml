@@ -54,12 +54,12 @@
                 <npc npcId="129b46a0-c653-4276-a694-aad94c137353">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Vismer's ring grants you a hearing. You came to ask about the [undead]. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: Vismer's ring grants you a hearing. You came to ask about the undead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Vismer's ring grants you a hearing. You came to ask about the [undead].</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="undead">
                         <actions>
-                            <say-to-player target="event-player">The forbidden list passed through Scribe Veral. Find him west of Camelot's main castle and ask about the necromancers. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: Vismer's ring grants you a hearing. You came to ask about the undead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The forbidden list passed through Scribe Veral. Find him west of Camelot's main castle and ask about the necromancers.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -67,7 +67,7 @@
             <objectives>
                 <whisper-npc npcId="129b46a0-c653-4276-a694-aad94c137353"
                              phrase="undead"
-                             prompt="Scribe Eril studies Vismer's signet. &quot;You seek knowledge of the [undead].&quot; The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: Vismer's ring grants you a hearing. You came to ask about the undead. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Scribe Eril studies Vismer's signet. &quot;You seek knowledge of the [undead].&quot;" />
             </objectives>
         </step>
         <step id="ask-veral">
@@ -78,12 +78,12 @@
                 <npc npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Eril sent you for the hidden names? Ask what I know of the [necromancers]. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: Scribe Eril has sent you to Veral, keeper of the hidden names, to learn what he knows of the necromancers. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Eril sent you for the hidden names? Ask what I know of the [necromancers].</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="necromancers">
                         <actions>
-                            <say-to-player target="event-player">Only Brother Darren at Vetusta Abbey knows the location and incantation of the ritus a potential. Show him Vismer's ring. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: Scribe Eril has sent you to Veral, keeper of the hidden names, to learn what he knows of the necromancers. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Only Brother Darren at Vetusta Abbey knows the location and incantation of the ritus a potential. Show him Vismer's ring.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -91,7 +91,7 @@
             <objectives>
                 <whisper-npc npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0"
                              phrase="necromancers"
-                             prompt="Scribe Veral says the old record concerns the [necromancers]. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: Scribe Eril has sent you to Veral, keeper of the hidden names, to learn what he knows of the necromancers. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Scribe Veral says the old record concerns the [necromancers]." />
             </objectives>
         </step>
         <step id="show-darren">
@@ -105,7 +105,7 @@
             <on-complete>
                 <give-item itemId="albion_academy_epic_15_gold_signet"
                            count="1" />
-                <say npcId="ee60c141-6512-4a0a-8ec7-caa54d58d4b7">Vismer's seal is enough to make the old account speak, though I cannot give you the spirit's location or the words that will reach it. Olorustos at the Lethantis Association has kept the surviving guidance, and he can direct you to the Lost Tower in Cornwall where the Spirit of the Unspoken waits. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: your signet has opened the abbey's door, and Olorustos must now turn that authority into a path. Carry the lesson carefully; the next answer will come from a voice that does not forgive careless questions.</say>
+                <say npcId="ee60c141-6512-4a0a-8ec7-caa54d58d4b7">Vismer's seal is enough to make the old account speak, though I cannot give you the spirit's location or the words that will reach it. Olorustos at the Lethantis Association has kept the surviving guidance, and he can direct you to the Lost Tower in Cornwall where the Spirit of the Unspoken waits.</say>
             </on-complete>
         </step>
         <step id="consult-olorustos">
@@ -116,7 +116,7 @@
                 <npc npcId="5a9b08ca-7514-40b5-898e-edd112e5e2c1">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The account carried by the Lethantis Association points to the Lost Tower in Cornwall, where the Spirit of the Unspoken appears after nightfall and has been bound to the old investigation. Go there and wait for darkness; then address the spirit with proximare spiritus nonorare and ask for its list. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: Vismer's seal has opened the next door, and the spirit's answer will determine whether the names can be carried back to the Academy. Treat the journey as part of the duty, not as a search for an object or a landmark that the account never names.</say-to-player>
+                            <say-to-player target="event-player">The account carried by the Lethantis Association points to the Lost Tower in Cornwall, where the Spirit of the Unspoken appears after nightfall and has been bound to the old investigation. Go there and wait for darkness; then address the spirit with proximare spiritus nonorare and ask for its list.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -133,12 +133,12 @@
                 <npc npcId="epic-albion-spirit-unspoken">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The Spirit of the Unspoken appears at the Lost Tower in Cornwall only after nightfall, silent until the summons reaches it. Speak [proximare spiritus nonorare] when darkness has settled and you are ready to begin, for those words are the only authority Olorustos could recover from the old account. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: the spirit has been found, but its knowledge will not be offered to a careless caller. Listen closely and carry the answer forward, because the next request will ask you to accept a cost before the names can be released.</say-to-player>
+                            <say-to-player target="event-player">The Spirit of the Unspoken appears at the Lost Tower in Cornwall only after nightfall, silent until the summons reaches it. Speak [proximare spiritus nonorare] when darkness has settled and you are ready to begin, for those words are the only authority Olorustos could recover from the old account.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="proximare spiritus nonorare">
                         <actions>
-                            <say-to-player target="event-player">You have called, mortal, and the words have reached the silence that keeps me here. Ask me for the [list] if you accept that knowledge is not a gift without consequence. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: Olorustos has shown you the path, and I alone can speak the names that the scholars hid from the living. Choose your request carefully; once I name the price, your answer will decide whether this chapter ends in truth or returns to silence.</say-to-player>
+                            <say-to-player target="event-player">You have called, mortal, and the words have reached the silence that keeps me here. Ask me for the [list] if you accept that knowledge is not a gift without consequence.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -146,7 +146,7 @@
             <objectives>
                 <whisper-npc npcId="epic-albion-spirit-unspoken"
                              phrase="proximare spiritus nonorare"
-                             prompt="Olorustos's incantation is [proximare spiritus nonorare]. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: the Spirit of the Unspoken appears at the Lost Tower in Cornwall after nightfall, and the summons must be spoken before the spirit will hear your request. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Wait for darkness, then speak the exact phrase [proximare spiritus nonorare] when you stand before the spirit." />
+                             prompt="Olorustos's incantation is [proximare spiritus nonorare]." />
             </objectives>
         </step>
         <step id="ask-for-list">
@@ -157,12 +157,12 @@
                 <npc npcId="epic-albion-spirit-unspoken">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You called me for the [list], and I will answer, but the names are held behind one question that the living must face without borrowed wisdom. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: the Spirit of the Unspoken has heard your request at the Lost Tower, yet the list carries a price that cannot be waived by Vismer's signet. Ask plainly, listen to the riddle, and understand that the answer will prove whether you came to recover knowledge or merely to possess it.</say-to-player>
+                            <say-to-player target="event-player">You called me for the [list], and I will answer, but the names are held behind one question that the living must face without borrowed wisdom.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="list">
                         <actions>
-                            <say-to-player target="event-player">The shadow of life passes us, as does time. When day turns to darkness and time fades into eternity, what becomes of life? Answer: [life becomes death]. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: the Spirit of the Unspoken has answered your summons at the Lost Tower in Cornwall, but its list carries a price that has yet to be named. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen to the question as a judgment, not as a formality, because the answer will decide whether the names pass into living hands.</say-to-player>
+                            <say-to-player target="event-player">The shadow of life passes us, as does time. When day turns to darkness and time fades into eternity, what becomes of life? Answer: [life becomes death].</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -170,7 +170,7 @@
             <objectives>
                 <whisper-npc npcId="epic-albion-spirit-unspoken"
                              phrase="list"
-                             prompt="The spirit promised the names only if you ask for the [list]. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: after nightfall, the Spirit of the Unspoken has answered your summons at the Lost Tower in Cornwall, but its list carries a price that has yet to be named. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="The spirit promised the names only if you ask for the [list]." />
             </objectives>
         </step>
         <step id="answer-spirit">
@@ -181,12 +181,12 @@
                 <npc npcId="epic-albion-spirit-unspoken">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">What becomes of life when its shadow and its time are spent? [life becomes death]. Speak the answer only when you understand that the riddle is not asking for a clever phrase but for the boundary that separates my existence from yours. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: the list waits behind a final response, and your words will either open the spirit's memory or leave the Academy with another silence to study. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">What becomes of life when its shadow and its time are spent? [life becomes death]. Speak the answer only when you understand that the riddle is not asking for a clever phrase but for the boundary that separates my existence from yours.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="life becomes death">
                         <actions>
-                            <say-to-player target="event-player">Your words echo among my brethren. The names are Vislun, Bernor, Ignuixs, Ablivmu, Arnor, Blaise, Merlin, Ganieda, Viviane, Nimue, Morgana, Elaine, Garlon, Annowre, and Byanne. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: What becomes of life when its shadow and its time are spent? life becomes death. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Your words echo among my brethren. The names are Vislun, Bernor, Ignuixs, Ablivmu, Arnor, Blaise, Merlin, Ganieda, Viviane, Nimue, Morgana, Elaine, Garlon, Annowre, and Byanne.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -194,7 +194,7 @@
             <objectives>
                 <whisper-npc npcId="epic-albion-spirit-unspoken"
                              phrase="life becomes death"
-                             prompt="The complete answer is [life becomes death]. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: What becomes of life when its shadow and its time are spent? life becomes death. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="The complete answer is [life becomes death]." />
             </objectives>
             <on-complete>
                 <give-item itemId="quest_scroll_of_summoning"
@@ -213,7 +213,7 @@
                               itemId="albion_academy_epic_15_gold_signet" />
             </objectives>
             <on-complete>
-                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">The list is real, and some names upon it still command the dead. Keep the incantation in memory; we will need it when the dead begin to speak. The wider story begins here: Master Vismer seeks the names of those who studied forbidden necromancy. The immediate scene is this: What you carry now bears the weight of Scura Tragedia Recorded. The speaker lowers their voice, making clear that this is part of a larger struggle rather than a routine errand.</say>
+                <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">The list is real, and some names upon it still command the dead. Keep the incantation in memory; we will need it when the dead begin to speak.</say>
                 <complete-quest>Master Vismer receives his signet and the Spirit's Scroll of Summoning. The forbidden list is unspoken no longer.</complete-quest>
             </on-complete>
         </step>

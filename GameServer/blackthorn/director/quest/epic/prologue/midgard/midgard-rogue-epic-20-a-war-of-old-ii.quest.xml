@@ -25,10 +25,10 @@
                 <interact-npc npcId="epic-midgard-masrim" />
             </objectives>
             <on-start>
-                <dialogue>Morlin Caan has received word at last: Masrim's ancestors found another piece of the undead army and asked for you by name. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. The immediate scene is this: Scout Argyle was only one splinter of Arthur's lost army. Masrim's ancestors now sense an undead lieutenant raiding the roads between…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Morlin Caan has received word at last: Masrim's ancestors found another piece of the undead army and asked for you by name.</dialogue>
             </on-start>
             <on-complete>
-                <dialogue>Masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful report. Ask her about the Albion undead. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. The immediate scene is this: Scout Argyle was only one splinter of Arthur's lost army. Masrim's ancestors now sense an undead lieutenant raiding the roads between…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful report. Ask her about the Albion undead.</dialogue>
             </on-complete>
         </step>
         <step id="ask-keapi-about-the-undead">
@@ -39,7 +39,7 @@
                 <npc npcId="epic-midgard-keapi">
                     <on-whisper phrase="Albion undead">
                         <actions>
-                            <say-to-player target="event-player">Keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. If you still intend to hunt them, tell her you wish to [find this group]. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. The immediate scene is this: Masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. If you still intend to hunt them, tell her you wish to [find this group].</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -47,10 +47,10 @@
             <objectives>
                 <whisper-npc npcId="epic-midgard-keapi"
                              phrase="Albion undead"
-                             prompt="You did not wander into Nalliten by accident. If Masrim sent you, ask what you came to ask—about the [Albion undead]. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. The immediate scene is this: Masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="You did not wander into Nalliten by accident. If Masrim sent you, ask what you came to ask—about the [Albion undead]." />
             </objectives>
             <on-complete>
-                <dialogue>Keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. If you still intend to hunt them, tell her you wish to [find this group]. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. The immediate scene is this: Masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. If you still intend to hunt them, tell her you wish to [find this group].</dialogue>
             </on-complete>
         </step>
         <step id="ask-where-salurn-hunts">
@@ -61,7 +61,7 @@
                 <npc npcId="epic-midgard-keapi">
                     <on-whisper phrase="find this group">
                         <actions>
-                            <say-to-player target="event-player">Keapi sends you southeast, toward the high ridge south of the Cursed Tomb. Lieutenant Salurn and his undead armsmen were last seen there. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. The immediate scene is this: Keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Keapi sends you southeast, toward the high ridge south of the Cursed Tomb. Lieutenant Salurn and his undead armsmen were last seen there.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -69,10 +69,10 @@
             <objectives>
                 <whisper-npc npcId="epic-midgard-keapi"
                              phrase="find this group"
-                             prompt="Weeks of slaughter have not frightened you away? Then say it: you mean to [find this group]. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. The immediate scene is this: Keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Weeks of slaughter have not frightened you away? Then say it: you mean to [find this group]." />
             </objectives>
             <on-complete>
-                <dialogue>Keapi sends you southeast, toward the high ridge south of the Cursed Tomb. Lieutenant Salurn and his undead armsmen were last seen there. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. The immediate scene is this: Keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Keapi sends you southeast, toward the high ridge south of the Cursed Tomb. Lieutenant Salurn and his undead armsmen were last seen there.</dialogue>
             </on-complete>
         </step>
         <step id="destroy-lieutenant-salurn">
@@ -83,7 +83,7 @@
                 <kill mobId="epic-midgard-lieutenant-salurn" />
             </objectives>
             <on-complete>
-                <dialogue>Salurn falls still promising to haunt Midgard's dreams. The roads are safer, but the magic raising Arthur's soldiers remains. Return to Masrim in Fort Atla. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. The immediate scene is this: Keapi sends you southeast, toward the high ridge south of the Cursed Tomb. Lieutenant Salurn and his undead armsmen were last seen there. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Salurn falls still promising to haunt Midgard's dreams. The roads are safer, but the magic raising Arthur's soldiers remains. Return to Masrim in Fort Atla.</dialogue>
             </on-complete>
         </step>
         <step id="report-to-masrim">
@@ -94,7 +94,7 @@
                 <interact-npc npcId="epic-midgard-masrim" />
             </objectives>
             <on-complete>
-                <dialogue>Masrim gives the thanks of Gotar and sends word to Morlin. Return to Morlin Caan beside the temple in Jordheim. The wider story begins here: Scout Argyle was only one splinter of Arthur's lost army. The immediate scene is this: Salurn falls still promising to haunt Midgard's dreams. The roads are safer, but the magic raising Arthur's soldiers remains. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Masrim gives the thanks of Gotar and sends word to Morlin. Return to Morlin Caan beside the temple in Jordheim.</dialogue>
             </on-complete>
         </step>
         <step id="return-to-morlin">

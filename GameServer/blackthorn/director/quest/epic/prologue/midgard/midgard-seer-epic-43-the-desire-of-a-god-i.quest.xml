@@ -29,7 +29,7 @@
                 <npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506">
                     <on-whisper phrase="visions of Loki">
                         <actions>
-                            <say-to-player target="event-player">Miri confirms that Loki is seeking Mimir's Rod and names Vagn as the first servant carrying the god's enchanted flame. The wider story begins here: Inaksha and Miri see Loki reaching for Mimir's Rod through mortal servants. The immediate scene is this: Ask Miri in Jordheim about her visions of Loki. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Miri confirms that Loki is seeking Mimir's Rod and names Vagn as the first servant carrying the god's enchanted flame.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -39,7 +39,7 @@
                              phrase="visions of Loki" />
             </objectives>
             <on-complete>
-                <dialogue>Miri confirms that Loki is seeking Mimir's Rod and names Vagn as the first servant carrying the god's enchanted flame. The wider story begins here: Inaksha and Miri see Loki reaching for Mimir's Rod through mortal servants. The immediate scene is this: Ask Miri in Jordheim about her visions of Loki. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Miri confirms that Loki is seeking Mimir's Rod and names Vagn as the first servant carrying the god's enchanted flame.</dialogue>
             </on-complete>
         </step>
         <step id="02-vagn">

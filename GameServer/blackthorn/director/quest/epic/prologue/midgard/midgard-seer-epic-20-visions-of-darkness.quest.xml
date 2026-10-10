@@ -17,7 +17,7 @@
         <quest-completed questId="midgard-seer-epic-15-wisdom-of-time" />
     </eligibility>
     <on-accept>
-        <dialogue>Inaksha says, “I have meditated long on what action we must take to secure the Rod of Mimir. Before we journey farther, we must [learn] what guards it.” The wider story begins here: Inaksha's meditation upon the Rod of Mimir has darkened her visions. The immediate scene is this: Help Inaksha interpret the Rod of Mimir by consulting Corath in Huginfell, then confront Fressen and the drifting spirits at the shipwreck…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+        <dialogue>Inaksha says, “I have meditated long on what action we must take to secure the Rod of Mimir. Before we journey farther, we must [learn] what guards it.”</dialogue>
     </on-accept>
     <on-abandon>
         <remove-item itemId="midgard_seer_epic_20_fressens_journal"
@@ -32,12 +32,12 @@
                 <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Before we journey into the depths of the realm, we must [learn] more of the Rod and what obstacles may lie in our path. The wider story begins here: Inaksha's meditation upon the Rod of Mimir has darkened her visions. The immediate scene is this: Before the search can descend into the realm's depths, Inaksha must learn more about the Rod and the obstacles guarding it. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Before we journey into the depths of the realm, we must [learn] more of the Rod and what obstacles may lie in our path.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="learn">
                         <actions>
-                            <say-to-player target="event-player">Inaksha names Corath, a young shaman who knows much of the Thul. Find him in the tavern at Huginfell. The wider story begins here: Inaksha's meditation upon the Rod of Mimir has darkened her visions. The immediate scene is this: Before the search can descend into the realm's depths, Inaksha must learn more about the Rod and the obstacles guarding it. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Inaksha names Corath, a young shaman who knows much of the Thul. Find him in the tavern at Huginfell.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -45,10 +45,10 @@
             <objectives>
                 <whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467"
                              phrase="learn"
-                             prompt="Inaksha says you must [learn] more about the Rod before seeking it. The wider story begins here: Inaksha's meditation upon the Rod of Mimir has darkened her visions. The immediate scene is this: Before the search can descend into the realm's depths, Inaksha must learn more about the Rod and the obstacles guarding it. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Inaksha says you must [learn] more about the Rod before seeking it." />
             </objectives>
             <on-complete>
-                <dialogue>Inaksha names Corath, a young shaman who knows much of the Thul. Find him in the tavern at Huginfell. The wider story begins here: Inaksha's meditation upon the Rod of Mimir has darkened her visions. The immediate scene is this: Before the search can descend into the realm's depths, Inaksha must learn more about the Rod and the obstacles guarding it. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Inaksha names Corath, a young shaman who knows much of the Thul. Find him in the tavern at Huginfell.</dialogue>
             </on-complete>
         </step>
         <step id="ask-corath-about-the-rod">
@@ -59,12 +59,12 @@
                 <npc npcId="22f28ea4-1016-4b6e-b1cd-8066e6f96ccf">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Inaksha sent you, did she? Then her visions concern the Thul and the [Rod of Mimir]. The wider story begins here: Inaksha's meditation upon the Rod of Mimir has darkened her visions. The immediate scene is this: Inaksha names Corath, a young shaman who knows much of the Thul. Find him in the tavern at Huginfell. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Inaksha sent you, did she? Then her visions concern the Thul and the [Rod of Mimir].</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Rod of Mimir">
                         <actions>
-                            <say-to-player target="event-player">Corath explains that the Thul sought wisdom, but not every seeker remained worthy. He has heard of a dark kobold called Fressen studying their relics near Nalliten. Return to Inaksha north of Mularn. The wider story begins here: Inaksha's meditation upon the Rod of Mimir has darkened her visions. The immediate scene is this: Inaksha names Corath, a young shaman who knows much of the Thul. Find him in the tavern at Huginfell. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Corath explains that the Thul sought wisdom, but not every seeker remained worthy. He has heard of a dark kobold called Fressen studying their relics near Nalliten. Return to Inaksha north of Mularn.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -72,10 +72,10 @@
             <objectives>
                 <whisper-npc npcId="22f28ea4-1016-4b6e-b1cd-8066e6f96ccf"
                              phrase="Rod of Mimir"
-                             prompt="Corath believes Inaksha sent you to ask about the [Rod of Mimir]. The wider story begins here: Inaksha's meditation upon the Rod of Mimir has darkened her visions. The immediate scene is this: Inaksha names Corath, a young shaman who knows much of the Thul. Find him in the tavern at Huginfell. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Corath believes Inaksha sent you to ask about the [Rod of Mimir]." />
             </objectives>
             <on-complete>
-                <dialogue>Corath explains that the Thul sought wisdom, but not every seeker remained worthy. He has heard of a dark kobold called Fressen studying their relics near Nalliten. Return to Inaksha north of Mularn. The wider story begins here: Inaksha's meditation upon the Rod of Mimir has darkened her visions. The immediate scene is this: Inaksha names Corath, a young shaman who knows much of the Thul. Find him in the tavern at Huginfell. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Corath explains that the Thul sought wisdom, but not every seeker remained worthy. He has heard of a dark kobold called Fressen studying their relics near Nalliten. Return to Inaksha north of Mularn.</dialogue>
             </on-complete>
         </step>
         <step id="report-coraths-warning">
@@ -86,12 +86,12 @@
                 <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Yes—the name brings the vision into focus. A broken ship, spirits adrift around it, and [Fressen] standing at their center. The wider story begins here: Inaksha's meditation upon the Rod of Mimir has darkened her visions. The immediate scene is this: Corath explains that the Thul sought wisdom, but not every seeker remained worthy. He has heard of a dark kobold called Fressen studying…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Yes—the name brings the vision into focus. A broken ship, spirits adrift around it, and [Fressen] standing at their center.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Fressen">
                         <actions>
-                            <say-to-player target="event-player">Inaksha sends you to the shipwreck near Nalliten in Gotar. Confront Fressen there, survive the drifting spirits bound to him, and recover whatever record he carries. The wider story begins here: Inaksha's meditation upon the Rod of Mimir has darkened her visions. The immediate scene is this: Corath explains that the Thul sought wisdom, but not every seeker remained worthy. He has heard of a dark kobold called Fressen studying…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Inaksha sends you to the shipwreck near Nalliten in Gotar. Confront Fressen there, survive the drifting spirits bound to him, and recover whatever record he carries.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -99,10 +99,10 @@
             <objectives>
                 <whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467"
                              phrase="Fressen"
-                             prompt="Inaksha recognizes the name [Fressen] from her dark vision. The wider story begins here: Inaksha's meditation upon the Rod of Mimir has darkened her visions. The immediate scene is this: Corath explains that the Thul sought wisdom, but not every seeker remained worthy. He has heard of a dark kobold called Fressen studying…. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Inaksha recognizes the name [Fressen] from her dark vision." />
             </objectives>
             <on-complete>
-                <dialogue>Inaksha sends you to the shipwreck near Nalliten in Gotar. Confront Fressen there, survive the drifting spirits bound to him, and recover whatever record he carries. The wider story begins here: Inaksha's meditation upon the Rod of Mimir has darkened her visions. The immediate scene is this: Corath explains that the Thul sought wisdom, but not every seeker remained worthy. He has heard of a dark kobold called Fressen studying…. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Inaksha sends you to the shipwreck near Nalliten in Gotar. Confront Fressen there, survive the drifting spirits bound to him, and recover whatever record he carries.</dialogue>
             </on-complete>
         </step>
         <step id="confront-and-defeat-fressen">
@@ -113,7 +113,7 @@
                 <npc npcId="8ee1d1e5-0c6f-41a8-a557-ceedb6ff0314">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have followed a seer's dream into your grave. Spirits—rise and drag this intruder beneath the wreck! The wider story begins here: Inaksha's meditation upon the Rod of Mimir has darkened her visions. The immediate scene is this: Inaksha sends you to the shipwreck near Nalliten in Gotar. Confront Fressen there, survive the drifting spirits bound to him, and recover…. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You have followed a seer's dream into your grave. Spirits—rise and drag this intruder beneath the wreck!</say-to-player>
                             <spawn-npc-director definitionId="epic-midgard-fressen-drifting-spirit"
                                                 target="event-player"
                                                 count="4"
@@ -154,7 +154,7 @@
                 <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">That journal may turn a vision into a trail. Give it to me, and I shall study every mark Fressen left behind. The wider story begins here: Inaksha's meditation upon the Rod of Mimir has darkened her visions. The immediate scene is this: What you carry now bears the weight of The Darkness Given Words. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">That journal may turn a vision into a trail. Give it to me, and I shall study every mark Fressen left behind.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>

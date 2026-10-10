@@ -25,12 +25,12 @@
                 <npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have reached your thirtieth season, and my scouts have returned. Ask me where they found [Riocard]. The wider story begins here: Bas' Jewel named four figures, but only Riocard recoiled from its sight. The immediate scene is this: You have reached your thirtieth season, and Chieftess Niamh's scouts have returned with Riocard's location. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">You have reached your thirtieth season, and my scouts have returned. Ask me where they found [Riocard].</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Riocard">
                         <actions>
-                            <say-to-player target="event-player">You look for the druid Riocard? Aye, my guards have crossed his trail before. He is very powerful. What reason have you to seek such a vile man? Tell me whether you truly walk the path of Cad Goddeau and can speak that oath. The wider story begins here: Bas' Jewel named four figures, but only Riocard recoiled from its sight. The immediate scene is this: You have reached your thirtieth season, and Chieftess Niamh's scouts have returned with Riocard's location. Your answer must carry the meaning of the Old Hermit's vision before I reveal the refuge and the danger waiting there.</say-to-player>
+                            <say-to-player target="event-player">You look for the druid Riocard? Aye, my guards have crossed his trail before. He is very powerful. What reason have you to seek such a vile man? Tell me whether you truly walk the path of Cad Goddeau and can speak that oath.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -38,7 +38,7 @@
             <objectives>
                 <whisper-npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6"
                              phrase="Riocard"
-                             prompt="Chieftess Niamh says her scouts have returned. Ask her about [Riocard] so she knows you seek the renegade named by the Old Hermit's vision; after she answers, she will require the oath that binds this hunt to the path of Cad Goddeau. The wider story begins here: Bas' Jewel named four figures, but only Riocard recoiled from its sight. The immediate scene is this: You have reached your thirtieth season, and Chieftess Niamh's scouts have returned with Riocard's location. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Hear the name, hold the warning in your mind, and be ready to answer the next question with purpose rather than curiosity." />
+                             prompt="Chieftess Niamh says her scouts have returned. Ask her about [Riocard] so she knows you seek the renegade named by the Old Hermit's vision; after she answers, she will require the oath that binds this hunt to the path of Cad Goddeau." />
             </objectives>
         </step>
         <step id="prove-the-path">
@@ -49,12 +49,12 @@
                 <npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Riocard is no ordinary renegade. Before I reveal where my scouts last found his trail, tell me whether [I walk the path of Cad Goddeau] is truly your oath. The wider story begins here: Bas' Jewel named four figures, but only Riocard recoiled from its sight. The immediate scene is this: Riocard is no ordinary renegade, and Chieftess Niamh demands proof of your oath before revealing where her scouts found his trail. Your answer is the bridge between the Hermit's vision and the hunt that now waits in the Valley of Bri Leith.</say-to-player>
+                            <say-to-player target="event-player">Riocard is no ordinary renegade. Before I reveal where my scouts last found his trail, tell me whether [I walk the path of Cad Goddeau] is truly your oath.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="I walk the path of Cad Goddeau">
                         <actions>
-                            <say-to-player target="event-player">Then the armband and Bas' Jewel confirm the Hermit's vision. My scouts have traced Riocard to the refuge in the Valley of Bri Leith where you last encountered him. He has a druid guard, so do not mistake the guard for the true quarry: confront Riocard, defeat him, and then return Bas' Jewel to the Old Hermit in the Valley of Bri Leith. The wider story begins here: Bas' Jewel named four figures, but only Riocard recoiled from its sight. The immediate scene is this: Niamh has tested your oath and now gives you the road to the renegade.</say-to-player>
+                            <say-to-player target="event-player">Then the armband and Bas' Jewel confirm the Hermit's vision. My scouts have traced Riocard to the refuge in the Valley of Bri Leith where you last encountered him. He has a druid guard, so do not mistake the guard for the true quarry: confront Riocard, defeat him, and then return Bas' Jewel to the Old Hermit in the Valley of Bri Leith.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -62,7 +62,7 @@
             <objectives>
                 <whisper-npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6"
                              phrase="I walk the path of Cad Goddeau"
-                             prompt="Chieftess Niamh asks why you seek Riocard. Tell her [I walk the path of Cad Goddeau]. The wider story begins here: Bas' Jewel named four figures, but only Riocard recoiled from its sight. The immediate scene is this: Riocard is no ordinary renegade, and Chieftess Niamh demands proof of your oath before revealing where her scouts found his trail. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Chieftess Niamh asks why you seek Riocard. Tell her [I walk the path of Cad Goddeau]." />
             </objectives>
         </step>
         <step id="defeat-riocard">
@@ -73,7 +73,7 @@
                 <npc npcId="9cf7df67-0d7f-467a-8699-0d4efc2975b4">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Another fool who walks the path of Cad Goddeau! Why carry that burden when the forest itself could carry your enemies to their graves? The wider story begins here: Bas' Jewel named four figures, but only Riocard recoiled from its sight. The immediate scene is this: Another fool who walks the path of Cad Goddeau! Why carry that burden when the forest itself could carry your enemies to their graves. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Another fool who walks the path of Cad Goddeau! Why carry that burden when the forest itself could carry your enemies to their graves?</say-to-player>
                             <spawn-npc-director definitionId="epic-hibernia-harmony-riocard-druid-guard"
                                                 target="self"
                                                 count="1"
@@ -111,12 +111,12 @@
                 <npc npcId="528dc314-1f20-4a88-bf77-d20332ad4362">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">I recognize you. Have you brought me Bas' Jewel? The wider story begins here: Bas' Jewel named four figures, but only Riocard recoiled from its sight. The immediate scene is this: What you carry now bears the weight of The Gift Returned to Bas' Friend. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">I recognize you. Have you brought me Bas' Jewel?</say-to-player>
                         </actions>
                     </on-interact>
                     <on-receive-item itemId="hibernia_harmony_epic_25_bas_jewel">
                         <actions>
-                            <say-to-player target="event-player">I thank you. I truly do. I am pleased to know you were successful and that Bas' gift has returned. I would say we may now have peace, but you well know that this is not the case. Take this final gift and travel safely, my friend. The wider story begins here: Bas' Jewel named four figures, but only Riocard recoiled from its sight. The immediate scene is this: What you carry now bears the weight of The Gift Returned to Bas' Friend.</say-to-player>
+                            <say-to-player target="event-player">I thank you. I truly do. I am pleased to know you were successful and that Bas' gift has returned. I would say we may now have peace, but you well know that this is not the case. Take this final gift and travel safely, my friend.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
