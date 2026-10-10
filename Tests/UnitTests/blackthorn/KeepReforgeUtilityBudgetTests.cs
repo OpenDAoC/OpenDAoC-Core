@@ -662,7 +662,11 @@ public sealed class KeepReforgeUtilityBudgetTests
 
     private static StoredItem StoreAt(JObject source, Dictionary<int, JToken> stored, Dictionary<int, string> sentIds)
     {
-        TemplateSaveContext context = new(stored: stored, sentIds: sentIds);
+        Dictionary<int, JObject> sent = new(sentIds.Count);
+        foreach (KeyValuePair<int, string> sentId in sentIds)
+            sent[sentId.Key] = sentId.Key == SavedSlot ? source : new JObject { ["id_nb"] = sentId.Value };
+
+        TemplateSaveContext context = new(stored: stored, sent: sent);
         return TemplateItemStorage.Complete(
             pending: TemplateItemStorage.Prepare(source: source, slot: SavedSlot, context: context),
             lookup: null);

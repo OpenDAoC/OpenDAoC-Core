@@ -32,25 +32,39 @@ namespace DOL.GS
         /// <summary>Reads a template's stored items. See <see cref="TemplateItemStorage"/>.</summary>
         protected static Dictionary<string, object> LoadTemplateItems(string templateData)
         {
-            Dictionary<string, object> loadedItems = new();
-            foreach (KeyValuePair<int, JToken> kvp in TemplateItemStorage.ReadStoredItems(templateData: templateData))
-            {
-                object item;
-                try
-                {
-                    item = TemplateItemStorage.Load(stored: kvp.Value, slot: kvp.Key);
-                }
-                catch (Exception)
-                {
-                    // One malformed item leaves its slot empty rather than failing the whole template.
-                    continue;
-                }
-
-                if (item != null)
-                    loadedItems[kvp.Key.ToString()] = item;
-            }
+            Dictionary<int, JToken> stored = TemplateItemStorage.ReadStoredItems(templateData: templateData);
+            Dictionary<string, object> loadedItems = new(stored.Count);
+            foreach (KeyValuePair<int, JToken> kvp in stored)
+                AddLoadedItem(loadedItems: loadedItems, slot: kvp.Key, stored: kvp.Value);
 
             return loadedItems;
+        }
+
+        /// <summary>Loads items a save has just stored, without reading them back from their JSON.</summary>
+        protected static Dictionary<string, object> LoadTemplateItems(IReadOnlyDictionary<int, object> storedItems)
+        {
+            Dictionary<string, object> loadedItems = new(storedItems.Count);
+            foreach (KeyValuePair<int, object> kvp in storedItems)
+                AddLoadedItem(loadedItems: loadedItems, slot: kvp.Key, stored: TemplateItemStorage.ToToken(stored: kvp.Value));
+
+            return loadedItems;
+        }
+
+        private static void AddLoadedItem(Dictionary<string, object> loadedItems, int slot, JToken stored)
+        {
+            object item;
+            try
+            {
+                item = TemplateItemStorage.Load(stored: stored, slot: slot);
+            }
+            catch (Exception)
+            {
+                // One malformed item leaves its slot empty rather than failing the whole template.
+                return;
+            }
+
+            if (item != null)
+                loadedItems[slot.ToString()] = item;
         }
 
         protected static async Task<bool> EnsureResolvedAccountName(HttpContext context, string resolvedAccountName)

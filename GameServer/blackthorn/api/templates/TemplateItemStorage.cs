@@ -88,16 +88,14 @@ namespace DOL.GS
     /// </summary>
     internal sealed class TemplateSaveContext
     {
-        private static readonly List<int> NoSlots = new();
-
         private readonly IReadOnlyDictionary<int, JToken> _stored;
-        private readonly IReadOnlyDictionary<int, string> _sentIds;
+        private readonly IReadOnlyDictionary<int, JObject> _sent;
         private readonly Dictionary<string, List<int>> _storedSlotsById = new(StringComparer.OrdinalIgnoreCase);
 
-        public TemplateSaveContext(IReadOnlyDictionary<int, JToken> stored, IReadOnlyDictionary<int, string> sentIds)
+        public TemplateSaveContext(IReadOnlyDictionary<int, JToken> stored, IReadOnlyDictionary<int, JObject> sent)
         {
             _stored = stored;
-            _sentIds = sentIds;
+            _sent = sent;
             foreach (KeyValuePair<int, JToken> entry in stored)
             {
                 string id_nb = TemplateItemStorage.StoredId(stored: entry.Value);
@@ -122,13 +120,13 @@ namespace DOL.GS
         /// <summary>The slots that stored an item with this id_nb.</summary>
         public IReadOnlyList<int> StoredSlotsOf(string id_nb)
         {
-            return _storedSlotsById.TryGetValue(key: id_nb, value: out List<int> slots) ? slots : NoSlots;
+            return _storedSlotsById.TryGetValue(key: id_nb, value: out List<int> slots) ? slots : Array.Empty<int>();
         }
 
         /// <summary>Whether this save still sends this item in that slot, so what that slot stored is still its own.</summary>
         public bool StillHolds(int slot, string id_nb)
         {
-            return _sentIds.TryGetValue(key: slot, value: out string sent) && TemplateItemStorage.SameId(left: sent, right: id_nb);
+            return _sent.TryGetValue(key: slot, value: out JObject sent) && TemplateItemStorage.SameId(left: sent["id_nb"]?.ToString(), right: id_nb);
         }
     }
 
@@ -326,6 +324,17 @@ namespace DOL.GS
             return pending.Reforged
                 ? StoreReforge(pending: pending, id_nb: pending.Id, reforgeBase: unique.Base, unique: unique)
                 : new StoredItem(Data: CreateUniqueData(id_nb: pending.Id, unique: unique), Missing: false, ReforgeRejection: null, KeptPreviousReforge: false);
+        }
+
+        /// <summary>The stored form of an item as a token: stored data is a token, an id_nb or crafted fields.</summary>
+        public static JToken ToToken(object stored)
+        {
+            return stored switch
+            {
+                JToken token => token,
+                string id_nb => new JValue(value: id_nb),
+                _ => JToken.FromObject(o: stored),
+            };
         }
 
         public static object Load(JToken stored, int slot)

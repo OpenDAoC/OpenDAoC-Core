@@ -73,6 +73,20 @@ import {
   getOrderBids,
   hasReviewableBids,
 } from "../api/craftOrders";
+/** A save of the builder's template, recorded when it is sent so its reply can
+ *  tell whether it still applies. */
+interface TemplateSave {
+  sentItems: Record<string, InventoryItem | null>;
+  classId: number;
+  level: number;
+  /** The id the save was sent for; none for a new template or a copy. */
+  sentId: string | null | undefined;
+  sentPublic: boolean;
+  /** The template open while the save is in flight; a copy keeps its source
+   *  open until it is saved, or none when a list copy has replaced it. */
+  expectedOpenId: string | null;
+}
+
 /** Saves a template and says which unique items it had to leave out because
  *  they no longer exist in game — something the player has to act on. */
 const saveTemplateWithWarnings: typeof saveTemplate = async (...args) => {
@@ -84,6 +98,11 @@ const saveTemplateWithWarnings: typeof saveTemplate = async (...args) => {
       .join(", ");
     notify.warning(
       `No longer in the game, so left out of the template: ${names}`,
+    );
+  }
+  if (result.success && args[6] && result.isPublic === false) {
+    notify.warning(
+      `Kept private: a public template needs at least ${MIN_ITEMS_TO_PUBLISH} items, and it had fewer once the missing ones were left out.`,
     );
   }
   if (result.success && result.rejectedReforges?.length) {
@@ -1097,56 +1116,62 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       iso.endsWith("Z") || /[+\-]\d{2}:?\d{2}$/.test(iso) ? iso : iso + "Z",
     );
 
-  /** Brings the builder in line with a successful save of the open template:
-   *  what was saved, when, and under which id. `templateId` is the id the save
-   *  was sent for (none for a new template or a copy). When the server had to
-   *  change an item (left out, or a reforge it refused), the builder reloads
-   *  the template as saved through the normal load path rather than patching
-   *  what it shows; the slot editor closes so it reopens on the saved item. */
+  /** Brings the builder in line with a successful save: what was saved, when,
+   *  under which id and whether public. The reply applies only if the template
+   *  `expectedOpenId` (recorded when the save was sent) is still the one open;
+   *  otherwise the player has moved on and nothing in the builder is touched.
+   *  Returns whether it applied. */
   const recordSavedTemplate = (
     result: Awaited<ReturnType<typeof saveTemplate>>,
-    sentItems: Record<string, InventoryItem | null>,
-    classId: number,
-    level: number,
-    templateId: string | null | undefined,
+    save: TemplateSave,
   ) => {
+    if ((loadedTemplateIdRef.current ?? null) !== (save.expectedOpenId ?? null))
+      return false;
+
+    const { sentItems, classId, level } = save;
     lastSavedItemsRef.current = JSON.stringify({
       items: sentItems,
       classId,
       level,
     });
 
-    const savedId = result.templateId || templateId;
-    if (savedId) saveLocalMeta(savedId, classId, level);
+    const savedId = result.templateId || save.sentId;
+    const savedPublic = result.isPublic ?? save.sentPublic;
+    if (savedId) {
+      saveLocalMeta(savedId, classId, level);
+      // Keep the template's card in step with what was saved.
+      setTemplates((prev) =>
+        prev.map((t) =>
+          t.id === savedId
+            ? {
+                ...t,
+                isPublic: savedPublic,
+                items: result.savedItems ?? sentItems,
+                lastTimeRowUpdated:
+                  result.lastTimeRowUpdated ?? t.lastTimeRowUpdated,
+              }
+            : t,
+        ),
+      );
+    }
     if (result.lastTimeRowUpdated) {
       try {
         setLastAutoSave(parseUtcDate(result.lastTimeRowUpdated));
-        if (savedId) {
-          setTemplates((prev) =>
-            prev.map((t) =>
-              t.id === savedId
-                ? { ...t, lastTimeRowUpdated: result.lastTimeRowUpdated }
-                : t,
-            ),
-          );
-        }
       } catch {
         /* ignore */
       }
     }
-    if (result.templateId && result.templateId !== templateId) {
+    if (result.templateId && result.templateId !== save.sentId) {
       setLoadedTemplateId(result.templateId);
       // A newly created template: deep-link it so a reload restores it.
       const url = new URL(window.location.href);
       url.searchParams.set("templateId", result.templateId);
       window.history.replaceState({}, "", url.toString());
     }
-
-    // The rest only applies while the template saved is still the one open: a
-    // reply can arrive after the player has moved on to another template.
-    if ((loadedTemplateIdRef.current ?? null) !== (templateId ?? null)) return;
-    if (result.isPublic === false) setTemplateIsPublic(false);
+    // Only a save that asked to be public can have been kept private.
+    if (save.sentPublic && !savedPublic) setTemplateIsPublic(false);
     if (result.savedItems) showSavedItems(result.savedItems, classId, level);
+    return true;
   };
 
   /** Shows the template exactly as the server saved it, after a save that had
@@ -1198,9 +1223,14 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       if (result.success)
         adoptSavedClone(
           result,
-          template.items,
-          template.classId,
-          template.level ?? 50,
+          {
+            sentItems: template.items,
+            classId: template.classId,
+            level: template.level ?? 50,
+            sentId: undefined,
+            sentPublic: false,
+            expectedOpenId: null,
+          },
           cloneName,
         );
     } catch (e) {
@@ -1212,16 +1242,14 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
    *  player owns, and show it in their list. */
   const adoptSavedClone = (
     result: Awaited<ReturnType<typeof saveTemplate>>,
-    sentItems: Record<string, InventoryItem | null>,
-    classId: number,
-    level: number,
+    save: TemplateSave,
     cloneName: string,
   ) => {
-    recordSavedTemplate(result, sentItems, classId, level, undefined);
+    void handleLoadTemplates();
+    if (!recordSavedTemplate(result, save)) return;
     setIsTemplateOwner(true);
     setTemplateIsPublic(false);
     setTemplateName(cloneName);
-    void handleLoadTemplates();
   };
 
   autoSaveCallbackRef.current = async () => {
@@ -1244,6 +1272,14 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     const itemsToSave = Object.fromEntries(
       Object.entries(items).filter(([, v]) => v !== null),
     ) as Record<string, InventoryItem>;
+    const save: TemplateSave = {
+      sentItems: items,
+      classId: builderClassId,
+      level: templateLevel,
+      sentId: loadedTemplateId,
+      sentPublic: isPublicToSave,
+      expectedOpenId: loadedTemplateId,
+    };
     try {
       const result = await saveTemplateWithWarnings(
         templateName,
@@ -1254,14 +1290,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         templateDescription,
         isPublicToSave,
       );
-      if (result.success)
-        recordSavedTemplate(
-          result,
-          items,
-          builderClassId,
-          templateLevel,
-          loadedTemplateId,
-        );
+      if (result.success) recordSavedTemplate(result, save);
     } catch (e) {
       console.error("[AutoSave] failed", e);
     }
@@ -1367,6 +1396,14 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       const itemsToSave = Object.fromEntries(
         Object.entries(items).filter(([, v]) => v !== null),
       ) as Record<string, InventoryItem>;
+      const save: TemplateSave = {
+        sentItems: items,
+        classId: builderClassId,
+        level: templateLevel,
+        sentId: loadedTemplateId,
+        sentPublic: isPublicToSave,
+        expectedOpenId: loadedTemplateId,
+      };
       const result = await saveTemplateWithWarnings(
         templateName,
         itemsToSave,
@@ -1379,13 +1416,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       if (result.success) {
         toast.success("Template saved!");
         setShowSaveModal(false);
-        recordSavedTemplate(
-          result,
-          items,
-          builderClassId,
-          templateLevel,
-          loadedTemplateId,
-        );
+        recordSavedTemplate(result, save);
       } else {
         toast.error(result.error || "Failed to save template");
       }
@@ -1434,9 +1465,10 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
               : t,
           ),
         );
-        toast.success(
-          savedPublic ? "Template is now public." : "Template is now private.",
-        );
+        if (savedPublic === next)
+          toast.success(
+            next ? "Template is now public." : "Template is now private.",
+          );
       } else {
         toast.error(result.error || "Failed to update template");
       }
@@ -1464,6 +1496,14 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       const itemsToSave = Object.fromEntries(
         Object.entries(items).filter(([, v]) => v !== null),
       ) as Record<string, InventoryItem>;
+      const save: TemplateSave = {
+        sentItems: items,
+        classId: builderClassId,
+        level: templateLevel,
+        sentId: loadedTemplateId,
+        sentPublic: next,
+        expectedOpenId: loadedTemplateId,
+      };
       const result = await saveTemplateWithWarnings(
         templateName,
         itemsToSave,
@@ -1474,20 +1514,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         next,
       );
       if (result.success) {
-        recordSavedTemplate(
-          result,
-          items,
-          builderClassId,
-          templateLevel,
-          loadedTemplateId,
-        );
-        setTemplates((prev) =>
-          prev.map((t) =>
-            t.id === loadedTemplateId
-              ? { ...t, isPublic: result.isPublic ?? next }
-              : t,
-          ),
-        );
+        recordSavedTemplate(result, save);
       } else {
         toast.error(result.error || "Failed to update template");
         setTemplateIsPublic(!next);
@@ -1673,6 +1700,14 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     }
 
     const cloneName = templateName + " (Clone)";
+    const cloneSave: TemplateSave = {
+      sentItems: items,
+      classId: builderClassId,
+      level: templateLevel,
+      sentId: undefined,
+      sentPublic: false,
+      expectedOpenId: loadedTemplateId,
+    };
     try {
       const result = await saveTemplateWithWarnings(
         cloneName,
@@ -1688,13 +1723,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         toast.success("Template cloned successfully!");
         // Carry on editing the copy, so later saves update it rather than
         // creating yet another template.
-        adoptSavedClone(
-          result,
-          items,
-          builderClassId,
-          templateLevel,
-          cloneName,
-        );
+        adoptSavedClone(result, cloneSave, cloneName);
       } else {
         toast.error(result.error || "Failed to clone template");
       }

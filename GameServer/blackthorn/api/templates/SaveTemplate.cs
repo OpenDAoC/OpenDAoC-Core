@@ -59,11 +59,16 @@ namespace DOL.GS
             SaveTemplateRequest request;
             try
             {
-                request = JsonConvert.DeserializeObject<SaveTemplateRequest>(text);
+                request = JsonConvert.DeserializeObject<SaveTemplateRequest>(value: text);
             }
             catch (JsonException)
             {
-                await c.Response.WriteAsJsonAsync(new { success = false, error = "The template data could not be read" });
+                request = null;
+            }
+
+            if (request == null)
+            {
+                await c.Response.WriteAsJsonAsync(value: new { success = false, error = "The template data could not be read" });
                 return;
             }
 
@@ -101,20 +106,16 @@ namespace DOL.GS
 
                 // The items sent, by slot; an empty or unnumbered slot is skipped.
                 Dictionary<int, JObject> sentItems = new(request.Items?.Count ?? 0);
-                Dictionary<int, string> sentIds = new(request.Items?.Count ?? 0);
                 if (request.Items != null)
                 {
                     foreach (KeyValuePair<string, JObject> kvp in request.Items)
                     {
-                        if (kvp.Value == null || !int.TryParse(kvp.Key, out int slot))
-                            continue;
-
-                        sentItems[slot] = kvp.Value;
-                        sentIds[slot] = kvp.Value["id_nb"]?.ToString();
+                        if (kvp.Value != null && int.TryParse(kvp.Key, out int slot))
+                            sentItems[slot] = kvp.Value;
                     }
                 }
 
-                TemplateSaveContext context = new(stored: TemplateItemStorage.ReadStoredItems(templateData: previousData), sentIds: sentIds);
+                TemplateSaveContext context = new(stored: TemplateItemStorage.ReadStoredItems(templateData: previousData), sent: sentItems);
 
                 // Every item is prepared first, so the unique items seen for the first time are found together.
                 List<(int slot, PendingItem item)> pendingItems = new(sentItems.Count);
@@ -144,7 +145,8 @@ namespace DOL.GS
                     if (stored.ReforgeRejection != null)
                         rejectedReforges.Add(item: new { slot, reason = stored.ReforgeRejection, keptPrevious = stored.KeptPreviousReforge });
 
-                    if (stored.Corrected)
+                    // Anything not stored as sent counts, an item with no id among them.
+                    if (stored.Corrected || stored.Data == null)
                         correctedSlots.Add(item: slot);
                 }
 
@@ -198,7 +200,7 @@ namespace DOL.GS
                     rejectedReforges = rejectedReforges,
                     correctedSlots = correctedSlots,
                     isPublic = isPublic,
-                    savedItems = correctedSlots.Count > 0 ? LoadTemplateItems(templateData: templateData) : null,
+                    savedItems = correctedSlots.Count > 0 ? LoadTemplateItems(storedItems: templateItems) : null,
                     lastTimeRowUpdated = now.ToString("o")
                 });
             }
