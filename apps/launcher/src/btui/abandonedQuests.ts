@@ -67,6 +67,10 @@ export const subscribeAbandonedQuests = (listener: () => void) => {
 
 export const getAbandonedQuestsVersion = () => version;
 
+/** Whether the server has confirmed this quest abandoned in this session. */
+export const isQuestAbandoned = (questId: number) =>
+  abandonedQuestIds.has(questId);
+
 /**
  * Rewrites quests the player has abandoned so they read as un-acquired. They
  * drop out of "Current Quests" and, if still relevant, reappear as available
