@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-keapi" version="2" name="Keapi" model="507" level="20" size="50" realm="2" speed="0" respawnInterval="5m" guild="Poison Merchant">
-  <spawn regionId="240" x="770510" y="837379" z="4624" heading="2048" />
-  <behaviors><passive /></behaviors>
+<npc visibility="live"
+     id="epic-midgard-keapi"
+     version="2"
+     name="Keapi"
+     model="507"
+     level="20"
+     size="50"
+     realm="2"
+     speed="0"
+     respawnInterval="5m"
+     guild="Poison Merchant"
+     class="DOL.GS.GameMerchant">
+    <spawn regionId="240"
+           x="770202"
+           y="837303"
+           z="4628"
+           heading="36" />
+    <equiptemplate id="7c7d94d1-97df-4b54-a8f2-df0bbb28ec63" />
+    <behaviors>
+        <passive />
+    </behaviors>
 </npc>
