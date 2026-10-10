@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-rogue-epic-11-masrim-s-spell"
-       version="9"
+       version="12"
        name="Epic - Hunt for Dorga"
        startNpcId="77015216-843b-4855-8746-06af6d2a1d66"
        minLevel="11"
@@ -20,6 +20,9 @@
         <class value="25" />
         <quest-completed questId="midgard-epic-07-traveler-s-way" />
     </eligibility>
+    <on-accept>
+        <dialogue>You have reached the threshold where a hunter's name must be earned in the field, and I will not waste your first chance on a meaningless exercise. Travel to Audliten in East Svealand and find Trapper Jora. Her knowledge of the wilds has brought an urgent problem to my attention. An envy drake named Dorga has become a danger near the routes by Fort Atla, and Jora needs someone willing to face it when lesser hunters would turn aside. Hear her account, hunt Dorga, recover the drake's eye, and carry that proof back to her. When she accepts the trophy, return to me in Jordheim so I can judge whether your first commission was completed with the patience, courage, and precision expected of a Midgard hunter.</dialogue>
+    </on-accept>
     <on-abandon>
         <remove-item itemId="midgard_rogue_epic_11_dorgas_eye"
                      count="1" />
@@ -29,12 +32,26 @@
             <title>Trapper Jora's Problem</title>
             <description>Hauk has sent you to Audliten, where Trapper Jora needs a hunter willing to face the envy drake troubling the wilds.</description>
             <goal>Speak with Trapper Jora in East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="db213640-db1b-4980-b8ce-f2d9bfe67fe1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have come from Hauk, then, and I can see that he has sent you because he believes your training has brought you to the point where service must become more than practice. I am Trapper Jora, and the trouble I carry is not a story I can leave with any passing traveler. An envy drake named Dorga has made the wilds of East Svealand dangerous, and the beast is not alone when it turns its anger on those who pass. If you have truly come to help [with my problems], say so plainly, and I will tell you what must be done. I will not send you into danger without explaining what I know, but I need someone prepared to carry the task through and return with proof.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="with my problems">
+                        <actions>
+                            <say-to-player target="event-player">Then listen carefully, because I will trust you with the part of this trouble that cannot be solved by rumors. Dorga is an envy drake that prowls in the wilds of East Svealand, and envy drakelings gather around it to defend it when danger comes. Defeat Dorga before the drake and its companions make the route more dangerous for everyone who travels there. When the beast falls, bring me its eye; I need that proof before I can believe the danger has ended. Return the eye to me in Audliten, and once I accept it, go back to Hauk in Jordheim and tell him that you carried my problem to its end. Do not mistake this for a simple hunt: the drakelings will answer Dorga's presence, and your success will depend on keeping your purpose when they close around you.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="db213640-db1b-4980-b8ce-f2d9bfe67fe1" />
+                <whisper-npc npcId="db213640-db1b-4980-b8ce-f2d9bfe67fe1"
+                             phrase="with my problems"
+                             prompt="Tell Jora plainly that you have come to help [with my problems]. She needs to know that Hauk sent someone willing to hear the whole account, face Dorga and the envy drakelings that guard it, recover Dorga's eye, and return with proof. The decision is yours, but once you give your word, the task will demand patience and courage, and Jora will expect you to carry the hunt through rather than leave the danger for another traveler." />
             </objectives>
-            <on-complete>
-                <dialogue>Jora asks you to kill the envy drake Dorga northwest of the bridge near Fort Atla and bring back its eye. The wider story begins here: Hauk sends Midgard's newest hunter to Trapper Jora in Audliten, where an envy drake named Dorga has become a grave concern. The immediate scene is this: Hauk has sent you to Audliten, where Trapper Jora needs a hunter willing to face the envy drake troubling the wilds. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
-            </on-complete>
         </step>
         <step id="hunt-dorga">
             <title>Hunt for Dorga</title>
@@ -52,6 +69,15 @@
             <title>Dorga's Eye</title>
             <description>Dorga's eye is the proof Jora requested, and its return will show that the danger outside Fort Atla has ended.</description>
             <goal>Give Dorga's Eye to Trapper Jora in East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="db213640-db1b-4980-b8ce-f2d9bfe67fe1">
+                    <on-receive-item itemId="midgard_rogue_epic_11_dorgas_eye">
+                        <actions>
+                            <say-to-player target="event-player">I accept Dorga's eye, and now I know that the danger troubling East Svealand has been answered. You faced the envy drake and returned with proof instead of leaving me to rely on frightened reports. I will remember that. Take the road back to Hauk in Jordheim and tell him that I sent you to settle my problem and that you completed the hunt. He will decide what your success means for your standing as a Midgard hunter, and he will give you the reward promised for this service. Carry the lesson with you: a hunter's duty is not finished when the target falls; it is finished when the person who trusted you has received the truth of what you accomplished.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="db213640-db1b-4980-b8ce-f2d9bfe67fe1"
                               itemId="midgard_rogue_epic_11_dorgas_eye" />
@@ -59,18 +85,26 @@
             <on-complete>
                 <remove-item itemId="midgard_rogue_epic_11_dorgas_eye"
                              count="1" />
-                <dialogue>Jora accepts the eye and sends you back to Hauk. The wider story begins here: Hauk sends Midgard's newest hunter to Trapper Jora in Audliten, where an envy drake named Dorga has become a grave concern. The immediate scene is this: Dorga's eye is the proof Jora requested, and its return will show that the danger outside Fort Atla has ended. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="return-to-hauk">
             <title>The Hunter's Reward</title>
             <description>Jora has accepted the trophy and sent you home to Jordheim, where Hauk will judge the success of your hunt.</description>
             <goal>Speak with Hauk in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="77015216-843b-4855-8746-06af6d2a1d66">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned from Audliten, and I can see from your bearing that Trapper Jora's trouble no longer rests on her shoulders alone. You went where I sent you, faced Dorga and the envy drakelings that guarded it, and carried the proof back to Jora so she could judge the danger ended. That is the first duty of a hunter: hear the need, meet the danger, and return with the truth rather than a boast. I have received Jora's report and recognize your work as a successful hunt. Keep the lesson with you as you continue along the hunter's path, and take Bowman's Gloves as the reward I promised for completing this commission.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="77015216-843b-4855-8746-06af6d2a1d66" />
             </objectives>
             <on-complete>
-                <complete-quest>Hauk gives you the Bowman's Gloves. You complete Hunt for Dorga.</complete-quest>
+                <complete-quest />
             </on-complete>
         </step>
     </steps>
@@ -78,7 +112,7 @@
              money="1500"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="midgard_rogue_epic_11_masrim_s_spell_reward_25"
+        <item itemId="dbe_106809"
               count="1"
               class="25" />
     </rewards>
