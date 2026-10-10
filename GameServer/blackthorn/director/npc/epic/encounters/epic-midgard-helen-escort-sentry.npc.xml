@@ -14,7 +14,7 @@
            y="789875"
            z="4827"
            heading="1911" />
-    <equipmenttemplate id="4717ed26-3c6b-4ec3-9b0e-f658493cecaf" />
+    <equiptemplate id="4717ed26-3c6b-4ec3-9b0e-f658493cecaf" />
     <behaviors>
         <passive />
     </behaviors>
