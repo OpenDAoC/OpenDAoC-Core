@@ -835,6 +835,30 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     }
     return "dual";
   });
+  const availableWeaponSets = useMemo(() => {
+    const sets: ("dual" | "twohand" | "ranged")[] = [];
+    if (
+      classCanUseWeaponSlot(eInventorySlot.RightHandWeapon) ||
+      classCanUseWeaponSlot(eInventorySlot.LeftHandWeapon)
+    ) {
+      sets.push("dual");
+    }
+    if (classCanUseWeaponSlot(eInventorySlot.TwoHandWeapon)) {
+      sets.push("twohand");
+    }
+    if (classCanUseWeaponSlot(eInventorySlot.DistanceWeapon)) {
+      sets.push("ranged");
+    }
+    return sets;
+  }, [classWeaponSlots]);
+  useEffect(() => {
+    if (
+      availableWeaponSets.length > 0 &&
+      !availableWeaponSets.includes(activeWeaponSet)
+    ) {
+      setActiveWeaponSet(availableWeaponSets[0]);
+    }
+  }, [availableWeaponSets, activeWeaponSet]);
   // User-level preference (not saved with the template) for the quality new
   // crafted items default to. Set from the hamburger menu's Default Quality
   // submenu.
@@ -7204,7 +7228,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
               const showDistance = classCanUseWeaponSlot(
                 eInventorySlot.DistanceWeapon,
               );
-              const showDualToggle = showRight || showLeft;
+              const showDualToggle = availableWeaponSets.includes("dual");
 
               return (
                 <>
@@ -7254,68 +7278,70 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                   </div>
 
                   {/* ── Weapon set toggle ── */}
-                  <div className="flex gap-1 bg-neutral-900/80 p-1 border border-neutral-700/60">
-                    {showDualToggle && (
-                      <BTTooltip tooltip="Right Hand + Left Hand">
-                        <button
-                          className={`flex-1 text-[13px] py-1 ${
-                            activeWeaponSet === "dual"
-                              ? "bg-neutral-600 text-white"
-                              : "text-neutral-500 hover:bg-neutral-800"
-                          }`}
-                          onClick={() => {
-                            setActiveWeaponSet("dual");
-                            localStorage.setItem(
-                              "templateBuilder_activeWeaponSet",
-                              "dual",
-                            );
-                          }}
-                        >
-                          1H
-                        </button>
-                      </BTTooltip>
-                    )}
-                    {showTwoHand && (
-                      <BTTooltip tooltip="Two Handed Weapon">
-                        <button
-                          className={`flex-1 text-[13px] py-1 ${
-                            activeWeaponSet === "twohand"
-                              ? "bg-neutral-600 text-white"
-                              : "text-neutral-500 hover:bg-neutral-800"
-                          }`}
-                          onClick={() => {
-                            setActiveWeaponSet("twohand");
-                            localStorage.setItem(
-                              "templateBuilder_activeWeaponSet",
-                              "twohand",
-                            );
-                          }}
-                        >
-                          2H
-                        </button>
-                      </BTTooltip>
-                    )}
-                    {showDistance && (
-                      <BTTooltip tooltip="Ranged Weapon">
-                        <button
-                          className={`flex-1 text-[13px] py-1 ${
-                            activeWeaponSet === "ranged"
-                              ? "bg-neutral-600 text-white"
-                              : "text-neutral-500 hover:bg-neutral-800"
-                          }`}
-                          onClick={() => {
-                            setActiveWeaponSet("ranged");
-                            localStorage.setItem(
-                              "templateBuilder_activeWeaponSet",
-                              "ranged",
-                            );
-                          }}
-                        >
-                          Ranged
-                        </button>
-                      </BTTooltip>
-                    )}
-                  </div>
+                  {availableWeaponSets.length > 1 && (
+                    <div className="flex gap-1 bg-neutral-900/80 p-1 border border-neutral-700/60">
+                      {showDualToggle && (
+                        <BTTooltip tooltip="Right Hand + Left Hand">
+                          <button
+                            className={`flex-1 text-[13px] py-1 ${
+                              activeWeaponSet === "dual"
+                                ? "bg-neutral-600 text-white"
+                                : "text-neutral-500 hover:bg-neutral-800"
+                            }`}
+                            onClick={() => {
+                              setActiveWeaponSet("dual");
+                              localStorage.setItem(
+                                "templateBuilder_activeWeaponSet",
+                                "dual",
+                              );
+                            }}
+                          >
+                            1H
+                          </button>
+                        </BTTooltip>
+                      )}
+                      {showTwoHand && (
+                        <BTTooltip tooltip="Two Handed Weapon">
+                          <button
+                            className={`flex-1 text-[13px] py-1 ${
+                              activeWeaponSet === "twohand"
+                                ? "bg-neutral-600 text-white"
+                                : "text-neutral-500 hover:bg-neutral-800"
+                            }`}
+                            onClick={() => {
+                              setActiveWeaponSet("twohand");
+                              localStorage.setItem(
+                                "templateBuilder_activeWeaponSet",
+                                "twohand",
+                              );
+                            }}
+                          >
+                            2H
+                          </button>
+                        </BTTooltip>
+                      )}
+                      {showDistance && (
+                        <BTTooltip tooltip="Ranged Weapon">
+                          <button
+                            className={`flex-1 text-[13px] py-1 ${
+                              activeWeaponSet === "ranged"
+                                ? "bg-neutral-600 text-white"
+                                : "text-neutral-500 hover:bg-neutral-800"
+                            }`}
+                            onClick={() => {
+                              setActiveWeaponSet("ranged");
+                              localStorage.setItem(
+                                "templateBuilder_activeWeaponSet",
+                                "ranged",
+                              );
+                            }}
+                          >
+                            Ranged
+                          </button>
+                        </BTTooltip>
+                      )}
+                    </div>
+                  )}
                 </>
               );
             })()}
