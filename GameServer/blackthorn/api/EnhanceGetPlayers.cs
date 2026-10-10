@@ -144,25 +144,16 @@ namespace DOL.GS
             string crafterName = AbstractCraftingSkill.IsEnhancementSkill(selectedSkill)
                 ? EnhancementManager.GetCrafterName(selectedSkill)
                 : string.Empty;
-            List<EnhancementRequestDto> pendingRequests = EnhancementRequestService.GetPendingForTarget(player)
-                .Select(request => new EnhancementRequestDto
-                {
-                    requestId = request.Id,
-                    enhancerName = request.EnhancerPlayer?.Name,
-                    itemId = request.ItemId,
-                    itemName = request.ItemName,
-                    itemSlot = request.ItemSlot,
-                    craftSkillValue = request.CraftSkill,
-                    secondsRemaining = request.SecondsRemaining
-                })
-                .ToList();
+            List<EnhancementRequestDto> pendingRequests = EnhancementRequestDto.ForTarget(player);
+            List<EnhancementRequestDto> outgoingRequests = EnhancementRequestDto.ForEnhancer(player);
 
             return new
             {
                 success = true,
                 players = players,
                 crafterName,
-                pendingRequests
+                pendingRequests,
+                outgoingRequests
             };
         }
     }
@@ -385,7 +376,33 @@ namespace DOL.GS
         public string itemName { get; set; }
         public int itemSlot { get; set; }
         public eCraftingSkill craftSkillValue { get; set; }
+        public string targetName { get; set; }
         public int secondsRemaining { get; set; }
+
+        public static List<EnhancementRequestDto> ForTarget(BTPlayer player)
+        {
+            return EnhancementRequestService.GetPendingForTarget(player).Select(From).ToList();
+        }
+
+        public static List<EnhancementRequestDto> ForEnhancer(BTPlayer player)
+        {
+            return EnhancementRequestService.GetPendingForEnhancer(player).Select(From).ToList();
+        }
+
+        private static EnhancementRequestDto From(EnhancementRequest request)
+        {
+            return new EnhancementRequestDto
+            {
+                requestId = request.Id,
+                enhancerName = request.EnhancerPlayer?.Name,
+                targetName = request.TargetPlayer?.Name,
+                itemId = request.ItemId,
+                itemName = request.ItemName,
+                itemSlot = request.ItemSlot,
+                craftSkillValue = request.CraftSkill,
+                secondsRemaining = request.SecondsRemaining
+            };
+        }
     }
 
 
