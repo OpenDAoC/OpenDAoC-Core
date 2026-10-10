@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.API;
 using System.Reflection;
 using Newtonsoft.Json.Linq;
 
@@ -378,7 +379,7 @@ public sealed class KeepReforgeUtilityBudgetTests
             ["bonus2"] = 15,
         };
 
-        Assert.True(TemplateItemStorage.TryCreateStoredItem(source: source, stored: out object stored, error: out string error), error);
+        Assert.True(TemplateItemStorage.TryCreateStoredItem(source: source, previous: null, stored: out object stored, error: out string error), error);
         var loaded = (Dictionary<string, object>)TemplateItemStorage.Load(stored: JObject.FromObject(stored), slot: 21);
 
         Assert.Equal("Reforged Mithril Helm", loaded["name"]);
@@ -389,6 +390,43 @@ public sealed class KeepReforgeUtilityBudgetTests
         Assert.Equal(15, loaded["bonus2"]);
         Assert.Equal(21, loaded["slot"]);
         Assert.Equal("crafted_chatlog_1", loaded["objectId"]);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_KeepsAnUnchangedItemWithoutLookingItUpAgain()
+    {
+        var previous = new JObject
+        {
+            ["id_nb"] = "Unique_sold_since",
+            [TemplateItemStorage.SnapshotKey] = JObject.FromObject(new AppInventoryItem { id_nb = "Unique_sold_since", name = "Sold Helm" }),
+        };
+
+        Assert.True(TemplateItemStorage.TryCreateStoredItem(source: new JObject { ["id_nb"] = "Unique_sold_since" }, previous: previous, stored: out object stored, error: out string error), error);
+        Assert.Same(previous, stored);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateReforgedItem_LoadReturnsTheItemItselfWhenStoredLinesRepeatAProperty()
+    {
+        var stored = new JObject
+        {
+            ["id_nb"] = "Unique_repeat",
+            ["reforged"] = true,
+            ["bonus1Type"] = (int)eProperty.Strength,
+            ["bonus1"] = 5,
+            ["bonus2Type"] = (int)eProperty.Strength,
+            ["bonus2"] = 5,
+            [TemplateItemStorage.SnapshotKey] = JObject.FromObject(new AppInventoryItem { id_nb = "Unique_repeat", name = "Helm", bonus1Type = (int)eProperty.Dexterity, bonus1 = 9 }),
+            ["base"] = JObject.FromObject(new TemplateReforgeBase { id_nb = "Unique_repeat", name = "Helm", bonuses = new List<TemplateReforgeBonus>() }),
+        };
+
+        AppInventoryItem loaded = TemplateReforgedItem.Load(stored);
+
+        Assert.IsNotType<TemplateReforgedItem>(loaded);
+        Assert.Equal((int)eProperty.Dexterity, loaded.bonus1Type);
+        Assert.Equal(9, loaded.bonus1);
     }
 
     private static DbInventoryItem CreatePlateItem((eProperty property, int value)[] bonuses)

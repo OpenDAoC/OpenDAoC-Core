@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using DOL.GS.API.Routes;
 using Microsoft.AspNetCore.Http;
-using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace DOL.GS
@@ -34,22 +33,21 @@ namespace DOL.GS
         protected static Dictionary<string, object> LoadTemplateItems(string templateData)
         {
             Dictionary<string, object> loadedItems = new();
-            try
+            foreach (KeyValuePair<int, JToken> kvp in TemplateItemStorage.ReadStoredItems(templateData))
             {
-                Dictionary<int, JToken> savedItems = JsonConvert.DeserializeObject<Dictionary<int, JToken>>(templateData);
-                if (savedItems == null)
-                    return loadedItems;
-
-                foreach (KeyValuePair<int, JToken> kvp in savedItems)
+                object item;
+                try
                 {
-                    object item = TemplateItemStorage.Load(stored: kvp.Value, slot: kvp.Key);
-                    if (item != null)
-                        loadedItems[kvp.Key.ToString()] = item;
+                    item = TemplateItemStorage.Load(stored: kvp.Value, slot: kvp.Key);
                 }
-            }
-            catch (Exception)
-            {
-                // Old or malformed data returns whatever items were read before the failure.
+                catch (Exception)
+                {
+                    // One malformed item leaves its slot empty rather than failing the whole template.
+                    continue;
+                }
+
+                if (item != null)
+                    loadedItems[kvp.Key.ToString()] = item;
             }
 
             return loadedItems;

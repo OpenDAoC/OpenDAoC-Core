@@ -539,6 +539,11 @@ const withItemBonuses = (
   return updated;
 };
 
+/** The RGB of a slot's item tint: cyan for a unique item, which outranks
+ *  purple for a reforged one, or null for no tint. */
+const getItemTintRgb = (item: InventoryItem | null | undefined) =>
+  item?.unique ? "34,211,238" : isReforgedItem(item) ? "168,85,247" : null;
+
 /** Puts a reforged item back to the item it was made from. */
 const restoreReforgedItem = (
   item: InventoryItem,
@@ -3202,6 +3207,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       active = false;
 
     const isDisabled = disabledSlots.has(slot);
+    const itemTint = getItemTintRgb(item);
     const opacityClass = !active
       ? "opacity-40 grayscale"
       : isDisabled
@@ -3239,12 +3245,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
               className="cursor-pointer w-[24px] h-[24px]"
             />
           )}
-          {isReforgedItem(item) && (
+          {itemTint && (
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
-                background:
-                  "linear-gradient(to bottom, rgba(168,85,247,0.45), rgba(168,85,247,0.20))",
+                background: `linear-gradient(to bottom, rgba(${itemTint},0.45), rgba(${itemTint},0.20))`,
               }}
             />
           )}
@@ -3508,6 +3513,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     }
 
     const isDisabled = disabledSlots.has(slot);
+    const itemTint = getItemTintRgb(item);
 
     const btn = (
       <button
@@ -3600,13 +3606,12 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
               }}
             />
           )}
-          {/* Purple overlay for reforged items */}
-          {isReforgedItem(item) && (
+          {/* Cyan overlay for unique items, purple for reforged ones */}
+          {itemTint && (
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
-                background:
-                  "linear-gradient(to bottom, rgba(168,85,247,0.40), rgba(168,85,247,0.15))",
+                background: `linear-gradient(to bottom, rgba(${itemTint},0.40), rgba(${itemTint},0.15))`,
               }}
             />
           )}
@@ -6802,6 +6807,13 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                         <span className="text-[13px] text-purple-300">
                           (Reforged)
                         </span>
+                      )}
+                      {items[selectedDollSlot]?.unique && (
+                        <BTTooltip tooltip="A one-of-a-kind item, not a shared drop">
+                          <span className="text-[13px] text-cyan-300">
+                            (Unique)
+                          </span>
+                        </BTTooltip>
                       )}
                       {items[selectedDollSlot]?.reforgeBase && (
                         <BTTooltip tooltip="Put this item back to its original stats">

@@ -978,6 +978,11 @@ namespace DOL.GS.API
             get;
             set;
         }
+        public bool unique
+        {
+            get;
+            set;
+        }
         public string craftedIn
         {
             get;
@@ -1081,6 +1086,7 @@ namespace DOL.GS.API
             this.slot = item.SlotPosition;
             this.name = item.Name;
             this.reforged = KeepReforgeService.IsKeepReforged(item);
+            this.unique = !string.IsNullOrEmpty(item.UTemplate_Id);
             if (template == null)
             {
                 this.utility = item.Utility > 0 ? item.Utility : 0;

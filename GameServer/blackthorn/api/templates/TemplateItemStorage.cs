@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.Scripts;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace DOL.GS
@@ -13,8 +14,9 @@ namespace DOL.GS
     /// </summary>
     public static class TemplateItemStorage
     {
-        private const string CraftedPrefix = "crafted_";
         public const string SnapshotKey = "snapshot";
+        private const string CraftedPrefix = "crafted_";
+        private const int BonusSlots = 10;
 
         private enum FieldKind { Int, Bool, String }
 
@@ -45,7 +47,7 @@ namespace DOL.GS
                 new("reforged", FieldKind.Bool, false),
             };
 
-            for (int i = 1; i <= 10; i++)
+            for (int i = 1; i <= BonusSlots; i++)
             {
                 fields.Add(new($"bonus{i}", FieldKind.Int, 0));
                 fields.Add(new($"bonus{i}Type", FieldKind.Int, 0));
@@ -54,11 +56,30 @@ namespace DOL.GS
             return fields.ToArray();
         }
 
+        /// <summary>A template's stored items by slot, or an empty set for no or unreadable data.</summary>
+        public static Dictionary<int, JToken> ReadStoredItems(string templateData)
+        {
+            if (string.IsNullOrEmpty(templateData))
+                return new Dictionary<int, JToken>();
+
+            try
+            {
+                return JsonConvert.DeserializeObject<Dictionary<int, JToken>>(templateData) ?? new Dictionary<int, JToken>();
+            }
+            catch (JsonException)
+            {
+                return new Dictionary<int, JToken>();
+            }
+        }
+
         /// <summary>
-        /// Converts an item sent by the template builder into its stored form. Returns false only for a
-        /// builder reforge the keep forge rules reject. A null <paramref name="stored"/> means nothing to store.
+        /// Converts an item sent by the template builder into its stored form. An item unchanged from
+        /// <paramref name="previous"/>, what the template already stored in that slot, is kept as it was: a
+        /// unique item stays in the template after it is sold or salvaged, and is read from the database only
+        /// when it is first added. Returns false, with an error, for an item that can't be found or a builder
+        /// reforge the keep forge rules reject.
         /// </summary>
-        public static bool TryCreateStoredItem(JObject source, out object stored, out string error)
+        public static bool TryCreateStoredItem(JObject source, JToken previous, out object stored, out string error)
         {
             stored = null;
             error = null;
@@ -75,15 +96,64 @@ namespace DOL.GS
                 return true;
             }
 
-            if (TemplateReforgedItem.IsReforged(source))
+            bool reforged = TemplateReforgedItem.IsReforged(source);
+            if (IsUnchanged(source: source, id_nb: id_nb, reforged: reforged, previous: previous))
             {
-                bool valid = TemplateReforgedItem.TryCreateStoredData(source: source, stored: out JObject reforged, error: out error);
-                stored = reforged;
+                stored = previous;
+                return true;
+            }
+
+            if (reforged)
+            {
+                bool valid = TemplateReforgedItem.TryCreateStoredData(source: source, stored: out JObject reforgedData, error: out error);
+                stored = reforgedData;
                 return valid;
             }
 
-            stored = StartDbCache.GetItemTemplate(id_nb) != null ? id_nb : CreateUniqueSnapshot(id_nb) ?? (object)id_nb;
+            if (!TryResolveItem(id_nb: id_nb, item: out DbItemTemplate item, keepReforged: out bool keepReforged))
+            {
+                error = $"{id_nb} could not be found";
+                return false;
+            }
+
+            stored = item is DbItemUnique unique
+                ? new JObject
+                {
+                    ["id_nb"] = id_nb,
+                    [SnapshotKey] = CreateSnapshot(unique: unique, keepReforged: keepReforged),
+                }
+                : id_nb;
             return true;
+        }
+
+        /// <summary>
+        /// Finds an item by id: the item cache for an ordinary item, otherwise the database for a unique item.
+        /// A unique item is read through the inventory row holding it, as the keep forge's creator and
+        /// breadcrumb marks live on that row rather than on the unique template.
+        /// </summary>
+        public static bool TryResolveItem(string id_nb, out DbItemTemplate item, out bool keepReforged)
+        {
+            keepReforged = false;
+            item = null;
+            if (string.IsNullOrEmpty(id_nb))
+                return false;
+
+            item = StartDbCache.GetItemTemplate(id_nb);
+            if (item != null)
+                return true;
+
+            DbInventoryItem holder = GameServer.Database.SelectObject<DbInventoryItem>(DB.Column("UTemplate_Id").IsEqualTo(id_nb));
+            if (holder?.Template is not DbItemUnique unique)
+                return false;
+
+            item = unique;
+            keepReforged = KeepReforgeService.IsKeepReforged(holder);
+            return true;
+        }
+
+        public static JObject CreateSnapshot(DbItemUnique unique, bool keepReforged)
+        {
+            return JObject.FromObject(new AppInventoryItem(unique) { reforged = keepReforged, unique = true });
         }
 
         public static object Load(JToken stored, int slot)
@@ -98,7 +168,7 @@ namespace DOL.GS
                 case JObject data when data["isCrafted"]?.Value<bool>() == true:
                 {
                     Dictionary<string, object> crafted = ReadCraftedFields(data);
-                    string id_nb = data["id_nb"]?.ToString() ?? $"crafted_{DateTime.Now.Ticks}";
+                    string id_nb = data["id_nb"]?.ToString() ?? $"{CraftedPrefix}{DateTime.Now.Ticks}";
                     if (data["name"] == null)
                         crafted["name"] = "Crafted Item";
                     crafted["id_nb"] = id_nb;
@@ -109,16 +179,43 @@ namespace DOL.GS
                 }
                 case JObject data when TemplateReforgedItem.IsReforged(data):
                 {
-                    TemplateReforgedItem reforged = TemplateReforgedItem.Load(data);
+                    AppInventoryItem reforged = TemplateReforgedItem.Load(data);
                     if (reforged != null)
                         reforged.slot = slot;
                     return reforged;
                 }
                 case JObject data when data[SnapshotKey] is JObject snapshot:
-                    return LoadUniqueSnapshot(snapshot: snapshot, slot: slot);
+                {
+                    AppInventoryItem item = snapshot.ToObject<AppInventoryItem>();
+                    item.slot = slot;
+                    return item;
+                }
                 default:
                     return null;
             }
+        }
+
+        private static bool IsUnchanged(JObject source, string id_nb, bool reforged, JToken previous)
+        {
+            return previous switch
+            {
+                { Type: JTokenType.String } => !reforged && previous.ToString() == id_nb,
+                JObject data when data["id_nb"]?.ToString() == id_nb && TemplateReforgedItem.IsReforged(data) == reforged =>
+                    !reforged || SameBonuses(left: source, right: data),
+                _ => false,
+            };
+        }
+
+        private static bool SameBonuses(JObject left, JObject right)
+        {
+            for (int i = 1; i <= BonusSlots; i++)
+            {
+                if ((left[$"bonus{i}Type"]?.Value<int>() ?? 0) != (right[$"bonus{i}Type"]?.Value<int>() ?? 0)
+                    || (left[$"bonus{i}"]?.Value<int>() ?? 0) != (right[$"bonus{i}"]?.Value<int>() ?? 0))
+                    return false;
+            }
+
+            return true;
         }
 
         private static Dictionary<string, object> ReadCraftedFields(JObject source)
@@ -138,35 +235,6 @@ namespace DOL.GS
             }
 
             return values;
-        }
-
-        /// <summary>
-        /// Unique items aren't in the item cache, so the item is read from the database once, when the
-        /// template is saved, and stored whole. The client's copy of its stats is never trusted.
-        /// </summary>
-        private static JObject CreateUniqueSnapshot(string id_nb)
-        {
-            DbItemUnique unique = GameServer.Database.FindObjectByKey<DbItemUnique>(id_nb);
-            if (unique == null)
-                return null;
-
-            return new JObject
-            {
-                ["id_nb"] = id_nb,
-                [SnapshotKey] = CreateSnapshot(unique),
-            };
-        }
-
-        public static JObject CreateSnapshot(DbItemUnique unique)
-        {
-            return JObject.FromObject(new AppInventoryItem(unique) { reforged = KeepReforgeService.IsKeepReforged(unique) });
-        }
-
-        private static AppInventoryItem LoadUniqueSnapshot(JObject snapshot, int slot)
-        {
-            AppInventoryItem item = snapshot.ToObject<AppInventoryItem>();
-            item.slot = slot;
-            return item;
         }
     }
 }

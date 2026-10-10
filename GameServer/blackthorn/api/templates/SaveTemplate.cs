@@ -65,7 +65,18 @@ namespace DOL.GS
                     return;
                 }
 
-                // Process items - store id_nb for database items, full data for crafted items
+                DBTemplate template = null;
+                if (!string.IsNullOrEmpty(request.id))
+                {
+                    template = GameServer.Database.FindObjectByKey<DBTemplate>(request.id);
+                    if (template != null && !string.Equals(template.AccountName, accountName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        await c.Response.WriteAsJsonAsync(new { success = false, error = "You do not own this template" });
+                        return;
+                    }
+                }
+
+                Dictionary<int, JToken> previousItems = TemplateItemStorage.ReadStoredItems(template?.TemplateData);
                 var itemsJson = JsonConvert.SerializeObject(request.Items);
                 var itemsDict = JsonConvert.DeserializeObject<Dictionary<string, JObject>>(itemsJson);
                 var templateItems = new Dictionary<int, object>();
@@ -77,7 +88,8 @@ namespace DOL.GS
                         if (!int.TryParse(kvp.Key, out int slot))
                             continue;
 
-                        if (!TemplateItemStorage.TryCreateStoredItem(source: kvp.Value, stored: out object stored, error: out string itemError))
+                        previousItems.TryGetValue(slot, out JToken previous);
+                        if (!TemplateItemStorage.TryCreateStoredItem(source: kvp.Value, previous: previous, stored: out object stored, error: out string itemError))
                         {
                             await c.Response.WriteAsJsonAsync(new { success = false, error = itemError });
                             return;
@@ -98,30 +110,19 @@ namespace DOL.GS
                     displayName = account?.DisplayName?.Trim();
                 }
 
-                DBTemplate template = null;
-                if (!string.IsNullOrEmpty(request.id))
+                if (template != null)
                 {
-                    template = GameServer.Database.FindObjectByKey<DBTemplate>(request.id);
-                    if (template != null)
-                    {
-                        if (!string.Equals(template.AccountName, accountName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            await c.Response.WriteAsJsonAsync(new { success = false, error = "You do not own this template" });
-                            return;
-                        }
-
-                        template.Name = request.Name;
-                        template.Description = description;
-                        template.IsPublic = request.IsPublic;
-                        template.ClassID = request.ClassId;
-                        template.Level = request.Level;
-                        template.DisplayName = displayName;
-                        template.TemplateData = templateData;
-                        template.Dirty = true;
-                        GameServer.Database.SaveObject(template);
-                    }
+                    template.Name = request.Name;
+                    template.Description = description;
+                    template.IsPublic = request.IsPublic;
+                    template.ClassID = request.ClassId;
+                    template.Level = request.Level;
+                    template.DisplayName = displayName;
+                    template.TemplateData = templateData;
+                    template.Dirty = true;
+                    GameServer.Database.SaveObject(template);
                 }
-                if (template == null)
+                else
                 {
                     template = new DBTemplate
                     {

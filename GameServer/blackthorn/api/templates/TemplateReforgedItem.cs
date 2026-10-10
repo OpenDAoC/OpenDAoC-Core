@@ -42,7 +42,7 @@ namespace DOL.GS
 
         private TemplateReforgedItem(DbItemTemplate original) : base(original)
         {
-            reforgeBase = CreateBase(original);
+            reforgeBase = CreateBase(original: original, keepReforged: false);
         }
 
         public static bool IsReforged(JObject data)
@@ -50,7 +50,7 @@ namespace DOL.GS
             return data?["reforged"]?.Value<bool>() == true;
         }
 
-        public static TemplateReforgeBase CreateBase(DbItemTemplate original)
+        public static TemplateReforgeBase CreateBase(DbItemTemplate original, bool keepReforged)
         {
             List<KeepReforgeStatLine> lines = KeepReforgeService.GetBonusLines(item: new DbInventoryItem(original), reforgeableOnly: false);
             List<TemplateReforgeBonus> bonuses = new(lines.Count);
@@ -61,7 +61,7 @@ namespace DOL.GS
             {
                 id_nb = original.Id_nb,
                 name = original.Name,
-                reforged = KeepReforgeService.IsKeepReforged(original),
+                reforged = keepReforged,
                 utility = original.Utility > 0 ? original.Utility : ItemUtilityCalculator.GetTotalUtility(original),
                 bonuses = bonuses,
             };
@@ -72,12 +72,7 @@ namespace DOL.GS
         {
             stored = null;
             string id_nb = source["id_nb"]?.ToString();
-            DbItemTemplate original = string.IsNullOrEmpty(id_nb) ? null : StartDbCache.GetItemTemplate(id_nb);
-            DbItemUnique unique = original == null && !string.IsNullOrEmpty(id_nb)
-                ? GameServer.Database.FindObjectByKey<DbItemUnique>(id_nb)
-                : null;
-            original ??= unique;
-            if (original == null)
+            if (!TemplateItemStorage.TryResolveItem(id_nb: id_nb, item: out DbItemTemplate original, keepReforged: out bool keepReforged))
             {
                 error = $"{id_nb} can't be reforged: the item could not be found";
                 return false;
@@ -110,24 +105,31 @@ namespace DOL.GS
             }
 
             // A unique item isn't in the item cache, so it and its base are stored whole.
-            if (unique != null)
+            if (original is DbItemUnique unique)
             {
-                stored[TemplateItemStorage.SnapshotKey] = TemplateItemStorage.CreateSnapshot(unique);
-                stored[BaseKey] = JObject.FromObject(CreateBase(unique));
+                stored[TemplateItemStorage.SnapshotKey] = TemplateItemStorage.CreateSnapshot(unique: unique, keepReforged: keepReforged);
+                stored[BaseKey] = JObject.FromObject(CreateBase(original: unique, keepReforged: keepReforged));
             }
 
             error = null;
             return true;
         }
 
-        /// <summary>Rebuilds a stored builder reforge. Its stats passed the reforge rules when they were saved.</summary>
-        public static TemplateReforgedItem Load(JObject stored)
+        /// <summary>
+        /// Rebuilds a stored builder reforge. Its stats passed the reforge rules when they were saved; stats
+        /// that no longer read cleanly bring back the item it was made from rather than part of the reforge.
+        /// </summary>
+        public static AppInventoryItem Load(JObject stored)
         {
             TemplateReforgedItem item;
             if (stored[TemplateItemStorage.SnapshotKey] is JObject snapshot && stored[BaseKey] is JObject storedBase)
             {
+                if (!TryReadLines(source: stored, lines: out List<KeepReforgeStatLine> uniqueLines, error: out _))
+                    return snapshot.ToObject<AppInventoryItem>();
+
                 item = snapshot.ToObject<TemplateReforgedItem>();
                 item.reforgeBase = storedBase.ToObject<TemplateReforgeBase>();
+                item.ApplyLines(uniqueLines);
             }
             else
             {
@@ -136,13 +138,15 @@ namespace DOL.GS
                 if (original == null)
                     return null;
 
+                if (!TryReadLines(source: stored, lines: out List<KeepReforgeStatLine> lines, error: out _))
+                    return new AppInventoryItem(original);
+
                 item = new TemplateReforgedItem(original);
+                item.ApplyLines(lines);
             }
 
             item.reforged = false;
             item.name = KeepReforgeService.GetReforgedItemName(item.reforgeBase.name ?? item.name);
-            TryReadLines(source: stored, lines: out List<KeepReforgeStatLine> lines, error: out _);
-            item.ApplyLines(lines);
             return item;
         }
 
@@ -171,9 +175,14 @@ namespace DOL.GS
             utility = Math.Round(total, 2);
         }
 
+        /// <summary>
+        /// Reads the requested lines in the order entered. A repeated property is refused rather than merged:
+        /// the keep forge merges repeats before counting lines, so a repeat would get extra lines past the limit.
+        /// </summary>
         private static bool TryReadLines(JObject source, out List<KeepReforgeStatLine> lines, out string error)
         {
             lines = new List<KeepReforgeStatLine>(BonusSlots);
+            HashSet<int> seen = new(BonusSlots);
             error = null;
             for (int i = 1; i <= BonusSlots; i++)
             {
@@ -185,6 +194,12 @@ namespace DOL.GS
                 if (value < 0)
                 {
                     error = "stat values can't be negative";
+                    return false;
+                }
+
+                if (!seen.Add(property))
+                {
+                    error = $"{SkillBase.GetPropertyName((eProperty)property)} appears more than once";
                     return false;
                 }
 

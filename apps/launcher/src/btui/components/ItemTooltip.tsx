@@ -193,6 +193,9 @@ export default function ItemTooltip({
               {itemInfo.typeName}
             </div>
           )}
+          {item.unique && (
+            <div className="text-neutral-300 leading-tight">Unique item</div>
+          )}
           <div className="flex items-center gap-3 text-neutral-400 leading-tight">
             <span>
               Level <span className={levelClass}>{item.level}</span>

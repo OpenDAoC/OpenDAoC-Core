@@ -100,6 +100,8 @@ export class InventoryItem {
 
   // Set by the server when a keep forge reforged this exact item.
   reforged?: boolean;
+  // Set by the server for a one-of-a-kind item rather than a shared item template.
+  unique?: boolean;
   // Template builder only: the original an item's stats were reforged from.
   reforgeBase?: ReforgeBase;
 
