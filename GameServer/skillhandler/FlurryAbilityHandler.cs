@@ -82,7 +82,7 @@ namespace DOL.GS.SkillHandler
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Skill.Ability.CannotUseNoTarget"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
 			}
-			if (!(player.TargetObject is GamePlayer || player.TargetObject is GameKeepGuard))
+			if (!(player.TargetObject is GamePlayer or GameKeepGuard or GameSupplyCampGuard or GameCampSiegeMerchant))
 			{
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Skill.Ability.Flurry.TargetNotPlayerOrGuards"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
