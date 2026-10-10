@@ -2647,6 +2647,20 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal((byte)7, summonedLucan.Level);
         Assert.Null(summonedLucan.Spawn);
         Assert.True(summonedLucan.Passive);
+        string[] narrativeStepIds = { "01-harkin", "02-cathbad", "03-sholto", "05-enchantress", "06-lucan", "10-heads", "12-cathbad" };
+        foreach (string narrativeStepId in narrativeStepIds)
+        {
+            QuestDirectorStep narrativeStep = Assert.Single(definition.Steps, step => step.Id == narrativeStepId);
+            Assert.Contains(narrativeStep.NpcBehaviors
+                .SelectMany(behavior => behavior.Events)
+                .SelectMany(@event => @event.Actions), action =>
+                action.Type == NpcDirectorActionType.SayToPlayer && action.Text.Length >= 400);
+        }
+        QuestDirectorStep headsStep = Assert.Single(definition.Steps, step => step.Id == "10-heads");
+        Assert.Equal(3, headsStep.NpcBehaviors
+            .SelectMany(behavior => behavior.Events)
+            .SelectMany(@event => @event.Actions)
+            .Count(action => action.Type == NpcDirectorActionType.SayToPlayer));
         Assert.Equal(650428677, definition.Rewards.Experience);
         Assert.Equal(10000, definition.Rewards.Money);
         Assert.Contains("Sholto in Innis Carthaig", sourceText, StringComparison.OrdinalIgnoreCase);

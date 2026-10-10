@@ -11,6 +11,6 @@
      flags="1">
     <equiptemplate id="8719cf9c-96a8-4362-9d4e-70f669a8d235" />
     <behaviors>
-        <aggressive aggroLevel="0" aggroRange="500" />
+        <passive />
     </behaviors>
 </npc>
