@@ -29,7 +29,7 @@ namespace DOL.GS
             public string AccountName { get; set; }
             public int ClassId { get; set; }
             public int Level { get; set; }
-            public object Items { get; set; }
+            public Dictionary<string, JObject> Items { get; set; }
             /// <summary>The template a copy was made from, whose stored items the copy keeps.</summary>
             public string SourceId { get; set; }
         }
@@ -88,8 +88,7 @@ namespace DOL.GS
 
                 Dictionary<int, JToken> previousItems = TemplateItemStorage.ReadStoredItems(templateData: previousData);
                 Dictionary<string, List<JToken>> previousById = TemplateItemStorage.GroupStoredItemsById(storedItems: previousItems);
-                var itemsJson = JsonConvert.SerializeObject(request.Items);
-                var itemsDict = JsonConvert.DeserializeObject<Dictionary<string, JObject>>(itemsJson);
+                Dictionary<string, JObject> itemsDict = request.Items;
 
                 // Every item is prepared first, so the unique items seen for the first time are found together.
                 List<(int slot, PendingItem item)> pendingItems = new(itemsDict?.Count ?? 0);
@@ -114,8 +113,8 @@ namespace DOL.GS
                 var templateItems = new Dictionary<int, object>();
                 List<int> missingSlots = new();
                 List<object> rejectedReforges = new();
-                // What was stored for each item that differs from what the builder sent, so it can show the same.
-                Dictionary<string, object> corrections = new();
+                // Slots stored differently from what the builder sent, so it reloads the template as saved.
+                List<int> correctedSlots = new();
                 foreach ((int slot, PendingItem pending) in pendingItems)
                 {
                     StoredItem stored = TemplateItemStorage.Complete(pending: pending, lookup: lookup);
@@ -127,10 +126,8 @@ namespace DOL.GS
                     if (stored.ReforgeRejection != null)
                         rejectedReforges.Add(item: new { slot, reason = stored.ReforgeRejection, keptPrevious = stored.KeptPreviousReforge });
 
-                    if (stored.Missing)
-                        corrections[slot.ToString()] = null;
-                    else if (stored.Corrected && TemplateItemStorage.LoadStoredItem(stored: stored.Data, slot: slot) is object shown)
-                        corrections[slot.ToString()] = shown;
+                    if (stored.Corrected)
+                        correctedSlots.Add(item: slot);
                 }
 
                 var templateData = JsonConvert.SerializeObject(templateItems);
@@ -179,7 +176,7 @@ namespace DOL.GS
                     templateId = template.ObjectId,
                     missingSlots = missingSlots,
                     rejectedReforges = rejectedReforges,
-                    corrections = corrections,
+                    correctedSlots = correctedSlots,
                     lastTimeRowUpdated = now.ToString("o")
                 });
             }

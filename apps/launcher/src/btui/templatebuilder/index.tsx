@@ -73,6 +73,10 @@ import {
   getOrderBids,
   hasReviewableBids,
 } from "../api/craftOrders";
+/** Whether the server stored something other than what a save sent. */
+const hasCorrections = (result: { correctedSlots?: number[] }) =>
+  (result.correctedSlots?.length ?? 0) > 0;
+
 /** Saves a template and says which unique items it had to leave out because
  *  they no longer exist in game — something the player has to act on. */
 const saveTemplateWithWarnings: typeof saveTemplate = async (...args) => {
@@ -741,10 +745,6 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     x: number;
     y: number;
   } | null>(null);
-  // The latest items, for work (like a save's reply) that finishes after the
-  // render that started it.
-  const itemsRef = useRef(items);
-  itemsRef.current = items;
   const itemsHistoryRef = useRef<Record<string, InventoryItem | null>[]>([]);
   const itemsFutureRef = useRef<Record<string, InventoryItem | null>[]>([]);
   const suppressAutoApplyRef = useRef(false);
@@ -994,8 +994,6 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   // Inline slot editor (replaces modal)
   const [selectedDollSlot, setSelectedDollSlot] =
     useState<eInventorySlot | null>(null);
-  const selectedDollSlotRef = useRef(selectedDollSlot);
-  selectedDollSlotRef.current = selectedDollSlot;
   const [hoveredDollSlot, setHoveredDollSlot] = useState<eInventorySlot | null>(
     null,
   );
@@ -1101,11 +1099,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     );
 
   /** Brings the builder in line with a successful save of the open template:
-   *  what the server stored, when, and under which id. An item the server had
-   *  to change replaces the one sent, unless the player has edited that slot
-   *  since; the open editor and the undo history follow it, so the change
-   *  can't come back. `templateId` is the id the save was sent for (none for
-   *  a new template or a copy). */
+   *  what was saved, when, and under which id. `templateId` is the id the save
+   *  was sent for (none for a new template or a copy). When the server had to
+   *  change an item (left out, or a reforge it refused), the builder reloads
+   *  the template as saved through the normal load path rather than patching
+   *  what it shows; the slot editor closes so it reopens on the saved item. */
   const recordSavedTemplate = (
     result: Awaited<ReturnType<typeof saveTemplate>>,
     sentItems: Record<string, InventoryItem | null>,
@@ -1113,40 +1111,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     level: number,
     templateId: string | null | undefined,
   ) => {
-    const stored = { ...sentItems };
-    const current = itemsRef.current;
-    let next = current;
-    const replaced: [string, InventoryItem | null][] = [];
-    for (const [slot, item] of Object.entries(result.corrections ?? {})) {
-      stored[slot] = item;
-      if (current[slot] !== sentItems[slot]) continue;
-      if (next === current) next = { ...current };
-      next[slot] = item;
-      replaced.push([slot, item]);
-    }
-    if (next !== current) {
-      const replaceIn = (state: Record<string, InventoryItem | null>) => {
-        let fixed = state;
-        for (const [slot, item] of replaced) {
-          if (state[slot] !== sentItems[slot]) continue;
-          if (fixed === state) fixed = { ...state };
-          fixed[slot] = item;
-        }
-        return fixed;
-      };
-      itemsHistoryRef.current = itemsHistoryRef.current.map(replaceIn);
-      itemsFutureRef.current = itemsFutureRef.current.map(replaceIn);
-      itemsRef.current = next;
-      setItems(next);
-      const openSlot = selectedDollSlotRef.current;
-      if (
-        openSlot !== null &&
-        replaced.some(([slot]) => Number(slot) === openSlot)
-      )
-        syncEditorFromSlot(openSlot, next);
-    }
     lastSavedItemsRef.current = JSON.stringify({
-      items: stored,
+      items: sentItems,
       classId,
       level,
     });
@@ -1176,10 +1142,22 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       url.searchParams.set("templateId", result.templateId);
       window.history.replaceState({}, "", url.toString());
     }
+    if (savedId && hasCorrections(result)) reloadSavedTemplate(savedId);
+  };
+
+  /** Shows a template exactly as the server saved it, after a save that had to
+   *  change some of its items. */
+  const reloadSavedTemplate = (templateId: string) => {
+    setSelectedDollSlot(null);
+    void getTemplateById(templateId)
+      .then((result) => {
+        if (result.success && result.template) applyTemplate(result.template);
+      })
+      .catch((e) => console.error(e));
   };
 
   /** After a copy is saved, carry on editing it as a private template the
-   *  player owns, at the copy's class and level, and show it in their list. */
+   *  player owns, and show it in their list. */
   const adoptSavedClone = (
     result: Awaited<ReturnType<typeof saveTemplate>>,
     sentItems: Record<string, InventoryItem | null>,
@@ -1188,9 +1166,6 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     cloneName: string,
   ) => {
     recordSavedTemplate(result, sentItems, classId, level, undefined);
-    setBuilderClassId(classId);
-    setTemplateLevel(level);
-    setLevelInputStr(String(level));
     setIsTemplateOwner(true);
     setTemplateIsPublic(false);
     setTemplateName(cloneName);
@@ -1395,6 +1370,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
           ),
         );
         if (loadedTemplateId === template.id) setTemplateIsPublic(next);
+        if (hasCorrections(result)) {
+          void handleLoadTemplates();
+          if (loadedTemplateId === template.id)
+            reloadSavedTemplate(template.id);
+        }
         toast.success(
           next ? "Template is now public." : "Template is now private.",
         );
@@ -4254,6 +4234,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       const cloneName = template.name + " (Clone)";
       setItems(template.items);
       setBuilderClassId(template.classId);
+      setTemplateLevel(template.level ?? 50);
+      setLevelInputStr(String(template.level ?? 50));
       setLoadedTemplateId(null);
       setIsTemplateOwner(true);
       setTemplateName(cloneName);
@@ -4722,6 +4704,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                               const cloneName = t.name + " (Clone)";
                               setItems(t.items);
                               setBuilderClassId(t.classId);
+                              setTemplateLevel(t.level ?? 50);
+                              setLevelInputStr(String(t.level ?? 50));
                               setLoadedTemplateId(null);
                               setIsTemplateOwner(true);
                               setTemplateName(cloneName);

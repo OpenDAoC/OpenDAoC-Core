@@ -89,31 +89,26 @@ namespace DOL.GS
     {
         private readonly Dictionary<string, TemplateItemStorage.UniqueRecord> _records = new(StringComparer.OrdinalIgnoreCase);
 
-        /// <param name="ids">
-        /// The unique item ids to find, built for this lookup alone: found ids are removed as they are matched.
-        /// Ids match case-insensitively, as in the database, whatever comparer the set was built with.
-        /// </param>
-        public UniqueItemLookup(GamePlayer player, HashSet<string> ids)
+        /// <param name="ids">The unique item ids to find. They match case-insensitively, as in the database.</param>
+        public UniqueItemLookup(GamePlayer player, IEnumerable<string> ids)
         {
-            if (ids.Count == 0)
+            HashSet<string> remaining = new(collection: ids, comparer: StringComparer.OrdinalIgnoreCase);
+            if (remaining.Count == 0)
                 return;
-
-            if (!ReferenceEquals(objA: ids.Comparer, objB: StringComparer.OrdinalIgnoreCase))
-                ids = new HashSet<string>(collection: ids, comparer: StringComparer.OrdinalIgnoreCase);
 
             if (player != null)
             {
                 foreach (DbInventoryItem item in player.Inventory.AllItems)
                 {
-                    if (!string.IsNullOrEmpty(item.UTemplate_Id) && ids.Remove(item: item.UTemplate_Id))
+                    if (!string.IsNullOrEmpty(item.UTemplate_Id) && remaining.Remove(item: item.UTemplate_Id))
                         Add(holder: item);
                 }
             }
 
-            if (ids.Count == 0)
+            if (remaining.Count == 0)
                 return;
 
-            foreach (DbInventoryItem holder in GameServer.Database.SelectObjects<DbInventoryItem>(DB.Column("UTemplate_Id").IsIn(values: ids)))
+            foreach (DbInventoryItem holder in GameServer.Database.SelectObjects<DbInventoryItem>(DB.Column("UTemplate_Id").IsIn(values: remaining)))
             {
                 if (!_records.ContainsKey(key: holder.UTemplate_Id))
                     Add(holder: holder);
@@ -298,21 +293,6 @@ namespace DOL.GS
                 : new StoredItem(Data: CreateUniqueData(id_nb: pending.Id, unique: unique), Missing: false, ReforgeRejection: null, KeptPreviousReforge: false);
         }
 
-        /// <summary>
-        /// The item the builder should show for what was stored, or null when nothing can be shown for it, in which
-        /// case the builder keeps what it has rather than emptying a slot the server saved.
-        /// </summary>
-        internal static object LoadStoredItem(object stored, int slot)
-        {
-            JToken token = stored switch
-            {
-                JToken data => data,
-                string id_nb => new JValue(value: id_nb),
-                _ => null,
-            };
-            return token == null ? null : Load(stored: token, slot: slot);
-        }
-
         public static object Load(JToken stored, int slot)
         {
             switch (stored)
@@ -406,32 +386,45 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// The reforge last stored for this item, kept when a new reforge of it is refused. The reforge stored in
-        /// the same slot comes first. One from another slot (the item was moved) is used only when it is the
-        /// only reforge of the item, as two copies of an item can carry different reforges.
+        /// The reforge last stored for this item, kept when a new reforge of it is refused. When the slot already
+        /// held this item, only what that slot stored counts: a plain item there stays plain. Another slot is
+        /// looked at only for an item moved into this one, and only when it holds the item's one stored reforge,
+        /// as two copies of an item can carry different reforges.
         /// </summary>
         private static JObject FindPreviousReforge(IEnumerable<JToken> previous, JToken previousInSlot, string id_nb)
         {
-            if (IsReforgeOf(stored: previousInSlot, id_nb: id_nb))
-                return (JObject)previousInSlot;
+            if (IsStoredFor(stored: previousInSlot, id_nb: id_nb))
+                return IsReforgeOf(stored: previousInSlot, id_nb: id_nb, data: out JObject inSlot) ? inSlot : null;
 
             JObject only = null;
             foreach (JToken stored in previous)
             {
-                if (!IsReforgeOf(stored: stored, id_nb: id_nb))
+                if (!IsReforgeOf(stored: stored, id_nb: id_nb, data: out JObject reforge))
                     continue;
 
                 if (only != null)
                     return null;
-                only = (JObject)stored;
+                only = reforge;
             }
 
             return only;
         }
 
-        private static bool IsReforgeOf(JToken stored, string id_nb)
+        private static bool IsStoredFor(JToken stored, string id_nb)
         {
-            return stored is JObject data
+            string storedId = stored switch
+            {
+                { Type: JTokenType.String } => stored.ToString(),
+                JObject data => data["id_nb"]?.ToString(),
+                _ => null,
+            };
+            return string.Equals(a: storedId, b: id_nb, comparisonType: StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsReforgeOf(JToken stored, string id_nb, out JObject data)
+        {
+            data = stored as JObject;
+            return data != null
                 && TemplateReforgedItem.IsReforged(data: data)
                 && string.Equals(a: data["id_nb"]?.ToString(), b: id_nb, comparisonType: StringComparison.OrdinalIgnoreCase);
         }

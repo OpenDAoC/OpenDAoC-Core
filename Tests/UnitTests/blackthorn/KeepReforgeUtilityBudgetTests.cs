@@ -569,11 +569,35 @@ public sealed class KeepReforgeUtilityBudgetTests
         StoredItem inRightSlot = StoreInSlot(source: overBudget, previousInSlot: rightRing, previous: new JToken[] { leftRing, rightRing });
         StoredItem slotUnknown = StoreInSlot(source: overBudget, previousInSlot: null, previous: new JToken[] { leftRing, rightRing });
 
-        Assert.Same(rightRing, inRightSlot.Data);
-        Assert.True(inRightSlot.KeptPreviousReforge);
+        Assert.Same(expected: rightRing, actual: inRightSlot.Data);
+        Assert.True(condition: inRightSlot.KeptPreviousReforge);
         // With two reforges to choose from and none in this slot, neither is guessed at.
-        Assert.False(slotUnknown.KeptPreviousReforge);
-        Assert.False(TemplateReforgedItem.IsReforged(data: Assert.IsType<JObject>(slotUnknown.Data)));
+        Assert.False(condition: slotUnknown.KeptPreviousReforge);
+        Assert.False(condition: TemplateReforgedItem.IsReforged(data: Assert.IsType<JObject>(@object: slotUnknown.Data)));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_LeavesAPlainSlotPlainWhenItsTwinIsReforged()
+    {
+        JObject leftRing = CreateStoredUnique(id_nb: "Unique_plain_twin");
+        leftRing["reforged"] = true;
+        leftRing["bonus1Type"] = (int)eProperty.Dexterity;
+        leftRing["bonus1"] = 15;
+        JObject rightRing = CreateStoredUnique(id_nb: "Unique_plain_twin");
+        var overBudget = new JObject
+        {
+            ["id_nb"] = "Unique_plain_twin",
+            ["reforged"] = true,
+            ["bonus1Type"] = (int)eProperty.Dexterity,
+            ["bonus1"] = 30,
+        };
+
+        StoredItem stored = StoreInSlot(source: overBudget, previousInSlot: rightRing, previous: new JToken[] { leftRing, rightRing });
+
+        Assert.False(condition: stored.KeptPreviousReforge);
+        Assert.False(condition: TemplateReforgedItem.IsReforged(data: Assert.IsType<JObject>(@object: stored.Data)));
+        Assert.NotNull(@object: stored.ReforgeRejection);
     }
 
     private static StoredItem Store(JObject source, params JToken[] previous)
