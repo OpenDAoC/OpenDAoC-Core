@@ -148,7 +148,8 @@ namespace DOL.GS
                     case 211://cruachan gorge
                     case 212://breifine
                     case 214://emain macha
-                    case 233://summoner's hall
+                    //case 233://summoner's hall
+                    case 248: //summoner's hall BT
                     case 244://passage of conflict
                     case 246://dodens gruva
                     case 250://caledonia
@@ -184,7 +185,8 @@ namespace DOL.GS
                     case 211://cruachan gorge
                     case 212://breifine
                     case 214://emain macha
-                    case 233://summoner's hall
+                    //case 233://summoner's hall
+                    case 248: //summoner's hall BT
                     case 244://passage of conflict
                     case 246://dodens gruva
                     case 276://marfach caverns

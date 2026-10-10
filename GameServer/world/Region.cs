@@ -252,7 +252,11 @@ namespace DOL.GS
                 {
                     case 163: //new frontiers
                     case 165: //Cathal Valley
-                    case 233: //Summoners Hall
+                    case 277: // Hall of the Corrrupt [BT]
+                    case 276: // Marfach Caverns [BT]
+                    case 246: // Doden's Gruva [BT]
+                    //case 233: //Summoners Hall
+                    case 248: //Summoners Hall [BT]
                     case 234: //1to4BG
                     case 235: //5to9BG
                     case 236: //10to14BG
