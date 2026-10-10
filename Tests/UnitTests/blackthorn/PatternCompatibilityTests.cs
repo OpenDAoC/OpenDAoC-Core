@@ -154,7 +154,7 @@ public sealed class PatternCompatibilityTests
     [Trait("Category", "Unit")]
     public void RechargePattern_RejectsFullyChargedItems()
     {
-        var pattern = new BlackthornRecharge();
+        var pattern = new BlackthornRecharge { Charges = 100 };
         var target = CreateEquippableItem();
         target.MaxCharges = 10;
         target.Charges = 10;
@@ -166,6 +166,37 @@ public sealed class PatternCompatibilityTests
 
         Assert.False(canApply);
         Assert.Equal("This item already has maximum charges.", failureReason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RechargePattern_RejectsExhaustedStone()
+    {
+        var pattern = new BlackthornRecharge { Charges = 0 };
+        var target = CreateEquippableItem();
+        target.MaxCharges = 10;
+        target.Charges = 0;
+
+        Assert.False(pattern.CanApplyToItem(target, out string failureReason));
+        Assert.Equal("This recharge stone has no charges left.", failureReason);
+    }
+
+    [Theory]
+    [InlineData(0, 10, 0, 0)]
+    [InlineData(10, 10, 0, 5)]
+    [Trait("Category", "Unit")]
+    public void RechargePattern_AllowsDepletedChargeSlot(int charges, int maxCharges, int charges1, int maxCharges1)
+    {
+        var pattern = new BlackthornRecharge { Charges = 100 };
+        var target = CreateEquippableItem();
+        target.Charges = charges;
+        target.MaxCharges = maxCharges;
+        target.Charges1 = charges1;
+        target.MaxCharges1 = maxCharges1;
+
+        Assert.True(pattern.CanApplyToItem(target, out string failureReason));
+        Assert.Equal(string.Empty, failureReason);
+        Assert.False(PatternApplicationPreflight.RequiresEmptyBackpackSlot(pattern, target));
     }
 
     [Fact]
