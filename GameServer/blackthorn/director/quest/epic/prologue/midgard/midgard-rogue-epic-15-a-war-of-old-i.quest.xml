@@ -15,10 +15,7 @@
              class="25" />
         <npc npcId="99582027-5af0-4f1b-bef5-17b92f0aaf72"
              class="23" />
-        <npc npcId="72f08ba3-7887-4bf7-81cd-a3f51c6e60b1"
-             class="23" />
     </offer-npcs>
-    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="25, 23" />
