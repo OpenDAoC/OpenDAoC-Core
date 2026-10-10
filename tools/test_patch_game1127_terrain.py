@@ -10,7 +10,7 @@ from unicorn import UC_HOOK_CODE
 from unicorn.x86_const import *
 import test_patch_game1127_very_far as clip
 from test_patch_game1127_very_far import STACK, STOP, DISTANCE
-from patch_game1127_terrain import SLOTS, POOLS
+from patch_game1127_terrain import FIXTURE_BATCH, RADIUS, SLOTS, POOLS
 
 
 class TerrainTests(clip.ClipPatchTests):
@@ -214,12 +214,19 @@ class TerrainTests(clip.ClipPatchTests):
                 self.assertTrue(0 < slot < SLOTS)
                 self.assertEqual((self.get(u, t["records"] + slot*24+8),
                                   self.get(u, t["records"] + slot*24+12)), (a, b))
-            wanted_fixtures = {(a,b) for a,b in expected
-                               if struct.unpack('<H', u.mem_read(t['map']+(a*128+b)*2,2))[0]}
+            fixture_radius = {100000: RADIUS, 50000: 7}.get(cap, 2)
+            fixture_expected = {(a, b)
+                                for a in range(max(x-fixture_radius, 0), min(x+fixture_radius, 127)+1)
+                                for b in range(max(y-fixture_radius, 0), min(y+fixture_radius, 127)+1)}
+            wanted_fixtures = {(index // 128, index % 128)
+                               for index in range(128 * 128)
+                               if u.mem_read(t['fixture_map'] + index, 1)[0]}
             added = wanted_fixtures - previous_fixtures
             removed = previous_fixtures - wanted_fixtures
             self.assertEqual(self.get(u, t["jobs"]), len(added))
             self.assertEqual(self.get(u, t["jobs"]+4), len(removed))
+            self.assertLessEqual(len(added), FIXTURE_BATCH)
+            self.assertLessEqual(len(removed), FIXTURE_BATCH)
             for offset, expected_jobs in ((8, added), (8+SLOTS*8, removed)):
                 actual = set()
                 job_rings = []
@@ -233,6 +240,7 @@ class TerrainTests(clip.ClipPatchTests):
                     self.assertEqual(job_rings, sorted(job_rings))
                 self.assertEqual(u.mem_read(t["jobs"]+offset+len(expected_jobs)*8, 1)[0], 0)
             previous_fixtures = wanted_fixtures
+            self.assertTrue(added.issubset(fixture_expected))
             newly_loaded = {s for _, _, s in loaded}
             for a, b in expected:
                 slot = struct.unpack("<H", u.mem_read(t["map"] + (a*128+b)*2, 2))[0]
@@ -260,10 +268,13 @@ class TerrainTests(clip.ClipPatchTests):
 
         def settle(x,y,cap):
             total=0
-            for _ in range(32):
+            for _ in range(128):
                 count=select(x,y,cap)
                 total+=count
-                if not count:return total
+                if (not count and
+                        self.get(u, self.report["terrain"]["jobs"]) == 0 and
+                        self.get(u, self.report["terrain"]["jobs"] + 4) == 0):
+                    return total
             self.fail("Terrain did not finish loading")
 
         self.assertEqual(select(64, 64, 100000), 57)

@@ -6,9 +6,13 @@ startup patch. The Windows Electron launcher and the native Windows/Wine
 helper consume payloads generated from the same audited x86 builder.
 
 The client menus expose Near 8k, Medium 12k, Far 20k, Very Far 50k and Extreme
-100k. This includes terrain/texture pool expansion, the 32,768-entry fixture
-pool, near-first streaming and camera/fog readiness limits. These gameplay
-changes are the same experimental logic as the previous DLL build: moving
+100k. This includes terrain/texture pool expansion, a 32,768-entry fixture
+pool, near-first streaming, and camera/fog readiness limits. Fixtures use the
+selected range too, but each update emits at most 32 additions and 32 removals,
+with additions nearest-first. A teleport therefore loads the full
+nearby-to-distant fixture set progressively instead of enqueueing the whole
+extended footprint in one burst. This gameplay behavior is the same
+experimental logic as the previous DLL build: moving
 installation into memory does not establish that every reported gameplay
 problem has been fixed.
 

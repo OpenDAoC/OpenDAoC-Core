@@ -12,8 +12,10 @@ experiment; the Python builder is retained as the audited payload generator.
 **Current options:** Near 8,000; Medium 12,000; Far 20,000; Very Far 50,000;
 Extreme 100,000. Both login and in-game menus contain the five options, and
 saved indices 3/4 select Very Far/Extreme respectively. Very Far loads terrain
-and fixtures within seven tiles and retains eight; Extreme loads thirteen
-and retains fourteen. Camera/fog easing is capped to the selected distance.
+within seven tiles and retains eight; Extreme loads terrain within thirteen
+and retains fourteen. Fixtures use the selected range and stream at most 32
+additions and 32 removals per selector update, nearest-first. Camera/fog easing
+is capped to the selected distance.
 All 18 checks pass, extended to cover both new options, persistence and movement.
 Built `game1127.extreme-test.dll`, SHA-256
 `485a20ce2647a7b599d0e667497ab6f3c35e4eebc560db44617716dbbedf1906`.

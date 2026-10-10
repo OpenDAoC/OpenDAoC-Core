@@ -10,6 +10,7 @@ from patch_game1127_fixtures import extend_fixtures
 
 RADIUS = 13  # 13 * 8192 > 100000, including the player's partial tile.
 SLOTS = (2 * (RADIUS + 1) + 1) ** 2 + 1  # retention ring plus null slot
+FIXTURE_BATCH = 32  # Limit fixture tile jobs emitted by one streaming update.
 POOLS = {
     0x2456d08: 4, 0x2456dd0: 4, 0x2456e98: 4, 0x2456f60: 4,
     0x2457030: 4, 0x24570f8: 16, 0x2457418: 16, 0x2457738: 16,
@@ -213,8 +214,9 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
         popad
         jmp 0x57dba5
     """)
-    # Fixtures follow resident terrain within the selected radius. Remove old
-    # jobs first, then emit additions in the same near-first order as terrain.
+    # Keep the selected fixture range, but stream its object jobs over several
+    # selector updates. A cross-zone teleport must not synchronously enqueue
+    # hundreds of tile fixture builds while the old zone is being torn down.
     hook(0x57d95c, 6, f"""
         mov dword ptr [{fixture_center + 4}], eax
         push edx
@@ -265,6 +267,8 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
     fixture_remove:
         cmp byte ptr [{fixture_map}+ecx], 0
         je fixture_advance
+        cmp dword ptr [ebp-0x14], {FIXTURE_BATCH}
+        jae fixture_advance
         mov byte ptr [{fixture_map}+ecx], 0
         mov edx, dword ptr [ebp-0x14]
         lea edx, [edi+edx*8+{8+SLOTS*8}]
@@ -307,6 +311,8 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
         je fixture_add_advance
         cmp byte ptr [{fixture_map}+ecx], 0
         jne fixture_add_advance
+        cmp dword ptr [ebp+0x0c], {FIXTURE_BATCH}
+        jae fixture_add_advance
         mov byte ptr [{fixture_map}+ecx], 1
         mov edx, dword ptr [ebp+0x0c]
         lea edx, [edi+edx*8+8]
