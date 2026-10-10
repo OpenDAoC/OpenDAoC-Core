@@ -158,10 +158,9 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsol
     {
         "demonic minion",
         "Sister Blythe",
-        // MorganaBechardSilcharde.cs creates these bosses at runtime; they have no
-        // persistent Mob row for the cold-load validator to resolve.
         "Bechard",
-        "Silcharde"
+        "Silcharde",
+        "Caithor"
     };
 
     // Set for the length of a BeginIsolatedValidation run on this thread, so the per-quest
