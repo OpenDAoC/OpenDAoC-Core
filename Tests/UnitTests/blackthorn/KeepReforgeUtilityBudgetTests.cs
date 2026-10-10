@@ -546,9 +546,46 @@ public sealed class KeepReforgeUtilityBudgetTests
         Assert.Contains("utility", stored.ReforgeRejection);
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_KeepsEachRingsOwnReforgeWhenTwoCopiesAreReforgedDifferently()
+    {
+        JObject leftRing = CreateStoredUnique(id_nb: "Unique_twin_ring");
+        leftRing["reforged"] = true;
+        leftRing["bonus1Type"] = (int)eProperty.Dexterity;
+        leftRing["bonus1"] = 15;
+        JObject rightRing = CreateStoredUnique(id_nb: "Unique_twin_ring");
+        rightRing["reforged"] = true;
+        rightRing["bonus1Type"] = (int)eProperty.Constitution;
+        rightRing["bonus1"] = 15;
+        var overBudget = new JObject
+        {
+            ["id_nb"] = "Unique_twin_ring",
+            ["reforged"] = true,
+            ["bonus1Type"] = (int)eProperty.Dexterity,
+            ["bonus1"] = 30,
+        };
+
+        StoredItem inRightSlot = StoreInSlot(source: overBudget, previousInSlot: rightRing, previous: new JToken[] { leftRing, rightRing });
+        StoredItem slotUnknown = StoreInSlot(source: overBudget, previousInSlot: null, previous: new JToken[] { leftRing, rightRing });
+
+        Assert.Same(rightRing, inRightSlot.Data);
+        Assert.True(inRightSlot.KeptPreviousReforge);
+        // With two reforges to choose from and none in this slot, neither is guessed at.
+        Assert.False(slotUnknown.KeptPreviousReforge);
+        Assert.False(TemplateReforgedItem.IsReforged(data: Assert.IsType<JObject>(slotUnknown.Data)));
+    }
+
     private static StoredItem Store(JObject source, params JToken[] previous)
     {
-        return TemplateItemStorage.Complete(pending: TemplateItemStorage.Prepare(source: source, previous: previous), lookup: null);
+        return StoreInSlot(source: source, previousInSlot: null, previous: previous);
+    }
+
+    private static StoredItem StoreInSlot(JObject source, JToken previousInSlot, params JToken[] previous)
+    {
+        return TemplateItemStorage.Complete(
+            pending: TemplateItemStorage.Prepare(source: source, previous: previous, previousInSlot: previousInSlot),
+            lookup: null);
     }
 
     private static JObject CreateStoredUnique(string id_nb)

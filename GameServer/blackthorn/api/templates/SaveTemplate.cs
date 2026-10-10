@@ -86,8 +86,8 @@ namespace DOL.GS
                         previousData = source.TemplateData;
                 }
 
-                Dictionary<string, List<JToken>> previousById = TemplateItemStorage.GroupStoredItemsById(
-                    storedItems: TemplateItemStorage.ReadStoredItems(templateData: previousData));
+                Dictionary<int, JToken> previousItems = TemplateItemStorage.ReadStoredItems(templateData: previousData);
+                Dictionary<string, List<JToken>> previousById = TemplateItemStorage.GroupStoredItemsById(storedItems: previousItems);
                 var itemsJson = JsonConvert.SerializeObject(request.Items);
                 var itemsDict = JsonConvert.DeserializeObject<Dictionary<string, JObject>>(itemsJson);
 
@@ -102,8 +102,9 @@ namespace DOL.GS
                             continue;
 
                         previousById.TryGetValue(key: kvp.Value["id_nb"]?.ToString() ?? string.Empty, value: out List<JToken> previous);
-                        PendingItem pending = TemplateItemStorage.Prepare(source: kvp.Value, previous: previous);
-                        pendingItems.Add((slot, pending));
+                        previousItems.TryGetValue(key: slot, value: out JToken previousInSlot);
+                        PendingItem pending = TemplateItemStorage.Prepare(source: kvp.Value, previous: previous, previousInSlot: previousInSlot);
+                        pendingItems.Add(item: (slot, pending));
                         if (pending.LookupId != null)
                             lookupIds.Add(item: pending.LookupId);
                     }
@@ -126,8 +127,10 @@ namespace DOL.GS
                     if (stored.ReforgeRejection != null)
                         rejectedReforges.Add(item: new { slot, reason = stored.ReforgeRejection, keptPrevious = stored.KeptPreviousReforge });
 
-                    if (stored.Corrected)
-                        corrections[slot.ToString()] = stored.Data == null ? null : TemplateItemStorage.Load(stored: JToken.FromObject(stored.Data), slot: slot);
+                    if (stored.Missing)
+                        corrections[slot.ToString()] = null;
+                    else if (stored.Corrected && TemplateItemStorage.LoadStoredItem(stored: stored.Data, slot: slot) is object shown)
+                        corrections[slot.ToString()] = shown;
                 }
 
                 var templateData = JsonConvert.SerializeObject(templateItems);
