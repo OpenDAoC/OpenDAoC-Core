@@ -132,9 +132,9 @@ namespace DOL.GS
             {
                 // character class is not the Player, but their search filter.
                 // if a character like Merc or Infil search the two hand slot, it should return right or left hand weapons they can place there
-                // but a Shadowblade is ignored because they can equip two handed weapons.
-                if (search.characterClass != 0 && search.characterClass != (int)eCharacterClass.Shadowblade && search.btItemType == (int)eInventorySlot.TwoHandWeapon &&
-                    BTUtils.IsDualWielder((eCharacterClass)search.characterClass))
+                // but Shadowblades and Berserkers are ignored because they can equip two handed weapons.
+                if (search.characterClass != 0 && search.btItemType == (int)eInventorySlot.TwoHandWeapon &&
+                    BTUtils.IsDualWielderWithoutTwoHandSlot(characterClass: (eCharacterClass)search.characterClass))
                 {
                     search.btItemType = (int)eInventorySlot.RightHandWeapon;
                 }

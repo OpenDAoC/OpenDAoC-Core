@@ -2787,7 +2787,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         return false;
     } else if (
       expectedItemType !== null &&
-      item.item_type !== expectedItemType
+      !getEquipCompareSlots(item).includes(expectedItemType)
     ) {
       return false;
     }

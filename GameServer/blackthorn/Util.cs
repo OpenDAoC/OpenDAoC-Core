@@ -518,6 +518,13 @@ namespace DOL.GS
             return false;
         }
 
+        public static bool IsDualWielderWithoutTwoHandSlot(eCharacterClass characterClass)
+        {
+            return characterClass != eCharacterClass.Shadowblade &&
+                   characterClass != eCharacterClass.Berserker &&
+                   IsDualWielder(characterClass: characterClass);
+        }
+
         // For a skald, this'll only return true for Chain etc, but not Studded.
         public static bool IsItemGoodForPlayer(BTPlayer player, DbItemTemplate item)
         {
