@@ -123,7 +123,7 @@ namespace DOL.GS
 
                 if (filterUnlockedItemsOffline)
                 {
-                    query = query.Where(item => item.MobsThatDrop.Any(mob => exploreList.Contains($"zonedb_{mob.ZoneID}")));
+                    query = query.Where(item => item.MobsThatDrop.Any(mob => exploreList.Contains(ExplorationProgressService.GetZoneTomeKey(mob.ZoneID))));
                 }
 
                 IEnumerable<ItemDatabaseItem> sortedQuery;
@@ -190,13 +190,12 @@ namespace DOL.GS
 
                     if (zoneRealm == eRealm.None || zoneRealm == effectiveRealm)
                     {
-                        string zoneKey = $"zonedb_{zone.ID.ToString()}";
                         zoneData.Add(new
                         {
                             id = zone.ID,
                             name = zone.Description,
                             realm = (byte)zoneRealm,
-                            unlocked = exploreList.Contains(zoneKey)
+                            unlocked = exploreList.Contains(ExplorationProgressService.GetZoneTomeKey(zone.ID))
                         });
                     }
                 }

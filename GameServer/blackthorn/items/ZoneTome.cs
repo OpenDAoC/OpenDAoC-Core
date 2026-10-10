@@ -69,19 +69,27 @@ namespace DOL.GS
             }
 
             // Check if player already has this zone unlocked
-            string zoneKey = $"zonedb_{zone.ID.ToString()}";
-            if (btPlayer.ExploreList.Contains(zoneKey))
+            string zoneKey = ExplorationProgressService.GetZoneTomeKey(zone.ID);
+            if (ExplorationProgressService.HasExplored(btPlayer, zoneKey))
             {
                 player.Out.SendMessage($"You have already unlocked the secrets of {zone.Description}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
-            if (!ExplorationProgressService.MarkExplored(btPlayer, zoneKey, "zonetome", accountWide: true))
+            if (!ExplorationProgressService.MarkExplored(btPlayer, zoneKey, ExplorationProgressService.ZoneTomeType, accountWide: true))
             {
                 player.Out.SendMessage("The tome's knowledge could not be recorded. Please try again.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
-             
+
+            if (zone.IsDungeon)
+            {
+                ExplorationProgressService.RefreshZoneExploreProgress(btPlayer, zone);
+                btPlayer.WebSocket?.SendRefetchExplorationPolygons(zone.ID);
+            }
+
+            btPlayer.WebSocket?.SendPlayerInfo();
+
 
             // Send success message
             player.Out.SendMessage($"You have unlocked the secrets of {zone.Description}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);

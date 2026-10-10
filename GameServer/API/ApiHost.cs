@@ -1190,8 +1190,7 @@ namespace DOL.GS.API
             bool unlocked = player == null;
             foreach (var mob in drops)
             {
-                string zoneKey = $"zonedb_{mob.ZoneID.ToString()}";
-                if (player?.ExploreList.Contains(zoneKey) == true)
+                if (ExplorationProgressService.HasExplored(player, ExplorationProgressService.GetZoneTomeKey(mob.ZoneID)))
                 {
                     unlocked = true;
                     break;

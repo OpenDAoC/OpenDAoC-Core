@@ -758,11 +758,6 @@ namespace DOL.GS
         {
             base.OnZoneChanged(oldZone, newZone);
 
-            if (newZone?.IsDungeon == true)
-            {
-                DiscoverArea.TryDiscoverDungeonZone(this, newZone, out _);
-            }
-
             if (newZone?.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
                 DbBattleground thidrankiBattleground = GetThidrankiBattleground();
@@ -3273,21 +3268,16 @@ namespace DOL.GS
 
                 foreach (Zone dungeonZone in dungeonZones)
                 {
-                    string dungeonZoneKey = DiscoverArea.GetDungeonZoneExploreKey(dungeonZone.ID);
+                    string zoneTomeKey = ExplorationProgressService.GetZoneTomeKey(dungeonZone.ID);
                     namedProgressByZone.TryGetValue(dungeonZone.ID, out var namedProgress);
                     this.ExploreZones[dungeonZone.ID] = new ExploreZoneProgress()
                     {
-                        current = (ExploreList.Contains(dungeonZoneKey) ? 1 : 0) + namedProgress.current,
+                        current = (ExploreList.Contains(zoneTomeKey) ? 1 : 0) + namedProgress.current,
                         max = 1 + namedProgress.max
                     };
                 }
                 
                 LoadParticipantData();
-
-                if (CurrentZone?.IsDungeon == true)
-                {
-                    DiscoverArea.TryDiscoverDungeonZone(this, CurrentZone, out _);
-                }
             }
         }
 

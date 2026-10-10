@@ -275,8 +275,7 @@ namespace DOL.GS
                     bool unlocked = false;
                     foreach (var mob in item.MobsThatDrop)
                     {
-                        string zoneKey = $"zonedb_{mob.ZoneID.ToString()}";
-                        if (!player.ExploreList.Contains(zoneKey))
+                        if (!player.ExploreList.Contains(ExplorationProgressService.GetZoneTomeKey(mob.ZoneID)))
                         {
                             //   mob.Name = "";
                             //  mob.ZoneName = "";

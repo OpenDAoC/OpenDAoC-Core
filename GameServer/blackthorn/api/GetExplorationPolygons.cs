@@ -1190,11 +1190,12 @@ namespace DOL.GS
             }
 
             ExplorationProgressService.NamedRosterEntry[][] namedRosterByPolygon = GetOrBuildNamedRosterByPolygon(zoneCache, zone);
+            bool isDungeon = zone?.IsDungeon == true;
             var polygons = new List<ExplorationPolygonDto>(zoneCache.Polygons.Length);
             for (int index = 0; index < zoneCache.Polygons.Length; index++)
             {
                 ExplorationPolygonDefinition polygon = zoneCache.Polygons[index];
-                bool discovered = player?.ExploreList?.Contains(polygon.NpcId) ?? false;
+                bool discovered = isDungeon || (player?.ExploreList?.Contains(polygon.NpcId) ?? false);
                 int questCount = GetQuestCount(levelCache, playerQuestIdsByPolygon, finishedQuestIds, index);
                 PolygonTooltipMonsterSummary cachedMonsterSummary = levelCache.MonsterSummaries[index];
                 bool areaQuestMarkersRevealed = player == null
@@ -1234,6 +1235,17 @@ namespace DOL.GS
                         {
                             type = "Area",
                             name = polygon.Name
+                        }
+                    };
+                }
+                else if (isDungeon && player != null && !ExplorationProgressService.HasExplored(player, ExplorationProgressService.GetZoneTomeKey(zone.ID)))
+                {
+                    missingThings = new List<ExplorationPolygonMissingThingDto>
+                    {
+                        new ExplorationPolygonMissingThingDto
+                        {
+                            type = "Tome",
+                            name = $"Tome of {zone.Description}"
                         }
                     };
                 }

@@ -15,50 +15,10 @@ namespace DOL.GS
     [APIRoute(APIMethod.POST, "/map/discover-area", "Discover an exploration area by NPC id")]
     public class DiscoverArea : InGameRouteHandler
     {
-        internal static string GetDungeonZoneExploreKey(ushort zoneId) => $"{GetExplorationPolygons.DungeonZoneKeyPrefix}{zoneId}";
-
-        private static bool TryGetDungeonZoneId(string npcId, out ushort zoneId)
+        private static bool IsDungeonPolygonId(string npcId)
         {
-            zoneId = 0;
-            if (string.IsNullOrWhiteSpace(npcId) || !npcId.StartsWith(GetExplorationPolygons.DungeonZoneKeyPrefix))
-            {
-                return false;
-            }
-
-            return ushort.TryParse(
-                npcId.Substring(GetExplorationPolygons.DungeonZoneKeyPrefix.Length),
-                out zoneId);
-        }
-
-        internal static bool TryDiscoverDungeonZone(BTPlayer player, Zone zone, out bool alreadyDiscovered)
-        {
-            alreadyDiscovered = false;
-
-            if (player == null || zone == null || !zone.IsDungeon)
-            {
-                return false;
-            }
-
-            string zoneKey = GetDungeonZoneExploreKey(zone.ID);
-            if (player.ExploreList?.Contains(zoneKey) == true)
-            {
-                alreadyDiscovered = true;
-                return true;
-            }
-
-            if (!ExplorationProgressService.MarkExplored(player, zoneKey, "dungeonzone"))
-            {
-                return false;
-            }
-
-            ExplorationProgressService.RefreshZoneExploreProgress(player, zone);
-
-            player.Out.SendMessage(
-                $"You have discovered {zone.Description}.",
-                PacketHandler.eChatType.CT_ScreenCenter,
-                PacketHandler.eChatLoc.CL_SystemWindow);
-            player.WebSocket.SendPlayerInfo();
-            return true;
+            return !string.IsNullOrWhiteSpace(npcId)
+                && npcId.StartsWith(GetExplorationPolygons.DungeonZoneKeyPrefix, StringComparison.Ordinal);
         }
 
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
@@ -95,31 +55,14 @@ namespace DOL.GS
 
         private static object ExecuteDiscover(BTPlayer player, string npcId)
         {
+            if (IsDungeonPolygonId(npcId))
+            {
+                return new { success = true, alreadyDiscovered = true };
+            }
+
             if (player.IsRiding || player.IsOnHorse)
             {
                 return new { success = false, error = "on horse" };
-            }
-
-            if (TryGetDungeonZoneId(npcId, out ushort dungeonZoneId))
-            {
-                Zone currentZone = player?.CurrentZone;
-                if (currentZone == null || currentZone.ID != dungeonZoneId || !currentZone.IsDungeon)
-                {
-                    return new { success = false, error = "area too far away" };
-                }
-
-                string dungeonZoneKey = GetDungeonZoneExploreKey(dungeonZoneId);
-                if (player.ExploreList?.Contains(dungeonZoneKey) != true && (player.IsRiding || player.IsOnHorse))
-                {
-                    return new { success = false, error = "dismount required" };
-                }
-
-                if (!TryDiscoverDungeonZone(player, currentZone, out bool alreadyDungeonDiscovered))
-                {
-                    return new { success = false, error = "area not found" };
-                }
-
-                return new { success = true, alreadyDiscovered = alreadyDungeonDiscovered };
             }
 
             var npc = ExplorationAreaControllerNPC.Areas
