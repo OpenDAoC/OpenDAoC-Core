@@ -269,26 +269,9 @@ namespace DOL.GS
             }
 
             if (search.unlockedItems)
-            {  
-                candidates = candidates.Where(item =>
-                {
-                    bool unlocked = false;
-                    foreach (var mob in item.MobsThatDrop)
-                    {
-                        if (!player.ExploreList.Contains(ExplorationProgressService.GetZoneTomeKey(mob.ZoneID)))
-                        {
-                            //   mob.Name = "";
-                            //  mob.ZoneName = "";
-
-                        }
-                        else
-                        {
-                            unlocked = true;
-                        }
-
-                    }
-                    return unlocked;
-                }); 
+            {
+                HashSet<ushort> unlockedZoneIds = ExplorationProgressService.GetUnlockedZoneTomeIds(player: player);
+                candidates = candidates.Where(item => ExplorationProgressService.HasUnlockedDrop(drops: item.MobsThatDrop, unlockedZoneIds: unlockedZoneIds));
             }
             return candidates;
         }

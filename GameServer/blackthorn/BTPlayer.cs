@@ -3268,11 +3268,10 @@ namespace DOL.GS
 
                 foreach (Zone dungeonZone in dungeonZones)
                 {
-                    string zoneTomeKey = ExplorationProgressService.GetZoneTomeKey(dungeonZone.ID);
                     namedProgressByZone.TryGetValue(dungeonZone.ID, out var namedProgress);
                     this.ExploreZones[dungeonZone.ID] = new ExploreZoneProgress()
                     {
-                        current = (ExploreList.Contains(zoneTomeKey) ? 1 : 0) + namedProgress.current,
+                        current = (ExplorationProgressService.HasZoneTome(player: this, zoneId: dungeonZone.ID) ? 1 : 0) + namedProgress.current,
                         max = 1 + namedProgress.max
                     };
                 }

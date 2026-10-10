@@ -4,9 +4,11 @@ import { eProperty } from "../../util";
 import {
   type ReforgeBase,
   canReforgeLineTo,
+  getReforgeLineCap,
   getReforgeLineMax,
   getReforgeLines,
   getReforgeUtilityBudget,
+  isReforgedItem,
 } from "./reforgeRules";
 
 // 15 Strength (10) + 5 Body (10) + 2 All Magic (10) + Melee Speed (no utility)
@@ -54,5 +56,17 @@ describe("reforgeRules", () => {
         { type: eProperty.Strength, value: 45 },
       ]),
     ).toBe(0);
+  });
+
+  it("rounds stat caps half-to-even like the server", () => {
+    expect(getReforgeLineCap(eProperty.Strength, 15)).toBe(22);
+    expect(getReforgeLineCap(eProperty.Strength, 17)).toBe(26);
+    expect(getReforgeLineCap(eProperty.Strength, 50)).toBe(75);
+  });
+
+  it("recognises items the keep forge renamed", () => {
+    expect(isReforgedItem({ name: "Reforged Mithril Helm" })).toBe(true);
+    expect(isReforgedItem({ name: "Mithril Helm" })).toBe(false);
+    expect(isReforgedItem({ name: "Helm", reforgeBase: base })).toBe(true);
   });
 });

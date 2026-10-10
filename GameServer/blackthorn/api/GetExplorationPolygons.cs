@@ -227,7 +227,7 @@ namespace DOL.GS
     {
         private const double ZoneBounds = 65536.0;
         private const long LevelCacheSeconds = 60;
-        internal const string DungeonZoneKeyPrefix = "zonedb_";
+        internal const string DungeonZoneKeyPrefix = ExplorationProgressService.ZoneTomeKeyPrefix;
 
         private static readonly object CacheLock = new();
         private static Dictionary<ushort, ExplorationZonePolygonCacheEntry> _zonePolygonCacheByZone = new();
@@ -1191,6 +1191,9 @@ namespace DOL.GS
 
             ExplorationProgressService.NamedRosterEntry[][] namedRosterByPolygon = GetOrBuildNamedRosterByPolygon(zoneCache, zone);
             bool isDungeon = zone?.IsDungeon == true;
+            bool isMissingDungeonTome = isDungeon
+                && player != null
+                && !ExplorationProgressService.HasZoneTome(player: player, zoneId: zone.ID);
             var polygons = new List<ExplorationPolygonDto>(zoneCache.Polygons.Length);
             for (int index = 0; index < zoneCache.Polygons.Length; index++)
             {
@@ -1238,7 +1241,7 @@ namespace DOL.GS
                         }
                     };
                 }
-                else if (isDungeon && player != null && !ExplorationProgressService.HasExplored(player, ExplorationProgressService.GetZoneTomeKey(zone.ID)))
+                else if (isMissingDungeonTome)
                 {
                     missingThings = new List<ExplorationPolygonMissingThingDto>
                     {

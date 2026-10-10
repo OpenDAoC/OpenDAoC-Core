@@ -128,7 +128,14 @@ namespace DOL.GS
                                     }
                                     else if (TemplateReforgedItem.IsReforged(kvp.Value))
                                     {
-                                        templateItems[slot] = TemplateReforgedItem.CreateStoredData(id_nb: id, source: kvp.Value);
+                                        if (!TemplateReforgedItem.TryCreateStoredData(source: kvp.Value, stored: out JObject stored, error: out string reforgeError))
+                                        {
+                                            string itemName = kvp.Value["name"]?.ToString();
+                                            await c.Response.WriteAsJsonAsync(new { success = false, error = $"{(string.IsNullOrEmpty(itemName) ? "An item" : itemName)} can't be reforged that way: {reforgeError}" });
+                                            return;
+                                        }
+
+                                        templateItems[slot] = stored;
                                     }
                                     else
                                     {

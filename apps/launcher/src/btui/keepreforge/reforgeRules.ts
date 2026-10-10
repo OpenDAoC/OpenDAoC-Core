@@ -91,11 +91,28 @@ export function isReforgeableObjectType(objectType: number) {
   );
 }
 
+/** The keep forge renames what it reforges to "Reforged <name>", so an item
+ *  imported from the game is recognised by its name. */
+export function isReforgedItem(
+  item: { name?: string; reforgeBase?: ReforgeBase } | null | undefined,
+) {
+  return !!item && (!!item.reforgeBase || /^reforged\s/i.test(item.name ?? ""));
+}
+
 export function getReforgeLinesUtility(lines: Iterable<ReforgeBonus>) {
   let total = 0;
   for (const line of lines)
     total += calculateBonusTypeUtility(line.type, line.value);
   return total;
+}
+
+// .NET's Math.Round rounds halves to the even neighbour (22.5 -> 22), where
+// Math.round would give 23.
+function roundHalfToEven(value: number) {
+  const floor = Math.floor(value);
+  const fraction = value - floor;
+  if (fraction !== 0.5) return Math.round(value);
+  return floor % 2 === 0 ? floor : floor + 1;
 }
 
 export function getReforgeLineCap(property: number, itemLevel?: number) {
@@ -104,7 +121,7 @@ export function getReforgeLineCap(property: number, itemLevel?: number) {
     Math.max(1, Math.round(Number(itemLevel) || REFORGE_DEFAULT_ITEM_LEVEL)),
   );
   if (isStatProperty(property)) {
-    return Math.min(75, Math.max(3, Math.round(level * 1.5)));
+    return Math.min(75, Math.max(3, roundHalfToEven(level * 1.5)));
   }
   if (property >= eProperty.Resist_First && property <= eProperty.Resist_Last) {
     return Math.min(26, Math.max(1, Math.ceil(level / 2)));

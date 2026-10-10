@@ -324,6 +324,64 @@ public sealed class KeepReforgeUtilityBudgetTests
         Assert.Equal(0, item.ExtraBonus);
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetBonusLines_KeepsNegativeAndUnreforgeableBonusesUnlessFiltered()
+    {
+        var item = CreatePlateItem(
+            (eProperty.Strength, 15),
+            (eProperty.Dexterity, -5),
+            (eProperty.MeleeSpeed, 3));
+
+        List<KeepReforgeStatLine> all = KeepReforgeService.GetBonusLines(item: item, reforgeableOnly: false);
+        List<KeepReforgeStatLine> reforgeable = KeepReforgeService.GetCurrentStatLines(item);
+
+        Assert.Equal(new[] { (int)eProperty.Strength, (int)eProperty.Dexterity, (int)eProperty.MeleeSpeed }, all.Select(line => line.property));
+        Assert.Equal(-5, all[1].value);
+        Assert.Equal(new[] { (int)eProperty.Strength }, reforgeable.Select(line => line.property));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ValidateStats_RejectsStatsBeyondTheOriginalUtility()
+    {
+        var item = CreatePlateItem((eProperty.Strength, 15), (eProperty.Resist_Body, 5));
+
+        KeepReforgeValidationResult withinBudget = KeepReforgeService.ValidateStats(item, new[]
+        {
+            new KeepReforgeStatLine { property = (int)eProperty.Strength, value = 30 },
+        });
+        KeepReforgeValidationResult overBudget = KeepReforgeService.ValidateStats(item, new[]
+        {
+            new KeepReforgeStatLine { property = (int)eProperty.Strength, value = 30 },
+            new KeepReforgeStatLine { property = (int)eProperty.Resist_Body, value = 5 },
+        });
+
+        Assert.True(withinBudget.success, withinBudget.error);
+        Assert.False(overBudget.success);
+    }
+
+    private static DbInventoryItem CreatePlateItem(params (eProperty property, int value)[] bonuses)
+    {
+        var template = new DbItemTemplate
+        {
+            Id_nb = "reforge_test_plate",
+            Object_Type = (int)eObjectType.Plate,
+            Level = 50,
+            Bonus1Type = bonuses.Length > 0 ? (int)bonuses[0].property : 0,
+            Bonus1 = bonuses.Length > 0 ? bonuses[0].value : 0,
+            Bonus2Type = bonuses.Length > 1 ? (int)bonuses[1].property : 0,
+            Bonus2 = bonuses.Length > 1 ? bonuses[1].value : 0,
+            Bonus3Type = bonuses.Length > 2 ? (int)bonuses[2].property : 0,
+            Bonus3 = bonuses.Length > 2 ? bonuses[2].value : 0,
+        };
+        double utility = 0;
+        foreach ((eProperty property, int value) in bonuses)
+            utility += KeepReforgeService.GetUtility(property: (int)property, value: value);
+        template.Utility = utility;
+        return new DbInventoryItem(template);
+    }
+
     private static void InvokeAssignStats(DbInventoryItem item, List<KeepReforgeStatLine> stats)
     {
         typeof(KeepReforgeService)

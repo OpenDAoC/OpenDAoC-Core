@@ -69,14 +69,14 @@ namespace DOL.GS
             }
 
             // Check if player already has this zone unlocked
-            string zoneKey = ExplorationProgressService.GetZoneTomeKey(zone.ID);
-            if (ExplorationProgressService.HasExplored(btPlayer, zoneKey))
+            string zoneKey = ExplorationProgressService.GetZoneTomeKey(zoneId: zone.ID);
+            if (ExplorationProgressService.HasExplored(player: btPlayer, key: zoneKey))
             {
                 player.Out.SendMessage($"You have already unlocked the secrets of {zone.Description}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
-            if (!ExplorationProgressService.MarkExplored(btPlayer, zoneKey, ExplorationProgressService.ZoneTomeType, accountWide: true))
+            if (!ExplorationProgressService.MarkExplored(player: btPlayer, key: zoneKey, type: ExplorationProgressService.ZoneTomeType, accountWide: true))
             {
                 player.Out.SendMessage("The tome's knowledge could not be recorded. Please try again.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
@@ -84,8 +84,8 @@ namespace DOL.GS
 
             if (zone.IsDungeon)
             {
-                ExplorationProgressService.RefreshZoneExploreProgress(btPlayer, zone);
-                btPlayer.WebSocket?.SendRefetchExplorationPolygons(zone.ID);
+                ExplorationProgressService.RefreshZoneExploreProgress(player: btPlayer, zone: zone);
+                btPlayer.WebSocket?.SendRefetchExplorationPolygons(zoneId: zone.ID);
             }
 
             btPlayer.WebSocket?.SendPlayerInfo();

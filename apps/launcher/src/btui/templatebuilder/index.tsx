@@ -123,6 +123,7 @@ import {
   getReforgeLinesUtility,
   getReforgeUtilityBudget,
   isReforgeableObjectType,
+  isReforgedItem,
 } from "../keepreforge/reforgeRules";
 import {
   buildClassDropdownOptions,
@@ -469,11 +470,6 @@ function clearLocalMeta(id: string) {
 const isDatabaseItem = (item: InventoryItem) =>
   !item.id_nb?.startsWith("crafted_");
 
-// The keep forge renames what it reforges to "Reforged <name>", so an item
-// imported from the game is recognised by its name.
-const isReforgedItem = (item: InventoryItem | null | undefined) =>
-  !!item && (!!item.reforgeBase || /^reforged\s/i.test(item.name ?? ""));
-
 const readItemBonuses = (item: InventoryItem): ReforgeBonus[] => {
   const bonuses: ReforgeBonus[] = [];
   for (let i = 1; i <= 10; i++) {
@@ -497,12 +493,14 @@ const effectsToBonuses = (effects: Iterable<CraftEffect>): ReforgeBonus[] => {
 };
 
 /** The pre-reforge stats a database item is measured against, or null when the
- *  item can't be reforged at all. */
+ *  item can't be reforged here. An item reforged in game and imported has no
+ *  known original stats until the server resolves them on save and reload. */
 const getItemReforgeBase = (
   item: InventoryItem | null | undefined,
 ): ReforgeBase | null => {
   if (!item || !isDatabaseItem(item)) return null;
   if (!isReforgeableObjectType(item.object_type)) return null;
+  if (!item.reforgeBase && isReforgedItem(item)) return null;
   const base = item.reforgeBase ?? {
     utility: item.utility ?? 0,
     bonuses: readItemBonuses(item),
@@ -2567,7 +2565,6 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     craftSlot,
     selectedDollSlot,
     isEditingDropItem,
-    reforgeMode,
   ]);
 
   // Open craft state for a doll slot inline (no modal)
@@ -6207,7 +6204,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                       <BTTooltip
                         tooltip={
                           !editorCanReforge
-                            ? `Reforge mode ${reforgeMode ? "on" : "off"} — only dropped armor, weapons and instruments with reforgeable stats can be reforged`
+                            ? editorItem &&
+                              isDatabaseItem(editorItem) &&
+                              isReforgedItem(editorItem)
+                              ? `Reforge mode ${reforgeMode ? "on" : "off"} — this item was reforged in game. Save and reopen the template to edit it against its original stats`
+                              : `Reforge mode ${reforgeMode ? "on" : "off"} — only dropped armor, weapons and instruments with reforgeable stats can be reforged`
                             : reforgeMode
                               ? "Reforge mode on — edit this item's stats within the keep reforge rules"
                               : "Reforge mode — turn on to edit this item's stats within the keep reforge rules"

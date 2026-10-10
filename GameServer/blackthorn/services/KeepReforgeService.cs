@@ -2105,6 +2105,15 @@ namespace DOL.GS
 
         public static List<KeepReforgeStatLine> GetCurrentStatLines(DbInventoryItem item)
         {
+            return GetBonusLines(item: item, reforgeableOnly: true);
+        }
+
+        /// <summary>
+        /// Reads the item's bonus lines in slot order. With <paramref name="reforgeableOnly"/> it keeps
+        /// only the positive lines a reforge works with; otherwise every non-zero bonus, negatives included.
+        /// </summary>
+        public static List<KeepReforgeStatLine> GetBonusLines(DbInventoryItem item, bool reforgeableOnly)
+        {
             List<KeepReforgeStatLine> stats = new();
             AddLine(item.Bonus1Type, item.Bonus1);
             AddLine(item.Bonus2Type, item.Bonus2);
@@ -2120,7 +2129,10 @@ namespace DOL.GS
 
             void AddLine(int property, int value)
             {
-                if (property > 0 && value > 0 && IsAllowedProperty((eProperty)property))
+                if (property <= 0 || value == 0)
+                    return;
+
+                if (!reforgeableOnly || (value > 0 && IsAllowedProperty((eProperty)property)))
                     stats.Add(new KeepReforgeStatLine
                     {
                         property = property,
@@ -3338,7 +3350,7 @@ namespace DOL.GS
             return reforgedItem;
         }
 
-        private static string GetReforgedItemName(string name)
+        public static string GetReforgedItemName(string name)
         {
             if (string.IsNullOrWhiteSpace(name))
                 return "Reforged Item";

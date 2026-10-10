@@ -1184,19 +1184,10 @@ namespace DOL.GS.API
         {
             AppInventoryItemDtoCache.ApplyTemplate(this, template);
         }
-        public AppInventoryItem(ItemDatabaseItem template, BTPlayer player) : this((DbItemTemplate)template)
+        public AppInventoryItem(ItemDatabaseItem template, IReadOnlySet<ushort> unlockedZoneIds) : this((DbItemTemplate)template)
         {
             List<MobThatDropItem> drops = template.MobsThatDrop ?? new List<MobThatDropItem>();
-            bool unlocked = player == null;
-            foreach (var mob in drops)
-            {
-                if (ExplorationProgressService.HasExplored(player, ExplorationProgressService.GetZoneTomeKey(mob.ZoneID)))
-                {
-                    unlocked = true;
-                    break;
-                }
-            }
-            if (!unlocked)
+            if (!ExplorationProgressService.HasUnlockedDrop(drops: drops, unlockedZoneIds: unlockedZoneIds))
             {
                 if (drops.Count == 0)
                 {

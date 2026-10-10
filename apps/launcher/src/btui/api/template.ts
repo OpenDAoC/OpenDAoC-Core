@@ -1,5 +1,6 @@
 import { httpGet, httpPost } from "../../http/http";
 import { InventoryItem } from "../auctionhouse";
+import { isReforgedItem } from "../keepreforge/reforgeRules";
 
 export interface Template {
   id: string;
@@ -92,8 +93,9 @@ export const saveTemplate = async (
       // item row. Sending them here allows the server to persist and return
       // them once it supports storing extra fields for DB items.
       const dbItem: Record<string, unknown> = { id_nb: item.id_nb };
-      if (item.reforgeBase) {
+      if (isReforgedItem(item)) {
         dbItem.reforged = true;
+        dbItem.name = item.name;
         for (let i = 1; i <= 10; i++) {
           const key = `bonus${i}` as keyof InventoryItem;
           const typeKey = `bonus${i}Type` as keyof InventoryItem;

@@ -33,15 +33,15 @@ namespace DOL.GS.Commands
                     if (zone == null || string.IsNullOrEmpty(zone.Description) || zone.Description == "default")
                         continue;
 
-                    string zoneKey = ExplorationProgressService.GetZoneTomeKey(zone.ID);
+                    string zoneKey = ExplorationProgressService.GetZoneTomeKey(zoneId: zone.ID);
 
                     if (!alreadyUnlocked.Add(zoneKey))
                         continue;
 
                     if (ExplorationProgressService.MarkExplored(
-                        btPlayer,
-                        zoneKey,
-                        ExplorationProgressService.ZoneTomeType,
+                        player: btPlayer,
+                        key: zoneKey,
+                        type: ExplorationProgressService.ZoneTomeType,
                         accountWide: true))
                     {
                         unlockedCount++;
