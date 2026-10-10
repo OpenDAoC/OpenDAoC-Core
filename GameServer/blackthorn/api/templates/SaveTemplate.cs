@@ -105,7 +105,7 @@ namespace DOL.GS
                         PendingItem pending = TemplateItemStorage.Prepare(source: kvp.Value, previous: previous);
                         pendingItems.Add((slot, pending));
                         if (pending.LookupId != null)
-                            lookupIds.Add(pending.LookupId);
+                            lookupIds.Add(item: pending.LookupId);
                     }
                 }
 
@@ -113,16 +113,21 @@ namespace DOL.GS
                 var templateItems = new Dictionary<int, object>();
                 List<int> missingSlots = new();
                 List<object> rejectedReforges = new();
+                // What was stored for each item that differs from what the builder sent, so it can show the same.
+                Dictionary<string, object> corrections = new();
                 foreach ((int slot, PendingItem pending) in pendingItems)
                 {
                     StoredItem stored = TemplateItemStorage.Complete(pending: pending, lookup: lookup);
                     if (stored.Missing)
-                        missingSlots.Add(slot);
+                        missingSlots.Add(item: slot);
                     else if (stored.Data != null)
                         templateItems[slot] = stored.Data;
 
                     if (stored.ReforgeRejection != null)
-                        rejectedReforges.Add(new { slot, reason = stored.ReforgeRejection });
+                        rejectedReforges.Add(item: new { slot, reason = stored.ReforgeRejection, keptPrevious = stored.KeptPreviousReforge });
+
+                    if (stored.Corrected)
+                        corrections[slot.ToString()] = stored.Data == null ? null : TemplateItemStorage.Load(stored: JToken.FromObject(stored.Data), slot: slot);
                 }
 
                 var templateData = JsonConvert.SerializeObject(templateItems);
@@ -171,6 +176,7 @@ namespace DOL.GS
                     templateId = template.ObjectId,
                     missingSlots = missingSlots,
                     rejectedReforges = rejectedReforges,
+                    corrections = corrections,
                     lastTimeRowUpdated = now.ToString("o")
                 });
             }

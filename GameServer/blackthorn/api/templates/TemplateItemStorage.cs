@@ -52,25 +52,34 @@ namespace DOL.GS
         }
     }
 
-    /// <summary>An item sent by the template builder, part way to being stored. See <see cref="TemplateItemStorage.Prepare"/>.</summary>
-    public sealed class PendingItem
+    /// <summary>
+    /// An item sent by the template builder, part way to being stored. See <see cref="TemplateItemStorage.Prepare"/>.
+    /// <see cref="Ready"/> is set when nothing more needs working out; otherwise the item is an ordinary
+    /// <see cref="Template"/>, a <see cref="Unique"/> item already stored, or a unique item still to be found.
+    /// </summary>
+    internal sealed record PendingItem(
+        JObject Source,
+        string Id,
+        bool Reforged,
+        object Ready,
+        TemplateItemStorage.UniqueRecord Unique,
+        DbItemTemplate Template,
+        JObject PreviousReforge)
     {
-        internal JObject Source { get; init; }
-        internal string Id { get; init; }
-        internal bool Reforged { get; set; }
-        internal object Ready { get; set; }
-        internal TemplateItemStorage.UniqueRecord Unique { get; set; }
-        internal DbItemTemplate Template { get; set; }
-
         /// <summary>The id of a unique item this item still has to be found by, or null.</summary>
         public string LookupId => !string.IsNullOrEmpty(Id) && Ready == null && Unique == null && Template == null ? Id : null;
     }
 
     /// <summary>
     /// How one item of a save was stored. <see cref="Data"/> is null when there was nothing to store or the item
-    /// is <see cref="Missing"/>; <see cref="ReforgeRejection"/> says why a reforge was stored unreforged.
+    /// is <see cref="Missing"/>. <see cref="ReforgeRejection"/> says why a reforge was refused, in which case
+    /// the item keeps its last stored reforge (<see cref="KeptPreviousReforge"/>) or is stored unreforged.
     /// </summary>
-    public readonly record struct StoredItem(object Data, bool Missing, string ReforgeRejection);
+    public readonly record struct StoredItem(object Data, bool Missing, string ReforgeRejection, bool KeptPreviousReforge)
+    {
+        /// <summary>Whether what was stored differs from what the builder sent, so the builder must be told.</summary>
+        public bool Corrected => Missing || ReforgeRejection != null;
+    }
 
     /// <summary>
     /// Finds the unique items a save mentions for the first time. The player's inventory is read once, as an
@@ -80,29 +89,27 @@ namespace DOL.GS
     {
         private readonly Dictionary<string, TemplateItemStorage.UniqueRecord> _records = new(StringComparer.OrdinalIgnoreCase);
 
-        public UniqueItemLookup(GamePlayer player, IReadOnlyCollection<string> ids)
+        /// <param name="ids">The unique item ids to find. Found ids are removed as they are matched.</param>
+        public UniqueItemLookup(GamePlayer player, HashSet<string> ids)
         {
             if (ids.Count == 0)
                 return;
 
-            HashSet<string> remaining = new(ids, StringComparer.OrdinalIgnoreCase);
             if (player != null)
             {
                 foreach (DbInventoryItem item in player.Inventory.AllItems)
                 {
-                    if (!string.IsNullOrEmpty(item.UTemplate_Id) && remaining.Remove(item.UTemplate_Id))
+                    if (!string.IsNullOrEmpty(item.UTemplate_Id) && ids.Remove(item: item.UTemplate_Id))
                         Add(holder: item);
                 }
             }
 
-            if (remaining.Count == 0)
+            if (ids.Count == 0)
                 return;
 
-            string[] unresolved = new string[remaining.Count];
-            remaining.CopyTo(unresolved);
-            foreach (DbInventoryItem holder in GameServer.Database.SelectObjects<DbInventoryItem>(DB.Column("UTemplate_Id").IsIn(unresolved)))
+            foreach (DbInventoryItem holder in GameServer.Database.SelectObjects<DbInventoryItem>(DB.Column("UTemplate_Id").IsIn(values: ids)))
             {
-                if (!_records.ContainsKey(holder.UTemplate_Id))
+                if (!_records.ContainsKey(key: holder.UTemplate_Id))
                     Add(holder: holder);
             }
         }
@@ -225,59 +232,64 @@ namespace DOL.GS
         /// rather than looked up again. A unique item seen for the first time is left for
         /// <see cref="UniqueItemLookup"/>, which finds every such item of a save at once.
         /// </summary>
-        public static PendingItem Prepare(JObject source, IEnumerable<JToken> previous)
+        internal static PendingItem Prepare(JObject source, IEnumerable<JToken> previous)
         {
-            PendingItem pending = new() { Source = source, Id = source["id_nb"]?.ToString() };
-            if (string.IsNullOrEmpty(pending.Id))
-                return pending;
+            string id_nb = source["id_nb"]?.ToString();
+            if (string.IsNullOrEmpty(id_nb))
+                return new PendingItem(Source: source, Id: id_nb, Reforged: false, Ready: null, Unique: null, Template: null, PreviousReforge: null);
 
-            if (pending.Id.StartsWith(CraftedPrefix, StringComparison.Ordinal))
+            if (id_nb.StartsWith(CraftedPrefix, StringComparison.Ordinal))
             {
                 Dictionary<string, object> crafted = ReadCraftedFields(source: source);
                 crafted["isCrafted"] = true;
-                crafted["id_nb"] = pending.Id;
-                pending.Ready = crafted;
-                return pending;
+                crafted["id_nb"] = id_nb;
+                return new PendingItem(Source: source, Id: id_nb, Reforged: false, Ready: crafted, Unique: null, Template: null, PreviousReforge: null);
             }
 
-            pending.Reforged = TemplateReforgedItem.IsReforged(data: source);
+            bool reforged = TemplateReforgedItem.IsReforged(data: source);
             previous ??= Array.Empty<JToken>();
-            pending.Ready = FindUnchanged(source: source, id_nb: pending.Id, reforged: pending.Reforged, previous: previous);
-            if (pending.Ready != null)
-                return pending;
+            JToken unchanged = FindUnchanged(source: source, id_nb: id_nb, reforged: reforged, previous: previous);
+            if (unchanged != null)
+                return new PendingItem(Source: source, Id: id_nb, Reforged: reforged, Ready: unchanged, Unique: null, Template: null, PreviousReforge: null);
 
-            pending.Unique = ReadUniqueRecord(previous: previous, id_nb: pending.Id);
-            if (pending.Unique == null)
-                pending.Template = StartDbCache.GetItemTemplate(idNb: pending.Id);
-            return pending;
+            UniqueRecord unique = ReadUniqueRecord(previous: previous, id_nb: id_nb);
+            return new PendingItem(
+                Source: source,
+                Id: id_nb,
+                Reforged: reforged,
+                Ready: null,
+                Unique: unique,
+                Template: unique == null ? StartDbCache.GetItemTemplate(idNb: id_nb) : null,
+                PreviousReforge: reforged ? FindPreviousReforge(previous: previous, id_nb: id_nb) : null);
         }
 
         /// <summary>
         /// Finishes storing an item. A unique item that can no longer be found is left out and reported missing.
-        /// A builder reforge the keep forge rules reject is stored as the item it was made from, with the reason.
+        /// A builder reforge the keep forge rules reject keeps the reforge last stored for it, or failing that is
+        /// stored as the item it was made from, with the reason either way.
         /// </summary>
-        public static StoredItem Complete(PendingItem pending, UniqueItemLookup lookup)
+        internal static StoredItem Complete(PendingItem pending, UniqueItemLookup lookup)
         {
             if (string.IsNullOrEmpty(pending.Id))
                 return default;
 
             if (pending.Ready != null)
-                return new StoredItem(Data: pending.Ready, Missing: false, ReforgeRejection: null);
+                return new StoredItem(Data: pending.Ready, Missing: false, ReforgeRejection: null, KeptPreviousReforge: false);
 
             if (pending.Template != null)
             {
                 return pending.Reforged
                     ? StoreReforge(pending: pending, id_nb: pending.Template.Id_nb, reforgeBase: TemplateReforgedItem.GetTemplateBase(template: pending.Template), unique: null)
-                    : new StoredItem(Data: pending.Id, Missing: false, ReforgeRejection: null);
+                    : new StoredItem(Data: pending.Id, Missing: false, ReforgeRejection: null, KeptPreviousReforge: false);
             }
 
             UniqueRecord unique = pending.Unique ?? lookup?.Find(id_nb: pending.Id);
             if (unique == null)
-                return new StoredItem(Data: null, Missing: true, ReforgeRejection: null);
+                return new StoredItem(Data: null, Missing: true, ReforgeRejection: null, KeptPreviousReforge: false);
 
             return pending.Reforged
                 ? StoreReforge(pending: pending, id_nb: pending.Id, reforgeBase: unique.Base, unique: unique)
-                : new StoredItem(Data: CreateUniqueData(id_nb: pending.Id, unique: unique), Missing: false, ReforgeRejection: null);
+                : new StoredItem(Data: CreateUniqueData(id_nb: pending.Id, unique: unique), Missing: false, ReforgeRejection: null, KeptPreviousReforge: false);
         }
 
         public static object Load(JToken stored, int slot)
@@ -323,14 +335,17 @@ namespace DOL.GS
         {
             if (!TemplateReforgedItem.TryValidate(source: pending.Source, reforgeBase: reforgeBase, lines: out List<KeepReforgeStatLine> lines, error: out string error))
             {
+                if (pending.PreviousReforge != null)
+                    return new StoredItem(Data: pending.PreviousReforge, Missing: false, ReforgeRejection: error, KeptPreviousReforge: true);
+
                 object unreforged = unique == null ? id_nb : CreateUniqueData(id_nb: id_nb, unique: unique);
-                return new StoredItem(Data: unreforged, Missing: false, ReforgeRejection: error);
+                return new StoredItem(Data: unreforged, Missing: false, ReforgeRejection: error, KeptPreviousReforge: false);
             }
 
             JObject data = unique == null ? new JObject { ["id_nb"] = id_nb } : CreateUniqueData(id_nb: id_nb, unique: unique);
             data["reforged"] = true;
             TemplateBonusFields.Write(target: data, lines: lines);
-            return new StoredItem(Data: data, Missing: false, ReforgeRejection: null);
+            return new StoredItem(Data: data, Missing: false, ReforgeRejection: null, KeptPreviousReforge: false);
         }
 
         private static JObject CreateUniqueData(string id_nb, UniqueRecord unique)
@@ -367,6 +382,20 @@ namespace DOL.GS
             return new UniqueRecord(
                 Snapshot: JObject.FromObject(new AppInventoryItem(item: holder)),
                 Base: TemplateReforgedItem.CreateBase(item: holder));
+        }
+
+        /// <summary>The reforge last stored for this item, kept when a new reforge of it is refused.</summary>
+        private static JObject FindPreviousReforge(IEnumerable<JToken> previous, string id_nb)
+        {
+            foreach (JToken stored in previous)
+            {
+                if (stored is JObject data
+                    && TemplateReforgedItem.IsReforged(data: data)
+                    && string.Equals(data["id_nb"]?.ToString(), id_nb, StringComparison.OrdinalIgnoreCase))
+                    return data;
+            }
+
+            return null;
         }
 
         /// <summary>What was already stored for exactly this item, or null when it is new or changed.</summary>

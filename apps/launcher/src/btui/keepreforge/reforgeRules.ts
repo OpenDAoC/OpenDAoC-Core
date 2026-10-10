@@ -16,6 +16,8 @@ export interface ReforgeBonus {
 export interface ReforgeBase {
   id_nb?: string;
   name?: string;
+  // The level the reforge rules cap lines by.
+  level?: number;
   // The base itself came from a keep forge, so restoring it keeps that mark.
   reforged?: boolean;
   utility: number;

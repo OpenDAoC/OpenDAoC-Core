@@ -90,15 +90,14 @@ namespace DOL.GS
             return created;
         }
 
-        /// <summary>Checks the requested lines, in the order entered, against the keep forge rules for the item its base describes.</summary>
+        /// <summary>
+        /// Checks the requested lines, in the order entered, against the keep forge rules for the item its base
+        /// describes. <paramref name="error"/> is the bare reason; the caller names the item.
+        /// </summary>
         public static bool TryValidate(JObject source, TemplateReforgeBase reforgeBase, out List<KeepReforgeStatLine> lines, out string error)
         {
-            string name = reforgeBase.name;
             if (!TryReadLines(source: source, lines: out lines, error: out error))
-            {
-                error = $"{name} can't be reforged that way: {error}";
                 return false;
-            }
 
             List<KeepReforgeStatLine> currentStats = new(reforgeBase.bonuses.Count);
             foreach (TemplateReforgeBonus bonus in reforgeBase.bonuses)
@@ -116,7 +115,7 @@ namespace DOL.GS
                 requestedStats: lines);
             if (!validation.success)
             {
-                error = $"{name} can't be reforged that way: {validation.error}";
+                error = validation.error;
                 return false;
             }
 

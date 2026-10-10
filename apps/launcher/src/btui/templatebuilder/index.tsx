@@ -88,9 +88,13 @@ const saveTemplateWithWarnings: typeof saveTemplate = async (...args) => {
   }
   if (result.success && result.rejectedReforges?.length) {
     const items = args[1];
-    for (const { slot, reason } of result.rejectedReforges) {
+    for (const { slot, reason, keptPrevious } of result.rejectedReforges) {
       const name = items[slot]?.name ?? inventorySlotToName(slot);
-      notify.warning(`${name} was saved without its reforge: ${reason}`);
+      notify.warning(
+        keptPrevious
+          ? `${name} kept its last saved reforge, as the new one can't be made: ${reason}`
+          : `${name} was saved without its reforge, as it can't be made: ${reason}`,
+      );
     }
   }
   return result;
@@ -527,6 +531,7 @@ const getItemReforgeBase = (
   const base = item.reforgeBase ?? {
     id_nb: item.id_nb,
     name: item.name,
+    level: item.level,
     reforged: item.reforged,
     utility: item.utility ?? 0,
     bonuses: readItemBonuses(item),
@@ -1089,6 +1094,78 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       iso.endsWith("Z") || /[+\-]\d{2}:?\d{2}$/.test(iso) ? iso : iso + "Z",
     );
 
+  /** Brings the builder in line with a successful save of the open template:
+   *  what the server stored (applying any item it had to change, unless the
+   *  player has edited that slot since), when, and under which id. */
+  const recordSavedTemplate = (
+    result: Awaited<ReturnType<typeof saveTemplate>>,
+    sentItems: Record<string, InventoryItem | null>,
+    classId: number,
+    level: number,
+  ) => {
+    const corrections = Object.entries(result.corrections ?? {});
+    const stored = { ...sentItems };
+    for (const [slot, item] of corrections) stored[slot] = item;
+    if (corrections.length > 0) {
+      setItems((prev) => {
+        let next = prev;
+        for (const [slot, item] of corrections) {
+          if (prev[slot] !== sentItems[slot]) continue;
+          if (next === prev) next = { ...prev };
+          next[slot] = item;
+        }
+        return next;
+      });
+    }
+    lastSavedItemsRef.current = JSON.stringify({
+      items: stored,
+      classId,
+      level,
+    });
+
+    const savedId = result.templateId || loadedTemplateId;
+    if (savedId) saveLocalMeta(savedId, classId, level);
+    if (result.lastTimeRowUpdated) {
+      try {
+        setLastAutoSave(parseUtcDate(result.lastTimeRowUpdated));
+        if (savedId) {
+          setTemplates((prev) =>
+            prev.map((t) =>
+              t.id === savedId
+                ? { ...t, lastTimeRowUpdated: result.lastTimeRowUpdated }
+                : t,
+            ),
+          );
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    if (result.templateId && result.templateId !== loadedTemplateId) {
+      setLoadedTemplateId(result.templateId);
+      // A newly created template: deep-link it so a reload restores it.
+      const url = new URL(window.location.href);
+      url.searchParams.set("templateId", result.templateId);
+      window.history.replaceState({}, "", url.toString());
+    }
+  };
+
+  /** After a copy is saved, carry on editing it as a private template the
+   *  player owns, and show it in their list. */
+  const adoptSavedClone = (
+    result: Awaited<ReturnType<typeof saveTemplate>>,
+    sentItems: Record<string, InventoryItem | null>,
+    classId: number,
+    level: number,
+    cloneName: string,
+  ) => {
+    recordSavedTemplate(result, sentItems, classId, level);
+    setIsTemplateOwner(true);
+    setTemplateIsPublic(false);
+    setTemplateName(cloneName);
+    void handleLoadTemplates();
+  };
+
   autoSaveCallbackRef.current = async () => {
     if (!templateName.trim() || !loadedTemplateId || !isTemplateOwner) return;
     // Don't auto-save a build that hasn't reached the minimum item count
@@ -1119,29 +1196,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         templateDescription,
         isPublicToSave,
       );
-      if (result.success) {
-        lastSavedItemsRef.current = JSON.stringify({
-          items,
-          classId: builderClassId,
-          level: templateLevel,
-        });
-        if (loadedTemplateId)
-          saveLocalMeta(loadedTemplateId, builderClassId, templateLevel);
-        if (result.lastTimeRowUpdated) {
-          try {
-            setLastAutoSave(parseUtcDate(result.lastTimeRowUpdated));
-            setTemplates((prev) =>
-              prev.map((t) =>
-                t.id === loadedTemplateId
-                  ? { ...t, lastTimeRowUpdated: result.lastTimeRowUpdated }
-                  : t,
-              ),
-            );
-          } catch {
-            /* ignore */
-          }
-        }
-      }
+      if (result.success)
+        recordSavedTemplate(result, items, builderClassId, templateLevel);
     } catch (e) {
       console.error("[AutoSave] failed", e);
     }
@@ -1259,38 +1315,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       if (result.success) {
         toast.success("Template saved!");
         setShowSaveModal(false);
-        lastSavedItemsRef.current = JSON.stringify({
-          items,
-          classId: builderClassId,
-          level: templateLevel,
-        });
-        const savedId = result.templateId || loadedTemplateId;
-        if (savedId) saveLocalMeta(savedId, builderClassId, templateLevel);
-        if (result.lastTimeRowUpdated) {
-          try {
-            setLastAutoSave(parseUtcDate(result.lastTimeRowUpdated));
-            if (savedId) {
-              setTemplates((prev) =>
-                prev.map((t) =>
-                  t.id === savedId
-                    ? { ...t, lastTimeRowUpdated: result.lastTimeRowUpdated }
-                    : t,
-                ),
-              );
-            }
-          } catch {
-            /* ignore */
-          }
-        }
-        if (result.templateId) {
-          setLoadedTemplateId(result.templateId);
-          // First save of a new template: deep-link it so a reload restores it.
-          if (!loadedTemplateId) {
-            const url = new URL(window.location.href);
-            url.searchParams.set("templateId", result.templateId);
-            window.history.replaceState({}, "", url.toString());
-          }
-        }
+        recordSavedTemplate(result, items, builderClassId, templateLevel);
       } else {
         toast.error(result.error || "Failed to save template");
       }
@@ -1367,6 +1392,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         next,
       );
       if (result.success) {
+        recordSavedTemplate(result, items, builderClassId, templateLevel);
         setTemplates((prev) =>
           prev.map((t) =>
             t.id === loadedTemplateId ? { ...t, isPublic: next } : t,
@@ -1572,9 +1598,13 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         toast.success("Template cloned successfully!");
         // Carry on editing the copy, so later saves update it rather than
         // creating yet another template.
-        setIsTemplateOwner(true);
-        setLoadedTemplateId(result.templateId ?? null);
-        setTemplateName(cloneName);
+        adoptSavedClone(
+          result,
+          items,
+          builderClassId,
+          templateLevel,
+          cloneName,
+        );
       } else {
         toast.error(result.error || "Failed to clone template");
       }
@@ -2446,7 +2476,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     const max = getReforgeLineMax(
       editorReforgeBase,
       row.effect,
-      editorItem?.level,
+      editorReforgeBase.level ?? editorItem?.level,
       effectsToBonuses(effects.filter((e) => e.id !== rowId)),
     );
     const value = Math.min(max, Math.max(0, row.value));
@@ -4192,9 +4222,14 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
           undefined,
           template.id,
         );
-        if (result.success && result.templateId) {
-          setLoadedTemplateId(result.templateId);
-        }
+        if (result.success)
+          adoptSavedClone(
+            result,
+            template.items,
+            template.classId,
+            template.level ?? 50,
+            cloneName,
+          );
       } catch (e) {
         console.error(e);
       }
@@ -4655,9 +4690,14 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                   undefined,
                                   t.id,
                                 );
-                                if (result.success && result.templateId) {
-                                  setLoadedTemplateId(result.templateId);
-                                }
+                                if (result.success)
+                                  adoptSavedClone(
+                                    result,
+                                    t.items,
+                                    t.classId,
+                                    t.level ?? 50,
+                                    cloneName,
+                                  );
                               } catch (e) {
                                 console.error(e);
                               }

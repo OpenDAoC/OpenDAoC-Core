@@ -522,6 +522,30 @@ public sealed class KeepReforgeUtilityBudgetTests
             .Invoke(null, new object[] { item, new DbKeepReforgeOrder { KeepName = keepName } });
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_KeepsTheLastGoodReforgeWhenAnEditIsRefused()
+    {
+        JObject goodReforge = CreateStoredUnique(id_nb: "Unique_kept");
+        goodReforge["reforged"] = true;
+        goodReforge["bonus1Type"] = (int)eProperty.Dexterity;
+        goodReforge["bonus1"] = 15;
+        var overBudget = new JObject
+        {
+            ["id_nb"] = "Unique_kept",
+            ["reforged"] = true,
+            ["bonus1Type"] = (int)eProperty.Dexterity,
+            ["bonus1"] = 30,
+        };
+
+        StoredItem stored = Store(source: overBudget, previous: goodReforge);
+
+        Assert.Same(goodReforge, stored.Data);
+        Assert.True(stored.KeptPreviousReforge);
+        Assert.True(stored.Corrected);
+        Assert.Contains("utility", stored.ReforgeRejection);
+    }
+
     private static StoredItem Store(JObject source, params JToken[] previous)
     {
         return TemplateItemStorage.Complete(pending: TemplateItemStorage.Prepare(source: source, previous: previous), lookup: null);

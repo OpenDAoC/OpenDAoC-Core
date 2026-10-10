@@ -506,8 +506,14 @@ namespace DOL.GS.API
         private readonly int _level;
         private readonly bool _isTradable;
         private readonly bool _stackable;
-        private readonly bool _generated;
-        private readonly bool _keepForged;
+
+        /// <summary>
+        /// Whether the template is a random generated drop, and whether a keep forge made it. Both are fixed
+        /// when a unique template is made, so they are worked out once per template. They describe a player's
+        /// own copy only, so they are read where the item is known to be one rather than copied onto every DTO.
+        /// </summary>
+        public bool Generated { get; }
+        public bool KeepForged { get; }
         private readonly bool _isTrash;
         private readonly int _bonus1;
         private readonly int _bonus2;
@@ -558,9 +564,8 @@ namespace DOL.GS.API
             _level = template.Level;
             _isTradable = template.IsTradable;
             _stackable = template.IsStackable;
-            // Both are fixed when the unique template is made, so they are worked out once per template.
-            _generated = GeneratedUniqueItem.IsGenerated(template: template);
-            _keepForged = KeepReforgeService.IsKeepReforged(template: template);
+            Generated = GeneratedUniqueItem.IsGenerated(template: template);
+            KeepForged = KeepReforgeService.IsKeepReforged(template: template);
             _isTrash = template.PackageID?.Contains("trashloot") == true;
             _bonus1 = template.Bonus1;
             _bonus2 = template.Bonus2;
@@ -617,8 +622,6 @@ namespace DOL.GS.API
             target.level = _level;
             target.isTradable = _isTradable;
             target.stackable = _stackable;
-            target.unique = _generated;
-            target.reforged = _keepForged;
             target.isTrash = _isTrash;
             target.bonus1 = _bonus1;
             target.bonus2 = _bonus2;
@@ -1092,10 +1095,8 @@ namespace DOL.GS.API
         public AppInventoryItem(DbInventoryItem item)
         {
             DbItemTemplate template = item.Template;
-            if (template != null)
-            {
-                AppInventoryItemDtoCache.ApplyTemplate(this, template);
-            }
+            AppInventoryItemTemplateSnapshot snapshot = template == null ? null : AppInventoryItemDtoCache.GetTemplateSnapshot(template: template);
+            snapshot?.CopyTo(target: this);
 
             this.id_nb = item.Id_nb;
             this.slot = item.SlotPosition;
@@ -1103,8 +1104,8 @@ namespace DOL.GS.API
             // Generated drops and keep-forged items are always stored as their own copy, so only those
             // need either check.
             bool ownCopy = !string.IsNullOrEmpty(item.UTemplate_Id);
-            this.unique = ownCopy && this.unique;
-            this.reforged = ownCopy && (this.reforged || KeepReforgeService.HasKeepReforgeMarks(item: item));
+            this.unique = ownCopy && snapshot?.Generated == true;
+            this.reforged = ownCopy && (snapshot?.KeepForged == true || KeepReforgeService.HasKeepReforgeMarks(item: item));
             if (template == null)
             {
                 this.utility = item.Utility > 0 ? item.Utility : 0;
