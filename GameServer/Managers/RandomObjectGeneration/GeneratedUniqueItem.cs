@@ -52,6 +52,17 @@ namespace DOL.GS
             InitializeHashtables();
         }
 
+        /// <summary>
+        /// Starts the description of every generated item. Items made from one (enhanced or keep-forged) copy
+        /// the description, so it still marks them as one-of-a-kind random drops.
+        /// </summary>
+        public const string GeneratedDescriptionMarker = "Blackthorn ROG | ";
+
+        public static bool IsGenerated(DbItemTemplate template)
+        {
+            return template?.Description?.Contains(GeneratedDescriptionMarker, StringComparison.Ordinal) == true;
+        }
+
         public GeneratedUniqueItem()
             : this((eRealm)Util.Random(1, 3), (eCharacterClass)Util.Random(1, 32), (byte)Util.Random(1, 50))
         {
@@ -168,7 +179,7 @@ namespace DOL.GS
 
             this.GenerateItemWeight();
 
-            this.Description = "Blackthorn ROG | " + charClass.ToString();
+            this.Description = GeneratedDescriptionMarker + charClass.ToString();
 
             //don't add to database implicitly, must be done explicitly
             this.AllowAdd = false;

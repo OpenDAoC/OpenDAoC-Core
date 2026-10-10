@@ -1085,8 +1085,11 @@ namespace DOL.GS.API
             this.id_nb = item.Id_nb;
             this.slot = item.SlotPosition;
             this.name = item.Name;
-            this.reforged = KeepReforgeService.IsKeepReforged(item: item);
-            this.unique = !string.IsNullOrEmpty(item.UTemplate_Id);
+            // Generated drops and keep-forged items are always stored as their own copy, so only those
+            // need either check.
+            bool ownCopy = !string.IsNullOrEmpty(item.UTemplate_Id);
+            this.unique = ownCopy && GeneratedUniqueItem.IsGenerated(template: item.Template);
+            this.reforged = ownCopy && KeepReforgeService.IsKeepReforged(item: item);
             if (template == null)
             {
                 this.utility = item.Utility > 0 ? item.Utility : 0;

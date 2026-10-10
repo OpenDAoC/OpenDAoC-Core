@@ -3376,6 +3376,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
 
     return item ? (
       <OverlayItemTooltip
+        showUnique
         key={slot}
         placement={placement}
         item={item}
@@ -3687,6 +3688,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     // a tooltip on an edge slot is no longer cut off by the window.
     return item ? (
       <OverlayItemTooltip
+        showUnique
         placement={tooltipPlacement}
         item={item}
         playerLevel={playerInfo?.level || 50}
@@ -4176,6 +4178,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
           undefined,
           template.level,
           template.description ?? undefined,
+          undefined,
+          template.id,
         );
         if (result.success && result.templateId) {
           setLoadedTemplateId(result.templateId);
@@ -4637,6 +4641,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                   undefined,
                                   t.level,
                                   t.description ?? undefined,
+                                  undefined,
+                                  t.id,
                                 );
                                 if (result.success && result.templateId) {
                                   setLoadedTemplateId(result.templateId);
@@ -6851,7 +6857,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                         </span>
                       )}
                       {items[selectedDollSlot]?.unique && (
-                        <BTTooltip tooltip="A one-of-a-kind item, not a shared drop">
+                        <BTTooltip tooltip="A one-of-a-kind random drop">
                           <span className="text-[13px] text-cyan-300">
                             (Unique)
                           </span>

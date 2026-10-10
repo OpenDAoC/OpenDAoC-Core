@@ -1011,19 +1011,33 @@ namespace DOL.GS
                 return false;
             }
 
-            if (item.Count > 1 || item.IsStackable)
+            return IsEligible(
+                objectType: item.Object_Type,
+                stacked: item.Count > 1 || item.IsStackable,
+                storedUtility: GetItemUtility(item: item),
+                error: out error);
+        }
+
+        /// <summary>
+        /// Whether an item described by these properties can be reforged at all. Every reforge check runs this,
+        /// whether it holds the item or only a record of it.
+        /// </summary>
+        public static bool IsEligible(int objectType, bool stacked, double storedUtility, out string error)
+        {
+            error = null;
+            if (stacked)
             {
                 error = "Stacked items cannot be reforged";
                 return false;
             }
 
-            if (!IsReforgeableObjectType(item.Object_Type))
+            if (!IsReforgeableObjectType(objectType: objectType))
             {
                 error = "That item type cannot be reforged";
                 return false;
             }
 
-            if (GetItemUtility(item) <= 0)
+            if (storedUtility <= 0)
             {
                 error = "That item has no utility to rebuild";
                 return false;
@@ -1041,22 +1055,29 @@ namespace DOL.GS
 
         public static KeepReforgeValidationResult ValidateStats(DbInventoryItem item, IEnumerable<KeepReforgeStatLine> requestedStats)
         {
-            if (!IsEligibleItem(item, out string itemError))
-                return Error(itemError);
+            if (item == null)
+                return Error(error: "No item selected");
 
             return ValidateStats(
+                objectType: item.Object_Type,
+                stacked: item.Count > 1 || item.IsStackable,
+                storedUtility: GetItemUtility(item: item),
                 itemLevel: item.Level,
-                currentStats: GetCurrentStatLines(item),
-                utilityBudget: GetReforgeUtilityBudget(item),
+                currentStats: GetCurrentStatLines(item: item),
                 requestedStats: requestedStats);
         }
 
         /// <summary>
-        /// Checks requested stats against an item described by its level, its reforgeable lines and its utility
-        /// budget, for callers holding a record of an item rather than the item itself.
+        /// Checks requested stats against an item described by its properties and reforgeable lines, for callers
+        /// holding a record of an item rather than the item itself. It runs the same eligibility and stat rules
+        /// as a keep forge order.
         /// </summary>
-        public static KeepReforgeValidationResult ValidateStats(int itemLevel, List<KeepReforgeStatLine> currentStats, double utilityBudget, IEnumerable<KeepReforgeStatLine> requestedStats)
+        public static KeepReforgeValidationResult ValidateStats(int objectType, bool stacked, double storedUtility, int itemLevel, List<KeepReforgeStatLine> currentStats, IEnumerable<KeepReforgeStatLine> requestedStats)
         {
+            if (!IsEligible(objectType: objectType, stacked: stacked, storedUtility: storedUtility, error: out string itemError))
+                return Error(error: itemError);
+
+            double utilityBudget = GetReforgeUtilityBudget(storedUtility: storedUtility, currentStats: currentStats);
             Dictionary<int, int> currentStatsByProperty = new();
             foreach (KeepReforgeStatLine line in currentStats)
             {
@@ -2125,16 +2146,16 @@ namespace DOL.GS
             return GetBonusLines(item: item, reforgeableOnly: true);
         }
 
-        /// <summary>
-        /// Reads the item's bonus lines in slot order. With <paramref name="reforgeableOnly"/> it keeps
-        /// only the positive lines a reforge works with; otherwise every non-zero bonus, negatives included.
-        /// </summary>
         /// <summary>Whether a reforge works with this bonus line. Any other line is dropped from a reforged item.</summary>
         public static bool IsReforgeableLine(int property, int value)
         {
             return property > 0 && value > 0 && IsAllowedProperty((eProperty)property);
         }
 
+        /// <summary>
+        /// Reads the item's bonus lines in slot order. With <paramref name="reforgeableOnly"/> it keeps
+        /// only the positive lines a reforge works with; otherwise every non-zero bonus, negatives included.
+        /// </summary>
         public static List<KeepReforgeStatLine> GetBonusLines(DbInventoryItem item, bool reforgeableOnly)
         {
             List<KeepReforgeStatLine> stats = new();
@@ -2322,7 +2343,7 @@ namespace DOL.GS
                 player.Out.SendMessage(message, chatType, eChatLoc.CL_SystemWindow);
         }
 
-        private static double GetItemUtility(DbInventoryItem item)
+        public static double GetItemUtility(DbInventoryItem item)
         {
             if (item == null)
                 return 0;
@@ -3480,7 +3501,7 @@ namespace DOL.GS
 
         public static bool HasReforgeProcUpgradeApplied(DbInventoryItem item)
         {
-            return IsKeepReforged(item);
+            return IsKeepReforged(item: item);
         }
 
         /// <summary>Whether a keep forge has reforged this item.</summary>
@@ -3489,14 +3510,11 @@ namespace DOL.GS
             if (item == null)
                 return false;
 
-            if (item.HasBreadcrumb(message: KeepReforgeBreadcrumb))
-                return true;
-
             if (!string.IsNullOrWhiteSpace(item.Creator)
                 && item.Creator.StartsWith(KeepReforgeCreatorPrefix, StringComparison.OrdinalIgnoreCase))
                 return true;
 
-            return IsKeepReforged(item.Template);
+            return IsKeepReforged(template: item.Template) || item.HasBreadcrumb(message: KeepReforgeBreadcrumb);
         }
 
         /// <summary>Whether a keep forge made this unique template. Only the description marker lives on the template.</summary>

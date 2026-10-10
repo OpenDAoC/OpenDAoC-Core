@@ -121,14 +121,44 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Converts an item sent by the template builder into its stored form. <paramref name="previous"/> is
-        /// what the template (or the template it was copied from) already stored in that slot: an unchanged item
-        /// is kept as it was, and a unique item is measured against the record stored with it rather than looked
-        /// up again. Returns false, with an error, only for a builder reforge the keep forge rules reject. A null
-        /// <paramref name="stored"/> with <paramref name="missing"/> set means the item no longer exists and was
-        /// left out.
+        /// The items a template (or the template it was copied from) already stored, grouped by id_nb, so an item
+        /// moved to another slot still finds what was stored for it.
         /// </summary>
-        public static bool TryCreateStoredItem(JObject source, JToken previous, GamePlayer player, out object stored, out bool missing, out string error)
+        public static Dictionary<string, List<JToken>> GroupStoredItemsById(Dictionary<int, JToken> storedItems)
+        {
+            Dictionary<string, List<JToken>> byId = new(StringComparer.OrdinalIgnoreCase);
+            foreach (JToken stored in storedItems.Values)
+            {
+                string id_nb = stored switch
+                {
+                    { Type: JTokenType.String } => stored.ToString(),
+                    JObject data => data["id_nb"]?.ToString(),
+                    _ => null,
+                };
+
+                if (string.IsNullOrEmpty(id_nb))
+                    continue;
+
+                if (!byId.TryGetValue(key: id_nb, value: out List<JToken> entries))
+                {
+                    entries = new List<JToken>(capacity: 1);
+                    byId[id_nb] = entries;
+                }
+
+                entries.Add(stored);
+            }
+
+            return byId;
+        }
+
+        /// <summary>
+        /// Converts an item sent by the template builder into its stored form. <paramref name="previous"/> holds
+        /// what was already stored for the same id_nb, in any slot: an unchanged item is kept as it was, and a
+        /// unique item is measured against the record stored with it rather than looked up again. Returns false,
+        /// with an error, only for a builder reforge the keep forge rules reject. A null <paramref name="stored"/>
+        /// with <paramref name="missing"/> set means the item no longer exists and was left out.
+        /// </summary>
+        public static bool TryCreateStoredItem(JObject source, IReadOnlyList<JToken> previous, GamePlayer player, out object stored, out bool missing, out string error)
         {
             stored = null;
             missing = false;
@@ -147,13 +177,15 @@ namespace DOL.GS
             }
 
             bool reforged = TemplateReforgedItem.IsReforged(data: source);
-            if (IsUnchanged(source: source, id_nb: id_nb, reforged: reforged, previous: previous))
+            previous ??= Array.Empty<JToken>();
+            JToken unchanged = FindUnchanged(source: source, id_nb: id_nb, reforged: reforged, previous: previous);
+            if (unchanged != null)
             {
-                stored = previous;
+                stored = unchanged;
                 return true;
             }
 
-            UniqueRecord unique = ReadUniqueRecord(stored: previous, id_nb: id_nb);
+            UniqueRecord unique = ReadUniqueRecord(previous: previous, id_nb: id_nb);
             DbItemTemplate template = unique == null ? StartDbCache.GetItemTemplate(idNb: id_nb) : null;
             if (template != null)
             {
@@ -167,8 +199,6 @@ namespace DOL.GS
                     source: source,
                     id_nb: template.Id_nb,
                     reforgeBase: TemplateReforgedItem.GetTemplateBase(template: template),
-                    objectType: template.Object_Type,
-                    level: template.Level,
                     unique: null,
                     stored: out stored,
                     error: out error);
@@ -191,8 +221,6 @@ namespace DOL.GS
                 source: source,
                 id_nb: id_nb,
                 reforgeBase: unique.Base,
-                objectType: unique.Snapshot["object_type"]?.Value<int>() ?? 0,
-                level: unique.Snapshot["level"]?.Value<int>() ?? 0,
                 unique: unique,
                 stored: out stored,
                 error: out error);
@@ -237,10 +265,10 @@ namespace DOL.GS
             }
         }
 
-        private static bool TryStoreReforge(JObject source, string id_nb, TemplateReforgeBase reforgeBase, int objectType, int level, UniqueRecord unique, out object stored, out string error)
+        private static bool TryStoreReforge(JObject source, string id_nb, TemplateReforgeBase reforgeBase, UniqueRecord unique, out object stored, out string error)
         {
             stored = null;
-            if (!TemplateReforgedItem.TryValidate(source: source, reforgeBase: reforgeBase, objectType: objectType, level: level, lines: out List<KeepReforgeStatLine> lines, error: out error))
+            if (!TemplateReforgedItem.TryValidate(source: source, reforgeBase: reforgeBase, lines: out List<KeepReforgeStatLine> lines, error: out error))
                 return false;
 
             JObject data = unique == null ? new JObject { ["id_nb"] = id_nb } : CreateUniqueData(id_nb: id_nb, unique: unique);
@@ -260,16 +288,19 @@ namespace DOL.GS
             };
         }
 
-        /// <summary>The unique item already stored in this slot, so it is never looked up again.</summary>
-        private static UniqueRecord ReadUniqueRecord(JToken stored, string id_nb)
+        /// <summary>The unique item already stored for this id_nb, so it is never looked up again.</summary>
+        private static UniqueRecord ReadUniqueRecord(IReadOnlyList<JToken> previous, string id_nb)
         {
-            if (stored is not JObject data
-                || data["id_nb"]?.ToString() != id_nb
-                || data[SnapshotKey] is not JObject snapshot
-                || data[BaseKey] is not JObject storedBase)
-                return null;
+            foreach (JToken stored in previous)
+            {
+                if (stored is JObject data
+                    && string.Equals(data["id_nb"]?.ToString(), id_nb, StringComparison.OrdinalIgnoreCase)
+                    && data[SnapshotKey] is JObject snapshot
+                    && data[BaseKey] is JObject storedBase)
+                    return new UniqueRecord(Snapshot: snapshot, Base: storedBase.ToObject<TemplateReforgeBase>());
+            }
 
-            return new UniqueRecord(Snapshot: snapshot, Base: storedBase.ToObject<TemplateReforgeBase>());
+            return null;
         }
 
         /// <summary>
@@ -301,15 +332,25 @@ namespace DOL.GS
                 Base: TemplateReforgedItem.CreateBase(item: holder));
         }
 
-        private static bool IsUnchanged(JObject source, string id_nb, bool reforged, JToken previous)
+        /// <summary>What was already stored for exactly this item, or null when it is new or changed.</summary>
+        private static JToken FindUnchanged(JObject source, string id_nb, bool reforged, IReadOnlyList<JToken> previous)
         {
-            return previous switch
+            foreach (JToken stored in previous)
             {
-                { Type: JTokenType.String } => !reforged && previous.ToString() == id_nb,
-                JObject data when data["id_nb"]?.ToString() == id_nb && TemplateReforgedItem.IsReforged(data: data) == reforged =>
-                    !reforged || TemplateBonusFields.Same(left: source, right: data),
-                _ => false,
-            };
+                bool unchanged = stored switch
+                {
+                    { Type: JTokenType.String } => !reforged && string.Equals(stored.ToString(), id_nb, StringComparison.OrdinalIgnoreCase),
+                    JObject data when string.Equals(data["id_nb"]?.ToString(), id_nb, StringComparison.OrdinalIgnoreCase)
+                        && TemplateReforgedItem.IsReforged(data: data) == reforged =>
+                        !reforged || TemplateBonusFields.Same(left: source, right: data),
+                    _ => false,
+                };
+
+                if (unchanged)
+                    return stored;
+            }
+
+            return null;
         }
 
         private static Dictionary<string, object> ReadCraftedFields(JObject source)

@@ -64,6 +64,8 @@ function visibleStats(item: InventoryItem) {
 interface Props {
   item?: InventoryItem;
   showIcon?: boolean;
+  // Adds a "Unique item" line for random generated drops.
+  showUnique?: boolean;
   hideActions?: boolean;
   playerLevel: number;
   fallbackName?: string;
@@ -74,6 +76,7 @@ interface Props {
 export default function ItemTooltip({
   item,
   showIcon,
+  showUnique,
   playerLevel,
   fallbackName,
   compareAgainst,
@@ -193,7 +196,7 @@ export default function ItemTooltip({
               {itemInfo.typeName}
             </div>
           )}
-          {item.unique && (
+          {showUnique && item.unique && (
             <div className="text-neutral-300 leading-tight">Unique item</div>
           )}
           <div className="flex items-center gap-3 text-neutral-400 leading-tight">

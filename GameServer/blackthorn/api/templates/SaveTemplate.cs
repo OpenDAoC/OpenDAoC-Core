@@ -86,7 +86,8 @@ namespace DOL.GS
                         previousData = source.TemplateData;
                 }
 
-                Dictionary<int, JToken> previousItems = TemplateItemStorage.ReadStoredItems(templateData: previousData);
+                Dictionary<string, List<JToken>> previousById = TemplateItemStorage.GroupStoredItemsById(
+                    storedItems: TemplateItemStorage.ReadStoredItems(templateData: previousData));
                 List<int> missingSlots = new();
                 var itemsJson = JsonConvert.SerializeObject(request.Items);
                 var itemsDict = JsonConvert.DeserializeObject<Dictionary<string, JObject>>(itemsJson);
@@ -99,7 +100,7 @@ namespace DOL.GS
                         if (!int.TryParse(kvp.Key, out int slot))
                             continue;
 
-                        previousItems.TryGetValue(slot, out JToken previous);
+                        previousById.TryGetValue(key: kvp.Value["id_nb"]?.ToString() ?? string.Empty, value: out List<JToken> previous);
                         if (!TemplateItemStorage.TryCreateStoredItem(source: kvp.Value, previous: previous, player: Player, stored: out object stored, missing: out bool missing, error: out string itemError))
                         {
                             await c.Response.WriteAsJsonAsync(new { success = false, error = itemError });

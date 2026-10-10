@@ -402,7 +402,7 @@ public sealed class KeepReforgeUtilityBudgetTests
             [TemplateItemStorage.SnapshotKey] = JObject.FromObject(new AppInventoryItem { id_nb = "Unique_sold_since", name = "Sold Helm" }),
         };
 
-        Assert.True(TemplateItemStorage.TryCreateStoredItem(source: new JObject { ["id_nb"] = "Unique_sold_since" }, previous: previous, player: null, stored: out object stored, missing: out _, error: out string error), error);
+        Assert.True(TemplateItemStorage.TryCreateStoredItem(source: new JObject { ["id_nb"] = "Unique_sold_since" }, previous: new JToken[] { previous }, player: null, stored: out object stored, missing: out _, error: out string error), error);
         Assert.Same(previous, stored);
     }
 
@@ -449,8 +449,8 @@ public sealed class KeepReforgeUtilityBudgetTests
             ["bonus1"] = 30,
         };
 
-        bool accepted = TemplateItemStorage.TryCreateStoredItem(source: withinBudget, previous: previous, player: null, stored: out object stored, missing: out bool missing, error: out string error);
-        bool rejected = !TemplateItemStorage.TryCreateStoredItem(source: overBudget, previous: previous, player: null, stored: out _, missing: out _, error: out string overError);
+        bool accepted = TemplateItemStorage.TryCreateStoredItem(source: withinBudget, previous: new JToken[] { previous }, player: null, stored: out object stored, missing: out bool missing, error: out string error);
+        bool rejected = !TemplateItemStorage.TryCreateStoredItem(source: overBudget, previous: new JToken[] { previous }, player: null, stored: out _, missing: out _, error: out string overError);
 
         Assert.True(accepted, error);
         Assert.False(missing);
@@ -473,6 +473,36 @@ public sealed class KeepReforgeUtilityBudgetTests
         Assert.False(item.HasBreadcrumb(message: "Enhanced"));
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_FindsAStoredUniqueMovedToAnotherSlot()
+    {
+        JObject stored = CreateStoredUnique(id_nb: "Unique_moved_ring");
+        Dictionary<string, List<JToken>> byId = TemplateItemStorage.GroupStoredItemsById(
+            storedItems: new Dictionary<int, JToken> { [(int)eInventorySlot.LeftRing] = stored, [(int)eInventorySlot.Cloak] = "plain_cloak" });
+
+        Assert.True(TemplateItemStorage.TryCreateStoredItem(
+            source: new JObject { ["id_nb"] = "Unique_moved_ring" },
+            previous: byId["Unique_moved_ring"],
+            player: null,
+            stored: out object kept,
+            missing: out bool missing,
+            error: out string error), error);
+        Assert.False(missing);
+        Assert.Same(stored, kept);
+        Assert.Single(byId["plain_cloak"]);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void IsGenerated_RecognisesRandomDropsEvenAfterTheyAreKeepForged()
+    {
+        Assert.True(GeneratedUniqueItem.IsGenerated(template: new DbItemTemplate { Description = GeneratedUniqueItem.GeneratedDescriptionMarker + "Wizard" }));
+        Assert.True(GeneratedUniqueItem.IsGenerated(template: new DbItemTemplate { Description = "Reforged in Caer Benowyc. " + GeneratedUniqueItem.GeneratedDescriptionMarker + "Wizard" }));
+        Assert.False(GeneratedUniqueItem.IsGenerated(template: new DbItemTemplate { Description = "Reforged in Caer Benowyc." }));
+        Assert.False(GeneratedUniqueItem.IsGenerated(template: new DbItemTemplate()));
+    }
+
     private static JObject CreateStoredUnique(string id_nb)
     {
         return new JObject
@@ -483,6 +513,8 @@ public sealed class KeepReforgeUtilityBudgetTests
             {
                 id_nb = id_nb,
                 name = "Gone Helm",
+                objectType = (int)eObjectType.Plate,
+                level = 50,
                 utility = 10,
                 bonuses = new List<TemplateReforgeBonus> { new() { type = (int)eProperty.Strength, value = 15 } },
             }),

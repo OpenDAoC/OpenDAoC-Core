@@ -14,12 +14,18 @@ namespace DOL.GS
         public int value { get; set; }
     }
 
-    /// <summary>The item a reforge was made from: what its stats are measured against and what Reset restores.</summary>
+    /// <summary>
+    /// The item a reforge was made from: everything the keep forge rules measure a reforge against, and what
+    /// Reset restores.
+    /// </summary>
     public sealed class TemplateReforgeBase
     {
         public string id_nb { get; set; }
         public string name { get; set; }
         public bool reforged { get; set; }
+        public int objectType { get; set; }
+        public int level { get; set; }
+        public bool stacked { get; set; }
         public double utility { get; set; }
         public List<TemplateReforgeBonus> bonuses { get; set; }
     }
@@ -61,7 +67,10 @@ namespace DOL.GS
                 id_nb = item.Id_nb,
                 name = item.Name,
                 reforged = KeepReforgeService.IsKeepReforged(item: item),
-                utility = KeepReforgeService.GetReforgeUtilityBudget(item: item),
+                objectType = item.Object_Type,
+                level = item.Level,
+                stacked = item.Count > 1 || item.IsStackable,
+                utility = KeepReforgeService.GetItemUtility(item: item),
                 bonuses = bonuses,
             };
         }
@@ -73,7 +82,7 @@ namespace DOL.GS
         public static TemplateReforgeBase GetTemplateBase(DbItemTemplate template)
         {
             long version = AppInventoryItemDtoCache.TemplateVersion;
-            if (TemplateBases.TryGetValue(template.Id_nb, out var cached) && cached.version == version)
+            if (TemplateBases.TryGetValue(key: template.Id_nb, value: out var cached) && cached.version == version)
                 return cached.reforgeBase;
 
             TemplateReforgeBase created = CreateBase(item: new DbInventoryItem(template));
@@ -81,17 +90,10 @@ namespace DOL.GS
             return created;
         }
 
-        /// <summary>Checks the requested lines, in the order entered, against the keep forge rules for an item described by its base.</summary>
-        public static bool TryValidate(JObject source, TemplateReforgeBase reforgeBase, int objectType, int level, out List<KeepReforgeStatLine> lines, out string error)
+        /// <summary>Checks the requested lines, in the order entered, against the keep forge rules for the item its base describes.</summary>
+        public static bool TryValidate(JObject source, TemplateReforgeBase reforgeBase, out List<KeepReforgeStatLine> lines, out string error)
         {
             string name = reforgeBase.name;
-            if (!KeepReforgeService.IsReforgeableObjectType(objectType))
-            {
-                lines = null;
-                error = $"{name} can't be reforged: that item type cannot be reforged";
-                return false;
-            }
-
             if (!TryReadLines(source: source, lines: out lines, error: out error))
             {
                 error = $"{name} can't be reforged that way: {error}";
@@ -105,14 +107,13 @@ namespace DOL.GS
                     currentStats.Add(new KeepReforgeStatLine { property = bonus.type, value = bonus.value });
             }
 
-            double budget = KeepReforgeService.GetReforgeUtilityBudget(storedUtility: reforgeBase.utility, currentStats: currentStats);
-            if (budget <= 0)
-            {
-                error = $"{name} can't be reforged: it has no utility to rebuild";
-                return false;
-            }
-
-            KeepReforgeValidationResult validation = KeepReforgeService.ValidateStats(itemLevel: level, currentStats: currentStats, utilityBudget: budget, requestedStats: lines);
+            KeepReforgeValidationResult validation = KeepReforgeService.ValidateStats(
+                objectType: reforgeBase.objectType,
+                stacked: reforgeBase.stacked,
+                storedUtility: reforgeBase.utility,
+                itemLevel: reforgeBase.level,
+                currentStats: currentStats,
+                requestedStats: lines);
             if (!validation.success)
             {
                 error = $"{name} can't be reforged that way: {validation.error}";
