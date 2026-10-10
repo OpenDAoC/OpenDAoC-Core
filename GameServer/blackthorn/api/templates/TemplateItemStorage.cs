@@ -82,6 +82,57 @@ namespace DOL.GS
     }
 
     /// <summary>
+    /// What a save works from: the items the template (or the template it was copied from) already stored, and the
+    /// item ids this save sends, both by slot. Stored items are also found by id_nb, so an item moved to another
+    /// slot still finds what was stored for it.
+    /// </summary>
+    internal sealed class TemplateSaveContext
+    {
+        private static readonly List<int> NoSlots = new();
+
+        private readonly IReadOnlyDictionary<int, JToken> _stored;
+        private readonly IReadOnlyDictionary<int, string> _sentIds;
+        private readonly Dictionary<string, List<int>> _storedSlotsById = new(StringComparer.OrdinalIgnoreCase);
+
+        public TemplateSaveContext(IReadOnlyDictionary<int, JToken> stored, IReadOnlyDictionary<int, string> sentIds)
+        {
+            _stored = stored;
+            _sentIds = sentIds;
+            foreach (KeyValuePair<int, JToken> entry in stored)
+            {
+                string id_nb = TemplateItemStorage.StoredId(stored: entry.Value);
+                if (string.IsNullOrEmpty(id_nb))
+                    continue;
+
+                if (!_storedSlotsById.TryGetValue(key: id_nb, value: out List<int> slots))
+                {
+                    slots = new List<int>(capacity: 1);
+                    _storedSlotsById[id_nb] = slots;
+                }
+
+                slots.Add(item: entry.Key);
+            }
+        }
+
+        public JToken StoredIn(int slot)
+        {
+            return _stored.TryGetValue(key: slot, value: out JToken stored) ? stored : null;
+        }
+
+        /// <summary>The slots that stored an item with this id_nb.</summary>
+        public IReadOnlyList<int> StoredSlotsOf(string id_nb)
+        {
+            return _storedSlotsById.TryGetValue(key: id_nb, value: out List<int> slots) ? slots : NoSlots;
+        }
+
+        /// <summary>Whether this save still sends this item in that slot, so what that slot stored is still its own.</summary>
+        public bool StillHolds(int slot, string id_nb)
+        {
+            return _sentIds.TryGetValue(key: slot, value: out string sent) && TemplateItemStorage.SameId(left: sent, right: id_nb);
+        }
+    }
+
+    /// <summary>
     /// Finds the unique items a save mentions for the first time. The player's inventory is read once, as an
     /// item just looted may not be saved yet, and every id it doesn't hold is looked up in one database query.
     /// </summary>
@@ -90,11 +141,12 @@ namespace DOL.GS
         private readonly Dictionary<string, TemplateItemStorage.UniqueRecord> _records = new(StringComparer.OrdinalIgnoreCase);
 
         /// <param name="ids">The unique item ids to find. They match case-insensitively, as in the database.</param>
-        public UniqueItemLookup(GamePlayer player, IEnumerable<string> ids)
+        public UniqueItemLookup(GamePlayer player, IReadOnlyCollection<string> ids)
         {
-            HashSet<string> remaining = new(collection: ids, comparer: StringComparer.OrdinalIgnoreCase);
-            if (remaining.Count == 0)
+            if (ids.Count == 0)
                 return;
+
+            HashSet<string> remaining = new(collection: ids, comparer: StringComparer.OrdinalIgnoreCase);
 
             if (player != null)
             {
@@ -195,45 +247,29 @@ namespace DOL.GS
             }
         }
 
-        /// <summary>
-        /// The items a template (or the template it was copied from) already stored, grouped by id_nb, so an item
-        /// moved to another slot still finds what was stored for it.
-        /// </summary>
-        public static Dictionary<string, List<JToken>> GroupStoredItemsById(IReadOnlyDictionary<int, JToken> storedItems)
+        /// <summary>The id_nb a stored item was saved for, or null.</summary>
+        public static string StoredId(JToken stored)
         {
-            Dictionary<string, List<JToken>> byId = new(StringComparer.OrdinalIgnoreCase);
-            foreach (JToken stored in storedItems.Values)
+            return stored switch
             {
-                string id_nb = stored switch
-                {
-                    { Type: JTokenType.String } => stored.ToString(),
-                    JObject data => data["id_nb"]?.ToString(),
-                    _ => null,
-                };
+                { Type: JTokenType.String } => stored.ToString(),
+                JObject data => data["id_nb"]?.ToString(),
+                _ => null,
+            };
+        }
 
-                if (string.IsNullOrEmpty(id_nb))
-                    continue;
-
-                if (!byId.TryGetValue(key: id_nb, value: out List<JToken> entries))
-                {
-                    entries = new List<JToken>(capacity: 1);
-                    byId[id_nb] = entries;
-                }
-
-                entries.Add(stored);
-            }
-
-            return byId;
+        public static bool SameId(string left, string right)
+        {
+            return string.Equals(a: left, b: right, comparisonType: StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
-        /// The first step of storing an item sent by the template builder, needing no lookups.
-        /// <paramref name="previous"/> holds what was already stored for the same id_nb, in any slot: an
-        /// unchanged item is kept as it was, and a unique item is measured against the record stored with it
-        /// rather than looked up again. A unique item seen for the first time is left for
-        /// <see cref="UniqueItemLookup"/>, which finds every such item of a save at once.
+        /// The first step of storing an item sent by the template builder, needing no lookups. What was already
+        /// stored for the same id_nb, in any slot, is reused: an unchanged item is kept as it was, and a unique item
+        /// is measured against the record stored with it rather than looked up again. A unique item seen for the
+        /// first time is left for <see cref="UniqueItemLookup"/>, which finds every such item of a save at once.
         /// </summary>
-        internal static PendingItem Prepare(JObject source, IEnumerable<JToken> previous, JToken previousInSlot)
+        internal static PendingItem Prepare(JObject source, int slot, TemplateSaveContext context)
         {
             string id_nb = source["id_nb"]?.ToString();
             if (string.IsNullOrEmpty(id_nb))
@@ -248,12 +284,11 @@ namespace DOL.GS
             }
 
             bool reforged = TemplateReforgedItem.IsReforged(data: source);
-            previous ??= Array.Empty<JToken>();
-            JToken unchanged = FindUnchanged(source: source, id_nb: id_nb, reforged: reforged, previous: previous);
+            JToken unchanged = FindUnchanged(source: source, id_nb: id_nb, reforged: reforged, context: context);
             if (unchanged != null)
                 return new PendingItem(Source: source, Id: id_nb, Reforged: reforged, Ready: unchanged, Unique: null, Template: null, PreviousReforge: null);
 
-            UniqueRecord unique = ReadUniqueRecord(previous: previous, id_nb: id_nb);
+            UniqueRecord unique = ReadUniqueRecord(context: context, id_nb: id_nb);
             return new PendingItem(
                 Source: source,
                 Id: id_nb,
@@ -261,7 +296,7 @@ namespace DOL.GS
                 Ready: null,
                 Unique: unique,
                 Template: unique == null ? StartDbCache.GetItemTemplate(idNb: id_nb) : null,
-                PreviousReforge: reforged ? FindPreviousReforge(previous: previous, previousInSlot: previousInSlot, id_nb: id_nb) : null);
+                PreviousReforge: reforged ? FindPreviousReforge(context: context, slot: slot, id_nb: id_nb) : null);
         }
 
         /// <summary>
@@ -360,12 +395,11 @@ namespace DOL.GS
         }
 
         /// <summary>The unique item already stored for this id_nb, so it is never looked up again.</summary>
-        private static UniqueRecord ReadUniqueRecord(IEnumerable<JToken> previous, string id_nb)
+        private static UniqueRecord ReadUniqueRecord(TemplateSaveContext context, string id_nb)
         {
-            foreach (JToken stored in previous)
+            foreach (int storedSlot in context.StoredSlotsOf(id_nb: id_nb))
             {
-                if (stored is JObject data
-                    && string.Equals(a: data["id_nb"]?.ToString(), b: id_nb, comparisonType: StringComparison.OrdinalIgnoreCase)
+                if (context.StoredIn(slot: storedSlot) is JObject data
                     && data[SnapshotKey] is JObject snapshot
                     && data[BaseKey] is JObject storedBase)
                     return new UniqueRecord(Snapshot: snapshot, Base: storedBase.ToObject<TemplateReforgeBase>());
@@ -387,19 +421,22 @@ namespace DOL.GS
 
         /// <summary>
         /// The reforge last stored for this item, kept when a new reforge of it is refused. When the slot already
-        /// held this item, only what that slot stored counts: a plain item there stays plain. Another slot is
-        /// looked at only for an item moved into this one, and only when it holds the item's one stored reforge,
-        /// as two copies of an item can carry different reforges.
+        /// held this item, only what that slot stored counts: a plain item there stays plain. For an item moved
+        /// into this slot, a reforge stored elsewhere is used only when its own slot no longer holds the item in
+        /// this save (so it is the copy that moved) and it is the only such reforge, as two copies of an item can
+        /// carry different reforges.
         /// </summary>
-        private static JObject FindPreviousReforge(IEnumerable<JToken> previous, JToken previousInSlot, string id_nb)
+        private static JObject FindPreviousReforge(TemplateSaveContext context, int slot, string id_nb)
         {
-            if (IsStoredFor(stored: previousInSlot, id_nb: id_nb))
-                return IsReforgeOf(stored: previousInSlot, id_nb: id_nb, data: out JObject inSlot) ? inSlot : null;
+            JToken inSlot = context.StoredIn(slot: slot);
+            if (SameId(left: StoredId(stored: inSlot), right: id_nb))
+                return IsReforge(stored: inSlot, data: out JObject ownReforge) ? ownReforge : null;
 
             JObject only = null;
-            foreach (JToken stored in previous)
+            foreach (int storedSlot in context.StoredSlotsOf(id_nb: id_nb))
             {
-                if (!IsReforgeOf(stored: stored, id_nb: id_nb, data: out JObject reforge))
+                if (context.StillHolds(slot: storedSlot, id_nb: id_nb)
+                    || !IsReforge(stored: context.StoredIn(slot: storedSlot), data: out JObject reforge))
                     continue;
 
                 if (only != null)
@@ -410,35 +447,22 @@ namespace DOL.GS
             return only;
         }
 
-        private static bool IsStoredFor(JToken stored, string id_nb)
-        {
-            string storedId = stored switch
-            {
-                { Type: JTokenType.String } => stored.ToString(),
-                JObject data => data["id_nb"]?.ToString(),
-                _ => null,
-            };
-            return string.Equals(a: storedId, b: id_nb, comparisonType: StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static bool IsReforgeOf(JToken stored, string id_nb, out JObject data)
+        private static bool IsReforge(JToken stored, out JObject data)
         {
             data = stored as JObject;
-            return data != null
-                && TemplateReforgedItem.IsReforged(data: data)
-                && string.Equals(a: data["id_nb"]?.ToString(), b: id_nb, comparisonType: StringComparison.OrdinalIgnoreCase);
+            return data != null && TemplateReforgedItem.IsReforged(data: data);
         }
 
         /// <summary>What was already stored for exactly this item, or null when it is new or changed.</summary>
-        private static JToken FindUnchanged(JObject source, string id_nb, bool reforged, IEnumerable<JToken> previous)
+        private static JToken FindUnchanged(JObject source, string id_nb, bool reforged, TemplateSaveContext context)
         {
-            foreach (JToken stored in previous)
+            foreach (int storedSlot in context.StoredSlotsOf(id_nb: id_nb))
             {
+                JToken stored = context.StoredIn(slot: storedSlot);
                 bool unchanged = stored switch
                 {
-                    { Type: JTokenType.String } => !reforged && string.Equals(a: stored.ToString(), b: id_nb, comparisonType: StringComparison.OrdinalIgnoreCase),
-                    JObject data when string.Equals(a: data["id_nb"]?.ToString(), b: id_nb, comparisonType: StringComparison.OrdinalIgnoreCase)
-                        && TemplateReforgedItem.IsReforged(data: data) == reforged =>
+                    { Type: JTokenType.String } => !reforged,
+                    JObject data when TemplateReforgedItem.IsReforged(data: data) == reforged =>
                         !reforged || TemplateBonusFields.Same(left: source, right: data),
                     _ => false,
                 };

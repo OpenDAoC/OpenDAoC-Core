@@ -483,13 +483,14 @@ public sealed class KeepReforgeUtilityBudgetTests
     public void TemplateItemStorage_FindsAStoredUniqueMovedToAnotherSlot()
     {
         JObject stored = CreateStoredUnique(id_nb: "Unique_moved_ring");
-        Dictionary<string, List<JToken>> byId = TemplateItemStorage.GroupStoredItemsById(
-            storedItems: new Dictionary<int, JToken> { [(int)eInventorySlot.LeftRing] = stored, [(int)eInventorySlot.Cloak] = "plain_cloak" });
 
-        StoredItem kept = Store(source: new JObject { ["id_nb"] = "Unique_moved_ring" }, previous: byId["Unique_moved_ring"].ToArray());
-        Assert.False(kept.Missing);
-        Assert.Same(stored, kept.Data);
-        Assert.Single(byId["plain_cloak"]);
+        StoredItem kept = StoreAt(
+            source: new JObject { ["id_nb"] = "Unique_moved_ring" },
+            stored: new Dictionary<int, JToken> { [(int)eInventorySlot.LeftRing] = stored, [(int)eInventorySlot.Cloak] = "plain_cloak" },
+            sentIds: new Dictionary<int, string> { [SavedSlot] = "Unique_moved_ring" });
+
+        Assert.False(condition: kept.Missing);
+        Assert.Same(expected: stored, actual: kept.Data);
     }
 
     [Fact]
@@ -600,15 +601,70 @@ public sealed class KeepReforgeUtilityBudgetTests
         Assert.NotNull(@object: stored.ReforgeRejection);
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_ANewCopyDoesNotTakeTheReforgeOfACopyStillInTheTemplate()
+    {
+        JObject leftRing = CreateStoredUnique(id_nb: "Unique_new_copy");
+        leftRing["reforged"] = true;
+        leftRing["bonus1Type"] = (int)eProperty.Dexterity;
+        leftRing["bonus1"] = 15;
+        var overBudget = new JObject
+        {
+            ["id_nb"] = "Unique_new_copy",
+            ["reforged"] = true,
+            ["bonus1Type"] = (int)eProperty.Dexterity,
+            ["bonus1"] = 30,
+        };
+        const int leftSlot = SavedSlot + 1;
+
+        // The left ring is still saved in its slot, so its reforge is its own, not the new copy's.
+        StoredItem stillThere = StoreAt(
+            source: overBudget,
+            stored: new Dictionary<int, JToken> { [leftSlot] = leftRing },
+            sentIds: new Dictionary<int, string> { [SavedSlot] = "Unique_new_copy", [leftSlot] = "Unique_new_copy" });
+        // The left ring has moved to this slot, so its reforge comes with it.
+        StoredItem moved = StoreAt(
+            source: overBudget,
+            stored: new Dictionary<int, JToken> { [leftSlot] = leftRing },
+            sentIds: new Dictionary<int, string> { [SavedSlot] = "Unique_new_copy" });
+
+        Assert.False(condition: stillThere.KeptPreviousReforge);
+        Assert.False(condition: TemplateReforgedItem.IsReforged(data: Assert.IsType<JObject>(@object: stillThere.Data)));
+        Assert.True(condition: moved.KeptPreviousReforge);
+        Assert.Same(expected: leftRing, actual: moved.Data);
+    }
+
+    private const int SavedSlot = 1;
+
+    /// <summary>Saves <paramref name="source"/> into an empty slot, with <paramref name="previous"/> stored in other slots this save no longer holds.</summary>
     private static StoredItem Store(JObject source, params JToken[] previous)
     {
         return StoreInSlot(source: source, previousInSlot: null, previous: previous);
     }
 
+    /// <summary>Saves <paramref name="source"/> into a slot that stored <paramref name="previousInSlot"/>, with <paramref name="previous"/> in other slots.</summary>
     private static StoredItem StoreInSlot(JObject source, JToken previousInSlot, params JToken[] previous)
     {
+        Dictionary<int, JToken> stored = new();
+        int otherSlot = SavedSlot + 1;
+        foreach (JToken item in previous)
+        {
+            if (!ReferenceEquals(objA: item, objB: previousInSlot))
+                stored[otherSlot++] = item;
+        }
+
+        if (previousInSlot != null)
+            stored[SavedSlot] = previousInSlot;
+
+        return StoreAt(source: source, stored: stored, sentIds: new Dictionary<int, string> { [SavedSlot] = source["id_nb"]?.ToString() });
+    }
+
+    private static StoredItem StoreAt(JObject source, Dictionary<int, JToken> stored, Dictionary<int, string> sentIds)
+    {
+        TemplateSaveContext context = new(stored: stored, sentIds: sentIds);
         return TemplateItemStorage.Complete(
-            pending: TemplateItemStorage.Prepare(source: source, previous: previous, previousInSlot: previousInSlot),
+            pending: TemplateItemStorage.Prepare(source: source, slot: SavedSlot, context: context),
             lookup: null);
     }
 

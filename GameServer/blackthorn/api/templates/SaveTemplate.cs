@@ -36,6 +36,9 @@ namespace DOL.GS
 
         private const int MaxDescriptionLength = 350;
 
+        /// <summary>The fewest stored items a public template may have; the launcher's MIN_ITEMS_TO_PUBLISH.</summary>
+        private const int MinItemsToPublish = 12;
+
         private static string TruncateDescription(string description)
         {
             if (string.IsNullOrEmpty(description))
@@ -53,7 +56,17 @@ namespace DOL.GS
             
             using var reader = new StreamReader(c.Request.Body);
             string text = await reader.ReadToEndAsync();
-            var request = JsonConvert.DeserializeObject<SaveTemplateRequest>(text);
+            SaveTemplateRequest request;
+            try
+            {
+                request = JsonConvert.DeserializeObject<SaveTemplateRequest>(text);
+            }
+            catch (JsonException)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "The template data could not be read" });
+                return;
+            }
+
             string accountName = ResolveRequestedAccountName(request?.AccountName);
             if (!await EnsureResolvedAccountName(c, accountName))
                 return;
@@ -86,34 +99,39 @@ namespace DOL.GS
                         previousData = source.TemplateData;
                 }
 
-                Dictionary<int, JToken> previousItems = TemplateItemStorage.ReadStoredItems(templateData: previousData);
-                Dictionary<string, List<JToken>> previousById = TemplateItemStorage.GroupStoredItemsById(storedItems: previousItems);
-                Dictionary<string, JObject> itemsDict = request.Items;
-
-                // Every item is prepared first, so the unique items seen for the first time are found together.
-                List<(int slot, PendingItem item)> pendingItems = new(itemsDict?.Count ?? 0);
-                HashSet<string> lookupIds = new(StringComparer.OrdinalIgnoreCase);
-                if (itemsDict != null)
+                // The items sent, by slot; an empty or unnumbered slot is skipped.
+                Dictionary<int, JObject> sentItems = new(request.Items?.Count ?? 0);
+                Dictionary<int, string> sentIds = new(request.Items?.Count ?? 0);
+                if (request.Items != null)
                 {
-                    foreach (var kvp in itemsDict)
+                    foreach (KeyValuePair<string, JObject> kvp in request.Items)
                     {
-                        if (!int.TryParse(kvp.Key, out int slot))
+                        if (kvp.Value == null || !int.TryParse(kvp.Key, out int slot))
                             continue;
 
-                        previousById.TryGetValue(key: kvp.Value["id_nb"]?.ToString() ?? string.Empty, value: out List<JToken> previous);
-                        previousItems.TryGetValue(key: slot, value: out JToken previousInSlot);
-                        PendingItem pending = TemplateItemStorage.Prepare(source: kvp.Value, previous: previous, previousInSlot: previousInSlot);
-                        pendingItems.Add(item: (slot, pending));
-                        if (pending.LookupId != null)
-                            lookupIds.Add(item: pending.LookupId);
+                        sentItems[slot] = kvp.Value;
+                        sentIds[slot] = kvp.Value["id_nb"]?.ToString();
                     }
+                }
+
+                TemplateSaveContext context = new(stored: TemplateItemStorage.ReadStoredItems(templateData: previousData), sentIds: sentIds);
+
+                // Every item is prepared first, so the unique items seen for the first time are found together.
+                List<(int slot, PendingItem item)> pendingItems = new(sentItems.Count);
+                HashSet<string> lookupIds = new(StringComparer.OrdinalIgnoreCase);
+                foreach (KeyValuePair<int, JObject> sent in sentItems)
+                {
+                    PendingItem pending = TemplateItemStorage.Prepare(source: sent.Value, slot: sent.Key, context: context);
+                    pendingItems.Add(item: (sent.Key, pending));
+                    if (pending.LookupId != null)
+                        lookupIds.Add(item: pending.LookupId);
                 }
 
                 UniqueItemLookup lookup = new(player: Player, ids: lookupIds);
                 var templateItems = new Dictionary<int, object>();
                 List<int> missingSlots = new();
                 List<object> rejectedReforges = new();
-                // Slots stored differently from what the builder sent, so it reloads the template as saved.
+                // Slots stored differently from what the builder sent; the saved items go back with the reply.
                 List<int> correctedSlots = new();
                 foreach ((int slot, PendingItem pending) in pendingItems)
                 {
@@ -131,6 +149,8 @@ namespace DOL.GS
                 }
 
                 var templateData = JsonConvert.SerializeObject(templateItems);
+                // Leaving out a missing item can take a template below the public minimum.
+                bool isPublic = request.IsPublic && templateItems.Count >= MinItemsToPublish;
                 var description = TruncateDescription(request.Description);
                 var now = DateTime.UtcNow;
                 var displayName = Player?.Client?.Account?.DisplayName?.Trim();
@@ -144,7 +164,7 @@ namespace DOL.GS
                 {
                     template.Name = request.Name;
                     template.Description = description;
-                    template.IsPublic = request.IsPublic;
+                    template.IsPublic = isPublic;
                     template.ClassID = request.ClassId;
                     template.Level = request.Level;
                     template.DisplayName = displayName;
@@ -158,7 +178,7 @@ namespace DOL.GS
                     {
                         Name = request.Name,
                         Description = description,
-                        IsPublic = request.IsPublic,
+                        IsPublic = isPublic,
                         AccountName = accountName,
                         DisplayName = displayName,
                         ClassID = request.ClassId,
@@ -177,6 +197,8 @@ namespace DOL.GS
                     missingSlots = missingSlots,
                     rejectedReforges = rejectedReforges,
                     correctedSlots = correctedSlots,
+                    isPublic = isPublic,
+                    savedItems = correctedSlots.Count > 0 ? LoadTemplateItems(templateData: templateData) : null,
                     lastTimeRowUpdated = now.ToString("o")
                 });
             }

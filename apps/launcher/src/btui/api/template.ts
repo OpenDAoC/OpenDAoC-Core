@@ -44,9 +44,13 @@ export const saveTemplate = async (
   // Reforges the keep forge rules refused. Each item kept its last saved
   // reforge (keptPrevious) or was saved unreforged.
   rejectedReforges?: { slot: number; reason: string; keptPrevious: boolean }[];
-  // Slots whose item the server stored differently from what was sent, so the
-  // builder reloads the template as saved.
+  // Slots whose item the server stored differently from what was sent.
   correctedSlots?: number[];
+  // The template as saved, sent only when some item was stored differently.
+  savedItems?: Record<string, InventoryItem | null> | null;
+  // Whether the template was saved public; the server keeps a template with
+  // too few items private.
+  isPublic?: boolean;
 }> => {
   // Clean items to match the API contract:
   // - Crafted items (id_nb starts with "crafted_"): send whitelisted fields + isCrafted: true

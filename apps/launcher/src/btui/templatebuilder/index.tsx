@@ -73,10 +73,6 @@ import {
   getOrderBids,
   hasReviewableBids,
 } from "../api/craftOrders";
-/** Whether the server stored something other than what a save sent. */
-const hasCorrections = (result: { correctedSlots?: number[] }) =>
-  (result.correctedSlots?.length ?? 0) > 0;
-
 /** Saves a template and says which unique items it had to leave out because
  *  they no longer exist in game — something the player has to act on. */
 const saveTemplateWithWarnings: typeof saveTemplate = async (...args) => {
@@ -900,6 +896,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [browseClassId, setBrowseClassId] = useState<number>(0);
   const [loadedTemplateId, setLoadedTemplateId] = useState<string | null>(null);
+  // The open template's id, for a save reply that arrives after a later render.
+  const loadedTemplateIdRef = useRef(loadedTemplateId);
+  loadedTemplateIdRef.current = loadedTemplateId;
   const [isTemplateOwner, setIsTemplateOwner] = useState<boolean>(true);
   const [isBrowseMode, setIsBrowseMode] = useState<boolean>(false);
 
@@ -1142,18 +1141,71 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       url.searchParams.set("templateId", result.templateId);
       window.history.replaceState({}, "", url.toString());
     }
-    if (savedId && hasCorrections(result)) reloadSavedTemplate(savedId);
+
+    // The rest only applies while the template saved is still the one open: a
+    // reply can arrive after the player has moved on to another template.
+    if ((loadedTemplateIdRef.current ?? null) !== (templateId ?? null)) return;
+    if (result.isPublic === false) setTemplateIsPublic(false);
+    if (result.savedItems) showSavedItems(result.savedItems, classId, level);
   };
 
-  /** Shows a template exactly as the server saved it, after a save that had to
-   *  change some of its items. */
-  const reloadSavedTemplate = (templateId: string) => {
+  /** Shows the template exactly as the server saved it, after a save that had
+   *  to change some of its items. The items and undo history are replaced and
+   *  the slot editor closes, so nothing can bring back what was refused. */
+  const showSavedItems = (
+    savedItems: Record<string, InventoryItem | null>,
+    classId: number,
+    level: number,
+  ) => {
+    setItems(savedItems);
+    itemsHistoryRef.current = [];
+    itemsFutureRef.current = [];
+    setCanUndo(false);
+    setCanRedo(false);
     setSelectedDollSlot(null);
-    void getTemplateById(templateId)
-      .then((result) => {
-        if (result.success && result.template) applyTemplate(result.template);
-      })
-      .catch((e) => console.error(e));
+    lastSavedItemsRef.current = JSON.stringify({
+      items: savedItems,
+      classId,
+      level,
+    });
+  };
+
+  /** Copies another player's template from a list into a new private one the
+   *  player owns, and opens it in the builder at the copy's class and level. */
+  const cloneTemplateFromList = async (template: Template) => {
+    const cloneName = template.name + " (Clone)";
+    setItems(template.items);
+    setBuilderClassId(template.classId);
+    setTemplateLevel(template.level ?? 50);
+    setLevelInputStr(String(template.level ?? 50));
+    setLoadedTemplateId(null);
+    setIsTemplateOwner(true);
+    setTemplateName(cloneName);
+    setTemplateDescription(template.description ?? "");
+    setTemplateIsPublic(false);
+    setView("builder");
+    try {
+      const result = await saveTemplateWithWarnings(
+        cloneName,
+        template.items,
+        template.classId,
+        undefined,
+        template.level,
+        template.description ?? undefined,
+        undefined,
+        template.id,
+      );
+      if (result.success)
+        adoptSavedClone(
+          result,
+          template.items,
+          template.classId,
+          template.level ?? 50,
+          cloneName,
+        );
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   /** After a copy is saved, carry on editing it as a private template the
@@ -1347,6 +1399,12 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   // the builder header). Only owners can call this; making a template public
   // requires it to have at least MIN_ITEMS_TO_PUBLISH items.
   const setTemplatePublic = async (template: Template, next: boolean) => {
+    // The open template is saved from the builder, so its unsaved edits are
+    // kept rather than replaced by the list's copy.
+    if (loadedTemplateId === template.id) {
+      await toggleCurrentTemplatePublic(next);
+      return;
+    }
     if (next && countTemplateItems(template.items) < MIN_ITEMS_TO_PUBLISH) {
       toast.error(
         `A template needs at least ${MIN_ITEMS_TO_PUBLISH} items to be made public.`,
@@ -1364,19 +1422,20 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         next,
       );
       if (result.success) {
+        const savedPublic = result.isPublic ?? next;
         setTemplates((prev) =>
           prev.map((t) =>
-            t.id === template.id ? { ...t, isPublic: next } : t,
+            t.id === template.id
+              ? {
+                  ...t,
+                  isPublic: savedPublic,
+                  items: result.savedItems ?? t.items,
+                }
+              : t,
           ),
         );
-        if (loadedTemplateId === template.id) setTemplateIsPublic(next);
-        if (hasCorrections(result)) {
-          void handleLoadTemplates();
-          if (loadedTemplateId === template.id)
-            reloadSavedTemplate(template.id);
-        }
         toast.success(
-          next ? "Template is now public." : "Template is now private.",
+          savedPublic ? "Template is now public." : "Template is now private.",
         );
       } else {
         toast.error(result.error || "Failed to update template");
@@ -1424,7 +1483,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         );
         setTemplates((prev) =>
           prev.map((t) =>
-            t.id === loadedTemplateId ? { ...t, isPublic: next } : t,
+            t.id === loadedTemplateId
+              ? { ...t, isPublic: result.isPublic ?? next }
+              : t,
           ),
         );
       } else {
@@ -4230,42 +4291,6 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   }
 
   if (view === "browse_by_class") {
-    const handleCloneTemplate = async (template: Template) => {
-      const cloneName = template.name + " (Clone)";
-      setItems(template.items);
-      setBuilderClassId(template.classId);
-      setTemplateLevel(template.level ?? 50);
-      setLevelInputStr(String(template.level ?? 50));
-      setLoadedTemplateId(null);
-      setIsTemplateOwner(true);
-      setTemplateName(cloneName);
-      setTemplateDescription(template.description ?? "");
-      setTemplateIsPublic(false);
-      setView("builder");
-      try {
-        const result = await saveTemplateWithWarnings(
-          cloneName,
-          template.items,
-          template.classId,
-          undefined,
-          template.level,
-          template.description ?? undefined,
-          undefined,
-          template.id,
-        );
-        if (result.success)
-          adoptSavedClone(
-            result,
-            template.items,
-            template.classId,
-            template.level ?? 50,
-            cloneName,
-          );
-      } catch (e) {
-        console.error(e);
-      }
-    };
-
     return (
       <BrowseByClassView
         browseClassId={browseClassId}
@@ -4283,7 +4308,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
           </BTTextButton>,
         )}
         onLoadTemplate={loadTemplate}
-        onCloneTemplate={handleCloneTemplate}
+        onCloneTemplate={cloneTemplateFromList}
         onToggleFavourite={handleToggleFavourite}
       />
     );
@@ -4700,41 +4725,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                       {!t.isOwner && (
                         <div onClick={(e) => e.stopPropagation()}>
                           <DAoCButton
-                            onClick={async () => {
-                              const cloneName = t.name + " (Clone)";
-                              setItems(t.items);
-                              setBuilderClassId(t.classId);
-                              setTemplateLevel(t.level ?? 50);
-                              setLevelInputStr(String(t.level ?? 50));
-                              setLoadedTemplateId(null);
-                              setIsTemplateOwner(true);
-                              setTemplateName(cloneName);
-                              setTemplateDescription(t.description ?? "");
-                              setTemplateIsPublic(false);
-                              setView("builder");
-                              try {
-                                const result = await saveTemplateWithWarnings(
-                                  cloneName,
-                                  t.items,
-                                  t.classId,
-                                  undefined,
-                                  t.level,
-                                  t.description ?? undefined,
-                                  undefined,
-                                  t.id,
-                                );
-                                if (result.success)
-                                  adoptSavedClone(
-                                    result,
-                                    t.items,
-                                    t.classId,
-                                    t.level ?? 50,
-                                    cloneName,
-                                  );
-                              } catch (e) {
-                                console.error(e);
-                              }
-                            }}
+                            onClick={() => void cloneTemplateFromList(t)}
                             className="px-4 py-3 text-sm"
                           >
                             Clone
