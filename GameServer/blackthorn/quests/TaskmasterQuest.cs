@@ -46,6 +46,18 @@ namespace Blackthorn.GS
         {
         }
 
+        // Dynamic rewards are paid by TaskmasterService at the Taskmaster, never by BTMap.
+        // Override legacy database definitions that still specify Button completion.
+        public override int FinishType => (int)eQuestFinishType.None;
+
+        public override bool FinishQuest(GameObject obj)
+        {
+            if (obj is not Taskmaster_BT taskmaster || !CanFinishQuestAtNPC(taskmaster, QuestPlayer))
+                return false;
+
+            return base.FinishQuest(obj);
+        }
+
         public override string Story
         {
             get
@@ -158,7 +170,7 @@ namespace Blackthorn.GS
                     RewardMoney = 0,
                     RewardXP = 0, // XP will be calculated dynamically
                     RewardRP = 0, // RP will be calculated dynamically
-                    FinishType = 1,
+                    FinishType = (int)eQuestFinishType.None,
                     Type = 0,
                     StartTime = DateTime.UtcNow,
                     Creator = "TaskmasterService",

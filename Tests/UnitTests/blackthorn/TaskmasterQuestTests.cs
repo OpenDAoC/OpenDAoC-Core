@@ -1,7 +1,39 @@
+using Blackthorn.GS;
+using DOL.Database;
+using DOL.GS;
+using DOL.GS.Quests;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+
 namespace Blackthorn.UnitTests;
 
 public sealed class TaskmasterQuestTests
 {
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void LegacyButtonAssignment_ReportsNpcOnlyCompletion()
+    {
+        var task = (TaskmasterQuest)RuntimeHelpers.GetUninitializedObject(typeof(TaskmasterQuest));
+        typeof(RewardQuestBase).GetField("m_finishType", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(task, (int)eQuestFinishType.Button);
+
+        RewardQuestBase quest = task;
+        Assert.Equal((int)eQuestFinishType.None, quest.FinishType);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RemoteCompletion_IsRejectedBeforeChangingQuestState()
+    {
+        var task = (TaskmasterQuest)RuntimeHelpers.GetUninitializedObject(typeof(TaskmasterQuest));
+        var player = (GamePlayer)RuntimeHelpers.GetUninitializedObject(typeof(GamePlayer));
+        var npc = (GameNPC)RuntimeHelpers.GetUninitializedObject(typeof(GameNPC));
+
+        Assert.False(task.FinishQuest(null));
+        Assert.False(task.FinishQuest(player));
+        Assert.False(task.FinishQuest(npc));
+    }
+
     [Fact]
     [Trait("Category", "Unit")]
     public void CreatePlayerTask_DoesNotCreateRepeatableQuestRows()
