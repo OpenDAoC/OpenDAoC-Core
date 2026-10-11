@@ -11,8 +11,7 @@ from unicorn.x86_const import *
 import test_patch_game1127_very_far as clip
 from test_patch_game1127_very_far import STACK, STOP, DISTANCE
 from patch_game1127_terrain import (FIXTURE_BATCH, POOLS, RADIUS, SLOTS,
-                                    STREAM_INTERVAL_MS, TERRAIN_BATCH,
-                                    TERRAIN_REMOVE_BATCH)
+                                    STREAM_INTERVAL_MS, TERRAIN_BATCH)
 
 
 class TerrainTests(clip.ClipPatchTests):
@@ -167,6 +166,56 @@ class TerrainTests(clip.ClipPatchTests):
         u.reg_write(UC_X86_REG_ESP, STACK)
         self.run_code(u, 0x5800cc)
         self.assertEqual(u.reg_read(UC_X86_REG_EAX), 0)
+
+    def test_capital_region_reset_keeps_native_object_cleanup_bound(self):
+        u = self.machine()
+        t = self.report["terrain"]
+        self.put(u, 0x1495824, 1)  # Terrain-object mode at 0x5819cf.
+
+        # This reproduces the crash registers: the first extended entries can
+        # be active while their object pool contains a state sentinel. The
+        # native reset loop deliberately stops before slot 50.
+        self.put(u, t["records"] + 53 * 24, 1)
+        self.put(u, t["pools"][0x2456e98] + 53 * 4, 2)
+        u.reg_write(UC_X86_REG_ESP, STACK)
+        self.run_code(u, 0x57d32e, 0x57d340)
+        self.assertEqual(u.reg_read(UC_X86_REG_ESI), 50)
+
+    def test_region_shutdown_rejects_inactive_invalid_or_out_of_range_slots(self):
+        u = self.machine()
+        t = self.report["terrain"]
+        slot = 512
+        self.put(u, 0x1495824, 1)  # Terrain-object mode at 0x5819cf.
+
+        def run_slot(index):
+            u.reg_write(UC_X86_REG_ESP, STACK)
+            self.put(u, STACK, STOP)
+            u.reg_write(UC_X86_REG_ECX, index)
+            self.run_code(u, 0x5819cf)
+
+        self.put(u, t["pools"][0x2456e98] + slot * 4, 2)  # Poison stale pointer.
+        run_slot(slot)
+
+        # A live record can also contain a small non-pointer state sentinel.
+        self.put(u, t["records"] + slot * 24, 1)
+        run_slot(slot)
+
+        # The same slot is allowed through when it has a real terrain object.
+        terrain_object = 0x3200800
+        self.put(u, t["pools"][0x2456e98] + slot * 4, terrain_object)
+        self.put(u, terrain_object + 0xc0, 0)
+        calls = []
+
+        def native(u, address, size, context):
+            if address == 0x655f50:
+                calls.append(u.reg_read(UC_X86_REG_ECX))
+                self.native_return(u, 8)
+        u.hook_add(UC_HOOK_CODE, native)
+        run_slot(slot)
+        self.assertEqual(calls, [terrain_object])
+
+        # An invalid index must not read beyond the expanded pointer array.
+        run_slot(SLOTS)
 
     def test_selector_load_move_teleport_edges_and_legacy(self):
         u = self.machine()
@@ -331,11 +380,16 @@ class TerrainTests(clip.ClipPatchTests):
             self.assertEqual(select(64, 64, 100000), 0)
         self.assertEqual(self.get(u, t["stream_pending"]), 0)
 
-        # Teleports stream destruction as well as construction. The old zone's
-        # nodes are hidden immediately, but only one costly teardown executes.
+        # Region transitions must finish native teardown synchronously. Leaving
+        # stale records for later slices lets a capital unload invalidate their
+        # scene pointers before the region-shutdown traversal reaches them.
         prime(64, 64, 100000)
         self.assertEqual(select(0, 0, 100000), 9 + TERRAIN_BATCH)
-        self.assertLessEqual(len(destroyed), TERRAIN_REMOVE_BATCH)
+        self.assertEqual(len(destroyed), 27 * 27)
+        for a in range(51, 78):
+            for b in range(51, 78):
+                self.assertEqual(u.mem_read(t["map"] + (a * 128 + b) * 2, 2),
+                                 b"\0\0")
         self.assertEqual(self.get(u, t["stream_pending"]), 1)
 
         # Exercise edge clipping, the smaller extended radius, and returning to
@@ -347,7 +401,7 @@ class TerrainTests(clip.ClipPatchTests):
         self.assertEqual(self.get(u, t["terrain_pending"]), 1)
         prime(64, 64, 100000)
         self.assertEqual(select(64, 64, 20000), 0)
-        self.assertLessEqual(len(destroyed), TERRAIN_REMOVE_BATCH)
+        self.assertGreater(len(destroyed), 0)
         self.assertEqual(self.get(u, t["stream_pending"]), 1)
 
     def test_all_expanded_array_lifetimes(self):

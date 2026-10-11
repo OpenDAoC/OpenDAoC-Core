@@ -14,17 +14,23 @@ Extreme 100,000. Both login and in-game menus contain the five options, and
 saved indices 3/4 select Very Far/Extreme respectively. Very Far loads terrain
 within seven tiles and retains eight; Extreme loads terrain within thirteen
 and retains fourteen. During active streaming, an idle-aware 16 ms scheduler
-admits two distant terrain builds, two stale terrain destructions, one fixture
-addition, and one fixture removal per game-thread slice. The native nearby
+admits two distant terrain builds, one fixture addition, and one fixture
+removal per game-thread slice. The native nearby
 5-by-5 terrain and fixture window still loads first. Distant fixture additions
 wait for terrain completion because their native jobs consume updates that are
-needed to make floor textures resident. Matching terrain reclamation and
-creation rates also prevents the old zone from throttling the new one after a
-teleport. Once streaming settles, the selector
-returns to its stock one-second interval. Work remains nearest-first, and
-camera/fog easing is capped to completed terrain coverage.
-All 19 checks pass, including active/idle timing, both new options, persistence,
-movement, teleportation, edge clipping, and per-slice work limits.
+needed to make floor textures resident. Stale terrain is torn down immediately
+by the native path; deferring this work lets capital-region scene pointers
+survive past their resource lifetime and crash the shutdown traversal at
+`0x581a25`. The capital-reset object's cleanup loop keeps its native 50-slot
+bound because extended entries can hold state sentinels (the diagnosed crash
+reached slot 53 with value 2). Other callers now validate the expanded slot
+bound, live-record flag, and reject low sentinel values before dereferencing a
+terrain-object pointer. Once streaming
+settles, the selector returns to its stock one-second interval. Work remains
+nearest-first, and camera/fog easing is capped to completed terrain coverage.
+All 21 checks pass, including active/idle timing, both new options, persistence,
+movement, teleportation, capital-transition teardown, edge clipping, and
+per-slice work limits.
 Built `game1127.extreme-test.dll`, SHA-256
 `485a20ce2647a7b599d0e667497ab6f3c35e4eebc560db44617716dbbedf1906`.
 After the user closed the client, updated `game1127.fixtures-test.dll`, verified
