@@ -76,8 +76,14 @@ import {
 /** A save of the builder's template, recorded when it is sent so its reply can
  *  tell whether it still applies. */
 interface TemplateSave {
+  /** Increases with every save sent, so replies can be told apart in order. */
+  seq: number;
   sentItems: Record<string, InventoryItem | null>;
+  /** The builder's class when sent, which an unsaved change is measured by. */
   classId: number;
+  /** The class the template was saved with: the builder's, or the player's
+   *  own when the builder has none. */
+  savedClassId: number;
   level: number;
   /** The id the save was sent for; none for a new template or a copy. */
   sentId: string | null | undefined;
@@ -923,6 +929,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   const beginTemplateSession = () => {
     openSessionRef.current += 1;
   };
+  // Saves are numbered as they are sent. A template's card and local class and
+  // level are written only by the newest save recorded for it, so a reply that
+  // arrives late can't put back older values; a deleted template takes none.
+  const saveSeqRef = useRef(0);
+  const recordedSaveSeqRef = useRef(new Map<string, number>());
   const [isTemplateOwner, setIsTemplateOwner] = useState<boolean>(true);
   const [isBrowseMode, setIsBrowseMode] = useState<boolean>(false);
 
@@ -1133,8 +1144,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     const { sentItems, classId, level } = save;
     const savedId = result.templateId || save.sentId;
     const savedPublic = result.isPublic ?? save.sentPublic;
-    if (savedId) {
-      saveLocalMeta(savedId, classId, level);
+    if (savedId && save.seq > (recordedSaveSeqRef.current.get(savedId) ?? 0)) {
+      recordedSaveSeqRef.current.set(savedId, save.seq);
+      saveLocalMeta(savedId, save.savedClassId, level);
       setTemplates((prev) =>
         prev.map((t) =>
           t.id === savedId
@@ -1177,29 +1189,55 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     return true;
   };
 
-  /** Saves the template open in the builder, recording the save so its reply
-   *  can tell whether it still applies. Empty slots are left out by
-   *  saveTemplate, which the server treats as cleared. */
-  const sendOpenTemplate = async (isPublic: boolean) => {
+  /** Sends a save, recording it so its reply can tell whether it still
+   *  applies. `items`, `classId` and `level` are what the builder will show for
+   *  this template; the class saved falls back to the player's own. Empty slots
+   *  are left out by saveTemplate, which the server treats as cleared. */
+  const sendTemplateSave = async (spec: {
+    name: string;
+    items: Record<string, InventoryItem | null>;
+    classId: number;
+    level: number;
+    description: string | undefined;
+    sentId: string | null | undefined;
+    isPublic: boolean;
+    sourceId?: string;
+  }) => {
+    saveSeqRef.current += 1;
     const save: TemplateSave = {
-      sentItems: items,
-      classId: builderClassId,
-      level: templateLevel,
-      sentId: loadedTemplateId,
-      sentPublic: isPublic,
+      seq: saveSeqRef.current,
+      sentItems: spec.items,
+      classId: spec.classId,
+      savedClassId: spec.classId || playerInfo?.classId || 0,
+      level: spec.level,
+      sentId: spec.sentId,
+      sentPublic: spec.isPublic,
       session: openSessionRef.current,
     };
     const result = await saveTemplateWithWarnings(
-      templateName,
-      items,
-      builderClassId || playerInfo?.classId || 0,
-      loadedTemplateId || undefined,
-      templateLevel,
-      templateDescription,
-      isPublic,
+      spec.name,
+      spec.items,
+      save.savedClassId,
+      spec.sentId || undefined,
+      spec.level,
+      spec.description,
+      spec.isPublic,
+      spec.sourceId,
     );
     return { save, result };
   };
+
+  /** Saves the template open in the builder. */
+  const sendOpenTemplate = (isPublic: boolean) =>
+    sendTemplateSave({
+      name: templateName,
+      items,
+      classId: builderClassId,
+      level: templateLevel,
+      description: templateDescription,
+      sentId: loadedTemplateId,
+      isPublic,
+    });
 
   /** Shows the template exactly as the server saved it, after a save that had
    *  to change some of its items. The items and undo history are replaced and
@@ -1227,7 +1265,6 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   const cloneTemplateFromList = async (template: Template) => {
     const cloneName = template.name + " (Clone)";
     beginTemplateSession();
-    const session = openSessionRef.current;
     setItems(template.items);
     setBuilderClassId(template.classId);
     setTemplateLevel(template.level ?? 50);
@@ -1239,29 +1276,17 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     setTemplateIsPublic(false);
     setView("builder");
     try {
-      const result = await saveTemplateWithWarnings(
-        cloneName,
-        template.items,
-        template.classId,
-        undefined,
-        template.level,
-        template.description ?? undefined,
-        undefined,
-        template.id,
-      );
-      if (result.success)
-        adoptSavedClone(
-          result,
-          {
-            sentItems: template.items,
-            classId: template.classId,
-            level: template.level ?? 50,
-            sentId: undefined,
-            sentPublic: false,
-            session,
-          },
-          cloneName,
-        );
+      const { save, result } = await sendTemplateSave({
+        name: cloneName,
+        items: template.items,
+        classId: template.classId,
+        level: template.level ?? 50,
+        description: template.description ?? undefined,
+        sentId: undefined,
+        isPublic: false,
+        sourceId: template.id,
+      });
+      if (result.success) adoptSavedClone(result, save, cloneName);
     } catch (e) {
       console.error(e);
     }
@@ -1571,14 +1596,18 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   };
 
   const handleDeleteTemplate = async (template: Template) => {
+    const wasOpen = loadedTemplateId === template.id;
+    const session = openSessionRef.current;
     try {
       const result = await deleteTemplate(template.id);
       if (result.success) {
         clearLocalMeta(template.id);
+        // No later save reply may write this template's card or local meta.
+        recordedSaveSeqRef.current.set(template.id, Number.POSITIVE_INFINITY);
         setTemplates((prev) => prev.filter((t) => t.id !== template.id));
         toast.success(`"${template.name}" deleted`);
-        // If the deleted template is currently open in the builder, reset
-        if (loadedTemplateId === template.id) {
+        // If the deleted template is still the one open in the builder, reset
+        if (wasOpen && openSessionRef.current === session) {
           beginTemplateSession();
           setLoadedTemplateId(null);
           setItems({});
@@ -1679,30 +1708,22 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     }
 
     const cloneName = templateName + " (Clone)";
-    const cloneSave: TemplateSave = {
-      sentItems: items,
-      classId: builderClassId,
-      level: templateLevel,
-      sentId: undefined,
-      sentPublic: false,
-      session: openSessionRef.current,
-    };
     try {
-      const result = await saveTemplateWithWarnings(
-        cloneName,
+      const { save, result } = await sendTemplateSave({
+        name: cloneName,
         items,
-        builderClassId || playerInfo?.classId || 0,
-        undefined,
-        templateLevel,
-        templateDescription,
-        undefined,
-        loadedTemplateId ?? undefined,
-      );
+        classId: builderClassId,
+        level: templateLevel,
+        description: templateDescription,
+        sentId: undefined,
+        isPublic: false,
+        sourceId: loadedTemplateId ?? undefined,
+      });
       if (result.success) {
         toast.success("Template cloned successfully!");
         // Carry on editing the copy, so later saves update it rather than
         // creating yet another template.
-        adoptSavedClone(result, cloneSave, cloneName);
+        adoptSavedClone(result, save, cloneName);
       } else {
         toast.error(result.error || "Failed to clone template");
       }

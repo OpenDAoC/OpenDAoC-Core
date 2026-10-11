@@ -86,12 +86,19 @@ namespace DOL.GS
                 }
 
                 DBTemplate template = null;
-                if (!string.IsNullOrEmpty(request.id))
+                if (!string.IsNullOrEmpty(value: request.id))
                 {
-                    template = GameServer.Database.FindObjectByKey<DBTemplate>(request.id);
-                    if (template is not null && !string.Equals(a: template.AccountName, b: accountName, comparisonType: StringComparison.OrdinalIgnoreCase))
+                    template = GameServer.Database.FindObjectByKey<DBTemplate>(key: request.id);
+                    // A save of a template deleted meanwhile must not bring it back as a new one.
+                    if (template is null)
                     {
-                        await c.Response.WriteAsJsonAsync(new { success = false, error = "You do not own this template" });
+                        await c.Response.WriteAsJsonAsync(value: new { success = false, error = "This template no longer exists" });
+                        return;
+                    }
+
+                    if (!string.Equals(a: template.AccountName, b: accountName, comparisonType: StringComparison.OrdinalIgnoreCase))
+                    {
+                        await c.Response.WriteAsJsonAsync(value: new { success = false, error = "You do not own this template" });
                         return;
                     }
                 }
@@ -99,7 +106,7 @@ namespace DOL.GS
                 string previousData = template?.TemplateData;
                 if (template is null && !string.IsNullOrEmpty(value: request.SourceId))
                 {
-                    DBTemplate source = GameServer.Database.FindObjectByKey<DBTemplate>(request.SourceId);
+                    DBTemplate source = GameServer.Database.FindObjectByKey<DBTemplate>(key: request.SourceId);
                     if (source is not null && (source.IsPublic || string.Equals(a: source.AccountName, b: accountName, comparisonType: StringComparison.OrdinalIgnoreCase)))
                         previousData = source.TemplateData;
                 }

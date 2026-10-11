@@ -328,7 +328,8 @@ namespace DOL.GS
 
         /// <summary>
         /// Loads an item as a save stored it, without reading it back from JSON: stored data is a token, an id_nb,
-        /// or a crafted item's fields.
+        /// or a crafted item's fields. Call it only once the stored items are serialized, as a crafted item's
+        /// fields are completed in place rather than copied.
         /// </summary>
         public static object LoadSaved(object stored, int slot)
         {
@@ -336,7 +337,7 @@ namespace DOL.GS
             {
                 JToken token => Load(stored: token, slot: slot),
                 string id_nb => Load(stored: new JValue(value: id_nb), slot: slot),
-                Dictionary<string, object> crafted => ShowCrafted(crafted: new Dictionary<string, object>(dictionary: crafted), id_nb: crafted["id_nb"]?.ToString(), slot: slot),
+                Dictionary<string, object> crafted => ShowCrafted(crafted: crafted, id_nb: crafted["id_nb"]?.ToString(), slot: slot),
                 _ => null,
             };
         }

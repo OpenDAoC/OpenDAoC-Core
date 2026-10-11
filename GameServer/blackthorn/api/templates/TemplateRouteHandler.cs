@@ -63,7 +63,7 @@ namespace DOL.GS
                 return;
             }
 
-            if (item != null)
+            if (item is not null)
                 loadedItems[slot.ToString()] = item;
         }
 
