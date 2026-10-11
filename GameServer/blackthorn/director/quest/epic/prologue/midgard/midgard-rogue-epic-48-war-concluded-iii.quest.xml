@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="midgard-rogue-epic-48-war-concluded-iii"
        version="2"
-       name="Epic - War Concluded (The Scroll)"
+       name="Epic - War Concluded III"
        startNpcId="epic-midgard-masrim"
        minLevel="48"
        maxLevel="50"

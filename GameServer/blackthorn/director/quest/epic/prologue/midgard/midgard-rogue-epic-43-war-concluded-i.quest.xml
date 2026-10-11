@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="midgard-rogue-epic-43-war-concluded-i"
        version="2"
-       name="Epic - War Concluded (First Charge)"
+       name="Epic - War Concluded I"
        startNpcId="epic-midgard-masrim"
        minLevel="45"
        maxLevel="50"

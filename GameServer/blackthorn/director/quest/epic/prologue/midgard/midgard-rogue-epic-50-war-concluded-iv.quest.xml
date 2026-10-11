@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="midgard-rogue-epic-50-war-concluded-iv"
        version="2"
-       name="Epic - War Concluded (Level 50)"
+       name="Epic - War Concluded IV"
        startNpcId="epic-midgard-masrim"
        minLevel="50"
        maxLevel="50"
