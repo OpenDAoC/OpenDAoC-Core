@@ -4,7 +4,7 @@
        version="2"
        name="Epic - War Concluded II"
        startNpcId="epic-midgard-fionnuala"
-       minLevel="47"
+       minLevel="45"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="midgard-rogue-epic-48-war-concluded-iii">

@@ -4,7 +4,7 @@
        version="2"
        name="Epic - War Concluded I"
        startNpcId="epic-midgard-masrim"
-       minLevel="45"
+       minLevel="43"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="midgard-rogue-epic-45-war-concluded-ii">
