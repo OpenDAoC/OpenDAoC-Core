@@ -11,17 +11,25 @@ pool, near-first streaming, and camera/fog readiness limits. Fixtures use the
 selected range too. The native selector normally wakes once per second; doing
 32 synchronous terrain builds in that tick caused a repeating hitch after a
 teleport. While work is pending, the runtime patch now wakes the selector at a
-16 ms threshold and permits two distant terrain builds, two stale terrain
-destruction, one fixture addition, and one fixture removal per slice. The
+16 ms threshold and permits two distant terrain builds, one fixture addition,
+and one fixture removal per slice. The
 native nearby 5-by-5 terrain and fixture safety window is still populated
-first. Matching reclamation to creation prevents the old zone from exhausting
-the terrain pool during a teleport. Because fixture additions use the same
-native job path and can consume
+first. Stale terrain retains the client's native immediate teardown semantics:
+deferring it across slices leaves scene pointers alive after a capital unload
+and can crash the region-shutdown traversal. The capital-reset object's special
+cleanup loop retains its native 50-slot bound: extended entries can contain
+small state sentinels rather than object pointers (the diagnosed crash reached
+slot 53 with value 2). Other callers of the same helper reject inactive
+records, out-of-range indices, and low sentinel values before dereferencing an
+object pointer. Because fixture additions use the
+same native job path and can consume
 the following update, distant fixture additions wait until terrain has caught
 up. This lets floor textures become resident without raising the two-mesh
-frame-time ceiling. Once the queues settle, the selector automatically returns
-to its stock one-second cadence. Additions remain nearest-first and camera/fog
-expansion still follows completed terrain rings.
+frame-time ceiling. A hard teleport can therefore have one cleanup pause, but
+not the previous sequence of repeated construction spikes. Once the queues
+settle, the selector automatically returns to its stock one-second cadence.
+Additions remain nearest-first and camera/fog expansion still follows completed
+terrain rings.
 
 ## Installation and failure behavior
 

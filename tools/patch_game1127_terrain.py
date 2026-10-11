@@ -11,7 +11,6 @@ from patch_game1127_fixtures import extend_fixtures
 RADIUS = 13  # 13 * 8192 > 100000, including the player's partial tile.
 SLOTS = (2 * (RADIUS + 1) + 1) ** 2 + 1  # retention ring plus null slot
 TERRAIN_BATCH = 2  # Bound synchronous mesh work while filling textures promptly.
-TERRAIN_REMOVE_BATCH = 2  # Match reclamation to creation after a teleport.
 FIXTURE_BATCH = 1  # Fixture jobs also perform synchronous work when consumed.
 STREAM_INTERVAL_MS = 16  # At most one streaming slice per rendered frame at 60 Hz.
 POOLS = {
@@ -32,7 +31,6 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
     fixture_center = allocate("fixture_center", 8)
     stream_pending = allocate("stream_pending", 4)
     terrain_pending = allocate("terrain_pending", 4)
-    terrain_removals = allocate("terrain_removals", 4)
     queue = allocate("tile_queue", SLOTS * 8)
     jobs = allocate("tile_jobs", 8 + SLOTS * 16)
     # Stable concentric ordering: never spend the distant-load budget before
@@ -67,20 +65,6 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
 
     hook(0x57a57a, 7, f"push {SLOTS}; mov esi, {pools[0x2459f60]}; jmp 0x57a581")
 
-    # A teleport can invalidate hundreds of resident terrain meshes at once.
-    # Hide all stale nodes immediately, but destruct only one per active slice.
-    hook(0x57da1a, 11, f"""
-        mov eax, dword ptr [{pools[0x2456dd0]}+ebx*4]
-        or word ptr [eax+0x20], si
-        cmp dword ptr [{terrain_removals}], {TERRAIN_REMOVE_BATCH}
-        jae terrain_remove_deferred
-        inc dword ptr [{terrain_removals}]
-        jmp 0x57da25
-    terrain_remove_deferred:
-        mov dword ptr [{stream_pending}], 1
-        jmp 0x57dac4
-    """)
-
     # C++ array constructors/destructors: both count and pointer must move.
     # Eight short push-count sequences require a trampoline; quadruple-node
     # arrays already use an imm32 count and can be updated in place.
@@ -96,6 +80,27 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
         else:
             assert read(va - 7, 7) == bytes.fromhex("68c80000006a04")
             immediate(va - 6, 200, n)
+
+    # Region shutdown visits the per-slot terrain object at 0x5819cf. Capital
+    # unloads can leave small state sentinels in extended entries (the observed
+    # crash had slot 53 == 2), so validate both the record and object pointer
+    # before the native path dereferences object+0xc0 at 0x581a25.
+    hook(0x581a02, 7, f"""
+        cmp ecx, {SLOTS}
+        jae terrain_object_absent
+        push edx
+        lea edx, [ecx+ecx*2]
+        shl edx, 3
+        cmp dword ptr [{records}+edx], 0
+        pop edx
+        je terrain_object_absent
+        mov ebx, dword ptr [{pools[0x2456e98]}+ecx*4]
+        cmp ebx, 0x10000
+        jb terrain_object_absent
+        jmp 0x581a09
+    terrain_object_absent:
+        jmp 0x581adc
+    """)
 
     # Relocate every reference to the arrays and record fields, including
     # origin shifts, collision queries, node attachment and shutdown paths.
@@ -128,7 +133,9 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
     ]:
         immediate(va, old, new)
     hook(0x57b0e9, 6, f"cmp edi, {SLOTS}; pop ecx; jl 0x57b0e2; jmp 0x57b0ef")
-    hook(0x57d33b, 5, f"cmp esi, {SLOTS}; jl 0x57d333; jmp 0x57d340")
+    # Keep the special region-reset traversal at its native 50-slot bound.
+    # Unlike the ordinary relocated array lifetimes, extended entries may hold
+    # non-pointer state sentinels here and must not enter the object destructor.
 
     # Replace the byte map with 16-bit IDs. All six map access/clear sites.
     assert fixture_map == tile_map + 32768
@@ -263,7 +270,6 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
         pop edx
         mov dword ptr [{stream_pending}], 0
         mov dword ptr [{terrain_pending}], 0
-        mov dword ptr [{terrain_removals}], 0
         and dword ptr [ebp-0x14], 0
         xor esi, esi
         jmp 0x57d962
@@ -386,5 +392,4 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
             "records": records, "map": tile_map, "queue": queue, "jobs": jobs,
             "fixture_map": fixture_map, "stream_pending": stream_pending,
             "terrain_pending": terrain_pending,
-            "terrain_removals": terrain_removals,
             "fixtures": fixtures}
