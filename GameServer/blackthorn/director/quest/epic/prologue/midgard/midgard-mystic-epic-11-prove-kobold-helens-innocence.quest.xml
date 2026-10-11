@@ -185,9 +185,6 @@
             <objectives>
                 <interact-npc npcId="epic-midgard-kobold-helen" />
             </objectives>
-            <on-complete>
-                <complete-quest>Helen's thanks is quiet, but it carries beyond the guard tower: the sentence has ended, Sarry's niece will live, and the creature that borrowed her likeness has been named through evidence instead of rumor. You have carried a Spiritmaster's commission from Dyre to Sarry, Litenberg, Helen, the southern road, and the Escort Sentry, and each part of the route mattered because none of those witnesses could have restored Helen's name alone. The Spirit Staff is your reward for making the truth durable. When your path reaches level fifteen, return to Dyre in Jordheim and listen for Anrid's account of the Grenlock Clan. You complete Prove Kobold Helen's Innocence.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="67584"

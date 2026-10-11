@@ -136,7 +136,6 @@
                 <give-item itemId="hibernia_harmony_epic_25_decorative_armband"
                            count="1" />
                 <message>You recover a Decorative Armband as the Druid Spirit dissolves.</message>
-                <complete-quest>The Druid Spirit's armband identifies Riocard among the four figures. Keep it as proof of what the Old Hermit's vision revealed. At level 30, return to Chieftess Niamh in the straw hut at Innis Carthaig and ask about Riocard.</complete-quest>
             </on-complete>
         </step>
     </steps>

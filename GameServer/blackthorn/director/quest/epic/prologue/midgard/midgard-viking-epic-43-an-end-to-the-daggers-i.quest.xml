@@ -80,7 +80,6 @@
             </objectives>
             <on-complete>
                 <remove-item itemId="vik43map" />
-                <complete-quest>Lynnleigh cannot read the code and sends you to the former Red Dagger Audun.</complete-quest>
             </on-complete>
         </step>
     </steps>

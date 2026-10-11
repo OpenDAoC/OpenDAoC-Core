@@ -66,9 +66,6 @@
             <objectives>
                 <interact-npc npcId="f4543822-f778-45a6-ba26-fdf8384730cd" />
             </objectives>
-            <on-complete>
-                <complete-quest>Your trainer says Darksong can finally rest and tells you to keep the Pious Ring. You complete Darksong's Dirge.</complete-quest>
-            </on-complete>
         </step>
         <step id="report-darksongs-rest-shaman"
               optional="true">
@@ -81,9 +78,6 @@
             <objectives>
                 <interact-npc npcId="62406fb9-64ba-4d8e-9958-5bdb6a65602c" />
             </objectives>
-            <on-complete>
-                <complete-quest>Your trainer says Darksong can finally rest and tells you to keep the Pious Ring. You complete Darksong's Dirge.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="95000"

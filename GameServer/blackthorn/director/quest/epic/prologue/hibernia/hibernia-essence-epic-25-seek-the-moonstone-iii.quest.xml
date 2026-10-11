@@ -212,7 +212,6 @@
                 <remove-item itemId="hibernia_essence_epic_25_enchanted_note"
                              count="1" />
                 <say npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab">The Unnamed One is found! The script was meant for Caithor, yet it has opened in your hands and brought the curse to me. I can feel my life pulling away, but there is no time to mourn it. The name within the warning is Rory. He is hiding among Keeper Rasa's Empyreans in the Valley of Bri Leith, and he knows why the Unnamed One took the Moonstone. Hurry to him when you are strong enough, because Blaieseach will not leave the trail open forever. The hounds gave you the scent, Tremain guarded the warning, and now the translation has placed the next answer within your reach. Go before the name becomes another secret lost to Hibernia.</say>
-                <complete-quest>Kern's face pales as the enchanted script names Rory, and the translation leaves no room for delay. At level 30, seek Rory among Keeper Rasa's Empyreans in the Valley of Bri Leith and learn why the Unnamed One took the Moonstone.</complete-quest>
             </on-complete>
         </step>
     </steps>

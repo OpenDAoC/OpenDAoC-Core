@@ -283,9 +283,6 @@
             <objectives>
                 <interact-npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54" />
             </objectives>
-            <on-complete>
-                <complete-quest>The six pieces of armor are placed in your hands, and the final Feast of the Decadent chapter passes into legend.</complete-quest>
-            </on-complete>
         </step>
     </steps>
         <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">

@@ -143,9 +143,6 @@
             <objectives>
                 <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
             </objectives>
-            <on-complete>
-                <complete-quest>You report the Templar defeat and complete the first Passage to Eternity chapter.</complete-quest>
-            </on-complete>
         </step>
         <step id="05-winchell"
               title="Report to Lady Winchell"
@@ -167,9 +164,6 @@
             <objectives>
                 <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
             </objectives>
-            <on-complete>
-                <complete-quest>You report the Templar defeat and complete the first Passage to Eternity chapter.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="2069325888"

@@ -141,7 +141,6 @@
                 <remove-item itemId="hibernia_essence_epic_11_roane_skin"
                              count="1" />
                 <say npcId="epic-hibernia-essence-resa">You have returned more than a skin. You have returned the sea, the deep roads, and my own name to me. Take my thanks back to your Path. At level 15, your trainer in Tir na Nog will have need of you again.</say>
-                <complete-quest>Resa binds the sealskin around her shoulders and is whole once more. At level 15, return to your Path of Essence trainer in Tir na Nog for Seek the Moonstone.</complete-quest>
             </on-complete>
         </step>
     </steps>

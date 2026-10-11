@@ -114,9 +114,6 @@
             <objectives>
                 <interact-npc npcId="epic-midgard-masrim" />
             </objectives>
-            <on-complete>
-                <complete-quest />
-            </on-complete>
         </step>
     </steps>
     <rewards experience="10597216"

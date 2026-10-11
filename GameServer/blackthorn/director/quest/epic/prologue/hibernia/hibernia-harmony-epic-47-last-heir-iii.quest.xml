@@ -62,7 +62,6 @@
                              count="1" />
                 <give-item itemId="harm47horn"
                            count="1" />
-                <complete-quest>You preserve Develin's horn for the final hunt.</complete-quest>
             </on-complete>
         </step>
     </steps>

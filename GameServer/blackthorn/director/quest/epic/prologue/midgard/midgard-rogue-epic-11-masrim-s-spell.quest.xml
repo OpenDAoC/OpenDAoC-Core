@@ -103,9 +103,6 @@
             <objectives>
                 <interact-npc npcId="77015216-843b-4855-8746-06af6d2a1d66" />
             </objectives>
-            <on-complete>
-                <complete-quest />
-            </on-complete>
         </step>
     </steps>
     <rewards experience="76000"

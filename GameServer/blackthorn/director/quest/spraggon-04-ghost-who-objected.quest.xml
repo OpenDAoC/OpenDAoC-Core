@@ -88,7 +88,6 @@
                 <say npcId="brannoc-spraggon">Map corrected, gifts returned, tomorrow restored, ghost satisfied. An unusually tidy day in Spraggon Den.</say>
                 <play-effect target="brannoc-spraggon"
                              effectId="7011" />
-                <complete-quest>The den's impossible debts are settled and Tabor's name is free.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -239,7 +239,6 @@
             <on-complete>
                 <remove-item itemId="hibernia_essence_epic_30_radiant_moonstone"
                              count="1" />
-                <complete-quest>Fagan accepts the Radiant Moonstone and rewards you. Rory's warning remains with you: the stone is made from the Veil itself, and Fagan may not have told the whole truth about its power.</complete-quest>
             </on-complete>
         </step>
     </steps>

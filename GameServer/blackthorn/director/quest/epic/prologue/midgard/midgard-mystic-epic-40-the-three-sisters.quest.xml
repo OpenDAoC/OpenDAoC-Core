@@ -307,9 +307,6 @@
                     </on-receive-item>
                 </npc>
             </npc-behaviors>
-            <on-complete>
-                <complete-quest>Anrid accepts the sword and grants the staff of your discipline.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="455300073"

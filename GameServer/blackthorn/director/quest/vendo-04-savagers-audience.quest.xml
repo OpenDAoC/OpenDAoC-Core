@@ -92,9 +92,6 @@
                 <whisper-npc npcId="runa-vendo"
                              phrase="the song is ended" />
             </objectives>
-            <on-complete>
-                <complete-quest>The Savager's audience is gone, and the stolen names have their song.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="150000000"

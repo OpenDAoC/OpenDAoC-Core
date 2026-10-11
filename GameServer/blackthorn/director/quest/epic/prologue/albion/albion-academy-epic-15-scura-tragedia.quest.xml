@@ -214,7 +214,6 @@
             </objectives>
             <on-complete>
                 <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">The list is real, and some names upon it still command the dead. Keep the incantation in memory; we will need it when the dead begin to speak.</say>
-                <complete-quest>Master Vismer receives his signet and the Spirit's Scroll of Summoning. The forbidden list is unspoken no longer.</complete-quest>
             </on-complete>
         </step>
     </steps>

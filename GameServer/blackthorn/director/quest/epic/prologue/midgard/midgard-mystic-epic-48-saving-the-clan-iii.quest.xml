@@ -220,7 +220,6 @@
             <on-complete>
                 <remove-item itemId="myst48map"
                              count="1" />
-                <complete-quest>The map reveals Kelic's refuge in Raumarik.</complete-quest>
             </on-complete>
         </step>
     </steps>

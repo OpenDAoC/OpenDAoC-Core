@@ -63,7 +63,6 @@
             </objectives>
             <on-complete>
                 <remove-item itemId="seer45flame" />
-                <complete-quest>Inaksha confirms Loki's Fenrir servant is dead.</complete-quest>
             </on-complete>
         </step>
     </steps>

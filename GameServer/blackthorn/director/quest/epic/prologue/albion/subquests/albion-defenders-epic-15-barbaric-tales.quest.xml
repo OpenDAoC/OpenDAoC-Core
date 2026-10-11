@@ -115,9 +115,6 @@
             <objectives>
                 <interact-npc npcId="99992215" />
             </objectives>
-            <on-complete>
-                <complete-quest>Lady Nimue accepts Sir Verin's completed account and records what the two goblin tomes reveal. You have completed Barbaric Tales.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <on-abandon>

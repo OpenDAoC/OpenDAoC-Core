@@ -199,9 +199,6 @@
             <objectives>
                 <interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" />
             </objectives>
-            <on-complete>
-                <complete-quest>Morlin receives Masrim's report with relief. You have broken Pellinistra's command and ended this chapter of Arthur's old invasion. You complete A War of Old IV.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="76562168"

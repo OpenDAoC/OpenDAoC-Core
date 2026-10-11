@@ -53,9 +53,6 @@
                 <whisper-npc npcId="epic-midgard-masrim"
                              phrase="what the scroll says" />
             </objectives>
-            <on-complete>
-                <complete-quest>Masrim understands Ajniollia's message and rewards your service. You complete this stage of War Concluded.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="1156317648"

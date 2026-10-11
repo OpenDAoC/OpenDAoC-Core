@@ -254,7 +254,6 @@
             </objectives>
             <on-complete>
                 <say npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">You have returned from Cornwall with more than a report; you have carried the Church's answer into a place where ordinary steel could not reach. Erich's destruction breaks the chain that bound the figurine, the dagger, and the sacrifices together, though the memory of what happened will remain with everyone who stood near that hill. The realm is safer because you accepted a danger that could not be solved by courage alone. Take this reward as a sign that the Church recognizes the service behind the victory, and remember that the next chapter may ask you to defend the living rather than expose the dead.</say>
-                <complete-quest>You report Erich's destruction and complete Chains of Death.</complete-quest>
             </on-complete>
         </step>
         <step id="report-to-lady-winchell"
@@ -270,7 +269,6 @@
             </objectives>
             <on-complete>
                 <say npcId="f7732987-a055-4f00-a88e-7996baaba927">You have returned from Cornwall with more than a report; you have carried the Church's answer into a place where ordinary prayer could not reach without a willing bearer. Erich's destruction breaks the chain that bound the figurine, the dagger, and the sacrifices together, though the memory of what happened will remain with everyone who stood near that hill. The realm is safer because you accepted a danger that could not be solved by faith alone. Take this reward as a sign that the Church recognizes the service behind the victory, and remember that the next chapter may ask you to heal the living rather than expose the dead.</say>
-                <complete-quest>You report Erich's destruction and complete Chains of Death.</complete-quest>
             </on-complete>
         </step>
     </steps>

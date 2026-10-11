@@ -361,7 +361,6 @@
             <on-complete>
                 <remove-item itemId="hibernia_harmony_epic_15_druid_plant"
                              count="1" />
-                <complete-quest>King Handreas awakens in the Valley of Bri Leith and recognizes a corruption older than your own path. At level 20, find Druid Harkin at the Moheran camp in the Cliffs of Moher and tell him the Old Hermit has awakened.</complete-quest>
             </on-complete>
         </step>
     </steps>

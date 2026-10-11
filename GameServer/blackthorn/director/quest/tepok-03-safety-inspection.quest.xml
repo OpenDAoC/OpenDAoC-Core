@@ -90,7 +90,6 @@
             </objectives>
             <on-complete>
                 <say npcId="maelin-tepok">Botok failed his inspection. Spectacularly. The Glynes and Overseer Tepok remain below.</say>
-                <complete-quest>Botok's safety code is now evidence against the mine.</complete-quest>
             </on-complete>
         </step>
     </steps>

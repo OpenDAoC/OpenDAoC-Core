@@ -84,7 +84,6 @@
                 <play-effect target="maelin-tepok"
                              effectId="7011"
                              delay="00:00:01" />
-                <complete-quest>Tepok's golden exit is closed and the king's road remains Albion's.</complete-quest>
             </on-complete>
         </step>
     </steps>

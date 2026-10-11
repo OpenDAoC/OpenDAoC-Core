@@ -146,7 +146,6 @@
             </objectives>
             <on-complete>
                 <remove-item itemId="seer40spell" />
-                <complete-quest>Inaksha invokes Mimir's protection and lets you choose the weapon suited to your calling.</complete-quest>
             </on-complete>
         </step>
     </steps>

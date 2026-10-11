@@ -113,7 +113,6 @@
             <on-complete>
                 <remove-item itemId="e43half"
                              count="1" />
-                <complete-quest>Brigit keeps the first Half-Stone and sends you to Maudalin at level 45.</complete-quest>
             </on-complete>
         </step>
     </steps>

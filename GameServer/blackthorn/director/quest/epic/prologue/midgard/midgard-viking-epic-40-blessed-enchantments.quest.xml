@@ -143,7 +143,6 @@
             <on-complete>
                 <remove-item itemId="vik40scale" />
                 <remove-item itemId="vik40claw" />
-                <complete-quest>Elizabeth completes the enchantment and lets you choose the weapon suited to your training.</complete-quest>
             </on-complete>
         </step>
     </steps>

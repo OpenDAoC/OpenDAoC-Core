@@ -85,7 +85,6 @@
             <on-complete>
                 <remove-item itemId="focus47horn"
                              count="1" />
-                <complete-quest>The horn reveals the final trail.</complete-quest>
             </on-complete>
         </step>
     </steps>

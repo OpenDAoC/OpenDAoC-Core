@@ -143,7 +143,6 @@
             <on-complete>
                 <remove-item itemId="albion_church_epic_45_sockburn_wormtooth"
                              count="1" />
-                <complete-quest>You complete the second Passage to Eternity chapter.</complete-quest>
             </on-complete>
         </step>
         <step id="04-cleric-trainer"
@@ -171,7 +170,6 @@
             <on-complete>
                 <remove-item itemId="albion_church_epic_45_sockburn_wormtooth"
                              count="1" />
-                <complete-quest>You complete the second Passage to Eternity chapter.</complete-quest>
             </on-complete>
         </step>
     </steps>

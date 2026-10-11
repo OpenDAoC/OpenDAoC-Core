@@ -159,9 +159,6 @@
             <objectives>
                 <interact-npc npcId="9fb00784-644e-4773-924d-be327e04bdb7" />
             </objectives>
-            <on-complete>
-                <complete-quest>You complete Symbol of the Broken at level 45.</complete-quest>
-            </on-complete>
         </step>
         <step id="04-trainer-sorcerer"
               title="Return to Magess Cormac"
@@ -183,9 +180,6 @@
             <objectives>
                 <interact-npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" />
             </objectives>
-            <on-complete>
-                <complete-quest>You complete Symbol of the Broken at level 45.</complete-quest>
-            </on-complete>
         </step>
         <step id="04-trainer-wizard"
               title="Return to Master Grundelth"
@@ -207,9 +201,6 @@
             <objectives>
                 <interact-npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b" />
             </objectives>
-            <on-complete>
-                <complete-quest>You complete Symbol of the Broken at level 45.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="1970786560"

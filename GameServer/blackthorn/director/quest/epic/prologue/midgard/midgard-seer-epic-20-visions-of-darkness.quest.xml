@@ -166,7 +166,6 @@
             <on-complete>
                 <remove-item itemId="midgard_seer_epic_20_fressens_journal"
                              count="1" />
-                <complete-quest>Inaksha says, “Fressen's journal contains a map, but its writing is deliberately obscured. At level 25, return to me. We shall find someone who can decode it.” You complete Visions of Darkness.</complete-quest>
             </on-complete>
         </step>
     </steps>

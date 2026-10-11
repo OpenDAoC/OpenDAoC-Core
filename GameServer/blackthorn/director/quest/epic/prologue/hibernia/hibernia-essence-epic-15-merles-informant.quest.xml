@@ -102,7 +102,6 @@
             <on-complete>
                 <give-item itemId="hibernia_essence_epic_20_silver_crown"
                            count="1" />
-                <complete-quest>Merle's informant was the Creeper in Lough Derg. Carry its silver crown to Maeve the Crone north of Ardee, then continue the Moonstone chapter already entrusted to you.</complete-quest>
             </on-complete>
         </step>
     </steps>

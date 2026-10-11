@@ -68,7 +68,6 @@
             <on-complete>
                 <remove-item itemId="rog50pouch"
                              count="1" />
-                <complete-quest>Morlin accepts Masrim's proof and grants the complete epic armor of your discipline. The war is concluded.</complete-quest>
             </on-complete>
         </step>
     </steps>

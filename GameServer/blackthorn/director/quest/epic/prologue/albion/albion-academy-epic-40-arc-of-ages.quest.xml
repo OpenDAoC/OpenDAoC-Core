@@ -242,7 +242,6 @@
             <on-complete>
                 <remove-item itemId="albion_academy_epic_40_tome_of_summoning"
                              count="1" />
-                <complete-quest>You complete Arc of Ages and may choose the classic weapon of your discipline.</complete-quest>
             </on-complete>
         </step>
     </steps>

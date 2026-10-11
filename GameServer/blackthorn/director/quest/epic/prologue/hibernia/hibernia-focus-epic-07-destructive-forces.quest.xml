@@ -511,7 +511,6 @@
             <on-complete>
                 <remove-item itemId="hibernia_focus_epic_07_bas_gem"
                              count="1" />
-                <complete-quest>Cathbad accepts Bas' Gem and preserves the abandoned grove's history. At level 11, speak with Labhras in Tir na Nog to begin Connla's Well.</complete-quest>
             </on-complete>
         </step>
     </steps>

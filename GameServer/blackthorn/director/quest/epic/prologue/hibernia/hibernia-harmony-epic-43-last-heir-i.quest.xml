@@ -112,7 +112,6 @@
                              count="1" />
                 <remove-item itemId="harm43scabbard"
                              count="1" />
-                <complete-quest>Donnchadh accepts the relics and asks you to seek the Shrieking Tree at level 45.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -65,9 +65,6 @@
                     </on-interact>
                 </npc>
             </npc-behaviors>
-            <on-complete>
-                <complete-quest />
-            </on-complete>
         </step>
     </steps>
     <rewards experience="300"

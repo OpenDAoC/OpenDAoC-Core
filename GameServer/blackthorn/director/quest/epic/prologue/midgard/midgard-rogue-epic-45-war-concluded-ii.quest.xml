@@ -35,7 +35,6 @@
             <on-complete>
                 <give-item itemId="rog45scroll"
                            count="1" />
-                <complete-quest>You recover Ajniollia's scroll. You complete this stage of War Concluded.</complete-quest>
             </on-complete>
         </step>
     </steps>

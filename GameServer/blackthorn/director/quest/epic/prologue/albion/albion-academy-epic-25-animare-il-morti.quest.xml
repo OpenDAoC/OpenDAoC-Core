@@ -100,7 +100,6 @@
             </objectives>
             <on-complete>
                 <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">A Roman Burning Knight, conjured from a slain centurion's stubborn will, is more than Vismer hoped for and more than he feared. Favius stood his post at the old Roman camp in Cornwall for a century after his first death, fell a second time to your blade, and now answers a summons at Cornwall's Lost Tower as though death were only a pause between orders. You have proven his spell can call the Roman dead back with purpose, which means whoever first raised the restless legionnaires we studied meant to do the same on a far larger scale. Rest, grow stronger, and return, for the Academy will need you again.</say>
-                <complete-quest>You report the appearance of the Roman Burning Knight and complete Animare Il Morti.</complete-quest>
             </on-complete>
         </step>
     </steps>

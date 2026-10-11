@@ -218,9 +218,6 @@
             <objectives>
                 <interact-npc npcId="deecddf1-2306-4194-a3e8-bab803d450fa" />
             </objectives>
-            <on-complete>
-                <complete-quest>You complete Fortune of Few. Your next Defenders of Albion epic chapter begins at level 15.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="0"

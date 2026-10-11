@@ -102,7 +102,6 @@
             </objectives>
             <on-complete>
                 <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Master Ferowl's judgment completes the chain of evidence. The dust belonged to the Roman dead, the eye showed that the Filidhs of Salisbury Plains were caught in the same shadow, and your report has joined those findings into one account. You have done more than carry strange evidence from one place to another: you have helped me hear what the dead have been saying. Take your reward, and come back to me when you have grown stronger, for the next chapter will ask what power taught them to speak.</say>
-                <complete-quest>You report Master Ferowl's judgment and complete La Morti Parla.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -89,7 +89,6 @@
             </objectives>
             <on-complete>
                 <say npcId="runa-vendo">Grjotgard fears silence? Then our next victory shall make no sound at all.</say>
-                <complete-quest>Runa has recovered her verse and discovered Grjotgard's fear.</complete-quest>
             </on-complete>
         </step>
     </steps>

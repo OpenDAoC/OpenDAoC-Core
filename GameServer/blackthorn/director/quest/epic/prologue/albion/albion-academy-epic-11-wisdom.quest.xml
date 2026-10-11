@@ -305,7 +305,6 @@
             </objectives>
             <on-complete>
                 <say npcId="9fb00784-644e-4773-924d-be327e04bdb7">Master Dubri accepts the Ancient Three-Tongued Book and listens while you recount the path from Camelot through Camelot Hills and Black Mtns. South. Nelson opened the Lemnian tongue, Lissa carried the next translation forward, and Crystal tested whether you had listened before asking you to return. You did not treat the book as a parcel to be abandoned at the first stop; you carried the work between its keepers and brought its meaning back to the teacher who trusted you. That patience, attention, and willingness to learn are the wisdom this chapter was meant to teach. The Academy recognizes your success.</say>
-                <complete-quest>You return the Ancient Three-Tongued Book to Master Dubri.</complete-quest>
             </on-complete>
         </step>
         <step id="return-to-magess-cormac"
@@ -323,7 +322,6 @@
             </objectives>
             <on-complete>
                 <say npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a">Magess Cormac accepts the Ancient Three-Tongued Book and listens while you recount the path from Camelot through Camelot Hills and Black Mtns. South. Nelson opened the Lemnian tongue, Lissa carried the next translation forward, and Crystal tested whether you had listened before asking you to return. You did not treat the book as a parcel to be abandoned at the first stop; you carried the work between its keepers and brought its meaning back to the teacher who trusted you. That patience, attention, and willingness to learn are the wisdom this chapter was meant to teach. The Academy recognizes your success.</say>
-                <complete-quest>You return the Ancient Three-Tongued Book to Magess Cormac.</complete-quest>
             </on-complete>
         </step>
         <step id="return-to-master-grundelth"
@@ -341,7 +339,6 @@
             </objectives>
             <on-complete>
                 <say npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b">Master Grundelth accepts the Ancient Three-Tongued Book and listens while you recount the path from Camelot through Camelot Hills and Black Mtns. South. Nelson opened the Lemnian tongue, Lissa carried the next translation forward, and Crystal tested whether you had listened before asking you to return. You did not treat the book as a parcel to be abandoned at the first stop; you carried the work between its keepers and brought its meaning back to the teacher who trusted you. That patience, attention, and willingness to learn are the wisdom this chapter was meant to teach. The Academy recognizes your success.</say>
-                <complete-quest>You return the Ancient Three-Tongued Book to Master Grundelth.</complete-quest>
             </on-complete>
         </step>
     </steps>

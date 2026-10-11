@@ -322,7 +322,6 @@
             <on-complete>
                 <remove-item itemId="albion_church_epic_48_eadberth_message"
                              count="1" />
-                <complete-quest>You complete the third Passage to Eternity chapter and learn the final enemy's name.</complete-quest>
             </on-complete>
         </step>
     </steps>

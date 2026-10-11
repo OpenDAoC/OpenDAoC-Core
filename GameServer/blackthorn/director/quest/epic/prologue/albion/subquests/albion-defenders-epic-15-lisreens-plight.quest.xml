@@ -130,7 +130,6 @@
             <on-complete>
                 <remove-item itemId="albion_defenders_epic_15_lisreen"
                              count="1" />
-                <complete-quest>Lady Nimue receives Lisreen and holds the recovered dagger as though weighing every vow that survived its absence. The blade has passed from the druid seers' dark proof, through the hands of the slavers, and back to the keeper who can remember what it means. You have answered Archibald's trust, restored a piece of Nimue's history, and proved that the Defenders can follow a fragile thread without breaking it. The next investigation belongs to the larger Legend of the Lake, but this chapter now closes with Lisreen returned and the Circlet of the Lake placed among your rewards.</complete-quest>
             </on-complete>
         </step>
     </steps>

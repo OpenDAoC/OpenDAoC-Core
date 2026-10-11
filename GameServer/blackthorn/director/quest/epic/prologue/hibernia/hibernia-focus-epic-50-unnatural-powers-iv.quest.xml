@@ -65,7 +65,6 @@
             <on-complete>
                 <remove-item itemId="focus50key"
                              count="1" />
-                <complete-quest>Ainrebh accepts the key and releases the armor rewards for your class.</complete-quest>
             </on-complete>
         </step>
     </steps>

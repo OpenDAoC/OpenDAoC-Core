@@ -111,9 +111,6 @@
                              phrase="defeat the Daggers"
                              prompt="The priests scarcely understand what they have named. Do you truly mean to use Thane's Blood to [defeat the Daggers]?" />
             </objectives>
-            <on-complete>
-                <complete-quest>Lynnleigh promises to reveal what she knows, but not until you are strong enough to face Thane's Blood and survive. Return to Lynnleigh on her tiny island outside Vasudheim when you reach level 25.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="2583696"

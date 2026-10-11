@@ -150,7 +150,6 @@
                 <remove-item itemId="albion_shadows_epic_20_arawnite_orders"
                              count="1" />
                 <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">This is the proof we needed. The diary established that the renegades were waiting for an Arawnite message, and Omis's deciphering establishes that Sir Dillus accepted payment to keep Albion's help away from Llyn Barfog. I will place the orders before Sir Bors and see that Camelot answers the betrayal. You have carried the evidence through danger without allowing it to vanish into rumour. Continue your training, and when you reach level 25, return here so we can finish the matter with the renegades.</say>
-                <complete-quest>Captain Rhodri carries the translated orders to Sir Bors. At level 25, return to Captain Rhodri at Snowdonia Fortress for Regal Nobility.</complete-quest>
             </on-complete>
         </step>
     </steps>

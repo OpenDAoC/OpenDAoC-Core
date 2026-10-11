@@ -134,9 +134,6 @@
             <objectives>
                 <interact-npc npcId="9fb00784-644e-4773-924d-be327e04bdb7" />
             </objectives>
-            <on-complete>
-                <complete-quest>You receive the six pieces of Coruscating Harmony and complete Symbol of the Broken.</complete-quest>
-            </on-complete>
         </step>
         <step id="06-trainer-sorcerer">
             <title>Mental Acuity</title>
@@ -154,9 +151,6 @@
             <objectives>
                 <interact-npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" />
             </objectives>
-            <on-complete>
-                <complete-quest>You receive the six pieces of Mental Acuity and complete Symbol of the Broken.</complete-quest>
-            </on-complete>
         </step>
         <step id="06-trainer-wizard">
             <title>Bernor's Numinous Legacy</title>
@@ -174,9 +168,6 @@
             <objectives>
                 <interact-npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b" />
             </objectives>
-            <on-complete>
-                <complete-quest>You receive the six pieces of Bernor's Numinous armor and complete Symbol of the Broken.</complete-quest>
-            </on-complete>
         </step>
     </steps>
                 <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">

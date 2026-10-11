@@ -88,7 +88,6 @@
             </objectives>
             <on-complete>
                 <say npcId="eithne-muire">Alsandair was invited and never arrived. In a tomb, an unanswered invitation can become a chain.</say>
-                <complete-quest>The Hellhag's false hospitality has revealed a missing guest.</complete-quest>
             </on-complete>
         </step>
     </steps>

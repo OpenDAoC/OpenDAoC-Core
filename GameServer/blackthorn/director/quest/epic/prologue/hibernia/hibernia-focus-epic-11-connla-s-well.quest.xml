@@ -282,9 +282,6 @@
             <objectives>
                 <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
             </objectives>
-            <on-complete>
-                <complete-quest>You have defeated Caora and proved that the Eldritch path can turn a feared legend into a lesson. Return to Tir na Nog when the Path of Focus calls you at level 15.</complete-quest>
-            </on-complete>
         </step>
         <step id="find-caora-at-connlas-well-warden"
               optional="true">
@@ -314,9 +311,6 @@
             <objectives>
                 <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
             </objectives>
-            <on-complete>
-                <complete-quest>You have defeated Caora and proved that the Warden path can protect the living water by facing what has claimed it. Return to Tir na Nog when the Path of Focus calls you at level 15.</complete-quest>
-            </on-complete>
         </step>
         <step id="find-caora-at-connlas-well-ranger"
               optional="true">
@@ -346,9 +340,6 @@
             <objectives>
                 <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
             </objectives>
-            <on-complete>
-                <complete-quest>You have defeated Caora and proved that the Ranger path can read the marsh, reach its hidden water, and survive the beast's challenge. Return to Tir na Nog when the Path of Focus calls you at level 15.</complete-quest>
-            </on-complete>
         </step>
         <step id="ask-slevin-about-caora"
               optional="true">
@@ -561,7 +552,6 @@
                 <remove-item itemId="hibernia_focus_epic_11_empyrean_formula"
                              count="1" />
                 <dialogue>Maeve studies the formula and closes her eyes, muttering incomprehensibly over a piece of jewellery.</dialogue>
-                <complete-quest>Maeve reads the Empyrean Formula and fashions its magic into a charm. At level 15, return to your Path of Focus trainer in Tir na Nog to begin Stolen Ore A.</complete-quest>
             </on-complete>
         </step>
     </steps>

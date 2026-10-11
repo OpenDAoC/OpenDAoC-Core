@@ -112,9 +112,6 @@
             <objectives>
                 <interact-npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26" />
             </objectives>
-            <on-complete>
-                <complete-quest>Jaakko gives you the Necklace of Savage Strength. You complete Hill Cat Hunt.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="15928"

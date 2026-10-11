@@ -297,7 +297,6 @@
             </objectives>
             <on-complete>
                 <message>Master Eadig presents Rhodri's reward.</message>
-                <complete-quest>You complete the second Lord of Deceit chapter.</complete-quest>
             </on-complete>
         </step>
         <step id="07m">
@@ -318,7 +317,6 @@
             </objectives>
             <on-complete>
                 <message>Master Almund presents Rhodri's reward.</message>
-                <complete-quest>You complete the second Lord of Deceit chapter.</complete-quest>
             </on-complete>
         </step>
         <step id="07c">
@@ -339,7 +337,6 @@
             </objectives>
             <on-complete>
                 <message>Magus Agyfen presents Rhodri's reward.</message>
-                <complete-quest>You complete the second Lord of Deceit chapter.</complete-quest>
             </on-complete>
         </step>
         <step id="07n">
@@ -360,7 +357,6 @@
             </objectives>
             <on-complete>
                 <message>Tatia presents Rhodri's reward.</message>
-                <complete-quest>You complete the second Lord of Deceit chapter.</complete-quest>
             </on-complete>
         </step>
         <step id="07r">
@@ -381,7 +377,6 @@
             </objectives>
             <on-complete>
                 <message>Charone presents Rhodri's reward.</message>
-                <complete-quest>You complete the second Lord of Deceit chapter.</complete-quest>
             </on-complete>
         </step>
     </steps>

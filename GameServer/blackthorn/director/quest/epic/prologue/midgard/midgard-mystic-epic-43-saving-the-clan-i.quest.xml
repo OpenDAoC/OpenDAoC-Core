@@ -277,7 +277,6 @@
             <on-complete>
                 <remove-item itemId="myst43scrolls"
                              count="1" />
-                <complete-quest>Danica takes the scrolls into her keeping and sends you toward the next chapter of the Grenlock investigation. The clan's visitors have been named, but the danger has not yet been turned aside; your reward is granted for carrying the evidence through Vanern Swamp and Raumarik and returning it before another life is claimed. The book and scrolls will remain together in her care, so the next messenger can begin with testimony rather than rumor when the Grenlock family calls for help again.</complete-quest>
             </on-complete>
         </step>
     </steps>

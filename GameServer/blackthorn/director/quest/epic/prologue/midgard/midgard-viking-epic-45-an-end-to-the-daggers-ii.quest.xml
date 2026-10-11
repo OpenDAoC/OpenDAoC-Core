@@ -42,7 +42,6 @@
             </objectives>
             <on-complete>
                 <remove-item itemId="vik45note" />
-                <complete-quest>Audun deciphers the map: Hagall holds the stolen Tome in Raumarik.</complete-quest>
             </on-complete>
         </step>
     </steps>

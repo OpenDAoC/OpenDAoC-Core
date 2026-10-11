@@ -229,9 +229,6 @@
                 <deliver-item npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8"
                               itemId="Wizard_Locked_Box" />
             </objectives>
-            <on-complete>
-                <complete-quest>Magess Islia receives the Wizard Locked Box and seals it away for study. Its wards belong to Morgana, and what lies inside may restore a fragment of Merlin's lost wisdom to Albion. You complete Wizard Lost; return to Lady Nimue when the parent Legend of the Lake chapter is ready to continue.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="91920"

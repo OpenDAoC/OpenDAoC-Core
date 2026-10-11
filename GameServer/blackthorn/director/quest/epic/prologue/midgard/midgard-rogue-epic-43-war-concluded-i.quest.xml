@@ -41,7 +41,6 @@
             <on-complete>
                 <remove-item itemId="rog43materials"
                              count="1" />
-                <complete-quest>Fionnuala accepts the materials and directs you to Ajniollia in Vanern Swamp. You complete the first charge of War Concluded.</complete-quest>
             </on-complete>
         </step>
     </steps>

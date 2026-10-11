@@ -74,7 +74,6 @@
             </objectives>
             <on-complete>
                 <remove-item itemId="vik48seith" />
-                <complete-quest>Lynnleigh identifies Ydenia and her island deep in Vanern Swamp.</complete-quest>
             </on-complete>
         </step>
     </steps>
