@@ -58,67 +58,80 @@ namespace DOL.GS.PacketHandler
 		{
 			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.EquipmentUpdate)))
 			{
-				List<DbInventoryItem> items = null;
-				if (living.Inventory != null)
-					items = living.Inventory.VisibleItems;
-
-				pak.WriteShort((ushort)living.ObjectID);
-
-				byte visibleSlots = (byte)living.VisibleActiveWeaponSlots;
-				if (living.ActiveWeaponSlot == eActiveWeaponSlot.Distance
-					&& living.ActiveWeapon?.Object_Type == (int)eObjectType.Instrument)
-				{
-					int rightHand = visibleSlots & 0x0F;
-					int leftHand = (visibleSlots & 0xF0) >> 4;
-					if (rightHand == 0x03) rightHand = 0x02;
-					if (leftHand == 0x03) leftHand = 0x02;
-					visibleSlots = (byte)((leftHand << 4) | rightHand);
-				}
-				pak.WriteByte(visibleSlots);
-				pak.WriteByte((byte)living.CurrentSpeed); // new in 189b+, speed
-				pak.WriteByte((byte)((living.IsCloakInvisible ? 0x01 : 0x00) | (living.IsHelmInvisible ? 0x02 : 0x00))); // new in 189b+, cloack/helm visibility
-				pak.WriteByte((byte)((living.IsCloakHoodUp ? 0x01 : 0x00) | (int)living.rangeAttackComponent.ActiveQuiverSlot)); //bit0 is hood up bit4 to 7 is active quiver
-
-				if (items != null)
-				{
-					pak.WriteByte((byte)items.Count);
-					foreach (DbInventoryItem item in items)
-					{
-						ushort model = (ushort)(item.Model & 0x1FFF);
-						int slot = item.SlotPosition;
-						if (slot == (int)eInventorySlot.DistanceWeapon && item.Object_Type == (int)eObjectType.Instrument)
-							slot = (int)eInventorySlot.TwoHandWeapon;
-						//model = GetModifiedModel(model);
-						int texture = item.Emblem != 0 ? item.Emblem : item.Color;
-						if (item.SlotPosition == Slot.LEFTHAND || item.SlotPosition == Slot.CLOAK) // for test only cloack and shield
-							slot = slot | ((texture & 0x010000) >> 9); // slot & 0x80 if new emblem
-						pak.WriteByte((byte)slot);
-						if ((texture & ~0xFF) != 0)
-							model |= 0x8000;
-						else if ((texture & 0xFF) != 0)
-							model |= 0x4000;
-						if (item.Effect != 0)
-							model |= 0x2000;
-
-						pak.WriteShort(model);
-
-						if (item.SlotPosition > Slot.RANGED || item.SlotPosition < Slot.RIGHTHAND)
-							pak.WriteByte((byte)item.Extension);
-
-						if ((texture & ~0xFF) != 0)
-							pak.WriteShort((ushort)texture);
-						else if ((texture & 0xFF) != 0)
-							pak.WriteByte((byte)texture);
-						if (item.Effect != 0)
-							pak.WriteShort((ushort)item.Effect); // effect changed to short
-					}
-				}
-				else
-				{
-					pak.WriteByte(0x00);
-				}
+				WriteLivingEquipmentUpdate(pak, living);
 
 				SendTCP(pak);
+			}
+		}
+
+		internal static void WriteLivingEquipmentUpdate(GSTCPPacketOut pak, GameLiving living)
+		{
+			List<DbInventoryItem> items = null;
+			if (living.Inventory != null)
+				items = living.Inventory.VisibleItems;
+
+			pak.WriteShort((ushort)living.ObjectID);
+
+			byte visibleSlots = living.VisibleActiveWeaponSlots;
+			bool remapInstrument = living.ActiveWeaponSlot == eActiveWeaponSlot.Distance
+				&& living.ActiveWeapon?.Object_Type == (int)eObjectType.Instrument;
+			if (remapInstrument)
+			{
+				int rightHand = visibleSlots & 0x0F;
+				int leftHand = (visibleSlots & 0xF0) >> 4;
+				if (rightHand == 0x03) rightHand = 0x02;
+				if (leftHand == 0x03) leftHand = 0x02;
+				visibleSlots = (byte)((leftHand << 4) | rightHand);
+			}
+			pak.WriteByte(visibleSlots);
+			pak.WriteByte((byte)living.CurrentSpeed); // new in 189b+, speed
+			pak.WriteByte((byte)((living.IsCloakInvisible ? 0x01 : 0x00) | (living.IsHelmInvisible ? 0x02 : 0x00))); // new in 189b+, cloack/helm visibility
+			pak.WriteByte((byte)((living.IsCloakHoodUp ? 0x01 : 0x00) | (int)living.rangeAttackComponent.ActiveQuiverSlot)); //bit0 is hood up bit4 to 7 is active quiver
+
+			if (items != null)
+			{
+				pak.WriteByte((byte)items.Count);
+				foreach (DbInventoryItem item in items)
+				{
+					ushort model = (ushort)(item.Model & 0x1FFF);
+					int slot = item.SlotPosition;
+					// Active instruments render in the two-hand slot on these clients.
+					// Swap both slots so the instrument cannot overwrite the melee model.
+					if (remapInstrument)
+					{
+						if (slot == (int)eInventorySlot.DistanceWeapon)
+							slot = (int)eInventorySlot.TwoHandWeapon;
+						else if (slot == (int)eInventorySlot.TwoHandWeapon)
+							slot = (int)eInventorySlot.DistanceWeapon;
+					}
+					//model = GetModifiedModel(model);
+					int texture = item.Emblem != 0 ? item.Emblem : item.Color;
+					if (item.SlotPosition == Slot.LEFTHAND || item.SlotPosition == Slot.CLOAK) // for test only cloack and shield
+						slot = slot | ((texture & 0x010000) >> 9); // slot & 0x80 if new emblem
+					pak.WriteByte((byte)slot);
+					if ((texture & ~0xFF) != 0)
+						model |= 0x8000;
+					else if ((texture & 0xFF) != 0)
+						model |= 0x4000;
+					if (item.Effect != 0)
+						model |= 0x2000;
+
+					pak.WriteShort(model);
+
+					if (item.SlotPosition > Slot.RANGED || item.SlotPosition < Slot.RIGHTHAND)
+						pak.WriteByte((byte)item.Extension);
+
+					if ((texture & ~0xFF) != 0)
+						pak.WriteShort((ushort)texture);
+					else if ((texture & 0xFF) != 0)
+						pak.WriteByte((byte)texture);
+					if (item.Effect != 0)
+						pak.WriteShort((ushort)item.Effect); // effect changed to short
+				}
+			}
+			else
+			{
+				pak.WriteByte(0x00);
 			}
 		}
 
