@@ -103,7 +103,7 @@ const openTipFeature = (tip: Tip) => {
       showWindow("Enhance");
       break;
     case 4: // Looking for Group
-      showWindow("LFG");
+      showWindow("Group");
       break;
     case 6: // Bags
       showWindow("Inventory");
@@ -112,7 +112,6 @@ const openTipFeature = (tip: Tip) => {
       showWindow("Items");
       break;
     case 8: // Map
-    case 22: // Echo Camps — found on the map
     case 31: // Exploration Points — found on the map
     case 32: // Named Mobs — tracked on the map
       showWindow("Map");
@@ -120,14 +119,14 @@ const openTipFeature = (tip: Tip) => {
     case 9: // Reforging
       showWindow("Reforge");
       break;
-    case 11: // Realm Loyalty
-      showWindow("Loyalty");
-      break;
     case 12: // Template Builder — a tab in the craft window
       showWindow("Template");
       break;
     case 13: // Bug Reports
       showWindow("Bug");
+      break;
+    case 22: // Effect Windows — in-game settings, Effect Windows tab
+      showWindow("InGameSettings", { category: "effects" });
       break;
     case 28: // BT Keybinds — in-game settings, Gameplay tab
       showWindow("InGameSettings", { category: "gameplay" });
@@ -141,8 +140,15 @@ const openTipFeature = (tip: Tip) => {
     case 68: // Loot Rolling
       showWindow("LootRoll");
       break;
-    case 69: // Floating Combat Text — configured in the launcher settings
-      focusLauncher();
+    case 69: // Floating Combat Text — in-game settings, Floating UI tab
+      showWindow("InGameSettings", { category: "floatingui" });
+      break;
+    case 116: // INI settings
+      showWindow("InGameSettings", { category: "ini" });
+      break;
+    case 11: // general standing
+    case 25: // spec swap
+      showWindow("Standing");
       break;
     default:
       console.warn(`[Tips] No feature UI wired for TipID ${tip.TipID}`);

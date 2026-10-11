@@ -40,7 +40,7 @@
   },
   {
     "Title": "Looking for Group",
-    "Description": "Use the LFG tool (/grp) to flag yourself as looking for group and browse others doing the same. Includes a view of the experience bonus a (potential) group would earn, helping you form or join the most rewarding party fast.",
+    "Description": "Use the LFG tool (/grp) to flag yourself as looking for group and browse others doing the same. Using /lfg will auto flag you.",
     "ClassID": [0],
     "PlayerMinLevel": 5,
     "PlayerMaxLevel": 0,
@@ -130,17 +130,17 @@
     "WikiURL": ""
   },
   {
-    "Title": "Realm Loyalty",
-    "Description": "Swear loyalty to a single realm to earn Realm Loyalty rewards and perks. Staying loyal builds up bonuses over time, while switching realms triggers cooldowns. Use /loyalty to open the window.",
+    "Title": "Realm Standing",
+    "Description": "Progress your standing in the realm to unlock new bonuses. Swear loyalty to a realm to unlock further choices. See /standing for more details.",
     "ClassID": [0],
-    "PlayerMinLevel": 35,
+    "PlayerMinLevel": 5,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
     "PlayerMaxRealmRank": 0,
     "TipID": 11,
     "IsNewbieTip": false,
     "CanOpenUI": true,
-    "WikiURL": "https://blackthorn-daoc.com/wiki/realm-loyalty"
+    "WikiURL": "https://blackthorn-daoc.com/wiki/realm-standing"
   },
   {
     "Title": "Template Builder",
@@ -273,8 +273,8 @@
     "WikiURL": ""
   },
   {
-    "Title": "Echo Camps",
-    "Description": "",
+    "Title": "Effect Windows",
+    "Description": "You can enable BTUI effect windows for buffs and debuffs (separately) and move them around your screen. You can also disable the normal game effects. See /settings",
     "ClassID": [0],
     "PlayerMinLevel": 9,
     "PlayerMaxLevel": 49,
@@ -282,12 +282,12 @@
     "PlayerMaxRealmRank": 0,
     "TipID": 22,
     "IsNewbieTip": false,
-    "CanOpenUI": false,
+    "CanOpenUI": true,
     "WikiURL": ""
   },
   {
     "Title": "Downlevel",
-    "Description": "Use /downlevel to lower your level. Useful for playing with friends or looking for specific loot. Note that when downleveled once you kill 30 of the same mob you'll start to get reduced XP.",
+    "Description": "Use /downlevel to lower your level. Useful for playing with friends or looking for specific loot. Note that when downleveled after you kill the name mob over and over it will start to reduce it's xp.",
     "ClassID": [0],
     "PlayerMinLevel": 25,
     "PlayerMaxLevel": 0,
@@ -313,15 +313,15 @@
   },
   {
     "Title": "Spec Swap",
-    "Description": "",
+    "Description": "Spec swap (/spec) is automatically unlocked at realm standing rank 2. An additional spec unlocks at rank 5. See /standing for more details.",
     "ClassID": [0],
-    "PlayerMinLevel": 5,
+    "PlayerMinLevel": 35,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
     "PlayerMaxRealmRank": 0,
     "TipID": 25,
     "IsNewbieTip": false,
-    "CanOpenUI": false,
+    "CanOpenUI": true,
     "WikiURL": "https://blackthorn-daoc.com/wiki/multi-spec"
   },
   {
@@ -352,7 +352,7 @@
   },
   {
     "Title": "BT Keybinds",
-    "Description": "Type /keyboard in game to map the Craft and BTMap actions. These bindings are handled directly by the game bridge.",
+    "Description": "You can open the BTUI craft and map windows by setting a keybind within the game's /keyboard window.",
     "ClassID": [0],
     "PlayerMinLevel": 3,
     "PlayerMaxLevel": 0,
@@ -360,7 +360,7 @@
     "PlayerMaxRealmRank": 0,
     "TipID": 28,
     "IsNewbieTip": false,
-    "CanOpenUI": true,
+    "CanOpenUI": false,
     "WikiURL": ""
   },
   {
@@ -469,7 +469,7 @@
   },
   {
     "Title": "Rested XP",
-    "Description": "",
+    "Description": "While offline you can build a rested buffer that can award experience and even realm points.",
     "ClassID": [0],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
@@ -495,7 +495,7 @@
   },
   {
     "Title": "Contender",
-    "Description": "Contender is Blackthorn's RvR matchmaking hunt in the Old Frontiers: solo players and groups of any size are matched against enemy forces of similar strength within your current frontier region, based on each player's individual rating added together. Players in a battlegroup cannot take part. Use /contender for more information or read the wiki.",
+    "Description": "The Contender system is designed to provide more consistent and competitive direct engagements in RvR. The defining feature of Contender is that players who join the system are given an enemy to hunt.",
     "ClassID": [0],
     "PlayerMinLevel": 47,
     "PlayerMaxLevel": 0,
@@ -521,7 +521,7 @@
   },
   {
     "Title": "Realm Porting",
-    "Description": "Blackthorn's dynamic home realm porting teleports you to different frontier locations based on where enemy activity is highest, helping you get into the fight faster and keeping RvR action flowing.",
+    "Description": "Blackthorn's home realm porting teleports you to different frontier locations based on which of your keeps is Exposed. You can only use home realm porting from a relic keep.",
     "ClassID": [0],
     "PlayerMinLevel": 25,
     "PlayerMaxLevel": 0,
@@ -573,7 +573,7 @@
   },
   {
     "Title": "Patterns",
-    "Description": "Patterns let you reskin items, adjust weapon speed, boost proc/charge potency, and more. They can be purchased for bounty points in the capital cities. Delve the pattern to open the pattern window.",
+    "Description": "Patterns let you reskin items, adjust weapon speed, boost proc/charge potency, and more. They can be purchased for bounty points in the capital cities or dropped. Delve the pattern to open the pattern window.",
     "ClassID": [0],
     "PlayerMinLevel": 40,
     "PlayerMaxLevel": 0,
@@ -599,7 +599,7 @@
   },
   {
     "Title": "Guard",
-    "Description": "Guard lets a shield user protect a nearby ally, blocking melee attacks aimed at the target they protect. A guard tank can be the difference between life and death, when fighting mobs or clearing a lord room - give your casters space where there is none.",
+    "Description": "Guard lets a shield user protect a nearby ally, blocking melee attacks aimed at the target they protect. A guard tank can be the difference between life and death, when fighting mobs or clearing a lord room.",
     "ClassID": [2, 3, 11, 1, 19, 21, 22, 43, 45, 44],
     "PlayerMinLevel": 10,
     "PlayerMaxLevel": 49,
@@ -807,7 +807,7 @@
   },
   {
     "Title": "Forum",
-    "Description": "",
+    "Description": "Come join us on our forums, the primary place for discussion about the server.",
     "ClassID": [0],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
@@ -816,11 +816,11 @@
     "TipID": 63,
     "IsNewbieTip": false,
     "CanOpenUI": false,
-    "WikiURL": ""
+    "WikiURL": "https://blackthorn-daoc.com/forum"
   },
   {
     "Title": "Discord",
-    "Description": "",
+    "Description": "Our discord is primarily for support, and most discussion should occur on the forums.",
     "ClassID": [0],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
@@ -829,7 +829,7 @@
     "TipID": 64,
     "IsNewbieTip": false,
     "CanOpenUI": false,
-    "WikiURL": ""
+    "WikiURL": "https://discord.gg/78p4HvqSu"
   },
   {
     "Title": "Herald",
@@ -872,7 +872,7 @@
   },
   {
     "Title": "Loot Rolling",
-    "Description": "We have several modern loot rolling options because the basic DAOC Autosplit. Group leaders can configure their settings with /lootroll window. See the wiki for more info.",
+    "Description": "We have several modern loot rolling options to replace the basic DAOC Autosplit. Group leaders can configure their settings with /lootroll window. See the wiki for more info.",
     "ClassID": [0],
     "PlayerMinLevel": 10,
     "PlayerMaxLevel": 0,
@@ -885,7 +885,7 @@
   },
   {
     "Title": "Floating Combat Text",
-    "Description": "Turn on floating combat text in the launcher settings. Customize the fonts, sizes, color and more!",
+    "Description": "Turn on floating combat text in /settings. Customize the fonts, sizes, color and more!",
     "ClassID": [0],
     "PlayerMinLevel": 1,
     "PlayerMaxLevel": 0,
@@ -898,7 +898,7 @@
   },
   {
     "Title": "Tinderboxes",
-    "Description": "Tinderboxes can be purchased from the bounty point merchants in capital cities. They cost 1000 bounty points and provide a scaling damage add, as well as health, endurance, and power regeneration for nearby players.",
+    "Description": "Tinderboxes can be purchased from the bounty point merchants in capital cities or obtained as rewards. They cost bounty points and provide a scaling damage add, as well as health, endurance, and power regeneration for nearby players.",
     "ClassID": [0],
     "PlayerMinLevel": 15,
     "PlayerMaxLevel": 0,
@@ -1106,7 +1106,7 @@
   },
   {
     "Title": "Wizard",
-    "Description": "Wizards excel at dealing devastating ranged magical damage but have limited defenses. Keep your distance, control the battlefield with crowd control spells, and use terrain to avoid being overwhelmed. Positioning is often just as important as your spell rotation.",
+    "Description": "Wizards excel at dealing devastating ranged magical damage but have limited defenses. Keep your distance, control the battlefield with crowd control spells, and use terrain to avoid being overwhelmed.",
     "ClassID": [15],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
@@ -1443,29 +1443,81 @@
     "WikiURL": "https://blackthorn-daoc.com/wiki/valewalker-guide"
   },
   {
-    "Title": "Horse Routes",
-    "Description": "",
+    "Title": "Veil Dust",
+    "Description": "Veil Dust is obtained in PVE from mobs mostly below level 40. The lower level the better chance to drop. Make an alt or use downlevel to farm this valuable resource.",
     "ClassID": [],
-    "PlayerMinLevel": 0,
+    "PlayerMinLevel": 1,
+    "PlayerMaxLevel": 0,
+    "PlayerMinRealmRank": 0,
+    "PlayerMaxRealmRank": 5,
+    "TipID": 112,
+    "IsNewbieTip": true,
+    "CanOpenUI": false,
+    "WikiURL": "https://blackthorn-daoc.com/wiki/veil-dust"
+  },
+  {
+    "Title": "Epic Quests",
+    "Description": "Begin the journey through your class's epic quest starting at level 7. Epic armor has been adjusted to make it more desirable!",
+    "ClassID": [],
+    "PlayerMinLevel": 5,
+    "PlayerMaxLevel": 0,
+    "PlayerMinRealmRank": 0,
+    "PlayerMaxRealmRank": 5,
+    "TipID": 113,
+    "IsNewbieTip": true,
+    "CanOpenUI": false,
+    "WikiURL": "https://blackthorn-daoc.com/wiki/epic-armor"
+  },
+  {
+    "Title": "Unique Items",
+    "Description": "Unique Items are rare, random object generated (ROG) items that drop from high-level named bosses and special encounters. These are not top tier, but are there to provide a means to obtain certain skins from other expansions.",
+    "ClassID": [],
+    "PlayerMinLevel": 40,
+    "PlayerMaxLevel": 0,
+    "PlayerMinRealmRank": 0,
+    "PlayerMaxRealmRank": 6,
+    "TipID": 114,
+    "IsNewbieTip": false,
+    "CanOpenUI": false,
+    "WikiURL": "https://blackthorn-daoc.com/wiki/unique-items"
+  },
+  {
+    "Title": "Daily Frontier Quests",
+    "Description": "Every realm will offer two daily quests that have to take place in the frontier. One will be soloable and one is for group content. Each quest has multiple different options so you can complete it how you wish to play.",
+    "ClassID": [],
+    "PlayerMinLevel": 36,
+    "PlayerMaxLevel": 0,
+    "PlayerMinRealmRank": 0,
+    "PlayerMaxRealmRank": 7,
+    "TipID": 115,
+    "IsNewbieTip": false,
+    "CanOpenUI": false,
+    "WikiURL": "https://blackthorn-daoc.com/wiki/daily-frontier-quests"
+  },
+  {
+    "Title": "INI Settings",
+    "Description": "Save, backup and swap INI files all within the game. Set one to be universal for all your new toons.",
+    "ClassID": [],
+    "PlayerMinLevel": 1,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
     "PlayerMaxRealmRank": 0,
-    "TipID": 112,
+    "TipID": 116,
     "IsNewbieTip": false,
-    "CanOpenUI": false,
+    "CanOpenUI": true,
     "WikiURL": ""
   },
   {
-    "Title": "Gryffin to Group",
-    "Description": "",
+    "Title": "Settings",
+    "Description": "There are lots of different settings to enhance your gameplay here on Blackthorn. Check them out under /settings.",
     "ClassID": [],
     "PlayerMinLevel": 0,
     "PlayerMaxLevel": 0,
     "PlayerMinRealmRank": 0,
     "PlayerMaxRealmRank": 0,
-    "TipID": 113,
-    "IsNewbieTip": false,
-    "CanOpenUI": false,
+    "TipID": 117,
+    "IsNewbieTip": true,
+    "CanOpenUI": true,
     "WikiURL": ""
   }
 ]
