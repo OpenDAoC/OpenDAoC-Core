@@ -1682,6 +1682,9 @@ namespace DOL.GS
                 }
 
                 GameInventoryItem newItem = GameInventoryItem.Create(unique);
+                // Crafted provenance lives on the inventory record, not the unique template.
+                newItem.IsCrafted = originalItem.IsCrafted;
+                newItem.Creator = originalItem.Creator;
 				newItem.CopyBreadcrumbsFrom(originalItem.GetBreadcrumbs());
 				newItem.AddBreadcrumb($"Enhanced");
 
