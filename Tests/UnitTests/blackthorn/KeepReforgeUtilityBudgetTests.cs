@@ -390,6 +390,12 @@ public sealed class KeepReforgeUtilityBudgetTests
         Assert.Equal(15, loaded["bonus2"]);
         Assert.Equal(21, loaded["slot"]);
         Assert.Equal("crafted_chatlog_1", loaded["objectId"]);
+
+        // A save's reply loads the same item straight from what it stored, without the JSON.
+        var direct = (Dictionary<string, object>)TemplateItemStorage.LoadSaved(stored: stored.Data, slot: 21);
+        Assert.Equal(expected: loaded.Count, actual: direct.Count);
+        foreach (KeyValuePair<string, object> field in loaded)
+            Assert.Equal(expected: field.Value, actual: direct[field.Key]);
     }
 
     [Fact]

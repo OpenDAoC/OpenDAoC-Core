@@ -66,7 +66,7 @@ namespace DOL.GS
                 request = null;
             }
 
-            if (request == null)
+            if (request is null)
             {
                 await c.Response.WriteAsJsonAsync(value: new { success = false, error = "The template data could not be read" });
                 return;
@@ -89,7 +89,7 @@ namespace DOL.GS
                 if (!string.IsNullOrEmpty(request.id))
                 {
                     template = GameServer.Database.FindObjectByKey<DBTemplate>(request.id);
-                    if (template != null && !string.Equals(template.AccountName, accountName, StringComparison.OrdinalIgnoreCase))
+                    if (template is not null && !string.Equals(a: template.AccountName, b: accountName, comparisonType: StringComparison.OrdinalIgnoreCase))
                     {
                         await c.Response.WriteAsJsonAsync(new { success = false, error = "You do not own this template" });
                         return;
@@ -97,20 +97,20 @@ namespace DOL.GS
                 }
 
                 string previousData = template?.TemplateData;
-                if (template == null && !string.IsNullOrEmpty(request.SourceId))
+                if (template is null && !string.IsNullOrEmpty(value: request.SourceId))
                 {
                     DBTemplate source = GameServer.Database.FindObjectByKey<DBTemplate>(request.SourceId);
-                    if (source != null && (source.IsPublic || string.Equals(source.AccountName, accountName, StringComparison.OrdinalIgnoreCase)))
+                    if (source is not null && (source.IsPublic || string.Equals(a: source.AccountName, b: accountName, comparisonType: StringComparison.OrdinalIgnoreCase)))
                         previousData = source.TemplateData;
                 }
 
                 // The items sent, by slot; an empty or unnumbered slot is skipped.
                 Dictionary<int, JObject> sentItems = new(request.Items?.Count ?? 0);
-                if (request.Items != null)
+                if (request.Items is not null)
                 {
                     foreach (KeyValuePair<string, JObject> kvp in request.Items)
                     {
-                        if (kvp.Value != null && int.TryParse(kvp.Key, out int slot))
+                        if (kvp.Value is not null && int.TryParse(s: kvp.Key, result: out int slot))
                             sentItems[slot] = kvp.Value;
                     }
                 }
@@ -124,7 +124,7 @@ namespace DOL.GS
                 {
                     PendingItem pending = TemplateItemStorage.Prepare(source: sent.Value, slot: sent.Key, context: context);
                     pendingItems.Add(item: (sent.Key, pending));
-                    if (pending.LookupId != null)
+                    if (pending.LookupId is not null)
                         lookupIds.Add(item: pending.LookupId);
                 }
 
@@ -139,14 +139,14 @@ namespace DOL.GS
                     StoredItem stored = TemplateItemStorage.Complete(pending: pending, lookup: lookup);
                     if (stored.Missing)
                         missingSlots.Add(item: slot);
-                    else if (stored.Data != null)
+                    else if (stored.Data is not null)
                         templateItems[slot] = stored.Data;
 
-                    if (stored.ReforgeRejection != null)
+                    if (stored.ReforgeRejection is not null)
                         rejectedReforges.Add(item: new { slot, reason = stored.ReforgeRejection, keptPrevious = stored.KeptPreviousReforge });
 
                     // Anything not stored as sent counts, an item with no id among them.
-                    if (stored.Corrected || stored.Data == null)
+                    if (stored.Corrected || stored.Data is null)
                         correctedSlots.Add(item: slot);
                 }
 
@@ -162,7 +162,7 @@ namespace DOL.GS
                     displayName = account?.DisplayName?.Trim();
                 }
 
-                if (template != null)
+                if (template is not null)
                 {
                     template.Name = request.Name;
                     template.Description = description;

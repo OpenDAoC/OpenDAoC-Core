@@ -326,14 +326,18 @@ namespace DOL.GS
                 : new StoredItem(Data: CreateUniqueData(id_nb: pending.Id, unique: unique), Missing: false, ReforgeRejection: null, KeptPreviousReforge: false);
         }
 
-        /// <summary>The stored form of an item as a token: stored data is a token, an id_nb or crafted fields.</summary>
-        public static JToken ToToken(object stored)
+        /// <summary>
+        /// Loads an item as a save stored it, without reading it back from JSON: stored data is a token, an id_nb,
+        /// or a crafted item's fields.
+        /// </summary>
+        public static object LoadSaved(object stored, int slot)
         {
             return stored switch
             {
-                JToken token => token,
-                string id_nb => new JValue(value: id_nb),
-                _ => JToken.FromObject(o: stored),
+                JToken token => Load(stored: token, slot: slot),
+                string id_nb => Load(stored: new JValue(value: id_nb), slot: slot),
+                Dictionary<string, object> crafted => ShowCrafted(crafted: new Dictionary<string, object>(dictionary: crafted), id_nb: crafted["id_nb"]?.ToString(), slot: slot),
+                _ => null,
             };
         }
 
@@ -349,14 +353,9 @@ namespace DOL.GS
                 case JObject data when data["isCrafted"]?.Value<bool>() == true:
                 {
                     Dictionary<string, object> crafted = ReadCraftedFields(source: data);
-                    string id_nb = data["id_nb"]?.ToString() ?? $"{CraftedPrefix}{DateTime.Now.Ticks}";
-                    if (data["name"] == null)
+                    if (data["name"] is null)
                         crafted["name"] = "Crafted Item";
-                    crafted["id_nb"] = id_nb;
-                    crafted["objectId"] = id_nb;
-                    crafted["slot"] = slot;
-                    crafted["isCrafted"] = true;
-                    return crafted;
+                    return ShowCrafted(crafted: crafted, id_nb: data["id_nb"]?.ToString(), slot: slot);
                 }
                 case JObject data when TemplateReforgedItem.IsReforged(data: data):
                 {
@@ -481,6 +480,17 @@ namespace DOL.GS
             }
 
             return null;
+        }
+
+        /// <summary>A crafted item's stored fields, completed into the item the builder shows in a slot.</summary>
+        private static Dictionary<string, object> ShowCrafted(Dictionary<string, object> crafted, string id_nb, int slot)
+        {
+            id_nb ??= $"{CraftedPrefix}{DateTime.Now.Ticks}";
+            crafted["id_nb"] = id_nb;
+            crafted["objectId"] = id_nb;
+            crafted["slot"] = slot;
+            crafted["isCrafted"] = true;
+            return crafted;
         }
 
         private static Dictionary<string, object> ReadCraftedFields(JObject source)

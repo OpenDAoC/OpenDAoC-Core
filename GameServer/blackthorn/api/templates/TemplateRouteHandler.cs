@@ -45,17 +45,17 @@ namespace DOL.GS
         {
             Dictionary<string, object> loadedItems = new(storedItems.Count);
             foreach (KeyValuePair<int, object> kvp in storedItems)
-                AddLoadedItem(loadedItems: loadedItems, slot: kvp.Key, stored: TemplateItemStorage.ToToken(stored: kvp.Value));
+                AddLoadedItem(loadedItems: loadedItems, slot: kvp.Key, stored: kvp.Value);
 
             return loadedItems;
         }
 
-        private static void AddLoadedItem(Dictionary<string, object> loadedItems, int slot, JToken stored)
+        private static void AddLoadedItem(Dictionary<string, object> loadedItems, int slot, object stored)
         {
             object item;
             try
             {
-                item = TemplateItemStorage.Load(stored: stored, slot: slot);
+                item = TemplateItemStorage.LoadSaved(stored: stored, slot: slot);
             }
             catch (Exception)
             {
