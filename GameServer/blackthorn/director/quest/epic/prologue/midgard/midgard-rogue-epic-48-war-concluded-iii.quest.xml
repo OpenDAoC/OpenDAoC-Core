@@ -8,9 +8,9 @@
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="midgard-rogue-epic-50-war-concluded-iv">
-    <summary>Bring Ajniollia's scroll to the blinded Masrim, read it, and report its contents.</summary>
-    <story>Ajniollia's scroll contains the next proof Masrim needs, but her blindness forces you to read it aloud.</story>
-    <notes>Sources: archived Allakhazam War Concluded level-45 walkthrough, the unlinked level-48 Epic List row, Camelot patch 1.49B, and the supplied archive. The documented combined reward is 1,156,317,648 XP, three gold plus silver, Dancing Flame for Shadowblades, and Crystalized Snowflake Pin for Hunters. Contemporary item records provide the exact four Dancing Flame bonuses and three Crystalized Snowflake Pin bonuses; patch 1.49B confirms both items and notes that the Dancing Flame weight was corrected.</notes>
+    <summary>Follow Masrim's new lead to Raumarik, defeat one of Oona's undead soldiers, return with the report, and learn the name of the hidden commander.</summary>
+    <story>Masrim's ancestors trace Ajniollia's evidence to an undead host gathering at Raumarik's river confluence. Breaking one of Oona's soldiers reveals the commander waiting beyond the host and prepares the final hunt.</story>
+    <notes>New continuation design for the revised War Concluded chain. Live MariaDB verification confirms Masrim as a level-40 Midgard NPC in region 240, Morlin Caan as the level-50 Midgard blacksmith in Jordheim, Raumarik as region 240 zone 108, Oona at 607233,786850,4384, and the OonaUndeadSoldier population as realm-neutral level 49/52 undead soldiers clustered around the same confluence. This chapter uses a name-matched kill and no quest-owned item; the documented level-48 XP, money, and class rewards are retained.</notes>
     <offer-npcs>
         <npc npcId="epic-midgard-masrim" />
     </offer-npcs>
@@ -21,38 +21,54 @@
         <quest-completed questId="midgard-rogue-epic-45-war-concluded-ii" />
     </eligibility>
     <steps>
-        <step id="01-scroll">
-            <title>The Blind Seer's Scroll</title>
-            <description>Masrim waits in Fort Atla for Ajniollia's scroll. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Ajniollia's scroll to Masrim in Fort Atla.</goal>
-            <objectives>
-                <deliver-item npcId="epic-midgard-masrim"
-                              itemId="rog45scroll"
-                              count="1" />
-            </objectives>
-            <on-complete>
-                <remove-item itemId="rog45scroll"
-                             count="1" />
-                <dialogue>Masrim cannot read the scroll herself and asks you to read its contents aloud.</dialogue>
-            </on-complete>
-        </step>
-        <step id="02-read">
-            <title>Read the Scroll</title>
-            <description>Tell Masrim what the scroll says. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Tell Masrim in Fort Atla what the scroll says.</goal>
+        <step id="00-masrim">
+            <title>The Scroll's Echo</title>
+            <description>Speak with Masrim in Fort Atla after she has consulted her ancestors about Ajniollia's scroll.</description>
+            <goal>Ask Masrim in Fort Atla what the scroll revealed.</goal>
             <npc-behaviors>
                 <npc npcId="epic-midgard-masrim">
-                    <on-whisper phrase="what the scroll says">
+                    <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Tell Masrim [what the scroll says].</say-to-player>
+                            <say-to-player target="event-player">I have not forgotten Ajniollia's scroll, nor the warning it carried into Fort Atla. I could not read its contents in the ordinary way, but my ancestors followed the pressure of its message through the dead memories that surround it. They found no solitary enemy hiding behind the raids. They found a host gathering where the rivers meet in Raumarik, and they felt a command moving through those soldiers from a presence not yet willing to show her name. Go to the confluence and break one of the undead soldiers guarding that gathering. Do not hunt the host without purpose; return to me after the defeat, because the way the dead answer your attack will tell us whether the commander is near.</say-to-player>
                         </actions>
-                    </on-whisper>
+                    </on-interact>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <whisper-npc npcId="epic-midgard-masrim"
-                             phrase="what the scroll says" />
+                <interact-npc npcId="epic-midgard-masrim" />
             </objectives>
+        </step>
+        <step id="01-undead-host">
+            <title>The River Confluence</title>
+            <description>Travel to the river confluence in Raumarik, where Oona's undead soldiers gather around the final danger. Defeat one soldier and learn what the host protects.</description>
+            <goal>Defeat an undead soldier in Raumarik.</goal>
+            <objectives>
+                <kill mobId="undead soldier"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <dialogue>One of the undead soldiers falls, but its defeat brings no relief. The host does not scatter as a frightened patrol would; the remaining dead hold their ground around the river confluence, answering a command that reaches them from somewhere beyond the first line. Masrim was right to warn you that the soldier was only a test of the hidden presence. Return to Fort Atla and tell her how the host responded, because the next answer will identify the commander whose shadow has gathered these dead beneath the meeting rivers.</dialogue>
+            </on-complete>
+        </step>
+        <step id="02-masrim">
+            <title>Oona's Shadow</title>
+            <description>Return to Masrim in Fort Atla and report what happened when you broke one of the undead soldiers at the river confluence.</description>
+            <goal>Report to Masrim in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The answer has reached me through the disturbance you made in Raumarik. The soldier you defeated was not a stray remnant of the old war; it belonged to a host gathered around a commander named Oona. She has drawn the dead to the place where the rivers meet and hidden her purpose behind their discipline, allowing the host to appear like another danger of the road while she waits beyond its first ranks. I know now that Ajniollia's scroll led us toward the final hand of this chapter, but Oona's strength is beyond what I will send you to face before you reach level fifty. Return when you are ready, and we will end the command that keeps her undead host standing in Midgard.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-midgard-masrim" />
+            </objectives>
+            <on-complete>
+                <complete-quest />
+            </on-complete>
         </step>
     </steps>
     <rewards experience="1156317648"
