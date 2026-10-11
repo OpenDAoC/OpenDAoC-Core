@@ -8,8 +8,8 @@
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="midgard-rogue-epic-48-war-concluded-iii">
-    <summary>Hear Fionnuala's warning, kill Ajniollia in Vanern Swamp, give Ajniollia's scroll to Masrim, and read it aloud for him.</summary>
-    <story>Fionnuala identifies Ajniollia as another keeper of the Hibernian conspiracy. After Ajniollia falls, her scroll must reach the blind Masrim, who needs the player to read its contents aloud.</story>
+    <summary>Hear Fionnuala's warning, kill Ajniollia in Vanern Swamp, give her scroll to Masrim, and report the handoff to Morlin Caan.</summary>
+    <story>Fionnuala identifies Ajniollia as another keeper of the Hibernian conspiracy. After Ajniollia falls, her scroll reaches Masrim, whose ancestors must interpret the evidence before Morlin receives the report.</story>
     <notes>Allakhazam's index labels this continuation level 47 in its level-45 row; its archived walkthrough reports 608+ million XP for the level-47 stage. Ajniollia's source location is Vanern Swamp 45,800 by 62,830.</notes>
     <offer-npcs>
         <npc npcId="epic-midgard-fionnuala" />
@@ -61,7 +61,7 @@
                 <npc npcId="epic-midgard-masrim">
                     <on-receive-item itemId="rog45scroll">
                         <actions>
-                            <say-to-player target="event-player">You have brought Ajniollia's scroll to me, and I can feel the importance of the message before I know what it contains. I am blind and cannot read its contents with my own eyes, so I need you to become my sight for this moment and place every part of the message into my hearing. Do not summarize it or leave out a name, because the smallest detail may reveal who gave Ajniollia her orders and how far this conspiracy reaches. Tell me [what the scroll says], and I will measure its meaning against everything we have learned since the undead first appeared in Midgard.</say-to-player>
+                            <say-to-player target="event-player">You have brought Ajniollia's scroll to me, and I can feel the importance of the message before I know what it contains. I am blind and cannot read its contents with my own eyes, but blindness has never meant that I stand without counsel. I will place the scroll with the questions I have carried to my ancestors and ask them to follow the meaning hidden within it. Do not let this evidence remain in your keeping while the enemy changes its plans. Return to Morlin Caan in Jordheim and tell him that Ajniollia's scroll has reached me, that the Hibernian conspiracy is deeper than one keeper, and that my report will follow when the dead have answered.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -74,33 +74,27 @@
             <on-complete>
                 <remove-item itemId="rog45scroll"
                              count="1" />
-                <give-item itemId="rog45scroll"
-                           count="1" />
             </on-complete>
         </step>
-        <step id="03-read-scroll">
-            <title>Read the Scroll Aloud</title>
-            <description>Masrim cannot read Ajniollia's scroll himself. Tell him what it says so he can understand the next movement in the conspiracy.</description>
-            <goal>Tell Masrim in Fort Atla what the scroll says.</goal>
+        <step id="03-report-morlin">
+            <title>Morlin's Reckoning</title>
+            <description>Masrim has accepted Ajniollia's scroll and begun consulting her ancestors. Return to Morlin Caan in Jordheim and report that the evidence has reached Fort Atla.</description>
+            <goal>Report to Morlin Caan in Jordheim.</goal>
             <npc-behaviors>
-                <npc npcId="epic-midgard-masrim">
+                <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">You have brought Ajniollia's scroll to me, and I can feel the importance of the message before I know what it contains. I am blind and cannot read its contents with my own eyes, so I need you to become my sight for this moment and place every part of the message into my hearing. Do not summarize it or leave out a name, because the smallest detail may reveal who gave Ajniollia her orders and how far this conspiracy reaches. Tell me [what the scroll says], and I will measure its meaning against everything we have learned since the undead first appeared in Midgard.</say-to-player>
+                            <say-to-player target="event-player">Masrim's report has reached me through the road between Fort Atla and Jordheim, and I understand why she sent you before her ancestors finished their answer. You defeated Ajniollia, carried the scroll she guarded into Masrim's hands, and confirmed that the Hibernian conspiracy has not ended with the fall of one keeper. I will record this evidence beside the accounts of Pellinistra, Eibhilin, and the undead command we have pursued across Midgard. Masrim must now follow the message into its next danger, while you carry the knowledge that this war is being directed by hands still hidden from us.</say-to-player>
                         </actions>
                     </on-interact>
-                    <on-whisper phrase="what the scroll says">
-                        <actions>
-                            <say-to-player target="event-player">Your voice has given shape to the message, and now the danger is clearer. Ajniollia was not acting alone; she was another keeper in a chain that carries Hibernian intent toward Midgard. The scroll confirms that the threat must be reported before the people directing it have time to change their plans or erase the trail you have uncovered. I will preserve what you have told me and compare it with the talisman, the book, and every report that has reached Fort Atla. Your work in this chapter is complete, but the evidence promises that the war's hidden hand has not yet shown itself.</say-to-player>
-                        </actions>
-                    </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
-                <whisper-npc npcId="epic-midgard-masrim"
-                             phrase="what the scroll says"
-                             prompt="Masrim cannot read Ajniollia's scroll. Tell him [what the scroll says] so he can interpret the message and decide what the evidence means for Midgard." />
+                <interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" />
             </objectives>
+            <on-complete>
+                <complete-quest />
+            </on-complete>
         </step>
     </steps>
     <rewards experience="608000000"
