@@ -8433,6 +8433,17 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
             <div
               className="fixed z-[99999] bg-neutral-900 border border-neutral-700 shadow-xl py-1 min-w-[160px]"
               style={{ left: slotContextMenu.x, top: slotContextMenu.y }}
+              ref={(el) => {
+                if (!el) return;
+                const { width, height } = el.getBoundingClientRect();
+                const { x, y } = slotContextMenu;
+                const left =
+                  x + width > window.innerWidth ? Math.max(0, x - width) : x;
+                const top =
+                  y + height > window.innerHeight ? Math.max(0, y - height) : y;
+                el.style.left = `${left}px`;
+                el.style.top = `${top}px`;
+              }}
             >
               <div className="px-3 py-1 text-[13px] text-neutral-300 select-none border-b border-neutral-700/60 mb-1">
                 {inventorySlotToName(slotContextMenu.slot)}
