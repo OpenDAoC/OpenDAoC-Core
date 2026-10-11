@@ -6575,7 +6575,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                   </div>
 
                   {/* Upper — bonus rows, scrollable */}
-                  <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-1">
+                  <div className="flex-1 min-h-[210px] overflow-y-auto px-3 py-2 space-y-1">
                     {/* Bonus rows */}
                     <div className="space-y-1">
                       {craftEffects.map((effect, idx) => {
@@ -6871,23 +6871,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                         // once the auto-apply effect creates it. Disable
                         // until there's an item id to key off of.
                         const _item = items[selectedDollSlot];
-                        const craftPieceRecipe =
-                          craftArmorType > 0 && _item
-                            ? getBestCraftRecipeForSelection(
-                                craftArmorType,
-                                craftRecipeVariantKey,
-                                selectedDollSlot,
-                                templateLevel,
-                                getRealmForClass(builderClassId),
-                              )
-                            : null;
                         return (
                           <>
-                            {craftPieceRecipe && (
-                              <div className="px-3 py-1 text-[13px] text-neutral-400 text-center truncate">
-                                {craftPieceRecipe.name}
-                              </div>
-                            )}
                             <div className="flex gap-2 px-3 py-1.5">
                               <BTTextButton
                                 fullWidth
@@ -6959,8 +6944,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                       })()}
                   </div>
                   <div
-                    className="overflow-y-auto flex-shrink-0 px-3 py-2 space-y-1.5 text-left"
-                    style={{ maxHeight: "200px" }}
+                    className="overflow-y-auto min-h-0 px-3 py-2 space-y-1.5 text-left"
+                    style={{ maxHeight: "170px" }}
                   >
                     {/* Utility */}
                     <div className="flex items-center gap-2">
