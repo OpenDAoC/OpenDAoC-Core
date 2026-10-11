@@ -385,7 +385,6 @@ export const CLASS_SKILLS: Record<number, number[]> = {
     eProperty.Skill_Celtic_Dual,
     eProperty.Skill_Critical_Strike,
     eProperty.Skill_Envenom,
-    eProperty.Skill_Nightshade,
   ], // Nightshade
   50: [
     eProperty.Skill_Stealth,

@@ -11,6 +11,7 @@ interface Props {
   compareItems?: InventoryItem[];
   extra?: ReactNode;
   showIcon?: boolean;
+  showUnique?: boolean;
 }
 
 export default function ItemCompareTooltip({
@@ -19,6 +20,7 @@ export default function ItemCompareTooltip({
   compareItems = [],
   extra,
   showIcon = true,
+  showUnique,
 }: Props) {
   // Stat tinting only makes sense head-to-head. With two equipped candidates
   // (a ring or bracer pair) there is no single item the hovered one is being
@@ -30,6 +32,7 @@ export default function ItemCompareTooltip({
       <ItemTooltip
         item={item}
         showIcon={showIcon}
+        showUnique={showUnique}
         playerLevel={playerLevel}
         compareAgainst={counterpart}
       />

@@ -29,10 +29,15 @@ namespace DOL.GS
             public string AccountName { get; set; }
             public int ClassId { get; set; }
             public int Level { get; set; }
-            public object Items { get; set; }
+            public Dictionary<string, JObject> Items { get; set; }
+            /// <summary>The template a copy was made from, whose stored items the copy keeps.</summary>
+            public string SourceId { get; set; }
         }
 
         private const int MaxDescriptionLength = 350;
+
+        /// <summary>The fewest stored items a public template may have; the launcher's MIN_ITEMS_TO_PUBLISH.</summary>
+        private const int MinItemsToPublish = 12;
 
         private static string TruncateDescription(string description)
         {
@@ -51,7 +56,22 @@ namespace DOL.GS
             
             using var reader = new StreamReader(c.Request.Body);
             string text = await reader.ReadToEndAsync();
-            var request = JsonConvert.DeserializeObject<SaveTemplateRequest>(text);
+            SaveTemplateRequest request;
+            try
+            {
+                request = JsonConvert.DeserializeObject<SaveTemplateRequest>(value: text);
+            }
+            catch (JsonException)
+            {
+                request = null;
+            }
+
+            if (request is null)
+            {
+                await c.Response.WriteAsJsonAsync(value: new { success = false, error = "The template data could not be read" });
+                return;
+            }
+
             string accountName = ResolveRequestedAccountName(request?.AccountName);
             if (!await EnsureResolvedAccountName(c, accountName))
                 return;
@@ -65,79 +85,81 @@ namespace DOL.GS
                     return;
                 }
 
-                // Process items - store id_nb for database items, full data for crafted items
-                var itemsJson = JsonConvert.SerializeObject(request.Items);
-                var itemsDict = JsonConvert.DeserializeObject<Dictionary<string, JObject>>(itemsJson);
-                var templateItems = new Dictionary<int, object>();
-
-                if (itemsDict != null)
+                DBTemplate template = null;
+                if (!string.IsNullOrEmpty(value: request.id))
                 {
-                    foreach (var kvp in itemsDict)
+                    template = GameServer.Database.FindObjectByKey<DBTemplate>(key: request.id);
+                    // A save of a template deleted meanwhile must not bring it back as a new one.
+                    if (template is null)
                     {
-                        if (int.TryParse(kvp.Key, out int slot))
-                        {
-                            if (kvp.Value.TryGetValue("id_nb", out JToken idToken))
-                            {
-                                string id = idToken.ToString();
-                                if (!string.IsNullOrEmpty(id))
-                                {
-                                    // Check if this is a crafted item (id starts with "crafted_")
-                                    if (id.StartsWith("crafted_"))
-                                    {
-                                        // Store the full crafted item data
-                                        templateItems[slot] = new {
-                                            isCrafted = true,
-                                            id_nb = id,
-                                            name = kvp.Value["name"]?.ToString() ?? "",
-                                            model = kvp.Value["model"]?.Value<int>() ?? 0,
-                                            level = kvp.Value["level"]?.Value<int>() ?? 51,
-                                            quality = kvp.Value["quality"]?.Value<int>() ?? 100,
-                                            object_type = kvp.Value["object_type"]?.Value<int>() ?? 0,
-                                            item_type = kvp.Value["item_type"]?.Value<int>() ?? 0,
-                                            dps_af = kvp.Value["dps_af"]?.Value<int>() ?? 0,
-                                            spd_abs = kvp.Value["spd_abs"]?.Value<int>() ?? 0,
-                                            hand = kvp.Value["hand"]?.Value<int>() ?? 0,
-                                            conditionPercent = kvp.Value["conditionPercent"]?.Value<int>() ?? 100,
-                                            isTradable = kvp.Value["isTradable"]?.Value<bool>() ?? true,
-                                            craftedBy = kvp.Value["craftedBy"]?.ToString() ?? "",
-                                            bonus1 = kvp.Value["bonus1"]?.Value<int>() ?? 0,
-                                            bonus1Type = kvp.Value["bonus1Type"]?.Value<int>() ?? 0,
-                                            bonus2 = kvp.Value["bonus2"]?.Value<int>() ?? 0,
-                                            bonus2Type = kvp.Value["bonus2Type"]?.Value<int>() ?? 0,
-                                            bonus3 = kvp.Value["bonus3"]?.Value<int>() ?? 0,
-                                            bonus3Type = kvp.Value["bonus3Type"]?.Value<int>() ?? 0,
-                                            bonus4 = kvp.Value["bonus4"]?.Value<int>() ?? 0,
-                                            bonus4Type = kvp.Value["bonus4Type"]?.Value<int>() ?? 0,
-                                            bonus5 = kvp.Value["bonus5"]?.Value<int>() ?? 0,
-                                            bonus5Type = kvp.Value["bonus5Type"]?.Value<int>() ?? 0,
-                                            bonus6 = kvp.Value["bonus6"]?.Value<int>() ?? 0,
-                                            bonus6Type = kvp.Value["bonus6Type"]?.Value<int>() ?? 0,
-                                            bonus7 = kvp.Value["bonus7"]?.Value<int>() ?? 0,
-                                            bonus7Type = kvp.Value["bonus7Type"]?.Value<int>() ?? 0,
-                                            bonus8 = kvp.Value["bonus8"]?.Value<int>() ?? 0,
-                                            bonus8Type = kvp.Value["bonus8Type"]?.Value<int>() ?? 0,
-                                            bonus9 = kvp.Value["bonus9"]?.Value<int>() ?? 0,
-                                            bonus9Type = kvp.Value["bonus9Type"]?.Value<int>() ?? 0,
-                                            bonus10 = kvp.Value["bonus10"]?.Value<int>() ?? 0,
-                                            bonus10Type = kvp.Value["bonus10Type"]?.Value<int>() ?? 0,
-                                            procType = kvp.Value["procType"]?.ToString() ?? "",
-                                            procValue = kvp.Value["procValue"]?.Value<int>() ?? 0,
-                                            chargeType = kvp.Value["chargeType"]?.ToString() ?? "",
-                                            chargeValue = kvp.Value["chargeValue"]?.Value<int>() ?? 0
-                                        };
-                                    }
-                                    else
-                                    {
-                                        // Regular database item - just store id_nb
-                                        templateItems[slot] = id;
-                                    }
-                                }
-                            }
-                        }
+                        await c.Response.WriteAsJsonAsync(value: new { success = false, templateMissing = true, error = "This template no longer exists" });
+                        return;
+                    }
+
+                    if (!string.Equals(a: template.AccountName, b: accountName, comparisonType: StringComparison.OrdinalIgnoreCase))
+                    {
+                        await c.Response.WriteAsJsonAsync(value: new { success = false, error = "You do not own this template" });
+                        return;
                     }
                 }
 
+                string previousData = template?.TemplateData;
+                if (template is null && !string.IsNullOrEmpty(value: request.SourceId))
+                {
+                    DBTemplate source = GameServer.Database.FindObjectByKey<DBTemplate>(key: request.SourceId);
+                    if (source is not null && (source.IsPublic || string.Equals(a: source.AccountName, b: accountName, comparisonType: StringComparison.OrdinalIgnoreCase)))
+                        previousData = source.TemplateData;
+                }
+
+                // The items sent, by slot; an empty or unnumbered slot is skipped.
+                Dictionary<int, JObject> sentItems = new(request.Items?.Count ?? 0);
+                if (request.Items is not null)
+                {
+                    foreach (KeyValuePair<string, JObject> kvp in request.Items)
+                    {
+                        if (kvp.Value is not null && int.TryParse(s: kvp.Key, result: out int slot))
+                            sentItems[slot] = kvp.Value;
+                    }
+                }
+
+                TemplateSaveContext context = new(stored: TemplateItemStorage.ReadStoredItems(templateData: previousData), sent: sentItems);
+
+                // Every item is prepared first, so the unique items seen for the first time are found together.
+                List<(int slot, PendingItem item)> pendingItems = new(sentItems.Count);
+                HashSet<string> lookupIds = new(StringComparer.OrdinalIgnoreCase);
+                foreach (KeyValuePair<int, JObject> sent in sentItems)
+                {
+                    PendingItem pending = TemplateItemStorage.Prepare(source: sent.Value, slot: sent.Key, context: context);
+                    pendingItems.Add(item: (sent.Key, pending));
+                    if (pending.LookupId is not null)
+                        lookupIds.Add(item: pending.LookupId);
+                }
+
+                UniqueItemLookup lookup = new(player: Player, ids: lookupIds);
+                var templateItems = new Dictionary<int, object>();
+                List<int> missingSlots = new();
+                List<object> rejectedReforges = new();
+                // Slots stored differently from what the builder sent; the saved items go back with the reply.
+                List<int> correctedSlots = new();
+                foreach ((int slot, PendingItem pending) in pendingItems)
+                {
+                    StoredItem stored = TemplateItemStorage.Complete(pending: pending, lookup: lookup);
+                    if (stored.Missing)
+                        missingSlots.Add(item: slot);
+                    else if (stored.Data is not null)
+                        templateItems[slot] = stored.Data;
+
+                    if (stored.ReforgeRejection is not null)
+                        rejectedReforges.Add(item: new { slot, reason = stored.ReforgeRejection, keptPrevious = stored.KeptPreviousReforge });
+
+                    // Anything not stored as sent counts, an item with no id among them.
+                    if (stored.Corrected || stored.Data is null)
+                        correctedSlots.Add(item: slot);
+                }
+
                 var templateData = JsonConvert.SerializeObject(templateItems);
+                // Leaving out a missing item can take a template below the public minimum.
+                bool isPublic = request.IsPublic && templateItems.Count >= MinItemsToPublish;
                 var description = TruncateDescription(request.Description);
                 var now = DateTime.UtcNow;
                 var displayName = Player?.Client?.Account?.DisplayName?.Trim();
@@ -147,36 +169,25 @@ namespace DOL.GS
                     displayName = account?.DisplayName?.Trim();
                 }
 
-                DBTemplate template = null;
-                if (!string.IsNullOrEmpty(request.id))
+                if (template is not null)
                 {
-                    template = GameServer.Database.FindObjectByKey<DBTemplate>(request.id);
-                    if (template != null)
-                    {
-                        if (!string.Equals(template.AccountName, accountName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            await c.Response.WriteAsJsonAsync(new { success = false, error = "You do not own this template" });
-                            return;
-                        }
-
-                        template.Name = request.Name;
-                        template.Description = description;
-                        template.IsPublic = request.IsPublic;
-                        template.ClassID = request.ClassId;
-                        template.Level = request.Level;
-                        template.DisplayName = displayName;
-                        template.TemplateData = templateData;
-                        template.Dirty = true;
-                        GameServer.Database.SaveObject(template);
-                    }
+                    template.Name = request.Name;
+                    template.Description = description;
+                    template.IsPublic = isPublic;
+                    template.ClassID = request.ClassId;
+                    template.Level = request.Level;
+                    template.DisplayName = displayName;
+                    template.TemplateData = templateData;
+                    template.Dirty = true;
+                    GameServer.Database.SaveObject(template);
                 }
-                if (template == null)
+                else
                 {
                     template = new DBTemplate
                     {
                         Name = request.Name,
                         Description = description,
-                        IsPublic = request.IsPublic,
+                        IsPublic = isPublic,
                         AccountName = accountName,
                         DisplayName = displayName,
                         ClassID = request.ClassId,
@@ -192,6 +203,11 @@ namespace DOL.GS
                 {
                     success = true,
                     templateId = template.ObjectId,
+                    missingSlots = missingSlots,
+                    rejectedReforges = rejectedReforges,
+                    correctedSlots = correctedSlots,
+                    isPublic = isPublic,
+                    savedItems = correctedSlots.Count > 0 ? LoadTemplateItems(storedItems: templateItems) : null,
                     lastTimeRowUpdated = now.ToString("o")
                 });
             }

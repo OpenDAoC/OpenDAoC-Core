@@ -1,4 +1,5 @@
 import { eInventorySlot, eObjectType } from "../../util";
+import type { ReforgeBase } from "../keepreforge/reforgeRules";
 
 export interface MenuSearchData {
   name?: string;
@@ -96,6 +97,16 @@ export class InventoryItem {
   enchancementType?: number;
   craftedBy?: string;
   craftedIn?: string;
+
+  // Set by the server when a keep forge reforged this exact item.
+  reforged?: boolean;
+  // Set by the server for a random generated drop: a one-of-a-kind item, even
+  // after it is enhanced or reforged.
+  unique?: boolean;
+  // The item stacks (thrown weapons, say), so it can never be reforged.
+  stackable?: boolean;
+  // Template builder only: the original an item's stats were reforged from.
+  reforgeBase?: ReforgeBase;
 
   enhancePointsNeeded?: number;
 

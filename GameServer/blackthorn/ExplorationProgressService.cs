@@ -16,6 +16,8 @@ namespace DOL.GS
         public const string NpcSeenType = "npcnear";
         public const string NamedTomeType = "namedzonetome";
         public const string NamedKillType = "namedkill";
+        public const string ZoneTomeType = "zonetome";
+        private const string ZoneTomeKeyPrefix = "zonedb_";
         private const string AlbionFallbackRedeemerId = "85b3468b-5b92-4c69-80fa-790bf0ae3d22";
         private const string MidgardFallbackRedeemerId = "6d2f9921-babf-47b4-958d-a7665f1c745d";
         private const string HiberniaFallbackRedeemerId = "83399ca6-2b90-47e0-aceb-cf271c450cab";
@@ -69,6 +71,68 @@ namespace DOL.GS
         public static string GetMobExaminedKey(GameNPC npc) => npc == null ? null : $"mobexamine_{npc.InternalID}";
         public static string GetNpcSeenKey(GameObject npc) => npc == null ? null : $"npcnear_{npc.InternalID}";
         public static string GetNamedTomeKey(ushort zoneId) => $"namedzonetome_{zoneId}";
+        public static string GetZoneTomeKey(ushort zoneId) => ZoneTomeKeyPrefix + zoneId;
+
+        public static bool TryParseZoneTomeKey(string key, out ushort zoneId)
+        {
+            zoneId = 0;
+            return key != null
+                && key.StartsWith(ZoneTomeKeyPrefix, StringComparison.Ordinal)
+                && ushort.TryParse(key.AsSpan(start: ZoneTomeKeyPrefix.Length), out zoneId);
+        }
+
+        public static bool HasZoneTome(BTPlayer player, ushort zoneId) => HasExplored(player: player, key: GetZoneTomeKey(zoneId: zoneId));
+
+        public static HashSet<ushort> GetUnlockedZoneTomeIds(BTPlayer player)
+        {
+            HashSet<string> exploreList = player?.ExploreList;
+            if (exploreList == null)
+            {
+                return new HashSet<ushort>();
+            }
+
+            lock (exploreList)
+            {
+                return GetUnlockedZoneTomeIds(exploredKeys: exploreList);
+            }
+        }
+
+        public static HashSet<ushort> GetUnlockedZoneTomeIds(IEnumerable<string> exploredKeys)
+        {
+            var zoneIds = new HashSet<ushort>();
+            if (exploredKeys == null)
+            {
+                return zoneIds;
+            }
+
+            foreach (string key in exploredKeys)
+            {
+                if (TryParseZoneTomeKey(key: key, zoneId: out ushort zoneId))
+                {
+                    zoneIds.Add(zoneId);
+                }
+            }
+
+            return zoneIds;
+        }
+
+        public static bool HasUnlockedDrop(IReadOnlyList<MobThatDropItem> drops, IReadOnlySet<ushort> unlockedZoneIds)
+        {
+            if (drops == null || unlockedZoneIds == null || unlockedZoneIds.Count == 0)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < drops.Count; i++)
+            {
+                if (unlockedZoneIds.Contains(drops[i].ZoneID))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
         public static string GetNamedKillKey(ushort zoneId, string name) => string.IsNullOrWhiteSpace(name) ? null : $"namedkill_{zoneId}_{name.Trim().ToLowerInvariant()}";
 
         public static bool HasExplored(BTPlayer player, string key)
@@ -159,7 +223,7 @@ namespace DOL.GS
             {
                 progress = new ExploreZoneProgress
                 {
-                    current = HasExplored(player, DiscoverArea.GetDungeonZoneExploreKey(zone.ID)) ? 1 : 0,
+                    current = HasZoneTome(player: player, zoneId: zone.ID) ? 1 : 0,
                     max = 1
                 };
             }

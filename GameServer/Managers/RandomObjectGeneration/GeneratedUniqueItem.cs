@@ -52,6 +52,28 @@ namespace DOL.GS
             InitializeHashtables();
         }
 
+        /// <summary>
+        /// Package ids marking every generated item. Items made from one (enhanced or keep-forged) copy the
+        /// package id, so it still marks them as one-of-a-kind random drops.
+        /// </summary>
+        public const string GeneratedPackageId = "GENERATED_ROG";
+        public const string EndgamePackageId = "ENDGAME_ROG";
+
+        public const string GeneratedDescriptionMarker = "Blackthorn ROG | ";
+        public const string EndgameDescriptionMarker = "Blackthorn Endgame ROG | ";
+
+        public static bool IsGenerated(DbItemTemplate template)
+        {
+            if (template == null)
+                return false;
+
+            if (template.PackageID is GeneratedPackageId or EndgamePackageId)
+                return true;
+
+            // Drops generated before regular drops carried a package id are known only by their description.
+            return template.Description?.Contains(GeneratedDescriptionMarker, StringComparison.Ordinal) == true;
+        }
+
         public GeneratedUniqueItem()
             : this((eRealm)Util.Random(1, 3), (eCharacterClass)Util.Random(1, 32), (byte)Util.Random(1, 50))
         {
@@ -168,7 +190,8 @@ namespace DOL.GS
 
             this.GenerateItemWeight();
 
-            this.Description = "Blackthorn ROG | " + charClass.ToString();
+            this.Description = GeneratedDescriptionMarker + charClass.ToString();
+            this.PackageID = GeneratedPackageId;
 
             //don't add to database implicitly, must be done explicitly
             this.AllowAdd = false;

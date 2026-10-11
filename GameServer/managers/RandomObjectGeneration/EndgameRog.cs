@@ -95,8 +95,8 @@ namespace DOL.GS
             string unassignedProc = ApplyProc(item, row);
             ApplySkin(item, row);
 
-            item.PackageID = "ENDGAME_ROG";
-            item.Description = "Blackthorn Endgame ROG | " + cls;
+            item.PackageID = GeneratedUniqueItem.EndgamePackageId;
+            item.Description = GeneratedUniqueItem.EndgameDescriptionMarker + cls;
             item.IsTradable = true;
             item.AllowAdd = true;
 

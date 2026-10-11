@@ -1,4 +1,11 @@
-import { RefObject, useEffect, useMemo, useRef, useState } from "react";
+import {
+  RefObject,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import DAoCStatSelection from "../components/DAoCStatSelection";
 import BTInput from "../components/BTInput";
@@ -27,6 +34,44 @@ const REALM_CLASSES: Record<number, { id: number; name: string }[]> = {
   2: MIDGARD_CLASSES,
   3: HIBERNIA_CLASSES,
 };
+
+const DROPDOWN_LIST_MAX_HEIGHT = 220;
+const DROPDOWN_LIST_MIN_HEIGHT = 60;
+const DROPDOWN_WINDOW_MARGIN = 8;
+
+// Caps a dropdown list so it ends inside the BTUI window surface, which clips
+// overflow. Measured in screen pixels and converted back through the window scale.
+function useWindowBoundedMaxHeight(
+  open: boolean,
+  listRef: RefObject<HTMLDivElement | null>,
+) {
+  const [maxHeight, setMaxHeight] = useState(DROPDOWN_LIST_MAX_HEIGHT);
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!open || !list) return;
+
+    const rect = list.getBoundingClientRect();
+    const surfaceBottom = list
+      .closest(".btui-window-surface")
+      ?.getBoundingClientRect().bottom;
+    const bottom = Math.min(
+      surfaceBottom ?? window.innerHeight,
+      window.innerHeight,
+    );
+    const scale = list.offsetHeight > 0 ? rect.height / list.offsetHeight : 1;
+    const available = (bottom - rect.top) / scale - DROPDOWN_WINDOW_MARGIN;
+
+    setMaxHeight(
+      Math.max(
+        DROPDOWN_LIST_MIN_HEIGHT,
+        Math.min(DROPDOWN_LIST_MAX_HEIGHT, available),
+      ),
+    );
+  }, [open, listRef]);
+
+  return maxHeight;
+}
 
 interface AdvancedFiltersPanelProps {
   visible: boolean;
@@ -68,6 +113,16 @@ export default function AdvancedFiltersPanel({
   const [showChargeDropdown, setShowChargeDropdown] = useState(false);
   const procDropdownRef = useRef<HTMLDivElement>(null);
   const chargeDropdownRef = useRef<HTMLDivElement>(null);
+  const procListRef = useRef<HTMLDivElement>(null);
+  const chargeListRef = useRef<HTMLDivElement>(null);
+  const procListMaxHeight = useWindowBoundedMaxHeight(
+    showProcDropdown,
+    procListRef,
+  );
+  const chargeListMaxHeight = useWindowBoundedMaxHeight(
+    showChargeDropdown,
+    chargeListRef,
+  );
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -231,7 +286,11 @@ export default function AdvancedFiltersPanel({
               >
                 Any
               </div>
-              <div className="overflow-y-auto max-h-[220px]">
+              <div
+                ref={procListRef}
+                className="overflow-y-auto"
+                style={{ maxHeight: procListMaxHeight }}
+              >
                 {procTypes.map((proc) => (
                   <div
                     key={proc}
@@ -278,7 +337,11 @@ export default function AdvancedFiltersPanel({
               >
                 Any
               </div>
-              <div className="overflow-y-auto max-h-[220px]">
+              <div
+                ref={chargeListRef}
+                className="overflow-y-auto"
+                style={{ maxHeight: chargeListMaxHeight }}
+              >
                 {chargeTypes.map((charge) => (
                   <div
                     key={charge}

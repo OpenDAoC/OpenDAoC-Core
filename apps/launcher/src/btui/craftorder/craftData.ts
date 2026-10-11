@@ -1053,11 +1053,15 @@ export const getCraftTypeOptionsForSlot = (
 };
 
 /** Utility score for a single bonus line, used for the template builder's total-utility stat. */
+// Mirrors the server's ItemUtilityCalculator.GetSingleUtility.
 export const calculateBonusTypeUtility = (
   bonusType: number,
   value: number,
 ): number => {
-  if (bonusType >= eProperty.Stat_First && bonusType <= eProperty.Stat_Last)
+  if (
+    (bonusType >= eProperty.Stat_First && bonusType <= eProperty.Stat_Last) ||
+    bonusType === eProperty.Acuity
+  )
     return (value * 2) / 3;
   if (bonusType === eProperty.MaxHealth) return value * 0.25;
   if (bonusType === eProperty.MaxMana) return value * 2;
@@ -1072,7 +1076,7 @@ export const calculateBonusTypeUtility = (
     bonusType === eProperty.AllArcherySkills ||
     bonusType === eProperty.AllSkills
   )
-    return value * 10;
+    return value * 5;
   return 0;
 };
 

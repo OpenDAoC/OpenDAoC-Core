@@ -57,7 +57,11 @@ export const isPropertyInRealm = (property: PropertyOption, realm: number) =>
 /** Properties a player of `realm` may pick from. Never use this for id → label
  *  lookups: an item can carry another realm's property and still needs a name. */
 export const getPropertiesForRealm = (realm: number): PropertyOption[] =>
-  propertyData.filter((property) => isPropertyInRealm(property, realm));
+  propertyData.filter(
+    (property) =>
+      !UNOBTAINABLE_PROPERTIES.has(property.name) &&
+      isPropertyInRealm(property, realm),
+  );
 export const getPropertyLineText = (i: number, item: any) => {
   if (
     !item[`bonus${i}Type`] ||
@@ -1024,6 +1028,9 @@ export enum eProperty {
   LivingEffectiveness = 255,
   MaxProperty = 255,
 }
+
+/** Properties that exist but never appear on items and can't be trained. */
+const UNOBTAINABLE_PROPERTIES = new Set<number>([eProperty.Skill_Nightshade]);
 
 export class BasicItem {
   Slot!: number;

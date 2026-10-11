@@ -46,6 +46,7 @@ export type TooltipContent =
       compareItems?: InventoryItem[];
       playerLevel: number;
       showIcon?: boolean;
+      showUnique?: boolean;
     }
   | { kind: "statusEffect"; info: EffectInfo }
   // A plain hover hint — the same thing `BTTooltip` draws in-window, for
@@ -90,6 +91,7 @@ export function TooltipContentView({
       playerLevel={content.playerLevel}
       compareItems={content.compareItems}
       showIcon={content.showIcon}
+      showUnique={content.showUnique}
       extra={extra}
     />
   );

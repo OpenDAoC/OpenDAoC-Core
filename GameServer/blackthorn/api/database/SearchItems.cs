@@ -55,7 +55,7 @@ namespace DOL.GS
                 }
 
                 eRealm effectiveRealm = GetEffectiveRealm(searchDto, Player);
-                HashSet<string> exploreList = GetExploreListForSearch(resolvedAccountName);
+                HashSet<ushort> unlockedZoneIds = GetUnlockedZoneIdsForSearch(accountName: resolvedAccountName);
 
                 MarketSearch.SearchData searchData = new MarketSearch.SearchData
                 {
@@ -123,7 +123,7 @@ namespace DOL.GS
 
                 if (filterUnlockedItemsOffline)
                 {
-                    query = query.Where(item => item.MobsThatDrop.Any(mob => exploreList.Contains($"zonedb_{mob.ZoneID}")));
+                    query = query.Where(item => ExplorationProgressService.HasUnlockedDrop(drops: item.MobsThatDrop, unlockedZoneIds: unlockedZoneIds));
                 }
 
                 IEnumerable<ItemDatabaseItem> sortedQuery;
@@ -163,7 +163,7 @@ namespace DOL.GS
 
            
                 var appItems = result
-                    .Select(item => Player != null ? new AppInventoryItem(item, Player) : new AppInventoryItem(item))
+                    .Select(item => Player != null ? new AppInventoryItem(template: item, unlockedZoneIds: unlockedZoneIds) : new AppInventoryItem(item))
                     .ToList();
 
                 if (Player != null)
@@ -190,13 +190,12 @@ namespace DOL.GS
 
                     if (zoneRealm == eRealm.None || zoneRealm == effectiveRealm)
                     {
-                        string zoneKey = $"zonedb_{zone.ID.ToString()}";
                         zoneData.Add(new
                         {
                             id = zone.ID,
                             name = zone.Description,
                             realm = (byte)zoneRealm,
-                            unlocked = exploreList.Contains(zoneKey)
+                            unlocked = unlockedZoneIds.Contains(zone.ID)
                         });
                     }
                 }
@@ -259,15 +258,15 @@ namespace DOL.GS
             return normalizedAuthenticated;
         }
 
-        private HashSet<string> GetExploreListForSearch(string accountName)
+        private HashSet<ushort> GetUnlockedZoneIdsForSearch(string accountName)
         {
             if (Player?.ExploreList != null)
-                return new HashSet<string>(Player.ExploreList, StringComparer.Ordinal);
+                return ExplorationProgressService.GetUnlockedZoneTomeIds(player: Player);
 
             if (string.IsNullOrWhiteSpace(accountName))
-                return new HashSet<string>(StringComparer.Ordinal);
+                return new HashSet<ushort>();
 
-            return ExplorationStorageService.LoadForAccount(accountName);
+            return ExplorationProgressService.GetUnlockedZoneTomeIds(exploredKeys: ExplorationStorageService.LoadForAccount(accountName: accountName));
         }
 
         private async Task WriteNoPlayerFoundResponse(HttpContext c)
