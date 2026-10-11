@@ -92,7 +92,7 @@ namespace DOL.GS
                     // A save of a template deleted meanwhile must not bring it back as a new one.
                     if (template is null)
                     {
-                        await c.Response.WriteAsJsonAsync(value: new { success = false, error = "This template no longer exists" });
+                        await c.Response.WriteAsJsonAsync(value: new { success = false, templateMissing = true, error = "This template no longer exists" });
                         return;
                     }
 

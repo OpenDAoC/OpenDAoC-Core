@@ -737,6 +737,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   const [view, setView] = useState<ViewState>(
     () => parseRequestedView(viewRequest) ?? "select_class",
   );
+  // The view showing now, for replies that arrive after the render they began in.
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const handledViewTokenRef = useRef(viewRequest?.token);
 
   useEffect(() => {
@@ -934,6 +937,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   // arrives late can't put back older values; a deleted template takes none.
   const saveSeqRef = useRef(0);
   const recordedSaveSeqRef = useRef(new Map<string, number>());
+  // Set while a save that creates the open template is in flight, so a second
+  // one can't create a duplicate before the first reply gives it an id.
+  const creatingTemplateRef = useRef(false);
   const [isTemplateOwner, setIsTemplateOwner] = useState<boolean>(true);
   const [isBrowseMode, setIsBrowseMode] = useState<boolean>(false);
 
@@ -1178,14 +1184,12 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     }
     if (result.templateId && result.templateId !== save.sentId) {
       setLoadedTemplateId(result.templateId);
-      // A newly created template: deep-link it so a reload restores it.
-      const url = new URL(window.location.href);
-      url.searchParams.set("templateId", result.templateId);
-      window.history.replaceState({}, "", url.toString());
+      setTemplateLink(result.templateId);
     }
     // Only a save that asked to be public can have been kept private.
     if (save.sentPublic && !savedPublic) setTemplateIsPublic(false);
-    if (result.savedItems) showSavedItems(result.savedItems, classId, level);
+    // Show the template exactly as the server saved it.
+    if (result.savedItems) replaceItems(result.savedItems, classId, level);
     return true;
   };
 
@@ -1224,7 +1228,38 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       spec.isPublic,
       spec.sourceId,
     );
+    if (result.templateMissing) detachDeletedTemplate(save);
     return { save, result };
+  };
+
+  /** The template a save was sent for has been deleted, perhaps from another
+   *  window. If it is still open, the build stays on screen as a new, unsaved
+   *  template, so the player can save it again rather than lose it. */
+  const detachDeletedTemplate = (save: TemplateSave) => {
+    if (save.sentId) {
+      recordedSaveSeqRef.current.set(save.sentId, Number.POSITIVE_INFINITY);
+      clearLocalMeta(save.sentId);
+      const deletedId = save.sentId;
+      setTemplates((prev) => prev.filter((t) => t.id !== deletedId));
+    }
+    if (openSessionRef.current !== save.session) return;
+    beginTemplateSession();
+    setLoadedTemplateId(null);
+    setIsTemplateOwner(true);
+    setTemplateIsPublic(false);
+    setTemplateLink(null);
+    notify.warning(
+      "This template was deleted, so your build is no longer saved. Save it to keep it as a new template.",
+    );
+  };
+
+  /** Points the page link at a saved template, or at none, so a reload
+   *  restores what is open. */
+  const setTemplateLink = (templateId: string | null) => {
+    const url = new URL(window.location.href);
+    if (templateId) url.searchParams.set("templateId", templateId);
+    else url.searchParams.delete("templateId");
+    window.history.replaceState({}, "", url.toString());
   };
 
   /** Saves the template open in the builder. */
@@ -1239,41 +1274,64 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       isPublic,
     });
 
-  /** Shows the template exactly as the server saved it, after a save that had
-   *  to change some of its items. The items and undo history are replaced and
-   *  the slot editor closes, so nothing can bring back what was refused. */
-  const showSavedItems = (
-    savedItems: Record<string, InventoryItem | null>,
+  /** Replaces the items with ones that count as saved: no undo history, and
+   *  the slot editor closed, so nothing can bring back what was replaced. */
+  const replaceItems = (
+    next: Record<string, InventoryItem | null>,
     classId: number,
     level: number,
   ) => {
-    setItems(savedItems);
+    setItems(next);
     itemsHistoryRef.current = [];
     itemsFutureRef.current = [];
     setCanUndo(false);
     setCanRedo(false);
     setSelectedDollSlot(null);
-    lastSavedItemsRef.current = JSON.stringify({
-      items: savedItems,
-      classId,
-      level,
-    });
+    lastSavedItemsRef.current = JSON.stringify({ items: next, classId, level });
+  };
+
+  /** Opens a template in the builder in place of whatever was open, starting
+   *  a new session. `id` is null for one not saved yet. */
+  const openInBuilder = (open: {
+    id: string | null;
+    items: Record<string, InventoryItem | null>;
+    classId: number;
+    level: number;
+    name: string;
+    description: string;
+    isPublic: boolean;
+    isOwner: boolean;
+    savedAt: Date | null;
+  }) => {
+    beginTemplateSession();
+    replaceItems(open.items, open.classId, open.level);
+    setBuilderClassId(open.classId);
+    setTemplateLevel(open.level);
+    setLevelInputStr(String(open.level));
+    setLoadedTemplateId(open.id);
+    setIsTemplateOwner(open.isOwner);
+    setTemplateName(open.name);
+    setTemplateDescription(open.description);
+    setTemplateIsPublic(open.isPublic);
+    setLastAutoSave(open.savedAt);
+    setTemplateLink(open.id);
   };
 
   /** Copies another player's template from a list into a new private one the
    *  player owns, and opens it in the builder at the copy's class and level. */
   const cloneTemplateFromList = async (template: Template) => {
     const cloneName = template.name + " (Clone)";
-    beginTemplateSession();
-    setItems(template.items);
-    setBuilderClassId(template.classId);
-    setTemplateLevel(template.level ?? 50);
-    setLevelInputStr(String(template.level ?? 50));
-    setLoadedTemplateId(null);
-    setIsTemplateOwner(true);
-    setTemplateName(cloneName);
-    setTemplateDescription(template.description ?? "");
-    setTemplateIsPublic(false);
+    openInBuilder({
+      id: null,
+      items: template.items,
+      classId: template.classId,
+      level: template.level ?? 50,
+      name: cloneName,
+      description: template.description ?? "",
+      isPublic: false,
+      isOwner: true,
+      savedAt: null,
+    });
     setView("builder");
     try {
       const { save, result } = await sendTemplateSave({
@@ -1286,18 +1344,20 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         isPublic: false,
         sourceId: template.id,
       });
-      if (result.success) adoptSavedClone(result, save, cloneName);
+      if (result.success) adoptSavedClone(result, save);
     } catch (e) {
       console.error(e);
     }
   };
 
   /** After a copy is saved, carry on editing it as a private template the
-   *  player owns, and show it in their list. */
+   *  player owns. `cloneName` is given when the builder still shows the
+   *  source's name; a list copy already shows its own, which the player may
+   *  have renamed while it saved. */
   const adoptSavedClone = (
     result: Awaited<ReturnType<typeof saveTemplate>>,
     save: TemplateSave,
-    cloneName: string,
+    cloneName?: string,
   ) => {
     if (!recordSavedTemplate(result, save)) return;
     // The copy is now the open template, so earlier saves of its source can't
@@ -1305,8 +1365,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     beginTemplateSession();
     setIsTemplateOwner(true);
     setTemplateIsPublic(false);
-    setTemplateName(cloneName);
-    void handleLoadTemplates();
+    if (cloneName !== undefined) setTemplateName(cloneName);
+    // Other lists don't hold the copy, and this one reloads when opened.
+    if (viewRef.current === "load_template") void handleLoadTemplates();
   };
 
   autoSaveCallbackRef.current = async () => {
@@ -1426,6 +1487,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     // A template can only stay public while it still has enough items.
     const isPublicToSave =
       templateIsPublic && equippedItemCount >= MIN_ITEMS_TO_PUBLISH;
+    const creating = !loadedTemplateId;
+    if (creating) {
+      if (creatingTemplateRef.current) return;
+      creatingTemplateRef.current = true;
+    }
     if (templateIsPublic && !isPublicToSave) setTemplateIsPublic(false);
 
     try {
@@ -1440,6 +1506,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     } catch (e) {
       console.error(e);
       toast.error("Failed to save template");
+    } finally {
+      if (creating) creatingTemplateRef.current = false;
     }
   };
 
@@ -1608,10 +1676,17 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         toast.success(`"${template.name}" deleted`);
         // If the deleted template is still the one open in the builder, reset
         if (wasOpen && openSessionRef.current === session) {
-          beginTemplateSession();
-          setLoadedTemplateId(null);
-          setItems({});
-          setTemplateName("");
+          openInBuilder({
+            id: null,
+            items: {},
+            classId: builderClassId,
+            level: templateLevel,
+            name: "",
+            description: "",
+            isPublic: false,
+            isOwner: true,
+            savedAt: null,
+          });
         }
       } else {
         toast.error(result.error || "Failed to delete template");
@@ -1624,81 +1699,48 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   };
 
   const applyTemplate = (template: Template) => {
-    beginTemplateSession();
-    setItems(template.items);
     // Prefer localStorage override — server doesn't update classId/level on existing rows
     const localMeta = template.id ? loadLocalMeta(template.id) : {};
-    setBuilderClassId(localMeta.classId ?? template.classId);
-    const lvl = localMeta.level ?? template.level ?? 50;
-    setTemplateLevel(lvl);
-    setLevelInputStr(String(lvl));
-    setLoadedTemplateId(template.id);
-    setIsTemplateOwner(template.isOwner);
-    setTemplateName(template.name);
-    setTemplateDescription(template.description ?? "");
-    setTemplateIsPublic(template.isPublic ?? false);
-    itemsHistoryRef.current = [];
-    itemsFutureRef.current = [];
-    setCanUndo(false);
-    setCanRedo(false);
-
     // Show last-saved time from the database field
-    const savedAt = template.lastTimeRowUpdated
-      ? (() => {
-          try {
-            return parseUtcDate(template.lastTimeRowUpdated!);
-          } catch {
-            return null;
-          }
-        })()
-      : null;
-    setLastAutoSave(savedAt);
-    // Mark current items as the last-saved snapshot (no dirty state on load)
-    const loadedClassId =
-      (template.id ? loadLocalMeta(template.id).classId : undefined) ??
-      template.classId;
-    const loadedLevel =
-      (template.id ? loadLocalMeta(template.id).level : undefined) ??
-      template.level ??
-      50;
-    lastSavedItemsRef.current = JSON.stringify({
+    let savedAt: Date | null = null;
+    if (template.lastTimeRowUpdated) {
+      try {
+        savedAt = parseUtcDate(template.lastTimeRowUpdated);
+      } catch {
+        /* ignore */
+      }
+    }
+    openInBuilder({
+      id: template.id || null,
       items: template.items,
-      classId: loadedClassId,
-      level: loadedLevel,
+      classId: localMeta.classId ?? template.classId,
+      level: localMeta.level ?? template.level ?? 50,
+      name: template.name,
+      description: template.description ?? "",
+      isPublic: template.isPublic ?? false,
+      isOwner: template.isOwner,
+      savedAt,
     });
-
-    if (template.id) {
-      const url = new URL(window.location.href);
-      url.searchParams.set("templateId", template.id);
-      window.history.replaceState({}, "", url.toString());
-    }
-
-    // If the slot editor is open, refresh it with the new template's data
-    // for that slot so stale craft state from the previous template is replaced.
-    if (selectedDollSlot !== null) {
-      setCraftSlot(selectedDollSlot);
-      syncEditorFromSlot(selectedDollSlot, template.items);
-    }
-
     toast.success(`Loaded template: ${template.name}`);
     setView("builder");
   };
 
   const loadTemplate = async (template: Template) => {
+    // Choosing a template leaves the open one, and anything opened while this
+    // one loads takes its place.
+    beginTemplateSession();
+    const session = openSessionRef.current;
+    let loaded = template;
     // Always fetch fresh data from server so we get the last saved state
     if (template.id) {
       try {
         const result = await getTemplateById(template.id);
-        if (result.success && result.template) {
-          applyTemplate(result.template);
-          return;
-        }
+        if (result.success && result.template) loaded = result.template;
       } catch (e) {
         console.error(e);
       }
     }
-    // Fallback: use in-memory data
-    applyTemplate(template);
+    if (openSessionRef.current === session) applyTemplate(loaded);
   };
 
   const handleCloneTemplate = async () => {
@@ -3861,31 +3903,22 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   };
 
   const startNewTemplate = (classId: number, name: string) => {
-    beginTemplateSession();
     urlLoadCancelledRef.current = true; // cancel any in-flight URL-based template load
-    setBuilderClassId(classId);
-    setItems({});
-    setLoadedTemplateId(null);
-    setIsTemplateOwner(true);
-    setTemplateName(name);
-    setTemplateDescription("");
-    setTemplateIsPublic(false);
-    setAutoSave(false);
-    setLastAutoSave(null);
-
     // Don't persist yet — a template isn't saved until it has at least
     // MIN_ITEMS_TO_SAVE items. The first save (once enough items are added)
     // creates the row on the server and assigns its id.
-    lastSavedItemsRef.current = JSON.stringify({
+    openInBuilder({
+      id: null,
       items: {},
       classId,
       level: 50,
+      name,
+      description: "",
+      isPublic: false,
+      isOwner: true,
+      savedAt: null,
     });
-    // Clear any stale templateId from the URL so a reload doesn't revive an
-    // old build under this new, not-yet-saved one.
-    const url = new URL(window.location.href);
-    url.searchParams.delete("templateId");
-    window.history.replaceState({}, "", url.toString());
+    setAutoSave(false);
 
     setView("builder");
   };

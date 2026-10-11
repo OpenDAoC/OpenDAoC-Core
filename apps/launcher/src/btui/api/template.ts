@@ -39,6 +39,8 @@ export const saveTemplate = async (
   templateId?: string;
   lastTimeRowUpdated?: string;
   error?: string;
+  // The template the save named has been deleted; nothing was saved.
+  templateMissing?: boolean;
   // Slots holding unique items that no longer exist, left out of the save.
   missingSlots?: number[];
   // Reforges the keep forge rules refused. Each item kept its last saved
