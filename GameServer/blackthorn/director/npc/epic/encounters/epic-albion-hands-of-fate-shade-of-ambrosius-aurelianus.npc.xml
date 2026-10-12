@@ -7,6 +7,7 @@
      level="54"
      size="50"
      realm="0"
+     factionId="0"
      speed="200"
      respawnInterval="3m"
      flags="1">
@@ -16,6 +17,7 @@
            z="16256"
            heading="3433" />
      <behaviors>
-        <passive />
+        <aggressive aggroLevel="0"
+                    aggroRange="0" />
     </behaviors>
 </npc>
