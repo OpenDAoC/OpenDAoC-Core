@@ -7358,12 +7358,19 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                 eInventorySlot.DistanceWeapon,
               );
               const showDualToggle = availableWeaponSets.includes("dual");
+              const weaponSlotStyle: React.CSSProperties = {
+                flex: "0 0 calc((100% - 9px) / 4)",
+                height: "60px",
+              };
 
               return (
                 <>
-                  <div className="flex gap-[3px]" style={{ width: "272px" }}>
+                  <div
+                    className="flex justify-center gap-[3px]"
+                    style={{ width: "272px" }}
+                  >
                     {showRight && (
-                      <div className="flex-1" style={{ height: "60px" }}>
+                      <div style={weaponSlotStyle}>
                         {renderDollSlot(
                           eInventorySlot.RightHandWeapon,
                           "right",
@@ -7374,7 +7381,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                       </div>
                     )}
                     {showLeft && (
-                      <div className="flex-1" style={{ height: "60px" }}>
+                      <div style={weaponSlotStyle}>
                         {renderDollSlot(
                           eInventorySlot.LeftHandWeapon,
                           "top",
@@ -7385,7 +7392,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                       </div>
                     )}
                     {showTwoHand && (
-                      <div className="flex-1" style={{ height: "60px" }}>
+                      <div style={weaponSlotStyle}>
                         {renderDollSlot(
                           eInventorySlot.TwoHandWeapon,
                           "left",
@@ -7395,7 +7402,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                       </div>
                     )}
                     {showDistance && (
-                      <div className="flex-1" style={{ height: "60px" }}>
+                      <div style={weaponSlotStyle}>
                         {renderDollSlot(
                           eInventorySlot.DistanceWeapon,
                           "left",
