@@ -48,7 +48,7 @@
         </step>
         <step id="01-fionnuala">
             <title>The Hibernian Informer</title>
-            <description>Fionnuala phases in and out of sight in Yggdra Forest near the documented New Frontiers location 42,856 by 16,923.</description>
+            <description>Fionnuala phases in and out of sight in Yggdra Forest near Arvakr Faste.</description>
             <goal>Give Masrim's materials to Fionnuala in Yggdra Forest.</goal>
             <npc-behaviors>
                 <npc npcId="epic-midgard-fionnuala">
