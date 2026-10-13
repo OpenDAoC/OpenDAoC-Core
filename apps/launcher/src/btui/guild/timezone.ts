@@ -99,3 +99,43 @@ export const formatActiveRanges = (utcHours: number[] = []) => {
     .map(([start, end]) => `${formatHour(start)}-${formatHour(end)}`)
     .join(", ");
 };
+
+/** Local hours [start, end) as UTC hours, wrapping past midnight (22 to 4). */
+export const localRangeToUtcHours = (startLocal: number, endLocal: number) => {
+  const hours: number[] = [];
+  const length = mod24(endLocal - startLocal) || 24;
+  for (let i = 0; i < length; i += 1) {
+    hours.push(localToUtcHour(startLocal + i));
+  }
+  return hours;
+};
+
+/** Quick picks for "when do you play", in the viewer's local day. */
+export const HOUR_PRESETS = [
+  { label: "Daytime", start: 9, end: 17 },
+  { label: "Evenings", start: 18, end: 23 },
+  { label: "Late night", start: 22, end: 4 },
+] as const;
+
+/**
+ * Share (0-1) of a guild's active hours that fall inside the player's play
+ * hours: how much of the time the guild is rolling the player is around for.
+ * Undefined when either side has not said when they play.
+ */
+export const overlapScore = (
+  guildUtcHours: number[] | undefined,
+  myUtcHours: number[] | undefined,
+) => {
+  const guild = new Set(guildUtcHours ?? []);
+  const mine = new Set(myUtcHours ?? []);
+  if (guild.size === 0 || mine.size === 0) {
+    return undefined;
+  }
+  let shared = 0;
+  guild.forEach((hour) => {
+    if (mine.has(hour)) {
+      shared += 1;
+    }
+  });
+  return shared / guild.size;
+};
