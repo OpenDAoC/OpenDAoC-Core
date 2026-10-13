@@ -33,6 +33,9 @@ namespace DOL.GS.Commands
                     if (zone == null || string.IsNullOrEmpty(zone.Description) || zone.Description == "default")
                         continue;
 
+                    if (zone.ZoneRegion?.ID == Keeps.DefaultKeepManager.DEFAULT_FRONTIERS_REGION)
+                        continue;
+
                     string zoneKey = ExplorationProgressService.GetZoneTomeKey(zoneId: zone.ID);
 
                     if (!alreadyUnlocked.Add(zoneKey))
