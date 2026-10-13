@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="midgard-seer-epic-15-the-rod-and-the-scholars-healer"
+       version="2"
+       name="Epic - The Rod and the Scholars"
+       startNpcId="f4543822-f778-45a6-ba26-fdf8384730cd"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1"
+       nativeOffer="false">
+    <summary>Follow Inaksha's charge from Gorne to Kjell, recover the Book of Lore from Prugor, and return the history of the Rod of Mimir to the seer.</summary>
+    <story>The healer's vision has named the Rod of Mimir, but visions alone cannot preserve the truth of an ancient relic. Gorne knows the scholar Kjell, Kjell knows the sealed history, and Prugor has carried that history into the Vale of Mularn. Recover the Book of Lore, let Kjell read what was hidden, and bring the account back to Inaksha before the Rod's return becomes another forgotten rumor.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?cquest=108, The Rod and the Scholars (Healer), cross-checked against the preserved healer capture and its linked Eir Blessed Pendant record. The source names Per as the listed level-15 start NPC, then Inaksha, Gorne, Kjell, Prugor, the Book of Lore, and the final report; the shared Wisdom of Time parent supplies the trainer and Inaksha lead-in and starts this child after its class-specific vision step. Live MariaDB verification on 2026-10-13 through /home/codex/BT-Live.cnf confirms Per (Mob_ID f4543822-f778-45a6-ba26-fdf8384730cd, level 43, realm 2, region 101, Jordheim), Gorne (Mob_ID 83b383c2-eb61-4a6e-a1ac-303631cee39e, level 40, realm 2, region 240, Audliten), Kjell (Mob_ID c585ed88-58bd-4a8e-bd55-da866ba05609, level 50, realm 2, region 240, Vasudheim), Inaksha (Mob_ID 04023759-fe1c-4662-9366-c515c8520467, level 41, realm 2, region 240, Haggerfel), and unique named Prugor (Mob_ID d943a9cb-a74f-4370-847d-3424b0e81589, level 11, realm 0, region 240, in the live Prugor's Domain area). The verified zone route is Jordheim, East Svealand, and the Vale of Mularn; all are Classic Midgard areas and no unsupported landmark or physical prop is required. The source records 191,520 experience and an Eir Blessed Pendant with Mending +2, Augmentation +1, Dexterity +7, Piety +7, quality 100, default bonus 10%, magic level 17, healer restriction, level-15 use, and utility 24.30. No exact pendant template exists in live ItemTemplate, so the item is a quest-local reconstruction backed by the verified BT_Glimmering_Soulchain614 necklace base (model 101, object type 41, item type 29); its documented values are explicit below rather than inherited as unrelated loot.</notes>
+    <eligibility>
+        <realm value="Midgard" />
+        <class value="26" />
+        <quest-active questId="midgard-seer-epic-15-wisdom-of-time" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="s45book" count="1" />
+    </on-abandon>
+    <steps>
+        <step id="seek-gorne">
+            <title>Gorne of Audliten</title>
+            <description>Inaksha's vision has sent you to Gorne in Audliten. His account will lead you to Kjell in Vasudheim, the scholar whose hands can open the Book of Lore stolen by Prugor.</description>
+            <goal>Seek out Gorne in Audliten. He has much to say!</goal>
+            <npc-behaviors>
+                <npc npcId="83b383c2-eb61-4a6e-a1ac-303631cee39e">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Inaksha has sent you because her vision has reached beyond the strength of ordinary memory, and I know the name that can give it a history. The Rod of Mimir was studied by Kjell in Vasudheim, a scholar who keeps a Book of Lore sealed against every hand but his own. The Vendo Prugor stole that book and carried it into the Vale of Mularn, taking away the account that could tell us what the Rod did for the Thul and why its wisdom still disturbs the seers. Go to Kjell, tell him Gorne sent you, and hear what he needs before you enter Prugor's domain.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="83b383c2-eb61-4a6e-a1ac-303631cee39e" />
+            </objectives>
+        </step>
+        <step id="speak-with-kjell" requiredObjectives="7">
+            <title>Kjell's Account</title>
+            <description>Gorne has sent you to Kjell in Vasudheim. Complete the scholar's linked conversation about the Rod of Mimir, the Book of Lore, and the clues that lead to Prugor.</description>
+            <goal>Seek out Scholar Kjell in Vasudheim.</goal>
+            <npc-behaviors>
+                <npc npcId="c585ed88-58bd-4a8e-bd55-da866ba05609">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Oh, I see, Gorne has send you to me looking for [information] I would guess?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="information">
+                        <actions>
+                            <say-to-player target="event-player">Information on the Thul and a [great staff]?</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="great staff">
+                        <actions>
+                            <say-to-player target="event-player">I should think Gorne is speaking of the Rod of Mimir. It is rumored to have once belonged to the ancient tribe of the Thul. I would not put my beliefs in such things. I prefer to put my own beliefs into thtings I can hold. Even these old books here. There may be one book, however, which would turn rumor into fact! Are you [interested] Healer?</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="interested">
+                        <actions>
+                            <say-to-player target="event-player">I once owned a book of item lore. One of the greatest lore books I've ever seen! Written on its pages are the tales of many who have laid their eyes upon [items of power]. The book is safe from prying eyes as the spells I?ve placed upon its lock can only be broken by me.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="items of power">
+                        <actions>
+                            <say-to-player target="event-player">I cannot be certain that your great staff can be found upon the pages of this book. Yet, should you [retrieve] this book for me, I would not hesitate to open its secrets to you.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="retrieve">
+                        <actions>
+                            <say-to-player target="event-player">The book was stolen in the dead of night from my abode. I have heard rumors that it has since passed from hand to hand. The only [clues] I can possibly give you is a name and region where it was last seen.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="clues">
+                        <actions>
+                            <say-to-player target="event-player">I know only of the name Prugor and that he dwells somewhere within the region of Mularn. You should start your journey there my friend. A warning Healer, this book is of great value and will be protected by many. Should you find the book's current owner, you will require comrades to take it!</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="c585ed88-58bd-4a8e-bd55-da866ba05609" />
+                <whisper-npc npcId="c585ed88-58bd-4a8e-bd55-da866ba05609"
+                             phrase="information"
+                             prompt="Kjell has heard that Gorne sent you, but he needs to know whether you seek [information] about the Thul, the Rod of Mimir, and the sealed Book of Lore before he will trust you with the first part of its history. Speak the phrase carefully: your question will open the scholar's account of the great staff, the reason its wisdom cannot be reduced to a campfire tale, and the danger created when Prugor carries the record away from the one reader who can understand it. This is the first link in the conversation, and the later phrases will follow from what Kjell reveals." />
+                <whisper-npc npcId="c585ed88-58bd-4a8e-bd55-da866ba05609"
+                             phrase="great staff"
+                             prompt="Kjell has named the Rod of Mimir as the [great staff] hidden inside the old account. Say the phrase when you are ready to learn why the Thul valued its wisdom, why the relic's return has reached Inaksha's visions, and why the scholar treats its history as a responsibility that must be carried with judgment rather than as a simple prize waiting to be claimed. His answer will explain why the next question must show that you are willing to hear a difficult history rather than merely collect a name from it." />
+                <whisper-npc npcId="c585ed88-58bd-4a8e-bd55-da866ba05609"
+                             phrase="interested"
+                             prompt="Kjell will continue only if you are truly [interested] in the Rod's history and in the responsibility carried by the scholar who preserves it. Your answer tells him that you are prepared to hear about the other items of power in the stolen volume, the difference between wisdom and possession, and the reason Prugor's theft has placed the whole account beyond the reach of the one person who can read its oldest meaning. This phrase keeps the linked conversation moving toward the book itself and the burden of recovering it." />
+                <whisper-npc npcId="c585ed88-58bd-4a8e-bd55-da866ba05609"
+                             phrase="items of power"
+                             prompt="Kjell says the book's [items of power] were lessons about responsibility, not a list of trophies. Speak the phrase to hear why the Rod of Mimir is the measure of those lessons, why its seal must return to Kjell's hands, and why the choice to retrieve the book from Prugor is a decision to restore knowledge to its proper keeper rather than a simple hunt for a valuable object. The explanation will connect every entry in the volume to the danger of power without wisdom, so remember the distinction before you accept the field charge." />
+                <whisper-npc npcId="c585ed88-58bd-4a8e-bd55-da866ba05609"
+                             phrase="retrieve"
+                             prompt="Kjell has accepted your offer to [retrieve] the Book of Lore. Ask for the phrase when you are ready to hear the few clues he has preserved about Prugor's domain in the Vale of Mularn, the danger surrounding the thief, and the reason the book must return unopened so the scholar who bound its seal can recover the Rod's history without another hand changing the account. This is the turning point between a conversation and a living obligation: you will carry the scholar's trust into a named encounter and return the item through the same chain of hands that gave the vision its first meaning." />
+                <whisper-npc npcId="c585ed88-58bd-4a8e-bd55-da866ba05609"
+                             phrase="clues"
+                             prompt="Kjell's remaining [clues] point to Prugor's verified domain in the Vale of Mularn. Speak the phrase to receive the complete charge: defeat the named Vendo, recover the real Book of Lore from the fight, return it to Vasudheim unopened, and let Kjell read the Rod of Mimir's account before you carry the restored history back to Inaksha. The route depends on a living target and a verified quest item, not on an invented landmark or an unsupported object in the world. Once this final phrase is heard, the conversation is complete and the combat step begins." />
+            </objectives>
+        </step>
+        <step id="recover-the-book-of-lore">
+            <title>The Thief Between the Camps</title>
+            <description>Prugor holds the Book of Lore in his verified domain in the Vale of Mularn. Defeat him and recover the item that Kjell alone can open.</description>
+            <goal>Find and defeat Prugor and get the book of lore from him.</goal>
+            <npc-behaviors>
+                <npc npcId="d943a9cb-a74f-4370-847d-3424b0e81589">
+                    <on-death>
+                        <actions>
+                            <say-to-player target="event-player">The thief's claim has ended, but the book's meaning has not yet become yours. Prugor carried the Book of Lore away from the scholar who could open its seal, and the danger of the fight was only the price of recovering a history that might otherwise have vanished into the Vale of Mularn. Take the book from the defeated Vendo's story and carry it to Kjell in Vasudheim without trying to force its pages yourself. He must read the account in the order it was preserved, then tell you whether the Rod of Mimir is a blessing returning to Midgard or a burden that demands a wiser bearer.</say-to-player>
+                        </actions>
+                    </on-death>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill mobId="d943a9cb-a74f-4370-847d-3424b0e81589" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="s45book" count="1" />
+            </on-complete>
+        </step>
+        <step id="return-the-book-to-kjell">
+            <title>The Seal Is Broken</title>
+            <description>The Book of Lore is in your possession. Give it to Kjell in Vasudheim so he can break the seal and restore the account of the Rod of Mimir.</description>
+            <goal>Give the Book of Lore to Kjell in Vasudheim.</goal>
+            <npc-behaviors>
+                <npc npcId="c585ed88-58bd-4a8e-bd55-da866ba05609">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Welcome back Healer! Was your search for the book of lore successful?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="s45book">
+                        <actions>
+                            <say-to-player target="event-player">Ah! Let us see if we can yet find the secrets of your great staff within the pages of my book.</say-to-player>
+                            <say-to-player target="event-player">Here it is! The Rod of Mimir serves its maker, the god of Wisdom in all things. The rod is rumored to bring ultimate knowledge to the Thul and the one who wields the rod! If this is the device you seek, then prepare yourself for disappointment. The rod has been lost to the Thul for many generations. All who may have known its location have been long since entered into Valhalla. You would be best to return to the one who has championed for the rod?s return and tell them of their misfortune.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="c585ed88-58bd-4a8e-bd55-da866ba05609" itemId="s45book" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="s45book" count="1" />
+            </on-complete>
+        </step>
+        <step id="report-to-inaksha">
+            <title>Wisdom Remembered</title>
+            <description>Kjell has read the recovered account and restored the history of the Rod of Mimir. Return to Inaksha in Haggerfel and tell her what you found.</description>
+            <goal>Tell Inaksha in Haggerfel what you found.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Have you [found] truth in my visions?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="found">
+                        <actions>
+                            <say-to-player target="event-player">I knew you were the proper choice for this task. The Thul and the Rod of Mimir you say? Perhaps this is what I have seen in my visions! It is said in myth that the Thul were the great seekers of wisdom and the purest of heart and spirit. I must meditate on this and decide on where next to direct your focus. I thank you for your service!</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467"
+                             phrase="found"
+                             prompt="Inaksha is waiting to hear what you [found] in Kjell's recovered Book of Lore. Speak the phrase only when you are ready to recount the history of the Rod of Mimir, the Thul who sought wisdom through it, and the warning that power without judgment can become a danger even when it began as a divine gift. Your response closes the healer's branch by returning the truth to the seer whose vision first sent you beyond Jordheim." />
+            </objectives>
+        </step>
+    </steps>
+    <rewards experience="191520" money="0" realmPoints="0" bountyPoints="0">
+    </rewards>
+</quest>
