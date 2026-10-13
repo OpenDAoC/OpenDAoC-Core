@@ -130,10 +130,6 @@
                     </on-interact>
                     <on-receive-item itemId="hibernia_essence_epic_15_nocks_head">
                         <actions>
-                            <spawn-npc-director definitionId="epic-hibernia-essence-macnol-betrayer"
-                                                target="event-player"
-                                                count="1"
-                                                radius="90" />
                             <start-attack target="event-player" />
                         </actions>
                     </on-receive-item>
@@ -156,7 +152,7 @@
             <description>Defeat the Macnol who turned the bargain into an ambush and carry the truth back to Fagan in Mag Mell.</description>
             <goal>Defeat Macnol in Lough Derg after he turns on you.</goal>
             <objectives>
-                <kill mobId="epic-hibernia-essence-macnol-betrayer" />
+                <kill mobId="18f4d5e4-e799-460d-99b4-a8219187177f" />
             </objectives>
             <on-complete>
                 <message>Macnol falls. His answer survives the trap meant to bury it with you.</message>
