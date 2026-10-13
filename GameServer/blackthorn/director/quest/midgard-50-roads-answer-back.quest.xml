@@ -82,7 +82,6 @@
             </objectives>
             <on-complete>
                 <say npcId="runa-vendo">Then Midgard remembers correctly: breath honors grave, grave warns breath, and duty is never a leash.</say>
-                <complete-quest>Midgard's roads answer the dark again.</complete-quest>
             </on-complete>
         </step>
     </steps>

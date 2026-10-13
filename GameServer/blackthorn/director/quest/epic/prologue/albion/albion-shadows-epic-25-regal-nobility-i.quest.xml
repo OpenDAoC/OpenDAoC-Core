@@ -174,7 +174,6 @@
                              count="1" />
                 <say npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3">You have done well Inconnu! We shall support your cause and welcome you always. The Arawnite Orders showed us why Barfog was isolated, Sir Dillus's fall ended the command that served that bargain, and the Cythraul Skull proves that you faced the danger still troubling our people instead of asking us to trust another polished promise. Please take this as a token of trust between our people. The outpost will remember that you came with evidence, answered our fear with action, and returned the proof of your deed to the hands of those who needed to see it. Llyn Barfog now stands with Sir Bors because your service gave our welcome a foundation stronger than words.</say>
                 <message>You receive a Pain Threaded Cloak from Twr ap Alsig!</message>
-                <complete-quest>You have finished the Regal Nobility quest. Twr ap Alsig records Llyn Barfog's support for Sir Bors after you exposed Sir Dillus, delivered the Arawnite Orders, and returned with the Cythraul Skull.</complete-quest>
             </on-complete>
         </step>
     </steps>

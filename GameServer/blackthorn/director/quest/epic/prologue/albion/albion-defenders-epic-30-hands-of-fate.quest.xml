@@ -127,7 +127,6 @@
             <on-complete>
                 <remove-item itemId="dbe_483289"
                              count="1" />
-                <complete-quest>The Shade is silent now, and the written relics belong to Morgana. As the flames withdraw, her voice leaves you with one warning: never interfere in her affairs again. You have not defeated Morgana, and you were never asked to pretend that evil has been destroyed. You survived her judgment and witnessed the consequence of the Defenders' fate; the Ebony Collar's role in the rite is ended, and it passes from your keeping with the other relics. The encounter is complete, and the next chapter, The Craft of Retribution, now lies open before you.</complete-quest>
             </on-complete>
         </step>
     </steps>

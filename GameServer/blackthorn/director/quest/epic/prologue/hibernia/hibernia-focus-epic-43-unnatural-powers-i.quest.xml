@@ -106,7 +106,6 @@
                 <remove-item itemId="focus43crystal"
                              count="1" />
                 <say npcId="7b71879b-6117-468a-b772-d98ab5d00b96">The crystal confirms that the danger in the Bog of Cullen is part of a wider traffic in unnatural power, and the Druid Court will not pretend that one defeated creature ends the matter. You have carried the first proof from the marsh, and that proof now belongs where it can be studied without placing another traveler at needless risk. When you are ready for the next chapter, seek Torrance in Ardee at level 45. He will take up the trail from this evidence and send the Path of Focus toward the people who have been moving such magic through Hibernia.</say>
-                <complete-quest>Lovernios accepts the crystal. Seek Torrance in Ardee when you are ready for the level-45 continuation.</complete-quest>
             </on-complete>
         </step>
     </steps>

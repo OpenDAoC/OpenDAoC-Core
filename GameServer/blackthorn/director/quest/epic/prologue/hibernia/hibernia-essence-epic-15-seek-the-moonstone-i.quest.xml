@@ -184,7 +184,6 @@
                 <remove-item itemId="hibernia_essence_epic_15_fagans_signet"
                              count="1" />
                 <say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">The signet is returned, but the authority it carried has already changed you. You entered this chapter seeking an answer and came back carrying proof that the old powers are stirring beneath familiar names. Macnol's treachery was not an accident, and Nock's death was not the end of the bargain; both are warnings that the Moonstone's path will demand judgment as well as courage. I will keep the signet until the next handoff, while you carry my warning to Maeve, the Crone. She knows which part of this burden must be faced next, and she will decide whether you are ready to continue.</say>
-                <complete-quest>Fagan accepts Macnol's warning and entrusts you with his enchanted signet. Maeve the Crone now holds the next Moonstone chapter.</complete-quest>
             </on-complete>
         </step>
     </steps>

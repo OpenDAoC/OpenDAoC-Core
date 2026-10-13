@@ -102,7 +102,6 @@
             </objectives>
             <on-complete>
                 <dialogue>Lady Nimue receives the news and lets the silence around the three relics settle before she speaks. Your work with Sir Verin and Magess Islia has joined the Ebony Collar of the Dead, the Tome of the Dead, and the Scrolls of Fate into one account, but the account is not finished here. Keep all three relics; this chapter does not consume them. When you reach level thirty, bring the collar, tome, and scrolls to Loremaster Alain in Camelot. He is the verified live beginning of Hands of Fate and will direct the next inquiry. The reward you have earned is yours now, while the relics remain in your care because the next chapter depends upon the choices and warnings they preserve.</dialogue>
-                <complete-quest>You complete Legend of the Lake III. Keep the Ebony Collar of the Dead, Scrolls of Fate, and Tome of the Dead for the level-30 Hands of Fate chapter with Loremaster Alain in Camelot.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -129,7 +129,6 @@
             <on-complete>
                 <remove-item itemId="hibernia_harmony_epic_25_bas_jewel"
                              count="1" />
-                <complete-quest>Riocard's command of the marching forest is broken, and Bas' Jewel rests again with the Old Hermit.</complete-quest>
             </on-complete>
         </step>
     </steps>

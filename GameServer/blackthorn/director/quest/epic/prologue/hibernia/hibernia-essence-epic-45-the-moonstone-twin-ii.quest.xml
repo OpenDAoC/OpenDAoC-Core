@@ -84,7 +84,6 @@
             <on-complete>
                 <remove-item itemId="e45half"
                              count="1" />
-                <complete-quest>Brigit joins the Half Stones and tells you to consult Harper Robena at level 48.</complete-quest>
             </on-complete>
         </step>
     </steps>

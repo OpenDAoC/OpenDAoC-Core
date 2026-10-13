@@ -164,7 +164,6 @@
                 <remove-item itemId="quest_humberton_tithe"
                              count="1" />
                 <say npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">You have returned with Humberton's tithe, and I can hear in your account how costly that victory was. The people there were not merely guarding a purse; they were offering proof that fear did not own them after Harish fell. The Church will use this gift where it is needed, but its greater value is the trust carried with it from the castle to Camelot. Remember the families you freed when the next darkness presents itself as certainty, and remember that courage without mercy can become another kind of sacrifice. You have answered this chapter well, and the Church will call on you again when the wider threat shows its face.</say>
-                <complete-quest>You deliver the Humberton Tithe and complete Abolishment of Sacrifice.</complete-quest>
             </on-complete>
         </step>
         <step id="return-the-tithe"
@@ -184,7 +183,6 @@
                 <remove-item itemId="quest_humberton_tithe"
                              count="1" />
                 <say npcId="f7732987-a055-4f00-a88e-7996baaba927">You have returned with Humberton's tithe, and I can hear in your account how costly that victory was. The people there were not merely guarding a purse; they were offering proof that fear did not own them after Harish fell. The Church will use this gift where it is needed, but its greater value is the trust carried with it from the castle to Camelot. Remember the families you freed when the next darkness presents itself as certainty, and remember that compassion must stand beside conviction if the Church is to remain a refuge. You have answered this chapter well, and the Church will call on you again when the wider threat shows its face.</say>
-                <complete-quest>You deliver the Humberton Tithe and complete Abolishment of Sacrifice.</complete-quest>
             </on-complete>
         </step>
     </steps>

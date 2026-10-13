@@ -59,7 +59,6 @@
             </objectives>
             <on-complete>
                 <message>Donnchadh believes the hoof will lead you to Develin. Your trainer can send you on that hunt when you are ready.</message>
-                <complete-quest>The wraiths' warning is understood.</complete-quest>
             </on-complete>
         </step>
     </steps>

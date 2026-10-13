@@ -213,7 +213,6 @@
             </objectives>
             <on-complete>
                 <message>Master Eadig honors your success.</message>
-                <complete-quest>You complete Lord of Deceit.</complete-quest>
             </on-complete>
         </step>
         <step id="04m">
@@ -234,7 +233,6 @@
             </objectives>
             <on-complete>
                 <message>Master Almund honors your success.</message>
-                <complete-quest>You complete Lord of Deceit.</complete-quest>
             </on-complete>
         </step>
         <step id="04c">
@@ -255,7 +253,6 @@
             </objectives>
             <on-complete>
                 <message>Magus Agyfen honors your success.</message>
-                <complete-quest>You complete Lord of Deceit.</complete-quest>
             </on-complete>
         </step>
         <step id="04n">
@@ -276,7 +273,6 @@
             </objectives>
             <on-complete>
                 <message>Tatia honors your success.</message>
-                <complete-quest>You complete Lord of Deceit.</complete-quest>
             </on-complete>
         </step>
         <step id="04r">
@@ -297,7 +293,6 @@
             </objectives>
             <on-complete>
                 <message>Charone honors your success.</message>
-                <complete-quest>You complete Lord of Deceit.</complete-quest>
             </on-complete>
         </step>
     </steps>

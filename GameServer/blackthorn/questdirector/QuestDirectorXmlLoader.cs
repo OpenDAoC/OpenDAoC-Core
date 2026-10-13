@@ -322,7 +322,7 @@ public static class QuestDirectorXmlLoader
                 .Any(action => action.Type is NpcDirectorActionType.Say or NpcDirectorActionType.SayToPlayer or
                     NpcDirectorActionType.SayRandomToPlayer or NpcDirectorActionType.Broadcast &&
                     (!string.IsNullOrWhiteSpace(action.Text) || action.TextOptions.Count > 0));
-            if (!hasNpcResponse && !hasCompletionDialogue)
+            if (!hasNpcResponse && !hasCompletionDialogue && onComplete.Count > 0)
                 throw Error(path, step, $"Whisper objective '{objective.Phrase}' requires an immediate NPC response or player-facing <on-complete> dialogue.");
         }
     }
@@ -347,7 +347,7 @@ public static class QuestDirectorXmlLoader
                 .Any(action => action.Type is NpcDirectorActionType.Say or NpcDirectorActionType.SayToPlayer or
                     NpcDirectorActionType.SayRandomToPlayer or NpcDirectorActionType.Broadcast &&
                     (!string.IsNullOrWhiteSpace(action.Text) || action.TextOptions.Count > 0));
-            if (!hasNpcResponse && !hasCompletionDialogue)
+            if (!hasNpcResponse && !hasCompletionDialogue && onComplete.Count > 0)
                 throw Error(path, step, "Interaction objective requires an immediate NPC response or player-facing <on-complete> dialogue.");
         }
     }

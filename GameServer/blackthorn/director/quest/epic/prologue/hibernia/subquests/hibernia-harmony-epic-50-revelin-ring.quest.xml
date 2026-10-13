@@ -33,9 +33,6 @@
             <objectives>
                 <interact-npc npcId="epic-hibernia-harmony-revelin-parthanan-stable" />
             </objectives>
-            <on-complete>
-                <complete-quest>You claim Revelin's ring; the Last Heir armor quest continues separately.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="0"

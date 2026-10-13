@@ -270,9 +270,6 @@
                              phrase="Sir Dillus"
                              prompt="Captain Rhodri has heard the report about the [Renegade] guards. Now name the officer Andri identified as their commander: [Sir Dillus]." />
             </objectives>
-            <on-complete>
-                <complete-quest>Captain Rhodri accepts the witnesses' account and begins a case against Sir Dillus. At level 20, return to Captain Rhodri in Snowdonia for Path of the Renegade.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="367680"

@@ -331,7 +331,6 @@
             <on-complete>
                 <remove-item itemId="d40fasius"
                              count="1" />
-                <complete-quest>You complete The Craft of Retribution and may choose the weapon suited to your class.</complete-quest>
             </on-complete>
         </step>
     </steps>

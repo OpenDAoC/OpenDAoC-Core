@@ -70,7 +70,6 @@
             </objectives>
             <on-complete>
                 <say npcId="maelin-tepok">Not forgiveness, then—something harder and better: another chance to deserve the peace. Cassian will approve. Quietly, of course.</say>
-                <complete-quest>Albion's chain closes with a promise renewed by conduct rather than command.</complete-quest>
             </on-complete>
         </step>
     </steps>

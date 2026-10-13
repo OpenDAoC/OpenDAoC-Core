@@ -41,7 +41,6 @@
             </objectives>
             <on-complete>
                 <remove-item itemId="vik50tome" />
-                <complete-quest>Elizabeth secures the Tome and grants the complete epic armor of your discipline.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -111,7 +111,6 @@
             <on-complete>
                 <say npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">You have come back with the Eye, and that tells me the road did not frighten you into abandoning your charge. Its worth is not in shape or weight, but in what it proves: you left the safety of the familiar road, faced the danger I named, and carried the result home. Your trainer sent you here to begin learning judgment as well as skill, and you have answered that lesson. I will report your success to the Academy so the next chapter can find you ready.</say>
                 <say npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">Well done. I return the Hidden Eye to you as a token of the Academy's regard, and your courage has earned more than a merchant's thanks. You were asked to face a giant spider, recover the stone, and carry it back to Cotswold; every part of that charge now has an answer. Remember this when a harder path opens before you: courage is not the absence of doubt, but the choice to act when a trusted teacher gives you an honest duty. Carry the Eye and this experience toward your next lesson, and may both serve the glory of Avalon.</say>
-                <complete-quest>You return the Hidden Eye to Lundeg Tranyth and complete Traveler's Way - Stones of Power.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -270,7 +270,6 @@
             </objectives>
             <on-complete>
                 <say npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c">Captain Dillon: Then Brodic is gone, and Black Mountains South has one less shadow moving through it. You recovered the stones from Frund and Agisthil, carried them to Omis at Swanton Keep, accepted the Crediac he shaped, and used it when the dead wanderer came near. That work demanded more than a sharp weapon; it demanded that you trust the order of the charge and carry each part to the next. I will send word to Camelot of what you have done. When you reach level fifteen, seek Captain Rhodri at Snowdonia Fortress for the next chapter.</say>
-                <complete-quest>Captain Dillon sends word of your service to Camelot. At level 15, seek Captain Rhodri at Snowdonia Fortress to begin Rebellion Accepted.</complete-quest>
             </on-complete>
         </step>
     </steps>

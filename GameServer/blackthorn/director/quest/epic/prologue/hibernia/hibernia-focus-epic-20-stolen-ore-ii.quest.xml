@@ -348,7 +348,6 @@
             <on-complete>
                 <remove-item itemId="hibernia_focus_epic_20_slevins_powder"
                              count="1" />
-                <complete-quest>Dera's three tests identify the ore as the silver once used to fashion Nuada's hand. She gives you the reward for your class and asks whether you will do more. At level 25, find Bran the Giant outside Innis Carthaig in the Cliffs of Moher at the archived location 62518, 51276 and ask about his geas.</complete-quest>
             </on-complete>
         </step>
     </steps>

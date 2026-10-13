@@ -222,9 +222,6 @@
                              phrase="Salisbury Plains"
                              prompt="Guard Blaen has accepted the provisions and is ready to explain why the frontier matters. Ask him about [Salisbury Plains] to close the supply charge, hear the warning attached to the road, and learn where the next Guild chapter will begin once you have reached the required experience. The answer is not a request to inspect a hidden object or search an invented landmark; it is the final spoken acknowledgment that the supplies arrived, the outpost can continue its watch, and your next chapter will wait for the proper level." />
             </objectives>
-            <on-complete>
-                <complete-quest>Guard Blaen accepts the Supplies and records your service at West Downs. When you are level 11, seek Captain Dillon near Ludlow for Entry Into Tomorrow.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="4600"

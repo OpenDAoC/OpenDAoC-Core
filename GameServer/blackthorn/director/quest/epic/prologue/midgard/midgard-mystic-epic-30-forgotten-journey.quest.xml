@@ -76,7 +76,6 @@
                 <message>Before the battle, the shade warned, "Gunnar is no longer! Yet what you seek still lay within me! Take it if you can!" You recover Gunnar's piece of the Grenlock Crest.</message>
                 <give-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
                            count="1" />
-                <complete-quest>Return to Anrid in Jordheim.</complete-quest>
             </on-complete>
         </step>
     </steps>

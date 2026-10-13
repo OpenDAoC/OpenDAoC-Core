@@ -253,9 +253,6 @@
             <objectives>
                 <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
             </objectives>
-            <on-complete>
-                <complete-quest>You complete Departed Fellowship.</complete-quest>
-            </on-complete>
         </step>
         <step id="12-cleric-trainer"
               optional="true">
@@ -277,9 +274,6 @@
             <objectives>
                 <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
             </objectives>
-            <on-complete>
-                <complete-quest>You complete Departed Fellowship.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="600772032"

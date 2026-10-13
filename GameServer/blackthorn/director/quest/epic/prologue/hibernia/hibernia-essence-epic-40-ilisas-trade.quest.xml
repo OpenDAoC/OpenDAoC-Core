@@ -279,7 +279,6 @@
             <on-complete>
                 <remove-item itemId="e40poison"
                              count="1" />
-                <complete-quest>Ilisa completes the Silvered Spellbound weapon you choose.</complete-quest>
             </on-complete>
         </step>
         <step id="02-champion-first"
@@ -516,7 +515,6 @@
             <on-complete>
                 <remove-item itemId="e40poison"
                              count="1" />
-                <complete-quest>Ilisa completes the Silvered Spellbound weapon you choose.</complete-quest>
             </on-complete>
         </step>
         <step id="02-bard-first"
@@ -749,7 +747,6 @@
             <on-complete>
                 <remove-item itemId="e40poison"
                              count="1" />
-                <complete-quest>Ilisa completes the Silvered Spellbound weapon you choose.</complete-quest>
             </on-complete>
         </step>
         <step id="02-nightshade-boar"
@@ -782,7 +779,6 @@
             <on-complete>
                 <remove-item itemId="e40tusk"
                              count="1" />
-                <complete-quest>Ilisa completes the Silvered Spellbound weapon you choose.</complete-quest>
             </on-complete>
         </step>
     </steps>

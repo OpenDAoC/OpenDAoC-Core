@@ -69,7 +69,6 @@
             <on-complete>
                 <remove-item itemId="midgard_viking_epic_11_rasczels_nose"
                              count="1" />
-                <complete-quest>Your trainer accepts Rasczel's Nose and gives you a class reward. You complete Rasczel's Nose.</complete-quest>
             </on-complete>
         </step>
         <step id="return-nose-berserker"
@@ -87,7 +86,6 @@
             <on-complete>
                 <remove-item itemId="midgard_viking_epic_11_rasczels_nose"
                              count="1" />
-                <complete-quest>Your trainer accepts Rasczel's Nose and gives you a class reward. You complete Rasczel's Nose.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -83,7 +83,6 @@
             </objectives>
             <on-complete>
                 <say npcId="eithne-muire">Beare and Kacey. Two sisters, one empty chair, and a memory divided between them.</say>
-                <complete-quest>Alsandair's arrival is restored, revealing the sisters bound to his invitation.</complete-quest>
             </on-complete>
         </step>
     </steps>

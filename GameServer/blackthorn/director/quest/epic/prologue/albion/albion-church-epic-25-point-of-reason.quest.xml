@@ -200,7 +200,6 @@
                 <remove-item itemId="albion_church_epic_25_aricoer_chest"
                              count="1" />
                 <say npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">You have returned with the chest, and the fact that its seal remains whole is the clearest proof that you understood the Church's charge. The wizards of the Academy will have to decide how Aricoer's magic can be broken without letting it loose, while the Church weighs what his betrayal means for those who trusted him. You faced the road, the dead, and the renegade without turning the mission into a hunt for trophies. Accept this gift as the Church's thanks, and carry its purpose into the next danger that waits beyond this chapter.</say>
-                <complete-quest />
             </on-complete>
         </step>
         <step id="return-chest-to-lady-winchell"
@@ -220,7 +219,6 @@
                 <remove-item itemId="albion_church_epic_25_aricoer_chest"
                              count="1" />
                 <say npcId="f7732987-a055-4f00-a88e-7996baaba927">You have returned with the chest, and the fact that its seal remains whole is the clearest proof that you understood the Church's charge. The wizards of the Academy will have to decide how Aricoer's magic can be broken without letting it loose, while the Church weighs what his betrayal means for those who trusted him. You faced the road, the dead, and the renegade without turning the mission into a hunt for trophies. Accept this gift as the Church's thanks, and carry its purpose into the next danger that waits beyond this chapter.</say>
-                <complete-quest />
             </on-complete>
         </step>
     </steps>

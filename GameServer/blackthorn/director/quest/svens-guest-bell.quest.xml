@@ -132,7 +132,6 @@
                 <play-effect target="sven"
                              effectId="7011"
                              delay="00:00:01" />
-                <complete-quest>Sven becomes keeper of the guest-bell, and Nisse's Lair remembers an older law.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -326,7 +326,10 @@ namespace DOL.GS
             Zone mobZone = killedMob.CurrentZone;
             if (mobZone == null || string.IsNullOrEmpty(mobZone.Description) || mobZone.Description == "default")
                 return;
- 
+
+            if (killedMob.CurrentRegionID == Keeps.DefaultKeepManager.DEFAULT_FRONTIERS_REGION)
+                return;
+
             string tomeId =  $"zonetome_{mobZone.ID}";
 
             // Try to get the tome template from database

@@ -142,7 +142,6 @@
                 <dialogue>
                     Maeve closes her hand around the silver crown and feels the history trapped in its cold metal. Merle's informant has been exposed, Criostoin's forbidden promise has been placed in Ainrebh's care, and Watcher Rylie has trusted you with a collar that belongs to an older road. The chapter is complete, but its answer is not. The next path leads to Duana or Edan at Tir na mBeo, where they will judge what Rylie has given you and decide whether you are strong enough to continue the search.
 </dialogue>
-                <complete-quest>Maeve accepts the silver crown. Keep Watcher Rylie's Collar and continue to Duana or Edan when you reach level 25.</complete-quest>
             </on-complete>
         </step>
     </steps>

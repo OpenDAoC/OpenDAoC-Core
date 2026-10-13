@@ -88,7 +88,6 @@
             </objectives>
             <on-complete>
                 <say npcId="brannoc-spraggon">Yadda is exchanging gifts with Eraliwyr and Ruckus. In spraggon diplomacy, gifts generally explode.</say>
-                <complete-quest>Ick's map now points to Yadda's dangerous gift exchange.</complete-quest>
             </on-complete>
         </step>
     </steps>

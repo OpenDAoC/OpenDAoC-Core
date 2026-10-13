@@ -80,7 +80,6 @@
             </objectives>
             <on-complete>
                 <say npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0">Scribe Veral listens without interrupting, then draws the recovered account into the royal record. Lady Winchell's warning, the two convert guards, the fight in Camelot Hills, and the return of the Battle Plans will now stand together as one testimony rather than a rumor passed from frightened voice to frightened voice. You have carried the danger from the Church to the field and back into Camelot's keeping. That work has earned the Church's reward, and it also opens the road toward the next trial, where the cost of faith will be measured in Humberton.</say>
-                <complete-quest>Scribe Veral records the recovered plans and you complete List of Denial.</complete-quest>
             </on-complete>
         </step>
     </steps>

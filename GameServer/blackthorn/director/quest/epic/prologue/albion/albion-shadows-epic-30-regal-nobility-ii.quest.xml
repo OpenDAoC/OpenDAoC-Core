@@ -113,7 +113,6 @@
             </objectives>
             <on-complete>
                 <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You have done us the greatest of services. These Arawnites have caused nothing but trouble since you dispatched Sir Dillus. Sir Bors can offer nothing that would fully repay the debt you fashioned this day. Let this be the beginning of what we owe.</say>
-                <complete-quest>Captain Rhodri closes the case against Sir Dillus and honours the agent who survived its final trap.</complete-quest>
             </on-complete>
         </step>
     </steps>

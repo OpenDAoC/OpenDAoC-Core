@@ -93,7 +93,6 @@
             <on-complete>
                 <remove-item itemId="seer48flame1" />
                 <remove-item itemId="seer48flame2" />
-                <complete-quest>Inaksha sees Loken in Raumarik and prepares the final hunt.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -234,9 +234,6 @@
                               itemId="quest_jeweled_ritual_dagger"
                               count="1" />
             </objectives>
-            <on-complete>
-                <complete-quest>You give the jeweled ritual dagger to Esmond for safekeeping and complete the level-48 chapter of Symbol of the Broken.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="1335048960"

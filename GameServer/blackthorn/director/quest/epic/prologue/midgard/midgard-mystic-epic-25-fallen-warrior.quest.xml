@@ -89,7 +89,6 @@
                 <give-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
                            count="1" />
                 <message>Ove's challenge still echoes - "You shall NEVER take that which was my father's!" - as you recover his piece of the Grenlock Crest.</message>
-                <complete-quest>Return to Anrid in Jordheim.</complete-quest>
             </on-complete>
         </step>
     </steps>

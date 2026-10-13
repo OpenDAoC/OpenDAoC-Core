@@ -118,7 +118,6 @@
                 <remove-item itemId="hibernia_essence_epic_20_criostoins_promise"
                              count="1" />
                 <say npcId="7a12324f-6ea6-42ac-80e6-a403be684b90">By my ancestors! Criostoin's Promise! I never thought to see this wand outside the oldest accounts. Saraid was right to trust Fagan's agent. Its magic belongs under watch, not in the hands of those hunting the Moonstone.</say>
-                <complete-quest>Ainrebh secures Criostoin's Promise before its forbidden magic can be turned against Hibernia. Keep Watcher Rylie's Collar.</complete-quest>
             </on-complete>
         </step>
     </steps>

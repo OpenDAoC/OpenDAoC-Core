@@ -232,7 +232,6 @@
             <on-complete>
                 <remove-item itemId="albion_defenders_epic_43_elven_brew"
                              count="1" />
-                <complete-quest>You complete the first Feast of the Decadent chapter.</complete-quest>
             </on-complete>
         </step>
     </steps>

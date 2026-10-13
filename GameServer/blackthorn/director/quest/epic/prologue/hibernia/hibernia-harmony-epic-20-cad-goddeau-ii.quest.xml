@@ -146,7 +146,6 @@
             </objectives>
             <on-complete>
                 <grant-money amount="1000" />
-                <complete-quest>Callough reveals the secret war in which druid fought druid. At level 25, find Cathbad beside the fire in Howth. Tell him I walk the path of Cad Goddeau, then ask for Bas' Jewel.</complete-quest>
             </on-complete>
         </step>
     </steps>

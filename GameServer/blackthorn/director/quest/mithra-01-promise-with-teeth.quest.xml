@@ -92,7 +92,6 @@
             </objectives>
             <on-complete>
                 <say npcId="cassian-mithra">This is no haunting. It is an unpaid debt with excellent memory. The mason who hid it was named Erisus.</say>
-                <complete-quest>The forgotten promise is quiet, and its unfinished clause is known.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -259,7 +259,6 @@
             <on-complete>
                 <remove-item itemId="hibernia_harmony_epic_11_clay_jug"
                              count="1" />
-                <complete-quest>Anrai returns the clay jug to its owner. At level 15, speak with your Path of Harmony trainer in Tir na Nog to begin Cad Goddeau.</complete-quest>
             </on-complete>
         </step>
     </steps>

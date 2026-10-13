@@ -111,9 +111,6 @@
             <objectives>
                 <interact-npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" />
             </objectives>
-            <on-complete>
-                <complete-quest>Thordia gives you Blessed Warrior Gauntlets. You complete Hill Cat Hunt.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="95000"

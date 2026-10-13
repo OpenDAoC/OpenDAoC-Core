@@ -282,9 +282,6 @@
                              phrase="found"
                              prompt="Inaksha is waiting to hear what you [found] in Kjell's recovered lore." />
             </objectives>
-            <on-complete>
-                <complete-quest>Inaksha says, “The Thul were great seekers of wisdom, pure of heart and spirit. I must meditate upon what the return of their Rod means. At level 20, seek me again; the next vision may show where this path leads.” You complete Wisdom of Time: The Rod and the Scholar.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="459600"

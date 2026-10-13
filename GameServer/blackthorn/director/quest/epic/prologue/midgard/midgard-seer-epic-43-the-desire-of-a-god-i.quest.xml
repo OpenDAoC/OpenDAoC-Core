@@ -89,7 +89,6 @@
                 <remove-item itemId="seer43note" />
                 <remove-item itemId="seer43flame1" />
                 <remove-item itemId="seer43flame2" />
-                <complete-quest>Inaksha reads Loki's purpose in the evidence. You complete this chapter.</complete-quest>
             </on-complete>
         </step>
     </steps>

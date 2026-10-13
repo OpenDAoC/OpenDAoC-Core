@@ -105,9 +105,6 @@
             <objectives>
                 <interact-npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f" />
             </objectives>
-            <on-complete>
-                <complete-quest>You complete the second Feast of the Decadent chapter.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="4706009088"

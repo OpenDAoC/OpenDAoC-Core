@@ -120,7 +120,6 @@
             <on-complete>
                 <remove-item itemId="e50letter"
                              count="1" />
-                <complete-quest>Lauralaye accepts Brigit's letter and completes your Path of Essence armor. The Moonstone's Twin can trouble Hibernia no longer.</complete-quest>
             </on-complete>
         </step>
     </steps>

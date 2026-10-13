@@ -130,7 +130,6 @@
             <on-complete>
                 <remove-item itemId="myst45totem"
                              count="1" />
-                <complete-quest>Danica identifies Arnfinn as the clan's next endangered member.</complete-quest>
             </on-complete>
         </step>
     </steps>

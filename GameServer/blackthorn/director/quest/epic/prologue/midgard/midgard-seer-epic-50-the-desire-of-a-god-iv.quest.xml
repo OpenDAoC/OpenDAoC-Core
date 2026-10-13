@@ -55,7 +55,6 @@
             </objectives>
             <on-complete>
                 <remove-item itemId="seer50pouch" />
-                <complete-quest>Miri returns the Rod to Mimir and grants the complete armor of your discipline.</complete-quest>
             </on-complete>
         </step>
     </steps>

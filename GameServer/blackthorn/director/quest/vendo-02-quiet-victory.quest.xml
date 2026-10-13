@@ -83,7 +83,6 @@
             </objectives>
             <on-complete>
                 <say npcId="runa-vendo">So the champion paid for every cheer with another warrior. We shall speak with his accountant.</say>
-                <complete-quest>Grjotgard's tribute scheme has been exposed.</complete-quest>
             </on-complete>
         </step>
     </steps>

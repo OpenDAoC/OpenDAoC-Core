@@ -94,9 +94,6 @@
                 <deliver-item npcId="cassian-mithra"
                               itemId="mithra_sun_debt_seal" />
             </objectives>
-            <on-complete>
-                <complete-quest>The dead of Mithra receive the sunlight they were owed, and their names are spoken above ground.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="400000"

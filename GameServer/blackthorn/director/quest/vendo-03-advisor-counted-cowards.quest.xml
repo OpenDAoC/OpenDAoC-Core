@@ -84,7 +84,6 @@
             </objectives>
             <on-complete>
                 <say npcId="runa-vendo">The Savager kept them afraid. End him, and their courage belongs to them again.</say>
-                <complete-quest>The Vendo tribute ledger is ash, save for its collector's name.</complete-quest>
             </on-complete>
         </step>
     </steps>

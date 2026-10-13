@@ -278,7 +278,6 @@
             <on-complete>
                 <remove-item itemId="harm40morven"
                              count="1" />
-                <complete-quest>Cathbad accepts Morven's head and grants the weapon of your calling.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -226,7 +226,6 @@
             <on-complete>
                 <remove-item itemId="albion_defenders_epic_48_scrolls_fate"
                              count="1" />
-                <complete-quest>You complete the third Feast of the Decadent chapter. Return to Lidmann Halsey at level 50.</complete-quest>
             </on-complete>
         </step>
     </steps>

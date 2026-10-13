@@ -115,7 +115,6 @@
                              count="1" />
                 <remove-item itemId="Vagdushs_Seer_Amulet"
                              count="1" />
-                <complete-quest>The two fragments answer one another in the heat of the Forge, and Sequence is restored as a ring worthy of the name it carried through Arthur's age.</complete-quest>
             </on-complete>
         </step>
     </steps>

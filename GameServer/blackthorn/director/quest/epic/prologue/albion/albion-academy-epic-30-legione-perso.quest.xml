@@ -83,7 +83,6 @@
             </objectives>
             <on-complete>
                 <say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Morgana revealed herself at last. Though she took Lunaris from us, you have exposed the power raising Albion's dead. The Academy will not forget your courage.</say>
-                <complete-quest>You report Morgana's intervention and complete Legione Perso.</complete-quest>
             </on-complete>
         </step>
     </steps>

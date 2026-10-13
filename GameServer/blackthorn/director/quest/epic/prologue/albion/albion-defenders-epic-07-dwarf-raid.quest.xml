@@ -148,7 +148,6 @@
                 <remove-item itemId="albion_defenders_epic_07_recommendation"
                              count="1" />
                 <say npcId="6698c218-a664-4151-8975-8c9537d344ed">Captain Ryder receives Jursen's recommendation and reads the account with the quiet attention given to a report that could have ended very differently. You stood where the defense was needed, defeated two dwarf raiders, and returned with the officer's word rather than leaving the event as an unverified rumor. That record makes you a credit to Albion and earns the reward assigned to your discipline. The Defenders' next chapter is Fortune of Few, which begins at level 11 with Master Graent in Prydwen Keep.</say>
-                <complete-quest>You deliver the Recommendation to Captain Ryder and complete Dwarf Raid. Fortune of Few begins at level 11.</complete-quest>
             </on-complete>
         </step>
     </steps>

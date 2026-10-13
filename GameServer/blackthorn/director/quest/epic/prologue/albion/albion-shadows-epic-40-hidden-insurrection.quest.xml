@@ -352,7 +352,6 @@
             <on-complete>
                 <remove-item itemId="s40document"
                              count="1" />
-                <complete-quest>You complete Hidden Insurrection and may choose the weapon suited to your calling.</complete-quest>
             </on-complete>
         </step>
     </steps>

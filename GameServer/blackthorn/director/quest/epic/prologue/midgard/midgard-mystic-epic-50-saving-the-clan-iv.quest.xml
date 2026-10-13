@@ -142,7 +142,6 @@
             <on-complete>
                 <remove-item itemId="myst50totem"
                              count="1" />
-                <complete-quest>Danica receives Kelic's Golden Totem and feels the Grenlock curse weaken at last. The clan's long suffering is no longer an unanswered story: the guardian who held its fate in bondage has fallen, the proof has returned to the hands that can safeguard it, and your own path through Runemaster, Spiritmaster, or Bonedancer discipline has carried this final chapter to its rightful end. Accept the armor prepared for your class as the mark of a service that began with a map, passed through danger in Raumarik, and ended by giving a threatened people the chance to remember themselves without Kelic's shadow over them.</complete-quest>
             </on-complete>
         </step>
     </steps>

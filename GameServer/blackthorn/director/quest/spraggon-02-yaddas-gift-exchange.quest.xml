@@ -85,7 +85,6 @@
             </objectives>
             <on-complete>
                 <say npcId="brannoc-spraggon">Tabor signed this tomorrow. Either the cord lies, or he has borrowed time he cannot repay.</say>
-                <complete-quest>Yadda's treaty is broken, revealing Tabor's impossible signature.</complete-quest>
             </on-complete>
         </step>
     </steps>

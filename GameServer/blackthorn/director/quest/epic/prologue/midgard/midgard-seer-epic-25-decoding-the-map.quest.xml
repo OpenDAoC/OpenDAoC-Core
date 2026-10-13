@@ -226,7 +226,6 @@
             <on-complete>
                 <remove-item itemId="midgard_seer_epic_25_translated_map"
                              count="1" />
-                <complete-quest>Inaksha says, “At last, Fressen's marks have meaning. This path concerns elves, the Rod of Mimir, and a name I do not yet understand: Gashir. At level 30, return to me after I have followed the map through my visions.” You complete Decoding the Map.</complete-quest>
             </on-complete>
         </step>
     </steps>

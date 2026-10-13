@@ -338,7 +338,6 @@
             <on-complete>
                 <remove-item itemId="hibernia_focus_epic_15_ore_sample"
                              count="1" />
-                <complete-quest>Dera accepts Cucugar's Ore Sample and begins her examination. At level 20, return to Dera beside the forge in Mag Mell and ask about these materials to begin Stolen Ore II.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -405,9 +405,6 @@
             <objectives>
                 <interact-npc npcId="82f38771-e16d-48f5-8957-d2f11182e0bd" />
             </objectives>
-            <on-complete>
-                <complete-quest>Kimba honors your service and presents the class-appropriate weapon you select.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="451855030"

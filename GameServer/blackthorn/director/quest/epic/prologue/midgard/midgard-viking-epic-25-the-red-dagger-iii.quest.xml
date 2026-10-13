@@ -169,9 +169,6 @@
                              phrase="the Thane's Blood flows from many hands"
                              prompt="Dahn would not send you before the work was ready. Show proper respect, then tell me his words: [the Thane's Blood flows from many hands]." />
             </objectives>
-            <on-complete>
-                <complete-quest>The Gythja understands: every hand that forged, stole, guarded, or sought the axe has fed its legend. Return to the Gythja of Bragi in Jordheim at level 30. Then she will send you to face Thane's Blood itself.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="10597216"

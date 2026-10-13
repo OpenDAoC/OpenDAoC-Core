@@ -92,7 +92,6 @@
             <on-complete>
                 <remove-item itemId="midgard_viking_epic_11_stolen_taldos_amulet"
                              count="1" />
-                <complete-quest>Taldos is released and returns the amulet to you. You complete Taldos' Amulet.</complete-quest>
             </on-complete>
         </step>
     </steps>

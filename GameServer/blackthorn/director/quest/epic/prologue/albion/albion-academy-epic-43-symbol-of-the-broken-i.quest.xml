@@ -231,9 +231,6 @@
                              phrase="raising up demons"
                              prompt="Tell Master Berwick that Caelin Finan's examination points to Morgana's interest in [raising up demons]. The Academy cannot act on a vague fear: Berwick must hear the conclusion, understand that the necromantic altar could summon demons, and decide what the trainers will do next. Speak the phrase exactly after greeting him, then receive the ring prepared for a Minstrel and await the Academy's decision." />
             </objectives>
-            <on-complete>
-                <complete-quest>You complete Symbol of the Broken at level 43.</complete-quest>
-            </on-complete>
         </step>
         <step id="06-trainer-sorcerer"
               optional="true"
@@ -259,9 +256,6 @@
                              phrase="raising up demons"
                              prompt="Tell Magess Cormac that Caelin Finan's examination points to Morgana's interest in [raising up demons]. The Academy cannot act on a vague fear: Cormac must hear the conclusion, understand that the necromantic altar could summon demons, and decide what the trainers will do next. Speak the phrase exactly after greeting her, then receive the ring prepared for a Sorcerer and await the Academy's decision." />
             </objectives>
-            <on-complete>
-                <complete-quest>You complete Symbol of the Broken at level 43.</complete-quest>
-            </on-complete>
         </step>
         <step id="06-trainer-wizard"
               optional="true"
@@ -287,9 +281,6 @@
                              phrase="raising up demons"
                              prompt="Tell Master Grundelth that Caelin Finan's examination points to Morgana's interest in [raising up demons]. The Academy cannot act on a vague fear: Grundelth must hear the conclusion, understand that the necromantic altar could summon demons, and decide what the trainers will do next. Speak the phrase exactly after greeting him, then receive the ring prepared for a Wizard and await the Academy's decision." />
             </objectives>
-            <on-complete>
-                <complete-quest>You complete Symbol of the Broken at level 43.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="1970786560"

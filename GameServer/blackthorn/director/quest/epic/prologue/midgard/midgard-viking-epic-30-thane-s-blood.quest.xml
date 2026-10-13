@@ -145,9 +145,6 @@
                              phrase="been found"
                              prompt="The Gythja of Bragi asks whether Thane's Blood has [been found]." />
             </objectives>
-            <on-complete>
-                <complete-quest>The Gythja of Bragi confirms that Thane's Blood is beyond the Red Daggers' reach. You complete Thane's Blood.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="76562168"

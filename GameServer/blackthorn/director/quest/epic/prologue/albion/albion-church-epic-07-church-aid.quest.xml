@@ -133,7 +133,6 @@
             </objectives>
             <on-complete>
                 <say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Cemmeth receives the third and final toe, then places it beside the other two and compares the three proofs with the patrol's account. Every promised River Sprite has been defeated, and every kill has produced the evidence he needed to distinguish the true threat from the River Spritelings that were never part of his request. The riverbank may still remember the creatures that haunted it, but Cotswold's guards can now report that the immediate danger has been checked. You carried the Church's duty from Camelot to Humberton and then into the work that protected this village; Cemmeth will send the completed account onward and name your service when the Church asks what was done.</say>
-                <complete-quest>You give Cemmeth all three River Sprite Toes and complete Church Aid.</complete-quest>
             </on-complete>
         </step>
     </steps>

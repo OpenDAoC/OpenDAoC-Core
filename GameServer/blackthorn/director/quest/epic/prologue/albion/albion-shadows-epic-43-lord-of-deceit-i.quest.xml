@@ -436,7 +436,6 @@
                 <remove-item itemId="s43translated"
                              count="1" />
                 <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">This does not bode well. I did not review the documents in depth, but I see no mention of goblins in the translated record. Our scribes will have to examine the reports more closely before we can decide what the northern camps truly reveal. You have done well, and your speed has carried the evidence farther than our scouts could manage. We will require your assistance once we have had time to study Delfina's reports. Return to me later and perhaps I will have news. For now, take your rest and know that this chapter has given us a lead instead of another rumor.</say>
-                <complete-quest>Rhodri has the completed translation. The evidence will shape the next chapter when you return at level 45.</complete-quest>
             </on-complete>
         </step>
     </steps>
