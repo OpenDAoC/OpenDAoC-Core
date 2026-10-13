@@ -74,18 +74,15 @@ public sealed class EpicQuestStructureValidationTests
     }
 
     [Fact]
-    public void MacnolEncounterIsPassiveUntilTheQuestScopedBetrayal()
+    public void MacnolStartsAttackingOnlyAfterTheQuestBetrayal()
     {
         DirectoryInfo root = FindRepositoryRoot();
-        string encounterPath = Path.Combine(root.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-hibernia-essence-macnol-betrayer.npc.xml");
         string questPath = Path.Combine(root.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-essence-epic-15-seek-the-moonstone-i.quest.xml");
-        XElement encounter = XDocument.Load(encounterPath).Root!;
         XElement quest = XDocument.Load(questPath).Root!;
 
-        Assert.NotNull(encounter.Element("behaviors")?.Element("passive"));
-        Assert.Empty(encounter.Element("on-spawn")?.Descendants("start-attack") ?? Enumerable.Empty<XElement>());
         Assert.Contains(quest.Descendants("npc").Where(npc => (string?)npc.Attribute("npcId") == "18f4d5e4-e799-460d-99b4-a8219187177f"), npc =>
-            npc.Descendants("on-receive-item").Descendants("start-attack").Any());
+            npc.Descendants("on-receive-item").Descendants("start-attack").Any() &&
+            !npc.Descendants("on-receive-item").Descendants("spawn-npc-director").Any());
     }
 
     private static DirectoryInfo FindRepositoryRoot()

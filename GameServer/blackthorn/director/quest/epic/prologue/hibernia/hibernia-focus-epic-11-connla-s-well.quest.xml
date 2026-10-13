@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-11-connla-s-well"
-       version="16"
+       version="17"
        name="Epic - Connla's Well"
        startNpcId="755b787d-73ce-4b38-86de-b2775642247e"
        minLevel="11"
@@ -26,9 +26,6 @@
         <class-any value="40, 44, 50, 46" />
         <quest-completed questId="hibernia-focus-epic-07-destructive-forces" />
     </eligibility>
-    <state>
-        <variable name="caora-defeated" initial="false" />
-    </state>
     <on-abandon>
         <remove-item itemId="hibernia_focus_epic_11_powder"
                      count="1" />
@@ -64,9 +61,6 @@
                              phrase="Connla's Well"
                              prompt="Aodh says a terrible beast has taken [Connla's Well]." />
             </objectives>
-            <on-complete>
-                <message>Your trainer sends you to Edana in Connla to learn the route to Caora's lake.</message>
-            </on-complete>
         </step>
         <step id="hear-the-tale-of-connlas-well-hero"
               optional="true">
@@ -95,9 +89,6 @@
                              phrase="Connla's Well"
                              prompt="Riofach says a terrible beast has taken [Connla's Well]." />
             </objectives>
-            <on-complete>
-                <message>Your trainer sends you to Slevin at the guard tower north of Connla.</message>
-            </on-complete>
         </step>
         <step id="hear-the-tale-of-connlas-well-ranger"
               optional="true">
@@ -126,9 +117,6 @@
                              phrase="Connla's Well"
                              prompt="Mavelle says a terrible beast has taken [Connla's Well]." />
             </objectives>
-            <on-complete>
-                <message>Your trainer sends you to Ronan in the large wooden hut at Connla.</message>
-            </on-complete>
         </step>
         <step id="hear-the-tale-of-connlas-well-warden"
               optional="true">
@@ -157,9 +145,6 @@
                              phrase="Connla's Well"
                              prompt="Labhras says a terrible beast has taken [Connla's Well]." />
             </objectives>
-            <on-complete>
-                <message>Your trainer sends you to Edana in Connla to learn the route to Caora's lake.</message>
-            </on-complete>
         </step>
         <step id="ask-edana-about-caora-eldritch"
               optional="true">
@@ -188,9 +173,6 @@
                              phrase="Caora at the well"
                              prompt="Ask Edana about [Caora at the well]." />
             </objectives>
-            <on-complete>
-                <message>Edana gives you the verified route to the small lake northeast of Connla.</message>
-            </on-complete>
         </step>
         <step id="ask-edana-about-caora-warden"
               optional="true">
@@ -219,9 +201,6 @@
                              phrase="Caora at the well"
                              prompt="Ask Edana about [Caora at the well]." />
             </objectives>
-            <on-complete>
-                <message>Edana gives you the verified route to the small lake northeast of Connla.</message>
-            </on-complete>
         </step>
         <step id="ask-ronan-about-caora"
               optional="true">
@@ -250,9 +229,6 @@
                              phrase="Caora east of the river"
                              prompt="Ask Ronan about [Caora east of the river]." />
             </objectives>
-            <on-complete>
-                <message>Ronan gives you the eastern route to Caora's lake.</message>
-            </on-complete>
         </step>
         <step id="find-caora-at-connlas-well-eldritch"
               optional="true">
@@ -261,23 +237,6 @@
             <goal>Defeat Caora at Connla's Well after dark.</goal>
             <conditions>
                 <class value="40" />
-            </conditions>
-            <objectives>
-                <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
-            </objectives>
-            <on-complete>
-                <set-state target="caora-defeated" value="true" />
-                <message>You have defeated Caora at Connla's Well after dark and completed this part of the Path of Focus.</message>
-            </on-complete>
-        </step>
-        <step id="defeat-caora-eldritch"
-              optional="true">
-            <title>Caora's Challenge</title>
-            <description>After nightfall, defeat Caora at Connla's Well. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Defeat Caora at Connla's Well after nightfall.</goal>
-            <conditions>
-                <class value="40" />
-                <state-is name="caora-defeated" value="false" />
             </conditions>
             <objectives>
                 <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
@@ -294,23 +253,6 @@
             <objectives>
                 <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
             </objectives>
-            <on-complete>
-                <set-state target="caora-defeated" value="true" />
-                <message>You have defeated Caora at Connla's Well after dark and completed this part of the Path of Focus.</message>
-            </on-complete>
-        </step>
-        <step id="defeat-caora-warden"
-              optional="true">
-            <title>Caora's Challenge</title>
-            <description>After nightfall, defeat Caora at Connla's Well. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Defeat Caora at Connla's Well after nightfall.</goal>
-            <conditions>
-                <class value="46" />
-                <state-is name="caora-defeated" value="false" />
-            </conditions>
-            <objectives>
-                <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
-            </objectives>
         </step>
         <step id="find-caora-at-connlas-well-ranger"
               optional="true">
@@ -319,23 +261,6 @@
             <goal>Defeat Caora at Connla's Well after dark.</goal>
             <conditions>
                 <class value="50" />
-            </conditions>
-            <objectives>
-                <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
-            </objectives>
-            <on-complete>
-                <set-state target="caora-defeated" value="true" />
-                <message>You have defeated Caora at Connla's Well after dark and completed this part of the Path of Focus.</message>
-            </on-complete>
-        </step>
-        <step id="defeat-caora-ranger"
-              optional="true">
-            <title>Caora's Challenge</title>
-            <description>After nightfall, defeat Caora at Connla's Well. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Defeat Caora at Connla's Well after nightfall.</goal>
-            <conditions>
-                <class value="50" />
-                <state-is name="caora-defeated" value="false" />
             </conditions>
             <objectives>
                 <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
@@ -427,7 +352,6 @@
             <on-complete>
                 <give-item itemId="hibernia_focus_epic_11_powder"
                            count="1" />
-                <message>You receive the Powder from Slevin.</message>
             </on-complete>
         </step>
         <step id="offer-viola-the-powder"
@@ -490,7 +414,6 @@
                              count="1" />
                 <give-item itemId="hibernia_focus_epic_11_empyrean_formula"
                            count="1" />
-                <message>You receive the Empyrean Formula from Viola.</message>
             </on-complete>
         </step>
         <step id="speak-with-maeve"
@@ -551,7 +474,6 @@
             <on-complete>
                 <remove-item itemId="hibernia_focus_epic_11_empyrean_formula"
                              count="1" />
-                <dialogue>Maeve studies the formula and closes her eyes, muttering incomprehensibly over a piece of jewellery.</dialogue>
             </on-complete>
         </step>
     </steps>
