@@ -118,34 +118,18 @@
                              prompt="Inaksha believes the scholar Gorne may be the only person able to unravel the mystery of the priest, the great staff, and the uncertain power shown in her vision. Say [find him] and accept the charge she places before you. Her plea is not a request to chase another rumor: she needs Gorne to test the vision against the history of Midgard, determine what the Rod's direction foretells, and explain whether its return promises healing, ruin, or a choice no seer can yet see clearly." />
             </objectives>
         </step>
-        <step id="complete-healer-rod-and-scholars"
-              optional="true">
+        <step id="complete-rod-and-scholars">
             <title>The Rod and the Scholars</title>
-            <description>The healer branch has been placed in your hands. Complete The Rod and the Scholars, recover the Book of Lore from Prugor, and return the truth of the Rod of Mimir through Kjell and Inaksha.</description>
+            <description>The healer & shaman branch has been placed in your hands. Complete The Rod and the Scholars, recover the Book of Lore from Prugor, and return the truth of the Rod of Mimir through Kjell and Inaksha.</description>
             <goal>Complete The Rod and the Scholars quest.</goal>
             <conditions>
-                <class value="26" />
+                <class-any value="26, 28" />
             </conditions>
             <on-start>
-                <start-quest questId="midgard-seer-epic-15-the-rod-and-the-scholars-healer" />
+                <start-quest questId="midgard-seer-epic-15-the-rod-and-the-scholars" />
             </on-start>
             <objectives>
-                <quest-completed questId="midgard-seer-epic-15-the-rod-and-the-scholars-healer" />
-            </objectives>
-        </step>
-        <step id="complete-shaman-rod-and-scholars"
-              optional="true">
-            <title>The Rod and the Scholars</title>
-            <description>The shaman branch has been placed in your hands. Complete The Rod and the Scholars, recover the Book of Lore from Prugor, and return the truth of the Rod of Mimir through Kjell and Inaksha.</description>
-            <goal>Complete The Rod and the Scholars quest.</goal>
-            <conditions>
-                <class value="28" />
-            </conditions>
-            <on-start>
-                <start-quest questId="midgard-seer-epic-15-the-rod-and-the-scholars-shaman" />
-            </on-start>
-            <objectives>
-                <quest-completed questId="midgard-seer-epic-15-the-rod-and-the-scholars-shaman" />
+                <quest-completed questId="midgard-seer-epic-15-the-rod-and-the-scholars" />
             </objectives>
         </step>
     </steps>
