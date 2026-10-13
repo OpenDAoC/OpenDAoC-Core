@@ -26,9 +26,12 @@ import {
   ACTIVE_DAYS,
   ActiveDay,
   formatActiveRanges,
+  HOUR_PRESETS,
+  localRangeToUtcHours,
   getTimezoneLabel,
   LOCAL_WINDOWS,
   LocalWindowKey,
+  overlapScore,
   overlapsLocalWindow,
 } from "../guild/timezone";
 import { guildPanelClass, SectionTitle, Stat, ToggleChip } from "../guild/ui";
@@ -81,6 +84,8 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
   const [search, setSearch] = useState("");
   const [focus, setFocus] = useState<string[]>([]);
   const [windows, setWindows] = useState<LocalWindowKey[]>([]);
+  const [myHours, setMyHours] = useState<number[]>(readMyHours);
+  const [minOverlap, setMinOverlap] = useState(0);
   const [days, setDays] = useState<ActiveDay[]>([]);
   const [size, setSize] = useState<SizeFilter>("any");
   const [needsMyClass, setNeedsMyClass] = useState(false);
@@ -109,6 +114,8 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
   const hasLookingFor = guilds.some((guild) => guild.lookingFor !== undefined);
   const hasMinLevel = guilds.some((guild) => guild.minLevel !== undefined);
 
+  const rankByHours = hasActiveHours && myHours.length > 0;
+
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return guilds
@@ -126,6 +133,14 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
           days.length === 0 ||
           days.some((d) => guild.activeDays?.includes(d)),
       )
+      .filter(
+        (guild) =>
+          !hasActiveHours ||
+          minOverlap === 0 ||
+          myHours.length === 0 ||
+          (overlapScore(guild.activeHoursUtc, myHours) ?? 0) >=
+            minOverlap / 100,
+      )
       .filter((guild) => sizeMatches(size, guild.memberCount))
       .filter(
         (guild) =>
@@ -139,6 +154,10 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
       )
       .sort(
         (a, b) =>
+          (rankByHours
+            ? (overlapScore(b.activeHoursUtc, myHours) ?? -1) -
+              (overlapScore(a.activeHoursUtc, myHours) ?? -1)
+            : 0) ||
           (b.onlineCount ?? 0) - (a.onlineCount ?? 0) ||
           b.memberCount - a.memberCount,
       );
@@ -148,6 +167,9 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
     focus,
     windows,
     days,
+    myHours,
+    minOverlap,
+    rankByHours,
     size,
     needsMyClass,
     meetsLevel,
@@ -168,11 +190,20 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
     setNote("");
   }, [selected?.id]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(MY_HOURS_KEY, JSON.stringify(myHours));
+    } catch {
+      // storage can be blocked; the choice just will not be remembered
+    }
+  }, [myHours]);
+
   const clearFilters = () => {
     setSearch("");
     setFocus([]);
     setWindows([]);
     setDays([]);
+    setMinOverlap(0);
     setSize("any");
     setNeedsMyClass(false);
     setMeetsLevel(false);
@@ -223,6 +254,7 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
   const filterActive =
     focus.length > 0 ||
     (hasActiveHours && windows.length > 0) ||
+    (hasActiveHours && minOverlap > 0 && myHours.length > 0) ||
     (hasActiveDays && days.length > 0) ||
     size !== "any" ||
     (hasLookingFor && needsMyClass) ||
@@ -315,6 +347,18 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
                   ))}
               </FilterGroup>
             )}
+            {hasActiveHours && myHours.length > 0 && (
+              <FilterGroup title="Hours overlap">
+                {OVERLAP_OPTIONS.map((option) => (
+                  <ToggleChip
+                    key={option.value}
+                    label={option.label}
+                    on={minOverlap === option.value}
+                    onClick={() => setMinOverlap(option.value)}
+                  />
+                ))}
+              </FilterGroup>
+            )}
             <FilterGroup title="Size">
               {SIZE_FILTERS.map((option) => (
                 <ToggleChip
@@ -352,9 +396,45 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
                   : `${filtered.length} ${filtered.length === 1 ? "guild" : "guilds"} recruiting`}
               </span>
               <span className="text-[13px] text-neutral-500">
-                Most active first
+                {rankByHours ? "Best hours match first" : "Most active first"}
               </span>
             </div>
+            {hasActiveHours && (
+              <div className="bt-border flex flex-col gap-[6px] bg-black/30 px-3 py-2">
+                <div className="flex items-center gap-2">
+                  <span className="ysabeauBold text-[15px] text-[#d9b770]">
+                    When do you play?
+                  </span>
+                  <span className="text-[13px] text-neutral-400">
+                    {formatActiveRanges(myHours) ||
+                      `${getTimezoneLabel()}, click or drag the hours you are online`}
+                  </span>
+                  <div className="ml-auto flex gap-[6px]">
+                    {HOUR_PRESETS.map((preset) => (
+                      <ToggleChip
+                        key={preset.label}
+                        label={preset.label}
+                        on={false}
+                        onClick={() =>
+                          setMyHours(
+                            localRangeToUtcHours(preset.start, preset.end),
+                          )
+                        }
+                      />
+                    ))}
+                    <ToggleChip
+                      label="Clear"
+                      on={false}
+                      onClick={() => {
+                        setMyHours([]);
+                        setMinOverlap(0);
+                      }}
+                    />
+                  </div>
+                </div>
+                <ActiveHours value={myHours} onChange={setMyHours} />
+              </div>
+            )}
             <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
               {filtered.map((guild) => (
                 <button
@@ -410,6 +490,11 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
                             Active {formatActiveRanges(guild.activeHoursUtc)}
                           </span>
                         )}
+                      {rankByHours && (
+                        <OverlapBadge
+                          score={overlapScore(guild.activeHoursUtc, myHours)}
+                        />
+                      )}
                       {guild.lookingFor && guild.lookingFor.length > 0 && (
                         <span className="ml-1 text-[13px] text-[#d9b770]">
                           Needs: {guild.lookingFor.join(", ")}
@@ -505,7 +590,22 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
                           {formatActiveRanges(selected.activeHoursUtc)}
                         </span>
                       </div>
-                      <ActiveHours value={selected.activeHoursUtc} />
+                      <ActiveHours
+                        value={selected.activeHoursUtc}
+                        mine={myHours}
+                      />
+                      {rankByHours && (
+                        <div className="flex items-center gap-2 text-[13px] text-neutral-400">
+                          <span className="inline-block h-[3px] w-4 bg-[#7dd3fc]" />
+                          Your hours
+                          <OverlapBadge
+                            score={overlapScore(
+                              selected.activeHoursUtc,
+                              myHours,
+                            )}
+                          />
+                        </div>
+                      )}
                     </div>
                   )}
                 {selectedApply.canApply && selected.access !== "Open" && (
@@ -608,6 +708,44 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
         )}
       </footer>
     </div>
+  );
+}
+
+const MY_HOURS_KEY = "guildFinderMyHours";
+
+const OVERLAP_OPTIONS = [
+  { value: 0, label: "Any" },
+  { value: 50, label: "50%+" },
+  { value: 75, label: "75%+" },
+];
+
+const readMyHours = (): number[] => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(MY_HOURS_KEY) || "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter((h) => Number.isInteger(h) && h >= 0 && h < 24)
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+/** How much of a guild's active time is inside the player's own hours. */
+function OverlapBadge({ score }: { score?: number }) {
+  if (score === undefined) {
+    return null;
+  }
+  const percent = Math.round(score * 100);
+  const [tone, label] =
+    percent >= 75
+      ? ["text-green-400", "good fit"]
+      : percent >= 50
+        ? ["text-amber-400", "partial fit"]
+        : ["text-[#d9a099]", "poor fit"];
+  return (
+    <span className={`text-[13px] ${tone}`}>
+      {percent}% in your hours ({label})
+    </span>
   );
 }
 

@@ -6,6 +6,8 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 interface Props {
   /** Active UTC hours of the day. */
   value: number[];
+  /** UTC hours to mark underneath, e.g. when the viewer plays. */
+  mine?: number[];
   /** When set, cells can be clicked or dragged across to toggle them. */
   onChange?: (utcHours: number[]) => void;
   disabled?: boolean;
@@ -15,10 +17,16 @@ interface Props {
  * 24 cells for the viewer's local day. Stored values are UTC hours, so the
  * strip rotates with the viewer's timezone while the schedule stays fixed.
  */
-export default function ActiveHours({ value, onChange, disabled }: Props) {
+export default function ActiveHours({
+  value,
+  mine,
+  onChange,
+  disabled,
+}: Props) {
   const editable = Boolean(onChange) && !disabled;
   const paint = useRef<boolean | null>(null);
   const active = new Set(value);
+  const mineSet = new Set(mine ?? []);
 
   useEffect(() => {
     const stop = () => {
@@ -69,7 +77,7 @@ export default function ActiveHours({ value, onChange, disabled }: Props) {
                 on
                   ? "border-[#d9b770]/70 bg-[#d9b770]/45"
                   : "border-neutral-700/60 bg-black/40"
-              } ${editable ? "cursor-pointer hover:border-neutral-400" : "cursor-default"}`}
+              } ${mineSet.has(localToUtcHour(hour)) ? "shadow-[inset_0_-3px_0_#7dd3fc]" : ""} ${editable ? "cursor-pointer hover:border-neutral-400" : "cursor-default"}`}
             />
           );
         })}

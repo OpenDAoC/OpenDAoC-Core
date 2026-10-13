@@ -103,10 +103,10 @@ const descriptors: Record<string, WindowDescriptor> = {
   GuildFinder: {
     route: "/btui/guildfinder",
     label: "guildfinder",
-    width: 850,
-    height: 580,
+    width: 1040,
+    height: 680,
   },
-  Guild: { route: "/btui/guild", label: "guild", width: 943, height: 620 },
+  Guild: { route: "/btui/guild", label: "guild", width: 1040, height: 680 },
   RealmWar: {
     route: "/btui/realmwar",
     label: "realmwar",
