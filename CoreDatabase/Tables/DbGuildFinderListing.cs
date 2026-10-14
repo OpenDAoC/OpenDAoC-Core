@@ -16,6 +16,8 @@ namespace DOL.Database
 		private string m_rvrStyle;
 		private string m_timezone;
 		private string m_archetype;
+		private string m_activeHoursUtc;
+		private string m_activeDays;
 		private DateTime m_createdAt;
 		private DateTime m_updatedAt;
 
@@ -87,6 +89,22 @@ namespace DOL.Database
 		{
 			get { return m_archetype; }
 			set { Dirty = true; m_archetype = value; }
+		}
+
+		/// <summary>Comma separated UTC hours of the day (0-23) the guild is active, e.g. "18,19,20".</summary>
+		[DataElement(AllowDbNull = true, Varchar = 80)]
+		public string ActiveHoursUtc
+		{
+			get { return m_activeHoursUtc; }
+			set { Dirty = true; m_activeHoursUtc = value; }
+		}
+
+		/// <summary>Comma separated list of Weekdays and/or Weekends.</summary>
+		[DataElement(AllowDbNull = true, Varchar = 24)]
+		public string ActiveDays
+		{
+			get { return m_activeDays; }
+			set { Dirty = true; m_activeDays = value; }
 		}
 
 		[DataElement(AllowDbNull = false)]

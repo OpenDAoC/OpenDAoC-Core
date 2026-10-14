@@ -93,11 +93,18 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
   const [selectedId, setSelectedId] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  // Realm loyalty: other realms' guilds stay out of sight until asked for.
+  const [allRealms, setAllRealms] = useState(false);
 
   const currentCharacter = getCurrentCharacter(playerInfo);
   const myLevel = playerInfo?.level ?? currentCharacter?.level ?? 0;
   const myClass = playerInfo?.className || "";
   const myGuildId = playerInfo?.guildId || "";
+  const myRealm = playerInfo?.realm ?? 0;
+  const myRealmName = myRealm ? getRealmName(myRealm) : "Unknown";
+  const knowsRealm = myRealmName !== "Unknown";
+  const isOtherRealm = (guild: GuildListing) =>
+    knowsRealm && Boolean(guild.realm) && guild.realm !== myRealm;
 
   const guildsQuery = useQuery({
     queryKey: guildFinderQueryKey,
@@ -107,16 +114,20 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
     enabled: authStatus === AuthStatus.Valid,
   });
   const guilds = useMemo(() => guildsQuery.data ?? [], [guildsQuery.data]);
+  // The server sends an empty list for a guild that has not set these, so
+  // "has data" means non-empty rather than present.
   const hasActiveHours = guilds.some(
-    (guild) => guild.activeHoursUtc !== undefined,
+    (guild) => (guild.activeHoursUtc?.length ?? 0) > 0,
   );
-  const hasActiveDays = guilds.some((guild) => guild.activeDays !== undefined);
+  const hasActiveDays = guilds.some(
+    (guild) => (guild.activeDays?.length ?? 0) > 0,
+  );
   const hasLookingFor = guilds.some((guild) => guild.lookingFor !== undefined);
   const hasMinLevel = guilds.some((guild) => guild.minLevel !== undefined);
 
   const rankByHours = hasActiveHours && myHours.length > 0;
 
-  const filtered = useMemo(() => {
+  const matching = useMemo(() => {
     const query = search.trim().toLowerCase();
     return guilds
       .filter((guild) => !query || guild.name.toLowerCase().includes(query))
@@ -180,6 +191,14 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
     hasLookingFor,
     hasMinLevel,
   ]);
+  const filtered = useMemo(
+    () =>
+      allRealms ? matching : matching.filter((guild) => !isOtherRealm(guild)),
+    // isOtherRealm depends only on the player's realm.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [matching, allRealms, myRealm, knowsRealm],
+  );
+  const hiddenOtherRealms = matching.length - filtered.length;
 
   const selected =
     guilds.find((guild) => guild.id === selectedId) || filtered[0] || guilds[0];
@@ -228,6 +247,12 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
   };
 
   const applyState = (guild: GuildListing) => {
+    if (isOtherRealm(guild)) {
+      return {
+        canApply: false,
+        message: `This is a ${getRealmName(guild.realm)} guild. You can only join guilds of your own realm.`,
+      };
+    }
     if (inGuild) {
       return {
         canApply: false,
@@ -290,8 +315,32 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
             },
           ]}
         />
+        {knowsRealm && (
+          <div className="ml-auto flex" role="group" aria-label="Realms shown">
+            {(
+              [
+                [false, `${myRealmName} guilds`],
+                [true, "All realms"],
+              ] as Array<[boolean, string]>
+            ).map(([value, label]) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={allRealms === value}
+                onClick={() => setAllRealms(value)}
+                className={`-ml-px h-[38px] shrink-0 whitespace-nowrap border px-[14px] text-sm first:ml-0 ${
+                  allRealms === value
+                    ? "relative border-[#d9b770]/60 bg-[#d9b770]/10 text-[#f1d08a]"
+                    : "border-neutral-600/65 bg-black/35 text-neutral-400 hover:text-white"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <BTSearchField
-          containerClassName="ml-auto w-[260px]"
+          containerClassName={`${knowsRealm ? "" : "ml-auto "}w-[260px]`}
           placeholder="Search guild names"
           aria-label="Search guild names"
           value={search}
@@ -393,48 +442,67 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
               <span>
                 {guildsQuery.isLoading
                   ? "Loading guilds..."
-                  : `${filtered.length} ${filtered.length === 1 ? "guild" : "guilds"} recruiting`}
+                  : `${filtered.length} ${filtered.length === 1 ? "guild" : "guilds"} recruiting${knowsRealm && !allRealms ? ` in ${myRealmName}` : ""}`}
+                {hiddenOtherRealms > 0 && (
+                  <>
+                    {" · "}
+                    <span className="text-[#cfc6ba]">
+                      {hiddenOtherRealms} in other realms hidden
+                    </span>{" "}
+                    <button
+                      type="button"
+                      onClick={() => setAllRealms(true)}
+                      className="text-[#d9b770] underline hover:text-[#f1d08a]"
+                    >
+                      Show
+                    </button>
+                  </>
+                )}
               </span>
               <span className="text-[13px] text-neutral-500">
                 {rankByHours ? "Best hours match first" : "Most active first"}
               </span>
             </div>
-            {hasActiveHours && (
-              <div className="bt-border flex flex-col gap-[6px] bg-black/30 px-3 py-2">
-                <div className="flex items-center gap-2">
-                  <span className="ysabeauBold text-[15px] text-[#d9b770]">
-                    When do you play?
-                  </span>
-                  <span className="text-[13px] text-neutral-400">
-                    {formatActiveRanges(myHours) ||
-                      `${getTimezoneLabel()}, click or drag the hours you are online`}
-                  </span>
-                  <div className="ml-auto flex gap-[6px]">
-                    {HOUR_PRESETS.map((preset) => (
-                      <ToggleChip
-                        key={preset.label}
-                        label={preset.label}
-                        on={false}
-                        onClick={() =>
-                          setMyHours(
-                            localRangeToUtcHours(preset.start, preset.end),
-                          )
-                        }
-                      />
-                    ))}
+            <div className="bt-border flex flex-col gap-[6px] bg-black/30 px-3 py-2">
+              <div className="flex items-center gap-2">
+                <span className="ysabeauBold text-[15px] text-[#d9b770]">
+                  When do you play?
+                </span>
+                <span className="text-[13px] text-neutral-400">
+                  {formatActiveRanges(myHours) ||
+                    `${getTimezoneLabel()}, click or drag the hours you are online`}
+                </span>
+                <div className="ml-auto flex gap-[6px]">
+                  {HOUR_PRESETS.map((preset) => (
                     <ToggleChip
-                      label="Clear"
+                      key={preset.label}
+                      label={preset.label}
                       on={false}
-                      onClick={() => {
-                        setMyHours([]);
-                        setMinOverlap(0);
-                      }}
+                      onClick={() =>
+                        setMyHours(
+                          localRangeToUtcHours(preset.start, preset.end),
+                        )
+                      }
                     />
-                  </div>
+                  ))}
+                  <ToggleChip
+                    label="Clear"
+                    on={false}
+                    onClick={() => {
+                      setMyHours([]);
+                      setMinOverlap(0);
+                    }}
+                  />
                 </div>
-                <ActiveHours value={myHours} onChange={setMyHours} />
               </div>
-            )}
+              <ActiveHours value={myHours} onChange={setMyHours} />
+              {!hasActiveHours && (
+                <span className="text-[13px] text-neutral-500">
+                  No guild has listed its hours yet. Set yours now and guilds
+                  will be matched against them as they add theirs.
+                </span>
+              )}
+            </div>
             <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
               {filtered.map((guild) => (
                 <button
@@ -462,6 +530,11 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
                       >
                         {guild.access === "Open" ? "Open" : "Application"}
                       </span>
+                      {isOtherRealm(guild) && (
+                        <span className="whitespace-nowrap text-[13px] text-[#93c5fd]">
+                          {getRealmName(guild.realm)}
+                        </span>
+                      )}
                       <span className="ml-auto whitespace-nowrap text-[13px] text-neutral-400">
                         {guild.memberCount} members
                         {guild.onlineCount !== undefined && (

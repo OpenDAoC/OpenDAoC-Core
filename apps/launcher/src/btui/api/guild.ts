@@ -15,19 +15,18 @@ export interface GuildMemberSummary {
   rankTitle?: string;
   permissions?: string[];
   canChangeRank?: boolean;
-  /** Minutes since the member was last online. Absent or 0 when online. */
-  lastOnlineMinutes?: number;
-  zone?: string;
-  race?: string;
-  officerNote?: string;
-  joinedAt?: string;
-  bountyContributed?: number;
+  /** Minutes since the member was last online: 0 while online, null when unknown. */
+  lastOnlineMinutes?: number | null;
+  /** Current zone. Only sent to viewers with the View right, and only while online. */
+  zone?: string | null;
 }
 
 export interface GuildRankInfo {
   level: number;
   title: string;
   permissions: string[];
+  /** Every rank right by its server key (GcHear, Invite, View, ...). */
+  rights?: Record<string, boolean>;
 }
 
 export interface GuildPinnedMessage {
@@ -75,6 +74,10 @@ export interface GuildWindowSnapshot {
     info?: string;
     motdSetBy?: string;
     motdSetAt?: string;
+    duesOn?: boolean;
+    duesPercent?: number;
+    /** 0 when the guild has no house. */
+    guildHouseNumber?: number;
   };
   viewer?: {
     characterId?: string;
@@ -83,6 +86,11 @@ export interface GuildWindowSnapshot {
     isLeader?: boolean;
     canManageRanks?: boolean;
     canInviteMembers?: boolean;
+    /** The View right: zone and other member details in the roster. */
+    canViewDetails?: boolean;
+    canRemoveMembers?: boolean;
+    canEditRanks?: boolean;
+    canManageEvents?: boolean;
   };
   members: GuildMemberSummary[];
   ranks?: GuildRankInfo[];
@@ -122,3 +130,22 @@ export const changeGuildMemberRank = async (
 
 export const inviteGuildMember = async (playerName: string) =>
   httpPost("guild/members/invite", { playerName });
+
+export const removeGuildMember = async (characterId: string) =>
+  httpPost("guild/members/remove", { characterId });
+
+export interface UpdateGuildEventRequest extends CreateGuildEventRequest {
+  eventId: string;
+}
+
+export const updateGuildEvent = async (event: UpdateGuildEventRequest) =>
+  httpPost("guild/events/update", event);
+
+export const deleteGuildEvent = async (eventId: string) =>
+  httpPost("guild/events/delete", { eventId });
+
+export const updateGuildRank = async (
+  rankLevel: number,
+  title: string,
+  rights: Record<string, boolean>,
+) => httpPost("guild/ranks/update", { rankLevel, title, rights });
