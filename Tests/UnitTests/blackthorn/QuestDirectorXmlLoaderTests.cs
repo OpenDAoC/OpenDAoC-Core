@@ -3073,8 +3073,8 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.DoesNotContain(argyleObjectives, objective => objective.Type is "give-item" or "deliver-item" or "remove-item");
         Assert.Contains(argyleObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-midgard-masrim" && objective.Phrase == "ready to begin");
         Assert.Contains(argyleObjectives, objective => objective.Type == "kill" && objective.Target == "d7187d48-ac6f-448d-adce-1fe644e100ef");
-        Assert.Equal(1, argyleObjectives.Count(objective => objective.Type == "kill"));
-        Assert.DoesNotContain(argyleObjectives, objective => objective.Type == "kill" && objective.Match == "name");
+        Assert.Contains(argyleObjectives, objective => objective.Type == "kill" && objective.Target == "undead scout" && objective.Match == "name" && objective.Count == 2);
+        Assert.Equal(2, argyleObjectives.Count(objective => objective.Type == "kill"));
         Assert.True(argyle.Rewards.Experience >= 860160);
         Assert.Contains(argyle.Rewards.Items, reward => reward.ItemId == "dbe_101919" && reward.ClassName == "23");
 
