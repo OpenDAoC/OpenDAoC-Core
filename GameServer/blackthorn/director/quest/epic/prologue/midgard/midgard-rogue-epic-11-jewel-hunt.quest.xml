@@ -20,7 +20,7 @@
         <quest-completed questId="midgard-epic-07-traveler-s-way" />
     </eligibility>
     <on-abandon>
-        <remove-item itemId="711acff4-15db-435d-90e0-8ab77c15c89f"
+        <remove-item itemId="midgard_rogue_epic_11_plain_necklace"
                      count="1" />
     </on-abandon>
     <steps>
@@ -50,8 +50,6 @@
                     <on-interact>
                         <actions>
                             <say-to-player target="event-player">Boidoc sent you across the way, then. I am Lalida, the Skald trainer, and I understand why he chose to send you to me rather than explain the matter himself. I have kept Boidoc's Necklace for the hand he trusts to carry it onward. Take it now, and keep it safe; this is not a prize to spend or discard, but the beginning of the work Boidoc has placed before you. I will not burden you with the rest until you have received it properly. Hold to the instructions you were given, remember that the necklace came through my hands from Boidoc, and be ready to return to the road when the next part of the task is made clear.</say-to-player>
-                            <give-item itemId="711acff4-15db-435d-90e0-8ab77c15c89f"
-                                       count="1" />
                         </actions>
                     </on-interact>
                 </npc>
@@ -59,6 +57,10 @@
             <objectives>
                 <interact-npc npcId="90d1d151-9b48-41d7-8d27-126b90f41012" />
             </objectives>
+            <on-complete>
+                <give-item itemId="midgard_rogue_epic_11_plain_necklace"
+                    count="1" />
+            </on-complete>
         </step>
         <step id="tell-kyba">
             <title>Lalida Is Well</title>
@@ -90,7 +92,7 @@
             <goal>Give Boidoc's Necklace to Gokstad in Muspelheim.</goal>
             <npc-behaviors>
                 <npc npcId="3c70ced1-881e-47f3-92ec-526070caef53">
-                    <on-receive-item itemId="711acff4-15db-435d-90e0-8ab77c15c89f">
+                    <on-receive-item itemId="midgard_rogue_epic_11_plain_necklace">
                         <actions>
                             <say-to-player target="event-player">You have brought Boidoc's Necklace to me, and I recognize the purpose in its plain form. It has crossed from Boidoc to Lalida and now into my hands, which means the errand has reached the person who can read the next part of its path. I will take responsibility for it now. You have done what was asked: kept the necklace safe and delivered it to the old skald in Muspelheim. Return to Denise in the Vale of Mularn and tell her that I have received what Boidoc sent onward. She will know what reward belongs to this part of the hunt, and she can tell you what this delivery means before the next road opens.</say-to-player>
                         </actions>
@@ -99,10 +101,10 @@
             </npc-behaviors>
             <objectives>
                 <deliver-item npcId="3c70ced1-881e-47f3-92ec-526070caef53"
-                              itemId="711acff4-15db-435d-90e0-8ab77c15c89f" />
+                              itemId="midgard_rogue_epic_11_plain_necklace" />
             </objectives>
             <on-complete>
-                <remove-item itemId="711acff4-15db-435d-90e0-8ab77c15c89f"
+                <remove-item itemId="midgard_rogue_epic_11_plain_necklace"
                              count="1" />
             </on-complete>
         </step>

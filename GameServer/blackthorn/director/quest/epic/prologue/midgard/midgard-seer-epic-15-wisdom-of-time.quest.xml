@@ -120,7 +120,7 @@
         </step>
         <step id="complete-rod-and-scholars">
             <title>The Rod and the Scholars</title>
-            <description>The healer & shaman branch has been placed in your hands. Complete The Rod and the Scholars, recover the Book of Lore from Prugor, and return the truth of the Rod of Mimir through Kjell and Inaksha.</description>
+            <description>The healer and shaman branch has been placed in your hands. Complete The Rod and the Scholars, recover the Book of Lore from Prugor, and return the truth of the Rod of Mimir through Kjell and Inaksha.</description>
             <goal>Complete The Rod and the Scholars quest.</goal>
             <conditions>
                 <class-any value="26, 28" />
