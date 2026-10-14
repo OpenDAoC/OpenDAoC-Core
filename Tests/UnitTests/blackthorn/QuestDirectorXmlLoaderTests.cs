@@ -4414,12 +4414,12 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(opening.Objectives, objective => objective.Type == "whisper-npc" && objective.Target == definition.StartNpcId && objective.Phrase == "final target");
         Assert.Contains(opening.Objectives, objective => objective.Type == "whisper-npc" && objective.Target == definition.StartNpcId && objective.Phrase == "put to rest");
         Assert.Contains(opening.OnComplete, action => action.Type == "give-item" && action.Value == "quest_lunaris_spell_components");
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "epic-albion-lunaris-primus-pilus");
+        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "encounter" && objective.Target == "epic-albion-lunaris-primus-pilus");
         QuestDirectorStep spell = definition.Steps.Single(step => step.Id == "speak-the-spell");
         QuestDirectorObjective confrontation = Assert.Single(spell.Objectives);
-        Assert.Equal("kill", confrontation.Type);
+        Assert.Equal("encounter", confrontation.Type);
         Assert.Equal("epic-albion-lunaris-primus-pilus", confrontation.Target);
-        Assert.Empty(spell.NpcBehaviors);
+        Assert.Single(spell.NpcBehaviors, behavior => behavior.NpcId == "epic-albion-lunaris-primus-pilus");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_academy_epic_30_glowing_adamantium_staff_fire_tempest" && reward.ClassName == "7");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_academy_epic_30_staff_of_compliance" && reward.ClassName == "8");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_academy_epic_30_shield_of_swirling_notes" && reward.ClassName == "4");

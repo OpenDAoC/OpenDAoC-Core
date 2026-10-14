@@ -31,8 +31,9 @@ public sealed class LegionePersoQuestTests
         QuestDirectorStep confrontation = definition.Steps.Single(step => step.Id == "find-lunaris");
         Assert.Contains(confrontation.Objectives, objective => objective.Type == "whisper-npc" && objective.Target == definition.StartNpcId && objective.Phrase == "final target");
         Assert.Contains(confrontation.Objectives, objective => objective.Type == "whisper-npc" && objective.Target == definition.StartNpcId && objective.Phrase == "put to rest");
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "epic-albion-lunaris-primus-pilus");
-        Assert.Empty(confrontation.NpcBehaviors);
+        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "encounter" && objective.Target == "epic-albion-lunaris-primus-pilus");
+        QuestDirectorStep spell = definition.Steps.Single(step => step.Id == "speak-the-spell");
+        Assert.Single(spell.NpcBehaviors, behavior => behavior.NpcId == "epic-albion-lunaris-primus-pilus");
     }
 
     [Fact]
@@ -46,7 +47,7 @@ public sealed class LegionePersoQuestTests
         Assert.False(runtime.ApplyObjectiveSignal(new("whisper-npc", vismer, Phrase: "final target")).StepCompleted);
         Assert.True(runtime.ApplyObjectiveSignal(new("whisper-npc", vismer, Phrase: "put to rest")).StepCompleted);
         Assert.Equal("speak-the-spell", runtime.CurrentStepId);
-        Assert.True(runtime.ApplyObjectiveSignal(new("kill", "epic-albion-lunaris-primus-pilus")).StepCompleted);
+        Assert.True(runtime.ApplyObjectiveSignal(new("encounter", "epic-albion-lunaris-primus-pilus")).StepCompleted);
         Assert.Equal("return-to-master-vismer", runtime.CurrentStepId);
         Assert.True(runtime.ApplyObjectiveSignal(new("interact-npc", vismer)).StepCompleted);
         Assert.Equal(QuestDirectorRuntimeStatus.AwaitingRewardChoice, runtime.Status);
@@ -124,7 +125,7 @@ public sealed class LegionePersoQuestTests
 
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
         QuestDirectorStep spell = definition.Steps.Single(step => step.Id == "speak-the-spell");
-        Assert.Equal("kill", spell.Objectives.Single().Type);
+        Assert.Equal("encounter", spell.Objectives.Single().Type);
         Assert.DoesNotContain(QuestDirectorEpicStructureValidator.Validate(xml), issue => issue.Severity == QuestDirectorStructureSeverity.Error);
     }
 

@@ -711,14 +711,35 @@ public sealed class NpcDirectorXmlLoaderTests
         NpcDirectorDefinition morgana = NpcDirectorXmlLoader.LoadFile(Path.Combine(npcDirectory, "epic-albion-legione-perso-morgana.npc.xml"));
 
         Assert.Equal("Lunaris Primus Pilus", lunaris.Name);
+        Assert.True(lunaris.FactionSpecified);
+        Assert.Equal(16, lunaris.FactionId);
         Assert.Equal((ushort)239, lunaris.Spawn!.RegionId);
         Assert.InRange(lunaris.Spawn.X, 468500, 471500);
         Assert.InRange(lunaris.Spawn.Y, 374000, 377000);
-        Assert.Equal(5400, lunaris.Spawn.Z);
+        Assert.Equal(5429, lunaris.Spawn.Z);
         Assert.Equal("Morgana", morgana.Name);
         Assert.Equal(90, morgana.Level);
         Assert.Null(morgana.Spawn);
-        Assert.True(morgana.Passive);
+        Assert.True(morgana.FactionSpecified);
+        Assert.Equal(64, morgana.FactionId);
+        Assert.False(morgana.Passive);
+        Assert.Equal(0, morgana.AggroRange);
+        NpcDirectorEventDefinition spawn = Assert.Single(morgana.Events, entry => entry.Type == NpcDirectorEventType.Spawn);
+        NpcDirectorActionDefinition cast = Assert.Single(spawn.Actions, action => action.Type == NpcDirectorActionType.Cast);
+        NpcDirectorActionDefinition attack = Assert.Single(spawn.Actions, action => action.Type == NpcDirectorActionType.StartAttack);
+        Assert.Equal("legione-perso-morgana-fireball", cast.Value);
+        Assert.Equal("director:epic-albion-lunaris-primus-pilus", cast.Target);
+        Assert.Equal(0, cast.DelayMs);
+        Assert.Equal("director:epic-albion-lunaris-primus-pilus", attack.Target);
+        Assert.Equal(3000, attack.DelayMs);
+        Assert.True(spawn.Actions.ToList().IndexOf(cast) < spawn.Actions.ToList().IndexOf(attack));
+        Assert.Contains(spawn.Actions, action => action.Type == NpcDirectorActionType.StartTimer &&
+            action.Target == "fire-over-the-monastery-delay" && action.Number == 8000);
+        var fireball = Assert.Single(morgana.Spells, spell => spell.Key == "legione-perso-morgana-fireball");
+        Assert.True(fireball.Spell.Uninterruptible);
+        NpcDirectorCueDefinition cue = Assert.Single(morgana.Cues, entry => entry.Id == "fire-over-the-monastery");
+        Assert.Contains(cue.Conditions, condition => condition.Type == NpcDirectorConditionType.TimerElapsed &&
+            condition.Name == "fire-over-the-monastery-delay");
         NpcDirectorEquipmentDefinition robe = Assert.Single(morgana.Equipment);
         Assert.Equal(eInventorySlot.TorsoArmor, robe.Slot);
         Assert.Equal(58, robe.Model);

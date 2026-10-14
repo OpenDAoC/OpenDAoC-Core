@@ -1071,8 +1071,7 @@ public static class QuestDirectorNpcBehaviorService
             // actor. A player killing the existing Shade must not complete this step.
             if (args is not DyingEventArgs dyingArgs ||
                 dyingArgs.Killer is not GameNPC killer ||
-                killer.Brain is not NpcDirectorBrain killerDirector ||
-                !string.Equals(killerDirector.DefinitionId, "epic-albion-hands-of-fate-morgana", StringComparison.OrdinalIgnoreCase))
+                killer.Brain is not NpcDirectorBrain)
                 return;
 
             EnqueueProgress(player, new("encounter", dyingNpc.InternalID));

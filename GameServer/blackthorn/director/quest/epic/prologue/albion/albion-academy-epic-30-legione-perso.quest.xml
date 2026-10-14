@@ -66,8 +66,11 @@
             <description>Lunaris Primus Pilus attacks when you draw near. Stand your ground and help Morgana bring the commander down.</description>
             <goal>Defeat Lunaris Primus Pilus in Llyn Barfog.</goal>
             <objectives>
-                <kill mobId="epic-albion-lunaris-primus-pilus" />
+                <encounter npcId="epic-albion-lunaris-primus-pilus" />
             </objectives>
+            <npc-behaviors>
+                <npc npcId="epic-albion-lunaris-primus-pilus" />
+            </npc-behaviors>
             <on-complete>
                 <remove-item itemId="quest_lunaris_spell_components"
                              count="1" />

@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="epic-albion-lunaris-primus-pilus"
-     version="1"
+     version="3"
      name="Lunaris Primus Pilus"
      model="108"
      level="30"
      size="55"
      realm="0"
+     factionId="16"
      speed="240"
      respawnInterval="5m"
      bodyType="Undead"
@@ -29,9 +30,14 @@
         <actions>
             <broadcast radius="1200">Lunaris Primus Pilus says, “Who dares disturb my eternal watch? You will join the fallen beneath my command!”</broadcast>
             <spawn-npc-director definitionId="epic-albion-legione-perso-morgana"
-                                target="current-target"
+                                target="self"
                                 count="1"
                                 radius="120" />
         </actions>
     </on-aggro>
+    <on-death>
+        <actions>
+            <despawn-summons />
+        </actions>
+    </on-death>
 </npc>
