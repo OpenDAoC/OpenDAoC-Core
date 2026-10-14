@@ -10,7 +10,7 @@
      speed="0"
      respawnInterval="5m"
      guild="Poison Merchant"
-     class="DOL.GS.GameMerchant">
+     classtype="DOL.GS.GameMerchant">
     <spawn regionId="240"
            x="770202"
            y="837303"
