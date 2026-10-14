@@ -4,7 +4,7 @@
        version="5"
        name="Epic - Passage to Eternity (Level 50)"
        startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
-       minLevel="50"
+       minLevel="49"
        maxLevel="50"
        repeatLimit="1">
     <summary>Lead a company into Lyonesse, defeat Sister Blythe among Arawn's priests, and claim the Church's full epic armor.</summary>

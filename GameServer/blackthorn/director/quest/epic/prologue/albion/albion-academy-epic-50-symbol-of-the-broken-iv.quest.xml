@@ -4,7 +4,7 @@
        version="7"
        name="Epic - Symbol of the Broken (Level 50)"
        startNpcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7"
-       minLevel="50"
+       minLevel="49"
        maxLevel="50"
        repeatLimit="1">
     <summary>Return to Esmond, break Morgana's tower in Lyonesse, and claim the final armor of your calling.</summary>

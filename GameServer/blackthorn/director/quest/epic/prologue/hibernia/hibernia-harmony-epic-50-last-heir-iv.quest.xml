@@ -4,7 +4,7 @@
        version="7"
        name="Epic - Last Heir (Level 50)"
        startNpcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
-       minLevel="50"
+       minLevel="49"
        maxLevel="50"
        repeatLimit="1">
     <summary>Defeat Cailean, return Develin's Horn to Donnchadh, receive Chieftess Niamh's letter, and deliver it to Talriese, the armor merchant in Innis Carthaig.</summary>

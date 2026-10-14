@@ -4,7 +4,7 @@
        version="1"
        name="Epic - Roads That Answer Back"
        startNpcId="runa-vendo"
-       minLevel="50"
+       minLevel="49"
        maxLevel="50"
        repeatLimit="1">
     <summary>Prove that Midgard's roads can answer the dark without surrendering their dead to another tyrant.</summary>

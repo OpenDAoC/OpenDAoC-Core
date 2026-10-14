@@ -4,7 +4,7 @@
        version="1"
        name="Epic - Judgment of the Western March"
        startNpcId="maelin-tepok"
-       minLevel="50"
+       minLevel="49"
        maxLevel="50"
        repeatLimit="1">
     <summary>Carry the lessons of Mithra and Tepok west, where Albion must prove that its promises are deeds rather than inscriptions.</summary>

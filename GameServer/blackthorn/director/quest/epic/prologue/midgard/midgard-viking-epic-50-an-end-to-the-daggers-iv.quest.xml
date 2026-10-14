@@ -4,7 +4,7 @@
        version="2"
        name="Epic - An End to the Daggers (Level 50)"
        startNpcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
-       minLevel="50"
+       minLevel="49"
        maxLevel="50"
        repeatLimit="1">
     <summary>Defeat Ydenia, recover the Tome of Enchantments, and return it to Elizabeth.</summary>

@@ -4,7 +4,7 @@
        version="3"
        name="Epic - Unnatural Powers (Level 50)"
        startNpcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
-       minLevel="50"
+       minLevel="49"
        maxLevel="50"
        repeatLimit="1">
     <summary>Defeat Green Maw in the Cursed Forest, then return the key it leaves behind to Ainrebh in Caille.</summary>

@@ -4,7 +4,7 @@
        version="3"
        name="Epic - Lord of Deceit (Level 50)"
        startNpcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
-       minLevel="50"
+       minLevel="49"
        maxLevel="50"
        repeatLimit="1">
     <summary>Begin with your class trainer, lead the assault on Lord Elidyn, and claim the complete epic armor of your calling.</summary>

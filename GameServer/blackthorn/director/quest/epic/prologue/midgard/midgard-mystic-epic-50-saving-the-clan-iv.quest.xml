@@ -4,7 +4,7 @@
        version="3"
        name="Epic - Saving the Clan (Level 50)"
        startNpcId="e647a16f-00f3-4975-a0a9-7ec16848d02d"
-       minLevel="50"
+       minLevel="49"
        maxLevel="50"
        repeatLimit="1">
     <summary>Defeat Kelic, break the Grenlock curse, and receive your epic armor.</summary>

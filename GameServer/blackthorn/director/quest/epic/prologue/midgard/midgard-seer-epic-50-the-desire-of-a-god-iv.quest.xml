@@ -4,7 +4,7 @@
        version="2"
        name="Epic - The Desire of a God (Level 50)"
        startNpcId="04023759-fe1c-4662-9366-c515c8520467"
-       minLevel="50"
+       minLevel="49"
        maxLevel="50"
        repeatLimit="1">
     <summary>Destroy Loken, break Loki's ball of flame, and return the Rod of Mimir.</summary>

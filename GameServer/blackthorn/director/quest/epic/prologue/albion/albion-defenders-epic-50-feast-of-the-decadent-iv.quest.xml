@@ -4,7 +4,7 @@
        version="5"
        name="Epic - Feast of the Decadent (Level 50)"
        startNpcId="72e7471e-7230-4822-a39d-b03310062461"
-       minLevel="50"
+       minLevel="49"
        maxLevel="50"
        repeatLimit="1">
     <summary>Follow the final warning from Avalon Marsh into Lyonesse, end Cailleach Uragaig's threat, and claim the armor promised to Albion's champion.</summary>

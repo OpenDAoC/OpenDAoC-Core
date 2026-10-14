@@ -4,7 +4,7 @@
        version="4"
        name="Epic - War Concluded IV"
        startNpcId="epic-midgard-masrim"
-       minLevel="50"
+       minLevel="49"
        maxLevel="50"
        repeatLimit="1">
     <summary>Speak with Masrim in Fort Atla, slay Oona in Raumarik, give her head to Masrim, and carry Masrim's sealed pouch to Morlin Caan.</summary>

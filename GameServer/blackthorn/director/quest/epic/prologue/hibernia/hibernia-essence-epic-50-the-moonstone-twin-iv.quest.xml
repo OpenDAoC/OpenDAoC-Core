@@ -4,7 +4,7 @@
        version="6"
        name="Epic - The Moonstone Twin (Level 50)"
        startNpcId="8691201a-2941-4afe-a4a5-b391ba6a3870"
-       minLevel="50"
+       minLevel="49"
        maxLevel="50"
        repeatLimit="1">
     <summary>From your class trainer, defeat the Caithor guardians, return the Moonstone's Twin, and claim your full epic armor.</summary>

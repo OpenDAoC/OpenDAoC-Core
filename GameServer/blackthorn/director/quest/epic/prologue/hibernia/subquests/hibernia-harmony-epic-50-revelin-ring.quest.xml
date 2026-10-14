@@ -4,7 +4,7 @@
        version="3"
        name="Optional - Revelin's Ring"
        startNpcId="epic-hibernia-harmony-revelin-parthanan-stable"
-       minLevel="50"
+       minLevel="49"
        maxLevel="50"
        repeatLimit="1">
     <summary>Claim an optional ring from Revelin after returning Develin's Horn to Donnchadh.</summary>
