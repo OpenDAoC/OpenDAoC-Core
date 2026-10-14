@@ -823,7 +823,7 @@ public static class QuestDirectorNpcBehaviorService
             npc.SayTo(player, words);
             return;
         }
-        player.Out.SendMessage(words, eChatType.CT_Important, eChatLoc.CL_PopupWindow);
+        player.Out.SendMessage(words, eChatType.CT_System, eChatLoc.CL_PopupWindow);
     }
 
     private static bool TryAnnounceNextQuestReminder(GamePlayer player, GameNPC npc)
