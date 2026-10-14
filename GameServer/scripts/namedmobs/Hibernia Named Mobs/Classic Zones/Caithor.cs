@@ -136,13 +136,13 @@ namespace DOL.AI.Brain
 					}
 					else if (GameLoop.GameLoopTime - _lastEncounterActivity > GhostOfCaithorBrain.ENCOUNTER_RESET_DELAY)
 					{
-						Body.RemoveFromWorld();
+						ResetEncounter(encounter);
 						return;
 					}
 				}
 				else if (_encounterStarted)
 				{
-					Body.RemoveFromWorld();
+					ResetEncounter(encounter);
 					return;
 				}
 			}
@@ -175,6 +175,14 @@ namespace DOL.AI.Brain
 				}
             }
 			base.Think();
+		}
+
+		private void ResetEncounter(RaidEncounter encounter)
+		{
+			_encounterStarted = false;
+			Disengage();
+			encounter.Clear();
+			Body.Health = Body.MaxHealth;
 		}
 	}
 }
@@ -217,7 +225,26 @@ namespace DOL.GS
 		private Caithor _realCaithor;
 		public bool IsRealCaithorUp()
 		{
-			return _realCaithor != null && _realCaithor.IsAlive && _realCaithor.ObjectState is eObjectState.Active;
+			if (_realCaithor != null && _realCaithor.IsAlive && _realCaithor.ObjectState is eObjectState.Active)
+				return true;
+
+			foreach (GameNPC npc in WorldMgr.GetNPCsFromRegion(CurrentRegionID))
+			{
+				if (npc is Caithor caithor && caithor.IsAlive && caithor.ObjectState is eObjectState.Active)
+					return true;
+			}
+
+			return false;
+		}
+		public override int RespawnTimerCallback(ECSGameTimer respawnTimer)
+		{
+			// The real Caithor is the active encounter. Keep this Giant's respawn
+			// timer alive until that encounter is gone, otherwise the same dorocha
+			// wave could create a second real Caithor.
+			if (IsRealCaithorUp())
+				return 60000;
+
+			return base.RespawnTimerCallback(respawnTimer);
 		}
 		public override bool AddToWorld()
 		{
@@ -269,6 +296,9 @@ namespace DOL.GS
         }
 		private void SpawnCaithor()
 		{
+			if (IsRealCaithorUp())
+				return;
+
 			Caithor npc = new Caithor();
 			npc.X = 470547;
 			npc.Y = 531497;
