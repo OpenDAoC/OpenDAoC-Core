@@ -323,8 +323,8 @@ namespace DOL.AI.Brain
 			ThinkInterval = 1500;
 		}
 		ushort oldModel;
-		GameNPC.eFlags oldFlags;
 		bool changed;
+		private const GameNPC.eFlags HIDDEN_FLAGS = GameNPC.eFlags.CANTTARGET | GameNPC.eFlags.DONTSHOWNAME | GameNPC.eFlags.PEACE;
 		public bool despawnGiantCaithor = false;
 		public int DorochaKilled = 0;
 		public const int ENCOUNTER_RESET_DELAY = 300000;
@@ -351,28 +351,12 @@ namespace DOL.AI.Brain
 			bool realCaithorUp = Body is GhostOfCaithor ghost && ghost.IsRealCaithorUp();
 			if (DorochaKilled >= 5 && !realCaithorUp)
 			{
-				if (changed)
-				{
-					Body.Flags = oldFlags;
-					Body.Model = oldModel;
-					changed = false;
-				}
+				if (changed || (Body.Flags & HIDDEN_FLAGS) != 0 || Body.Model == 1)
+					RevealGiantCaithor();
 			}
 			else
 			{
-				if (changed == false)
-				{
-					oldFlags = Body.Flags;
-					Body.Flags ^= GameNPC.eFlags.CANTTARGET;
-					Body.Flags ^= GameNPC.eFlags.DONTSHOWNAME;
-					Body.Flags ^= GameNPC.eFlags.PEACE;
-
-					if (oldModel == 0)
-						oldModel = Body.Model;
-
-					Body.Model = 1;
-					changed = true;
-				}
+				HideGiantCaithor();
 			}
 			if (!Body.InCombatInLast(30000) && !despawnGiantCaithor && Body.Model == 339)//5min
             {
@@ -402,19 +386,37 @@ namespace DOL.AI.Brain
 					Body.TempProperties.RemoveProperty("giantcaithor_despawn");
 				}				
 				DorochaKilled = 0;
-				oldFlags = Body.Flags;
-				Body.Flags ^= GameNPC.eFlags.CANTTARGET;
-				Body.Flags ^= GameNPC.eFlags.DONTSHOWNAME;
-				Body.Flags ^= GameNPC.eFlags.PEACE;
-
-				if (oldModel == 0)
-					oldModel = Body.Model;
-
-				Body.Model = 1;
-				changed = true;
+				HideGiantCaithor();
 			}
 			despawnGiantCaithor = false;
 			return 0;
+		}
+
+		private void HideGiantCaithor()
+		{
+			if (!changed && Body.Model != 1)
+				oldModel = Body.Model;
+
+			if (oldModel == 0)
+				oldModel = 339;
+
+			if ((Body.Flags & HIDDEN_FLAGS) != HIDDEN_FLAGS)
+				Body.Flags |= HIDDEN_FLAGS;
+
+			if (Body.Model != 1)
+				Body.Model = 1;
+
+			changed = true;
+		}
+
+		private void RevealGiantCaithor()
+		{
+			Body.Flags &= ~HIDDEN_FLAGS;
+			ushort visibleModel = oldModel == 0 ? (ushort)339 : oldModel;
+			if (Body.Model != visibleModel)
+				Body.Model = visibleModel;
+
+			changed = false;
 		}
 	}
 }
