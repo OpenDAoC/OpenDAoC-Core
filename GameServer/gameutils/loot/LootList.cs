@@ -327,7 +327,7 @@ namespace DOL.GS
             if (mobZone == null || string.IsNullOrEmpty(mobZone.Description) || mobZone.Description == "default")
                 return;
 
-            if (killedMob.CurrentRegionID == Keeps.DefaultKeepManager.DEFAULT_FRONTIERS_REGION)
+            if (!ExplorationProgressService.IsTomeZone(zone: mobZone))
                 return;
 
             string tomeId =  $"zonetome_{mobZone.ID}";
