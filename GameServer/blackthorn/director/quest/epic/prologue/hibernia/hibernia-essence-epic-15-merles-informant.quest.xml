@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-essence-epic-15-merles-informant"
-       version="4"
+       version="5"
        name="Epic - Merle's Informant"
        startNpcId="a8b69f55-7d6d-410f-8b2a-dc1ce2687f17"
        minLevel="15"
@@ -13,7 +13,8 @@
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
-        <quest-active questId="hibernia-essence-epic-20-seek-the-moonstone-ii" />
+        <quest-step questId="hibernia-essence-epic-20-seek-the-moonstone-ii"
+                    stepId="return-to-maeve" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="hibernia_essence_epic_20_silver_crown"

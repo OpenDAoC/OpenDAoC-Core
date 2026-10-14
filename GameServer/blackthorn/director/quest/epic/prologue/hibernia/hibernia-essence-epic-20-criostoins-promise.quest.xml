@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-essence-epic-20-criostoins-promise"
-       version="2"
+       version="3"
        name="Epic - Criostoin's Promise"
        startNpcId="1572ff47-2ab2-4038-ab07-282a8452554a"
        minLevel="20"
@@ -13,7 +13,8 @@
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
-        <quest-active questId="hibernia-essence-epic-20-seek-the-moonstone-ii" />
+        <quest-step questId="hibernia-essence-epic-20-seek-the-moonstone-ii"
+                    stepId="return-to-maeve" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="hibernia_essence_epic_20_criostoins_promise"
