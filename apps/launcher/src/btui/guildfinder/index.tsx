@@ -107,10 +107,14 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
     enabled: authStatus === AuthStatus.Valid,
   });
   const guilds = useMemo(() => guildsQuery.data ?? [], [guildsQuery.data]);
+  // The server sends an empty list for a guild that has not set these, so
+  // "has data" means non-empty rather than present.
   const hasActiveHours = guilds.some(
-    (guild) => guild.activeHoursUtc !== undefined,
+    (guild) => (guild.activeHoursUtc?.length ?? 0) > 0,
   );
-  const hasActiveDays = guilds.some((guild) => guild.activeDays !== undefined);
+  const hasActiveDays = guilds.some(
+    (guild) => (guild.activeDays?.length ?? 0) > 0,
+  );
   const hasLookingFor = guilds.some((guild) => guild.lookingFor !== undefined);
   const hasMinLevel = guilds.some((guild) => guild.minLevel !== undefined);
 
@@ -399,42 +403,46 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
                 {rankByHours ? "Best hours match first" : "Most active first"}
               </span>
             </div>
-            {hasActiveHours && (
-              <div className="bt-border flex flex-col gap-[6px] bg-black/30 px-3 py-2">
-                <div className="flex items-center gap-2">
-                  <span className="ysabeauBold text-[15px] text-[#d9b770]">
-                    When do you play?
-                  </span>
-                  <span className="text-[13px] text-neutral-400">
-                    {formatActiveRanges(myHours) ||
-                      `${getTimezoneLabel()}, click or drag the hours you are online`}
-                  </span>
-                  <div className="ml-auto flex gap-[6px]">
-                    {HOUR_PRESETS.map((preset) => (
-                      <ToggleChip
-                        key={preset.label}
-                        label={preset.label}
-                        on={false}
-                        onClick={() =>
-                          setMyHours(
-                            localRangeToUtcHours(preset.start, preset.end),
-                          )
-                        }
-                      />
-                    ))}
+            <div className="bt-border flex flex-col gap-[6px] bg-black/30 px-3 py-2">
+              <div className="flex items-center gap-2">
+                <span className="ysabeauBold text-[15px] text-[#d9b770]">
+                  When do you play?
+                </span>
+                <span className="text-[13px] text-neutral-400">
+                  {formatActiveRanges(myHours) ||
+                    `${getTimezoneLabel()}, click or drag the hours you are online`}
+                </span>
+                <div className="ml-auto flex gap-[6px]">
+                  {HOUR_PRESETS.map((preset) => (
                     <ToggleChip
-                      label="Clear"
+                      key={preset.label}
+                      label={preset.label}
                       on={false}
-                      onClick={() => {
-                        setMyHours([]);
-                        setMinOverlap(0);
-                      }}
+                      onClick={() =>
+                        setMyHours(
+                          localRangeToUtcHours(preset.start, preset.end),
+                        )
+                      }
                     />
-                  </div>
+                  ))}
+                  <ToggleChip
+                    label="Clear"
+                    on={false}
+                    onClick={() => {
+                      setMyHours([]);
+                      setMinOverlap(0);
+                    }}
+                  />
                 </div>
-                <ActiveHours value={myHours} onChange={setMyHours} />
               </div>
-            )}
+              <ActiveHours value={myHours} onChange={setMyHours} />
+              {!hasActiveHours && (
+                <span className="text-[13px] text-neutral-500">
+                  No guild has listed its hours yet. Set yours now and guilds
+                  will be matched against them as they add theirs.
+                </span>
+              )}
+            </div>
             <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
               {filtered.map((guild) => (
                 <button

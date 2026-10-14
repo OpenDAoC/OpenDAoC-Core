@@ -48,6 +48,8 @@ namespace DOL.GS
 				rvrStyle = listing.RvrStyle,
 				timezone = listing.Timezone,
 				archetype = listing.Archetype,
+				activeHoursUtc = ParseActiveHours(listing.ActiveHoursUtc),
+				activeDays = ParseActiveDays(listing.ActiveDays),
 				createdAt = new DateTimeOffset(listing.CreatedAt, TimeSpan.Zero).ToUnixTimeSeconds(),
 				updatedAt = new DateTimeOffset(listing.UpdatedAt, TimeSpan.Zero).ToUnixTimeSeconds(),
 				isOwnGuild = isOwnGuild,
@@ -161,6 +163,41 @@ namespace DOL.GS
 				.Select(t => (t ?? string.Empty).Trim())
 				.Where(t => t.Length > 0)
 				.Take(6));
+		}
+
+		internal static readonly string[] ActiveDayNames = { "Weekdays", "Weekends" };
+
+		/// <summary>Stored form of the active hours: distinct UTC hours 0-23, ascending, comma separated.</summary>
+		internal static string NormalizeActiveHours(IEnumerable<int> hours)
+		{
+			return string.Join(",", (hours ?? Enumerable.Empty<int>())
+				.Where(h => h >= 0 && h <= 23)
+				.Distinct()
+				.OrderBy(h => h));
+		}
+
+		internal static List<int> ParseActiveHours(string stored)
+		{
+			return (stored ?? string.Empty)
+				.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+				.Select(part => int.TryParse(part, out int hour) ? hour : -1)
+				.Where(h => h >= 0 && h <= 23)
+				.Distinct()
+				.OrderBy(h => h)
+				.ToList();
+		}
+
+		internal static string NormalizeActiveDays(IEnumerable<string> days)
+		{
+			return string.Join(",", ActiveDayNames.Where(name =>
+				(days ?? Enumerable.Empty<string>()).Any(d => string.Equals(d?.Trim(), name, StringComparison.OrdinalIgnoreCase))));
+		}
+
+		internal static List<string> ParseActiveDays(string stored)
+		{
+			return ActiveDayNames.Where(name =>
+				(stored ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+					.Contains(name, StringComparer.OrdinalIgnoreCase)).ToList();
 		}
 
 		internal static string NormalizeAccess(string access)
@@ -294,6 +331,11 @@ namespace DOL.GS
 				listing.RvrStyle = GuildFinderApi.NormalizeRvrStyle(dto.rvrStyle);
 				listing.Timezone = GuildFinderApi.NormalizeTimezone(dto.timezone);
 				listing.Archetype = GuildFinderApi.NormalizeArchetype(dto.archetype);
+				// Older launchers do not send these; leave what is saved alone for them.
+				if (dto.activeHoursUtc != null)
+					listing.ActiveHoursUtc = GuildFinderApi.NormalizeActiveHours(dto.activeHoursUtc);
+				if (dto.activeDays != null)
+					listing.ActiveDays = GuildFinderApi.NormalizeActiveDays(dto.activeDays);
 				listing.UpdatedAt = now;
 				if (!GuildFinderListingPersistence.Save(listing))
 				{
@@ -553,6 +595,8 @@ namespace DOL.GS
 		public string rvrStyle { get; set; }
 		public string timezone { get; set; }
 		public string archetype { get; set; }
+		public List<int> activeHoursUtc { get; set; }
+		public List<string> activeDays { get; set; }
 		public long createdAt { get; set; }
 		public long updatedAt { get; set; }
 		public bool isOwnGuild { get; set; }
@@ -579,6 +623,10 @@ namespace DOL.GS
 		public string rvrStyle { get; set; }
 		public string timezone { get; set; }
 		public string archetype { get; set; }
+		/// <summary>UTC hours of the day (0-23) the guild is active. Null leaves the saved value alone.</summary>
+		public List<int> activeHoursUtc { get; set; }
+		/// <summary>Weekdays and/or Weekends. Null leaves the saved value alone.</summary>
+		public List<string> activeDays { get; set; }
 	}
 
 	public class GuildFinderRemoveListingDto
