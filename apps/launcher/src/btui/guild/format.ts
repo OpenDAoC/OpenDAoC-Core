@@ -5,11 +5,11 @@ export const isMemberOnline = (member: GuildMemberSummary) =>
 
 /** Minutes since last seen; 0 when online, undefined when the server did not say. */
 export const getLastSeenMinutes = (member: GuildMemberSummary) =>
-  isMemberOnline(member) ? 0 : member.lastOnlineMinutes;
+  isMemberOnline(member) ? 0 : (member.lastOnlineMinutes ?? undefined);
 
 /** Compact column label: "Online", "40 min", "3 hr", "2 days", "3 wk", "4 mo". */
 export const formatLastOnline = (minutes?: number) => {
-  if (minutes === undefined) {
+  if (minutes == null) {
     return "Offline";
   }
   if (minutes <= 0) {
@@ -33,7 +33,7 @@ export const formatLastOnline = (minutes?: number) => {
 
 /** Sentence form for the detail pane. */
 export const formatLastOnlineLong = (minutes?: number) => {
-  if (minutes === undefined) {
+  if (minutes == null) {
     return "Offline";
   }
   if (minutes <= 0) {

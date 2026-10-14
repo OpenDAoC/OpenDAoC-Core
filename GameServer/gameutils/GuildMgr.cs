@@ -84,7 +84,10 @@ namespace DOL.GS
                     character.LastPlayed.ToShortDateString(),
                     character.GuildNote,
                     null,
-                    character.RealmLevel.ToString());
+                    character.RealmLevel.ToString())
+                {
+                    LastPlayed = character.LastPlayed
+                };
                 value[character.ObjectId] = member;
             }
         }
@@ -100,6 +103,18 @@ namespace DOL.GS
                     return;
 
                 value.Remove(player.InternalID);
+            }
+        }
+
+        public static void RemoveCharacterFromGuildMemberViews(Guild guild, string characterId)
+        {
+            if (guild == null || string.IsNullOrEmpty(characterId))
+                return;
+
+            lock (_lock)
+            {
+                if (_guildMemberViews.TryGetValue(guild, out Dictionary<string, GuildMemberView> value))
+                    value.Remove(characterId);
             }
         }
 
@@ -530,7 +545,10 @@ namespace DOL.GS
                     character.LastPlayed.ToShortDateString(),
                     character.GuildNote,
                     null,
-                    character.RealmLevel.ToString());
+                    character.RealmLevel.ToString())
+                {
+                    LastPlayed = character.LastPlayed
+                };
 
                 guildMemberViews.Add(character.ObjectId, member);
             }
@@ -625,6 +643,8 @@ namespace DOL.GS
             public string Note { get; set; }
             public string Guild { get; }
             public string RealmLevel { get; set; }
+            /// <summary>Server-local time the character was last saved; default when unknown.</summary>
+            public DateTime LastPlayed { get; set; }
 
             public string this[eSocialWindowSortColumn i] => i switch
             {

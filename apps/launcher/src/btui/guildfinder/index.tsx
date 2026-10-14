@@ -93,11 +93,18 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
   const [selectedId, setSelectedId] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  // Realm loyalty: other realms' guilds stay out of sight until asked for.
+  const [allRealms, setAllRealms] = useState(false);
 
   const currentCharacter = getCurrentCharacter(playerInfo);
   const myLevel = playerInfo?.level ?? currentCharacter?.level ?? 0;
   const myClass = playerInfo?.className || "";
   const myGuildId = playerInfo?.guildId || "";
+  const myRealm = playerInfo?.realm ?? 0;
+  const myRealmName = myRealm ? getRealmName(myRealm) : "Unknown";
+  const knowsRealm = myRealmName !== "Unknown";
+  const isOtherRealm = (guild: GuildListing) =>
+    knowsRealm && Boolean(guild.realm) && guild.realm !== myRealm;
 
   const guildsQuery = useQuery({
     queryKey: guildFinderQueryKey,
@@ -120,7 +127,7 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
 
   const rankByHours = hasActiveHours && myHours.length > 0;
 
-  const filtered = useMemo(() => {
+  const matching = useMemo(() => {
     const query = search.trim().toLowerCase();
     return guilds
       .filter((guild) => !query || guild.name.toLowerCase().includes(query))
@@ -184,6 +191,14 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
     hasLookingFor,
     hasMinLevel,
   ]);
+  const filtered = useMemo(
+    () =>
+      allRealms ? matching : matching.filter((guild) => !isOtherRealm(guild)),
+    // isOtherRealm depends only on the player's realm.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [matching, allRealms, myRealm, knowsRealm],
+  );
+  const hiddenOtherRealms = matching.length - filtered.length;
 
   const selected =
     guilds.find((guild) => guild.id === selectedId) || filtered[0] || guilds[0];
@@ -232,6 +247,12 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
   };
 
   const applyState = (guild: GuildListing) => {
+    if (isOtherRealm(guild)) {
+      return {
+        canApply: false,
+        message: `This is a ${getRealmName(guild.realm)} guild. You can only join guilds of your own realm.`,
+      };
+    }
     if (inGuild) {
       return {
         canApply: false,
@@ -294,8 +315,32 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
             },
           ]}
         />
+        {knowsRealm && (
+          <div className="ml-auto flex" role="group" aria-label="Realms shown">
+            {(
+              [
+                [false, `${myRealmName} guilds`],
+                [true, "All realms"],
+              ] as Array<[boolean, string]>
+            ).map(([value, label]) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={allRealms === value}
+                onClick={() => setAllRealms(value)}
+                className={`-ml-px h-[38px] shrink-0 whitespace-nowrap border px-[14px] text-sm first:ml-0 ${
+                  allRealms === value
+                    ? "relative border-[#d9b770]/60 bg-[#d9b770]/10 text-[#f1d08a]"
+                    : "border-neutral-600/65 bg-black/35 text-neutral-400 hover:text-white"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <BTSearchField
-          containerClassName="ml-auto w-[260px]"
+          containerClassName={`${knowsRealm ? "" : "ml-auto "}w-[260px]`}
           placeholder="Search guild names"
           aria-label="Search guild names"
           value={search}
@@ -397,7 +442,22 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
               <span>
                 {guildsQuery.isLoading
                   ? "Loading guilds..."
-                  : `${filtered.length} ${filtered.length === 1 ? "guild" : "guilds"} recruiting`}
+                  : `${filtered.length} ${filtered.length === 1 ? "guild" : "guilds"} recruiting${knowsRealm && !allRealms ? ` in ${myRealmName}` : ""}`}
+                {hiddenOtherRealms > 0 && (
+                  <>
+                    {" · "}
+                    <span className="text-[#cfc6ba]">
+                      {hiddenOtherRealms} in other realms hidden
+                    </span>{" "}
+                    <button
+                      type="button"
+                      onClick={() => setAllRealms(true)}
+                      className="text-[#d9b770] underline hover:text-[#f1d08a]"
+                    >
+                      Show
+                    </button>
+                  </>
+                )}
               </span>
               <span className="text-[13px] text-neutral-500">
                 {rankByHours ? "Best hours match first" : "Most active first"}
@@ -470,6 +530,11 @@ function GuildFinderWindow({ playerInfo, authStatus }: Props) {
                       >
                         {guild.access === "Open" ? "Open" : "Application"}
                       </span>
+                      {isOtherRealm(guild) && (
+                        <span className="whitespace-nowrap text-[13px] text-[#93c5fd]">
+                          {getRealmName(guild.realm)}
+                        </span>
+                      )}
                       <span className="ml-auto whitespace-nowrap text-[13px] text-neutral-400">
                         {guild.memberCount} members
                         {guild.onlineCount !== undefined && (
