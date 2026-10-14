@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="epic-albion-hands-of-fate-morgana"
-     version="2"
+     version="4"
      name="Morgana"
      model="65"
      level="90"
@@ -9,7 +9,7 @@
      realm="0"
      speed="240"
      factionId="64"
-    guild="">
+     guild="">
     <behaviors>
         <aggressive aggroLevel="0" aggroRange="0" />
     </behaviors>
@@ -32,6 +32,7 @@
                icon="3475"
                power="0"
                costPower="false"
+               uninterruptible="true"
                isDynamic="true" />
     </spells>
     <on-spawn>
@@ -39,10 +40,12 @@
             <play-effect effectId="208"
                          target="self"
                          radius="1800" />
-            <start-attack target="director:8ae4dc04-ddf9-454c-acfe-7c4b363f1094" />
+            <start-timer id="fire-over-the-barrows-delay"
+                         duration="8s" />
             <cast spell="hands-of-fate-morgana-fireball"
-                  target="current-target"
-                  delay="750ms" />
+                  target="director:8ae4dc04-ddf9-454c-acfe-7c4b363f1094" />
+            <start-attack target="director:8ae4dc04-ddf9-454c-acfe-7c4b363f1094"
+                          delay="3s" />
         </actions>
     </on-spawn>
     <on-combat-end>
@@ -54,6 +57,7 @@
         <conditions>
             <in-combat />
             <has-target />
+            <timer-elapsed id="fire-over-the-barrows-delay" />
         </conditions>
         <repeat every="8s">
             <cast spell="hands-of-fate-morgana-fireball"

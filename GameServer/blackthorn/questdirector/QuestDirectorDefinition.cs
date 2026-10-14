@@ -165,8 +165,29 @@ public sealed class QuestDirectorRuntimeState
     public string SelectedRewardItemId { get; private set; } = string.Empty;
     public string TerminalReason { get; private set; } = string.Empty;
     public List<QuestDirectorScheduledAction> ScheduledActions { get; } = new();
+    private readonly List<GameNPC> _trackedDirectorNpcs = new();
     public bool HasScheduledActions { get { using (Gate.Enter()) return ScheduledActions.Count > 0; } }
     public QuestDirectorStep CurrentStep => FindCurrentStep();
+
+    internal void TrackDirectorNpc(GameNPC npc)
+    {
+        if (npc == null) return;
+        using (Gate.Enter()) _trackedDirectorNpcs.Add(npc);
+    }
+
+    internal void DespawnTrackedDirectorNpcs()
+    {
+        using (Gate.Enter())
+        {
+            for (int i = _trackedDirectorNpcs.Count - 1; i >= 0; i--)
+            {
+                GameNPC npc = _trackedDirectorNpcs[i];
+                if (npc?.ObjectState == GameObject.eObjectState.Active)
+                    npc.RemoveFromWorld();
+            }
+            _trackedDirectorNpcs.Clear();
+        }
+    }
 
     public QuestDirectorRuntimeState(
         QuestDirectorDefinition definition,

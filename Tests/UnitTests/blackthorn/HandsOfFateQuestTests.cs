@@ -168,7 +168,37 @@ public sealed class HandsOfFateQuestTests
         Assert.Contains(spawn.Actions, action => action.Type == NpcDirectorActionType.StartAttack && action.Target == $"director:{Shade}");
         Assert.Contains(morgana.Events, entry => entry.Type == NpcDirectorEventType.CombatEnd);
         Assert.Contains(morgana.Events.SelectMany(entry => entry.Actions), action => action.Type == NpcDirectorActionType.Cast && action.Value == "hands-of-fate-morgana-fireball");
-        Assert.Single(morgana.Spells, spell => spell.Key == "hands-of-fate-morgana-fireball");
+        var fireball = Assert.Single(morgana.Spells, spell => spell.Key == "hands-of-fate-morgana-fireball");
+        Assert.True(fireball.Spell.Uninterruptible);
+    }
+
+    [Fact]
+    public void MorganaFireballCannotBeBlockedByShadeMeleeInterrupt()
+    {
+        NpcDirectorDefinition morgana = NpcDirectorXmlLoader.LoadFile(NpcPath("epic-albion-hands-of-fate-morgana.npc.xml"));
+        var fireball = Assert.Single(morgana.Spells, spell => spell.Key == "hands-of-fate-morgana-fireball");
+
+        Assert.True(fireball.Spell.Uninterruptible);
+    }
+
+    [Fact]
+    public void MorganaCastsAtTheShadeBeforeStartingMelee()
+    {
+        NpcDirectorDefinition morgana = NpcDirectorXmlLoader.LoadFile(NpcPath("epic-albion-hands-of-fate-morgana.npc.xml"));
+        NpcDirectorEventDefinition spawn = Assert.Single(morgana.Events, entry => entry.Type == NpcDirectorEventType.Spawn);
+        NpcDirectorActionDefinition cast = Assert.Single(spawn.Actions, action => action.Type == NpcDirectorActionType.Cast);
+        NpcDirectorActionDefinition attack = Assert.Single(spawn.Actions, action => action.Type == NpcDirectorActionType.StartAttack);
+
+        Assert.Equal($"director:{Shade}", cast.Target);
+        Assert.Equal(0, cast.DelayMs);
+        Assert.Equal(3000, attack.DelayMs);
+        Assert.True(spawn.Actions.ToList().IndexOf(cast) < spawn.Actions.ToList().IndexOf(attack));
+
+        Assert.Contains(spawn.Actions, action => action.Type == NpcDirectorActionType.StartTimer &&
+            action.Target == "fire-over-the-barrows-delay" && action.Number == 8000);
+        NpcDirectorCueDefinition cue = Assert.Single(morgana.Cues, entry => entry.Id == "fire-over-the-barrows");
+        Assert.Contains(cue.Conditions, condition => condition.Type == NpcDirectorConditionType.TimerElapsed &&
+            condition.Name == "fire-over-the-barrows-delay");
     }
 
     [Fact]

@@ -1121,6 +1121,8 @@ public static class QuestDirectorNpcBehaviorService
 
     private static void PruneNpcRuntimes(PlayerBindings bindings, QuestDirectorRuntimeState quest, bool all)
     {
+        if (quest.Status != QuestDirectorRuntimeStatus.Active)
+            quest.DespawnTrackedDirectorNpcs();
         if (!all && bindings.NpcScopes.TryGetValue(quest, out var scope) &&
             ReferenceEquals(scope.Definition, quest.BoundDefinition) && ReferenceEquals(scope.Step, quest.CurrentStep) &&
             quest.Status == QuestDirectorRuntimeStatus.Active) return;
