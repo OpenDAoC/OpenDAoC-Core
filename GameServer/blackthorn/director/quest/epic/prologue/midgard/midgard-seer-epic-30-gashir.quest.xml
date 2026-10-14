@@ -1,47 +1,243 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-seer-epic-30-gashir" version="8" name="Epic - Gashir" startNpcId="04023759-fe1c-4662-9366-c515c8520467" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-40-mimirs-protection">
-  <summary>Follow Inaksha's vision to Jana, uncover the elves' disastrous ritual, weave a protective bag from Muspelheim furs, and stop Gashir at the summoning circle in Skona Ravine.</summary>
-  <story>Salevia's translation confirms that elves seek the Rod of Mimir, but one mistranslated name threatens far more than theft. Jana's family survived the first elven search for the Rod and knows what their ritual will truly summon. Before confronting that power, Inaksha must fashion protection against the Rod's killing cold from beasts born in Muspelheim's fire.</story>
-  
-  <eligibility><realm value="Midgard" /><class-any value="26, 28" /><quest-completed questId="midgard-seer-epic-25-decoding-the-map" /></eligibility>
-  <on-accept><dialogue>Inaksha says, “I am pleased that you have returned. While studying Salevia's translation, I had more [visions] of the elves and the mysterious Gashir.”</dialogue></on-accept>
-  <on-abandon><remove-item itemId="midgard_seer_epic_30_firecat_fur" count="1" /><remove-item itemId="midgard_seer_epic_30_noxious_fur" count="1" /><remove-item itemId="midgard_seer_epic_30_rod_bag" count="1" /></on-abandon>
-  <steps>
-    <step id="hear-inakshas-new-visions"><title>The Woman Crowned in Gold</title><description>Inaksha believes her new visions will reveal the truth about Fressen's elves and the mysterious Gashir.</description>
-      <goal>Speak with Inaksha in Vale of Mularn about the visions.</goal><npc-behaviors><npc npcId="04023759-fe1c-4662-9366-c515c8520467"><on-interact><actions><say-to-player target="event-player">I believe the [visions] will help us learn about the elves Fressen spoke of, and this mysterious Gashir.</say-to-player></actions></on-interact><on-whisper phrase="visions"><actions><say-to-player target="event-player">Inaksha saw a Norsewoman surrounded by red and crowned in gold, in a town beneath a city where water fills the air. Find Jana inside Vasudheim and seek her knowledge.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467" phrase="visions" prompt="Inaksha believes her new [visions] reveal the elves' purpose." /></objectives><on-complete><dialogue>Inaksha saw a Norsewoman surrounded by red and crowned in gold, in a town beneath a city where water fills the air. Find Jana inside Vasudheim and seek her knowledge.</dialogue></on-complete></step>
-    <step id="ask-jana-for-knowledge"><title>The Seer in Vasudheim</title><description>Inaksha saw a Norsewoman surrounded by red and crowned in gold, in a town beneath a city where water fills the air.</description>
-      <goal>Speak with Jana in East Svealand about the knowledge.</goal><npc-behaviors><npc npcId="710d72d5-1c00-48cf-b403-b343540c5586"><on-interact><actions><say-to-player target="event-player">Greetings. Do not look surprised that I know you. I had a vision of your coming. Inaksha is not the only one who has visions. You seek [knowledge], do you not?</say-to-player></actions></on-interact><on-whisper phrase="knowledge"><actions><say-to-player target="event-player">Jana's vision did not reveal your question. Ask her about [Gashir].</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="710d72d5-1c00-48cf-b403-b343540c5586" phrase="knowledge" prompt="Jana's vision showed that you would come seeking [knowledge]." /></objectives><on-complete><dialogue>Jana's vision did not reveal your question. Ask her about [Gashir].</dialogue></on-complete></step>
-    <step id="name-gashir-to-jana"><title>A Name Spoken Only in Whispers</title><description>Jana's vision did not reveal your question. Ask her about Gashir. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-      <goal>Speak with Jana in East Svealand about Gashir.</goal><npc-behaviors><npc npcId="710d72d5-1c00-48cf-b403-b343540c5586"><on-whisper phrase="Gashir"><actions><say-to-player target="event-player">Jana has not heard the name since childhood, when even the bold spoke it softly. Come closer and hear the story of her [childhood].</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="710d72d5-1c00-48cf-b403-b343540c5586" phrase="Gashir" prompt="Tell Jana that the name you seek is [Gashir]." /></objectives><on-complete><dialogue>Jana has not heard the name since childhood, when even the bold spoke it softly. Come closer and hear the story of her [childhood].</dialogue></on-complete></step>
-    <step id="hear-janas-childhood"><title>The Raid into Hibernia</title><description>Jana has not heard the name since childhood, when even the bold spoke it softly. Come closer and hear the story of her childhood.</description>
-      <goal>Speak with Jana in East Svealand about the childhood.</goal><npc-behaviors><npc npcId="710d72d5-1c00-48cf-b403-b343540c5586"><on-whisper phrase="childhood"><actions><say-to-player target="event-player">Jana's grandparents once raided Hibernia. Elves overheard her grandmother telling of the Rod of Mimir while preparing to [ambush the camp].</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="710d72d5-1c00-48cf-b403-b343540c5586" phrase="childhood" prompt="Jana's knowledge begins with a story from her [childhood]." /></objectives><on-complete><dialogue>Jana's grandparents once raided Hibernia. Elves overheard her grandmother telling of the Rod of Mimir while preparing to [ambush the camp].</dialogue></on-complete></step>
-    <step id="hear-of-the-ambush"><title>The Captive Storyteller</title><description>Jana's grandparents once raided Hibernia. Elves overheard her grandmother telling of the Rod of Mimir while preparing to ambush the camp.</description>
-      <goal>Speak with Jana in East Svealand about the ambush the camp.</goal><npc-behaviors><npc npcId="710d72d5-1c00-48cf-b403-b343540c5586"><on-whisper phrase="ambush the camp"><actions><say-to-player target="event-player">The elves killed everyone but Jana's grandparents and forced her grandmother to reveal what she knew of the Rod. After her escape, the [elves pursued] them into Midgard.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="710d72d5-1c00-48cf-b403-b343540c5586" phrase="ambush the camp" prompt="The elves learned of the Rod while preparing to [ambush the camp]." /></objectives><on-complete><dialogue>The elves killed everyone but Jana's grandparents and forced her grandmother to reveal what she knew of the Rod. After her escape, the [elves pursued] them into Midgard.</dialogue></on-complete></step>
-    <step id="learn-why-the-elves-pursued"><title>Mimir Misnamed</title><description>The elves killed everyone but Jana's grandparents and forced her grandmother to reveal what she knew of the Rod.</description>
-      <goal>Speak with Jana in East Svealand about the elves pursued.</goal><npc-behaviors><npc npcId="710d72d5-1c00-48cf-b403-b343540c5586"><on-whisper phrase="elves pursued"><actions><say-to-player target="event-player">The elves captured travelers until they learned a ritual meant to summon Mimir through the Rod. Their tongues twist “Mimir” into “Gashir”—the name of a demon that delights in destruction. Return to Inaksha and tell her the elves must be stopped.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="710d72d5-1c00-48cf-b403-b343540c5586" phrase="elves pursued" prompt="Jana says the [elves pursued] her grandparents to conceal their search." /></objectives><on-complete><dialogue>The elves captured travelers until they learned a ritual meant to summon Mimir through the Rod. Their tongues twist “Mimir” into “Gashir”—the name of a demon that delights in destruction. Return to Inaksha and tell her the elves must be stopped.</dialogue></on-complete></step>
-    <step id="warn-inaksha-about-the-elves"><title>The Wrong Name in the Ritual</title><description>The elves captured travelers until they learned a ritual meant to summon Mimir through the Rod. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-      <goal>Tell Inaksha in Vale of Mularn that the elves must be stopped.</goal><npc-behaviors><npc npcId="04023759-fe1c-4662-9366-c515c8520467"><on-interact><actions><say-to-player target="event-player">You have returned. Did you find the woman from my vision? What did she tell you of the elves?</say-to-player></actions></on-interact><on-whisper phrase="must be stopped"><actions><say-to-player target="event-player">Inaksha asks what Jana revealed about Gashir. Tell her Gashir is [a demon].</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467" phrase="must be stopped" prompt="Tell Inaksha that the elves [must be stopped]." /></objectives><on-complete><dialogue>Inaksha asks what Jana revealed about Gashir. Tell her Gashir is [a demon].</dialogue></on-complete></step>
-    <step id="name-gashir-a-demon"><title>Cold Enough to Kill</title><description>Inaksha asks what Jana revealed about Gashir. Tell her Gashir is a demon. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-      <goal>Tell Inaksha in Vale of Mularn that Gashir is a demon.</goal><npc-behaviors><npc npcId="04023759-fe1c-4662-9366-c515c8520467"><on-whisper phrase="a demon"><actions><say-to-player target="event-player">Inaksha realizes the elves may summon the wrong being. The Rod itself carries the killing cold of the North, so she must [weave a bag] before you approach it.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467" phrase="a demon" prompt="Inaksha asks who—or what—Gashir is. Tell her he is [a demon]." /></objectives><on-complete><dialogue>Inaksha realizes the elves may summon the wrong being. The Rod itself carries the killing cold of the North, so she must [weave a bag] before you approach it.</dialogue></on-complete></step>
-    <step id="ask-inaksha-to-weave-the-bag"><title>Fire Against Mimir's Cold</title><description>Inaksha realizes the elves may summon the wrong being. The Rod itself carries the killing cold of the North, so she must weave a bag before you approach it.</description>
-      <goal>Ask Inaksha in Vale of Mularn to weave a bag.</goal><npc-behaviors><npc npcId="04023759-fe1c-4662-9366-c515c8520467"><on-whisper phrase="weave a bag"><actions><say-to-player target="event-player">Travel into Muspelheim and recover the fur of one firecat and one noxious hound. Their heat will shield you from the Rod.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467" phrase="weave a bag" prompt="Inaksha can [weave a bag] that protects its bearer from the Rod's cold." /></objectives><on-complete><dialogue>Travel into Muspelheim and recover the fur of one firecat and one noxious hound. Their heat will shield you from the Rod.</dialogue></on-complete></step>
-    <step id="recover-firecat-fur"><title>Fur Born in Flame</title><description>Travel into Muspelheim and recover the fur of one firecat and one noxious hound. Their heat will shield you from the Rod.</description>
-      <goal>Defeat a firecat in Skona Ravine.</goal><objectives><kill mobId="firecat" match="name" /></objectives><on-complete><give-item itemId="midgard_seer_epic_30_firecat_fur" count="1" /><message>You recover warm Firecat Fur.</message></on-complete></step>
-    <step id="recover-noxious-hound-fur"><title>The Hound's Burning Hide</title><description>You recover warm Firecat Fur. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-      <goal>Defeat a noxious hound in Skona Ravine.</goal><objectives><kill mobId="noxious hound" match="name" /></objectives><on-complete><give-item itemId="midgard_seer_epic_30_noxious_fur" count="1" /><message>You recover Noxious Hound Fur.</message></on-complete></step>
-    <step id="deliver-firecat-fur"><title>The First Layer</title><description>What you carry now bears the weight of The First Layer. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-      <goal>Give Firecat Fur to Inaksha in Vale of Mularn.</goal><objectives><deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467" itemId="midgard_seer_epic_30_firecat_fur" /></objectives><on-complete><remove-item itemId="midgard_seer_epic_30_firecat_fur" count="1" /><dialogue>Inaksha lays the firecat fur across her loom. She still needs the noxious hound fur to bind its heat.</dialogue></on-complete></step>
-    <step id="deliver-noxious-fur"><title>The Bag of Living Warmth</title><description>What you carry now bears the weight of The Bag of Living Warmth. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-      <goal>Give Noxious Hound Fur to Inaksha in Vale of Mularn.</goal><objectives><deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467" itemId="midgard_seer_epic_30_noxious_fur" /></objectives><on-complete><remove-item itemId="midgard_seer_epic_30_noxious_fur" count="1" /><give-item itemId="midgard_seer_epic_30_rod_bag" count="1" /><dialogue>Inaksha weaves the two furs into a bag whose warmth will not fade. Carry it to the elven summoning circle below the western cliffs of Skona Ravine.</dialogue></on-complete></step>
-    <step id="witness-the-elven-ritual"><title>The Circle Below the Cliffs</title><description>Inaksha weaves the two furs into a bag whose warmth will not fade. Carry it to the elven summoning circle below the western cliffs of Skona Ravine.</description>
-      <goal>Speak with Priestess of Gashir in Skona Ravine.</goal><npc-behaviors><npc npcId="dfb72b7c-db6a-437b-bc8a-616ffd698603"><on-interact><actions><say-to-player target="event-player">Mimir! Hear the name we have mastered and come forth through the Rod!</say-to-player><play-effect effectId="208" target="self" radius="1200" /><broadcast radius="1200">The ritual answers the elves with the wrong name. Gashir turns upon those who summoned him.</broadcast></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="dfb72b7c-db6a-437b-bc8a-616ffd698603" /></objectives><on-complete><dialogue>The demon tears through the summoners and then turns toward you. The bag at your side remains warm against the cold gathering around him.</dialogue></on-complete></step>
-    <step id="defeat-gashir"><title>The Demon They Misnamed</title><description>The demon tears through the summoners and then turns toward you. The bag at your side remains warm against the cold gathering around him.</description>
-      <goal>Defeat Gashir in Skona Ravine.</goal><npc-behaviors><npc npcId="3b09bf93-c560-4756-a63d-11fd21599923"><on-death><actions><broadcast radius="1200">Gashir collapses into frost and ash. The mistaken ritual is broken.</broadcast></actions></on-death></npc></npc-behaviors><objectives><kill mobId="3b09bf93-c560-4756-a63d-11fd21599923" /></objectives><on-complete><dialogue>Gashir is destroyed before the elves can loose him upon Midgard. Return to Inaksha north of Mularn with the Fur-Lined Bag.</dialogue></on-complete></step>
-    <step id="return-the-protective-bag"><title>Wisdom Before the Gathering</title><description>What you carry now bears the weight of Wisdom Before the Gathering. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-      <goal>Give Fur-Lined Bag for the Rod of Mimir to Inaksha in Vale of Mularn.</goal><objectives><deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467" itemId="midgard_seer_epic_30_rod_bag" /></objectives><on-complete><remove-item itemId="midgard_seer_epic_30_rod_bag" count="1" /></on-complete></step>
-  </steps>
-  <rewards experience="76562168" money="20000" realmPoints="0" bountyPoints="0">
-    <item itemId="midgard_seer_epic_30_gashir_reward_26" count="1" class="26" />
-    <item itemId="midgard_seer_epic_30_gashir_reward_28" count="1" class="28" />
-  </rewards>
+<quest visibility="live"
+       id="midgard-seer-epic-30-gashir"
+       version="10"
+       name="Epic - Gashir"
+       startNpcId="04023759-fe1c-4662-9366-c515c8520467"
+       minLevel="30"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="midgard-seer-epic-40-mimirs-protection">
+    <summary>Follow Inaksha's vision to Jana, uncover the elves' disastrous ritual, weave a protective bag from Muspelheim furs, and stop Gashir at the summoning circle in Skona Ravine.</summary>
+    <story>Salevia's translation confirms that elves seek the Rod of Mimir, but one mistranslated name threatens far more than theft. Jana's family survived the first elven search for the Rod and knows what their ritual will truly summon. Before confronting that power, Inaksha must fashion protection against the Rod's killing cold from beasts born in Muspelheim's fire.</story>
+    <eligibility>
+        <realm value="Midgard" />
+        <class-any value="26, 28" />
+        <quest-completed questId="midgard-seer-epic-25-decoding-the-map" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_seer_epic_30_firecat_fur"
+                     count="1" />
+        <remove-item itemId="midgard_seer_epic_30_noxious_fur"
+                     count="1" />
+        <remove-item itemId="midgard_seer_epic_30_rod_bag"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="hear-inakshas-new-visions">
+            <title>The Woman Crowned in Gold</title>
+            <description>Inaksha believes her new visions will reveal the truth about Fressen's elves and the mysterious Gashir.</description>
+            <goal>Speak with Inaksha in Haggerfel about the visions.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I am pleased that you have returned to me. I have need of your services again. I have had more visions while studying this map. I believe [the visions] will help us learn about the elves Fressen spoke of, and this mysterious Gashir.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the visions">
+                        <actions>
+                            <say-to-player target="event-player">In the first vision, I saw a young Norseman and woman, in a far away land. I know not what this means, although I do not think they live anymore. Another vision followed that one - a vision of a second young Norsewoman, surrounded by red, crowned in gold. I see her in a town, in the shadow of a city, and the sound of water fills my ears. Seek out this Norsewoman, and ask her of Gashir and the elves. Return to me when you have talked with her.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467"
+                             phrase="the visions"
+                             prompt="Inaksha believes her new [the visions] reveal the elves' purpose." />
+            </objectives>
+        </step>
+        <step id="ask-jana-for-knowledge">
+            <title>The Seer in Vasudheim</title>
+            <description>Inaksha saw a Norsewoman surrounded by red and crowned in gold, in a town beneath a city where water fills the air.</description>
+            <goal>Speak with Jana in Vasudheim about the knowledge.</goal>
+            <npc-behaviors>
+                <npc npcId="710d72d5-1c00-48cf-b403-b343540c5586">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Greetings. Please do not look surprised that I knew your name. I had a vision of you coming to me. Inaksha isn't the only one who has visions. You seek [knowledge], do you not?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="knowledge">
+                        <actions>
+                            <say-to-player target="event-player">My visions did not reveal what you want to know, only that you would come seeking me. Tell me what you wish to learn about. [Gashir] ?</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="Gashir">
+                        <actions>
+                            <say-to-player target="event-player">Gashir? I have not heard that name since I was a child, and those that dared to speak it did so only in a whisper. If you seek knowledge of Gashir, you must also desire knowledge of the elves. You did well to come to me, for I know of both. Come closer and hear a story of my [childhood].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="childhood">
+                        <actions>
+                            <say-to-player target="event-player">My grandparents died when I was very young, but before they died, they told me of their raiding days. They were in a raiding party that ventured into Hibernia. One night after they had made a camp for the night, they told stories of the magic of the gods. My grandmother told the tale of the Rod of Mimir. A group of elves, which had gained the ability to understand our language, overheard the story as they prepared to [ambush the camp].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="ambush the camp">
+                        <actions>
+                            <say-to-player target="event-player">During the ambush, they killed everyone except my grandparents. They took my grandmother captive as my grandfather escapted into the woods. The elves forced my grandmother to tell them all she knew of the Rod of Mimir. It was many days later that she managed to escape, and she and my grandfather fled back to the safety of Midgard. The [elves pursued] because they did not want anyone to know they sought the Rod.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="elves pursued">
+                        <actions>
+                            <say-to-player target="event-player">Once here, they began their search, and captured passing travlers until they learned fro the proper ritual to summon Mimir. With the Rod, they can summon Mimir and force him to do their bidding. Unfortunately, their tongues are not well adapted to our language, and Mimir comes out as Gashir. After reading many ancient texts, I have discovered that there is another creature named Gashir, an evil demon who delights in destruction and chaos. If Gashir is released in this world, we will be doomed! That is all I can tell you of Gashir and the elves. I beg you, if you have the ability to stop the elves, please do so.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="710d72d5-1c00-48cf-b403-b343540c5586"
+                             phrase="knowledge"
+                             prompt="Jana's vision showed that you would come seeking [knowledge]." />
+                <whisper-npc npcId="710d72d5-1c00-48cf-b403-b343540c5586"
+                             phrase="Gashir"
+                             prompt="Tell Jana that the name you seek is [Gashir]." />
+                <whisper-npc npcId="710d72d5-1c00-48cf-b403-b343540c5586"
+                             phrase="childhood"
+                             prompt="Jana's knowledge begins with a story from her [childhood]." />
+                <whisper-npc npcId="710d72d5-1c00-48cf-b403-b343540c5586"
+                             phrase="ambush the camp"
+                             prompt="The elves learned of the Rod while preparing to [ambush the camp]." />
+                <whisper-npc npcId="710d72d5-1c00-48cf-b403-b343540c5586"
+                             phrase="elves pursued"
+                             prompt="Jana says the [elves pursued] her grandparents to conceal their search." />
+            </objectives>
+        </step>
+        <step id="warn-inaksha-about-the-elves">
+            <title>The Wrong Name in the Ritual</title>
+            <description>The elves captured travelers until they learned a ritual meant to summon Mimir through the Rod. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Tell Inaksha in Haggerfel that the elves must be stopped.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned. Did you find the woman I saw in my visions? What did she tell you of the elves? [The elves must be stopped]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the elves must be stopped">
+                        <actions>
+                            <say-to-player target="event-player">What did Jana revealed about Gashir. That Gashir is [a demon].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="a demon">
+                        <actions>
+                            <say-to-player target="event-player">A demon! We must stop them from summoning up Gashir and retrieve the Rod of Mimir from these evil creatures. These elves must be creatures of magic, for mortals such as you and I cannot hope to weild the Rod ourselves. If that foolish dark one had tried as he wished, he would have frozen to death, for the rod is filled with the snow and cold of the North. I shall help you to protect yourself from the Rod. I shall [weave a bag] to carry the rod in, so it will not harm you.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="weave a bag">
+                        <actions>
+                            <say-to-player target="event-player">Travel into the fires of Muspelheim and bring me the fur of a firecat and a noxious hound. The warmth of their fur will protect you from the cold of the Rod. Return to me when you have both and I shall weave them into a bag for you.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467"
+                             phrase="the elves must be stopped"
+                             prompt="Tell Inaksha that [the elves must be stopped]." />
+                <whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467"
+                             phrase="a demon"
+                             prompt="Inaksha asks who—or what—Gashir is. Tell her he is [a demon]." />
+                <whisper-npc npcId="04023759-fe1c-4662-9366-c515c8520467"
+                             phrase="weave a bag"
+                             prompt="Inaksha can [weave a bag] that protects its bearer from the Rod's cold." />
+            </objectives>
+        </step>
+        <step id="recover-firecat-fur">
+            <title>Furs Born in Flame</title>
+            <description>Travel into Muspelheim and recover the fur of one firecat and one noxious hound. Their heat will shield you from the Rod.</description>
+            <goal>Defeat a firecat and a noxious hound in Muspelheim.</goal>
+            <objectives>
+                <kill mobId="firecat"
+                      match="name" />
+                <kill mobId="noxious hound"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="midgard_seer_epic_30_firecat_fur"
+                           count="1" />
+                <give-item itemId="midgard_seer_epic_30_noxious_fur"
+                           count="1" />
+                <message>You recover the warm fur of both a firecat and a noxious hound.</message>
+            </on-complete>
+        </step>
+        <step id="deliver-firecat-fur">
+            <title>The Bag of Living Warmth</title>
+            <description>Carry both furs to Inaksha. She needs the heat of the firecat and the noxious hound together to weave protection against the Rod.</description>
+            <goal>Give Firecat Fur and Noxious Hound Fur to Inaksha in Haggerfel.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-receive-item itemId="midgard_seer_epic_30_firecat_fur">
+                        <actions>
+                            <say-to-player target="event-player">Inaksha accepts the firecat fur. Its heat will form part of the protection needed to carry the Rod, and both furs will be woven together.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="midgard_seer_epic_30_noxious_fur">
+                        <actions>
+                            <say-to-player target="event-player">Inaksha accepts the noxious hound fur. Its warmth will join the firecat's, and both furs will be woven into protection for carrying the Rod.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="midgard_seer_epic_30_firecat_fur" />
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="midgard_seer_epic_30_noxious_fur" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_seer_epic_30_firecat_fur"
+                             count="1" />
+                <remove-item itemId="midgard_seer_epic_30_noxious_fur"
+                             count="1" />
+                <give-item itemId="midgard_seer_epic_30_rod_bag"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="defeat-gashir">
+            <title>The Demon They Misnamed</title>
+            <description>The demon tears through the summoners and then turns toward you. The bag at your side remains warm against the cold gathering around him.</description>
+            <goal>Defeat Gashir in Skona Ravine.</goal>
+            <npc-behaviors>
+                <npc npcId="3b09bf93-c560-4756-a63d-11fd21599923">
+                    <on-death>
+                        <actions>
+                            <broadcast radius="1200">Gashir collapses into frost and ash. The mistaken ritual is broken.</broadcast>
+                        </actions>
+                    </on-death>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill mobId="3b09bf93-c560-4756-a63d-11fd21599923" />
+            </objectives>
+        </step>
+        <step id="return-the-protective-bag">
+            <title>Wisdom Before the Gathering</title>
+            <description>What you carry now bears the weight of Wisdom Before the Gathering. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Return to Inaksha in Haggerfel with the Fur-Lined Bag for the Rod of Mimir.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-receive-item itemId="midgard_seer_epic_30_rod_bag">
+                        <actions>
+                            <say-to-player target="event-player">You have returned with the Fur-Lined Bag. Gashir destroyed the elves who summoned him, and the immediate threat to Midgard is ended. The visions surrounding the Rod of Mimir continue, but this chapter is complete.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
+                              itemId="midgard_seer_epic_30_rod_bag" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="midgard_seer_epic_30_rod_bag"
+                             count="1" />
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="76562168"
+             money="20000"
+             realmPoints="0"
+             bountyPoints="0">
+    </rewards>
 </quest>

@@ -3211,7 +3211,13 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(gashirObjectives, objective => objective.Type == "kill" && objective.Target == "noxious hound" && objective.Match == "name");
         Assert.Contains(gashirObjectives, objective => objective.Type == "interact-npc" && objective.Target == "dfb72b7c-db6a-437b-bc8a-616ffd698603");
         Assert.Contains(gashirObjectives, objective => objective.Type == "kill" && objective.Target == "3b09bf93-c560-4756-a63d-11fd21599923");
-        Assert.Equal(3, gashirObjectives.Count(objective => objective.Type == "deliver-item"));
+        Assert.Equal(2, gashirObjectives.Count(objective => objective.Type == "deliver-item"));
+        QuestDirectorStep furRecovery = Assert.Single(gashir.Steps, step => step.Id == "recover-firecat-fur");
+        Assert.Equal(2, furRecovery.Objectives.Count);
+        Assert.DoesNotContain(gashir.Steps, step => step.Id == "recover-noxious-hound-fur");
+        QuestDirectorStep furDelivery = Assert.Single(gashir.Steps, step => step.Id == "deliver-firecat-fur");
+        Assert.Equal(2, furDelivery.Objectives.Count(objective => objective.Type == "deliver-item"));
+        Assert.DoesNotContain(gashir.Steps, step => step.Id == "deliver-noxious-fur");
 
         string playerText = $"{travelersWay.Story} {string.Join(" ", travelersWay.Steps.Select(step => step.Description))} {visions.Story} {string.Join(" ", visions.Steps.Select(step => step.Description))} {rod.Story} {string.Join(" ", rod.Steps.Select(step => step.Description))} {darkness.Story} {string.Join(" ", darkness.Steps.Select(step => step.Description))} {map.Story} {string.Join(" ", map.Steps.Select(step => step.Description))} {gashir.Story} {string.Join(" ", gashir.Steps.Select(step => step.Description))}";
         Assert.DoesNotContain("Aegir", playerText, StringComparison.OrdinalIgnoreCase);
