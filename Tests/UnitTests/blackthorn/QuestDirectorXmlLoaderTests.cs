@@ -3188,6 +3188,16 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("04023759-fe1c-4662-9366-c515c8520467", map.StartNpcId);
         Assert.Contains(mapObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "c82fc4d9-f743-4b7e-9958-bd01b46d4af1" && objective.Phrase == "Inaksha");
         Assert.Contains(mapObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "773626eb-87cd-429b-829b-469ba93da9f6" && objective.Phrase == "Fressen's map");
+        Assert.Contains(mapObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "773626eb-87cd-429b-829b-469ba93da9f6" && objective.Phrase == "brother's work");
+        Assert.DoesNotContain(map.Steps, step => step.Id == "answer-for-fressens-death");
+        QuestDirectorStep niswenChallenge = Assert.Single(map.Steps, step => step.Id == "question-niswen-about-the-map");
+        IReadOnlyList<NpcDirectorActionDefinition> niswenResponses = niswenChallenge.NpcBehaviors
+            .SelectMany(behavior => behavior.Events)
+            .SelectMany(@event => @event.Actions)
+            .Where(action => action.Type == NpcDirectorActionType.SayToPlayer)
+            .ToList();
+        Assert.Contains(niswenResponses, action => action.Text.Contains("brother's work", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(niswenResponses, action => action.Text.Contains("take it from me", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(mapObjectives, objective => objective.Type == "kill" && objective.Target == "773626eb-87cd-429b-829b-469ba93da9f6");
         Assert.Contains(mapObjectives, objective => objective.Type == "kill" && objective.Target == "epic-midgard-raslen");
         Assert.Equal(3, mapObjectives.Count(objective => objective.Type == "deliver-item"));
