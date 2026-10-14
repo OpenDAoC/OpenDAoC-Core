@@ -10,10 +10,10 @@
      speed="180"
      respawnInterval="5m">
     <spawn regionId="240"
-           x="782793"
-           y="865013"
-           z="8394"
-           heading="1913" />
+           x="814174"
+           y="931563"
+           z="5546"
+           heading="1758" />
     <on-aggro>
         <actions>
             <broadcast radius="1200">Lieutenant Salurn says, "You and your kind shall never reign. Give up now, or your life shall be lost as so many before you!"</broadcast>
