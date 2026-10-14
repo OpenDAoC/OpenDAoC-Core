@@ -7,7 +7,7 @@
      level="54"
      size="50"
      realm="0"
-     factionId="0"
+     factionId="63"
      speed="200"
      respawnInterval="3m"
      flags="1">
@@ -16,6 +16,29 @@
            y="32737"
            z="16256"
            heading="3433" />
+    <equipment>
+        <item slot="TorsoArmor"
+              model="46"
+              color="0" />
+        <item slot="Cloak"
+              model="40"
+              color="43" />
+        <item slot="TwoHandWeapon"
+              model="6"
+              color="0" />
+        <item slot="ArmsArmor"
+              model="48"
+              color="0" />
+        <item slot="HandsArmor"
+              model="49"
+              color="0" />
+        <item slot="LegsArmor"
+              model="47"
+              color="0" />
+        <item slot="FeetArmor"
+              model="50"
+              color="0" />
+    </equipment>
      <behaviors>
         <aggressive aggroLevel="0"
                     aggroRange="0" />
