@@ -37,7 +37,7 @@ public sealed class HiberniaEssenceEpic40IlisasTradeTests
             ["24738032-094b-409d-aa75-d4b965c31b99"] = "49"
         }, definition.OfferNpcs.ToDictionary(npc => npc.NpcId, npc => npc.ClassName, StringComparer.OrdinalIgnoreCase));
 
-        foreach (string stepId in new[] { "02-enchanter-first", "04-enchanter-silver", "06-enchanter-text", "08-enchanter-moss", "11-enchanter-bean", "06-champion-hewer", "06-bard-trammer", "02-nightshade-boar" })
+        foreach (string stepId in new[] { "02-enchanter-first", "04-enchanter-silver", "06-enchanter-text", "08-enchanter-moss", "11-enchanter-bean", "06-champion-hewer", "06-bard-trammer", "10-bard-boar" })
             Assert.Equal(1, definition.Steps.Single(step => step.Id == stepId).RequiredObjectives);
 
         AssertTargets(definition, "02-enchanter-first", "boogie man", "phaeghoul");
@@ -46,33 +46,31 @@ public sealed class HiberniaEssenceEpic40IlisasTradeTests
         AssertTargets(definition, "08-enchanter-moss", "moss monster");
         AssertTargets(definition, "11-enchanter-bean", "bean sidhe");
         AssertTargets(definition, "06-champion-hewer", "geas-bound hewer");
-        AssertTargets(definition, "02-nightshade-boar", "white boar");
+        AssertTargets(definition, "10-bard-boar", "white boar");
+        Assert.DoesNotContain(definition.Steps, step => step.Id is "02-nightshade-boar" or "03-nightshade-boar");
+        Assert.Equal("10-bard-boar", definition.Steps.Single(step => step.Id == "01-ilisa").Transitions.Single(transition => transition.Conditions.Count == 0).To);
         Assert.Contains(definition.Steps.Single(step => step.Id == "08-champion-rock").Objectives, objective => objective.Type == "kill" && objective.Target == "rock golem");
         Assert.Contains(definition.Steps.Single(step => step.Id == "06-bard-trammer").Objectives, objective => objective.Type == "kill" && objective.Target == "trammer");
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "4460e2e9-051e-43d4-9d16-8bd6e6223698" && objective.ItemId == "e40rock");
+
+        foreach (string stepId in new[] { "12-enchanter-reward", "14-champion-reward", "14-bard-reward" })
+            Assert.Contains(definition.Steps.Single(step => step.Id == stepId).OnComplete, action => action.Type == "complete-quest");
 
         Assert.Equal(1233857122, definition.Rewards.Experience);
         Assert.Equal(17800, definition.Rewards.Money);
         Assert.Equal(0, definition.Rewards.RealmPoints);
         Assert.Equal(0, definition.Rewards.BountyPoints);
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "e40staff" && reward.ClassName == "41");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "e40great" && reward.ClassName == "45");
-        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "e40dagger" && reward.ClassName == "49");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_137926" && reward.ClassName == "41");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_883842" && reward.ClassName == "45");
+        Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_558173" && reward.ClassName == "49");
 
+        Assert.Empty(definition.Items);
         foreach (string itemId in new[] { "e40hand", "e40silver", "e40globe", "e40tusk", "e40rock", "e40translation", "e40poison" })
         {
-            Assert.Contains(definition.Items, item => item.Id == itemId);
             Assert.Contains(xml.Descendants("give-item"), action => (string?)action.Attribute("itemId") == itemId);
             Assert.Contains(xml.Descendants("deliver-item"), action => (string?)action.Attribute("itemId") == itemId);
             Assert.Contains(xml.Descendants("remove-item"), action => (string?)action.Attribute("itemId") == itemId);
         }
-
-        Assert.Equal(20, definition.Items.Single(item => item.Id == "e40staff").Stats!.Bonus4);
-        Assert.Equal(18, definition.Items.Single(item => item.Id == "e40staff").Stats.Bonus4Type);
-        Assert.Equal(0, definition.Items.Single(item => item.Id == "e40staff").Stats.Bonus5);
-        Assert.Equal(0, definition.Items.Single(item => item.Id == "e40staff").Stats.Bonus6);
-        Assert.Equal(4, definition.Items.Single(item => item.Id == "e40great").Stats!.Bonus1);
-        Assert.Equal(75, definition.Items.Single(item => item.Id == "e40great").Stats.Bonus1Type);
 
         string[] nonDialogue = ["title", "description", "goal", "summary", "story", "message", "complete-quest"];
         foreach (XElement element in xml.Descendants().Where(element => nonDialogue.Contains(element.Name.LocalName, StringComparer.Ordinal)))

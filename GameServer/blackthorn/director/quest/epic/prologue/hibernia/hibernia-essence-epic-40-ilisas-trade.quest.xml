@@ -10,7 +10,7 @@
        nextQuestId="hibernia-essence-epic-43-the-moonstone-twin-i">
     <summary>Help Ilisa gather enchanted silver and the death-touched components needed to forge a weapon from Nuada's lost craft.</summary>
     <story>Ilisa's work in Mag Mell joins the old silver of Coruscating Mine to a dangerous chain of frontier components. Your class determines the trainer who offers this chapter and the weapon choices waiting at its end.</story>
-    <notes>Audit completed 2026-09-25 against Allakhazam quest 170, its linked reward pages, the supplied Ilisa's Trade DOCX/live Champion capture, and the live blackthorn MariaDB through /home/codex/BT-Live.cnf. Live start NPC: Ilisa, Mob_ID e2396a2e-7841-4f39-9b5a-13d5d93af84f, level 35, realm 3, region 241, zone 205 Bog of Cullen by the verified Mag Mell area (area 82a0af77-b5cc-4774-9c0a-73350b92f5df, x 346463, y 490663, z 5330, radius 1750). Class offers are Selia (Bard 48, e3ddfd06-df60-49d7-89db-aed059867903), Lasairiona (Champion 45, 8691201a-2941-4afe-a4a5-b391ba6a3870), Anwar (Enchanter 41, 70a2771e-e66a-4b49-b6e9-bc96c0fc93bb), and Blathnaid (Nightshade 49, 24738032-094b-409d-aa75-d4b965c31b99), all level 40 or above in live region 201/Tir na Nog. Verified combat populations are realm 0: phaeghoul levels 37-39 in region 241, enthralled silvier level 36 in region 220 Coruscating Mine, lesser banshee levels 36-37 in zone 205 Bog of Cullen, white boar levels 40-41 in zones 210/211/214, bananach levels 40-41 in zones 212/214, plus the archive alternatives boogie man, collared gemgetter, silvermine knocker, trammer, irewood greenbark, moss monster, bean sidhe, and rock golem. The exact live target name is geas-bound hewer, level 39 in region 220; it is included with the archive spelling. Caolan is live Mob_ID 72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f in region 201 at x 33248, y 31636, z 8000; Sadhbh is live Mob_ID 4460e2e9-051e-43d4-9d16-8bd6e6223698 in region 201 at x 24793, y 34867, z 6527. Each class now has an explicit route: Enchanter uses Boogie Man/Phaeghoul, Silvermine Knocker/Enthralled Silvier, Lesser Banshee/Irewood Greenbark, Caolan, Moss Monster, and Bean Sidhe; Champion uses the geas-bound hewer, Rock Golem, Sadhbh, Moss Monster, and Bananach; Bard uses Phaeghoul, Enthralled Silvier, Trammer, Rock Golem, Sadhbh, White Boar, and Bananach; Nightshade uses White Boar. Name-matched kills are used because the Quest Director supports the verified live names and the populations are distributed across valid archive zones. Archive component drops are normalized into quest-owned components where alternative source mobs do not share one published item name. Logged XP grants total 1,233,857,122 and fixed coin is 178 silver (17,800 copper); realm and bounty points are zero. The six reward template IDs were verified live; XML overrides apply archive-published quality, weapon/shield fields, bonuses, utility, realm, and class restrictions. Archive proc/direct-damage spell IDs and numeric model IDs were not published, and the live templates do not provide matching spell IDs, so those remain unresolved rather than guessed. The next chapter is hibernia-essence-epic-43-the-moonstone-twin-i, whose runtime NPC Director anchor is epic-hibernia-brigit at level 50 in region 201; it is not a MariaDB mob row.</notes>
+    <notes>Audit completed 2026-09-25 against Allakhazam quest 170, its linked reward pages, the supplied Ilisa's Trade DOCX/live Champion capture, and the live blackthorn MariaDB through /home/codex/BT-Live.cnf. Live start NPC: Ilisa, Mob_ID e2396a2e-7841-4f39-9b5a-13d5d93af84f, level 35, realm 3, region 241, zone 205 Bog of Cullen by the verified Mag Mell area (area 82a0af77-b5cc-4774-9c0a-73350b92f5df, x 346463, y 490663, z 5330, radius 1750). Class offers are Selia (Bard 48, e3ddfd06-df60-49d7-89db-aed059867903), Lasairiona (Champion 45, 8691201a-2941-4afe-a4a5-b391ba6a3870), Anwar (Enchanter 41, 70a2771e-e66a-4b49-b6e9-bc96c0fc93bb), and Blathnaid (Nightshade 49, 24738032-094b-409d-aa75-d4b965c31b99), all level 40 or above in live region 201/Tir na Nog. Verified combat populations are realm 0: phaeghoul levels 37-39 in region 241, enthralled silvier level 36 in region 220 Coruscating Mine, lesser banshee levels 36-37 in zone 205 Bog of Cullen, white boar levels 40-41 in zones 210/211/214, bananach levels 40-41 in zones 212/214, plus the archive alternatives boogie man, collared gemgetter, silvermine knocker, trammer, irewood greenbark, moss monster, bean sidhe, and rock golem. The exact live target name is geas-bound hewer, level 39 in region 220; it is included with the archive spelling. Caolan is live Mob_ID 72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f in region 201 at x 33248, y 31636, z 8000; Sadhbh is live Mob_ID 4460e2e9-051e-43d4-9d16-8bd6e6223698 in region 201 at x 24793, y 34867, z 6527. Each class now has an explicit route: Enchanter uses Boogie Man/Phaeghoul, Silvermine Knocker/Enthralled Silvier, Lesser Banshee/Irewood Greenbark, Caolan, Moss Monster, and Bean Sidhe; Champion uses the geas-bound hewer, Rock Golem, Sadhbh, Moss Monster, and Bananach; Bard uses Phaeghoul, Enthralled Silvier, Trammer, Rock Golem, Sadhbh, White Boar, and Bananach; Nightshade joins the shared Bard route at White Boar and continues through Sadhbh, translation, Bananach, and the final Ilisa handoff. Name-matched kills are used because the Quest Director supports the verified live names and the populations are distributed across valid archive zones. Archive component drops are normalized into quest-owned components where alternative source mobs do not share one published item name. Logged XP grants total 1,233,857,122 and fixed coin is 178 silver (17,800 copper); realm and bounty points are zero. The six reward template IDs were verified live; XML overrides apply archive-published quality, weapon/shield fields, bonuses, utility, realm, and class restrictions. Archive proc/direct-damage spell IDs and numeric model IDs were not published, and the live templates do not provide matching spell IDs, so those remain unresolved rather than guessed. The next chapter is hibernia-essence-epic-43-the-moonstone-twin-i, whose runtime NPC Director anchor is epic-hibernia-brigit at level 50 in region 201; it is not a MariaDB mob row.</notes>
     <offer-npcs>
         <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903"
              class="48" />
@@ -76,7 +76,7 @@
                         <class value="48" />
                     </conditions>
                 </transition>
-                <transition to="02-nightshade-boar" />
+                <transition to="10-bard-boar" />
             </transitions>
         </step>
         <step id="02-enchanter-first"
@@ -279,6 +279,7 @@
             <on-complete>
                 <remove-item itemId="e40poison"
                              count="1" />
+                <complete-quest />
             </on-complete>
         </step>
         <step id="02-champion-first"
@@ -515,6 +516,7 @@
             <on-complete>
                 <remove-item itemId="e40poison"
                              count="1" />
+                <complete-quest />
             </on-complete>
         </step>
         <step id="02-bard-first"
@@ -747,38 +749,7 @@
             <on-complete>
                 <remove-item itemId="e40poison"
                              count="1" />
-            </on-complete>
-        </step>
-        <step id="02-nightshade-boar"
-              requiredObjectives="1">
-            <title>The Nightshade's White Boar</title>
-            <description>Defeat a White Boar in Mount Collory or Cruachan Gorge and recover the clarity component for Ilisa.</description>
-            <goal>Defeat a White Boar.</goal>
-            <objectives>
-                <kill mobId="white boar"
-                      match="name" />
-            </objectives>
-            <on-complete>
-                <give-item itemId="e40tusk"
-                           count="1" />
-                <message>You recover the clarity component.</message>
-            </on-complete>
-            <transitions>
-                <transition to="03-nightshade-boar" />
-            </transitions>
-        </step>
-        <step id="03-nightshade-boar">
-            <title>Ilisa's Nightshade Trade</title>
-            <description>Return the clarity component to Ilisa in Mag Mell. She closes the trade and presents the Nightshade weapon choices.</description>
-            <goal>Give the clarity component to Ilisa and choose your weapon.</goal>
-            <objectives>
-                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
-                              itemId="e40tusk"
-                              count="1" />
-            </objectives>
-            <on-complete>
-                <remove-item itemId="e40tusk"
-                             count="1" />
+                <complete-quest />
             </on-complete>
         </step>
     </steps>
