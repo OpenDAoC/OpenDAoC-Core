@@ -47,7 +47,7 @@
         <step id="ask-corath-about-the-rod">
             <title>The Young Thul Scholar</title>
             <description>Inaksha names Corath, a young shaman who knows much of the Thul. Find him in the tavern at Huginfell.</description>
-            <goal>Speak with Corath in West Svealand about Rod of Mimir.</goal>
+            <goal>Speak with Corath in Huginfel about Rod of Mimir.</goal>
             <npc-behaviors>
                 <npc npcId="22f28ea4-1016-4b6e-b1cd-8066e6f96ccf">
                     <on-interact>
