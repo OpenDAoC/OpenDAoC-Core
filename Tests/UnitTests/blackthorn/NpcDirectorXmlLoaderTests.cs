@@ -276,11 +276,12 @@ public sealed class NpcDirectorXmlLoaderTests
     [Fact]
     public void ParsesReceiveItemEvent()
     {
-        const string xml = "<npc id=\"collector\" name=\"Collector\" model=\"1\" level=\"1\"><on-receive-item itemId=\"ancient_coin\"><actions><say-to-player target=\"event-player\">Thank you.</say-to-player></actions></on-receive-item></npc>";
+        const string xml = "<npc id=\"collector\" name=\"Collector\" model=\"1\" level=\"1\"><on-receive-item itemId=\"ancient_coin\" progress=\"2\"><actions><say-to-player target=\"event-player\">Thank you.</say-to-player></actions></on-receive-item></npc>";
         NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse(xml);
         NpcDirectorEventDefinition evt = Assert.Single(definition.Events);
         Assert.Equal(NpcDirectorEventType.ReceiveItem, evt.Type);
         Assert.Equal("ancient_coin", evt.ItemId);
+        Assert.Equal(2, evt.QuestProgress);
     }
 
     [Theory]

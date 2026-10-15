@@ -70,6 +70,8 @@ public sealed class NpcDirectorEventDefinition
     public NpcDirectorEventType Type { get; init; }
     public string Phrase { get; init; }
     public string ItemId { get; init; }
+    /// <summary>Optional quest objective progress required before a quest-scoped event may fire.</summary>
+    public int? QuestProgress { get; init; }
     public IReadOnlyList<NpcDirectorConditionDefinition> Conditions { get; init; } = Array.Empty<NpcDirectorConditionDefinition>();
     public IReadOnlyList<NpcDirectorActionDefinition> Actions { get; init; } = Array.Empty<NpcDirectorActionDefinition>();
 }

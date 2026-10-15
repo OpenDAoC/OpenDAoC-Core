@@ -16,6 +16,7 @@ public sealed class NpcDirectorRuntime : IDisposable
     private readonly GameNPC _body;
     private readonly StandardMobBrain _brain;
     private readonly bool _questScoped;
+    private readonly Func<NpcDirectorEventDefinition, bool> _eventFilter;
     private readonly Dictionary<string, string> _state = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, GameLiving> _entities = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, long> _timers = new(StringComparer.OrdinalIgnoreCase);
@@ -51,10 +52,16 @@ public sealed class NpcDirectorRuntime : IDisposable
 
     internal int EncounterTickInterval => Math.Max(500, _definition.ThinkInterval);
 
-    public NpcDirectorRuntime(NpcDirectorDefinition definition, GameNPC body, StandardMobBrain brain, bool questScoped = false)
+    public NpcDirectorRuntime(
+        NpcDirectorDefinition definition,
+        GameNPC body,
+        StandardMobBrain brain,
+        bool questScoped = false,
+        Func<NpcDirectorEventDefinition, bool> eventFilter = null)
     {
         _definition = definition;
         _questScoped = questScoped;
+        _eventFilter = eventFilter;
         Gate = body == null ? new DirectorExecutionGate() : DirectorExecutionGate.For(body);
         _nextCueTicks = new long[definition.Cues.Count];
         _completedCombatCues = new bool[definition.Cues.Count];
@@ -175,6 +182,7 @@ public sealed class NpcDirectorRuntime : IDisposable
         for (int i = 0; i < events.Count; i++)
         {
             NpcDirectorEventDefinition evt = events[i];
+            if (_eventFilter != null && !_eventFilter(evt)) continue;
             if (!EvaluateAll(evt.Conditions, eventPlayer)) continue;
             handled = true;
             Execute(evt.Actions, eventPlayer);

@@ -291,6 +291,9 @@ public static class NpcDirectorXmlLoader
             Type = type,
             Phrase = type == NpcDirectorEventType.Whisper ? Required(element, "phrase", sourcePath) : null,
             ItemId = type == NpcDirectorEventType.ReceiveItem ? Required(element, "itemId", sourcePath) : null,
+            QuestProgress = type == NpcDirectorEventType.ReceiveItem && element.Attribute("progress") != null
+                ? OptionalInt(element, "progress", 0, sourcePath, 0, int.MaxValue)
+                : null,
             Conditions = ParseConditions(element.Element("conditions"), sourcePath),
             Actions = ParseActions(element.Element("actions") ?? element, sourcePath, allowQuestActions)
         };

@@ -1095,7 +1095,12 @@ public static class QuestDirectorNpcBehaviorService
             InitialState = inherited?.InitialState ?? new Dictionary<string, string>(),
             Events = events
         };
-        NpcDirectorRuntime runtime = new(definition, npc, brain, questScoped: true);
+        NpcDirectorRuntime runtime = new(
+            definition,
+            npc,
+            brain,
+            questScoped: true,
+            eventFilter: eventDefinition => MatchesQuestProgress(quest, step, npc, eventDefinition));
         ScopedRuntime scoped = new(quest.BoundDefinition, step, runtime);
         scoped.DeathHandler = (_, sender, args) =>
         {
@@ -1114,6 +1119,34 @@ public static class QuestDirectorNpcBehaviorService
         GameEventMgr.AddHandler(npc, GameLivingEvent.Dying, scoped.DeathHandler);
         bindings.NpcRuntimes[key] = scoped;
         return runtime;
+    }
+
+    private static bool MatchesQuestProgress(
+        QuestDirectorRuntimeState quest,
+        QuestDirectorStep step,
+        GameNPC npc,
+        NpcDirectorEventDefinition eventDefinition)
+    {
+        if (!eventDefinition.QuestProgress.HasValue) return true;
+        if (eventDefinition.Type != NpcDirectorEventType.ReceiveItem ||
+            string.IsNullOrWhiteSpace(eventDefinition.ItemId)) return false;
+
+        QuestDirectorCompiledDefinition.Step compiled =
+            QuestDirectorCompiledDefinition.For(quest.BoundDefinition).Steps[quest.CurrentStepIndex];
+        for (int objectiveIndex = 0; objectiveIndex < step.Objectives.Count; objectiveIndex++)
+        {
+            QuestDirectorObjective objective = step.Objectives[objectiveIndex];
+            if (!objective.Type.Equals("deliver-item", StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(objective.ItemId, eventDefinition.ItemId, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(objective.Target, npc.InternalID, StringComparison.OrdinalIgnoreCase)) continue;
+
+            int progress = quest.ObjectiveProgress.TryGetValue(compiled.ProgressKeys[objectiveIndex], out int current)
+                ? current
+                : 0;
+            return progress == eventDefinition.QuestProgress.Value;
+        }
+
+        return false;
     }
 
     private static void EnsureEncounterHandlers(GamePlayer player, PlayerBindings bindings, QuestDirectorRuntimeState quest)

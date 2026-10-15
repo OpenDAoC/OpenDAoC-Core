@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-viking-epic-11-dark-essence"
-       version="10"
+       version="14"
        name="Epic - Hill Cat Hunt"
        startNpcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
        minLevel="11"
@@ -27,6 +27,23 @@
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="00-thordia">
+            <title>Thordia's Trial</title>
+            <description>Speak with Thordia in Jordheim before beginning the trial of strength.</description>
+            <goal>Speak with Thordia in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I have given you a task! Prove yourself worthy or bother me no more.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" />
+            </objectives>
+        </step>
         <step id="collect-teeth">
             <title>Five Hill Cat Teeth</title>
             <description>Thordia demands a warrior's proof before granting honor in Tyr's house, and common hill cats are the first measure of your worth.</description>
@@ -36,34 +53,76 @@
                       match="name"
                       count="5" />
             </objectives>
-            <on-complete>
+            <on-progress>
                 <give-item itemId="midgard_viking_epic_11_hill_cat_teeth"
-                           count="5" />
-            </on-complete>
+                           count="1" />
+            </on-progress>
         </step>
         <step id="give-teeth">
             <title>Proof for Thordia</title>
-            <description>Five fresh teeth mark the first trial complete, but Thordia must examine the trophies before revealing the greater hunt.</description>
-            <goal>Give Hill Cat Teeth to Thordia in Jordheim.</goal>
+            <description>Give five Hill Cat Teeth to Thordia one at a time in Jordheim, hearing her judgment after each tooth.</description>
+            <goal>Give five Hill Cat Teeth to Thordia in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1">
+                    <on-receive-item itemId="midgard_viking_epic_11_hill_cat_teeth" progress="0">
+                        <actions>
+                            <say-to-player target="event-player">I assume you have more?</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="midgard_viking_epic_11_hill_cat_teeth" progress="1">
+                        <actions>
+                            <say-to-player target="event-player">This would prove sufficient, if you were a child!</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="midgard_viking_epic_11_hill_cat_teeth" progress="2">
+                        <actions>
+                            <say-to-player target="event-player">Much better, yet I am still not pleased.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="midgard_viking_epic_11_hill_cat_teeth" progress="3">
+                        <actions>
+                            <say-to-player target="event-player">Much better, yet I am still not pleased.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="midgard_viking_epic_11_hill_cat_teeth" progress="4">
+                        <actions>
+                            <say-to-player target="event-player">I am well pleased. I do require more of you, if you feel [worthy of the task].</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-whisper phrase="worthy of the task">
+                        <actions>
+                            <say-to-player target="event-player">Seek Viking Karl at the tower in the hills. He will explain what needs to be done.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
-                              itemId="midgard_viking_epic_11_hill_cat_teeth" />
+                              itemId="midgard_viking_epic_11_hill_cat_teeth"
+                              count="5" />
+                <whisper-npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
+                             phrase="worthy of the task"
+                             prompt="Thordia asks whether you feel [worthy of the task]." />
             </objectives>
             <on-complete>
                 <remove-item itemId="midgard_viking_epic_11_hill_cat_teeth"
-                             count="5" />
-                <dialogue>Thordia sends you to Viking Karl at the guard tower in the hills.</dialogue>
+                             count="1" />
             </on-complete>
         </step>
         <step id="meet-karl">
             <title>Viking Karl's Plight</title>
-            <description>Thordia's greater trial leads to Viking Karl, whose hunters have suffered beneath the claws of a beast named Hrrgyf.</description>
+            <description>Seek out Viking Karl at the guard tower in the mountains and aid him in his plight.</description>
             <goal>Tell Viking Karl in Vale of Mularn that you are on the hunt.</goal>
             <npc-behaviors>
                 <npc npcId="c97aa986-7b6e-4ab4-975a-0252db692e4d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ah, are you the one Thordia has sent me? Are you [on the hunt]?</say-to-player>
+                        </actions>
+                    </on-interact>
                     <on-whisper phrase="on the hunt">
                         <actions>
-                            <say-to-player target="event-player">Karl asks you to kill Hrrgyf and bring back her tooth.</say-to-player>
+                            <say-to-player target="event-player">There is one vile beast that has feasted on many of my men. Thordia has promised me a great warrior. Kill Hrrgyf, the hill cat that roams the mountains here. Bring me her tooth, as proof of your deed.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -73,14 +132,11 @@
                              phrase="on the hunt"
                              prompt="Karl asks whether you are [on the hunt]." />
             </objectives>
-            <on-complete>
-                <dialogue>Karl asks you to kill Hrrgyf and bring back her tooth.</dialogue>
-            </on-complete>
         </step>
         <step id="kill-hrrgyf">
             <title>Hrrgyf</title>
             <description>Hrrgyf prowls near Karl's tower, a great cat whose attacks have already cost the veteran hunter dearly.</description>
-            <goal>Defeat Hrrgyf in Vale of Mularn.</goal>
+            <goal>Defeat Hrrgyf near Darkness Falls in Vale of Mularn.</goal>
             <objectives>
                 <kill mobId="5d8e8093-5880-46ad-8476-3185ef1bbd35" />
             </objectives>
@@ -93,6 +149,15 @@
             <title>Hrrgyf's Tooth</title>
             <description>Hrrgyf's tooth is the proof Karl needs before he can send word of your victory back to Thordia. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Hrrgyf's Tooth to Viking Karl in Vale of Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="c97aa986-7b6e-4ab4-975a-0252db692e4d">
+                    <on-receive-item itemId="midgard_viking_epic_11_hrrgyfs_tooth">
+                        <actions>
+                            <say-to-player target="event-player">My thanks. Take this small reward my men have collected in hopes you would succeed. Thordia will be pleased. I am sure she will reward you when she sees you again.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="c97aa986-7b6e-4ab4-975a-0252db692e4d"
                               itemId="midgard_viking_epic_11_hrrgyfs_tooth" />
@@ -101,13 +166,21 @@
                 <remove-item itemId="midgard_viking_epic_11_hrrgyfs_tooth"
                              count="1" />
                 <grant-money amount="300" />
-                <dialogue>Karl sends you back to Thordia.</dialogue>
             </on-complete>
         </step>
         <step id="finish">
             <title>Honored by Tyr</title>
             <description>Karl has recognized your victory over Hrrgyf, leaving Thordia to pronounce whether your deeds have earned Tyr's honor.</description>
             <goal>Speak with Thordia in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I have heard of your great deed! You have killed Hrrgyf! For that, I shall honor you! Take this gift, granted only to the greatest warriors! I shall speak your name to Tyr!</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" />
             </objectives>
@@ -117,7 +190,7 @@
              money="1500"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="midgard_viking_epic_11_dark_essence_reward_22"
+        <item itemId="dbe_947780"
               count="1"
               class="22" />
     </rewards>
