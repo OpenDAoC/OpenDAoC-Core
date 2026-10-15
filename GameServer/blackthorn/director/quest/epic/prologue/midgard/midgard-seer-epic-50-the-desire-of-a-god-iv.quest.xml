@@ -92,9 +92,18 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="2214592512"
-             money="50000"
-             realmPoints="0"
-             bountyPoints="0">
+        <rewards experience="2214592512" money="50000" realmPoints="0" bountyPoints="0">
+        <item itemId="ShamanEpicBoots" count="1" class="28" />
+        <item itemId="ShamanEpicGloves" count="1" class="28" />
+        <item itemId="ShamanEpicArms" count="1" class="28" />
+        <item itemId="ShamanEpicHelm" count="1" class="28" />
+        <item itemId="ShamanEpicLegs" count="1" class="28" />
+        <item itemId="ShamanEpicVest" count="1" class="28" />
+        <item itemId="HealerEpicVest" count="1" class="26" />
+        <item itemId="HealerEpicLegs" count="1" class="26" />
+        <item itemId="HealerEpicHelm" count="1" class="26" />
+        <item itemId="HealerEpicGloves" count="1" class="26" />
+        <item itemId="HealerEpicBoots" count="1" class="26" />
+        <item itemId="HealerEpicArms" count="1" class="26" />
     </rewards>
 </quest>
