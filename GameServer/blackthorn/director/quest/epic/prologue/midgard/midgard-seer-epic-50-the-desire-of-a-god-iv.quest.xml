@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-seer-epic-50-the-desire-of-a-god-iv"
-       version="2"
+       version="5"
        name="Epic - The Desire of a God IV"
        startNpcId="04023759-fe1c-4662-9366-c515c8520467"
        minLevel="49"
@@ -20,12 +20,29 @@
         <quest-completed questId="midgard-seer-epic-48-the-desire-of-a-god-iii" />
     </eligibility>
     <steps>
+        <step id="00-inaksha">
+            <title>Inaksha's Final Warning</title>
+            <description>The two flames have revealed Loki's chosen foothold in Midgard. Speak with Inaksha before you seek Loken beyond Raumarik's southern river.</description>
+            <goal>Speak with Inaksha in Haggerfel.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The two flames have revealed Loken as Loki's foothold in Midgard. Go beyond Raumarik's southern river and destroy him before he can use the ball of flame to reach Mimir's Rod. Return to me with proof of his defeat.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+            </objectives>
+        </step>
         <step id="01-loken">
             <title>Loken</title>
             <description>Seek Loken among the stones beyond Raumarik's southern river. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat Loken in Raumarik.</goal>
             <objectives>
-                <kill mobId="epic-midgard-loken" />
+                <kill mobId="7c6a2da7-eac1-4d0e-92fd-b4f8b283f187" />
             </objectives>
             <on-complete>
                 <give-item itemId="seer50ball" />
@@ -34,7 +51,16 @@
         <step id="02-inaksha">
             <title>Loki's Foothold</title>
             <description>Give Loken's ball of flame to Inaksha. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the ball of flame to Inaksha in Midgard.</goal>
+            <goal>Give the ball of flame to Inaksha in Haggerfel.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-receive-item itemId="seer50ball">
+                        <actions>
+                            <say-to-player target="event-player">I have received the ball of flame, and its heat confirms that Loken was more than a servant carrying Loki's will. I will seal this remnant so its fire cannot reach Mimir's Rod. Take the sealed pouch to Miri in Jordheim; she must return it to Mimir before Loki can use the path you have broken.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
                               itemId="seer50ball" />
@@ -42,13 +68,21 @@
             <on-complete>
                 <remove-item itemId="seer50ball" />
                 <give-item itemId="seer50pouch" />
-                <dialogue>Inaksha destroys Loki's controlling flame and seals the Rod in a pouch for Miri.</dialogue>
             </on-complete>
         </step>
         <step id="03-miri">
             <title>The Rod Returned</title>
             <description>Take the sealed pouch to Miri in Jordheim. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give the pouch to Miri in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506">
+                    <on-receive-item itemId="seer50pouch">
+                        <actions>
+                            <say-to-player target="event-player">I have received the sealed pouch, and the final trace of Loki's flame is now in my hands. Loken's defeat has broken the foothold he tried to establish in Midgard. I will return the Rod of Mimir to Mimir and carry your report with it. Accept the armor prepared for your discipline, and remember that you carried this danger from its first vision to its end.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"
                               itemId="seer50pouch" />
@@ -62,29 +96,5 @@
              money="50000"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="HealerEpicArms"
-              class="26" />
-        <item itemId="HealerEpicBoots"
-              class="26" />
-        <item itemId="HealerEpicGloves"
-              class="26" />
-        <item itemId="HealerEpicHelm"
-              class="26" />
-        <item itemId="HealerEpicLegs"
-              class="26" />
-        <item itemId="HealerEpicVest"
-              class="26" />
-        <item itemId="ShamanEpicArms"
-              class="28" />
-        <item itemId="ShamanEpicBoots"
-              class="28" />
-        <item itemId="ShamanEpicGloves"
-              class="28" />
-        <item itemId="ShamanEpicHelm"
-              class="28" />
-        <item itemId="ShamanEpicLegs"
-              class="28" />
-        <item itemId="ShamanEpicVest"
-              class="28" />
     </rewards>
 </quest>
