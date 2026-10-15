@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-seer-epic-45-the-desire-of-a-god-ii"
-       version="5"
+       version="6"
        name="Epic - The Desire of a God II"
        startNpcId="04023759-fe1c-4662-9366-c515c8520467"
        minLevel="45"
@@ -51,7 +51,7 @@
                     </on-interact>
                     <on-whisper phrase="Fjall">
                         <actions>
-                            <say-to-player target="event-player">Jana identifies Fjall and the Fenrir warband moving between their fort and the road to Vindsaul Faste.</say-to-player>
+                            <say-to-player target="event-player">I know where Fjall and the Fenrir warband are moving: between their fort and the road to Vindsaul Faste.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>

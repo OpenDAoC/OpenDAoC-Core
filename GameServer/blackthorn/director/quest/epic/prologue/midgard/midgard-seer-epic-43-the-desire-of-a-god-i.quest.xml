@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-seer-epic-43-the-desire-of-a-god-i"
-       version="3"
+       version="4"
        name="Epic - The Desire of a God I"
        startNpcId="04023759-fe1c-4662-9366-c515c8520467"
        minLevel="43"
@@ -50,7 +50,7 @@
                     </on-interact>
                     <on-whisper phrase="visions of Loki">
                         <actions>
-                            <say-to-player target="event-player">Miri confirms that Loki is seeking Mimir's Rod and names Vagn as the first servant carrying the god's enchanted flame.</say-to-player>
+                            <say-to-player target="event-player">I have confirmed that Loki is seeking Mimir's Rod, and I have seen Vagn carrying the god's enchanted flame as his first servant.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
