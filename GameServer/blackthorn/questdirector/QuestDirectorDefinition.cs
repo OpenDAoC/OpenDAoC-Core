@@ -335,7 +335,9 @@ public sealed class QuestDirectorRuntimeState
     /// free of world/database calls so progression is atomic, testable, and shared
     /// by NPC, kill, inventory, area, and timer adapters.
     /// </summary>
-    public QuestDirectorProgressResult ApplyObjectiveSignal(QuestDirectorObjectiveSignal signal)
+    public QuestDirectorProgressResult ApplyObjectiveSignal(
+        QuestDirectorObjectiveSignal signal,
+        Func<IReadOnlyList<QuestDirectorAction>, bool> actionPreflight = null)
     {
         if (signal == null) throw new ArgumentNullException(nameof(signal));
         using (Gate.Enter())
@@ -348,7 +350,7 @@ public sealed class QuestDirectorRuntimeState
             HydrateAutomaticObjectives(step, compiledStep);
             int hydratedObjectives = CountCompletedObjectives(compiledStep);
             if (hydratedObjectives >= step.RequiredObjectives)
-                return CompleteCurrentStep(step, hydratedObjectives, step.RequiredObjectives);
+                return CompleteCurrentStep(step, hydratedObjectives, step.RequiredObjectives, actionPreflight: actionPreflight);
             if (signal.Type == null || !compiledStep.ObjectivesByType.TryGetValue(signal.Type, out int[] candidates))
                 return QuestDirectorProgressResult.NoMatch(step.Id);
             for (int candidateIndex = 0; candidateIndex < candidates.Length; candidateIndex++)
@@ -365,23 +367,41 @@ public sealed class QuestDirectorRuntimeState
                     return new(true, false, false, false, step.Id, step.Id, current, required, Array.Empty<QuestDirectorAction>(), Changed: false);
                 int previous = current;
                 current += Math.Min(amount, required - current);
-                ObjectiveProgress[progressKey] = current;
                 int appliedAmount = current - previous;
                 List<QuestDirectorAction> progressActions = RepeatActions(step.OnProgress, appliedAmount);
                 if (current < required)
                 {
+                    if (actionPreflight != null && !actionPreflight(progressActions))
+                        return BlockedByActionPreflight(step.Id, previous, required);
+
+                    ObjectiveProgress[progressKey] = current;
                     ApplyInternalActions(progressActions);
                     return new(true, false, false, false, step.Id, step.Id, current, required, progressActions);
                 }
 
+                ObjectiveProgress[progressKey] = current;
                 int completedObjectives = CountCompletedObjectives(compiledStep);
                 if (completedObjectives < step.RequiredObjectives)
                 {
+                    if (actionPreflight != null && !actionPreflight(progressActions))
+                    {
+                        RestoreObjectiveProgress(progressKey, previous);
+                        return BlockedByActionPreflight(step.Id, previous, required);
+                    }
+
                     ApplyInternalActions(progressActions);
                     return new(true, true, false, false, step.Id, step.Id, current, required, progressActions);
                 }
 
-                return CompleteCurrentStep(step, current, required, progressActions);
+                QuestDirectorProgressResult completion = CompleteCurrentStep(
+                    step,
+                    current,
+                    required,
+                    progressActions,
+                    actionPreflight);
+                if (!completion.Changed)
+                    RestoreObjectiveProgress(progressKey, previous);
+                return completion;
             }
             return QuestDirectorProgressResult.NoMatch(step.Id);
         }
@@ -427,7 +447,8 @@ public sealed class QuestDirectorRuntimeState
     /// Completes the active step without requiring its gameplay signals. Intended for privileged
     /// diagnostic commands; it follows the same transition and action path as normal progression.
     /// </summary>
-    public QuestDirectorProgressResult ForceCompleteCurrentStep()
+    public QuestDirectorProgressResult ForceCompleteCurrentStep(
+        Func<IReadOnlyList<QuestDirectorAction>, bool> actionPreflight = null)
     {
         using (Gate.Enter())
         {
@@ -453,7 +474,19 @@ public sealed class QuestDirectorRuntimeState
                 completedObjectives++;
             }
 
-            return CompleteCurrentStep(step, completedObjectives, step.RequiredObjectives);
+            Dictionary<string, int> originalProgress = new(ObjectiveProgress, StringComparer.OrdinalIgnoreCase);
+            QuestDirectorProgressResult result = CompleteCurrentStep(
+                step,
+                completedObjectives,
+                step.RequiredObjectives,
+                actionPreflight: actionPreflight);
+            if (!result.Changed)
+            {
+                ObjectiveProgress.Clear();
+                foreach (KeyValuePair<string, int> pair in originalProgress)
+                    ObjectiveProgress[pair.Key] = pair.Value;
+            }
+            return result;
         }
     }
 
@@ -461,15 +494,26 @@ public sealed class QuestDirectorRuntimeState
         QuestDirectorStep step,
         int progress,
         int required,
-        IReadOnlyList<QuestDirectorAction> progressActions = null)
+        IReadOnlyList<QuestDirectorAction> progressActions = null,
+        Func<IReadOnlyList<QuestDirectorAction>, bool> actionPreflight = null)
     {
         List<QuestDirectorAction> actions = progressActions == null
             ? new()
             : new(progressActions);
         actions.AddRange(step.OnComplete);
-        ApplyInternalActions(actions);
         int stepIndex = IndexOfStep(step.Id);
         int nextStepIndex = ResolveNextStepIndex(step, stepIndex);
+        bool hasTerminalAction = HasTerminalInternalAction(actions);
+        List<QuestDirectorAction> preflightActions = actionPreflight == null
+            ? null
+            : new(actions);
+        if (preflightActions != null && Status == QuestDirectorRuntimeStatus.Active &&
+            nextStepIndex >= 0 && !hasTerminalAction)
+            preflightActions.AddRange(BoundDefinition.Steps[nextStepIndex].OnStart);
+        if (actionPreflight != null && !actionPreflight(preflightActions))
+            return BlockedByActionPreflight(step.Id, progress, required);
+
+        ApplyInternalActions(actions);
         bool reachedEnd = Status == QuestDirectorRuntimeStatus.Completed ||
             (Status == QuestDirectorRuntimeStatus.Active && nextStepIndex < 0);
         string previousStep = step.Id;
@@ -491,6 +535,31 @@ public sealed class QuestDirectorRuntimeState
             progress,
             required,
             actions);
+    }
+
+    private static bool HasTerminalInternalAction(IReadOnlyList<QuestDirectorAction> actions)
+    {
+        for (int i = 0; i < actions.Count; i++)
+        {
+            string type = actions[i].Type;
+            if (type.Equals("complete-quest", StringComparison.OrdinalIgnoreCase) ||
+                type.Equals("fail-quest", StringComparison.OrdinalIgnoreCase) ||
+                type.Equals("abandon-quest", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static QuestDirectorProgressResult BlockedByActionPreflight(string stepId, int progress, int required) =>
+        new(false, false, false, false, stepId, stepId, progress, required, Array.Empty<QuestDirectorAction>(), Changed: false);
+
+    private void RestoreObjectiveProgress(string progressKey, int previous)
+    {
+        if (previous > 0)
+            ObjectiveProgress[progressKey] = previous;
+        else
+            ObjectiveProgress.Remove(progressKey);
     }
 
     public bool Fail(string reason = null)

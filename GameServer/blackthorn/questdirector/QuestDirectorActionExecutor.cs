@@ -38,6 +38,12 @@ public static class QuestDirectorActionExecutor
         using var ownership = DirectorExecutionGate.For(player).Enter();
         actions ??= Array.Empty<QuestDirectorAction>();
 
+        // Protected quest outputs must never be converted into ground items. Progression
+        // paths preflight this before changing quest state; this guard also covers quest
+        // acceptance, step-start actions, declined quests, and rare inventory races.
+        if (!CanDeliverProtectedItems(player, actions))
+            return;
+
         List<QuestDirectorScheduledAction> scheduledBatch = null;
         for (int i = 0; i < actions.Count; i++)
         {
@@ -126,7 +132,13 @@ public static class QuestDirectorActionExecutor
                 player.Out.SendMessage(action.Text, eChatType.CT_System, eChatLoc.CL_PopupWindow);
                 break;
             case "give-item":
-                if (StartDbCache.GetItemTemplate(action.Value) is DbItemTemplate give) Give(player, give, Math.Max(1, action.Amount), protectAsQuestItem: true);
+                if (StartDbCache.GetItemTemplate(action.Value) is DbItemTemplate give)
+                {
+                    int expected = Math.Max(1, action.Amount);
+                    int delivered = Give(player, give, expected, protectAsQuestItem: true, placeOnGround: false);
+                    if (delivered < expected)
+                        NotifyProtectedItemCapacity(player);
+                }
                 else WarnMissingItem(action.Value, action.Type);
                 break;
             case "remove-item":
@@ -374,6 +386,40 @@ public static class QuestDirectorActionExecutor
             return false;
 
         return Give(player, template, count, protectAsQuestItem: true, placeOnGround: false) >= count;
+    }
+
+    internal static bool CanDeliverProtectedItems(GamePlayer player, IReadOnlyList<QuestDirectorAction> actions)
+    {
+        if (player == null || actions == null || actions.Count == 0)
+            return true;
+
+        int requiredSlots = 0;
+        for (int i = 0; i < actions.Count; i++)
+        {
+            QuestDirectorAction action = actions[i];
+            if (!action.Type.Equals("give-item", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            long next = (long)requiredSlots + Math.Max(1, action.Amount);
+            requiredSlots = next >= int.MaxValue ? int.MaxValue : (int)next;
+        }
+
+        if (requiredSlots == 0 || player.Inventory.IsSlotsFree(
+                requiredSlots,
+                eInventorySlot.FirstBackpack,
+                eInventorySlot.LastBackpack))
+            return true;
+
+        NotifyProtectedItemCapacity(player);
+        return false;
+    }
+
+    private static void NotifyProtectedItemCapacity(GamePlayer player)
+    {
+        player?.Out.SendMessage(
+            "Make room in your backpack before continuing this quest. Quest items cannot be delivered while your inventory is full.",
+            eChatType.CT_Important,
+            eChatLoc.CL_SystemWindow);
     }
 
     private static void Remove(GamePlayer player, DbItemTemplate template, int count, DbInventoryItem preferredItem = null)

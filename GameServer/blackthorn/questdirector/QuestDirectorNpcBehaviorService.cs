@@ -436,7 +436,8 @@ public static class QuestDirectorNpcBehaviorService
                 if (runtime.Status != QuestDirectorRuntimeStatus.Active ||
                     !QuestDirectorNavigationService.IsEpicQuest(runtime.BoundDefinition)) continue;
 
-                QuestDirectorProgressResult result = runtime.ForceCompleteCurrentStep();
+                QuestDirectorProgressResult result = runtime.ForceCompleteCurrentStep(
+                    actions => QuestDirectorActionExecutor.CanDeliverProtectedItems(player, actions));
                 if (!result.Changed)
                 {
                     message = $"{runtime.BoundDefinition.Name} could not advance its current step.";
@@ -489,7 +490,9 @@ public static class QuestDirectorNpcBehaviorService
                 QuestDirectorRuntimeState runtime = snapshot[i];
                 if (!bindings.ById.TryGetValue(runtime.QuestId, out QuestDirectorRuntimeState attached) || !ReferenceEquals(attached, runtime)) continue;
                 if (onlyRuntime != null && !ReferenceEquals(onlyRuntime, runtime)) continue;
-                QuestDirectorProgressResult result = runtime.ApplyObjectiveSignal(signal);
+                QuestDirectorProgressResult result = runtime.ApplyObjectiveSignal(
+                    signal,
+                    actions => QuestDirectorActionExecutor.CanDeliverProtectedItems(player, actions));
                 matched |= result.Matched;
                 if (!result.Changed) continue;
                 if (deferIntermediatePersistence && !result.ObjectiveCompleted)
