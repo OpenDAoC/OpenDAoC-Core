@@ -241,6 +241,23 @@ namespace DOL.GS.PacketHandler.Client.v168
                     return;
                 }
 
+				// Quest items may only be consumed by the Quest Director objective that owns the
+				// current hand-in. Resolve that path before generic NPC/event handlers so a wrong
+				// NPC cannot accept and destroy the item.
+				if (QuestItemProtection.IsProtected(item))
+				{
+					if (obj is GameNPC protectedItemNpc && protectedItemNpc.TryHandleDirectorReceiveItem(client.Player, item))
+					{
+						client.Out.SendInventorySlotsUpdate([fromClientSlot]);
+						return;
+					}
+
+					client.Player.Out.SendMessage("This quest item can only be delivered as part of its active quest.",
+						eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+					client.Out.SendInventorySlotsUpdate([fromClientSlot]);
+					return;
+				}
+
                 if (obj is not GameNPC || item.Count == 1)
                 {
                     // See if any event handlers will handle this move.

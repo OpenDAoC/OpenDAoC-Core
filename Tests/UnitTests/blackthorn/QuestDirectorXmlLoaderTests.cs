@@ -96,6 +96,17 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("Story", definition.Story);
     }
 
+    [Fact] public void ParsesLegacyRepairItems()
+    {
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.Parse(Valid.Replace(
+            "<summary>Summary</summary>",
+            "<summary>Summary</summary><legacy-repair-items><item itemId=\"quest_crown\" count=\"2\" /></legacy-repair-items>"));
+
+        QuestDirectorRepairItem repair = Assert.Single(definition.LegacyRepairItems);
+        Assert.Equal("quest_crown", repair.ItemId);
+        Assert.Equal(2, repair.Count);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(3)]
@@ -1574,6 +1585,9 @@ public sealed class QuestDirectorXmlLoaderTests
 
         Assert.Equal("391f642e-4790-47e6-91be-6b7f5a01fda4", definition.StartNpcId);
         Assert.Equal("hibernia-essence-epic-25-seek-the-moonstone-iii", definition.NextQuestId);
+        QuestDirectorRepairItem repair = Assert.Single(definition.LegacyRepairItems);
+        Assert.Equal("hibernia_essence_epic_20_silver_crown", repair.ItemId);
+        Assert.Equal(1, repair.Count);
         Assert.Equal(25, nextQuest.MinLevel);
         Assert.Equal("a37f66ce-ba62-451b-af3e-4f9988abe8e6", nextQuest.StartNpcId);
         Assert.Contains(nextQuest.OfferNpcs, npc => npc.NpcId == "100f1106-be67-4c61-85d3-159af8ae73bb");

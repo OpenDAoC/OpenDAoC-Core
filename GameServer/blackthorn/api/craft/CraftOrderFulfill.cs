@@ -211,6 +211,12 @@ namespace DOL.GS
                             return;
                         }
 
+						if (ItemLock.IsBlocked(crafter, matchedItem, "delivered through a craft order"))
+						{
+							responseCompletionSource.SetResult(new { success = false, error = "Quest items cannot be delivered through craft orders" });
+							return;
+						}
+
                         // ── Step 2: Remove item from crafter (keep DB row alive) ──────────
                         if (!crafter.Inventory.RemoveItemWithoutDbDeletion(matchedItem))
                         {
@@ -465,6 +471,9 @@ namespace DOL.GS
 
             foreach (DbInventoryItem candidate in crafter.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
             {
+                if (QuestItemProtection.IsProtected(candidate))
+                    continue;
+
                 if (candidate.Object_Type != (int)eObjectType.SpellcraftGem)
                     continue;
 

@@ -44,8 +44,8 @@ public static class QuestDirectorXmlLoader
             if (RawMovement.Contains(a.Name.LocalName) && !explicitSummonPlacement)
                 throw Error(path, a, $"Raw movement attribute '{a.Name.LocalName}' is forbidden; use a validated area/NPC anchor or <follow-db-path pathId=\"...\"/>.");
         }
-        OnlyChildren(root, path, "summary", "story", "notes", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
-        AtMostOneEach(root, path, "summary", "story", "notes", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
+        OnlyChildren(root, path, "summary", "story", "notes", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "legacy-repair-items", "spells");
+        AtMostOneEach(root, path, "summary", "story", "notes", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "legacy-repair-items", "spells");
         DirectorVisibility visibility = ParseVisibility(root, path);
         string id = Required(root, "id", path), name = Required(root, "name", path), startNpc = Required(root, "startNpcId", path);
         XElement stepsNode = root.Element("steps") ?? throw Error(path, root, "A quest requires <steps>.");
@@ -98,8 +98,24 @@ public static class QuestDirectorXmlLoader
             Notes = Text(root.Element("notes")),
             NextQuestId = Optional(root, "nextQuestId", string.Empty).Trim(),
             OfferNpcs = ParseOfferNpcs(root.Element("offer-npcs"), path),
+            LegacyRepairItems = ParseLegacyRepairItems(root.Element("legacy-repair-items"), path),
             NativeOffer = Bool(root, "nativeOffer", true, path)
         };
+    }
+
+    private static IReadOnlyList<QuestDirectorRepairItem> ParseLegacyRepairItems(XElement container, string path)
+    {
+        if (container == null) return Array.Empty<QuestDirectorRepairItem>();
+        List<QuestDirectorRepairItem> result = new();
+        HashSet<string> ids = new(StringComparer.OrdinalIgnoreCase);
+        foreach (XElement element in container.Elements())
+        {
+            if (element.Name.LocalName != "item") throw Error(path, element, "Only <item> is valid inside <legacy-repair-items>.");
+            string itemId = Required(element, "itemId", path);
+            if (!ids.Add(itemId)) throw Error(path, element, $"Duplicate legacy repair item '{itemId}'.");
+            result.Add(new(itemId, Int(element, "count", 1, 1, 255, path)));
+        }
+        return result;
     }
 
     private static IReadOnlyList<QuestDirectorOfferNpc> ParseOfferNpcs(XElement container, string path)

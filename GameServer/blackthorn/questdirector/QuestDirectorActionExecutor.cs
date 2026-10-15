@@ -126,7 +126,7 @@ public static class QuestDirectorActionExecutor
                 player.Out.SendMessage(action.Text, eChatType.CT_System, eChatLoc.CL_PopupWindow);
                 break;
             case "give-item":
-                if (StartDbCache.GetItemTemplate(action.Value) is DbItemTemplate give) Give(player, give, Math.Max(1, action.Amount));
+                if (StartDbCache.GetItemTemplate(action.Value) is DbItemTemplate give) Give(player, give, Math.Max(1, action.Amount), protectAsQuestItem: true);
                 else WarnMissingItem(action.Value, action.Type);
                 break;
             case "remove-item":
@@ -344,15 +344,36 @@ public static class QuestDirectorActionExecutor
     private static bool MatchesPlayerClass(GamePlayer player, QuestDirectorRewardItem reward) =>
         string.IsNullOrWhiteSpace(reward.ClassName) || QuestDirectorConditionEvaluator.MatchesClass(player, reward.ClassName);
 
-    private static void Give(GamePlayer player, DbItemTemplate template, int count)
+    private static int Give(GamePlayer player, DbItemTemplate template, int count, bool protectAsQuestItem = false, bool placeOnGround = true)
     {
+        int delivered = 0;
         for (int i = 0; i < count; i++)
         {
             DbInventoryItem item = GameInventoryItem.Create(template);
-            if (player.ReceiveItem(null, item)) continue;
+            if (protectAsQuestItem)
+                QuestItemProtection.Mark(item);
+
+            if (player.ReceiveItem(null, item))
+            {
+                delivered++;
+                continue;
+            }
+
+            if (!placeOnGround)
+                continue;
+
             player.CreateItemOnTheGround(item);
             player.Out.SendMessage($"Your backpack is full, so {template.Name} was placed on the ground.", eChatType.CT_Important, eChatLoc.CL_PopupWindow);
         }
+        return delivered;
+    }
+
+    internal static bool GiveProtectedItem(GamePlayer player, DbItemTemplate template, int count)
+    {
+        if (player == null || template == null || count <= 0)
+            return false;
+
+        return Give(player, template, count, protectAsQuestItem: true, placeOnGround: false) >= count;
     }
 
     private static void Remove(GamePlayer player, DbItemTemplate template, int count, DbInventoryItem preferredItem = null)

@@ -13,7 +13,20 @@ namespace DOL.GS
 	{
 		public static bool IsBlocked(GamePlayer player, DbInventoryItem item, string action, bool mute = false)
 		{
-			if (item == null || !item.IsLocked)
+			if (item == null)
+				return false;
+
+			if (QuestItemProtection.IsProtected(item))
+			{
+				QuestItemProtection.Mark(item);
+				if (!mute && player != null)
+					player.Out.SendMessage($"{item.GetName(0, true)} is a quest item and cannot be {action}.",
+						eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+				return true;
+			}
+
+			if (!item.IsLocked)
 				return false;
 
 			if (!mute && player != null)
@@ -33,6 +46,16 @@ namespace DOL.GS
 		{
 			if (item == null)
 				return false;
+
+			if (QuestItemProtection.IsProtected(item))
+			{
+				QuestItemProtection.Mark(item);
+				if (!locked && notify && player != null)
+					player.Out.SendMessage($"{item.GetName(0, true)} is a quest item and cannot be unlocked.",
+						eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+				return false;
+			}
 
 			if (item.IsLocked == locked)
 			{

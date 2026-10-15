@@ -123,6 +123,9 @@ public static class QuestDirectorPersistenceService
                     row.TerminalReason,
                     scheduledActions);
                 QuestDirectorRuntimeState runtime = QuestDirectorRegistry.RestoreRuntime(definition, snapshot, player);
+                bool repaired = QuestDirectorLegacyRepairService.TryRepair(player, runtime);
+                if (repaired)
+                    Save(player, runtime);
                 QuestDirectorActionExecutor.ResumeScheduledActions(player, runtime);
                 QuestDirectorNpcBehaviorService.ResumeTerminalState(player, runtime);
                 restored++;

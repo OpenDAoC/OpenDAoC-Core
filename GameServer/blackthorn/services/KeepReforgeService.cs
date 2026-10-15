@@ -1209,6 +1209,12 @@ namespace DOL.GS
                 return null;
             }
 
+            if (QuestItemProtection.IsProtected(item))
+            {
+                error = "Quest items cannot be placed into a reforge order";
+                return null;
+            }
+
             List<KeepReforgeStatLine> requestedStats = CopyStatsOrCurrent(stats, item);
             KeepReforgeValidationResult statValidation = ValidateStats(item, requestedStats);
             if (!statValidation.success)

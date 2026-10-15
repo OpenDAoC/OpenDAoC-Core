@@ -105,6 +105,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 					return;
 				}
 
+				if (ItemLock.IsBlocked(client.Player, orgitem, "placed in a house"))
+				{
+					client.Player.Out.SendInventorySlotsUpdate(null);
+					return;
+				}
+
 				if (orgitem.Id_nb == "house_removal_deed")
 				{
 					client.Out.SendInventorySlotsUpdate(null);

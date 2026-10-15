@@ -27,11 +27,14 @@ public sealed record QuestDirectorDefinition(
     public string Notes { get; init; } = string.Empty;
     public string NextQuestId { get; init; } = string.Empty;
     public IReadOnlyList<QuestDirectorOfferNpc> OfferNpcs { get; init; } = Array.Empty<QuestDirectorOfferNpc>();
+    /// <summary>Items restored once for characters whose active quest predates quest-item protection.</summary>
+    public IReadOnlyList<QuestDirectorRepairItem> LegacyRepairItems { get; init; } = Array.Empty<QuestDirectorRepairItem>();
     /// <summary>When false, the quest may only be started by an authored quest action or event.</summary>
     public bool NativeOffer { get; init; } = true;
 }
 
 public sealed record QuestDirectorOfferNpc(string NpcId, string ClassName);
+public sealed record QuestDirectorRepairItem(string ItemId, int Count);
 
 public sealed record QuestDirectorStep(
     string Id, string Title, string Description, bool Optional,

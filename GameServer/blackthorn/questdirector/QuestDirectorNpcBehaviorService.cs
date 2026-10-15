@@ -167,6 +167,38 @@ public static class QuestDirectorNpcBehaviorService
         using (bindings.Gate.Enter()) return bindings.ById.TryGetValue(questId, out runtime);
     }
 
+    /// <summary>
+    /// Quest items may only be consumed by an authored use-item objective on the player's
+    /// current step. This keeps generic item-use code from deleting a protected handoff item.
+    /// </summary>
+    public static bool CanUseProtectedItem(GamePlayer player, DbInventoryItem item)
+    {
+        if (player == null || item == null || !Bindings.TryGetValue(player, out PlayerBindings bindings))
+            return false;
+
+        IReadOnlyList<QuestDirectorRuntimeState> runtimes = bindings.Snapshot;
+        for (int runtimeIndex = 0; runtimeIndex < runtimes.Count; runtimeIndex++)
+        {
+            QuestDirectorRuntimeState runtime = runtimes[runtimeIndex];
+            if (runtime.Status is not QuestDirectorRuntimeStatus.Active and not QuestDirectorRuntimeStatus.AwaitingRewardChoice and not QuestDirectorRuntimeStatus.RewardsPending)
+                continue;
+
+            IReadOnlyList<QuestDirectorObjective> objectives = runtime.CurrentStep?.Objectives;
+            if (objectives == null)
+                continue;
+
+            for (int objectiveIndex = 0; objectiveIndex < objectives.Count; objectiveIndex++)
+            {
+                QuestDirectorObjective objective = objectives[objectiveIndex];
+                if (objective.Type.Equals("use-item", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(objective.ItemId, item.Id_nb, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
     public static bool Detach(GamePlayer player, string questId)
     {
         if (!TryGetRuntime(player, questId, out QuestDirectorRuntimeState runtime)) return false;

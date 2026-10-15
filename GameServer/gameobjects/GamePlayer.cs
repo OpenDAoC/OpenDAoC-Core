@@ -7428,6 +7428,9 @@ namespace DOL.GS
             if (source == null || item == null || source == this)
                 return false;
 
+            if (ItemLock.IsBlocked(this, item, "traded"))
+                return false;
+
             if (!CharacterModeRules.CanInteract(source, this))
                 return false;
 
@@ -7784,6 +7787,14 @@ namespace DOL.GS
                     else
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.IllegalSourceObject", slot), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
+                    return;
+                }
+
+                if (QuestItemProtection.IsProtected(useItem) &&
+                    !global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.CanUseProtectedItem(this, useItem))
+                {
+                    Out.SendMessage("This quest item can only be used as part of its active quest.",
+                        eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
@@ -11439,6 +11450,8 @@ namespace DOL.GS
             //if (item == null) return false;
             GamePlayer sourcePlayer = source as GamePlayer;
             if (item == null) return false;
+
+            QuestItemProtection.Mark(item);
 
             if (!Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item))
                 return false;
