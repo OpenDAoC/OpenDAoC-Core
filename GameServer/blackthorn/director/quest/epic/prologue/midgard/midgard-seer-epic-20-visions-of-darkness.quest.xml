@@ -23,7 +23,7 @@
         <step id="ask-what-must-be-learned">
             <title>Before the Search Begins</title>
             <description>Before the search can descend into the realm's depths, Inaksha must learn more about the Rod and the obstacles guarding it.</description>
-            <goal>Speak with Inaksha in Vale of Mularn about what must be learned.</goal>
+            <goal>Speak with Inaksha in Haggerfel about what must be learned.</goal>
             <npc-behaviors>
                 <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
                     <on-interact>
@@ -71,7 +71,7 @@
         <step id="report-coraths-warning">
             <title>The Figure Beside the Wreck</title>
             <description>Corath explains that the Thul sought wisdom, but not every seeker remained worthy. He has heard of a dark kobold called Fressen studying their relics near Nalliten.</description>
-            <goal>Speak with Inaksha in Vale of Mularn about Fressen.</goal>
+            <goal>Speak with Inaksha in Haggerfel about Fressen.</goal>
             <npc-behaviors>
                 <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
                     <on-interact>
@@ -95,7 +95,7 @@
         <step id="confront-and-defeat-fressen">
             <title>Spirits at the Shipwreck</title>
             <description>Inaksha sends you to the shipwreck near Nalliten in Gotar. Confront Fressen there, survive the drifting spirits bound to him, and recover whatever record he carries.</description>
-            <goal>Defeat Fressen at the shipwreck near Nalliten.</goal>
+            <goal>Speak with Fressen and defeat him at the shipwreck near Nalliten.</goal>
             <npc-behaviors>
                 <npc npcId="8ee1d1e5-0c6f-41a8-a557-ceedb6ff0314">
                     <on-interact>
@@ -119,11 +119,15 @@
             <objectives>
                 <interact-npc npcId="8ee1d1e5-0c6f-41a8-a557-ceedb6ff0314" />
             </objectives>
+            <on-complete>
+                <give-item itemId="midgard_seer_epic_20_fressens_journal"
+                             count="1" />
+            </on-complete>
         </step>
         <step id="deliver-fressens-journal">
             <title>The Darkness Given Words</title>
             <description>What you carry now bears the weight of The Darkness Given Words. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Fressen's Journal to Inaksha in Vale of Mularn.</goal>
+            <goal>Give Fressen's Journal to Inaksha in Haggerfel.</goal>
             <npc-behaviors>
                 <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
                     <on-interact>
