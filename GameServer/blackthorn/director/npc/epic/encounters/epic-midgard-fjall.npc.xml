@@ -1,2 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc respawnInterval="5m" visibility="live" id="epic-midgard-fjall" version="1" name="Fjall" model="212" level="53" size="55" realm="0" speed="120" guild="Follower of Loki"><spawn regionId="240" x="698360" y="682144" z="5700" heading="2048"/></npc>
+<npc respawnInterval="5m"
+     visibility="live"
+     id="epic-midgard-fjall"
+     version="1"
+     name="Fjall"
+     model="462"
+     level="53"
+     size="94"
+     realm="0"
+     speed="240"
+     faction="131">
+    <spawn regionId="240"
+           x="663701"
+           y="727015"
+           z="6512"
+           heading="2709" />
+    <behaviors>
+        <aggressive aggroLevel="100" aggroRange="500" />
+    </behaviors>
+</npc>
