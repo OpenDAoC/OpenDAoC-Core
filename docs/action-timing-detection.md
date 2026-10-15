@@ -41,14 +41,30 @@ thresholds. Three-action chains have no independent score.
 ## Persistence
 
 Packet handlers enqueue observations and never wait for database I/O. Compact
-five-minute summaries use `actiontimingactionbucket` and
-`actiontimingpairbucket`. Selected 30-day raw captures use
+five-minute summaries use `actiontimingactionbucket`,
+`actiontimingpairbucket`, and `actiontimingchainbucket`. The worker accumulates
+totals across its five-second flushes and emits completed five-minute buckets
+after a one-flush grace period. It waits for the observation backlog to drain
+before closing buckets. Raw capture events still flush every five seconds.
+Selected seven-day raw captures use
 `actiontimingcapture` and `actiontimingcaptureevent`. One percent of ordinary
 sessions are sampled, and a session is captured after the same pair appears
 five times. Table batches retry independently to avoid double-counting after a
 partial failure.
-Raw captures expire after 30 days; buckets and unreviewed score snapshots
-expire after one year. Frozen case evidence and review history are retained.
+Raw captures expire after seven days; buckets and score snapshots expire after
+30 days. Frozen case evidence and review history are retained.
+
+The accumulator's pressure threshold is 50,000 distinct groups across action,
+pair, and chain totals. Each worker batch consumes at most 5,000 observations
+(at most 15,000 new groups) and drains at most 5,000 rows per bucket table.
+Under pressure it emits additive partial buckets early, preserving evidence
+instead of allowing unbounded memory growth. Delayed observations and process
+restarts can also produce additive partial rows; readers must still sum rows
+with the same bucket identity. Failed writes use the existing bounded retry
+queues. Graceful shutdown waits for the worker and drains unfinished buckets.
+An abrupt crash can lose the unflushed in-memory totals, normally the current
+five-minute bucket plus its grace period; a backlog can extend that window.
+Summary visibility is correspondingly delayed until the bucket is emitted.
 
 Before a controlled run, add its account to the
 `action_timing_controlled_test_accounts` server property, then label the exact

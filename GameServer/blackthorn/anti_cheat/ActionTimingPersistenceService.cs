@@ -1,9 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 using System.Threading;
 using DOL.Database;
 using DOL.Events;
@@ -29,6 +26,7 @@ namespace DOL.GS.AntiCheat
         private static readonly ActionTimingQueue<DbActionTimingChainBucket> PendingChainBuckets = new();
         private static readonly ActionTimingQueue<DbActionTimingCapture> PendingCaptures = new();
         private static readonly ActionTimingQueue<DbActionTimingCaptureEvent> PendingCaptureEvents = new();
+        private static readonly ActionTimingBucketAccumulator Buckets = new();
         private static Timer _flushTimer;
         private static ActionTimingCaptureBudget _captureBudget;
         private static int _isFlushing;
@@ -155,16 +153,25 @@ namespace DOL.GS.AntiCheat
             ActionTimingMonitor.FinishAll();
             Timer timer = Interlocked.Exchange(ref _flushTimer, null);
             timer?.Change(Timeout.Infinite, Timeout.Infinite);
-            timer?.Dispose();
+            if (timer != null)
+            {
+                if (!timer.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(30)))
+                {
+                    Log.Warn("Action-timing worker did not stop within 30 seconds; shutdown evidence may be incomplete.");
+                    return;
+                }
+            }
 
-            for (int attempt = 0; attempt < 10 && HasPending(); attempt++)
-                Flush();
+            for (int attempt = 0; attempt < 30 && HasPending(); attempt++)
+                FlushCore(force: true);
 
             if (HasPending())
                 Log.Warn("Action-timing persistence still has queued records after bounded shutdown flush.");
         }
 
-        private static void Flush(object _ = null)
+        private static void Flush(object _ = null) => FlushCore(force: false);
+
+        private static void FlushCore(bool force)
         {
             if (Interlocked.Exchange(ref _isFlushing, 1) != 0)
                 return;
@@ -197,8 +204,16 @@ namespace DOL.GS.AntiCheat
                 while (captureEvents.Count < MaxBatchSize && PendingCaptureEvents.TryDequeue(out DbActionTimingCaptureEvent captureEvent))
                     captureEvents.Add(captureEvent);
 
-                BuildBuckets(
-                    drained,
+                foreach (PendingObservation observation in drained)
+                    Buckets.Record(observation.BucketStart, observation.AccountName, observation.CharacterID,
+                        observation.CharacterName, observation.Feature, observation.CountSample);
+
+                // A grace flush catches observations queued around the boundary. Do not close buckets
+                // while an older backlog remains. Pressure drains still bound memory during overload.
+                DateTime before = Pending.IsEmpty
+                    ? FloorToFiveMinutes(DateTime.UtcNow.AddMilliseconds(-FlushIntervalMs))
+                    : DateTime.MinValue;
+                Buckets.Drain(before, force && Pending.IsEmpty, MaxBatchSize,
                     out List<DbActionTimingActionBucket> actions,
                     out List<DbActionTimingPairBucket> pairs,
                     out List<DbActionTimingChainBucket> chains);
@@ -230,159 +245,6 @@ namespace DOL.GS.AntiCheat
             if (chain == null || !Properties.ACTION_TIMING_DETECTION_ENABLED) return;
             Pending.Enqueue(new PendingObservation(FloorToFiveMinutes(observedAtUtc), account, characterId,
                 characterName, new ActionTimingFeature(last, null, chain), false));
-        }
-
-        private static void BuildBuckets(
-            IEnumerable<PendingObservation> observations,
-            out List<DbActionTimingActionBucket> actions,
-            out List<DbActionTimingPairBucket> pairs,
-            out List<DbActionTimingChainBucket> chains)
-        {
-            var actionGroups = new Dictionary<ActionBucketKey, ActionBucketTotals>();
-            var pairGroups = new Dictionary<PairBucketKey, PairBucketTotals>();
-            var chainGroups = new Dictionary<ChainBucketKey, ChainBucketTotals>();
-
-            foreach (PendingObservation observation in observations)
-            {
-                ActionTimingFeature feature = observation.Feature;
-                if (observation.CountSample)
-                {
-                    var actionKey = new ActionBucketKey(
-                        observation.BucketStart,
-                        observation.AccountName,
-                        observation.CharacterID,
-                        observation.CharacterName,
-                        feature.Sample.SessionId ?? string.Empty,
-                        feature.Sample.Action.ToString(),
-                        feature.Sample.Action.Name ?? string.Empty);
-                    if (!actionGroups.TryGetValue(actionKey, out ActionBucketTotals actionTotals))
-                    {
-                        actionTotals = new ActionBucketTotals();
-                        actionGroups[actionKey] = actionTotals;
-                    }
-                    actionTotals.Attempts++;
-                    if (feature.Sample.Outcome == ActionTimingOutcome.Accepted)
-                        actionTotals.Accepted++;
-                    else if (feature.Sample.Outcome == ActionTimingOutcome.Rejected)
-                        actionTotals.Rejected++;
-                }
-
-                if (feature.Pair is { } pair && ActionTimingStoragePolicy.DifferentActions(pair.Initiator, pair.Follower))
-                {
-                    var pairKey = new PairBucketKey(
-                        observation.BucketStart,
-                        observation.AccountName,
-                        observation.CharacterID,
-                        observation.CharacterName,
-                        feature.Sample.SessionId ?? string.Empty,
-                        pair.Initiator.ToString(),
-                        pair.Follower.ToString(),
-                        pair.Initiator.Name ?? string.Empty,
-                        pair.Follower.Name ?? string.Empty);
-                    if (!pairGroups.TryGetValue(pairKey, out PairBucketTotals pairTotals))
-                    {
-                        pairTotals = new PairBucketTotals();
-                        pairGroups[pairKey] = pairTotals;
-                    }
-                    pairTotals.Record(pair);
-                }
-
-                if (feature.CompletedChain is { } chain && ActionTimingStoragePolicy.HasDifferentActions(chain.Actions))
-                {
-                    string actionChain = string.Join(" → ", Array.ConvertAll(chain.Actions, action => action.ToString()));
-                    var chainKey = new ChainBucketKey(
-                        observation.BucketStart,
-                        observation.AccountName,
-                        observation.CharacterID,
-                        observation.CharacterName,
-                        chain.SessionId,
-                        actionChain);
-                    if (!chainGroups.TryGetValue(chainKey, out ChainBucketTotals chainTotals))
-                    {
-                        chainTotals = new ChainBucketTotals(chain.Actions, chain.GapsMs.Length);
-                        chainGroups[chainKey] = chainTotals;
-                    }
-                    chainTotals.Record(chain);
-                }
-            }
-
-            actions = new List<DbActionTimingActionBucket>(actionGroups.Count);
-            foreach ((ActionBucketKey key, ActionBucketTotals totals) in actionGroups)
-            {
-                actions.Add(new DbActionTimingActionBucket
-                {
-                    BucketStart = key.BucketStart,
-                    AccountName = key.AccountName,
-                    CharacterID = key.CharacterID,
-                    CharacterName = key.CharacterName,
-                    SessionID = key.SessionId,
-                    ActionKey = key.ActionKey,
-                    ActionName = key.ActionName,
-                    AttemptCount = totals.Attempts,
-                    AcceptedCount = totals.Accepted,
-                    RejectedCount = totals.Rejected,
-                    ModelVersion = ModelVersion
-                });
-            }
-
-            pairs = new List<DbActionTimingPairBucket>(pairGroups.Count);
-            foreach ((PairBucketKey key, PairBucketTotals totals) in pairGroups)
-            {
-                pairs.Add(new DbActionTimingPairBucket
-                {
-                    BucketStart = key.BucketStart,
-                    AccountName = key.AccountName,
-                    CharacterID = key.CharacterID,
-                    CharacterName = key.CharacterName,
-                    SessionID = key.SessionId,
-                    PairHash = HashPair(key.InitiatorKey, key.FollowerKey),
-                    InitiatorKey = key.InitiatorKey,
-                    FollowerKey = key.FollowerKey,
-                    InitiatorName = key.InitiatorName,
-                    FollowerName = key.FollowerName,
-                    PairCount = totals.Count,
-                    AcceptedPairCount = totals.AcceptedCount,
-                    GapSumMs = totals.GapSum,
-                    GapSquareSum = totals.GapSquareSum,
-                    MinimumGapMs = totals.MinimumGap,
-                    MaximumGapMs = totals.MaximumGap,
-                    Gap0To20Count = totals.Gap0To20,
-                    Gap21To50Count = totals.Gap21To50,
-                    Gap51To100Count = totals.Gap51To100,
-                    Gap101To200Count = totals.Gap101To200,
-                    Gap201To350Count = totals.Gap201To350,
-                    ClientClockCount = totals.ClientClockCount,
-                    ContinuousSequenceCount = totals.ContinuousSequenceCount,
-                    ModelVersion = ModelVersion
-                });
-            }
-
-            chains = new List<DbActionTimingChainBucket>(chainGroups.Count);
-            foreach ((ChainBucketKey key, ChainBucketTotals totals) in chainGroups)
-            {
-                chains.Add(new DbActionTimingChainBucket
-                {
-                    BucketStart = key.BucketStart,
-                    AccountName = key.AccountName,
-                    CharacterID = key.CharacterID,
-                    CharacterName = key.CharacterName,
-                    SessionID = key.SessionId,
-                    ChainHash = HashValue(key.ActionChain),
-                    ActionChain = key.ActionChain,
-                    ActionNamesJson = JsonSerializer.Serialize(
-                        Array.ConvertAll(totals.Actions, action => action.Name ?? string.Empty)),
-                    ActionCount = totals.StepGapSums.Length + 1,
-                    OccurrenceCount = totals.Count,
-                    AcceptedCount = totals.AcceptedCount,
-                    DurationSumMs = totals.DurationSum,
-                    DurationSquareSum = totals.DurationSquareSum,
-                    MinimumDurationMs = totals.MinimumDuration,
-                    MaximumDurationMs = totals.MaximumDuration,
-                    StepGapSumsJson = JsonSerializer.Serialize(totals.StepGapSums),
-                    StepGapSquareSumsJson = JsonSerializer.Serialize(totals.StepGapSquareSums),
-                    ModelVersion = ModelVersion
-                });
-            }
         }
 
         private static void AddBatch<T>(
@@ -436,100 +298,14 @@ namespace DOL.GS.AntiCheat
             return new DateTime(utc.Year, utc.Month, utc.Day, utc.Hour, utc.Minute / 5 * 5, 0, DateTimeKind.Utc);
         }
 
-        private static string HashPair(string initiator, string follower)
-            => HashValue($"{initiator}>{follower}");
-
-        private static string HashValue(string value)
-        {
-            byte[] digest = SHA256.HashData(Encoding.UTF8.GetBytes(value));
-            return Convert.ToHexString(digest);
-        }
-
         private static bool HasPending() =>
-            !Pending.IsEmpty
+            Buckets.Count != 0
+            || !Pending.IsEmpty
             || !PendingActionBuckets.IsEmpty
             || !PendingPairBuckets.IsEmpty
             || !PendingChainBuckets.IsEmpty
             || !PendingCaptures.IsEmpty
             || !PendingCaptureEvents.IsEmpty;
-
-        private sealed class ActionBucketTotals
-        {
-            public int Attempts;
-            public int Accepted;
-            public int Rejected;
-        }
-
-        private sealed class PairBucketTotals
-        {
-            public int Count;
-            public int AcceptedCount;
-            public long GapSum;
-            public double GapSquareSum;
-            public int MinimumGap = int.MaxValue;
-            public int MaximumGap;
-            public int Gap0To20;
-            public int Gap21To50;
-            public int Gap51To100;
-            public int Gap101To200;
-            public int Gap201To350;
-            public int ClientClockCount;
-            public int ContinuousSequenceCount;
-
-            public void Record(ActionTimingPair pair)
-            {
-                Count++;
-                if (pair.BothAccepted) AcceptedCount++;
-                GapSum += pair.GapMs;
-                GapSquareSum += (double)pair.GapMs * pair.GapMs;
-                MinimumGap = Math.Min(MinimumGap, pair.GapMs);
-                MaximumGap = Math.Max(MaximumGap, pair.GapMs);
-                if (pair.GapMs <= 20) Gap0To20++;
-                else if (pair.GapMs <= 50) Gap21To50++;
-                else if (pair.GapMs <= 100) Gap51To100++;
-                else if (pair.GapMs <= 200) Gap101To200++;
-                else Gap201To350++;
-                if (pair.UsedClientClock) ClientClockCount++;
-                if (pair.SequenceContinuous) ContinuousSequenceCount++;
-            }
-        }
-
-        private sealed class ChainBucketTotals
-        {
-            public int Count;
-            public int AcceptedCount;
-            public long DurationSum;
-            public double DurationSquareSum;
-            public int MinimumDuration = int.MaxValue;
-            public int MaximumDuration;
-            public long[] StepGapSums { get; }
-            public double[] StepGapSquareSums { get; }
-            public ActionTimingKey[] Actions { get; }
-
-            public ChainBucketTotals(ActionTimingKey[] actions, int stepCount)
-            {
-                Actions = actions;
-                StepGapSums = new long[stepCount];
-                StepGapSquareSums = new double[stepCount];
-            }
-
-            public void Record(ActionTimingChain chain)
-            {
-                Count++;
-                if (chain.AllAccepted) AcceptedCount++;
-                int duration = chain.TotalDurationMs;
-                DurationSum += duration;
-                DurationSquareSum += (double)duration * duration;
-                MinimumDuration = Math.Min(MinimumDuration, duration);
-                MaximumDuration = Math.Max(MaximumDuration, duration);
-                for (int i = 0; i < chain.GapsMs.Length; i++)
-                {
-                    int gap = chain.GapsMs[i];
-                    StepGapSums[i] += gap;
-                    StepGapSquareSums[i] += (double)gap * gap;
-                }
-            }
-        }
 
         private readonly record struct PendingObservation(
             DateTime BucketStart,
@@ -538,31 +314,6 @@ namespace DOL.GS.AntiCheat
             string CharacterName,
             ActionTimingFeature Feature,
             bool CountSample = true);
-        private readonly record struct ActionBucketKey(
-            DateTime BucketStart,
-            string AccountName,
-            string CharacterID,
-            string CharacterName,
-            string SessionId,
-            string ActionKey,
-            string ActionName);
-        private readonly record struct PairBucketKey(
-            DateTime BucketStart,
-            string AccountName,
-            string CharacterID,
-            string CharacterName,
-            string SessionId,
-            string InitiatorKey,
-            string FollowerKey,
-            string InitiatorName,
-            string FollowerName);
-        private readonly record struct ChainBucketKey(
-            DateTime BucketStart,
-            string AccountName,
-            string CharacterID,
-            string CharacterName,
-            string SessionId,
-            string ActionChain);
 
         [GameServerStoppedEvent]
         public static void OnServerStopped(DOLEvent e, object sender, EventArgs args) => Shutdown();
