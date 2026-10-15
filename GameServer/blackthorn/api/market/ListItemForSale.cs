@@ -84,6 +84,16 @@ namespace DOL.GS
                 });
                 return;
             }
+
+            if (ItemLock.IsBlocked(player, item, "listed for sale"))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Quest items cannot be listed for sale",
+                });
+                return;
+            }
             
             if (!item.IsTradable)
             {

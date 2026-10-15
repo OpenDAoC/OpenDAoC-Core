@@ -65,6 +65,12 @@ namespace DOL.GS
                 return false;
             }
 
+            if (QuestItemProtection.IsProtected(item))
+            {
+                failureReason = "Quest items cannot have their appearance restored.";
+                return false;
+            }
+
             if (GetOriginalAppearance(item) == null)
             {
                 failureReason = "This item's appearance has never been changed.";

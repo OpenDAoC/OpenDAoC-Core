@@ -3405,6 +3405,9 @@ namespace DOL.GS
 			{
 				if (TryHandleDirectorReceiveItem(eventPlayer, item))
 					return true;
+
+				if (QuestItemProtection.IsProtected(item))
+					return false;
 			}
 
 

@@ -53,7 +53,7 @@ public sealed class HandsOfFateQuestTests
 
         Assert.Equal(QuestId, definition.Id);
         Assert.Equal("Epic - Hands of Fate", definition.Name);
-        Assert.Equal(11, definition.Version);
+        Assert.Equal(12, definition.Version);
         Assert.Equal(30, definition.MinLevel);
         Assert.Equal(50, definition.MaxLevel);
         Assert.Equal(1, definition.RepeatLimit);

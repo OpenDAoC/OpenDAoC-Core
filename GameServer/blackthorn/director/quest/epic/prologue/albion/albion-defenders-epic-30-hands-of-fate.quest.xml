@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-defenders-epic-30-hands-of-fate"
-       version="11"
+       version="12"
        name="Epic - Hands of Fate"
        startNpcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22"
        minLevel="30"
@@ -20,6 +20,11 @@
     <offer-npcs>
         <npc npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22" />
     </offer-npcs>
+    <legacy-repair-items>
+        <item itemId="dbe_483289" count="1" />
+        <item itemId="albion_defenders_epic_25_scrolls_of_fate" count="1" />
+        <item itemId="albion_defenders_epic_25_tome_of_the_dead" count="1" />
+    </legacy-repair-items>
 
     <on-abandon>
         <remove-item itemId="dbe_483289"

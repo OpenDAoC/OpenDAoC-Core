@@ -168,6 +168,9 @@ namespace DOL.GS
 		{
 			lock(Lock)
 			{
+				if (ItemLock.IsBlocked(m_owner, itemForTrade, "used for crafting"))
+					return false;
+
 				if(!itemForTrade.IsDropable || !itemForTrade.IsPickable || itemForTrade.IsNotLosingDur)
 					return false;
 				if (TradeItems.Contains(itemForTrade))

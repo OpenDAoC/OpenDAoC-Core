@@ -31,6 +31,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 					int slotPosition = packet.ReadByte();
 					DbInventoryItem item = client.Player.Inventory.GetItem((eInventorySlot)slotPosition);
 					if (item != null 
+						&& !ItemLock.IsBlocked(client.Player, item, "traded")
 						&& ((item.IsDropable && item.IsTradable) || (client.Player.CanTradeAnyItem 
 						|| trade is SelfCraftWindow
 						|| (trade.Partner != null && trade.Partner.CanTradeAnyItem))))

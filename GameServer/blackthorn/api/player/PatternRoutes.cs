@@ -854,6 +854,13 @@ namespace DOL.GS
                         return;
                     }
 
+                    if (ItemLock.IsBlocked(player, pattern, "used by a pattern") ||
+                        ItemLock.IsBlocked(player, targetItem, "modified by a pattern"))
+                    {
+                        responseCompletionSource.SetResult(new { success = false, error = "Quest items cannot be used by patterns" });
+                        return;
+                    }
+
                     if (!pattern.CanBeUsedBy(player, out string usageFailureReason))
                     {
                         responseCompletionSource.SetResult(new { success = false, error = usageFailureReason });

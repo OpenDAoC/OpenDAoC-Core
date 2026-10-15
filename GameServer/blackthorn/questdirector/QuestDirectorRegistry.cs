@@ -266,6 +266,7 @@ public static class QuestDirectorRegistry
     private static string _directory = Path.Combine(AppContext.BaseDirectory, "quest-director");
     private static IQuestDirectorReferenceValidator _referenceValidator = QuestDirectorNoOpReferenceValidator.Instance;
     private static IQuestDirectorItemSynchronizer _itemSynchronizer = QuestDirectorNoOpItemSynchronizer.Instance;
+    private static IReadOnlyDictionary<string, byte> _questItemIds = new Dictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
 
     public static int Count => _byId.Count;
     public static string DirectoryPath => _directory;
@@ -273,6 +274,11 @@ public static class QuestDirectorRegistry
     public static string LastDiagnostic { get; private set; } = "Not loaded.";
     public static IEnumerable<QuestDirectorDefinition> Definitions => _byId.Values;
     public static IReadOnlyList<QuestDirectorLoadIssue> Issues { get; private set; } = Array.Empty<QuestDirectorLoadIssue>();
+
+    public static bool IsQuestItemId(string itemId)
+    {
+        return !string.IsNullOrWhiteSpace(itemId) && _questItemIds.ContainsKey(itemId);
+    }
 
     public static bool Initialize(string directory, IQuestDirectorReferenceValidator validator = null, IQuestDirectorItemSynchronizer itemSynchronizer = null)
     {
@@ -342,6 +348,7 @@ public static class QuestDirectorRegistry
             RemoveDefinitionsWithInvalidNextQuests(loaded, sourcePaths, errors, issues);
             if (activeValidator is IQuestDirectorIsolatingReferenceValidator finalValidator)
                 RemoveInvalidDefinitions(loaded, sourcePaths, errors, issues, finalValidator);
+            Dictionary<string, byte> questItemIds = CollectQuestItemIds(loaded);
             if (swap) _itemSynchronizer.Upsert(loaded);
             if (swap && !SpellDirectorRegistry.Reload(NpcDirectorRegistry.CollectEmbeddedSpells(NpcDirectorRegistry.Definitions, loaded.Values), out string spellMessage))
                 throw new InvalidOperationException(spellMessage);
@@ -349,6 +356,7 @@ public static class QuestDirectorRegistry
             {
                 _byId = loaded;
                 _byGiver = BuildGiverIndex(loaded);
+                _questItemIds = questItemIds;
                 Issues = issues.ToArray();
             }
             if (swap) QuestDirectorIssueService.Replace(issues);
@@ -371,6 +379,59 @@ public static class QuestDirectorRegistry
             return QuestDirectorXmlLoader.Parse(contents, path);
 
         return QuestDirectorXmlLoader.LoadFile(path);
+    }
+
+    private static Dictionary<string, byte> CollectQuestItemIds(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions)
+    {
+        Dictionary<string, byte> result = new(StringComparer.OrdinalIgnoreCase);
+        foreach (QuestDirectorDefinition definition in definitions.Values)
+        {
+            if (definition.Visibility != DirectorVisibility.Live)
+                continue;
+
+            AddActionItems(result, definition.OnAccept);
+            AddActionItems(result, definition.OnDecline);
+            AddActionItems(result, definition.OnAbandon);
+            for (int repairIndex = 0; repairIndex < definition.LegacyRepairItems.Count; repairIndex++)
+                AddItemId(result, definition.LegacyRepairItems[repairIndex].ItemId);
+            for (int stepIndex = 0; stepIndex < definition.Steps.Count; stepIndex++)
+            {
+                QuestDirectorStep step = definition.Steps[stepIndex];
+                AddActionItems(result, step.OnStart);
+                AddActionItems(result, step.OnProgress);
+                AddActionItems(result, step.OnComplete);
+                for (int objectiveIndex = 0; objectiveIndex < step.Objectives.Count; objectiveIndex++)
+                {
+                    QuestDirectorObjective objective = step.Objectives[objectiveIndex];
+                    if (objective.Type is "collect-item" or "use-item" or "equip-item" or "deliver-item")
+                        AddItemId(result, objective.ItemId);
+                }
+            }
+
+            for (int conditionIndex = 0; conditionIndex < definition.Eligibility.Count; conditionIndex++)
+            {
+                QuestDirectorCondition condition = definition.Eligibility[conditionIndex];
+                if (condition.Type.Equals("has-item", StringComparison.OrdinalIgnoreCase))
+                    AddItemId(result, condition.Value);
+            }
+        }
+        return result;
+    }
+
+    private static void AddActionItems(Dictionary<string, byte> result, IReadOnlyList<QuestDirectorAction> actions)
+    {
+        for (int actionIndex = 0; actionIndex < actions.Count; actionIndex++)
+        {
+            QuestDirectorAction action = actions[actionIndex];
+            if (action.Type is "give-item" or "remove-item")
+                AddItemId(result, action.Value);
+        }
+    }
+
+    private static void AddItemId(Dictionary<string, byte> result, string itemId)
+    {
+        if (!string.IsNullOrWhiteSpace(itemId))
+            result[itemId] = 0;
     }
 
     private static void RemoveInvalidDefinitions(

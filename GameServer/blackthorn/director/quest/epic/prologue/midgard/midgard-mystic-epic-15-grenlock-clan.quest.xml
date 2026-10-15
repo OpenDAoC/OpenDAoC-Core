@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-mystic-epic-15-grenlock-clan"
-       version="13"
+       version="14"
        name="Epic - Grenlock Clan"
        startNpcId="e647a16f-00f3-4975-a0a9-7ec16848d02d"
        minLevel="15"
@@ -19,6 +19,9 @@
         <npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759"
              class="30" />
     </offer-npcs>
+    <legacy-repair-items>
+        <item itemId="midgard_mystic_epic_30_completed_grenlock_crest" count="1" />
+    </legacy-repair-items>
     <eligibility>
         <realm value="Midgard" />
         <class-any value="29, 27, 30" />

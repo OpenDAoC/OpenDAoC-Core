@@ -74,6 +74,13 @@ namespace DOL.Database
 			set { Dirty = true; m_isLocked = value; }
 		}
 
+		protected bool m_isQuestItem;			// server-protected quest progression item; unlike IsLocked this cannot be disabled by the player
+		[DataElement(AllowDbNull = false)]
+		public virtual bool IsQuestItem {
+			get { return m_isQuestItem; }
+			set { Dirty = true; m_isQuestItem = value; }
+		}
+
 		protected string m_creator;			// crafter or mob dropping it, but also quest, etc...
 		[DataElement(AllowDbNull = true)]
 		public virtual string Creator
@@ -384,6 +391,7 @@ namespace DOL.Database
 			m_creator = dbInventoryItem.Creator;
 			m_iscrafted = dbInventoryItem.IsCrafted;
 			m_isLocked = dbInventoryItem.IsLocked;
+			m_isQuestItem = dbInventoryItem.IsQuestItem;
 			m_sellPrice = dbInventoryItem.SellPrice;
 			m_condition = dbInventoryItem.Condition;
 			m_durability = dbInventoryItem.Durability;

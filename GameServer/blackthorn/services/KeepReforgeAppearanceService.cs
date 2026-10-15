@@ -105,6 +105,12 @@ namespace DOL.GS
                 return false;
             }
 
+            if (QuestItemProtection.IsProtected(item))
+            {
+                message = "Quest items cannot be deposited into the keep forge.";
+                return false;
+            }
+
             if (keep == null || keep.Realm != player.Realm)
             {
                 message = "Only a keep held by your realm will take patterns into its forge.";

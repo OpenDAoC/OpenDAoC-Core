@@ -110,7 +110,8 @@ namespace DOL.GS
 
                             foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                             {
-                                if (item != null && item.Name.ToLower().Contains(material.Key.ToLower()))
+                                if (item != null && !QuestItemProtection.IsProtected(item) &&
+                                    item.Name.ToLower().Contains(material.Key.ToLower()))
                                 {
                                     availableCount += item.Count;
                                 }
@@ -160,7 +161,8 @@ namespace DOL.GS
 
                             foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                             {
-                                if (item != null && item.Name.ToLower().Contains(material.Key.ToLower()) && remainingToRemove > 0)
+                                if (item != null && !QuestItemProtection.IsProtected(item) &&
+                                    item.Name.ToLower().Contains(material.Key.ToLower()) && remainingToRemove > 0)
                                 {
                                     if (item.Count <= remainingToRemove)
                                     {

@@ -110,6 +110,8 @@ namespace DOL.GS
                     {
                         try
                         {
+                            // Protect rows created before the server-side quest-item marker existed.
+                            QuestItemProtection.Mark(item);
                             eInventorySlot itemSlot = (eInventorySlot) item.SlotPosition;
 
                             if (item.CanUseEvery > 0)

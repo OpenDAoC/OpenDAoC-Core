@@ -266,6 +266,12 @@ namespace DOL.GS
                 return false;
             }
 
+            if (QuestItemProtection.IsProtected(item))
+            {
+                failureReason = "Quest items cannot be modified for extraction.";
+                return false;
+            }
+
             if (!IsExtractableItem(item))
             {
                 failureReason = "This item cannot be primed.";
@@ -443,6 +449,12 @@ namespace DOL.GS
             if (player == null || item == null)
             {
                 failureReason = "Item not found.";
+                return false;
+            }
+
+            if (QuestItemProtection.IsProtected(item))
+            {
+                failureReason = "Quest items cannot be modified for extraction.";
                 return false;
             }
 
