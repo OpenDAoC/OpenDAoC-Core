@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="midgard-seer-epic-43-the-desire-of-a-god-i"
        version="3"
-       name="Epic - The Desire of a God (Level 43)"
+       name="Epic - The Desire of a God I"
        startNpcId="04023759-fe1c-4662-9366-c515c8520467"
        minLevel="43"
        maxLevel="50"
