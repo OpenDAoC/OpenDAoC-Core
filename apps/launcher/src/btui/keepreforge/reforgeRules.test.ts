@@ -4,6 +4,7 @@ import { eProperty } from "../../util";
 import {
   type ReforgeBase,
   canReforgeLineTo,
+  getKeptReforgeLines,
   getReforgeLineCap,
   getReforgeLineMax,
   getReforgeLines,
@@ -30,6 +31,22 @@ describe("reforgeRules", () => {
       eProperty.Resist_Body,
       eProperty.AllMagicSkills,
     ]);
+  });
+
+  it("carries focus lines over instead of reforging them", () => {
+    const staff = [
+      { type: eProperty.AllFocusLevels, value: 50 },
+      { type: eProperty.Focus_Fire, value: 50 },
+      { type: eProperty.Intelligence, value: 15 },
+    ];
+    expect(getReforgeLines(staff).map((b) => b.type)).toEqual([
+      eProperty.Intelligence,
+    ]);
+    expect(getKeptReforgeLines(staff).map((b) => b.type)).toEqual([
+      eProperty.AllFocusLevels,
+      eProperty.Focus_Fire,
+    ]);
+    expect(getKeptReforgeLines(base.bonuses)).toEqual([]);
   });
 
   it("budgets the larger of stored and stat utility", () => {

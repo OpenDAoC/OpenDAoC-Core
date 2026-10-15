@@ -822,8 +822,6 @@ namespace DOL.GS
 				return 1;
 			}
 
-			double standingCraftSpeedFactor = 1.0;
-
             // the crafting time before any modification
             int craftingTime = GetBaseCraftingTime(player, recipe, out var unused);
 			int previous = craftingTime;
@@ -841,10 +839,12 @@ namespace DOL.GS
 				previous = craftingTime;
 			}
 
+			// Tracked separately and truncated exactly as the craft time would be without the standing bonus,
+			// rather than scaled back up afterward, which would also scale up every later truncation.
+			int experienceTime = craftingTime;
 
 			if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.CraftingSpeed, value: out double standingCraftSpeed) && standingCraftSpeed > 0)
 			{
-				standingCraftSpeedFactor = standingCraftSpeed;
 				craftingTime = (int)(craftingTime / standingCraftSpeed);
 				Trace(step: "Realm standing CraftingSpeed", before: previous, factor: standingCraftSpeed, after: craftingTime);
 				previous = craftingTime;
@@ -854,12 +854,14 @@ namespace DOL.GS
 			if (Keeps.KeepBonusMgr.RealmHasBonus(DOL.GS.Keeps.eKeepBonusType.Craft_Timers_5, (eRealm)player.Realm))
 			{
 				craftingTime = (int)(craftingTime / 1.05);
+				experienceTime = (int)(experienceTime / 1.05);
 				Trace(step: "Keep bonus Craft_Timers_5", before: previous, factor: 1.05, after: craftingTime);
 				previous = craftingTime;
 			}
 			else if (Keeps.KeepBonusMgr.RealmHasBonus(DOL.GS.Keeps.eKeepBonusType.Craft_Timers_3, (eRealm)player.Realm))
 			{
 				craftingTime = (int)(craftingTime / 1.03);
+				experienceTime = (int)(experienceTime / 1.03);
 				Trace(step: "Keep bonus Craft_Timers_3", before: previous, factor: 1.03, after: craftingTime);
 				previous = craftingTime;
 			}
@@ -892,6 +894,7 @@ namespace DOL.GS
 			}
 
 			craftingTime = (int)(craftingTime * mod);
+			experienceTime = (int)(experienceTime * mod);
 			Trace(step: $"Recipe con {con} (multiplied, not divided)", before: previous, factor: 1.0 / mod, after: craftingTime);
 			previous = craftingTime;
 
@@ -908,7 +911,7 @@ namespace DOL.GS
 				return seconds;
 			}
 
-			craftingTimeForExperience = Clamp((int)(craftingTime * standingCraftSpeedFactor));
+			craftingTimeForExperience = Clamp(experienceTime);
 
 			int clamped = Clamp(craftingTime);
 

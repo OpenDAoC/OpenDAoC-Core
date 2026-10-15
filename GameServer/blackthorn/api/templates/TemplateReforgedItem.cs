@@ -100,10 +100,34 @@ namespace DOL.GS
                 return false;
 
             List<KeepReforgeStatLine> currentStats = new(reforgeBase.bonuses.Count);
+            Dictionary<int, int> keptLines = new();
             foreach (TemplateReforgeBonus bonus in reforgeBase.bonuses)
             {
                 if (KeepReforgeService.IsReforgeableLine(property: bonus.type, value: bonus.value))
                     currentStats.Add(new KeepReforgeStatLine { property = bonus.type, value = bonus.value });
+                else if (KeepReforgeService.IsKeptLine(property: bonus.type, value: bonus.value))
+                    keptLines[bonus.type] = bonus.value;
+            }
+
+            int requestedKeptLines = 0;
+            foreach (KeepReforgeStatLine line in lines)
+            {
+                if (!KeepReforgeService.IsKeptLine(property: line.property, value: line.value))
+                    continue;
+
+                if (!keptLines.TryGetValue(key: line.property, value: out int keptValue) || keptValue != line.value)
+                {
+                    error = $"{SkillBase.GetPropertyName((eProperty)line.property)} must stay as it was on the original item";
+                    return false;
+                }
+
+                requestedKeptLines++;
+            }
+
+            if (requestedKeptLines != keptLines.Count)
+            {
+                error = "lines a reforge can't change must stay on the item";
+                return false;
             }
 
             KeepReforgeValidationResult validation = KeepReforgeService.ValidateStats(

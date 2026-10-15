@@ -347,6 +347,68 @@ public sealed class KeepReforgeUtilityBudgetTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void ValidateStats_SkipsFocusLinesThatTheReforgeKeeps()
+    {
+        DbInventoryItem staff = CreateFocusStaff();
+
+        KeepReforgeValidationResult result = KeepReforgeService.ValidateStats(
+            item: staff,
+            requestedStats: KeepReforgeService.GetBonusLines(item: staff, reforgeableOnly: false));
+
+        Assert.True(result.success, result.error);
+        Assert.Equal(new[] { (int)eProperty.Intelligence }, result.stats.Select(line => line.property));
+        Assert.Equal(new[] { (int)eProperty.AllFocusLevels }, KeepReforgeService.GetKeptLines(item: staff).Select(line => line.property));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(50, true)]
+    [InlineData(49, false)]
+    [InlineData(0, false)]
+    public void TemplateReforgedItem_RequiresFocusLinesToStayAsTheyWere(int focusValue, bool valid)
+    {
+        DbInventoryItem staff = CreateFocusStaff();
+        var source = new JObject
+        {
+            ["bonus1Type"] = (int)eProperty.Intelligence,
+            ["bonus1"] = 15,
+            ["bonus2Type"] = (int)eProperty.AllFocusLevels,
+            ["bonus2"] = focusValue,
+        };
+
+        bool result = TemplateReforgedItem.TryValidate(
+            source: source,
+            reforgeBase: TemplateReforgedItem.CreateBase(item: staff),
+            lines: out _,
+            error: out string error);
+
+        Assert.True(result == valid, error);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateReforgedItem_RejectsFocusLinesTheOriginalDidNotHave()
+    {
+        var item = CreatePlateItem(bonuses: new[] { (eProperty.Strength, 15) });
+        var source = new JObject
+        {
+            ["bonus1Type"] = (int)eProperty.Strength,
+            ["bonus1"] = 15,
+            ["bonus2Type"] = (int)eProperty.AllFocusLevels,
+            ["bonus2"] = 50,
+        };
+
+        bool result = TemplateReforgedItem.TryValidate(
+            source: source,
+            reforgeBase: TemplateReforgedItem.CreateBase(item: item),
+            lines: out _,
+            error: out _);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void ValidateStats_RejectsStatsBeyondTheOriginalUtility()
     {
         var item = CreatePlateItem(bonuses: new[] { (eProperty.Strength, 15), (eProperty.Resist_Body, 5) });
@@ -693,6 +755,22 @@ public sealed class KeepReforgeUtilityBudgetTests
                 utility = 10,
                 bonuses = new List<TemplateReforgeBonus> { new() { type = (int)eProperty.Strength, value = 15 } },
             }),
+        };
+    }
+
+    private static DbInventoryItem CreateFocusStaff()
+    {
+        return new DbInventoryItem
+        {
+            Name = "Focus Staff",
+            Level = 50,
+            Item_Type = (int)eInventorySlot.TwoHandWeapon,
+            Object_Type = (int)eObjectType.Staff,
+            Bonus1Type = (int)eProperty.AllFocusLevels,
+            Bonus1 = 50,
+            Bonus2Type = (int)eProperty.Intelligence,
+            Bonus2 = 15,
+            Utility = 10,
         };
     }
 
