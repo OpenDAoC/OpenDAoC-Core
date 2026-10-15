@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using DOL.AI.Brain;
 using DOL.Database;
-using DOL.GS.Keeps;
 using DOL.GS.Spells;
 using DOL.Language;
 
@@ -163,7 +162,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            if (!IsInAllowedArea())
+            if (!BuffCommandLocationPolicy.IsAllowed(client.Player))
             {
                 ChatUtil.SendSystemMessage(client.Player, LanguageMgr.GetTranslation(client.Account.Language, "PLCommands.Buff.Err.NotAllowed"));
                 return;
@@ -445,71 +444,6 @@ namespace DOL.GS.Commands
             SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Reserved_Spells);
 
             client.Player.CastSpell(buffCommandSpell, spellLine);
-
-            bool IsInAllowedArea()
-            {
-                if ((ePrivLevel) client.Account.PrivLevel > ePrivLevel.Player)
-                    return true;
-
-                // Old frontiers
-                if (client.Player.CurrentZone.IsOF)
-                {
-                    if (CheckBorderKeep())
-                        return true;
-
-                    foreach (AbstractArea area in client.Player.CurrentRegion.GetAreasOfSpot(client.Player).OfType<AbstractArea>())
-                    {
-                        switch (area.Description)
-                        {
-                            case "Castle Sauvage":
-                            case "Snowdonia Fortress":
-                            case "Svasud Faste":
-                            case "Vindsaul Faste":
-                            case "Druim Ligen":
-                            case "Druim Cain":
-                            case "Hibernia's Hadrian's Wall Outpost":
-                            case "Hibernia's Odin's Gate Outpost":
-                            case "Albion's Odin's Gate Outpost":
-                            case "Albion's Emain Macha Outpost":
-                            case "Midgard's Emain Macha Outpost":
-                            case "Midgard's Hadrian's Wall Outpost":
-                                return true;
-                        }
-                    }
-
-                    return false;
-                }
-
-                // Darkness Falls
-                if (client.Player.CurrentRegion.ID == 249)
-                {
-                    foreach (AbstractArea area in client.Player.CurrentRegion.GetAreasOfSpot(client.Player).OfType<AbstractArea>())
-                    {
-                        switch (area.Description)
-                        {
-                            case "Darkness Falls Albion Entrance":
-                            case "Darkness Falls Midgard Entrance":
-                            case "Darkness Falls Hibernia Entrance":
-                                return true;
-                        }
-                    }
-                    return false;
-                }
-
-                // Thid
-                if (client.Player.CurrentRegion.ID == 238)
-                    return CheckBorderKeep();
-
-                return true;
-            }
-
-            bool CheckBorderKeep()
-            {
-                // Portal Keep Check:
-                // The radius should be large enough for players to be able to cast from outside.
-                AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(client.Player.CurrentRegionID, client.Player, 2500);
-                return keep != null && keep.IsPortalKeep;
-            }
 
             bool IsValidSpell(Spell spell, eSpellType buffType)
             {

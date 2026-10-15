@@ -129,6 +129,8 @@ namespace DOL.GS
                 message = "Stand still and dismount before switching specs.";
             else if (player.CraftTimer?.IsAlive == true)
                 message = "Finish crafting before switching specs.";
+            else if (!BuffCommandLocationPolicy.IsAllowed(player))
+                message = "You cannot switch specs here. Spec swapping is only allowed where /buff can be used.";
             return message == null;
         }
 
