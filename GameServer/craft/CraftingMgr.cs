@@ -519,7 +519,8 @@ namespace DOL.GS
 
 		public static long GetXPGainForRecipe(BTPlayer player, Recipe recipe, AbstractCraftingSkill skill)
 		{
-			return GetXPGainForRecipe(player, recipe, skill, skill.GetCraftingTime(player, recipe));
+			skill.GetCraftingTime(player: player, recipe: recipe, craftingTimeForExperience: out int craftingTimeForExperience);
+			return GetXPGainForRecipe(player, recipe, skill, craftingTimeForExperience);
 		}
 
 		public static long GetXPGainForRecipe(BTPlayer player, Recipe recipe, AbstractCraftingSkill skill, int craftingTimeSeconds)

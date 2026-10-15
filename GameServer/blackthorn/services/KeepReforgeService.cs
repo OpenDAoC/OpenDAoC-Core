@@ -1076,7 +1076,7 @@ namespace DOL.GS
         /// <summary>
         /// Checks requested stats against an item described by its properties and reforgeable lines, for callers
         /// holding a record of an item rather than the item itself. It runs the same eligibility and stat rules
-        /// as a keep forge order.
+        /// as a keep forge order. Kept lines in the request are skipped: a reforge carries the item's own over.
         /// </summary>
         public static KeepReforgeValidationResult ValidateStats(int objectType, bool stacked, double storedUtility, int itemLevel, IReadOnlyCollection<KeepReforgeStatLine> currentStats, IEnumerable<KeepReforgeStatLine> requestedStats)
         {
@@ -1101,7 +1101,7 @@ namespace DOL.GS
             {
                 foreach (KeepReforgeStatLine line in requestedStats)
                 {
-                    if (line == null || line.property <= 0 || line.value <= 0)
+                    if (line == null || line.property <= 0 || line.value <= 0 || IsKeptLine(property: line.property, value: line.value))
                     {
                         continue;
                     }
@@ -2152,10 +2152,28 @@ namespace DOL.GS
             return GetBonusLines(item: item, reforgeableOnly: true);
         }
 
-        /// <summary>Whether a reforge works with this bonus line. Any other line is dropped from a reforged item.</summary>
+        /// <summary>
+        /// Whether a reforge works with this bonus line. Kept lines (see <see cref="IsKeptLine"/>) carry over
+        /// unchanged; any other line is dropped from a reforged item.
+        /// </summary>
         public static bool IsReforgeableLine(int property, int value)
         {
             return property > 0 && value > 0 && IsAllowedProperty((eProperty)property);
+        }
+
+        /// <summary>
+        /// Whether a reforge carries this bonus line over unchanged. Focus lines are worth no utility, so a
+        /// reforge has nothing to trade them for and leaves them on the item as they are.
+        /// </summary>
+        public static bool IsKeptLine(int property, int value)
+        {
+            return property > 0 && value > 0 && SkillBase.CheckPropertyType(prop: (eProperty)property, type: ePropertyType.Focus);
+        }
+
+        /// <summary>The item's lines a reforge carries over unchanged, in slot order.</summary>
+        public static List<KeepReforgeStatLine> GetKeptLines(DbInventoryItem item)
+        {
+            return GetBonusLines(item: item, include: IsKeptLine);
         }
 
         /// <summary>
@@ -2163,6 +2181,11 @@ namespace DOL.GS
         /// only the positive lines a reforge works with; otherwise every non-zero bonus, negatives included.
         /// </summary>
         public static List<KeepReforgeStatLine> GetBonusLines(DbInventoryItem item, bool reforgeableOnly)
+        {
+            return GetBonusLines(item: item, include: reforgeableOnly ? IsReforgeableLine : null);
+        }
+
+        private static List<KeepReforgeStatLine> GetBonusLines(DbInventoryItem item, Func<int, int, bool> include)
         {
             List<KeepReforgeStatLine> stats = new();
             AddLine(item.Bonus1Type, item.Bonus1);
@@ -2182,7 +2205,7 @@ namespace DOL.GS
                 if (property <= 0 || value == 0)
                     return;
 
-                if (!reforgeableOnly || IsReforgeableLine(property: property, value: value))
+                if (include == null || include(property, value))
                     stats.Add(new KeepReforgeStatLine
                     {
                         property = property,
@@ -3398,7 +3421,9 @@ namespace DOL.GS
             reforgedItem.CopyBreadcrumbsFrom(sourceItem.GetBreadcrumbs());
             reforgedItem.AddBreadcrumb(KeepReforgeBreadcrumb);
 
-            ApplyStats(reforgedItem, stats);
+            List<KeepReforgeStatLine> lines = new(stats);
+            lines.AddRange(GetKeptLines(item: sourceItem));
+            ApplyStats(reforgedItem, lines);
             ApplyReforgeProcUpgrade(reforgedItem, reforgeProcUpgradeAlreadyApplied);
             KeepReforgeAppearanceService.ApplyToReforgedItem(order, sourceItem, reforgedItem);
             reforgedItem.Creator = BuildCrafterSignature(order);

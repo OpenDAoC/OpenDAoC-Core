@@ -56,6 +56,7 @@ import KeepReforgeAppearance from "./KeepReforgeAppearance";
 import { calculateBonusTypeUtility } from "../craftorder/craftData";
 import {
   REFORGE_DEFAULT_ITEM_LEVEL,
+  canReforgeProperty,
   getReforgeLineCap,
   isCategoryAllSkillsProperty,
   isKeepReforgeProperty,
@@ -170,7 +171,7 @@ function getItemStatLines(item?: InventoryItem | null) {
   for (let index = 1; index <= 10; index += 1) {
     const property = Number(item[`bonus${index}Type` as keyof InventoryItem]);
     const value = Number(item[`bonus${index}` as keyof InventoryItem]);
-    if (property > 0 && value > 0) {
+    if (value > 0 && canReforgeProperty(property)) {
       lines.push({
         property,
         value,

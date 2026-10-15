@@ -157,11 +157,33 @@ export function getReforgeLineCap(property: number, itemLevel?: number) {
   return 1;
 }
 
-/** The bonuses a reforge works with — anything else is dropped from the item. */
+/** Focus lines: worth no utility, so a reforge leaves them on the item as
+ *  they are. */
+export function isKeptReforgeProperty(property: number) {
+  return (
+    (property >= eProperty.Focus_Darkness &&
+      property <= eProperty.Focus_Arboreal) ||
+    (property >= eProperty.Focus_EtherealShriek &&
+      property <= eProperty.Focus_Witchcraft) ||
+    property === eProperty.AllFocusLevels
+  );
+}
+
+/** The bonuses a reforge works with — kept lines (see getKeptReforgeLines)
+ *  carry over unchanged, and anything else is dropped from the item. */
 export function getReforgeLines(bonuses: Iterable<ReforgeBonus>) {
   const lines: ReforgeBonus[] = [];
   for (const bonus of bonuses) {
     if (bonus.value > 0 && canReforgeProperty(bonus.type)) lines.push(bonus);
+  }
+  return lines;
+}
+
+/** The bonuses a reforge carries over to the reforged item unchanged. */
+export function getKeptReforgeLines(bonuses: Iterable<ReforgeBonus>) {
+  const lines: ReforgeBonus[] = [];
+  for (const bonus of bonuses) {
+    if (bonus.value > 0 && isKeptReforgeProperty(bonus.type)) lines.push(bonus);
   }
   return lines;
 }
