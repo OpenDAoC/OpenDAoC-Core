@@ -53,4 +53,35 @@ public sealed class QuestDirectorCompletionFlowTests
         Assert.Equal("Kill the boar (1/1)", QuestDirectorJournalService.BuildGoalDescription(runtime, result.PreviousStepId));
         Assert.Equal("Speak with the giver (0/1)", QuestDirectorJournalService.BuildGoalDescription(runtime));
     }
+
+    [Fact]
+    public void ProtectedGiveItemPreflightKeepsStepActiveWhenDeliveryIsBlocked()
+    {
+        const string xml = """
+            <quest id="protected-give" version="1" name="Protected Give" startNpcId="giver" minLevel="5" maxLevel="50">
+              <steps>
+                <step id="handoff"><title>Handoff</title><description>Speak with the giver.</description><objectives><interact-npc npcId="giver" /></objectives><on-complete><dialogue>The giver acknowledges the completed handoff.</dialogue><give-item itemId="quest-proof" count="1" /></on-complete></step>
+              </steps>
+              <rewards experience="100" />
+            </quest>
+            """;
+
+        QuestDirectorRuntimeState runtime = new(QuestDirectorXmlLoader.Parse(xml));
+
+        QuestDirectorProgressResult blocked = runtime.ApplyObjectiveSignal(
+            new("interact-npc", "giver"),
+            _ => false);
+
+        Assert.False(blocked.Changed);
+        Assert.False(blocked.StepCompleted);
+        Assert.Equal("handoff", runtime.CurrentStepId);
+        Assert.Equal(QuestDirectorRuntimeStatus.Active, runtime.Status);
+
+        QuestDirectorProgressResult delivered = runtime.ApplyObjectiveSignal(
+            new("interact-npc", "giver"),
+            _ => true);
+
+        Assert.True(delivered.StepCompleted);
+        Assert.Equal(QuestDirectorRuntimeStatus.RewardsPending, runtime.Status);
+    }
 }
