@@ -171,11 +171,13 @@ import {
   type ReforgeBonus,
   canReforgeLineTo,
   canReforgeProperty,
+  getKeptReforgeLines,
   getReforgeLineMax,
   getReforgeLines,
   getReforgeLinesUtility,
   getReforgeUtilityBudget,
   getReforgedItemName,
+  isKeptReforgeProperty,
   isReforgeableObjectType,
   isReforgedItem,
 } from "../keepreforge/reforgeRules";
@@ -621,10 +623,11 @@ const applyReforgedLines = (
   base: ReforgeBase,
   lines: ReforgeBonus[],
 ): InventoryItem => {
-  if (sameBonuses(lines, readItemBonuses(item))) return item;
+  const bonuses = [...lines, ...getKeptReforgeLines(base.bonuses)];
+  if (sameBonuses(bonuses, readItemBonuses(item))) return item;
   if (sameBonuses(lines, getReforgeLines(base.bonuses)))
     return item.reforgeBase ? restoreReforgedItem(item, base) : item;
-  const reforged = withItemBonuses(item, lines);
+  const reforged = withItemBonuses(item, bonuses);
   reforged.name = getReforgedItemName(base.name ?? item.name);
   reforged.utility = Math.round(getReforgeLinesUtility(lines) * 100) / 100;
   reforged.reforgeBase = base;
@@ -6324,7 +6327,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                 : 0;
               const bonusesLostToReforge = editorReforgeBase
                 ? editorReforgeBase.bonuses.filter(
-                    (b) => !canReforgeProperty(b.type),
+                    (b) =>
+                      !canReforgeProperty(b.type) &&
+                      !isKeptReforgeProperty(b.type),
                   )
                 : [];
               return (
