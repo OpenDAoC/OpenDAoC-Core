@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-seer-epic-45-the-desire-of-a-god-ii"
-       version="3"
-       name="Epic - The Desire of a God (Level 45)"
+       version="5"
+       name="Epic - The Desire of a God II"
        startNpcId="04023759-fe1c-4662-9366-c515c8520467"
        minLevel="45"
        maxLevel="50"
@@ -21,12 +21,34 @@
         <quest-completed questId="midgard-seer-epic-43-the-desire-of-a-god-i" />
     </eligibility>
     <steps>
+        <step id="00-inaksha">
+            <title>Inaksha's Warning</title>
+            <description>The first agents of Loki have fallen, but the dancing flames reveal a stronger force gathering beyond Midgard's settled roads. Speak with Inaksha before you seek Jana's knowledge.</description>
+            <goal>Speak with Inaksha in Haggerfel.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Vagn and Thorkatla were only the first hands Loki used against Mimir's Rod. Their flames now point toward a Fenrir warband gathering under Fjall. Go to Jana in Vasudheim and ask what she knows before Loki's servants can move again.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+            </objectives>
+        </step>
         <step id="01-jana">
             <title>Jana's Warning</title>
             <description>Travel to Vasudheim and ask Jana about Fjall. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Ask Jana in Yggdra Forest about Fjall.</goal>
+            <goal>Ask Jana in Vasudheim about Fjall.</goal>
             <npc-behaviors>
                 <npc npcId="710d72d5-1c00-48cf-b403-b343540c5586">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have come about the Fenrir gathering in Vasudheim. If you seek the warband's leader, ask me about [Fjall], and I will tell you where his forces are moving.</say-to-player>
+                        </actions>
+                    </on-interact>
                     <on-whisper phrase="Fjall">
                         <actions>
                             <say-to-player target="event-player">Jana identifies Fjall and the Fenrir warband moving between their fort and the road to Vindsaul Faste.</say-to-player>
@@ -38,13 +60,10 @@
                 <whisper-npc npcId="710d72d5-1c00-48cf-b403-b343540c5586"
                              phrase="Fjall" />
             </objectives>
-            <on-complete>
-                <dialogue>Jana identifies Fjall and the Fenrir warband moving between their fort and the road to Vindsaul Faste.</dialogue>
-            </on-complete>
         </step>
         <step id="02-fjall">
             <title>The Fenrir Warband</title>
-            <description>Find Fjall in Yggdra Forest at loc 43,000 / 10,400. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <description>Find Fjall in Yggdra Forest. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat Fjall in Yggdra Forest.</goal>
             <objectives>
                 <kill mobId="epic-midgard-fjall" />
@@ -56,7 +75,16 @@
         <step id="03-inaksha">
             <title>Fjall's Flame</title>
             <description>Return Fjall's dancing flame to Inaksha. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the flame to Inaksha in Yggdra Forest.</goal>
+            <goal>Give the flame to Inaksha in Haggerfel.</goal>
+            <npc-behaviors>
+                <npc npcId="04023759-fe1c-4662-9366-c515c8520467">
+                    <on-receive-item itemId="seer45flame">
+                        <actions>
+                            <say-to-player target="event-player">Fjall's dancing flame has returned to my keeping, and its light confirms that the Fenrir warband served a purpose beyond its own hunger. Loki's design reaches farther than one servant, but this evidence will help us follow the next turn of his hand.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467"
                               itemId="seer45flame" />
