@@ -1,27 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-viking-epic-45-an-end-to-the-daggers-ii"
-       version="2"
+       version="5"
        name="Epic - An End to the Daggers II"
        startNpcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c"
        minLevel="45"
        maxLevel="50"
        repeatLimit="1"
        nextQuestId="midgard-viking-epic-48-an-end-to-the-daggers-iii">
-    <summary>Earn Audun's help by confronting Mista and recovering Arica's note.</summary>
-    <story>Audun can decipher the Red Dagger map, but first demands news of his sister Arica among Vanern's seithkona.</story>
+    <summary>Earn Audun's help by confronting Mista, recovering Arica's note, and returning to Lynnleigh with the truth.</summary>
+    <story>Audun can decipher the Red Dagger map, but first demands news of his sister Arica among Vanern's seithkona. When the note is returned, Lynnleigh reveals that another Red Dagger seeks Elizabeth's Tome.</story>
     <notes>Sources: supplied log steps 12-18. Production verifies Audun and Mista. Logged XP awards are 1,522,532,352 and 1,928,540,979, plus three gold and silver.</notes>
     <offer-npcs>
         <npc npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c" />
     </offer-npcs>
-    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="22, 31, 24, 21, 32" />
         <quest-completed questId="midgard-viking-epic-43-an-end-to-the-daggers-i" />
     </eligibility>
+    <on-abandon>
+        <remove-item itemId="vik43map"
+                     count="1" />
+        <remove-item itemId="vik45note"
+                     count="1" />
+        <give-item itemId="vik43map"
+                     count="1" />
+    </on-abandon>
     <steps>
-        <step id="01-mista">
+        <step id="01-audun">
+            <title>Lynnleigh's Message</title>
+            <description>Bring Lynnleigh's coded map to Audun in Jordheim and tell him why you have come.</description>
+            <goal>Tell Audun that Lynnleigh sent you and give him the coded map in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have come from Lynnleigh? Tell me plainly that [Lynnleigh sent me], then show me the coded map she recovered.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Lynnleigh sent me">
+                        <actions>
+                            <say-to-player target="event-player">Then Lynnleigh has sent you with news of the Red Daggers. Give me the coded map, and I will tell you what I need before I can decipher it.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-receive-item itemId="vik43map">
+                        <actions>
+                            <say-to-player target="event-player">This map may reveal where the Red Daggers intend to strike, but I cannot study it while my sister Arica remains among the Seithkona. Go to Vanern Swamp, find her, and bring her out of that clan. Return to me when you know what has become of her.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c"
+                             phrase="Lynnleigh sent me"
+                             prompt="Audun asks why you have come. Tell him [Lynnleigh sent me]." />
+                <deliver-item npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c"
+                              itemId="vik43map" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="vik43map" />
+            </on-complete>
+        </step>
+        <step id="02-mista">
             <title>Arica and Mista</title>
             <description>Confront Mista and the seithkona near Skona Ravine in Vanern Swamp. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat Mista in Vanern Swamp.</goal>
@@ -32,10 +73,19 @@
                 <give-item itemId="vik45note" />
             </on-complete>
         </step>
-        <step id="02-audun">
+        <step id="03-audun">
             <title>Arica's Answer</title>
             <description>Return Arica's note to Audun in Jordheim. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give the note to Audun in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c">
+                    <on-receive-item itemId="vik45note">
+                        <actions>
+                            <say-to-player target="event-player">Arica's note confirms what I feared. I have taken it, and now I can help you understand the map Lynnleigh sent. Go to Lynnleigh once more; she knows which Red Dagger seeks Elizabeth the Enchanter's Tome. Listen to her warning, then grow stronger before you continue this journey.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c"
                               itemId="vik45note" />
@@ -43,6 +93,23 @@
             <on-complete>
                 <remove-item itemId="vik45note" />
             </on-complete>
+        </step>
+        <step id="04-lynnleigh">
+            <title>The Tome's Pursuer</title>
+            <description>Return to Lynnleigh near Vasudheim and learn what Audun discovered about the Red Daggers' next target.</description>
+            <goal>Speak with Lynnleigh about the Red Dagger seeking Elizabeth's Tome.</goal>
+            <npc-behaviors>
+                <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Audun has sent you back to me because the Red Daggers have set their eyes on Elizabeth's Tome. One of them seeks the knowledge she guards, and that knowledge could imperil all of Midgard. You have come far, but you must grow stronger before you continue your journey.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" />
+            </objectives>
         </step>
     </steps>
     <rewards experience="3451073331"
