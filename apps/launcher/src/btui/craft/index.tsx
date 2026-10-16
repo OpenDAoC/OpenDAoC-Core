@@ -713,9 +713,11 @@ function Craft({
     }
 
     const playerCraftSkill = getCraftSkill(playerInfo, chosenCraftSkill);
-    const cd = craftRecipes.recipes?.filter(
-      (a) => a.skill <= playerCraftSkill + RECIPE_VISIBILITY_SKILL_BUFFER,
-    );
+    const cd = craftRecipes.recipes
+      ?.filter(
+        (a) => a.skill <= playerCraftSkill + RECIPE_VISIBILITY_SKILL_BUFFER,
+      )
+      .sort((a, b) => a.skill - b.skill || a.name.localeCompare(b.name));
     if (!selectedItem && !hasAutoSelectedInitialItemRef.current) {
       hasAutoSelectedInitialItemRef.current = true;
       setSelectedItem(cd[0]);
@@ -728,8 +730,6 @@ function Craft({
         name: "All",
       },
     ];
-    cd.sort((a, b) => a.skill - b.skill);
-
     const fullChosenCraftSkill = craftSkills.find(
       (a) => a.value === chosenCraftSkill,
     );
@@ -792,6 +792,9 @@ function Craft({
 
     let localParentCategories = [];
     for (let category of categories) {
+      category.items.sort(
+        (a, b) => a.skill - b.skill || a.name.localeCompare(b.name),
+      );
       let parentCategoryName = category.name.includes(" ")
         ? category.name.split(" ")[0]
         : "parent";
