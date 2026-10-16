@@ -188,6 +188,12 @@ namespace DOL.GS
 
         private static void AddRandomPattern(LootList loot, ePatternLootRarity rarity, eRealm realm)
         {
+            // Temporarily disable exceptional pattern drops from all bosses.
+            if (rarity == ePatternLootRarity.Exceptional)
+            {
+                return;
+            }
+
             DbItemTemplate pattern = GetRandomPattern(rarity, realm);
             if (pattern != null)
             {
