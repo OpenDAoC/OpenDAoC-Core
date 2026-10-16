@@ -44,7 +44,7 @@
         <step id="meet-taldos">
             <title>The Bound Spirit</title>
             <description>Find Taldos in East Svealand and help him recover the amulet that binds his spirit. He tests whether you seek a good name rather than easy wealth before trusting you with the task.</description>
-            <goal>Tell Taldos you seek his amulet, then choose a good name over wealth.</goal>
+            <goal>Tell Taldos you seek his amulet, then choose a good name over wealth at night.</goal>
             <npc-behaviors>
                 <npc npcId="epic-midgard-taldos-east-svealand">
                     <on-interact>
@@ -94,7 +94,7 @@
         <step id="return-amulet">
             <title>Release Taldos</title>
             <description>With the stolen amulet reclaimed, Taldos' long bondage can finally end if the relic is restored to its rightful keeper.</description>
-            <goal>Give Taldos' Stolen Amulet to Taldos in East Svealand.</goal>
+            <goal>Give Taldos' Stolen Amulet to Taldos in East Svealand at night.</goal>
             <npc-behaviors>
                 <npc npcId="epic-midgard-taldos-east-svealand">
                     <on-receive-item itemId="midgard_viking_epic_11_stolen_taldos_amulet">
