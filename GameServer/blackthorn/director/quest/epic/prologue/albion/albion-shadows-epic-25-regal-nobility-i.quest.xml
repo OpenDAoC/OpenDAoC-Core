@@ -177,12 +177,8 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="23719272"
-             money="20000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_shadows_epic_25_pain_threaded_cloak"
-              count="1"
-              class="12" />
+        <rewards experience="23719272" money="20000" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_shadows_epic_25_pain_threaded_cloak" count="1" class="12" />
+        <item itemId="dbe_727092" count="1" class="11" />
     </rewards>
 </quest>
