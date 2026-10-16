@@ -8,8 +8,7 @@
      level="54"
      size="55"
      realm="0"
-     speed="120"
-     guild="Red Daggers">
+     speed="120">
     <spawn regionId="240"
            x="654568"
            y="765327"
