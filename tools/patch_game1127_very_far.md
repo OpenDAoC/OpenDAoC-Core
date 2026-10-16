@@ -14,8 +14,13 @@ Extreme 100,000. Both login and in-game menus contain the five options, and
 saved indices 3/4 select Very Far/Extreme respectively. Very Far loads terrain
 within seven tiles and retains eight; Extreme loads terrain within thirteen
 and retains fourteen. During active streaming, an idle-aware 16 ms scheduler
-admits two distant terrain builds, one fixture addition, and one fixture
-removal per game-thread slice. The native nearby
+admits two distant terrain builds and one fixture addition per game-thread
+slice. Fixture removals remain synchronous while their old cell definitions
+are valid. Fixture-map residency is committed only after the native job
+consumer runs; dropped jobs and partial constructor failures remain retryable
+without duplicating instances already created. Both the ordinary fixture pool
+and the separate class-1 tree/vegetation pool are relocated to 32,768 entries.
+The native nearby
 5-by-5 terrain and fixture window still loads first. Distant fixture additions
 wait for terrain completion because their native jobs consume updates that are
 needed to make floor textures resident. Stale terrain is torn down immediately
@@ -28,9 +33,9 @@ bound, live-record flag, and reject low sentinel values before dereferencing a
 terrain-object pointer. Once streaming
 settles, the selector returns to its stock one-second interval. Work remains
 nearest-first, and camera/fog easing is capped to completed terrain coverage.
-All 21 checks pass, including active/idle timing, both new options, persistence,
-movement, teleportation, capital-transition teardown, edge clipping, and
-per-slice work limits.
+All 23 checks pass, including both fixture-instance pools, active/idle timing,
+both new options, persistence, movement, teleportation, capital-transition
+teardown, edge clipping, and per-slice work limits.
 Built `game1127.extreme-test.dll`, SHA-256
 `485a20ce2647a7b599d0e667497ab6f3c35e4eebc560db44617716dbbedf1906`.
 After the user closed the client, updated `game1127.fixtures-test.dll`, verified
@@ -81,7 +86,7 @@ live validation. The candidate is saved in
 
 **Current installation: original client restored.** After the user reported that
 the experiment still worked poorly, `game1127.dll` was restored to the original
-SHA-256 `3dd78dbb8be06b0bcbcd55f96bce4c28d3d852b618de2d5310d4c43587d79833`.
+SHA-256 `1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb`.
 The saved `[performance] item1` was set to `0` (Far). A running client still
 uses its already-mapped binary until restarted and may rewrite preferences on
 exit. The later fixture-window candidate was not installed as the normal client
@@ -156,7 +161,7 @@ to 729 terrain tiles, versus 25 previously.
 
 Input: `C:\games\btnew\game1127.dll`, inspected 27 September 2026.
 
-- Original SHA-256: `3dd78dbb8be06b0bcbcd55f96bce4c28d3d852b618de2d5310d4c43587d79833`
+- Original SHA-256: `1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb`
 - Rolled-back terrain-extension SHA-256: `c233545cc94d4292ef70fe83f0a1351e43569d7d199eb9419aef9e8ba2e4b221`
 - Previous camera-only SHA-256: `a4241c84e4e3af7f16c497b30c455fd8e3d16ebae8a5bdc07df98e5b3ff16534`
 - Python dependencies: `pefile`, `keystone-engine`; tests also need `unicorn`.
@@ -204,12 +209,17 @@ All addresses are preferred VAs, fixed image base `0x400000`.
 | `0x5800a8` / `0x5800cc` | 16-bit tile lookup and expanded free-slot search |
 | `0x48ff98`–`0x4900c5` | Expanded pending queue and added/removed tile job buffers |
 
+Additional fixture-streaming sites are `0x496fee`, where a zero result from
+either instance constructor leaves the tile retryable; `0x4a5ec7`, `0x4a6e5d`,
+and `0x4a6f0f`, which allocate and traverse the relocated class-1 tree pool; and
+`0x797a0a` / `0x79ac34`, which construct and destroy that expanded array.
+
 Persisted `[performance] item1` values remain 0 = Far, 1 = Medium, 2 = Near;
 3 = Very Far is new. In-game UI ordering remains Near, Medium, Far, Very Far.
 
 ## Validation
 
-Thirteen tests cover the patched x86 paths and the Windows image loader:
+Twenty-three tests cover the patched x86 paths and the Windows image loader:
 
 - Valid PE/checksum, deterministic output, unchanged original section bytes
   outside the reported modifications.
@@ -226,6 +236,8 @@ Thirteen tests cover the patched x86 paths and the Windows image loader:
   teleports, world-grid edges and switching between Very Far and legacy modes.
 - Native queue enqueues and drains 842 entries without truncating presence flags.
 - Expanded constructor/destructor argument thunks pass the right count and base.
+- The separate class-1 tree pool allocates beyond 5,000, reports exhaustion at
+  its expanded boundary, and preserves both adjacent native arrays.
 - Windows accepts the executable through `CreateFileMappingW(SEC_IMAGE)` without
   executing it. The initial terrain build left an unmapped virtual gap between
   `.btclip` and `.btterr`, which caused error 193. The code section's virtual size

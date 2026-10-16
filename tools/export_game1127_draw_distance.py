@@ -90,6 +90,7 @@ def save(payload):
            'namespace bt_draw_distance {\n',
            'struct Relocation { unsigned offset; int code; int data; };\n',
            'struct Write { std::uint32_t address; const char* expected; const char* bytes; std::vector<Relocation> relocations; };\n',
+           f'inline constexpr const char* source_sha256 = "{payload["sourceSha256"]}";\n',
            f'inline constexpr std::uint32_t code_base = {payload["codeBase"]}U;\n',
            f'inline constexpr std::uint32_t data_base = {payload["dataBase"]}U;\n',
            f'inline constexpr unsigned data_size = {payload["dataSize"]}U;\n',
