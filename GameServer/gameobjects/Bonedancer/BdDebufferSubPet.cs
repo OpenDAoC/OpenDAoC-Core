@@ -6,7 +6,7 @@
 
         public override void InitializeActiveWeaponFromInventory()
         {
-            MinionGetWeapon(CommanderPet.eWeaponType.OneHandHammer);
+            MinionGetWeapon(CommanderPet.eWeaponType.TwoHandHammer);
         }
     }
 }
