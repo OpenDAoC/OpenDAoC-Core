@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-viking-epic-25-the-red-dagger-iii"
-       version="14"
+       version="15"
        name="Epic - The Red Dagger III"
        startNpcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
        minLevel="25"
@@ -26,8 +26,8 @@
     <steps>
         <step id="ask-lynnleigh">
             <title>The Name She Promised</title>
-            <description>Lynnleigh kept her promise. Thane's Blood is no tavern tale but an ancient axe whose rage cannot be held by ordinary hands.</description>
-            <goal>Speak with Lynnleigh near Vasudheim in East Svealand about Thane's Blood.</goal>
+            <description>After nightfall, Lynnleigh keeps her promise. Thane's Blood is no tavern tale but an ancient axe whose rage cannot be held by ordinary hands.</description>
+            <goal>Speak with Lynnleigh near Vasudheim in East Svealand after nightfall about Thane's Blood.</goal>
             <npc-behaviors>
                 <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
                     <on-interact>

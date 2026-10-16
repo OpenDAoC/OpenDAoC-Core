@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-viking-epic-43-an-end-to-the-daggers-i"
-       version="6"
+       version="7"
        name="Epic - An End to the Daggers I"
        startNpcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
        minLevel="43"
@@ -45,7 +45,7 @@
                 <npc npcId="096204f0-1191-4141-a3e1-ca0c47118197">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Your trainer sends you to talk to Elizabeth in Mularn. She will give you a Dagger that you need to give to Lynnleigh.</say-to-player>
+                            <say-to-player target="event-player">Your trainer sends you to talk to Elizabeth in Mularn. She will give you a Dagger that you need to give to Lynnleigh in Vasudheim after nightfall.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -66,7 +66,7 @@
                 <npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Your trainer sends you to talk to Elizabeth in Mularn. She will give you a Dagger that you need to give to Lynnleigh.</say-to-player>
+                            <say-to-player target="event-player">Your trainer sends you to talk to Elizabeth in Mularn. She will give you a Dagger that you need to give to Lynnleigh in Vasudheim after nightfall.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -87,7 +87,7 @@
                 <npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Your trainer sends you to talk to Elizabeth in Mularn. She will give you a Dagger that you need to give to Lynnleigh.</say-to-player>
+                            <say-to-player target="event-player">Your trainer sends you to talk to Elizabeth in Mularn. She will give you a Dagger that you need to give to Lynnleigh in Vasudheim after nightfall.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -108,7 +108,7 @@
                 <npc npcId="67e62fc5-4203-409d-8583-b2b7cf96b3d3">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Your trainer sends you to talk to Elizabeth in Mularn. She will give you a Dagger that you need to give to Lynnleigh.</say-to-player>
+                            <say-to-player target="event-player">Your trainer sends you to talk to Elizabeth in Mularn. She will give you a Dagger that you need to give to Lynnleigh in Vasudheim after nightfall.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -129,7 +129,7 @@
                 <npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Your trainer sends you to talk to Elizabeth in Mularn. She will give you a Dagger that you need to give to Lynnleigh.</say-to-player>
+                            <say-to-player target="event-player">Your trainer sends you to talk to Elizabeth in Mularn. She will give you a Dagger that you need to give to Lynnleigh in Vasudheim after nightfall.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -140,13 +140,13 @@
         </step>
         <step id="01-elizabeth">
             <title>Elizabeth's Dagger</title>
-            <description>Speak with Elizabeth in Mularn. She has a dagger that must be delivered to Lynnleigh in Vasudheim.</description>
+            <description>Speak with Elizabeth in Mularn. She has a dagger that must be delivered to Lynnleigh in Vasudheim after nightfall.</description>
             <goal>Speak with Elizabeth in Mularn.</goal>
             <npc-behaviors>
                 <npc npcId="epic-midgard-elizabeth">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Your trainer sent you to me? I have a red dagger for you. Take it to Lynnleigh in Vasudheim; she needs it for the next part of this struggle.</say-to-player>
+                            <say-to-player target="event-player">Your trainer sent you to me? I have a red dagger for you. Take it to Lynnleigh in Vasudheim after nightfall; she needs it for the next part of this struggle.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -161,7 +161,7 @@
         <step id="01-lynnleigh">
             <title>The Red Dagger</title>
             <description>Lynnleigh appears at night on the island near Vasudheim. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Lynnleigh the red dagger in Vasudheim.</goal>
+            <goal>Give Lynnleigh the red dagger in Vasudheim after nightfall.</goal>
             <npc-behaviors>
                 <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
                     <on-receive-item itemId="vik43dagger">
@@ -193,7 +193,7 @@
         <step id="03-lynnleigh">
             <title>Joseph's Spirit</title>
             <description>Return Geyra's amulet to Lynnleigh at night. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the amulet to Lynnleigh in Midgard.</goal>
+            <goal>Give the amulet to Lynnleigh in Midgard after nightfall.</goal>
             <npc-behaviors>
                 <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
                     <on-receive-item itemId="vik43amulet">
@@ -224,8 +224,8 @@
         </step>
         <step id="05-map">
             <title>The Coded Map</title>
-            <description>Bring Red Hagen's map to Lynnleigh. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Lynnleigh the map in Midgard.</goal>
+            <description>Bring Red Hagen's map to Lynnleigh after nightfall. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
+            <goal>Give Lynnleigh the map in Midgard after nightfall.</goal>
             <npc-behaviors>
                 <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
                     <on-receive-item itemId="vik43map">

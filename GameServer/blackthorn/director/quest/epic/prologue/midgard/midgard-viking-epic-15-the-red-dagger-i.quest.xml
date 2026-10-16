@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-viking-epic-15-the-red-dagger-i"
-       version="15"
+       version="16"
        name="Epic - The Red Dagger I"
        startNpcId="a72c50f4-a318-4a65-9d35-2f0ec385b4a3"
        minLevel="15"
@@ -187,7 +187,7 @@
                 <npc npcId="d5b614c0-f16c-4d5f-a5a4-102cae4548cf">
                     <on-receive-item itemId="vik43dagger">
                         <actions>
-                            <say-to-player target="event-player">This is the red dagger I feared. Its presence confirms that Joseph was no common thief, and that the Red Daggers are pursuing something larger. His sister Lynnleigh lives on a small island outside Vasudheim. Speak with her; she may know why Joseph joined them.</say-to-player>
+                        <say-to-player target="event-player">This is the red dagger I feared. Its presence confirms that Joseph was no common thief, and that the Red Daggers are pursuing something larger. His sister Lynnleigh lives on a small island outside Vasudheim and appears after nightfall. Speak with her then; she may know why Joseph joined them.</say-to-player>
                         </actions>
                     </on-receive-item>
                 </npc>
@@ -200,7 +200,7 @@
         <step id="hear-lynnleighs-grief">
             <title>A Sister's Grief</title>
             <description>Karl Gat recognizes the weapon and fears the conspiracy reaches farther than one fugitive. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Lynnleigh on an island near Vasudheim in East Svealand.</goal>
+            <goal>Speak with Lynnleigh on an island near Vasudheim in East Svealand after nightfall.</goal>
             <npc-behaviors>
                 <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
                     <on-interact>

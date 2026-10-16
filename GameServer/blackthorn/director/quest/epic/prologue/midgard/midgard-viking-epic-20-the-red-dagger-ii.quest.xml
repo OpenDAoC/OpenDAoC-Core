@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-viking-epic-20-the-red-dagger-ii"
-       version="10"
+       version="11"
        name="Epic - The Red Dagger II"
        startNpcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8"
        minLevel="20"
@@ -80,7 +80,7 @@
                     </on-interact>
                     <on-whisper phrase="red daggers have the scroll of seithkona">
                         <actions>
-                            <say-to-player target="event-player">Then the Red Daggers have the Scroll of the Seithkona, and I fear the danger is greater than I first believed. Go to Lynnleigh on the tiny island outside Vasudheim and ask her about Thane's Blood. She may know why the Red Daggers seek this lore.</say-to-player>
+                            <say-to-player target="event-player">Then the Red Daggers have the Scroll of the Seithkona, and I fear the danger is greater than I first believed. Go to Lynnleigh on the tiny island outside Vasudheim after nightfall and ask her about Thane's Blood. She may know why the Red Daggers seek this lore.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -93,8 +93,8 @@
         </step>
         <step id="ask-about-thanes-blood">
             <title>A Name Lynnleigh Fears</title>
-            <description>Lynnleigh is shocked that you ask about Thane's Blood. She says you are too young for that knowledge and must gain more strength, wisdom, and experience before she will tell you more.</description>
-            <goal>Ask Lynnleigh on the island near Vasudheim about Thane's Blood.</goal>
+            <description>Lynnleigh appears on the island near Vasudheim after nightfall. She is shocked that you ask about Thane's Blood and says you are too young for that knowledge.</description>
+            <goal>Ask Lynnleigh on the island near Vasudheim after nightfall about Thane's Blood.</goal>
             <npc-behaviors>
                 <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
                     <on-interact>
