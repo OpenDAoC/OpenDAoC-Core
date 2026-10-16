@@ -36,8 +36,13 @@ import {
   SearchFilter,
   DefaultSearchFilter,
   Menu,
+  MenuSearchData,
   toServerSortBy,
 } from "../auctionhouse/types";
+import {
+  getClassShieldSizes,
+  getClassWeaponObjectTypes,
+} from "../craftorder/classWeapons";
 import {
   normalizeSavedFilters,
   parseSavedFilters,
@@ -129,6 +134,36 @@ function findMenuByName(menus: Menu[], name: string): Menu | undefined {
     }
   }
   return undefined;
+}
+
+// A slot whose class wields a single weapon type (and, for shields, a single
+// size) opens on that type's submenu instead of the whole Weapons category.
+function findClassWeaponMenu(
+  weaponsMenu: Menu,
+  characterClass: number,
+  slot: eInventorySlot,
+): Menu {
+  const objectTypes = getClassWeaponObjectTypes(characterClass, slot);
+  if (objectTypes?.size !== 1) return weaponsMenu;
+  const [objectType] = objectTypes;
+  const typeMenu = weaponsMenu.children?.find(
+    (child) => child.searchData?.objectType === objectType,
+  );
+  if (!typeMenu) return weaponsMenu;
+  if (objectType !== eObjectType.Shield) return typeMenu;
+  const shieldSizes = getClassShieldSizes(characterClass);
+  if (shieldSizes?.size !== 1) return typeMenu;
+  const [shieldSize] = shieldSizes;
+  return (
+    typeMenu.children?.find(
+      (child) => child.searchData?.typeDamage === shieldSize,
+    ) ?? typeMenu
+  );
+}
+
+// CategoryMenu marks an expanded top-level menu with a trailing dot.
+function getMenuToggleKey(menus: Menu[], menu: Menu): string {
+  return menus.includes(menu) ? `${menu.key}.` : menu.key;
 }
 
 interface Props {
@@ -514,22 +549,21 @@ function ItemDatabase({
         search(1, undefined, newMenu);
       } else if (effectiveDefaultMenuName) {
         // fallback: select a menu by name (e.g. "Weapons", or a submenu like
-        // "Instrument") and, for top-level menus, inject itemTypeToFind.
-        const isTopLevel = menus.some(
-          (m) => m.name === effectiveDefaultMenuName,
-        );
-        const fallback = findMenuByName(menus, effectiveDefaultMenuName);
+        // "Instrument"); search() keeps the results to the slot.
+        let fallback = findMenuByName(menus, effectiveDefaultMenuName);
+        const characterClassToFind =
+          characterClass || searchFilter.characterClass || 0;
+        if (fallback && fallback.name === "Weapons" && characterClassToFind) {
+          fallback = findClassWeaponMenu(
+            fallback,
+            characterClassToFind,
+            effectiveItemTypeToFind,
+          );
+        }
         if (fallback) {
-          // Submenus carry their own objectType (e.g. Instrument), so search on
-          // that alone rather than forcing the slot's itemType.
-          const overrideSearchData =
-            isTopLevel && effectiveItemTypeToFind
-              ? { ...fallback.searchData, itemType: effectiveItemTypeToFind }
-              : fallback.searchData;
-          const overrideMenu = { ...fallback, searchData: overrideSearchData };
           setSelectedMenu(fallback);
-          setToggledType(fallback.key);
-          search(1, undefined, overrideMenu);
+          setToggledType(getMenuToggleKey(menus, fallback));
+          search(1, undefined, fallback);
         }
       }
     }
@@ -783,6 +817,22 @@ function ItemDatabase({
     success(`Filter "${filterNameToDelete}" deleted!`);
   };
 
+  // A search opened for a template slot stays on that slot for every category
+  // that doesn't name its own item type. Instruments are exempt: they carry
+  // either the two-handed or the ranged item type.
+  const getSlotScopedSearchData = (
+    searchData: MenuSearchData | undefined,
+  ): MenuSearchData | undefined => {
+    if (
+      !effectiveItemTypeToFind ||
+      searchData?.itemType ||
+      searchData?.objectType === eObjectType.Instrument
+    ) {
+      return searchData;
+    }
+    return { ...searchData, itemType: effectiveItemTypeToFind };
+  };
+
   const search = async (
     page: number = 1,
     overrideFilter?: SearchFilter,
@@ -806,7 +856,9 @@ function ItemDatabase({
 
     const searchParams = {
       searchTerm: sanitizedFilter.searchTerm,
-      ...(overrideMenu?.searchData || selectedMenu?.searchData),
+      ...getSlotScopedSearchData(
+        overrideMenu?.searchData || selectedMenu?.searchData,
+      ),
       ...sanitizedFilter,
       sortBy: toServerSortBy(sanitizedFilter.sortBy),
       ...(resolvedTemplateRealm ? { realm: resolvedTemplateRealm } : {}),

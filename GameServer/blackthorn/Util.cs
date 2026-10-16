@@ -570,7 +570,11 @@ namespace DOL.GS
                         weaponTypes = GeneratedUniqueItem.GetHiberniaWeaponTypes(characterClass);
                         break;
                 }
-                return weaponTypes.Contains((eObjectType)item.Object_Type);
+                if (!weaponTypes.Contains((eObjectType)item.Object_Type))
+                    return false;
+
+                return item.Object_Type != (int)eObjectType.Shield ||
+                       item.Type_Damage <= GeneratedUniqueItem.GetMaxShieldSizeFromClass(charClass: characterClass);
             }
             return true;
         }

@@ -5900,7 +5900,7 @@ namespace DOL.GS
             return eDamageType.Natural;
         }
 
-        private static int GetMaxShieldSizeFromClass(eCharacterClass charClass)
+        public static int GetMaxShieldSizeFromClass(eCharacterClass charClass)
         {
             //shield size is based off of damage type
             //1 = small shield
