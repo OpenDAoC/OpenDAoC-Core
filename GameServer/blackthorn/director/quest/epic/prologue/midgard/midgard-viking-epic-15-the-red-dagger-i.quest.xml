@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-viking-epic-15-the-red-dagger-i"
-       version="8"
+       version="15"
        name="Epic - The Red Dagger I"
        startNpcId="a72c50f4-a318-4a65-9d35-2f0ec385b4a3"
        minLevel="15"
@@ -33,76 +33,201 @@
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="00-frode" optional="true">
+            <title>Frode's Warning</title>
+            <description>Speak with Frode, your Thane trainer, in Jordheim about the bandit activity troubling Mularn.</description>
+            <goal>Speak with Frode, your Thane trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="21" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="096204f0-1191-4141-a3e1-ca0c47118197">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Bandit activity around Mularn has people concerned. I want you to seek out Gordin Tuhan in Vale of Mularn. He drove off thieves from his home and found a red dagger they left behind. Speak with him and learn what the weapon means.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="096204f0-1191-4141-a3e1-ca0c47118197" />
+            </objectives>
+        </step>
+        <step id="00-thordia" optional="true">
+            <title>Thordia's Warning</title>
+            <description>Speak with Thordia, your Warrior trainer, in Jordheim about the bandit activity troubling Mularn.</description>
+            <goal>Speak with Thordia, your Warrior trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="22" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Bandit activity around Mularn has people concerned. I want you to seek out Gordin Tuhan in Vale of Mularn. He drove off thieves from his home and found a red dagger they left behind. Speak with him and learn what the weapon means.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" />
+            </objectives>
+        </step>
+        <step id="00-leif" optional="true">
+            <title>Leif's Warning</title>
+            <description>Speak with Leif, your Skald trainer, in Jordheim about the bandit activity troubling Mularn.</description>
+            <goal>Speak with Leif, your Skald trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="24" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Bandit activity around Mularn has people concerned. I want you to seek out Gordin Tuhan in Vale of Mularn. He drove off thieves from his home and found a red dagger they left behind. Speak with him and learn what the weapon means.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d" />
+            </objectives>
+        </step>
+        <step id="00-hodr" optional="true">
+            <title>Hodr's Warning</title>
+            <description>Speak with Hodr, your Berserker trainer, in Jordheim about the bandit activity troubling Mularn.</description>
+            <goal>Speak with Hodr, your Berserker trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="31" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="67e62fc5-4203-409d-8583-b2b7cf96b3d3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Bandit activity around Mularn has people concerned. I want you to seek out Gordin Tuhan in Vale of Mularn. He drove off thieves from his home and found a red dagger they left behind. Speak with him and learn what the weapon means.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="67e62fc5-4203-409d-8583-b2b7cf96b3d3" />
+            </objectives>
+        </step>
+        <step id="00-jaakko" optional="true">
+            <title>Jaakko's Warning</title>
+            <description>Speak with Jaakko, your Savage trainer, in Jordheim about the bandit activity troubling Mularn.</description>
+            <goal>Speak with Jaakko, your Savage trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="32" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Bandit activity around Mularn has people concerned. I want you to seek out Gordin Tuhan in Vale of Mularn. He drove off thieves from his home and found a red dagger they left behind. Speak with him and learn what the weapon means.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="b95c81f6-6068-4ab4-96ae-f280d3784a26" />
+            </objectives>
+        </step>
         <step id="hear-gordins-account">
             <title>A Dagger Left Behind</title>
             <description>Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than theft.</description>
-            <goal>Speak with Gordin Tuhan in Vale of Mularn.</goal>
+            <goal>Speak with Gordin Tuhan in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="5d3a8617-de38-46dd-80ca-76d7cefd4773">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I drove the thieves from my home, but they left a red dagger behind. This was no common robbery. Seek out Karl Gat in Vasudheim; he has been watching the same trouble and may know where this tale leads.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="5d3a8617-de38-46dd-80ca-76d7cefd4773" />
             </objectives>
-            <on-start>
-                <dialogue>Your trainer reports bandit activity around Mularn. One householder drove the intruders away and found something they left behind.</dialogue>
-            </on-start>
-            <on-complete>
-                <dialogue>Gordin Tuhan shows you the mark left by the intruders: a red dagger. He fears it belongs to a larger design and sends you to Karl Gat, the guard in Vasudheim who has been gathering similar reports.</dialogue>
-            </on-complete>
         </step>
         <step id="question-karl-gat">
             <title>The Guard's Suspect</title>
             <description>Gordin Tuhan shows you the mark left by the intruders: a red dagger. He fears it belongs to a larger design and sends you to Karl Gat, the guard in Vasudheim who has been gathering similar reports.</description>
-            <goal>Speak with Karl Gat in East Svealand.</goal>
+            <goal>Speak with Karl Gat in Vasudheim in East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="d5b614c0-f16c-4d5f-a5a4-102cae4548cf">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I questioned a rogue named Joseph Domr about the red daggers, but he fled before I could learn the truth. Find him near Tomte Hill in Gotar, at loc 26000, 1200. If he knows who stands behind these weapons, make him answer for it.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="d5b614c0-f16c-4d5f-a5a4-102cae4548cf" />
             </objectives>
-            <on-complete>
-                <dialogue>Karl Gat names a rogue who fled when questioned: Joseph Domr. Find him north of Fort Atla in Gotar and recover whatever proof he carries.</dialogue>
-            </on-complete>
         </step>
         <step id="confront-joseph-domr">
             <title>The Fugitive of Fort Atla</title>
             <description>Karl Gat names a rogue who fled when questioned: Joseph Domr. Find him north of Fort Atla in Gotar and recover whatever proof he carries.</description>
-            <goal>Defeat Joseph Domr in Gotar.</goal>
+            <goal>Defeat Joseph Domr north of Fort Atla in Gotar.</goal>
             <objectives>
                 <kill mobId="epic-midgard-joseph-domr" />
             </objectives>
             <on-complete>
                 <give-item itemId="vik43dagger"
                            count="1" />
-                <dialogue>Joseph dies with the red weapon still in his hand. Take the Red Dagger to Karl Gat in Vasudheim.</dialogue>
             </on-complete>
         </step>
         <step id="deliver-the-dagger">
             <title>Proof for Karl Gat</title>
             <description>What you carry now bears the weight of Proof for Karl Gat. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Red Dagger to Karl Gat in East Svealand.</goal>
+            <goal>Give Red Dagger to Karl Gat in Vasudheim in East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="d5b614c0-f16c-4d5f-a5a4-102cae4548cf">
+                    <on-receive-item itemId="vik43dagger">
+                        <actions>
+                            <say-to-player target="event-player">This is the red dagger I feared. Its presence confirms that Joseph was no common thief, and that the Red Daggers are pursuing something larger. His sister Lynnleigh lives on a small island outside Vasudheim. Speak with her; she may know why Joseph joined them.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="d5b614c0-f16c-4d5f-a5a4-102cae4548cf"
                               itemId="vik43dagger" />
             </objectives>
-            <on-complete>
-                <dialogue>Karl Gat recognizes the weapon and fears the conspiracy reaches farther than one fugitive. Joseph's sister Lynnleigh may know why he joined them. Find her on the tiny island outside Vasudheim.</dialogue>
-            </on-complete>
         </step>
         <step id="hear-lynnleighs-grief">
             <title>A Sister's Grief</title>
             <description>Karl Gat recognizes the weapon and fears the conspiracy reaches farther than one fugitive. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Lynnleigh in East Svealand.</goal>
+            <goal>Speak with Lynnleigh on an island near Vasudheim in East Svealand.</goal>
+            <npc-behaviors>
+                <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">My brother Joseph fell in with the Red Daggers. They led him away from us, and now I mourn him. I will have my revenge on the band that poisoned his heart. I have learned what they seek: weapons forged by a smith who has learned to empower his work with magic. His name is Genlu Edrill, in Haggerfel. Go to him and warn him—the Red Daggers will come for his craft.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" />
             </objectives>
-            <on-complete>
-                <dialogue>Lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith's secret craft. Warn Genlu Edrill in Haggerfel that the red daggers seek wisdom.</dialogue>
-            </on-complete>
         </step>
         <step id="warn-genlu-edrill">
             <title>The Wisdom They Cannot Use—Yet</title>
             <description>Lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith's secret craft.</description>
-            <goal>Speak with Genlu Edrill in Vale of Mularn about the red daggers seek wisdom.</goal>
+            <goal>Speak with Genlu Edrill in Haggerfel about the red daggers seek wisdom.</goal>
             <npc-behaviors>
                 <npc npcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Why has Lynnleigh sent you to my forge? If her warning concerns my craft, tell me plainly: do the [red daggers seek wisdom]?</say-to-player>
+                        </actions>
+                    </on-interact>
                     <on-whisper phrase="red daggers seek wisdom">
                         <actions>
-                            <say-to-player target="event-player">Lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith's secret craft.</say-to-player>
+                            <say-to-player target="event-player">The Red Daggers seek the knowledge I carry? They cannot use it without the knowledge of the Seithkona, and that is why their interest troubles me. If they were to obtain that wisdom, their work could bring great danger to Midgard. Gain strength, wisdom, and experience, then return to me. When you are ready, I will tell you how our quest continues.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -118,20 +243,5 @@
              money="3000"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="midgard_viking_epic_15_the_red_dagger_i_reward_22"
-              count="1"
-              class="22" />
-        <item itemId="midgard_viking_epic_15_the_red_dagger_i_reward_31"
-              count="1"
-              class="31" />
-        <item itemId="midgard_viking_epic_15_the_red_dagger_i_reward_24"
-              count="1"
-              class="24" />
-        <item itemId="midgard_viking_epic_15_the_red_dagger_i_reward_21"
-              count="1"
-              class="21" />
-        <item itemId="midgard_viking_epic_15_the_red_dagger_i_reward_32"
-              count="1"
-              class="32" />
     </rewards>
 </quest>

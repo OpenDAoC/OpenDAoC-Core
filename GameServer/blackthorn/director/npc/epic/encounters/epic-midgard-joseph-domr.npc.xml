@@ -1,14 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-joseph-domr" version="1" name="Joseph Domr" model="216" level="15" size="50" realm="0" speed="190" guild="the Red Daggers" respawnInterval="5m" thinkInterval="500">
-  <spawn regionId="240" x="745946" y="803993" z="4685" heading="1799" />
-  <on-aggro>
-    <actions>
-      <broadcast radius="1000">Joseph Domr draws a red dagger and lunges before you can question him.</broadcast>
-    </actions>
-  </on-aggro>
-  <on-death>
-    <actions>
-      <broadcast radius="1000">Joseph Domr falls. A red-bladed dagger slips from his hand.</broadcast>
-    </actions>
-  </on-death>
+<npc visibility="live"
+     id="epic-midgard-joseph-domr"
+     version="1"
+     name="Joseph Domr"
+     model="153"
+     level="14"
+     size="50"
+     realm="0"
+     speed="190"
+     respawnInterval="5m"
+     thinkInterval="500">
+    <spawn regionId="240"
+           x="745946"
+           y="803993"
+           z="4685"
+           heading="1799" />
+    <equipment>
+        <item slot="TorsoArmor"
+              model="230"
+              color="16" />
+        <item slot="Cloak"
+              model="57"
+              color="27" />
+        <item slot="ArmsArmor"
+              model="232"
+              color="16" />
+        <item slot="HandsArmor"
+              model="233"
+              color="16" />
+        <item slot="LegsArmor"
+              model="231"
+              color="16" />
+        <item slot="FeetArmor"
+              model="234"
+              color="16" />
+    </equipment>
+    <on-aggro>
+        <actions>
+            <broadcast radius="1000">Joseph Domr draws a red dagger and lunges before you can question him.</broadcast>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="1000">Joseph Domr falls. A red-bladed dagger slips from his hand.</broadcast>
+        </actions>
+    </on-death>
 </npc>
