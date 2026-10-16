@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
@@ -231,15 +231,9 @@ namespace DOL.GS.PacketHandler
 					pak.WriteByte(character.MoodType);
 
 					// [BT] Stuff
-					int emblem = 0;
-					if (cloak != null)
-					{
+					int emblem = leftHandWeapon?.Emblem ?? 0;
+					if (emblem == 0 && cloak != null)
 						emblem = cloak.Emblem;
-					}
-					if (emblem == 0 && leftHandWeapon != null)
-					{
-						emblem = leftHandWeapon.Emblem;
-					}
 					if (emblem > 0xFF)
 					{
 						pak.WriteByte(0x01);
