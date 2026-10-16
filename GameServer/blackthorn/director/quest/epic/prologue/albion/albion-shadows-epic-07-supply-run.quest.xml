@@ -13,7 +13,7 @@
         The Guild of Shadows measures a new agent by the work that can be carried safely through ordinary country. Lundeg Tranyth has prepared provisions for Guard Blaen, whose outpost at West Downs is running short while the road toward Salisbury Plains grows dangerous. Lady Aelawen knows the safer line between the settled roads and the frontier post. Carry the parcel from Cotswold to her, accept her warning, and place the supplies in Blaen's hands so the next chapter can find Albion's watch still standing.
     </story>
     <notes>
-        Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=328, Traveler's Way - Supply Run, version 1. The page lists Albion, Trainer as the start NPC, Mercenary, Cabalist, Infiltrator, Reaver, and Heretic as the eligible classes, levels 7 through 50, Regular type, and positive experience and coin rewards. Its walkthrough route is Lundeg Tranyth, Lady Aelawen near the Salisbury Plains road, and Commander Blaen at the needy outpost. The separate archive entry cquest=370 is version 2, with Bline, Thol Dunnin, Snowdonia Station, Swanton Keep, and Ley Manton, so that route is intentionally excluded. The linked reward index contains a Necromancer Bone Chip Pin, but the version-one class table and main reward text contain five classes; this definition follows the five-class version-one route and does not silently add Necromancer.
+        Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=328, Traveler's Way - Supply Run, version 1. The page lists Albion, Trainer as the start NPC, Mercenary, Cabalist, Infiltrator, Reaver, and Heretic as the eligible classes, levels 7 through 50, Regular type, and positive experience and coin rewards. Its walkthrough route is Lundeg Tranyth, Lady Aelawen near the Salisbury Plains road, and Commander Blaen at the needy outpost. The separate archive entry cquest=370 is version 2, with Bline, Thol Dunnin, Snowdonia Station, Swanton Keep, and Ley Manton; it lists Necromancer as eligible and Bone Chip Pin as its reward. This definition adds the Necromancer trainer opening and class reward while retaining the shared Lundeg route. The live reward template ID dbe_682592 was supplied for Bone Chip Pin.
 
         Live MariaDB verification on 2026-10-02 through /home/codex/BT-Live.cnf: Magus Agyfen is the Cabalist trainer at 15d9eccd-1c32-44a6-9c2e-40ced10783da, level 50, realm 1, region 10, coordinates 32210,26804,7995, template 60163584. Master Eadig is the Infiltrator trainer at 3da67908-4a4c-47d9-90b7-d9cd9c76d5ed, level 50, realm 1, region 10, coordinates 31749,28047,8000, template 60163764. Master Almund is the Mercenary trainer at 99992240, level 50, realm 1, region 10, coordinates 31731,27150,8000, template 60163746. Charone is the Reaver trainer at 8a5ed225-fcfb-4c5b-94d9-29cf46e8a186, level 25, realm 1, region 10, coordinates 32537,26741,7830, template 60159103. Disciple Vahreen is the Heretic trainer at fcd77d06-acf8-4b23-8183-9dca12b9abd9 in region 239 at 508536,476315,2304 and at 3b653576-45d1-412a-b9de-436492740fa6 in region 239 at 561594,512050,2448; both are level 25, realm 1, class DOL.GS.Trainer.DiscipleTrainer, template 60159962. No generic Heretic NPC is substituted.
 
@@ -30,11 +30,13 @@
              class="11" />
         <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186"
              class="19" />
+        <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855"
+             class="12" />
     </offer-npcs>
-    
+
     <eligibility>
         <realm value="Albion" />
-        <class-any value="13, 9, 11, 19" />
+        <class-any value="13, 9, 11, 19, 12" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="albion_shadows_epic_07_supplies"
@@ -102,6 +104,27 @@
             </npc-behaviors>
             <objectives>
                 <interact-npc npcId="99992240" />
+            </objectives>
+        </step>
+        <step id="speak-with-necromancer-trainer"
+              optional="true">
+            <title>Begin with Tatia</title>
+            <description>Tatia waits in Camelot with the first instruction for a Necromancer entering the Guild of Shadows supply route.</description>
+            <goal>Speak with Tatia, your Necromancer trainer, in Camelot.</goal>
+            <conditions>
+                <class value="12" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="28981c35-381d-4600-a37f-d3ec378b7855">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The dead and the living both remember how a supply left unguarded becomes a story and a loss. Lundeg Tranyth has gathered provisions in Cotswold for Guard Blaen at West Downs. Go to Lundeg, accept the parcel, and carry it toward Lady Aelawen on the road to Salisbury Plains. Your first measure is to keep what you are given safe in transit; strength without care is only another way to waste what you are meant to preserve.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="28981c35-381d-4600-a37f-d3ec378b7855" />
             </objectives>
         </step>
         <step id="speak-with-reaver-trainer"
@@ -240,5 +263,8 @@
         <item itemId="albion_shadows_epic_07_reward_reaver_bracelet"
               count="1"
               class="19" />
+        <item itemId="dbe_682592"
+              count="1"
+              class="12" />
     </rewards>
 </quest>
