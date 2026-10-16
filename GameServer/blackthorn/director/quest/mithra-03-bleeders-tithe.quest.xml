@@ -88,7 +88,6 @@
             </objectives>
             <on-complete>
                 <say npcId="cassian-mithra">Three creditors remain. Let the soldiers' names be their summons.</say>
-                <complete-quest>The bleeder tithe is broken and its creditors exposed.</complete-quest>
             </on-complete>
         </step>
     </steps>

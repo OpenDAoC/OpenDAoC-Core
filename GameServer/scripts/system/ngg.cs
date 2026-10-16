@@ -86,45 +86,43 @@ namespace DOL.GS.Commands
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {
-            IList<DbItemTemplate> temp; 
             int[] ot = { (int)eObjectType.Cloth, (int)eObjectType.Leather, (int)eObjectType.Studded, (int)eObjectType.Chain, (int)eObjectType.Scale, (int)eObjectType.Plate };
-    
-            int x;
+
+            // ItemTemplate is pre-cached, so bucket it in one in-memory pass instead of
+            // running 48 unindexed queries against the whole table.
+            var armorModels = new List<ushort>[6, 6];
+            var equipModels = new List<ushort>[11];
+            for (int a = 0; a < 6; a++)
+                for (int b = 0; b < 6; b++)
+                    armorModels[a, b] = new List<ushort>();
+            for (int a = 0; a < 11; a++)
+                equipModels[a] = new List<ushort>();
+
+            foreach (DbItemTemplate item in GameServer.Database.SelectAllObjects<DbItemTemplate>())
+            {
+                int slot = Array.IndexOf(slots, (byte)item.Item_Type);
+                if (slot < 0 || item.Item_Type != slots[slot])
+                    continue;
+
+                ushort model = (ushort)item.Model;
+                equipModels[slot].Add(model);
+
+                int armorType = Array.IndexOf(ot, item.Object_Type);
+                if (armorType >= 0 && slot < 6)
+                    armorModels[armorType, slot].Add(model);
+            }
 
             for (int a = 0; a < 6; a++)
             {
                 armor[a] = new ushort[6][];
                 for (int b = 0; b < 6; b++)
-                {
-                    x = 0;
-                   // temp = GameServer.Database.SelectObjects<ItemTemplate>("Object_Type = " + ot[a] + " AND Item_Type = " + slots[b]);
-                   temp = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Object_Type").IsEqualTo(ot[a]).And(DB.Column("Item_Type").IsEqualTo(slots[b])));
-                  	armor[a][b] = new ushort[temp.Count];
-                    foreach (DataObject item in temp)
-                    {
-                        armor[a][b][x++] = (ushort)(item as DbItemTemplate).Model;
-                    }
-                }
-            }
-
-            x = 0;
-            temp = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Item_Type").IsEqualTo(slots[6]));
-            cloak = new ushort[temp.Count];
-            foreach (DataObject item in temp)
-            {
-                cloak[x++] = (ushort)(item as DbItemTemplate).Model;
+                    armor[a][b] = armorModels[a, b].ToArray();
             }
 
             for (int a = 0; a < 11; a++)
-            {
-                x = 0;
-                temp = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Item_Type").IsEqualTo(slots[a]));
-                equip[a] = new ushort[temp.Count];
-                foreach (DataObject item in temp)
-                {
-                    equip[a][x++] = (ushort)(item as DbItemTemplate).Model;
-                }
-            }
+                equip[a] = equipModels[a].ToArray();
+
+            cloak = equipModels[6].ToArray();
         } 
         public static GameNpcInventoryTemplate GetRandomGameNpcInventoryTemplate()
         {

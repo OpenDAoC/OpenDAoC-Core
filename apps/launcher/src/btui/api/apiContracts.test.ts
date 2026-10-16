@@ -25,10 +25,14 @@ import {
 import {
   changeGuildMemberRank,
   createGuildEvent,
+  deleteGuildEvent,
   getGuildWindowSnapshot,
   inviteGuildMember,
+  removeGuildMember,
   removeGuildPinnedMessage,
   respondToGuildEvent,
+  updateGuildEvent,
+  updateGuildRank,
   upsertGuildPinnedMessage,
 } from "./guild";
 import {
@@ -211,6 +215,20 @@ describe("BTUI API request contracts", () => {
       ["guild/events/respond", { eventId: "event", response: "accepted" }],
       ["guild/members/rank", { characterId: "character", rankLevel: 2 }],
       ["guild/members/invite", { playerName: "Friend" }],
+    ]);
+
+    await removeGuildMember("character");
+    await updateGuildEvent({ eventId: "event", title: "Raid" } as never);
+    await deleteGuildEvent("event");
+    await updateGuildRank(3, "Member", { GcHear: true });
+    expect(httpPost.mock.calls.slice(-4)).toEqual([
+      ["guild/members/remove", { characterId: "character" }],
+      ["guild/events/update", { eventId: "event", title: "Raid" }],
+      ["guild/events/delete", { eventId: "event" }],
+      [
+        "guild/ranks/update",
+        { rankLevel: 3, title: "Member", rights: { GcHear: true } },
+      ],
     ]);
 
     await abandonQuest(9);

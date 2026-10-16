@@ -248,3 +248,46 @@ describe("useQuestLogic marker login lifecycle", () => {
     );
   });
 });
+
+describe("useQuestLogic heatmap release", () => {
+  const renderWithHeatmap = (heldQuest: Quest) => {
+    const baseProps = {
+      onlyShowMyQuests: false,
+      playerInfo: { name: "heatmap-character" },
+      playerMarker: undefined,
+      realmXZones: [],
+      currentMapZoneId: 1,
+      setOverrideMapZone: vi.fn(),
+    };
+    const hook = renderHook(
+      ({ quests }: { quests: Quest[] }) =>
+        useQuestLogic({ ...baseProps, quests }),
+      { initialProps: { quests: [heldQuest] } },
+    );
+    act(() => hook.result.current.toggleQuestHeatmap(heldQuest));
+    expect(hook.result.current.heatmapQuestIds).toEqual([heldQuest.id]);
+    return hook;
+  };
+
+  it("keeps an epic's heatmap when a region port briefly lists it as un-held", () => {
+    const epic = {
+      ...liveQuest(1500000001, [heatmapMarker("epic", 1500000001, 1)]),
+      category: "Epic",
+    } as Quest;
+    const { result, rerender } = renderWithHeatmap(epic);
+
+    rerender({ quests: [{ ...epic, playerHas: false }] });
+    rerender({ quests: [epic] });
+
+    expect(result.current.heatmapQuestIds).toEqual([epic.id]);
+  });
+
+  it("drops a finished quest's heatmap", () => {
+    const held = liveQuest(7, [heatmapMarker("held", 7, 1)]);
+    const { result, rerender } = renderWithHeatmap(held);
+
+    rerender({ quests: [{ ...held, isFinished: true }] });
+
+    expect(result.current.heatmapQuestIds).toEqual([]);
+  });
+});

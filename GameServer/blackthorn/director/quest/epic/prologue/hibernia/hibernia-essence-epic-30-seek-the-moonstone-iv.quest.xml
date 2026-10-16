@@ -21,111 +21,7 @@
         <npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
              class="49" />
     </offer-npcs>
-    <items>
-        <item id="hibernia_essence_epic_30_radiant_moonstone"
-              name="Radiant Moonstone"
-              model="110"
-              description="A radiant stone carried from Rory to Fagan. Keep it with you until the handoff in Mag Mell is complete." />
-        <item id="hibernia_essence_epic_30_fagans_helm_of_honor"
-              name="Fagan's Helm of Honor"
-              model="839"
-              templateId="BT_Swiftscale_Mien835">
-            <stats level="30"
-                   quality="100"
-                   dpsAf="60"
-                   speedAbs="27"
-                   objectType="38"
-                   itemType="21"
-                   weight="32"
-                   bonus="15"
-                   bonus1="9"
-                   bonus1Type="1"
-                   bonus2="9"
-                   bonus2Type="4"
-                   bonus3="8"
-                   bonus3Type="13"
-                   bonusLevel="20"
-                   levelRequirement="30"
-                   realm="3"
-                   utility="28.00"
-                   allowedClasses="45" />
-        </item>
-        <item id="hibernia_essence_epic_30_fagans_gloves_of_poison"
-              name="Fagan's Gloves of Poison"
-              model="376"
-              templateId="BT_Churlfilcher_Cuff595">
-            <stats level="30"
-                   quality="100"
-                   dpsAf="64"
-                   speedAbs="10"
-                   objectType="33"
-                   itemType="22"
-                   weight="16"
-                   bonus="20"
-                   bonus1="9"
-                   bonus1Type="2"
-                   bonus2="9"
-                   bonus2Type="4"
-                   bonus3="8"
-                   bonus3Type="11"
-                   bonusLevel="20"
-                   levelRequirement="30"
-                   realm="3"
-                   utility="28.00"
-                   allowedClasses="49" />
-        </item>
-        <item id="hibernia_essence_epic_30_fagans_staff"
-              name="Fagan's Staff"
-              model="19"
-              templateId="BT_Meruchas_Emberstaff655">
-            <stats level="30"
-                   quality="100"
-                   dpsAf="107"
-                   speedAbs="41"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="45"
-                   bonus="20"
-                   bonus1="24"
-                   bonus1Type="5"
-                   bonus2="26"
-                   bonus2Type="65"
-                   bonus3="26"
-                   bonus3Type="67"
-                   bonus4="32"
-                   bonus4Type="70"
-                   bonusLevel="17"
-                   levelRequirement="30"
-                   realm="3"
-                   utility="16.00"
-                   allowedClasses="41" />
-        </item>
-        <item id="hibernia_essence_epic_30_twilight_vest"
-              name="Twilight Vest"
-              model="423"
-              templateId="Spectral_Tunic">
-            <stats level="30"
-                   quality="100"
-                   dpsAf="64"
-                   speedAbs="19"
-                   objectType="37"
-                   itemType="25"
-                   weight="0"
-                   bonus="15"
-                   bonus1="9"
-                   bonus1Type="3"
-                   bonus2="9"
-                   bonus2Type="8"
-                   bonus3="8"
-                   bonus3Type="15"
-                   levelRequirement="30"
-                   realm="3"
-                   utility="28.00"
-                   allowedClasses="48" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
@@ -343,7 +239,6 @@
             <on-complete>
                 <remove-item itemId="hibernia_essence_epic_30_radiant_moonstone"
                              count="1" />
-                <complete-quest>Fagan accepts the Radiant Moonstone and rewards you. Rory's warning remains with you: the stone is made from the Veil itself, and Fagan may not have told the whole truth about its power.</complete-quest>
             </on-complete>
         </step>
     </steps>

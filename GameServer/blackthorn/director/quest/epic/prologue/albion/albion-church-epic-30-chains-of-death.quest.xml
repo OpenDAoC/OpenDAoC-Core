@@ -22,61 +22,7 @@
         <class-any value="6, 1" />
         <quest-completed questId="albion-church-epic-25-point-of-reason" />
     </eligibility>
-    <items>
-        <item id="albion_church_epic_30_bone_figurine"
-              name="Bone Figurine"
-              model="593"
-              description="A small Bone Figurine recovered during the Church's investigation into Aricoer's case." />
-        <item id="quest_blessed_figurine"
-              name="Blessed Figurine"
-              model="593"
-              description="A second bone figurine carrying the Church's holiest prayers." />
-        <item id="albion_church_epic_30_symbol_of_faith"
-              name="Glowing Symbol of Faith"
-              model="59"
-              templateId="Decaying_Legions_Shield">
-            <stats quality="100"
-                   weight="35"
-                   bonus="15"
-                   bonus1="10"
-                   bonus1Type="3"
-                   bonus2="10"
-                   bonus2Type="6"
-                   bonus3="6"
-                   bonus3Type="13"
-                   bonus4="28"
-                   bonus4Type="10"
-                   levelRequirement="30"
-                   realm="1"
-                   utility="32.30"
-                   allowedClasses="6" />
-        </item>
-        <item id="albion_church_epic_30_blessed_vindicators"
-              name="Blessed Vindicators"
-              model="49"
-              templateId="BT_Bloodforged_Gauntlets332">
-            <stats quality="100"
-                   dpsAf="64"
-                   speedAbs="34"
-                   objectType="36"
-                   itemType="22"
-                   weight="25"
-                   bonus="15"
-                   bonus1="3"
-                   bonus1Type="40"
-                   bonus2="9"
-                   bonus2Type="1"
-                   bonus3="4"
-                   bonus3Type="12"
-                   bonus4="4"
-                   bonus4Type="11"
-                   bonusLevel="19"
-                   levelRequirement="30"
-                   realm="1"
-                   utility="37.00"
-                   allowedClasses="1" />
-        </item>
-    </items>
+    
     <on-abandon>
         <remove-item itemId="albion_church_epic_30_bone_figurine"
                      count="1" />
@@ -308,7 +254,6 @@
             </objectives>
             <on-complete>
                 <say npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">You have returned from Cornwall with more than a report; you have carried the Church's answer into a place where ordinary steel could not reach. Erich's destruction breaks the chain that bound the figurine, the dagger, and the sacrifices together, though the memory of what happened will remain with everyone who stood near that hill. The realm is safer because you accepted a danger that could not be solved by courage alone. Take this reward as a sign that the Church recognizes the service behind the victory, and remember that the next chapter may ask you to defend the living rather than expose the dead.</say>
-                <complete-quest>You report Erich's destruction and complete Chains of Death.</complete-quest>
             </on-complete>
         </step>
         <step id="report-to-lady-winchell"
@@ -324,7 +269,6 @@
             </objectives>
             <on-complete>
                 <say npcId="f7732987-a055-4f00-a88e-7996baaba927">You have returned from Cornwall with more than a report; you have carried the Church's answer into a place where ordinary prayer could not reach without a willing bearer. Erich's destruction breaks the chain that bound the figurine, the dagger, and the sacrifices together, though the memory of what happened will remain with everyone who stood near that hill. The realm is safer because you accepted a danger that could not be solved by faith alone. Take this reward as a sign that the Church recognizes the service behind the victory, and remember that the next chapter may ask you to heal the living rather than expose the dead.</say>
-                <complete-quest>You report Erich's destruction and complete Chains of Death.</complete-quest>
             </on-complete>
         </step>
     </steps>

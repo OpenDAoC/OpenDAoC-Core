@@ -14,14 +14,7 @@
     <offer-npcs>
         <npc npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c" />
     </offer-npcs>
-    <items>
-        <item id="vik48sealed"
-              name="Sealed Red Dagger Scroll"
-              model="498" />
-        <item id="vik48seith"
-              name="Seithkona Scroll"
-              model="498" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="22, 31, 24, 21, 32" />
@@ -81,7 +74,6 @@
             </objectives>
             <on-complete>
                 <remove-item itemId="vik48seith" />
-                <complete-quest>Lynnleigh identifies Ydenia and her island deep in Vanern Swamp.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -50,10 +50,10 @@
             <objectives>
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="complete"
-                             prompt="Anrid asks if you are prepared to [complete] the journey. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: Welcome! Are you prepared to complete the journey you started long ago. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Anrid asks if you are prepared to [complete] the journey." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="did not return"
-                             prompt="Gunnar entered Muspelheim and [did not return]. The wider story begins here: Gunnar was the last of Svan Alfevson's sons. The immediate scene is this: Welcome! Are you prepared to complete the journey you started long ago. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Gunnar entered Muspelheim and [did not return]." />
             </objectives>
         </step>
         <step id="free-gunnars-shade">
@@ -76,7 +76,6 @@
                 <message>Before the battle, the shade warned, "Gunnar is no longer! Yet what you seek still lay within me! Take it if you can!" You recover Gunnar's piece of the Grenlock Crest.</message>
                 <give-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
                            count="1" />
-                <complete-quest>Return to Anrid in Jordheim.</complete-quest>
             </on-complete>
         </step>
     </steps>

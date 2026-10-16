@@ -16,11 +16,7 @@
         <npc npcId="a72c50f4-a318-4a65-9d35-2f0ec385b4a3"
              class="31" />
     </offer-npcs>
-    <items>
-        <item id="midgard_viking_epic_11_rasczels_nose"
-              name="Rasczel's Nose"
-              model="501" />
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="24, 31" />
@@ -39,7 +35,7 @@
                 <kill mobId="100005421" />
             </objectives>
             <on-complete>
-                <dialogue>Rasczel taunts you that he has given his nose away to another hobyah. Search the hobyah camp for the stolen trophy. The wider story begins here: Your trainer demands the nose of Rasczel, a named hobyah haunting the deep forest near Fort Veldon. The immediate scene is this: Rasczel haunts the deep forest among the hobyahs, and your trainer will accept nothing less than the creature's nose. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Rasczel taunts you that he has given his nose away to another hobyah. Search the hobyah camp for the stolen trophy.</dialogue>
             </on-complete>
         </step>
         <step id="recover-nose"
@@ -73,7 +69,6 @@
             <on-complete>
                 <remove-item itemId="midgard_viking_epic_11_rasczels_nose"
                              count="1" />
-                <complete-quest>Your trainer accepts Rasczel's Nose and gives you a class reward. You complete Rasczel's Nose.</complete-quest>
             </on-complete>
         </step>
         <step id="return-nose-berserker"
@@ -91,7 +86,6 @@
             <on-complete>
                 <remove-item itemId="midgard_viking_epic_11_rasczels_nose"
                              count="1" />
-                <complete-quest>Your trainer accepts Rasczel's Nose and gives you a class reward. You complete Rasczel's Nose.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -11,28 +11,7 @@
     <summary>Gather a silver-tipped Sheevra arrow and Hill Hound pelt, trade a Merman or Merrow Skin to Slevin for his powder, and return all three materials to Dera.</summary>
     <story>Dera's first tests suggest that Cucugar's ore is akin to the silver once worked into Nuada's hand, but one sample cannot reveal how the Sheevra altered it. She needs three reagents from the country between Howth and Connla: a silver-tipped arrow, a Hill Hound's pelt, and Slevin's powder from his tower on the road to Innis Carthaig.</story>
     <notes>Source: Allakhazam quest 312 and its linked reward pages. The main archive walkthrough calls Slevin only a guard at the tower, while its archived comments identify him by name as the merchant and state that he trades his powder for a Merman or Merrow Skin. Live MariaDB data confirms Slevin as the merchant NPC at the Shannon Estuary tower, separate from the nearby guards. The archive's Patch 1.79 character-creation warning is historical; the current Quest Director XML has no character-creation-date condition and therefore does not block modern characters.</notes>
-    <items>
-        <item id="hibernia_focus_epic_20_silver_tipped_arrow"
-              name="Silver-Tipped Sheevra Arrow"
-              model="485"
-              description="THIS ITEM IS PART OF THE STOLEN ORE B EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="hibernia_focus_epic_20_hill_hound_pelt"
-              name="Hill Hound Pelt"
-              model="100"
-              description="THIS ITEM IS PART OF THE STOLEN ORE B EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="hibernia_focus_epic_20_sea_skin"
-              name="Merman or Merrow Skin"
-              model="100"
-              description="THIS ITEM IS PART OF THE STOLEN ORE B EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="hibernia_focus_epic_20_slevins_powder"
-              name="Slevin's Powder"
-              model="541"
-              description="THIS ITEM IS PART OF THE STOLEN ORE B EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-        
-        
-        
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="40, 44, 50, 46" />
@@ -70,7 +49,7 @@
             <objectives>
                 <whisper-npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"
                              phrase="these materials"
-                             prompt="Dera says her tests require [these materials]. The wider story begins here: Dera's first tests suggest that Cucugar's ore is akin to the silver once worked into Nuada's hand, but one sample cannot reveal how the Sheevra…. The immediate scene is this: Dera suspects Cucugar's ore is the silver once used to fashion Nuada's hand, but three materials are needed to test that belief. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Dera says her tests require [these materials]." />
             </objectives>
         </step>
         <step id="recover-the-silver-tipped-arrow"
@@ -369,7 +348,6 @@
             <on-complete>
                 <remove-item itemId="hibernia_focus_epic_20_slevins_powder"
                              count="1" />
-                <complete-quest>Dera's three tests identify the ore as the silver once used to fashion Nuada's hand. She gives you the reward for your class and asks whether you will do more. At level 25, find Bran the Giant outside Innis Carthaig in the Cliffs of Moher at the archived location 62518, 51276 and ask about his geas.</complete-quest>
             </on-complete>
         </step>
     </steps>

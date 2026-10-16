@@ -31,11 +31,7 @@
         <npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186"
              class="19" />
     </offer-npcs>
-    <items>
-        <item id="s48journal"
-              name="Ellyllon Journal"
-              model="498" />
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="13, 9, 11, 12, 19, 33" />
@@ -225,9 +221,6 @@
             <objectives>
                 <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
             </objectives>
-            <on-complete>
-                <complete-quest>Rhodri begins preparing the assault. Return at level 50 for the final Lord of Deceit chapter.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="4290772992"

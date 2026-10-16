@@ -23,40 +23,7 @@
         <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6"
              class="56" />
     </offer-npcs>
-    <items>
-        <item id="harm43sword"
-              name="Spirit Sword"
-              model="12" />
-        <item id="harm43scabbard"
-              name="Dullahan Scabbard"
-              model="504" />
-        
-        <item id="harm43druid"
-              name="Empathetic Ring"
-              model="110"
-              templateId="Star_Sapphire_Encrusted_Ring">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="79"
-                   bonus2="15"
-                   bonus2Type="3"
-                   bonus3="18"
-                   bonus3Type="7"
-                   bonus4="6"
-                   bonus4Type="196"
-                   bonusLevel="28"
-                   levelRequirement="43"
-                   allowedClasses="47" />
-        </item>
-        
-        
-        
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="43, 47, 42, 55, 56" />
@@ -83,7 +50,7 @@
         <step id="02-kimba">
             <title>Shrieking Wraiths</title>
             <description>Kimba lives in her tree home in Culraid, within Lough Gur. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Ask Kimba in Tir na Nog about the shrieking wraiths.</goal>
+            <goal>Ask Kimba in Culraid about the shrieking wraiths.</goal>
             <objectives>
                 <interact-npc npcId="82f38771-e16d-48f5-8957-d2f11182e0bd" />
             </objectives>
@@ -131,7 +98,7 @@
         <step id="06-return">
             <title>The Paired Relics</title>
             <description>Return both relics to Donnchadh. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Donnchadh the sword and scabbard in Tir na Nog.</goal>
+            <goal>Give Donnchadh the sword and scabbard at the Parthana Farm in Lough Gur.</goal>
             <objectives>
                 <deliver-item npcId="5a9cb235-34c3-43f7-a131-06336a6fc984"
                               itemId="harm43sword"
@@ -145,7 +112,6 @@
                              count="1" />
                 <remove-item itemId="harm43scabbard"
                              count="1" />
-                <complete-quest>Donnchadh accepts the relics and asks you to seek the Shrieking Tree at level 45.</complete-quest>
             </on-complete>
         </step>
     </steps>

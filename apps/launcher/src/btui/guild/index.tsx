@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useMemo, useState } from "react";
+import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
@@ -8,14 +8,17 @@ import { PlayerInfo } from "../api/player";
 import {
   changeGuildMemberRank,
   createGuildEvent,
+  deleteGuildEvent,
   getGuildWindowSnapshot,
   GuildActivityEntry,
   GuildEventInfo,
   GuildMemberSummary,
   GuildWindowSnapshot,
   inviteGuildMember,
+  removeGuildMember,
   removeGuildPinnedMessage,
   respondToGuildEvent,
+  updateGuildEvent,
   upsertGuildPinnedMessage,
 } from "../api/guild";
 import GuildEmblem from "../components/GuildEmblem";
@@ -34,6 +37,8 @@ import {
   isMemberOnline,
   realmRankValue,
 } from "./format";
+import GuildCommands from "./commands";
+import GuildRanks, { rightsOf } from "./ranks";
 import GuildRecruitment from "./recruitment";
 import { guildPanelClass, OnlineDot, SectionTitle, Stat } from "./ui";
 
@@ -42,12 +47,21 @@ interface Props {
   authStatus: AuthStatus;
 }
 
-type GuildTab = "roster" | "info" | "recruitment";
+type GuildTab = "roster" | "info" | "ranks" | "recruitment" | "commands";
 type RosterView = "player" | "guild";
 type SortKey =
-  "name" | "level" | "class" | "realmRank" | "zone" | "rank" | "lastOnline";
+  | "name"
+  | "level"
+  | "class"
+  | "realmRank"
+  | "zone"
+  | "rank"
+  | "note"
+  | "lastOnline";
 
-const PLAYER_COLUMNS = "grid-cols-[16px_1.3fr_44px_1.1fr_78px_1.4fr]";
+// The Zone column is only there for ranks with the View right.
+const PLAYER_COLUMNS_WITH_ZONE = "grid-cols-[16px_1.3fr_44px_1.1fr_78px_1.4fr]";
+const PLAYER_COLUMNS = "grid-cols-[16px_1.5fr_48px_1.3fr_90px]";
 const GUILD_COLUMNS = "grid-cols-[16px_1.1fr_1fr_1.7fr_96px]";
 
 const getCurrentCharacter = (playerInfo?: PlayerInfo) => {
@@ -88,6 +102,20 @@ const formatEventTime = (dateTime: string) => {
     hour: "2-digit",
     minute: "2-digit",
   });
+};
+
+const formatUpdatedAgo = (updatedAt: number, now: number) => {
+  if (!updatedAt) {
+    return "";
+  }
+  const seconds = Math.max(0, Math.round((now - updatedAt) / 1000));
+  if (seconds < 5) {
+    return "just now";
+  }
+  if (seconds < 60) {
+    return `${seconds} s ago`;
+  }
+  return `${Math.round(seconds / 60)} min ago`;
 };
 
 const formatDateTimeLocal = (date: Date) => {
@@ -143,6 +171,21 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
     description: "",
   });
   const [pinDraft, setPinDraft] = useState("");
+  const [confirmKickId, setConfirmKickId] = useState("");
+  const [editingEventId, setEditingEventId] = useState("");
+  const [deletingEventId, setDeletingEventId] = useState("");
+  const [eventEdit, setEventEdit] = useState({
+    title: "",
+    startsAt: "",
+    description: "",
+  });
+  const [now, setNow] = useState(() => Date.now());
+
+  // Keeps the "updated N s ago" label on the refresh button current.
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 5000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const guildQuery = useQuery({
     queryKey: ["guild-window"],
@@ -170,7 +213,16 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
   const isLeader = Boolean(snapshot?.viewer?.isLeader);
   const canManageRanks = Boolean(snapshot?.viewer?.canManageRanks);
   const canInviteMembers = Boolean(snapshot?.viewer?.canInviteMembers);
+  const canViewDetails = Boolean(snapshot?.viewer?.canViewDetails ?? isLeader);
+  const canRemoveMembers = Boolean(snapshot?.viewer?.canRemoveMembers);
+  const canEditRanks = Boolean(snapshot?.viewer?.canEditRanks ?? isLeader);
+  const canManageEvents = Boolean(
+    snapshot?.viewer?.canManageEvents ?? isLeader,
+  );
   const viewerRankLevel = snapshot?.viewer?.rankLevel ?? 10;
+  const playerColumns = canViewDetails
+    ? PLAYER_COLUMNS_WITH_ZONE
+    : PLAYER_COLUMNS;
   const viewerRankTitle =
     ranks.find((rank) => rank.level === viewerRankLevel)?.title || "";
 
@@ -190,6 +242,9 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
           return (member.zone || "").toLowerCase();
         case "rank":
           return member.rankLevel ?? 99;
+        case "note":
+          // Blank notes sort after every written one.
+          return member.note ? member.note.toLowerCase() : "\uffff";
         default:
           return getLastSeenMinutes(member) ?? Number.MAX_SAFE_INTEGER;
       }
@@ -199,7 +254,12 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
         (member) =>
           (showOffline || isMemberOnline(member)) &&
           (!query ||
-            [member.name, member.className, member.zone || ""]
+            [
+              member.name,
+              member.className,
+              member.zone || "",
+              member.note || "",
+            ]
               .join(" ")
               .toLowerCase()
               .includes(query)),
@@ -312,6 +372,76 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
     );
   };
 
+  const viewerRights = rightsOf(
+    ranks.find((rank) => rank.level === viewerRankLevel),
+  );
+  const canKickSelected = Boolean(
+    selectedMember &&
+      canRemoveMembers &&
+      selectedMember.id !== viewerCharacterId &&
+      selectedMember.rankLevel !== 0 &&
+      (isLeader || (selectedMember.rankLevel ?? 0) > viewerRankLevel),
+  );
+
+  const kickSelected = async () => {
+    if (!selectedMember) {
+      return;
+    }
+    const name = selectedMember.name;
+    const ok = await run(
+      () => removeGuildMember(selectedMember.id),
+      `${name} was removed from the guild.`,
+      `Could not remove ${name}.`,
+    );
+    setConfirmKickId("");
+    if (ok) {
+      setSelectedMemberId("");
+    }
+  };
+
+  const startEventEdit = (event: GuildEventInfo) => {
+    const startsAt = new Date(event.startsAt);
+    setDeletingEventId("");
+    setEditingEventId(event.id);
+    setEventEdit({
+      title: event.title,
+      startsAt: Number.isNaN(startsAt.getTime())
+        ? ""
+        : formatDateTimeLocal(startsAt),
+      description: event.description || "",
+    });
+  };
+
+  const saveEventEdit = async (eventId: string) => {
+    if (!eventEdit.title.trim() || !eventEdit.startsAt) {
+      toast.error("Event title and time are required.");
+      return;
+    }
+    const ok = await run(
+      () =>
+        updateGuildEvent({
+          eventId,
+          title: eventEdit.title.trim(),
+          startsAt: new Date(eventEdit.startsAt).toISOString(),
+          description: eventEdit.description.trim(),
+        }),
+      "Event updated.",
+      "Could not update the event.",
+    );
+    if (ok) {
+      setEditingEventId("");
+    }
+  };
+
+  const deleteEvent = async (event: GuildEventInfo) => {
+    await run(
+      () => deleteGuildEvent(event.id),
+      `${event.title} deleted.`,
+      "Could not delete the event.",
+    );
+    setDeletingEventId("");
+  };
+
   const submitInvite = async () => {
     const playerName = inviteDraft.trim();
     if (!playerName) {
@@ -410,7 +540,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
         type="button"
         onClick={() => setSelectedMemberId(member.id)}
         className={`grid h-[32px] w-full items-center gap-[10px] border-b border-neutral-700/35 px-[10px] text-left text-sm hover:bg-white/5 ${
-          rosterView === "player" ? PLAYER_COLUMNS : GUILD_COLUMNS
+          rosterView === "player" ? playerColumns : GUILD_COLUMNS
         } ${selected ? "bg-[#d9b770]/10 shadow-[inset_0_0_0_1px_rgba(217,183,112,0.55)]" : ""}`}
       >
         <OnlineDot online={online} />
@@ -424,9 +554,13 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
             <span className={muted}>{member.level}</span>
             <span className={`truncate ${muted}`}>{member.className}</span>
             <span className={muted}>{member.realmRank || "-"}</span>
-            <span className={`truncate ${online ? muted : "text-neutral-600"}`}>
-              {online ? member.zone || "-" : "Offline"}
-            </span>
+            {canViewDetails && (
+              <span
+                className={`truncate ${online ? muted : "text-neutral-600"}`}
+              >
+                {online ? member.zone || "-" : "Offline"}
+              </span>
+            )}
           </>
         ) : (
           <>
@@ -517,11 +651,13 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
           tabs={[
             { value: "roster", label: "Roster" },
             { value: "info", label: "Guild Info" },
+            { value: "ranks", label: "Ranks" },
             {
               value: "recruitment",
               label: "Recruitment",
               badgeReview: pendingBadge,
             },
+            { value: "commands", label: "Commands" },
           ]}
           trailingAction={
             <BTTextButton
@@ -545,7 +681,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
           <section className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex items-center gap-[10px]">
               <BTSearchField
-                containerClassName="w-[220px]"
+                containerClassName="min-w-[120px] max-w-[200px] flex-1"
                 placeholder="Search members"
                 aria-label="Search members"
                 value={search}
@@ -563,7 +699,7 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                     type="button"
                     aria-pressed={rosterView === view}
                     onClick={() => setRosterView(view)}
-                    className={`-ml-px h-[38px] border px-[14px] text-sm first:ml-0 ${
+                    className={`-ml-px h-[38px] shrink-0 whitespace-nowrap border px-[14px] text-sm first:ml-0 ${
                       rosterView === view
                         ? "relative border-[#d9b770]/60 bg-[#d9b770]/10 text-[#f1d08a]"
                         : "border-neutral-600/65 bg-black/35 text-neutral-400 hover:text-white"
@@ -573,17 +709,30 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                   </button>
                 ))}
               </div>
-              <DAoCCheckbox checked={showOffline} onToggled={setShowOffline}>
-                <div>Show offline</div>
-              </DAoCCheckbox>
-              <span className="ml-auto text-[13px] text-neutral-500">
-                Showing {rows.length} of {members.length}
+              <div className="shrink-0">
+                <DAoCCheckbox checked={showOffline} onToggled={setShowOffline}>
+                  <div className="whitespace-nowrap">Show offline</div>
+                </DAoCCheckbox>
+              </div>
+              <span className="ml-auto whitespace-nowrap text-[13px] text-neutral-500">
+                {rows.length} of {members.length} ·{" "}
+                {guildQuery.isFetching
+                  ? "Refreshing..."
+                  : formatUpdatedAgo(guildQuery.dataUpdatedAt, now)}
               </span>
+              <BTTextButton
+                height={26}
+                disabled={guildQuery.isFetching}
+                tooltip="Refresh the roster now"
+                onClick={() => void guildQuery.refetch()}
+              >
+                Refresh
+              </BTTextButton>
             </div>
             <div className={`${guildPanelClass} flex min-h-0 flex-1 flex-col`}>
               <div
                 className={`bt-border-b grid h-[32px] shrink-0 items-center gap-[10px] px-[10px] ${
-                  rosterView === "player" ? PLAYER_COLUMNS : GUILD_COLUMNS
+                  rosterView === "player" ? playerColumns : GUILD_COLUMNS
                 }`}
               >
                 <span />
@@ -593,12 +742,12 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                     {header("Lvl", "level")}
                     {header("Class", "class")}
                     {header("Realm Rank", "realmRank")}
-                    {header("Zone", "zone")}
+                    {canViewDetails && header("Zone", "zone")}
                   </>
                 ) : (
                   <>
                     {header("Rank", "rank")}
-                    {header("Note")}
+                    {header("Note", "note")}
                     {header("Last Online", "lastOnline")}
                   </>
                 )}
@@ -627,7 +776,6 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                 </div>
                 <div className="text-sm text-[#cfc6ba]">
                   Level {selectedMember.level} {selectedMember.className}
-                  {selectedMember.race ? ` · ${selectedMember.race}` : ""}
                 </div>
                 <div
                   className={`text-sm ${isMemberOnline(selectedMember) ? "text-green-400" : "text-neutral-400"}`}
@@ -678,22 +826,46 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                   <Stat label="Realm Rank">
                     {selectedMember.realmRank || "-"}
                   </Stat>
-                  <Stat label="Member Since">
-                    {selectedMember.joinedAt || "-"}
-                  </Stat>
-                  <Stat label="Bounty Contributed" tone="text-[#f1d08a]">
-                    {formatNumber(selectedMember.bountyContributed)}
-                  </Stat>
-                  <Stat label="Last Zone">{selectedMember.zone || "-"}</Stat>
+                  {canViewDetails && isMemberOnline(selectedMember) && (
+                    <Stat label="Zone">{selectedMember.zone || "-"}</Stat>
+                  )}
                 </div>
-                <NoteBlock title="Public Note" text={selectedMember.note} />
-                {(isLeader || canInviteMembers) && (
-                  <NoteBlock
-                    title="Officer Note"
-                    text={selectedMember.officerNote}
-                  />
-                )}
+                <NoteBlock title="Note" text={selectedMember.note} />
               </div>
+              {canKickSelected && (
+                <div className="bt-border-b flex flex-col gap-2 border-b-0 border-t border-neutral-700/55 px-4 py-3">
+                  {confirmKickId === selectedMember.id ? (
+                    <div className="flex flex-col gap-2 border border-[#e3a9a2]/50 bg-[#e3a9a2]/5 p-[10px]">
+                      <span className="text-sm leading-[1.4] text-[#f0c4be]">
+                        Remove {selectedMember.name} from the guild?
+                      </span>
+                      <div className="flex justify-end gap-2">
+                        <BTTextButton
+                          height={26}
+                          onClick={() => setConfirmKickId("")}
+                        >
+                          Cancel
+                        </BTTextButton>
+                        <BTTextButton
+                          height={26}
+                          variant="danger"
+                          onClick={() => void kickSelected()}
+                        >
+                          Kick
+                        </BTTextButton>
+                      </div>
+                    </div>
+                  ) : (
+                    <BTTextButton
+                      fullWidth
+                      variant="danger"
+                      onClick={() => setConfirmKickId(selectedMember.id)}
+                    >
+                      Kick from Guild
+                    </BTTextButton>
+                  )}
+                </div>
+              )}
             </aside>
           )}
         </div>
@@ -786,6 +958,11 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                   />
                   <div className="flex flex-col gap-[2px]">
                     <span className="text-sm leading-[1.4] text-neutral-100">
+                      {entry.actorName && (
+                        <span className="ysabeauBold text-[#f2efe8]">
+                          {entry.actorName}{" "}
+                        </span>
+                      )}
                       {entry.message}
                     </span>
                     <span className="text-[13px] text-neutral-500">
@@ -809,12 +986,14 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
             >
               <div className="flex items-center justify-between">
                 <SectionTitle>Upcoming Events</SectionTitle>
-                <BTTextButton
-                  height={26}
-                  onClick={() => setShowEventForm((open) => !open)}
-                >
-                  {showEventForm ? "Cancel" : "New"}
-                </BTTextButton>
+                {canManageEvents && (
+                  <BTTextButton
+                    height={26}
+                    onClick={() => setShowEventForm((open) => !open)}
+                  >
+                    {showEventForm ? "Cancel" : "New"}
+                  </BTTextButton>
+                )}
               </div>
               {showEventForm && (
                 <div className="bt-border flex flex-col gap-2 bg-black/30 p-[10px]">
@@ -878,57 +1057,151 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                 </div>
               )}
               <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-                {sortedEvents.map((event: GuildEventInfo) => (
-                  <div
-                    key={event.id}
-                    className="bt-border flex flex-col gap-[6px] bg-black/30 p-[10px]"
-                  >
-                    <div className="flex justify-between gap-2">
-                      <span className="ysabeauBold text-[15px] text-[#f2efe8]">
-                        {event.title}
-                      </span>
-                      <span className="whitespace-nowrap text-[13px] text-[#d9b770]">
-                        {formatEventTime(event.startsAt)}
-                      </span>
-                    </div>
-                    {event.description && (
-                      <p className="m-0 whitespace-pre-wrap break-words text-sm text-neutral-300">
-                        {event.description}
-                      </p>
-                    )}
-                    <span className="text-[13px] text-neutral-400">
-                      {event.attendingCount ?? 0} going ·{" "}
-                      {event.maybeCount ?? 0} maybe
-                    </span>
-                    <div className="flex gap-[6px]">
-                      <BTTextButton
-                        height={26}
-                        colorScheme={event.isAttending ? "yellow" : "default"}
-                        onClick={() =>
-                          void run(
-                            () => respondToGuildEvent(event.id, "attending"),
-                            `Marked attending for ${event.title}.`,
-                            "Could not update RSVP.",
-                          )
+                {sortedEvents.map((event: GuildEventInfo) =>
+                  editingEventId === event.id ? (
+                    <div
+                      key={event.id}
+                      className="bt-border flex flex-col gap-2 bg-black/30 p-[10px]"
+                    >
+                      <input
+                        className="bt-field"
+                        aria-label="Event title"
+                        value={eventEdit.title}
+                        onChange={(e) =>
+                          setEventEdit({ ...eventEdit, title: e.target.value })
                         }
-                      >
-                        {event.isAttending ? "Going" : "Sign Up"}
-                      </BTTextButton>
-                      <BTTextButton
-                        height={26}
-                        onClick={() =>
-                          void run(
-                            () => respondToGuildEvent(event.id, "maybe"),
-                            `Marked maybe for ${event.title}.`,
-                            "Could not update RSVP.",
-                          )
+                      />
+                      <input
+                        className="bt-field"
+                        aria-label="Event time"
+                        type="datetime-local"
+                        value={eventEdit.startsAt}
+                        onChange={(e) =>
+                          setEventEdit({
+                            ...eventEdit,
+                            startsAt: e.target.value,
+                          })
                         }
-                      >
-                        Maybe
-                      </BTTextButton>
+                      />
+                      <textarea
+                        className="bt-field resize-none"
+                        aria-label="Event description"
+                        rows={2}
+                        maxLength={160}
+                        value={eventEdit.description}
+                        onChange={(e) =>
+                          setEventEdit({
+                            ...eventEdit,
+                            description: e.target.value,
+                          })
+                        }
+                      />
+                      <div className="flex justify-end gap-[6px]">
+                        <BTTextButton
+                          height={26}
+                          onClick={() => setEditingEventId("")}
+                        >
+                          Cancel
+                        </BTTextButton>
+                        <BTTextButton
+                          height={26}
+                          colorScheme="yellow"
+                          onClick={() => void saveEventEdit(event.id)}
+                        >
+                          Save
+                        </BTTextButton>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ) : (
+                    <div
+                      key={event.id}
+                      className="bt-border flex flex-col gap-[6px] bg-black/30 p-[10px]"
+                    >
+                      <div className="flex justify-between gap-2">
+                        <span className="ysabeauBold text-[15px] text-[#f2efe8]">
+                          {event.title}
+                        </span>
+                        <span className="whitespace-nowrap text-[13px] text-[#d9b770]">
+                          {formatEventTime(event.startsAt)}
+                        </span>
+                      </div>
+                      {event.description && (
+                        <p className="m-0 whitespace-pre-wrap break-words text-sm text-neutral-300">
+                          {event.description}
+                        </p>
+                      )}
+                      <span className="text-[13px] text-neutral-400">
+                        {event.attendingCount ?? 0} going ·{" "}
+                        {event.maybeCount ?? 0} maybe
+                      </span>
+                      <div className="flex gap-[6px]">
+                        <BTTextButton
+                          height={26}
+                          colorScheme={event.isAttending ? "yellow" : "default"}
+                          onClick={() =>
+                            void run(
+                              () => respondToGuildEvent(event.id, "attending"),
+                              `Marked attending for ${event.title}.`,
+                              "Could not update RSVP.",
+                            )
+                          }
+                        >
+                          {event.isAttending ? "Going" : "Sign Up"}
+                        </BTTextButton>
+                        <BTTextButton
+                          height={26}
+                          onClick={() =>
+                            void run(
+                              () => respondToGuildEvent(event.id, "maybe"),
+                              `Marked maybe for ${event.title}.`,
+                              "Could not update RSVP.",
+                            )
+                          }
+                        >
+                          Maybe
+                        </BTTextButton>
+                        {canManageEvents && (
+                          <>
+                            <div className="flex-1" />
+                            <BTTextButton
+                              height={26}
+                              onClick={() => startEventEdit(event)}
+                            >
+                              Edit
+                            </BTTextButton>
+                            <BTTextButton
+                              height={26}
+                              variant="danger"
+                              onClick={() => setDeletingEventId(event.id)}
+                            >
+                              Delete
+                            </BTTextButton>
+                          </>
+                        )}
+                      </div>
+                      {deletingEventId === event.id && (
+                        <div className="flex items-center gap-2 border border-[#e3a9a2]/50 bg-[#e3a9a2]/5 p-2">
+                          <span className="flex-1 text-sm text-[#f0c4be]">
+                            Delete this event?
+                          </span>
+                          <BTTextButton
+                            height={26}
+                            onClick={() => setDeletingEventId("")}
+                          >
+                            Keep
+                          </BTTextButton>
+                          <BTTextButton
+                            height={26}
+                            variant="danger"
+                            onClick={() => void deleteEvent(event)}
+                          >
+                            Delete
+                          </BTTextButton>
+                        </div>
+                      )}
+                    </div>
+                  ),
+                )}
                 {sortedEvents.length === 0 && (
                   <span className="text-sm text-neutral-500">
                     No upcoming events.
@@ -946,9 +1219,34 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
               <Stat label="Ranks">{ranks.length || "-"}</Stat>
               <Stat label="Keep Claim">{guild.keepClaim || "None"}</Stat>
               <Stat label="Alliance">{guild.allianceName || "None"}</Stat>
+              {guild.guildHouseNumber !== undefined && (
+                <Stat label="Guild House">
+                  {guild.guildHouseNumber > 0
+                    ? `Lot ${guild.guildHouseNumber}`
+                    : "None"}
+                </Stat>
+              )}
+              {guild.duesOn !== undefined && (
+                <Stat label="Dues">
+                  {guild.duesOn ? `On, ${guild.duesPercent ?? 0}%` : "Off"}
+                </Stat>
+              )}
             </div>
           </section>
         </div>
+      )}
+
+      {tab === "ranks" && (
+        <GuildRanks
+          ranks={ranks}
+          members={members}
+          canEdit={canEditRanks}
+          onSaved={() => guildQuery.refetch()}
+        />
+      )}
+
+      {tab === "commands" && (
+        <GuildCommands isLeader={isLeader} rights={viewerRights} />
       )}
 
       {tab === "recruitment" && (

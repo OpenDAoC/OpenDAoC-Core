@@ -27,16 +27,7 @@
         <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb"
              class="41" />
     </offer-npcs>
-    <items>
-        <item id="hibernia_essence_epic_15_fagans_signet"
-              name="Fagan's Signet"
-              model="103"
-              description="A signet entrusted to you by Fagan, carrying his authority among those who know the Moonstone's history." />
-        <item id="hibernia_essence_epic_15_nocks_head"
-              name="Nock's Head"
-              model="100"
-              description="The grim token Macnol demanded before he would reveal what he knows." />
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
@@ -139,10 +130,6 @@
                     </on-interact>
                     <on-receive-item itemId="hibernia_essence_epic_15_nocks_head">
                         <actions>
-                            <spawn-npc-director definitionId="epic-hibernia-essence-macnol-betrayer"
-                                                target="event-player"
-                                                count="1"
-                                                radius="90" />
                             <start-attack target="event-player" />
                         </actions>
                     </on-receive-item>
@@ -165,7 +152,7 @@
             <description>Defeat the Macnol who turned the bargain into an ambush and carry the truth back to Fagan in Mag Mell.</description>
             <goal>Defeat Macnol in Lough Derg after he turns on you.</goal>
             <objectives>
-                <kill mobId="epic-hibernia-essence-macnol-betrayer" />
+                <kill mobId="18f4d5e4-e799-460d-99b4-a8219187177f" />
             </objectives>
             <on-complete>
                 <message>Macnol falls. His answer survives the trap meant to bury it with you.</message>
@@ -193,7 +180,6 @@
                 <remove-item itemId="hibernia_essence_epic_15_fagans_signet"
                              count="1" />
                 <say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">The signet is returned, but the authority it carried has already changed you. You entered this chapter seeking an answer and came back carrying proof that the old powers are stirring beneath familiar names. Macnol's treachery was not an accident, and Nock's death was not the end of the bargain; both are warnings that the Moonstone's path will demand judgment as well as courage. I will keep the signet until the next handoff, while you carry my warning to Maeve, the Crone. She knows which part of this burden must be faced next, and she will decide whether you are ready to continue.</say>
-                <complete-quest>Fagan accepts Macnol's warning and entrusts you with his enchanted signet. Maeve the Crone now holds the next Moonstone chapter.</complete-quest>
             </on-complete>
         </step>
     </steps>

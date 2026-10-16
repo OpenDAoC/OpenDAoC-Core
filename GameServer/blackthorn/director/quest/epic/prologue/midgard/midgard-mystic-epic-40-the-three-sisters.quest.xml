@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-mystic-epic-40-the-three-sisters"
-       version="4"
+       version="6"
        name="Epic - The Three Sisters"
        startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
        minLevel="40"
@@ -10,306 +10,14 @@
        nextQuestId="midgard-mystic-epic-43-saving-the-clan-i">
     <summary>Recover the hilt, pommel, and blade guarded by the three Rindasdottir sisters and reforge their sword.</summary>
     <story>Anrid sends you to protect the Grenlock Crest by following Jodis, Edonia, and Noma across Midgard.</story>
-    <notes>Sources: Allakhazam quest 1768, supplied The Three Sisters DOCX, and EpicSMThreeSisters.log. Runtime preserves all captured objectives and handoffs. Production verifies Anrid, Jodis, Edonia, Arnfinn, and every hunted population. The existing Coplin Alfevson encounter is reused at the source-described Myrkwood willow location, while Noma is restored at her source-described Vanern water location. The Spiritmaster capture records 455,300,073 final XP and gives the exact name, stats, and cold charge of the summoning-specialized Staff of the Sisters. The seven linked rewards for the Epic List's Bonedancer, Runemaster, and Spiritmaster roster are authored below; the separately updated page's Warlock additions are outside that classic roster and are excluded.</notes>
+    <notes>Sources: Allakhazam quest 1768, the supplied The Three Sisters DOCX, and EpicSMThreeSisters.log. Live MariaDB verification confirms Anrid, Jodis Rindasdottir, Edonia Rindasdottir, Coplin Alfevson, Noma, Arnfinn, and every combat population used below. The archive permits a wyvern, frost giant, or ice creature for Edonia's drawings; all three are live Midgard name-matched populations, so the step requires one of them rather than three kills. The archive also describes a Noma fallback involving a bear bladder from a battle-scarred mauler, but no verified bladder item template exists in live MariaDB and the live Noma Director actor is hostile; the supported live route therefore defeats Noma directly. The sword pommel is authored as a quest-owned item because no live template exists for it; its model reuses the verified sword-component model. Delivery objectives consume the handed item once, while the hilt is explicitly returned by Jodis. The Spiritmaster capture records 455,300,073 final XP and the exact charged Staff of the Sisters. The eight current choices cover the Epic List's Runemaster, Spiritmaster, and Bonedancer roster; the archive's later Hexed/Bedevilled Warlock additions are excluded.</notes>
     <offer-npcs>
         <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" />
     </offer-npcs>
     <items>
-        <item id="myst40hilt"
-              name="Sword Hilt of the Sisters"
+        <item id="myst40pommel"
+              name="Sword Pommel of the Sisters"
               model="504" />
-        <item id="myst40drawings"
-              name="Edonia's Drawings"
-              model="498" />
-        <item id="myst40book"
-              name="Edonia's Book"
-              model="498" />
-        <item id="myst40blade"
-              name="Sword Blade of the Sisters"
-              model="504" />
-        <item id="myst40sword"
-              name="Sword of the Sisters"
-              model="12" />
-        <item id="myst40spirit-suppression"
-              name="Suppressing Staff of the Sisters"
-              model="468"
-              templateId="Tribunus_Staff_of_the_Damned">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="40"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="45"
-                   bonus="30"
-                   bonus1="100"
-                   bonus1Type="10"
-                   bonus2="33"
-                   bonus2Type="120"
-                   bonus3="43"
-                   bonus3Type="121"
-                   bonus4="33"
-                   bonus4Type="137"
-                   charges="10"
-                   maxCharges="10"
-                   canUseEvery="90"
-                   procSpellId="0"
-                   bonusLevel="25"
-                   levelRequirement="42"
-                   realm="2"
-                   allowedClasses="27" />
-        </item>
-        <item id="myst40spirit-darkness"
-              name="Darkened Spirit Staff of the Sisters"
-              model="468"
-              templateId="Tribunus_Staff_of_the_Damned">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="40"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="45"
-                   bonus="30"
-                   bonus1="15"
-                   bonus1Type="5"
-                   bonus2="43"
-                   bonus2Type="120"
-                   bonus3="33"
-                   bonus3Type="121"
-                   bonus4="33"
-                   bonus4Type="137"
-                   bonusLevel="25"
-                   levelRequirement="42"
-                   realm="2"
-                   allowedClasses="27" />
-        </item>
-        <item id="myst40spirit-summoning-captured"
-              name="Staff of the Sisters"
-              model="468"
-              templateId="Tribunus_Staff_of_the_Damned">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="40"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="45"
-                   bonus="30"
-                   bonus1="100"
-                   bonus1Type="10"
-                   bonus2="33"
-                   bonus2Type="120"
-                   bonus3="33"
-                   bonus3Type="121"
-                   bonus4="43"
-                   bonus4Type="137"
-                   spellId="32117"
-                   charges="10"
-                   maxCharges="10"
-                   canUseEvery="90"
-                   procSpellId="0"
-                   bonusLevel="25"
-                   levelRequirement="42"
-                   realm="2"
-                   allowedClasses="27" />
-        </item>
-        <item id="myst40spirit-summoning"
-              name="Runic Staff of the Sisters"
-              model="468"
-              templateId="Tribunus_Staff_of_the_Damned">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="40"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="45"
-                   bonus="30"
-                   bonus1="100"
-                   bonus1Type="10"
-                   bonus2="33"
-                   bonus2Type="120"
-                   bonus3="33"
-                   bonus3Type="121"
-                   bonus4="43"
-                   bonus4Type="137"
-                   spellId="32117"
-                   charges="10"
-                   maxCharges="10"
-                   canUseEvery="90"
-                   procSpellId="0"
-                   bonusLevel="25"
-                   levelRequirement="42"
-                   realm="2"
-                   allowedClasses="27" />
-        </item>
-        <item id="myst40rune-darkness"
-              name="Darkened Staff of the Sisters"
-              model="468"
-              templateId="Tribunus_Staff_of_the_Damned">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="40"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="45"
-                   bonus="30"
-                   bonus1="100"
-                   bonus1Type="10"
-                   bonus2="43"
-                   bonus2Type="120"
-                   bonus3="33"
-                   bonus3Type="121"
-                   bonus4="33"
-                   bonus4Type="122"
-                   spellId="32117"
-                   charges="10"
-                   maxCharges="10"
-                   canUseEvery="90"
-                   procSpellId="0"
-                   levelRequirement="42"
-                   realm="2"
-                   allowedClasses="29" />
-        </item>
-        <item id="myst40rune-suppression"
-              name="Suppressive Staff of the Sisters"
-              model="468"
-              templateId="Tribunus_Staff_of_the_Damned">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="40"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="45"
-                   bonus="30"
-                   bonus1="100"
-                   bonus1Type="10"
-                   bonus2="33"
-                   bonus2Type="120"
-                   bonus3="33"
-                   bonus3Type="121"
-                   bonus4="33"
-                   bonus4Type="122"
-                   spellId="32119"
-                   charges="10"
-                   maxCharges="10"
-                   canUseEvery="90"
-                   procSpellId="0"
-                   bonusLevel="25"
-                   levelRequirement="42"
-                   realm="2"
-                   allowedClasses="29" />
-        </item>
-        <item id="myst40bone-darkness"
-              name="Boned Staff of Darkness"
-              model="468"
-              templateId="Tribunus_Staff_of_the_Damned">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="40"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="45"
-                   bonus="30"
-                   bonus1="100"
-                   bonus1Type="10"
-                   bonus2="43"
-                   bonus2Type="120"
-                   bonus3="33"
-                   bonus3Type="121"
-                   bonus4="33"
-                   bonus4Type="138"
-                   spellId="32117"
-                   charges="10"
-                   maxCharges="10"
-                   canUseEvery="90"
-                   procSpellId="0"
-                   levelRequirement="42"
-                   realm="2"
-                   allowedClasses="30" />
-        </item>
-        <item id="myst40bone-army"
-              name="Boned Staff of the Ancestors"
-              model="468"
-              templateId="Tribunus_Staff_of_the_Damned">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="40"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="45"
-                   bonus="30"
-                   bonus1="100"
-                   bonus1Type="10"
-                   bonus2="33"
-                   bonus2Type="120"
-                   bonus3="33"
-                   bonus3Type="121"
-                   bonus4="43"
-                   bonus4Type="138"
-                   spellId="32117"
-                   charges="10"
-                   maxCharges="10"
-                   canUseEvery="90"
-                   procSpellId="0"
-                   bonusLevel="25"
-                   levelRequirement="42"
-                   realm="2"
-                   allowedClasses="30" />
-        </item>
-        <item id="myst40bone-suppression"
-              name="Boned Staff of Suppression"
-              model="468"
-              templateId="Tribunus_Staff_of_the_Damned">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="40"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="45"
-                   bonus="30"
-                   bonus1="100"
-                   bonus1Type="10"
-                   bonus2="33"
-                   bonus2Type="120"
-                   bonus3="43"
-                   bonus3Type="121"
-                   bonus4="33"
-                   bonus4Type="138"
-                   spellId="32117"
-                   charges="10"
-                   maxCharges="10"
-                   canUseEvery="90"
-                   procSpellId="0"
-                   bonusLevel="25"
-                   levelRequirement="42"
-                   realm="2"
-                   allowedClasses="30" />
-        </item>
     </items>
     <eligibility>
         <realm value="Midgard" />
@@ -323,26 +31,51 @@
                      count="1" />
         <remove-item itemId="myst40book"
                      count="1" />
+        <remove-item itemId="myst40pommel"
+                     count="1" />
         <remove-item itemId="myst40blade"
                      count="1" />
         <remove-item itemId="myst40sword"
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="00-anrid">
+            <title>Anrid's Commission</title>
+            <description>Anrid in Jordheim knows where the first sister can be found and why the werewolf shaman matters to the Grenlock struggle.</description>
+            <goal>Speak with Anrid in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Anrid's concern is not a merchant's request for a lost trinket. The Grenlock clan's old enemies are moving through Midgard, and the three sisters who hold the next answers have each taken a different place in that danger. Go first to Jodis Rindasdottir in Skona Ravine. She has watched the werewolves closely and knows which shaman carries the sword hilt tied to this chapter. Defeat that shaman, recover the hilt, and return it to Jodis. She will return the hilt to your keeping and send you onward to Edonia Rindasdottir in Yggdra Forest, because this journey will only make sense if each sister's part is brought back into the whole.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" />
+            </objectives>
+        </step>
         <step id="01-jodis">
             <title>Protect the Crest</title>
-            <description>Jodis Rindasdottir roams the ridge above the werewolves' rope bridge in Skona Ravine. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Tell Jodis you seek to protect the crest in Skona Ravine.</goal>
+            <description>Jodis Rindasdottir is in Skona Ravine. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Jodis Rindasdottir south east of West Skona in Skona Ravine.</goal>
+            <npc-behaviors>
+                <npc npcId="2f8ce216-15a7-4683-bb9c-78abdcd08c75">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Anrid sent you because the werewolf threat in Skona Ravine is no longer an isolated quarrel. I am Jodis Rindasdottir, and I have followed its movement long enough to know that one shaman carries a piece of the answer we need. Find the werewolf shaman among the creatures in the ravine and defeat it. Do not leave the matter at a victory in the field: bring the sword hilt back to me so I can judge what it means. When I have seen the hilt, I will return it to you and direct you to my sister Edonia in Yggdra Forest. She guards the next part of the story, but she will not speak until her own losses are answered.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="2f8ce216-15a7-4683-bb9c-78abdcd08c75" />
             </objectives>
-            <on-complete>
-                <message>Jodis sends you into the werewolf camp for the sword hilt.</message>
-            </on-complete>
         </step>
         <step id="02-hilt">
             <title>The Werewolf Shaman</title>
-            <description>Venture into the Skona Ravine werewolf camp. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <description>Venture into Skona Ravine. The werewolf shaman is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat a werewolf shaman in Skona Ravine.</goal>
             <objectives>
                 <kill mobId="werewolf shaman"
@@ -356,36 +89,54 @@
         <step id="03-jodis">
             <title>Jodis' Hilt</title>
             <description>Return the recovered hilt to Jodis. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the hilt to Jodis in Skona Ravine.</goal>
+            <goal>Give the hilt to Jodis Rindasdottir south east of West Skona in Skona Ravine.</goal>
             <objectives>
                 <deliver-item npcId="2f8ce216-15a7-4683-bb9c-78abdcd08c75"
                               itemId="myst40hilt"
                               count="1" />
             </objectives>
+            <npc-behaviors>
+                <npc npcId="2f8ce216-15a7-4683-bb9c-78abdcd08c75">
+                    <on-receive-item itemId="myst40hilt">
+                        <actions>
+                            <say-to-player target="event-player">That is the hilt I feared the werewolf shaman had taken from the sisters' story. You have done what I could not do while watching the danger from Skona Ravine, and you have carried the first answer back to the person who can use it. I will not keep this piece from you. Take the hilt again, then travel to Yggdra Forest and find Edonia Rindasdottir. Tell her that Jodis sent you, and do not expect her to surrender the next answer until you have faced the loss that keeps her apart from us.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <on-complete>
-                <remove-item itemId="myst40hilt"
-                             count="1" />
                 <give-item itemId="myst40hilt"
                            count="1" />
             </on-complete>
         </step>
         <step id="04-edonia">
             <title>The Second Sister</title>
-            <description>Edonia waits on the hill overlooking the fenrir camp in Yggdra Forest. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Tell Edonia that Jodis sent you to protect the crest in Yggdra Forest.</goal>
+            <description>Edonia Rindasdottir is in Yggdra Forest. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
+            <goal>Speak with Edonia Rindasdottir south west of Arvakr Faste in Yggdra Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="bbc6f10e-e829-40b9-8858-90e0fc831721">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Jodis has sent you from Skona Ravine, so you already know that the sisters' burden is being carried from one danger to another. I am Edonia Rindasdottir, and what was entrusted to me has been scattered before I could finish the work. My drawings may be recovered from a wyvern, a frost giant, or an ice creature, while my book is held by a bone-eater spine-ripper. Defeat one of the creatures that carries the drawings, defeat a bone-eater spine-ripper for the book, and bring both works back to me. Only then can I send you to Coplin Alfevson in Myrkwood Forest.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <interact-npc npcId="bbc6f10e-e829-40b9-8858-90e0fc831721" />
             </objectives>
-            <on-complete>
-                <message>Edonia demands her stolen drawings and book.</message>
-            </on-complete>
         </step>
-        <step id="05-drawings">
-            <title>The Frost Giant</title>
-            <description>Frost giants roam Iset Kjempe Pass west-northwest of the Fenrir Fort. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Recover Edonia's drawings from a frost giant in Iset Kjempe Pass.</goal>
+        <step id="05-drawings"
+              requiredObjectives="1">
+            <title>Edonia's Drawings</title>
+            <description>Edonia's drawings may be recovered from a wyvern, frost giant, or ice creature. Live populations bearing those names are found in Yggdra Forest, Odin's Gate, Uppland, and Jamtland Mountains; defeat any one of them to recover the missing work.</description>
+            <goal>Defeat a wyvern, frost giant, or ice creature for Edonia's drawings.</goal>
             <objectives>
+                <kill mobId="wyvern"
+                      match="name" />
                 <kill mobId="frost giant"
+                      match="name" />
+                <kill mobId="ice creature"
                       match="name" />
             </objectives>
             <on-complete>
@@ -395,8 +146,8 @@
         </step>
         <step id="06-book">
             <title>The Spine-Ripper</title>
-            <description>Bone-eater spine-rippers carry Edonia's book. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Recover Edonia's book from a bone-eater spine-ripper.</goal>
+            <description>Bone-eater spine-rippers in Yggdra Forest, Uppland, and Jamtland Mountains carry Edonia's book. Defeat one of these live populations and recover the work for its rightful owner.</description>
+            <goal>Defeat a bone-eater spine-ripper for Edonia's book.</goal>
             <objectives>
                 <kill mobId="bone-eater spine-ripper"
                       match="name" />
@@ -408,8 +159,8 @@
         </step>
         <step id="07-edonia">
             <title>Edonia's Work</title>
-            <description>Return both stolen works to Edonia. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the drawings and book to Edonia in Yggdra Forest.</goal>
+            <description>Return both stolen works to Edonia. Once she has restored their place in the sisters' story, she will return them so you can carry them to Coplin Alfevson in Myrkwood Forest.</description>
+            <goal>Give the drawings and book to Edonia Rindasdottir south west of Arvakr Faste in Yggdra Forest.</goal>
             <objectives>
                 <deliver-item npcId="bbc6f10e-e829-40b9-8858-90e0fc831721"
                               itemId="myst40drawings"
@@ -418,58 +169,127 @@
                               itemId="myst40book"
                               count="1" />
             </objectives>
+            <npc-behaviors>
+                <npc npcId="bbc6f10e-e829-40b9-8858-90e0fc831721">
+                    <on-receive-item itemId="myst40drawings">
+                        <actions>
+                            <say-to-player target="event-player">These drawings survived the creature that carried them, but their return does not close the wound they left in my work. The pages show what the sisters were trying to preserve before the clan's enemies forced us apart, and the book still holds the order in which those lessons must be understood. You have recovered the first piece of what I lost. Bring me the book from the bone-eater spine-ripper as well, and I will be able to send you onward without leaving the meaning of these drawings behind.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="myst40book">
+                        <actions>
+                            <say-to-player target="event-player">Now the drawings and book are together again, and the silence between the sisters has one fewer place to hide. The pages explain what was taken, but they also point toward the hand that can restore the weapon's missing part. I will return both works to you rather than keep them hidden here. Carry them to Coplin Alfevson in Myrkwood Forest and give them to him in my name. He carries the sword pommel, and after he receives Edonia's work he will direct you to Noma in Vanern Swamp, where the final blade is guarded by a sister who will not yield it willingly.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <on-complete>
-                <remove-item itemId="myst40drawings"
-                             count="1" />
-                <remove-item itemId="myst40book"
-                             count="1" />
+                <give-item itemId="myst40drawings"
+                           count="1" />
+                <give-item itemId="myst40book"
+                           count="1" />
             </on-complete>
         </step>
         <step id="08-coplin">
             <title>Edonia Sent Me</title>
-            <description>Coplin Alfevson waits between the weeping willows east of Spindelhalla. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Coplin in Spindelhalla.</goal>
+            <description>Coplin Alfevson waits in Myrkwood Forest. Give him Edonia's returned drawings and book; he carries the sword pommel needed to complete the sisters' weapon.</description>
+            <goal>Give Edonia's drawings and book to Coplin Alfevson in Myrkwood Forest.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-coplin-alfevson">
+                    <on-receive-item itemId="myst40drawings">
+                        <actions>
+                            <say-to-player target="event-player">Edonia returned the drawings because she believes I can carry their meaning into the weapon's next chapter. I am Coplin Alfevson, and I have kept the sword pommel while the sisters' quarrel threatened to become a permanent wound. This first work tells me that Edonia has trusted you, but the book must come with it before I can release what I hold. Bring me the book as well, and I will join her answer to the hilt and send you toward Noma in Vanern Swamp.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="myst40book">
+                        <actions>
+                            <say-to-player target="event-player">The drawings and book are together in my keeping, and Edonia's message has reached the hand that guarded the next piece. I will give you the sword pommel now, but the road does not end with a gift from Coplin. Carry the pommel with the hilt Jodis returned to you, then go to Noma in Vanern Swamp and defeat her for the blade. When all three sword pieces are yours, Arnfinn in Vasudheim can reforge the weapon and return you to Anrid in Jordheim.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
-                <interact-npc npcId="epic-midgard-coplin-alfevson" />
+                <deliver-item npcId="epic-midgard-coplin-alfevson"
+                              itemId="myst40drawings"
+                              count="1" />
+                <deliver-item npcId="epic-midgard-coplin-alfevson"
+                              itemId="myst40book"
+                              count="1" />
             </objectives>
             <on-complete>
-                <message>Coplin directs you to Noma at the edge of Vanern Swamp.</message>
+                <give-item itemId="myst40pommel"
+                           count="1" />
             </on-complete>
         </step>
         <step id="09-noma">
             <title>The Third Sister</title>
-            <description>Noma waits near the water at the edge of Vanern Swamp. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat Noma and recover the blade in the water at the edge of Vanern Swamp.</goal>
+            <description>Noma waits in Vanern Swamp as the last sister between you and the sword blade. The live quest actor is hostile; defeat Noma and recover the blade before returning to Arnfinn.</description>
+            <goal>Defeat Noma in Vanern Swamp and recover the blade.</goal>
             <objectives>
-                <kill mobId="epic-midgard-mystic-noma" />
+                <kill mobId="5883f65b-00cb-41fb-881c-83ea06b08981" />
             </objectives>
             <on-complete>
                 <give-item itemId="myst40blade"
                            count="1" />
             </on-complete>
         </step>
-        <step id="10-arnfinn">
+        <step id="10-anrid-forge">
+            <title>Anrid's Smith</title>
+            <description>Return to Anrid in Jordheim after defeating Noma. She will send you to Arnfinn, the smith in Vasudheim, so the hilt, pommel, and blade can become one sword.</description>
+            <goal>Speak with Anrid in Jordheim about Arnfinn in Vasudheim.</goal>
+            <npc-behaviors>
+                <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned from Vanern Swamp with the blade Noma guarded, and now the three pieces of the sisters' weapon can finally be brought together. Do not attempt the forging yourself and do not carry the pieces to another hand. Go to Arnfinn in Vasudheim, whose skill has been trusted with the work of joining the hilt, pommel, and blade into one sword. Give him every piece, wait until the weapon is whole, and then return to me in Jordheim with the finished Sword of the Sisters. Only after I receive it can I grant the staff chosen for your discipline.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" />
+            </objectives>
+        </step>
+        <step id="11-arnfinn">
             <title>Reforge the Sword</title>
             <description>Arnfinn the smith waits in Vasudheim. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Arnfinn the hilt and blade in Vasudheim.</goal>
+            <goal>Give Arnfinn the hilt, pommel, and blade in Vasudheim.</goal>
             <objectives>
                 <deliver-item npcId="d2482862-ac01-45b5-9d9c-69ba37f5659b"
                               itemId="myst40hilt"
                               count="1" />
                 <deliver-item npcId="d2482862-ac01-45b5-9d9c-69ba37f5659b"
+                              itemId="myst40pommel"
+                              count="1" />
+                <deliver-item npcId="d2482862-ac01-45b5-9d9c-69ba37f5659b"
                               itemId="myst40blade"
                               count="1" />
             </objectives>
+            <npc-behaviors>
+                <npc npcId="d2482862-ac01-45b5-9d9c-69ba37f5659b">
+                    <on-receive-item itemId="myst40hilt">
+                        <actions>
+                            <say-to-player target="event-player">The hilt has survived the first sister's danger and the long road from Skona Ravine. It is well made, but it cannot become a sword while the other pieces remain separated. I am Arnfinn, and I can restore the weapon only when you bring me the pommel from Coplin and the blade from Noma. Do not mistake this delivery for completion; keep faith with the order of the quest and return with both remaining pieces.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="myst40pommel">
+                        <actions>
+                            <say-to-player target="event-player">The pommel fits the hilt's balance, and that confirms the sisters' weapon was meant to be made whole rather than divided among their rival claims. One piece is still absent. Noma in Vanern Swamp keeps the blade, and she will not hand it over because the old conflict has made the weapon a boundary between the sisters. Return only after you have defeated her and brought the blade here, so I can finish the work that began when Anrid sent you from Jordheim.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="myst40blade">
+                        <actions>
+                            <say-to-player target="event-player">The three pieces answer one another at last. The hilt carries the first sister's burden, the pommel bears the passage through Coplin, and the blade has been taken from Noma's defense. I will reforge them into the Sword of the Sisters, but the weapon's making is not the end of your duty. Carry it back to Anrid in Jordheim, because she began this commission and must decide how its strength will serve the Grenlock clan and the discipline you have chosen.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <on-complete>
-                <remove-item itemId="myst40hilt"
-                             count="1" />
-                <remove-item itemId="myst40blade"
-                             count="1" />
                 <give-item itemId="myst40sword"
                            count="1" />
             </on-complete>
         </step>
-        <step id="11-anrid">
+        <step id="12-anrid">
             <title>The Sword of the Sisters</title>
             <description>Return the reforged sword to Anrid in Jordheim. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give the Sword of the Sisters to Anrid in Jordheim.</goal>
@@ -478,11 +298,15 @@
                               itemId="myst40sword"
                               count="1" />
             </objectives>
-            <on-complete>
-                <remove-item itemId="myst40sword"
-                             count="1" />
-                <complete-quest>Anrid accepts the sword and grants the staff of your discipline.</complete-quest>
-            </on-complete>
+            <npc-behaviors>
+                <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
+                    <on-receive-item itemId="myst40sword">
+                        <actions>
+                            <say-to-player target="event-player">You have carried the sisters' divided story from Jordheim to Skona Ravine, Yggdra Forest, Myrkwood Forest, Vanern Swamp, and back to Arnfinn's forge in Vasudheim. The weapon is whole because you returned to each keeper instead of treating every victory as the end of the road. I accept the Sword of the Sisters, and with it the proof that the Grenlock struggle still has people willing to bear its history. Choose the reward of your discipline, then prepare yourself for the next chapter, because this victory has opened another road rather than closing the war.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
         </step>
     </steps>
     <rewards experience="455300073"

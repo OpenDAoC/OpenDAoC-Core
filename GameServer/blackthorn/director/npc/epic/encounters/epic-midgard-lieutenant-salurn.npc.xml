@@ -1,6 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-lieutenant-salurn" version="1" name="Lieutenant Salurn" model="66" level="20" size="50" realm="0" speed="180" respawnInterval="5m" guild="Arthur&apos;s Undead Army">
-  <spawn regionId="240" x="797513" y="918854" z="4744" heading="2048" />
-  <on-aggro><actions><broadcast radius="1200">Lieutenant Salurn says, &quot;You and your kind shall never reign. Give up now, or your life shall be lost as so many before you!&quot;</broadcast></actions></on-aggro>
-  <on-death><actions><broadcast radius="1200">Lieutenant Salurn says, &quot;You may have defeated me, but I shall live on in the nightmares of your people!&quot;</broadcast></actions></on-death>
+<npc visibility="live"
+     id="epic-midgard-lieutenant-salurn"
+     version="1"
+     name="Lieutenant Salurn"
+     model="452"
+     level="19"
+     size="50"
+     realm="0"
+     speed="180"
+     respawnInterval="5m">
+    <spawn regionId="240"
+           x="814174"
+           y="931563"
+           z="5546"
+           heading="1758" />
+    <on-aggro>
+        <actions>
+            <broadcast radius="1200">Lieutenant Salurn says, "You and your kind shall never reign. Give up now, or your life shall be lost as so many before you!"</broadcast>
+        </actions>
+    </on-aggro>
+    <on-death>
+        <actions>
+            <broadcast radius="1200">Lieutenant Salurn says, "You may have defeated me, but I shall live on in the nightmares of your people!"</broadcast>
+        </actions>
+    </on-death>
 </npc>

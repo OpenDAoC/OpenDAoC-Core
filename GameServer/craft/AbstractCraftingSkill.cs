@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using Blackthorn.GS.QuestDirector;
 using Discord;
 using DOL.Database;
 using DOL.Events;
@@ -536,6 +537,9 @@ namespace DOL.GS
 					{
 						InventoryLogging.LogInventoryAction("(craft)", player, eInventoryActionType.Other, existingItem.Template, countToAdd);
 						lastCraftedItem = existingItem as GameInventoryItem; // Track for final messages, cast to GameInventoryItem
+						QuestDirectorNpcBehaviorService.Progress(
+							player,
+							new QuestDirectorObjectiveSignal("collect-item", ItemId: existingItem.Id_nb, Amount: countToAdd));
 						// count incremented, continue with next change
 						continue;
 					}
@@ -623,7 +627,12 @@ namespace DOL.GS
 
 				if (slot.Key > 0)	// Create new item in the backpack
 				{
-					player.Inventory.AddItem((eInventorySlot)slot.Key, newItem);
+					if (player.Inventory.AddItem((eInventorySlot)slot.Key, newItem))
+					{
+						QuestDirectorNpcBehaviorService.Progress(
+							player,
+							new QuestDirectorObjectiveSignal("collect-item", ItemId: newItem.Id_nb, Amount: newItem.Count));
+					}
 					InventoryLogging.LogInventoryAction("(craft)", player, eInventoryActionType.Craft, newItem.Template, newItem.Count);
 				}
 				else					// Create new item on the ground
@@ -1673,6 +1682,9 @@ namespace DOL.GS
                 }
 
                 GameInventoryItem newItem = GameInventoryItem.Create(unique);
+                // Crafted provenance lives on the inventory record, not the unique template.
+                newItem.IsCrafted = originalItem.IsCrafted;
+                newItem.Creator = originalItem.Creator;
 				newItem.CopyBreadcrumbsFrom(originalItem.GetBreadcrumbs());
 				newItem.AddBreadcrumb($"Enhanced");
 

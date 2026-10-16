@@ -73,6 +73,59 @@ import {
   getOrderBids,
   hasReviewableBids,
 } from "../api/craftOrders";
+/** A save of the builder's template, recorded when it is sent so its reply can
+ *  tell whether it still applies. */
+interface TemplateSave {
+  /** Increases with every save sent, so replies can be told apart in order. */
+  seq: number;
+  sentItems: Record<string, InventoryItem | null>;
+  /** The builder's class when sent, which an unsaved change is measured by. */
+  classId: number;
+  /** The class the template was saved with: the builder's, or the player's
+   *  own when the builder has none. */
+  savedClassId: number;
+  level: number;
+  /** The id the save was sent for; none for a new template or a copy. */
+  sentId: string | null | undefined;
+  sentPublic: boolean;
+  /** The builder's template session when the save was sent. */
+  session: number;
+}
+
+/** Saves a template and says which unique items it had to leave out because
+ *  they no longer exist in game — something the player has to act on. */
+const saveTemplateWithWarnings: typeof saveTemplate = async (...args) => {
+  const result = await saveTemplate(...args);
+  if (result.success && result.missingSlots?.length) {
+    const items = args[1];
+    const names = result.missingSlots
+      .map((slot) => items[slot]?.name ?? inventorySlotToName(slot))
+      .join(", ");
+    notify.warning(
+      `No longer in the game, so left out of the template: ${names}`,
+    );
+  }
+  if (result.success && args[6] && result.isPublic === false) {
+    notify.warning(
+      result.missingSlots?.length
+        ? `Kept private: a public template needs at least ${MIN_ITEMS_TO_PUBLISH} items, and it had fewer once the missing ones were left out.`
+        : `Kept private: a public template needs at least ${MIN_ITEMS_TO_PUBLISH} saved items.`,
+    );
+  }
+  if (result.success && result.rejectedReforges?.length) {
+    const items = args[1];
+    for (const { slot, reason, keptPrevious } of result.rejectedReforges) {
+      const name = items[slot]?.name ?? inventorySlotToName(slot);
+      notify.warning(
+        keptPrevious
+          ? `${name} kept its last saved reforge, as the new one can't be made: ${reason}`
+          : `${name} was saved without its reforge, as it can't be made: ${reason}`,
+      );
+    }
+  }
+  return result;
+};
+
 // toast notifications are intentionally disabled in the template builder.
 // Craft order actions are the exception — they surface server errors the user
 // has to act on, so they notify through `notify` instead of this stub.
@@ -113,6 +166,19 @@ import {
 import { AutoSpellcraft } from "./AutoSpellcraft";
 import { type PieceResult } from "./autoSpellcraftAlgo";
 import { CraftSelect } from "../craftorder/CraftSelect";
+import {
+  type ReforgeBase,
+  type ReforgeBonus,
+  canReforgeLineTo,
+  canReforgeProperty,
+  getReforgeLineMax,
+  getReforgeLines,
+  getReforgeLinesUtility,
+  getReforgeUtilityBudget,
+  getReforgedItemName,
+  isReforgeableObjectType,
+  isReforgedItem,
+} from "../keepreforge/reforgeRules";
 import {
   buildClassDropdownOptions,
   ClassDropdown,
@@ -454,6 +520,118 @@ function clearLocalMeta(id: string) {
   }
 }
 
+// ── Reforging database items ──
+const isDatabaseItem = (item: InventoryItem) =>
+  !item.id_nb?.startsWith("crafted_");
+
+const readItemBonuses = (item: InventoryItem): ReforgeBonus[] => {
+  const bonuses: ReforgeBonus[] = [];
+  for (let i = 1; i <= 10; i++) {
+    const type = item[`bonus${i}Type` as keyof InventoryItem] as
+      | number
+      | undefined;
+    const value = item[`bonus${i}` as keyof InventoryItem] as
+      | number
+      | undefined;
+    if (type && value) bonuses.push({ type, value });
+  }
+  return bonuses;
+};
+
+const effectsToBonuses = (effects: Iterable<CraftEffect>): ReforgeBonus[] => {
+  const bonuses: ReforgeBonus[] = [];
+  for (const e of effects) {
+    if (e.effect && e.value) bonuses.push({ type: e.effect, value: e.value });
+  }
+  return bonuses;
+};
+
+/** The stats a database item is measured against, or null when it can't be
+ *  reforged. As at the keep forge, an item is measured as it is now, so a
+ *  unique item (one already reforged in game included) is its own base. */
+const getItemReforgeBase = (
+  item: InventoryItem | null | undefined,
+): ReforgeBase | null => {
+  if (!item || !isDatabaseItem(item)) return null;
+  if (!isReforgeableObjectType(item.object_type) || item.stackable) return null;
+  const base = item.reforgeBase ?? {
+    id_nb: item.id_nb,
+    name: item.name,
+    level: item.level,
+    reforged: item.reforged,
+    utility: item.utility ?? 0,
+    bonuses: readItemBonuses(item),
+  };
+  return getReforgeLines(base.bonuses).length > 0 ? base : null;
+};
+
+const sameBonuses = (a: ReforgeBonus[], b: ReforgeBonus[]) => {
+  if (a.length !== b.length) return false;
+  const order = (x: ReforgeBonus, y: ReforgeBonus) =>
+    x.type - y.type || x.value - y.value;
+  const left = [...a].sort(order);
+  const right = [...b].sort(order);
+  return left.every(
+    (bonus, i) =>
+      bonus.type === right[i].type && bonus.value === right[i].value,
+  );
+};
+
+const withItemBonuses = (
+  item: InventoryItem,
+  bonuses: ReforgeBonus[],
+): InventoryItem => {
+  const updated: any = { ...item };
+  for (let i = 1; i <= 10; i++) {
+    delete updated[`bonus${i}Type`];
+    delete updated[`bonus${i}`];
+  }
+  bonuses.forEach((bonus, i) => {
+    updated[`bonus${i + 1}Type`] = bonus.type;
+    updated[`bonus${i + 1}`] = bonus.value;
+  });
+  return updated;
+};
+
+/** The RGB of a slot's item tint: cyan for a unique item, which outranks
+ *  purple for a reforged one, or null for no tint. */
+const getItemTintRgb = (item: InventoryItem | null | undefined) =>
+  item?.unique ? "34,211,238" : isReforgedItem(item) ? "168,85,247" : null;
+
+/** Puts a reforged item back to the item it was made from. */
+const restoreReforgedItem = (
+  item: InventoryItem,
+  base: ReforgeBase,
+): InventoryItem => {
+  const restored = withItemBonuses(item, base.bonuses);
+  restored.id_nb = base.id_nb ?? restored.id_nb;
+  restored.name = base.name ?? restored.name;
+  restored.utility = base.utility;
+  delete restored.reforgeBase;
+  if (base.reforged) restored.reforged = true;
+  else delete restored.reforged;
+  return restored;
+};
+
+/** Gives `item` the reforged `lines`, or puts it back to its original stats
+ *  when the lines match what it started with. Once edited here, an item is no
+ *  longer the copy a keep forge made, so it loses that flag. */
+const applyReforgedLines = (
+  item: InventoryItem,
+  base: ReforgeBase,
+  lines: ReforgeBonus[],
+): InventoryItem => {
+  if (sameBonuses(lines, readItemBonuses(item))) return item;
+  if (sameBonuses(lines, getReforgeLines(base.bonuses)))
+    return item.reforgeBase ? restoreReforgedItem(item, base) : item;
+  const reforged = withItemBonuses(item, lines);
+  reforged.name = getReforgedItemName(base.name ?? item.name);
+  reforged.utility = Math.round(getReforgeLinesUtility(lines) * 100) / 100;
+  reforged.reforgeBase = base;
+  delete reforged.reforged;
+  return reforged;
+};
+
 /** Returns the name of the highest-level crafted armor piece that is wearable
  *  (item con color is not purple = equippable at templateLevel) for the given
  *  objectType + itemType + realm. Uses the item con color table (getItemConLevel),
@@ -559,6 +737,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   const [view, setView] = useState<ViewState>(
     () => parseRequestedView(viewRequest) ?? "select_class",
   );
+  // The view showing now, for replies that arrive after the render they began in.
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const handledViewTokenRef = useRef(viewRequest?.token);
 
   useEffect(() => {
@@ -605,6 +786,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   ) => {
     setItems((prev) => {
       const next = typeof updater === "function" ? updater(prev) : updater;
+      if (next === prev) return prev;
       itemsHistoryRef.current = [...itemsHistoryRef.current.slice(-49), prev];
       itemsFutureRef.current = [];
       return next;
@@ -625,27 +807,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         item.craftedBy === "Chatlog Import";
       setIsEditingDropItem(isDropItem);
       setCraftItemName(item.name || "");
-      const effects: CraftEffect[] = [];
-      for (let i = 1; i <= 10; i++) {
-        const bType = item[`bonus${i}Type` as keyof InventoryItem] as
-          | number
-          | undefined;
-        const bVal = item[`bonus${i}` as keyof InventoryItem] as
-          | number
-          | undefined;
-        if (bType && bVal) {
-          effects.push({
-            id: Date.now() + i,
-            type: getEffectTypeFromBonusType(bType),
-            effect: bType,
-            value: bVal,
-          });
-        }
-      }
-      if (effects.length === 0)
-        effects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
-      else if (effects.length < 4)
-        effects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      const effects = buildSlotEffects(item, reforgeMode);
       const matchedRecipe = getBestMatchingCraftRecipeForItem(
         item,
         slot,
@@ -714,6 +876,30 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     }
     return "dual";
   });
+  const availableWeaponSets = useMemo(() => {
+    const sets: ("dual" | "twohand" | "ranged")[] = [];
+    if (
+      classCanUseWeaponSlot(eInventorySlot.RightHandWeapon) ||
+      classCanUseWeaponSlot(eInventorySlot.LeftHandWeapon)
+    ) {
+      sets.push("dual");
+    }
+    if (classCanUseWeaponSlot(eInventorySlot.TwoHandWeapon)) {
+      sets.push("twohand");
+    }
+    if (classCanUseWeaponSlot(eInventorySlot.DistanceWeapon)) {
+      sets.push("ranged");
+    }
+    return sets;
+  }, [classWeaponSlots]);
+  useEffect(() => {
+    if (
+      availableWeaponSets.length > 0 &&
+      !availableWeaponSets.includes(activeWeaponSet)
+    ) {
+      setActiveWeaponSet(availableWeaponSets[0]);
+    }
+  }, [availableWeaponSets, activeWeaponSet]);
   // User-level preference (not saved with the template) for the quality new
   // crafted items default to. Set from the hamburger menu's Default Quality
   // submenu.
@@ -739,6 +925,21 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [browseClassId, setBrowseClassId] = useState<number>(0);
   const [loadedTemplateId, setLoadedTemplateId] = useState<string | null>(null);
+  // Counts changes of the template open in the builder (load, new, copy,
+  // delete). A save records the count when sent; its reply touches the builder
+  // only while the count is unchanged. Bumped at once, not on the next render.
+  const openSessionRef = useRef(0);
+  const beginTemplateSession = () => {
+    openSessionRef.current += 1;
+  };
+  // Saves are numbered as they are sent. A template's card and local class and
+  // level are written only by the newest save recorded for it, so a reply that
+  // arrives late can't put back older values; a deleted template takes none.
+  const saveSeqRef = useRef(0);
+  const recordedSaveSeqRef = useRef(new Map<string, number>());
+  // Set while a save that creates the open template is in flight, so a second
+  // one can't create a duplicate before the first reply gives it an id.
+  const creatingTemplateRef = useRef(false);
   const [isTemplateOwner, setIsTemplateOwner] = useState<boolean>(true);
   const [isBrowseMode, setIsBrowseMode] = useState<boolean>(false);
 
@@ -817,6 +1018,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   // Inventory import — while armed, delving in the Inventory window copies the
   // selection onto the doll instead of only printing it in game.
   const [inventoryImportArmed, setInventoryImportArmed] = useState(false);
+  // Reforge mode — database items' stats can be edited, within the keep
+  // reforge rules, to match an item reforged in game.
+  const [reforgeMode, setReforgeMode] = useState(false);
   const [pendingInventoryImport, setPendingInventoryImport] = useState<
     InventoryItem[] | null
   >(null);
@@ -934,6 +1138,238 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       iso.endsWith("Z") || /[+\-]\d{2}:?\d{2}$/.test(iso) ? iso : iso + "Z",
     );
 
+  /** Brings everything in line with a successful save. The saved template's
+   *  card and local class and level are updated whatever the player is doing
+   *  now. The builder (id, link, items, public switch) follows only if the
+   *  template open when the save was sent is still open. Returns whether it
+   *  did. */
+  const recordSavedTemplate = (
+    result: Awaited<ReturnType<typeof saveTemplate>>,
+    save: TemplateSave,
+  ) => {
+    const { sentItems, classId, level } = save;
+    const savedId = result.templateId || save.sentId;
+    const savedPublic = result.isPublic ?? save.sentPublic;
+    if (savedId && save.seq > (recordedSaveSeqRef.current.get(savedId) ?? 0)) {
+      recordedSaveSeqRef.current.set(savedId, save.seq);
+      saveLocalMeta(savedId, save.savedClassId, level);
+      setTemplates((prev) =>
+        prev.map((t) =>
+          t.id === savedId
+            ? {
+                ...t,
+                isPublic: savedPublic,
+                items: result.savedItems ?? sentItems,
+                lastTimeRowUpdated:
+                  result.lastTimeRowUpdated ?? t.lastTimeRowUpdated,
+              }
+            : t,
+        ),
+      );
+    }
+
+    if (openSessionRef.current !== save.session) return false;
+
+    lastSavedItemsRef.current = JSON.stringify({
+      items: sentItems,
+      classId,
+      level,
+    });
+    if (result.lastTimeRowUpdated) {
+      try {
+        setLastAutoSave(parseUtcDate(result.lastTimeRowUpdated));
+      } catch {
+        /* ignore */
+      }
+    }
+    if (result.templateId && result.templateId !== save.sentId) {
+      setLoadedTemplateId(result.templateId);
+      setTemplateLink(result.templateId);
+    }
+    // Only a save that asked to be public can have been kept private.
+    if (save.sentPublic && !savedPublic) setTemplateIsPublic(false);
+    // Show the template exactly as the server saved it.
+    if (result.savedItems) replaceItems(result.savedItems, classId, level);
+    return true;
+  };
+
+  /** Sends a save, recording it so its reply can tell whether it still
+   *  applies. `items`, `classId` and `level` are what the builder will show for
+   *  this template; the class saved falls back to the player's own. Empty slots
+   *  are left out by saveTemplate, which the server treats as cleared. */
+  const sendTemplateSave = async (spec: {
+    name: string;
+    items: Record<string, InventoryItem | null>;
+    classId: number;
+    level: number;
+    description: string | undefined;
+    sentId: string | null | undefined;
+    isPublic: boolean;
+    sourceId?: string;
+  }) => {
+    saveSeqRef.current += 1;
+    const save: TemplateSave = {
+      seq: saveSeqRef.current,
+      sentItems: spec.items,
+      classId: spec.classId,
+      savedClassId: spec.classId || playerInfo?.classId || 0,
+      level: spec.level,
+      sentId: spec.sentId,
+      sentPublic: spec.isPublic,
+      session: openSessionRef.current,
+    };
+    const result = await saveTemplateWithWarnings(
+      spec.name,
+      spec.items,
+      save.savedClassId,
+      spec.sentId || undefined,
+      spec.level,
+      spec.description,
+      spec.isPublic,
+      spec.sourceId,
+    );
+    if (result.templateMissing) detachDeletedTemplate(save);
+    return { save, result };
+  };
+
+  /** The template a save was sent for has been deleted, perhaps from another
+   *  window. If it is still open, the build stays on screen as a new, unsaved
+   *  template, so the player can save it again rather than lose it. */
+  const detachDeletedTemplate = (save: TemplateSave) => {
+    if (save.sentId) {
+      recordedSaveSeqRef.current.set(save.sentId, Number.POSITIVE_INFINITY);
+      clearLocalMeta(save.sentId);
+      const deletedId = save.sentId;
+      setTemplates((prev) => prev.filter((t) => t.id !== deletedId));
+    }
+    if (openSessionRef.current !== save.session) return;
+    beginTemplateSession();
+    setLoadedTemplateId(null);
+    setIsTemplateOwner(true);
+    setTemplateIsPublic(false);
+    setTemplateLink(null);
+    notify.warning(
+      "This template was deleted, so your build is no longer saved. Save it to keep it as a new template.",
+    );
+  };
+
+  /** Points the page link at a saved template, or at none, so a reload
+   *  restores what is open. */
+  const setTemplateLink = (templateId: string | null) => {
+    const url = new URL(window.location.href);
+    if (templateId) url.searchParams.set("templateId", templateId);
+    else url.searchParams.delete("templateId");
+    window.history.replaceState({}, "", url.toString());
+  };
+
+  /** Saves the template open in the builder. */
+  const sendOpenTemplate = (isPublic: boolean) =>
+    sendTemplateSave({
+      name: templateName,
+      items,
+      classId: builderClassId,
+      level: templateLevel,
+      description: templateDescription,
+      sentId: loadedTemplateId,
+      isPublic,
+    });
+
+  /** Replaces the items with ones that count as saved: no undo history, and
+   *  the slot editor closed, so nothing can bring back what was replaced. */
+  const replaceItems = (
+    next: Record<string, InventoryItem | null>,
+    classId: number,
+    level: number,
+  ) => {
+    setItems(next);
+    itemsHistoryRef.current = [];
+    itemsFutureRef.current = [];
+    setCanUndo(false);
+    setCanRedo(false);
+    setSelectedDollSlot(null);
+    lastSavedItemsRef.current = JSON.stringify({ items: next, classId, level });
+  };
+
+  /** Opens a template in the builder in place of whatever was open, starting
+   *  a new session. `id` is null for one not saved yet. */
+  const openInBuilder = (open: {
+    id: string | null;
+    items: Record<string, InventoryItem | null>;
+    classId: number;
+    level: number;
+    name: string;
+    description: string;
+    isPublic: boolean;
+    isOwner: boolean;
+    savedAt: Date | null;
+  }) => {
+    beginTemplateSession();
+    replaceItems(open.items, open.classId, open.level);
+    setBuilderClassId(open.classId);
+    setTemplateLevel(open.level);
+    setLevelInputStr(String(open.level));
+    setLoadedTemplateId(open.id);
+    setIsTemplateOwner(open.isOwner);
+    setTemplateName(open.name);
+    setTemplateDescription(open.description);
+    setTemplateIsPublic(open.isPublic);
+    setLastAutoSave(open.savedAt);
+    setTemplateLink(open.id);
+  };
+
+  /** Copies another player's template from a list into a new private one the
+   *  player owns, and opens it in the builder at the copy's class and level. */
+  const cloneTemplateFromList = async (template: Template) => {
+    const cloneName = template.name + " (Clone)";
+    openInBuilder({
+      id: null,
+      items: template.items,
+      classId: template.classId,
+      level: template.level ?? 50,
+      name: cloneName,
+      description: template.description ?? "",
+      isPublic: false,
+      isOwner: true,
+      savedAt: null,
+    });
+    setView("builder");
+    try {
+      const { save, result } = await sendTemplateSave({
+        name: cloneName,
+        items: template.items,
+        classId: template.classId,
+        level: template.level ?? 50,
+        description: template.description ?? undefined,
+        sentId: undefined,
+        isPublic: false,
+        sourceId: template.id,
+      });
+      if (result.success) adoptSavedClone(result, save);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  /** After a copy is saved, carry on editing it as a private template the
+   *  player owns. `cloneName` is given when the builder still shows the
+   *  source's name; a list copy already shows its own, which the player may
+   *  have renamed while it saved. */
+  const adoptSavedClone = (
+    result: Awaited<ReturnType<typeof saveTemplate>>,
+    save: TemplateSave,
+    cloneName?: string,
+  ) => {
+    if (!recordSavedTemplate(result, save)) return;
+    // The copy is now the open template, so earlier saves of its source can't
+    // reach it.
+    beginTemplateSession();
+    setIsTemplateOwner(true);
+    setTemplateIsPublic(false);
+    if (cloneName !== undefined) setTemplateName(cloneName);
+    // Other lists don't hold the copy, and this one reloads when opened.
+    if (viewRef.current === "load_template") void handleLoadTemplates();
+  };
+
   autoSaveCallbackRef.current = async () => {
     if (!templateName.trim() || !loadedTemplateId || !isTemplateOwner) return;
     // Don't auto-save a build that hasn't reached the minimum item count
@@ -950,43 +1386,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     const isPublicToSave =
       templateIsPublic && equippedItemCount >= MIN_ITEMS_TO_PUBLISH;
     if (templateIsPublic && !isPublicToSave) setTemplateIsPublic(false);
-    // Strip null slots so the server treats missing keys as cleared
-    const itemsToSave = Object.fromEntries(
-      Object.entries(items).filter(([, v]) => v !== null),
-    ) as Record<string, InventoryItem>;
     try {
-      const result = await saveTemplate(
-        templateName,
-        itemsToSave,
-        builderClassId || playerInfo?.classId || 0,
-        loadedTemplateId,
-        templateLevel,
-        templateDescription,
-        isPublicToSave,
-      );
-      if (result.success) {
-        lastSavedItemsRef.current = JSON.stringify({
-          items,
-          classId: builderClassId,
-          level: templateLevel,
-        });
-        if (loadedTemplateId)
-          saveLocalMeta(loadedTemplateId, builderClassId, templateLevel);
-        if (result.lastTimeRowUpdated) {
-          try {
-            setLastAutoSave(parseUtcDate(result.lastTimeRowUpdated));
-            setTemplates((prev) =>
-              prev.map((t) =>
-                t.id === loadedTemplateId
-                  ? { ...t, lastTimeRowUpdated: result.lastTimeRowUpdated }
-                  : t,
-              ),
-            );
-          } catch {
-            /* ignore */
-          }
-        }
-      }
+      const { save, result } = await sendOpenTemplate(isPublicToSave);
+      if (result.success) recordSavedTemplate(result, save);
     } catch (e) {
       console.error("[AutoSave] failed", e);
     }
@@ -1085,63 +1487,27 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     // A template can only stay public while it still has enough items.
     const isPublicToSave =
       templateIsPublic && equippedItemCount >= MIN_ITEMS_TO_PUBLISH;
+    const creating = !loadedTemplateId;
+    if (creating) {
+      if (creatingTemplateRef.current) return;
+      creatingTemplateRef.current = true;
+    }
     if (templateIsPublic && !isPublicToSave) setTemplateIsPublic(false);
 
     try {
-      // Strip null slots so the server treats missing keys as cleared
-      const itemsToSave = Object.fromEntries(
-        Object.entries(items).filter(([, v]) => v !== null),
-      ) as Record<string, InventoryItem>;
-      const result = await saveTemplate(
-        templateName,
-        itemsToSave,
-        builderClassId || playerInfo?.classId || 0,
-        loadedTemplateId || undefined,
-        templateLevel,
-        templateDescription,
-        isPublicToSave,
-      );
+      const { save, result } = await sendOpenTemplate(isPublicToSave);
       if (result.success) {
         toast.success("Template saved!");
         setShowSaveModal(false);
-        lastSavedItemsRef.current = JSON.stringify({
-          items,
-          classId: builderClassId,
-          level: templateLevel,
-        });
-        const savedId = result.templateId || loadedTemplateId;
-        if (savedId) saveLocalMeta(savedId, builderClassId, templateLevel);
-        if (result.lastTimeRowUpdated) {
-          try {
-            setLastAutoSave(parseUtcDate(result.lastTimeRowUpdated));
-            if (savedId) {
-              setTemplates((prev) =>
-                prev.map((t) =>
-                  t.id === savedId
-                    ? { ...t, lastTimeRowUpdated: result.lastTimeRowUpdated }
-                    : t,
-                ),
-              );
-            }
-          } catch {
-            /* ignore */
-          }
-        }
-        if (result.templateId) {
-          setLoadedTemplateId(result.templateId);
-          // First save of a new template: deep-link it so a reload restores it.
-          if (!loadedTemplateId) {
-            const url = new URL(window.location.href);
-            url.searchParams.set("templateId", result.templateId);
-            window.history.replaceState({}, "", url.toString());
-          }
-        }
+        recordSavedTemplate(result, save);
       } else {
         toast.error(result.error || "Failed to save template");
       }
     } catch (e) {
       console.error(e);
       toast.error("Failed to save template");
+    } finally {
+      if (creating) creatingTemplateRef.current = false;
     }
   };
 
@@ -1149,6 +1515,12 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   // the builder header). Only owners can call this; making a template public
   // requires it to have at least MIN_ITEMS_TO_PUBLISH items.
   const setTemplatePublic = async (template: Template, next: boolean) => {
+    // The open template is saved from the builder, so its unsaved edits are
+    // kept rather than replaced by the list's copy.
+    if (loadedTemplateId === template.id) {
+      await toggleCurrentTemplatePublic(next);
+      return;
+    }
     if (next && countTemplateItems(template.items) < MIN_ITEMS_TO_PUBLISH) {
       toast.error(
         `A template needs at least ${MIN_ITEMS_TO_PUBLISH} items to be made public.`,
@@ -1156,7 +1528,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       return;
     }
     try {
-      const result = await saveTemplate(
+      const result = await saveTemplateWithWarnings(
         template.name,
         template.items,
         template.classId,
@@ -1166,15 +1538,22 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         next,
       );
       if (result.success) {
+        const savedPublic = result.isPublic ?? next;
         setTemplates((prev) =>
           prev.map((t) =>
-            t.id === template.id ? { ...t, isPublic: next } : t,
+            t.id === template.id
+              ? {
+                  ...t,
+                  isPublic: savedPublic,
+                  items: result.savedItems ?? t.items,
+                }
+              : t,
           ),
         );
-        if (loadedTemplateId === template.id) setTemplateIsPublic(next);
-        toast.success(
-          next ? "Template is now public." : "Template is now private.",
-        );
+        if (savedPublic === next)
+          toast.success(
+            next ? "Template is now public." : "Template is now private.",
+          );
       } else {
         toast.error(result.error || "Failed to update template");
       }
@@ -1198,33 +1577,22 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       return;
     }
     setTemplateIsPublic(next);
+    const session = openSessionRef.current;
+    const revert = () => {
+      if (openSessionRef.current === session) setTemplateIsPublic(!next);
+    };
     try {
-      const itemsToSave = Object.fromEntries(
-        Object.entries(items).filter(([, v]) => v !== null),
-      ) as Record<string, InventoryItem>;
-      const result = await saveTemplate(
-        templateName,
-        itemsToSave,
-        builderClassId || playerInfo?.classId || 0,
-        loadedTemplateId,
-        templateLevel,
-        templateDescription,
-        next,
-      );
+      const { save, result } = await sendOpenTemplate(next);
       if (result.success) {
-        setTemplates((prev) =>
-          prev.map((t) =>
-            t.id === loadedTemplateId ? { ...t, isPublic: next } : t,
-          ),
-        );
+        recordSavedTemplate(result, save);
       } else {
         toast.error(result.error || "Failed to update template");
-        setTemplateIsPublic(!next);
+        revert();
       }
     } catch (e) {
       console.error(e);
       toast.error("Failed to update template");
-      setTemplateIsPublic(!next);
+      revert();
     }
   };
 
@@ -1296,17 +1664,29 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   };
 
   const handleDeleteTemplate = async (template: Template) => {
+    const wasOpen = loadedTemplateId === template.id;
+    const session = openSessionRef.current;
     try {
       const result = await deleteTemplate(template.id);
       if (result.success) {
         clearLocalMeta(template.id);
+        // No later save reply may write this template's card or local meta.
+        recordedSaveSeqRef.current.set(template.id, Number.POSITIVE_INFINITY);
         setTemplates((prev) => prev.filter((t) => t.id !== template.id));
         toast.success(`"${template.name}" deleted`);
-        // If the deleted template is currently open in the builder, reset
-        if (loadedTemplateId === template.id) {
-          setLoadedTemplateId(null);
-          setItems({});
-          setTemplateName("");
+        // If the deleted template is still the one open in the builder, reset
+        if (wasOpen && openSessionRef.current === session) {
+          openInBuilder({
+            id: null,
+            items: {},
+            classId: builderClassId,
+            level: templateLevel,
+            name: "",
+            description: "",
+            isPublic: false,
+            isOwner: true,
+            savedAt: null,
+          });
         }
       } else {
         toast.error(result.error || "Failed to delete template");
@@ -1319,80 +1699,48 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   };
 
   const applyTemplate = (template: Template) => {
-    setItems(template.items);
     // Prefer localStorage override — server doesn't update classId/level on existing rows
     const localMeta = template.id ? loadLocalMeta(template.id) : {};
-    setBuilderClassId(localMeta.classId ?? template.classId);
-    const lvl = localMeta.level ?? template.level ?? 50;
-    setTemplateLevel(lvl);
-    setLevelInputStr(String(lvl));
-    setLoadedTemplateId(template.id);
-    setIsTemplateOwner(template.isOwner);
-    setTemplateName(template.name);
-    setTemplateDescription(template.description ?? "");
-    setTemplateIsPublic(template.isPublic ?? false);
-    itemsHistoryRef.current = [];
-    itemsFutureRef.current = [];
-    setCanUndo(false);
-    setCanRedo(false);
-
     // Show last-saved time from the database field
-    const savedAt = template.lastTimeRowUpdated
-      ? (() => {
-          try {
-            return parseUtcDate(template.lastTimeRowUpdated!);
-          } catch {
-            return null;
-          }
-        })()
-      : null;
-    setLastAutoSave(savedAt);
-    // Mark current items as the last-saved snapshot (no dirty state on load)
-    const loadedClassId =
-      (template.id ? loadLocalMeta(template.id).classId : undefined) ??
-      template.classId;
-    const loadedLevel =
-      (template.id ? loadLocalMeta(template.id).level : undefined) ??
-      template.level ??
-      50;
-    lastSavedItemsRef.current = JSON.stringify({
+    let savedAt: Date | null = null;
+    if (template.lastTimeRowUpdated) {
+      try {
+        savedAt = parseUtcDate(template.lastTimeRowUpdated);
+      } catch {
+        /* ignore */
+      }
+    }
+    openInBuilder({
+      id: template.id || null,
       items: template.items,
-      classId: loadedClassId,
-      level: loadedLevel,
+      classId: localMeta.classId ?? template.classId,
+      level: localMeta.level ?? template.level ?? 50,
+      name: template.name,
+      description: template.description ?? "",
+      isPublic: template.isPublic ?? false,
+      isOwner: template.isOwner,
+      savedAt,
     });
-
-    if (template.id) {
-      const url = new URL(window.location.href);
-      url.searchParams.set("templateId", template.id);
-      window.history.replaceState({}, "", url.toString());
-    }
-
-    // If the slot editor is open, refresh it with the new template's data
-    // for that slot so stale craft state from the previous template is replaced.
-    if (selectedDollSlot !== null) {
-      setCraftSlot(selectedDollSlot);
-      syncEditorFromSlot(selectedDollSlot, template.items);
-    }
-
     toast.success(`Loaded template: ${template.name}`);
     setView("builder");
   };
 
   const loadTemplate = async (template: Template) => {
+    // Choosing a template leaves the open one, and anything opened while this
+    // one loads takes its place.
+    beginTemplateSession();
+    const session = openSessionRef.current;
+    let loaded = template;
     // Always fetch fresh data from server so we get the last saved state
     if (template.id) {
       try {
         const result = await getTemplateById(template.id);
-        if (result.success && result.template) {
-          applyTemplate(result.template);
-          return;
-        }
+        if (result.success && result.template) loaded = result.template;
       } catch (e) {
         console.error(e);
       }
     }
-    // Fallback: use in-memory data
-    applyTemplate(template);
+    if (openSessionRef.current === session) applyTemplate(loaded);
   };
 
   const handleCloneTemplate = async () => {
@@ -1401,19 +1749,23 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       return;
     }
 
+    const cloneName = templateName + " (Clone)";
     try {
-      const result = await saveTemplate(
-        templateName + " (Clone)",
+      const { save, result } = await sendTemplateSave({
+        name: cloneName,
         items,
-        builderClassId || playerInfo?.classId || 0,
-        undefined,
-        templateLevel,
-        templateDescription,
-      );
+        classId: builderClassId,
+        level: templateLevel,
+        description: templateDescription,
+        sentId: undefined,
+        isPublic: false,
+        sourceId: loadedTemplateId ?? undefined,
+      });
       if (result.success) {
         toast.success("Template cloned successfully!");
-        setIsTemplateOwner(true);
-        setLoadedTemplateId(null);
+        // Carry on editing the copy, so later saves update it rather than
+        // creating yet another template.
+        adoptSavedClone(result, save, cloneName);
       } else {
         toast.error(result.error || "Failed to clone template");
       }
@@ -1910,6 +2262,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     item.dps_af = baseDps > 0 ? Math.round(baseDps * 10) : 0;
     item.spd_abs = weaponSpeed > 0 ? Math.round(weaponSpeed * 10) : 0;
     item.craftedBy = "Chatlog Import";
+    // A chatlog is only text, so the keep forge's "Reforged" name is the one
+    // sign the item was reforged.
+    item.reforged = /^reforged /i.test(itemName.trim());
 
     bonuses.slice(0, 10).forEach((b, i) => {
       (item as any)[`bonus${i + 1}Type`] = b.type;
@@ -2219,6 +2574,78 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     return "";
   };
 
+  // A database item's stats are fixed unless it is being reforged, and a
+  // reforge only works with the lines it can keep — up to as many as it had.
+  const buildSlotEffects = (
+    item: InventoryItem,
+    reforging: boolean,
+  ): CraftEffect[] => {
+    const reforgeBase = reforging ? getItemReforgeBase(item) : null;
+    const bonuses = readItemBonuses(item);
+    const rows = reforgeBase ? getReforgeLines(bonuses) : bonuses;
+    const now = Date.now();
+    const effects: CraftEffect[] = rows.map((bonus, i) => ({
+      id: now + i + 1,
+      type: getEffectTypeFromBonusType(bonus.type),
+      effect: bonus.type,
+      value: bonus.value,
+    }));
+    const maxRows = reforgeBase
+      ? getReforgeLines(reforgeBase.bonuses).length
+      : isDatabaseItem(item)
+        ? effects.length
+        : 4;
+    if (effects.length === 0 || effects.length < maxRows)
+      effects.push({ id: now, type: "", effect: 0, value: 0 });
+    return effects;
+  };
+
+  const handleToggleReforge = () => {
+    const reforging = !reforgeMode;
+    setReforgeMode(reforging);
+    const item = selectedDollSlot !== null ? items[selectedDollSlot] : null;
+    if (item && isDatabaseItem(item))
+      setCraftEffects(buildSlotEffects(item, reforging));
+  };
+
+  const handleResetReforge = () => {
+    if (selectedDollSlot === null) return;
+    const item = items[selectedDollSlot];
+    const base = item?.reforgeBase;
+    if (!item || !base) return;
+    const restored = restoreReforgedItem(item, base);
+    setItemsWithHistory((prev) => ({ ...prev, [selectedDollSlot]: restored }));
+    setCraftEffects(buildSlotEffects(restored, reforgeMode));
+  };
+
+  // Reforge state for the item open in the slot editor. A database item that
+  // isn't being reforged keeps the stats it dropped with.
+  const editorItem = selectedDollSlot !== null ? items[selectedDollSlot] : null;
+  const editorCanReforge = getItemReforgeBase(editorItem) !== null;
+  const editorReforgeBase = reforgeMode ? getItemReforgeBase(editorItem) : null;
+  const editorStatsLocked =
+    !!editorItem && isDatabaseItem(editorItem) && !editorReforgeBase;
+
+  /** Holds the row just edited to what the reforge rules leave room for. */
+  const limitReforgeRow = (
+    effects: CraftEffect[],
+    rowId: number,
+  ): CraftEffect[] => {
+    if (!editorReforgeBase) return effects;
+    const row = effects.find((e) => e.id === rowId);
+    if (!row?.effect) return effects;
+    const max = getReforgeLineMax(
+      editorReforgeBase,
+      row.effect,
+      editorReforgeBase.level ?? editorItem?.level,
+      effectsToBonuses(effects.filter((e) => e.id !== rowId)),
+    );
+    const value = Math.min(max, Math.max(0, row.value));
+    return value !== row.value
+      ? effects.map((e) => (e.id === rowId ? { ...e, value } : e))
+      : effects;
+  };
+
   // The recipe the inline slot editor forges from — it decides the piece's
   // model, stats and, through its item level, how much imbue the piece holds.
   const craftSelectedRecipe = useMemo(
@@ -2265,6 +2692,24 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     // For drop items, patch the existing item's bonus fields so the stats overview
     // stays in sync, but don't replace it with a crafted_ item.
     if (isEditingDropItem) {
+      const slotItem = items[craftSlot];
+      if (slotItem && isDatabaseItem(slotItem)) {
+        if (!reforgeMode) return;
+        setItemsWithHistory((prev) => {
+          const existing = prev[craftSlot];
+          const base = getItemReforgeBase(existing);
+          if (!existing || !base) return prev;
+          const updated = applyReforgedLines(
+            existing,
+            base,
+            effectsToBonuses(craftEffects),
+          );
+          return updated === existing
+            ? prev
+            : { ...prev, [craftSlot]: updated };
+        });
+        return;
+      }
       setItemsWithHistory((prev) => {
         const existing = prev[craftSlot];
         if (!existing) return prev;
@@ -2401,27 +2846,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         existingItem.craftedBy === "Chatlog Import";
       setIsEditingDropItem(isDropItem);
       setCraftItemName(existingItem.name || "");
-      const existingEffects: CraftEffect[] = [];
-      for (let i = 1; i <= 10; i++) {
-        const bonusType = existingItem[
-          `bonus${i}Type` as keyof InventoryItem
-        ] as number | undefined;
-        const bonusValue = existingItem[`bonus${i}` as keyof InventoryItem] as
-          | number
-          | undefined;
-        if (bonusType && bonusValue) {
-          existingEffects.push({
-            id: Date.now() + i,
-            type: getEffectTypeFromBonusType(bonusType),
-            effect: bonusType,
-            value: bonusValue,
-          });
-        }
-      }
-      if (existingEffects.length === 0)
-        existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
-      else if (existingEffects.length < 4)
-        existingEffects.push({ id: Date.now(), type: "", effect: 0, value: 0 });
+      const existingEffects = buildSlotEffects(existingItem, reforgeMode);
       const matchedRecipe = getBestMatchingCraftRecipeForItem(
         existingItem,
         slot,
@@ -2560,7 +2985,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       if (field === "type" && value === "" && prev.length > 1) {
         return updated.filter((e) => e.id !== id);
       }
-      return updated;
+      return limitReforgeRow(updated, id);
     });
   };
 
@@ -2787,7 +3212,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         return false;
     } else if (
       expectedItemType !== null &&
-      item.item_type !== expectedItemType
+      !getEquipCompareSlots(item).includes(expectedItemType)
     ) {
       return false;
     }
@@ -2834,10 +3259,20 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   // A spellcrafted piece takes one gem per bonus, so a bonus another row already
   // holds is off this row's list — the row keeps its own pick. Drop items aren't
   // spellcrafted and keep the full realm list, class skills first.
+  // A reforge, like a spellcraft, keeps one line per bonus, and only offers
+  // the bonuses the keep forge accepts on this item.
   const getRowEffectOptions = (
     row: CraftEffect,
     crafted: boolean,
   ): { value: number; label: string }[] => {
+    if (editorReforgeBase) {
+      const used = getUsedBonusTypes(craftEffects, row.id);
+      return getClassFirstEffects(row.type, effectClassId).filter(
+        (o) =>
+          o.value === row.effect ||
+          (!used.has(o.value) && canReforgeLineTo(editorReforgeBase, o.value)),
+      );
+    }
     if (!crafted) return getClassFirstEffects(row.type, effectClassId);
     const options = getEffectsForCurrentRealm(row.type);
     const used = getUsedBonusTypes(craftEffects, row.id);
@@ -2847,6 +3282,13 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   // A category with nothing left to offer — "H.P." once another row holds it —
   // drops off the type list rather than leaving a row that can't be filled in.
   const getRowTypeOptions = (row: CraftEffect, crafted: boolean) => {
+    if (editorReforgeBase)
+      return EFFECT_TYPES.filter(
+        (t) =>
+          t.value === row.type ||
+          getRowEffectOptions({ ...row, type: t.value, effect: 0 }, crafted)
+            .length > 0,
+      );
     if (!crafted) return EFFECT_TYPES;
     const used = getUsedBonusTypes(craftEffects, row.id);
     return EFFECT_TYPES.filter(
@@ -3009,6 +3451,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
       active = false;
 
     const isDisabled = disabledSlots.has(slot);
+    const itemTint = getItemTintRgb(item);
     const opacityClass = !active
       ? "opacity-40 grayscale"
       : isDisabled
@@ -3046,12 +3489,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
               className="cursor-pointer w-[24px] h-[24px]"
             />
           )}
-          {item?.craftedBy === "Chatlog Import" && (
+          {itemTint && (
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
-                background:
-                  "linear-gradient(to bottom, rgba(168,85,247,0.45), rgba(168,85,247,0.20))",
+                background: `linear-gradient(to bottom, rgba(${itemTint},0.45), rgba(${itemTint},0.20))`,
               }}
             />
           )}
@@ -3136,6 +3578,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
 
     return item ? (
       <OverlayItemTooltip
+        showUnique
         key={slot}
         placement={placement}
         item={item}
@@ -3315,6 +3758,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     }
 
     const isDisabled = disabledSlots.has(slot);
+    const itemTint = getItemTintRgb(item);
 
     const btn = (
       <button
@@ -3407,13 +3851,12 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
               }}
             />
           )}
-          {/* Purple overlay for chatlog-imported items */}
-          {isFromChatlog && (
+          {/* Cyan overlay for unique items, purple for reforged ones */}
+          {itemTint && (
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
-                background:
-                  "linear-gradient(to bottom, rgba(168,85,247,0.40), rgba(168,85,247,0.15))",
+                background: `linear-gradient(to bottom, rgba(${itemTint},0.40), rgba(${itemTint},0.15))`,
               }}
             />
           )}
@@ -3447,6 +3890,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     // a tooltip on an edge slot is no longer cut off by the window.
     return item ? (
       <OverlayItemTooltip
+        showUnique
         placement={tooltipPlacement}
         item={item}
         playerLevel={playerInfo?.level || 50}
@@ -3460,29 +3904,21 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
 
   const startNewTemplate = (classId: number, name: string) => {
     urlLoadCancelledRef.current = true; // cancel any in-flight URL-based template load
-    setBuilderClassId(classId);
-    setItems({});
-    setLoadedTemplateId(null);
-    setIsTemplateOwner(true);
-    setTemplateName(name);
-    setTemplateDescription("");
-    setTemplateIsPublic(false);
-    setAutoSave(false);
-    setLastAutoSave(null);
-
     // Don't persist yet — a template isn't saved until it has at least
     // MIN_ITEMS_TO_SAVE items. The first save (once enough items are added)
     // creates the row on the server and assigns its id.
-    lastSavedItemsRef.current = JSON.stringify({
+    openInBuilder({
+      id: null,
       items: {},
       classId,
       level: 50,
+      name,
+      description: "",
+      isPublic: false,
+      isOwner: true,
+      savedAt: null,
     });
-    // Clear any stale templateId from the URL so a reload doesn't revive an
-    // old build under this new, not-yet-saved one.
-    const url = new URL(window.location.href);
-    url.searchParams.delete("templateId");
-    window.history.replaceState({}, "", url.toString());
+    setAutoSave(false);
 
     setView("builder");
   };
@@ -3918,33 +4354,6 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   }
 
   if (view === "browse_by_class") {
-    const handleCloneTemplate = async (template: Template) => {
-      const cloneName = template.name + " (Clone)";
-      setItems(template.items);
-      setBuilderClassId(template.classId);
-      setLoadedTemplateId(null);
-      setIsTemplateOwner(true);
-      setTemplateName(cloneName);
-      setTemplateDescription(template.description ?? "");
-      setTemplateIsPublic(false);
-      setView("builder");
-      try {
-        const result = await saveTemplate(
-          cloneName,
-          template.items,
-          template.classId,
-          undefined,
-          template.level,
-          template.description ?? undefined,
-        );
-        if (result.success && result.templateId) {
-          setLoadedTemplateId(result.templateId);
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    };
-
     return (
       <BrowseByClassView
         browseClassId={browseClassId}
@@ -3962,7 +4371,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
           </BTTextButton>,
         )}
         onLoadTemplate={loadTemplate}
-        onCloneTemplate={handleCloneTemplate}
+        onCloneTemplate={cloneTemplateFromList}
         onToggleFavourite={handleToggleFavourite}
       />
     );
@@ -4379,32 +4788,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                       {!t.isOwner && (
                         <div onClick={(e) => e.stopPropagation()}>
                           <DAoCButton
-                            onClick={async () => {
-                              const cloneName = t.name + " (Clone)";
-                              setItems(t.items);
-                              setBuilderClassId(t.classId);
-                              setLoadedTemplateId(null);
-                              setIsTemplateOwner(true);
-                              setTemplateName(cloneName);
-                              setTemplateDescription(t.description ?? "");
-                              setTemplateIsPublic(false);
-                              setView("builder");
-                              try {
-                                const result = await saveTemplate(
-                                  cloneName,
-                                  t.items,
-                                  t.classId,
-                                  undefined,
-                                  t.level,
-                                  t.description ?? undefined,
-                                );
-                                if (result.success && result.templateId) {
-                                  setLoadedTemplateId(result.templateId);
-                                }
-                              } catch (e) {
-                                console.error(e);
-                              }
-                            }}
+                            onClick={() => void cloneTemplateFromList(t)}
                             className="px-4 py-3 text-sm"
                           >
                             Clone
@@ -5927,6 +6311,22 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
               const isCurrentItemSpellcrafted =
                 isCurrentItemCrafted &&
                 isCraftableEquipmentSlot(selectedDollSlot);
+              const maxEffectRows = editorReforgeBase
+                ? getReforgeLines(editorReforgeBase.bonuses).length
+                : isCurrentItemSpellcrafted
+                  ? 4
+                  : 10;
+              const reforgeUtilityUsed = getReforgeLinesUtility(
+                effectsToBonuses(craftEffects),
+              );
+              const reforgeUtilityBudget = editorReforgeBase
+                ? getReforgeUtilityBudget(editorReforgeBase)
+                : 0;
+              const bonusesLostToReforge = editorReforgeBase
+                ? editorReforgeBase.bonuses.filter(
+                    (b) => !canReforgeProperty(b.type),
+                  )
+                : [];
               return (
                 <div
                   className="flex-shrink-0 flex flex-col bg-neutral-900/85 border border-neutral-700/60 overflow-hidden"
@@ -5968,6 +6368,21 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                           {formatImbueValue(craftImbueCapacity)}
                         </span>
                       )}
+                      {/* Reforge utility spent — the original item's utility is the budget */}
+                      {editorReforgeBase && (
+                        <BTTooltip tooltip="Utility used / the original item's utility">
+                          <span
+                            className={`text-[13px] font-mono ${
+                              reforgeUtilityUsed > reforgeUtilityBudget + 0.01
+                                ? "text-red-400"
+                                : "text-purple-300"
+                            }`}
+                          >
+                            {reforgeUtilityUsed.toFixed(1)}&nbsp;/&nbsp;
+                            {reforgeUtilityBudget.toFixed(1)}
+                          </span>
+                        </BTTooltip>
+                      )}
                       {/* Search DB */}
                       <BTTooltip tooltip="Search Item Database">
                         <button
@@ -5989,6 +6404,29 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                               d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
                             />
                           </svg>
+                        </button>
+                      </BTTooltip>
+                      {/* Reforge mode */}
+                      <BTTooltip
+                        tooltip={
+                          !editorCanReforge
+                            ? `Reforge mode ${reforgeMode ? "on" : "off"} — only dropped armor, weapons and instruments that don't stack and have reforgeable stats can be reforged`
+                            : reforgeMode
+                              ? "Reforge mode on — edit this item's stats within the keep reforge rules"
+                              : "Reforge mode — turn on to edit this item's stats within the keep reforge rules"
+                        }
+                      >
+                        <button
+                          aria-label="Reforge mode"
+                          aria-pressed={reforgeMode}
+                          onClick={handleToggleReforge}
+                          className={`w-[22px] h-[22px] flex items-center justify-center text-[13px] ysabeauBold leading-none border transition-colors ${
+                            reforgeMode
+                              ? "bg-purple-500/10 border-purple-500/40 text-purple-300"
+                              : "border-transparent text-neutral-500 hover:text-purple-300"
+                          } ${editorCanReforge ? "" : "opacity-50"}`}
+                        >
+                          R
                         </button>
                       </BTTooltip>
                       {/* Import from Inventory delve */}
@@ -6137,7 +6575,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                   </div>
 
                   {/* Upper — bonus rows, scrollable */}
-                  <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-1">
+                  <div className="flex-1 min-h-[210px] overflow-y-auto px-3 py-2 space-y-1">
                     {/* Bonus rows */}
                     <div className="space-y-1">
                       {craftEffects.map((effect, idx) => {
@@ -6148,6 +6586,25 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                             .length > 1;
                         const effectImbue =
                           craftImbueByEffectId.get(effect.id) ?? 0;
+                        if (editorStatsLocked) {
+                          if (!effect.effect) return null;
+                          return (
+                            <div
+                              key={effect.id}
+                              className="flex items-center gap-0.5 text-[13px]"
+                            >
+                              <span className="w-3 text-neutral-600 text-center flex-shrink-0">
+                                {idx + 1}
+                              </span>
+                              <span className="flex-1 min-w-0 pl-2 py-1 text-neutral-300 truncate">
+                                {getPropertyName(effect.effect)}
+                              </span>
+                              <span className="w-14 py-1 text-center font-mono text-neutral-300">
+                                {effect.value}
+                              </span>
+                            </div>
+                          );
+                        }
                         return (
                           <Fragment key={effect.id}>
                             <div
@@ -6185,13 +6642,10 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                       const filtered = prev.filter(
                                         (eff) => eff.id !== effect.id,
                                       );
-                                      const maxRows = isCurrentItemSpellcrafted
-                                        ? 4
-                                        : 10;
                                       const newLast =
                                         filtered[filtered.length - 1];
                                       if (
-                                        filtered.length < maxRows &&
+                                        filtered.length < maxEffectRows &&
                                         newLast?.type
                                       ) {
                                         return [
@@ -6228,20 +6682,24 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                     : [];
                                   const firstValue = firstValueOpts[0] ?? 0;
                                   setCraftEffects((prev) => {
-                                    const updated = prev.map((eff) =>
-                                      eff.id === effect.id
-                                        ? {
-                                            ...eff,
-                                            type: t,
-                                            effect: firstEffect?.value ?? 0,
-                                            value: firstValue,
-                                          }
-                                        : eff,
+                                    const updated = limitReforgeRow(
+                                      prev.map((eff) =>
+                                        eff.id === effect.id
+                                          ? {
+                                              ...eff,
+                                              type: t,
+                                              effect: firstEffect?.value ?? 0,
+                                              value: firstValue,
+                                            }
+                                          : eff,
+                                      ),
+                                      effect.id,
                                     );
-                                    const maxRows = isCurrentItemSpellcrafted
-                                      ? 4
-                                      : 10;
-                                    if (isLast && t && prev.length < maxRows) {
+                                    if (
+                                      isLast &&
+                                      t &&
+                                      prev.length < maxEffectRows
+                                    ) {
                                       return [
                                         ...updated,
                                         {
@@ -6387,6 +6845,19 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                         );
                       })}
                     </div>
+                    {editorStatsLocked && editorCanReforge && (
+                      <p className="pt-1 text-[13px] text-neutral-500">
+                        Turn on Reforge mode (R) to change this item's stats.
+                      </p>
+                    )}
+                    {bonusesLostToReforge.length > 0 && (
+                      <p className="pt-1 text-[13px] text-neutral-500">
+                        Not reforgeable, removed once the stats change:{" "}
+                        {bonusesLostToReforge
+                          .map((b) => `${getPropertyName(b.type)} ${b.value}`)
+                          .join(", ")}
+                      </p>
+                    )}
                   </div>
 
                   {/* Craft / Make Order buttons — crafted armor and weapons */}
@@ -6400,23 +6871,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                         // once the auto-apply effect creates it. Disable
                         // until there's an item id to key off of.
                         const _item = items[selectedDollSlot];
-                        const craftPieceRecipe =
-                          craftArmorType > 0 && _item
-                            ? getBestCraftRecipeForSelection(
-                                craftArmorType,
-                                craftRecipeVariantKey,
-                                selectedDollSlot,
-                                templateLevel,
-                                getRealmForClass(builderClassId),
-                              )
-                            : null;
                         return (
                           <>
-                            {craftPieceRecipe && (
-                              <div className="px-3 py-1 text-[13px] text-neutral-400 text-center truncate">
-                                {craftPieceRecipe.name}
-                              </div>
-                            )}
                             <div className="flex gap-2 px-3 py-1.5">
                               <BTTextButton
                                 fullWidth
@@ -6488,8 +6944,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                       })()}
                   </div>
                   <div
-                    className="overflow-y-auto flex-shrink-0 px-3 py-2 space-y-1.5 text-left"
-                    style={{ maxHeight: "200px" }}
+                    className="overflow-y-auto min-h-0 px-3 py-2 space-y-1.5 text-left"
+                    style={{ maxHeight: "170px" }}
                   >
                     {/* Utility */}
                     <div className="flex items-center gap-2">
@@ -6518,6 +6974,29 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                               return u > 0 ? u.toFixed(1) : "—";
                             })()}
                       </span>
+                      {isReforgedItem(items[selectedDollSlot]) && (
+                        <span className="text-[13px] text-purple-300">
+                          (Reforged)
+                        </span>
+                      )}
+                      {items[selectedDollSlot]?.unique && (
+                        <BTTooltip tooltip="A one-of-a-kind random drop">
+                          <span className="text-[13px] text-cyan-300">
+                            (Unique)
+                          </span>
+                        </BTTooltip>
+                      )}
+                      {items[selectedDollSlot]?.reforgeBase && (
+                        <BTTooltip tooltip="Put this item back to its original stats">
+                          <button
+                            aria-label="Reset reforge"
+                            onClick={handleResetReforge}
+                            className="ml-auto px-1.5 py-0.5 text-[13px] text-neutral-400 border border-neutral-700/60 hover:text-purple-300 hover:border-purple-500/40 transition-colors"
+                          >
+                            Reset
+                          </button>
+                        </BTTooltip>
+                      )}
                     </div>
 
                     {/* Name */}
@@ -6878,13 +7357,20 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
               const showDistance = classCanUseWeaponSlot(
                 eInventorySlot.DistanceWeapon,
               );
-              const showDualToggle = showRight || showLeft;
+              const showDualToggle = availableWeaponSets.includes("dual");
+              const weaponSlotStyle: React.CSSProperties = {
+                flex: "0 0 calc((100% - 9px) / 4)",
+                height: "60px",
+              };
 
               return (
                 <>
-                  <div className="flex gap-[3px]" style={{ width: "272px" }}>
+                  <div
+                    className="flex justify-center gap-[3px]"
+                    style={{ width: "272px" }}
+                  >
                     {showRight && (
-                      <div className="flex-1" style={{ height: "60px" }}>
+                      <div style={weaponSlotStyle}>
                         {renderDollSlot(
                           eInventorySlot.RightHandWeapon,
                           "right",
@@ -6895,7 +7381,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                       </div>
                     )}
                     {showLeft && (
-                      <div className="flex-1" style={{ height: "60px" }}>
+                      <div style={weaponSlotStyle}>
                         {renderDollSlot(
                           eInventorySlot.LeftHandWeapon,
                           "top",
@@ -6906,7 +7392,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                       </div>
                     )}
                     {showTwoHand && (
-                      <div className="flex-1" style={{ height: "60px" }}>
+                      <div style={weaponSlotStyle}>
                         {renderDollSlot(
                           eInventorySlot.TwoHandWeapon,
                           "left",
@@ -6916,7 +7402,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                       </div>
                     )}
                     {showDistance && (
-                      <div className="flex-1" style={{ height: "60px" }}>
+                      <div style={weaponSlotStyle}>
                         {renderDollSlot(
                           eInventorySlot.DistanceWeapon,
                           "left",
@@ -6928,68 +7414,70 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                   </div>
 
                   {/* ── Weapon set toggle ── */}
-                  <div className="flex gap-1 bg-neutral-900/80 p-1 border border-neutral-700/60">
-                    {showDualToggle && (
-                      <BTTooltip tooltip="Right Hand + Left Hand">
-                        <button
-                          className={`flex-1 text-[13px] py-1 ${
-                            activeWeaponSet === "dual"
-                              ? "bg-neutral-600 text-white"
-                              : "text-neutral-500 hover:bg-neutral-800"
-                          }`}
-                          onClick={() => {
-                            setActiveWeaponSet("dual");
-                            localStorage.setItem(
-                              "templateBuilder_activeWeaponSet",
-                              "dual",
-                            );
-                          }}
-                        >
-                          1H
-                        </button>
-                      </BTTooltip>
-                    )}
-                    {showTwoHand && (
-                      <BTTooltip tooltip="Two Handed Weapon">
-                        <button
-                          className={`flex-1 text-[13px] py-1 ${
-                            activeWeaponSet === "twohand"
-                              ? "bg-neutral-600 text-white"
-                              : "text-neutral-500 hover:bg-neutral-800"
-                          }`}
-                          onClick={() => {
-                            setActiveWeaponSet("twohand");
-                            localStorage.setItem(
-                              "templateBuilder_activeWeaponSet",
-                              "twohand",
-                            );
-                          }}
-                        >
-                          2H
-                        </button>
-                      </BTTooltip>
-                    )}
-                    {showDistance && (
-                      <BTTooltip tooltip="Ranged Weapon">
-                        <button
-                          className={`flex-1 text-[13px] py-1 ${
-                            activeWeaponSet === "ranged"
-                              ? "bg-neutral-600 text-white"
-                              : "text-neutral-500 hover:bg-neutral-800"
-                          }`}
-                          onClick={() => {
-                            setActiveWeaponSet("ranged");
-                            localStorage.setItem(
-                              "templateBuilder_activeWeaponSet",
-                              "ranged",
-                            );
-                          }}
-                        >
-                          Ranged
-                        </button>
-                      </BTTooltip>
-                    )}
-                  </div>
+                  {availableWeaponSets.length > 1 && (
+                    <div className="flex gap-1 bg-neutral-900/80 p-1 border border-neutral-700/60">
+                      {showDualToggle && (
+                        <BTTooltip tooltip="Right Hand + Left Hand">
+                          <button
+                            className={`flex-1 text-[13px] py-1 ${
+                              activeWeaponSet === "dual"
+                                ? "bg-neutral-600 text-white"
+                                : "text-neutral-500 hover:bg-neutral-800"
+                            }`}
+                            onClick={() => {
+                              setActiveWeaponSet("dual");
+                              localStorage.setItem(
+                                "templateBuilder_activeWeaponSet",
+                                "dual",
+                              );
+                            }}
+                          >
+                            1H
+                          </button>
+                        </BTTooltip>
+                      )}
+                      {showTwoHand && (
+                        <BTTooltip tooltip="Two Handed Weapon">
+                          <button
+                            className={`flex-1 text-[13px] py-1 ${
+                              activeWeaponSet === "twohand"
+                                ? "bg-neutral-600 text-white"
+                                : "text-neutral-500 hover:bg-neutral-800"
+                            }`}
+                            onClick={() => {
+                              setActiveWeaponSet("twohand");
+                              localStorage.setItem(
+                                "templateBuilder_activeWeaponSet",
+                                "twohand",
+                              );
+                            }}
+                          >
+                            2H
+                          </button>
+                        </BTTooltip>
+                      )}
+                      {showDistance && (
+                        <BTTooltip tooltip="Ranged Weapon">
+                          <button
+                            className={`flex-1 text-[13px] py-1 ${
+                              activeWeaponSet === "ranged"
+                                ? "bg-neutral-600 text-white"
+                                : "text-neutral-500 hover:bg-neutral-800"
+                            }`}
+                            onClick={() => {
+                              setActiveWeaponSet("ranged");
+                              localStorage.setItem(
+                                "templateBuilder_activeWeaponSet",
+                                "ranged",
+                              );
+                            }}
+                          >
+                            Ranged
+                          </button>
+                        </BTTooltip>
+                      )}
+                    </div>
+                  )}
                 </>
               );
             })()}
@@ -7952,6 +8440,17 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
             <div
               className="fixed z-[99999] bg-neutral-900 border border-neutral-700 shadow-xl py-1 min-w-[160px]"
               style={{ left: slotContextMenu.x, top: slotContextMenu.y }}
+              ref={(el) => {
+                if (!el) return;
+                const { width, height } = el.getBoundingClientRect();
+                const { x, y } = slotContextMenu;
+                const left =
+                  x + width > window.innerWidth ? Math.max(0, x - width) : x;
+                const top =
+                  y + height > window.innerHeight ? Math.max(0, y - height) : y;
+                el.style.left = `${left}px`;
+                el.style.top = `${top}px`;
+              }}
             >
               <div className="px-3 py-1 text-[13px] text-neutral-300 select-none border-b border-neutral-700/60 mb-1">
                 {inventorySlotToName(slotContextMenu.slot)}

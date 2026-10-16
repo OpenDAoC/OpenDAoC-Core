@@ -607,13 +607,28 @@ function PatternsWindow() {
       return;
     }
 
-    const response = await applyPattern(
-      appliedPatternObjectId,
-      selected.item.objectId,
-      selectedSkinModelId || undefined,
-      selectedGlowEffectId || undefined,
-    );
-    setIsApplying(false);
+    let response: Awaited<ReturnType<typeof applyPattern>>;
+    try {
+      response = await applyPattern(
+        appliedPatternObjectId,
+        selected.item.objectId,
+        selectedSkinModelId || undefined,
+        selectedGlowEffectId || undefined,
+      );
+    } catch {
+      const errorMessage =
+        "Unable to complete the pattern request. Check the item's charges before trying again.";
+      setMessage(errorMessage);
+      setApplyResult({
+        title: "Pattern Request Failed",
+        message: errorMessage,
+        targetName: appliedTargetName,
+        tone: "failure",
+      });
+      return;
+    } finally {
+      setIsApplying(false);
+    }
 
     const responseMessage =
       response?.message || response?.error || "Pattern could not be applied.";

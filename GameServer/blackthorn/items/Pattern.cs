@@ -799,30 +799,12 @@ namespace DOL.GS
 
         private bool HandleRecharge(GamePlayer player, DbInventoryItem targetItem)
         {
-            var playerItem = targetItem as GameInventoryItem;
+            var playerItem = targetItem;
             if (playerItem == null) return false;
 
-            if (this.Charges <= 0)
+            if (!CanApplyToItem(targetItem, out string failureReason))
             {
-                player.Out.SendMessage("This recharge stone has no charges left.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            if (playerItem.MaxCharges == 0 && playerItem.MaxCharges1 == 0)
-            {
-                player.Out.SendMessage("This item does not contain charges.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            if (playerItem.Charges == playerItem.MaxCharges && playerItem.Charges1 == playerItem.MaxCharges1)
-            {
-                player.Out.SendMessage("This item already has max charges.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            if (playerItem.Id_nb.Contains("recharge_stone"))
-            {
-                player.Out.SendMessage("This item cannot be recharged.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage(failureReason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
@@ -841,12 +823,14 @@ namespace DOL.GS
 
             player.Out.SendMessage($"Item successfully recharged to {playerItem.Charges} charges.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
+            eInventorySlot stoneSlot = (eInventorySlot)SlotPosition;
             this.Charges--;
             if (this.Charges == 0)
                 ConsumePattern(player);
 
             GameInventoryObjectExtensions.SaveItem(playerItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
+            player.Out.SendInventorySlotsUpdate([(eInventorySlot)playerItem.SlotPosition, stoneSlot]);
             return true;
         }
     }
@@ -972,6 +956,12 @@ namespace DOL.GS
         {
             failureReason = string.Empty;
 
+            if (Charges <= 0)
+            {
+                failureReason = "This recharge stone has no charges left.";
+                return false;
+            }
+
             // Potions cannot be recharged
             if (targetItem.Object_Type == (int)eObjectType.Magical && targetItem.Item_Type == (int)eInventorySlot.FirstBackpack)
             {
@@ -991,7 +981,7 @@ namespace DOL.GS
                 return false;
             }
 
-            if (targetItem.Id_nb.Contains("recharge_stone"))
+            if (targetItem.Id_nb?.Contains("recharge_stone", StringComparison.OrdinalIgnoreCase) == true)
             {
                 failureReason = "Recharge stones cannot be recharged.";
                 return false;

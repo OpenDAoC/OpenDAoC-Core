@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-rogue-epic-40-the-war-continues"
-       version="3"
+       version="15"
        name="Epic - The War Continues"
        startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
        minLevel="40"
@@ -14,159 +14,6 @@
     <offer-npcs>
         <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" />
     </offer-npcs>
-    <items>
-        <item id="rog40skull"
-              name="Bone White Skull"
-              model="503" />
-        <item id="rog40crystal"
-              name="Scrying Crystal"
-              model="110" />
-        <item id="rog40talisman"
-              name="Eibhilin's Talisman"
-              model="101" />
-        <item id="rog40book"
-              name="Eibhilin's Book"
-              model="499" />
-        <item id="rog40mma"
-              name="Mischief Maker's Axe"
-              templateId="Keen_Asterite_Axe">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="42"
-                   hand="2"
-                   damageType="2"
-                   objectType="13"
-                   itemType="11"
-                   weight="40"
-                   bonus="30"
-                   bonus1="4"
-                   bonus1Type="54"
-                   bonus2="15"
-                   bonus2Type="4"
-                   bonus3="40"
-                   bonus3Type="10"
-                   procSpellId="32116"
-                   bonusLevel="24"
-                   levelRequirement="42"
-                   allowedClasses="23" />
-        </item>
-        <item id="rog40mmga"
-              name="Mischief Maker's Great Axe"
-              templateId="asterite_great_axe2">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="46"
-                   hand="1"
-                   damageType="2"
-                   objectType="13"
-                   itemType="12"
-                   weight="50"
-                   bonus="30"
-                   bonus1="4"
-                   bonus1Type="54"
-                   bonus2="15"
-                   bonus2Type="4"
-                   bonus3="40"
-                   bonus3Type="10"
-                   procSpellId="32116"
-                   levelRequirement="40"
-                   allowedClasses="23" />
-        </item>
-        <item id="rog40ws"
-              name="Winter's Spear"
-              templateId="asterite_great_spear2">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="40"
-                   hand="1"
-                   damageType="2"
-                   objectType="14"
-                   itemType="12"
-                   weight="30"
-                   bonus="30"
-                   bonus1="4"
-                   bonus1Type="56"
-                   bonus2="7"
-                   bonus2Type="2"
-                   bonus3="15"
-                   bonus3Type="10"
-                   procSpellId="32116"
-                   bonusLevel="24"
-                   levelRequirement="42"
-                   allowedClasses="25" />
-        </item>
-        <item id="rog40wb"
-              name="Winter's Blade"
-              templateId="Keen_Asterite_Sword">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="31"
-                   hand="0"
-                   damageType="2"
-                   objectType="11"
-                   itemType="10"
-                   weight="16"
-                   bonus="30"
-                   bonus1="4"
-                   bonus1Type="52"
-                   bonus2="15"
-                   bonus2Type="1"
-                   bonus3="15"
-                   bonus3Type="4"
-                   procSpellId="32116"
-                   levelRequirement="42"
-                   allowedClasses="23,25" />
-        </item>
-        <item id="rog40soi"
-              name="Sword of Ice"
-              templateId="asterite_great_sword2">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="45"
-                   hand="1"
-                   damageType="2"
-                   objectType="11"
-                   itemType="12"
-                   bonus="20"
-                   bonus1="4"
-                   bonus1Type="52"
-                   bonus2="15"
-                   bonus2Type="1"
-                   bonus3="15"
-                   bonus3Type="4"
-                   procSpellId="32119"
-                   levelRequirement="42"
-                   allowedClasses="23,25" />
-        </item>
-        <item id="rog40bon"
-              name="Bow of the North"
-              templateId="ebonwood_composite_bow2">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="39"
-                   hand="1"
-                   damageType="3"
-                   objectType="15"
-                   itemType="13"
-                   bonus="20"
-                   bonus1="4"
-                   bonus1Type="68"
-                   bonus2="12"
-                   bonus2Type="2"
-                   bonus3="12"
-                   bonus3Type="4"
-                   bonus4="16"
-                   bonus4Type="10"
-                   levelRequirement="40"
-                   allowedClasses="25" />
-        </item>
-    </items>
     <eligibility>
         <realm value="Midgard" />
         <class-any value="25, 23" />
@@ -183,21 +30,90 @@
                      count="1" />
     </on-abandon>
     <steps>
-        <step id="01-gunnolf">
-            <title>Vindsaul's Report</title>
-            <description>Morlin sends you to Gunnolf, the Shadowblade trainer in Vindsaul Faste. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Gunnolf in Vindsaul Faste.</goal>
+        <step id="00-morlin">
+            <title>Morlin's Warning</title>
+            <description>Morlin Caan has received another report from Masrim about the undead threat. Hear the warning in Jordheim, answer Morlin's questions, and learn why the next lead waits in Vindsaul Faste.</description>
+            <goal>Speak with Morlin Caan in Jordheim about the Albion undead.</goal>
+            <npc-behaviors>
+                <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ah my friend. You got word I needed you. I've received word from Masrim again. There have been more sightings of [the Albion undead] recently.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the Albion undead">
+                        <actions>
+                            <say-to-player target="event-player">I fear that killing Pellinistra didn't end the reign of the undead here in our beloved land. I think someone has either taken her place or more likely [someone] was controlling Pellinistra and now has chosen someone else to lead the undead against us.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="someone">
+                        <actions>
+                            <say-to-player target="event-player">We will not be rid of the undead until we are sure we have found and dealt with the one from Albion that leads this fight. Will you aid Masrim and myself again in [purging our land] of this evil that plagues it?</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="purging our land">
+                        <actions>
+                            <say-to-player target="event-player">I knew we could count on one from the House of Loki. In the note Masrim sent to me, she spoke of messages she had received from across the land. The most pressing message came from Gunnolf in Vindsaul Faste on the edge of West Svealand, although he did not include many details. Travel to him now and find out what you can of these new undead invaders on our land.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
             <objectives>
-                <interact-npc npcId="bfa1ec0f-e469-4547-8cf0-2252ffadee2c" />
+                <whisper-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
+                             phrase="the Albion undead"
+                             prompt="Morlin has received Masrim's warning, but he needs to know that you understand the immediate danger before he reveals what she learned. Ask him about [the Albion undead], then listen for the reason Pellinistra's death may have changed the enemy's command rather than ended the threat." />
+                <whisper-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
+                             phrase="someone"
+                             prompt="Pellinistra's defeat left Midgard with more questions than answers. Morlin fears that another hand directed her and now directs the dead in her place. Ask whether [someone] was controlling Pellinistra, and hear why finding that hidden leader is the only way to end the invasion." />
+                <whisper-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
+                             phrase="purging our land"
+                             prompt="Morlin will trust the next part of Masrim's report only to someone willing to carry its danger beyond Jordheim. Tell him you will help with [purging our land], then receive the name of Gunnolf and the verified road toward Vindsaul Faste on the edge of West Svealand." />
             </objectives>
-            <on-complete>
-                <dialogue>Gunnolf saw two black-cloaked figures exchange a round white object. Undead began roaming beside Yggdra's water at night soon afterward. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Morlin sends you to Gunnolf, the Shadowblade trainer in Vindsaul Faste. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
-            </on-complete>
+        </step>
+        <step id="01-gunnolf">
+            <title>Gunnolf's Report</title>
+            <description>Morlin sends you to Gunnolf, the Shadowblade trainer in Vindsaul Faste. Hear the patrol report he kept from his note, follow the account from Yggdra Forest to the undead sightings, and learn where the patrol can be found.</description>
+            <goal>Ask Gunnolf in Vindsaul Faste what he has seen.</goal>
+            <npc-behaviors>
+                <npc npcId="bfa1ec0f-e469-4547-8cf0-2252ffadee2c">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hail. I recognize you from Masrim's description. She was sure that once Morlin spoke to you of the evil invading our land, you would once again rise to the task. I was afraid to include too many details of what I've seen in my note. I did not want to spread panic across my beloved homeland. Let me tell you [what I've seen].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="what I've seen">
+                        <actions>
+                            <say-to-player target="event-player">I was out on patrol recently in Yggdra Forest. As I was returning, I happened to catch a glimpse of a person dressed in black meeting with another in the same attire. I didn't think too much of it, for both seemed harmless enough. I saw something pass from one hand to another - something round and white, kind of like a bone or a skull. They both [headed off] in opposite directions after the item changed hands.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="headed off">
+                        <actions>
+                            <say-to-player target="event-player">It was a few days after that the reports started coming in from travelers about a group of undead roaming the Forest. They have been seen in [many places].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="many places">
+                        <actions>
+                            <say-to-player target="event-player">They seem to avoid the guards and patrols, but the travelers speak of them near the water at night. Since they avoid the patrols, I believe you will be able to find them, If you see them, do not hesitate to attack. Masrim has said she cannot solve the riddle of who controls the undead without knowing how they are controlled.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="bfa1ec0f-e469-4547-8cf0-2252ffadee2c"
+                             phrase="what I've seen"
+                             prompt="Gunnolf kept the details of his patrol from his note because he feared panic in Midgard. Ask him about [what I've seen], then listen as he explains why two apparently harmless figures in Yggdra Forest and the object they exchanged may be tied to the undead reports." />
+                <whisper-npc npcId="bfa1ec0f-e469-4547-8cf0-2252ffadee2c"
+                             phrase="headed off"
+                             prompt="The figures did not remain together after the pale, round object changed hands. Ask where they [headed off], and Gunnolf will connect their departure to the first traveler reports of undead moving through Yggdra Forest." />
+                <whisper-npc npcId="bfa1ec0f-e469-4547-8cf0-2252ffadee2c"
+                             phrase="many places"
+                             prompt="The travelers' reports are too numerous to dismiss as one frightened sighting. Ask Gunnolf about the [many places] where the undead have appeared, then receive his warning about the water at night and the danger waiting beyond the guards' patrols." />
+            </objectives>
         </step>
         <step id="02-rayburn">
             <title>The Midnight Patrol</title>
             <description>Captain Rayburn leads the roaming undead patrol near Yggdra's river. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat Captain Rayburn in Vindsaul Faste.</goal>
+            <goal>Defeat Captain Rayburn south west of Grallarhorn Faste.</goal>
             <objectives>
                 <kill mobId="306167de-7a1d-44cf-8a34-5bb31a02d670" />
             </objectives>
@@ -210,6 +126,20 @@
             <title>The Bone White Skull</title>
             <description>Show the recovered skull to Gunnolf. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give the skull to Gunnolf in Vindsaul Faste.</goal>
+            <npc-behaviors>
+                <npc npcId="bfa1ec0f-e469-4547-8cf0-2252ffadee2c">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned! I am most pleased to see you survived. Did those vile creatures have anything that might give us a clue as to who is controlling them?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="rog40skull">
+                        <actions>
+                            <say-to-player target="event-player">Why, this is the skull I saw the two cloaked figures exchanging! I should have known they were up to no good. I am a fool for thinking they were harmless. You must take this skull to Masrim immediatley. Hopefully her ancestors will be able to help her figure out who was using it. The safety of Midgard lies in your hands. May the House of Loki watch over you.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="bfa1ec0f-e469-4547-8cf0-2252ffadee2c"
                               itemId="rog40skull"
@@ -220,13 +150,27 @@
                              count="1" />
                 <give-item itemId="rog40skull"
                            count="1" />
-                <dialogue>Gunnolf recognizes the object and orders you to carry it immediately to Masrim in Fort Atla. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Show the recovered skull to Gunnolf. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="04-masrim">
             <title>An Albion Skull</title>
             <description>Masrim waits inside Fort Atla. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the skull to Masrim in Vindsaul Faste.</goal>
+            <goal>Give the skull to Masrim in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Welcome back. I wish we were meeting again under better circumstance, but these are bad times. It is up to us to make them better. Morlin sent word he was sending you to Gunnolf. Did you have any luck with him? Did you obtain anything that will help our cause?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="rog40skull">
+                        <actions>
+                            <say-to-player target="event-player">Hmmm. I have seen many bones in my day, but you don't need me to tell you this was the skull of some resident of Albion, dragged up from the grave to serve and evil purpose. Give me a minute to speak with my ancestors to see if we can identify those responsible for this deed.</say-to-player>
+                            <say-to-player target="event-player">Ah, the one who is doing this is shielding herself from view. All I can tell is that she is female. If I had not broken my scrying crystal last week, I would be able to see more. They are hard to come by these days, but I know of [a few creatures] that use them.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="epic-midgard-masrim"
                               itemId="rog40skull"
@@ -235,13 +179,36 @@
             <on-complete>
                 <remove-item itemId="rog40skull"
                              count="1" />
-                <dialogue>Masrim's ancestors sense a woman shielding herself from their sight. A replacement scrying crystal can pierce that veil. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Masrim waits inside Fort Atla. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
+        </step>
+        <step id="04-creatures">
+            <title>Those Who Scry</title>
+            <description>Masrim's ancestors have examined the skull and now sense a woman shielding herself from their sight. Speak with Masrim again in Fort Atla to learn which creatures still possess the crystals that may reveal the enemy's hidden hand.</description>
+            <goal>Speak with Masrim about a few creatures in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ah, the one who is doing this is shielding herself from view. All I can tell is that she is female. If I had not broken my scrying crystal last week, I would be able to see more. They are hard to come by these days, but I know of [a few creatures] that use them.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="a few creatures">
+                        <actions>
+                            <say-to-player target="event-player">The sidhe draoi still use scrying crystals. Head to Skona Ravine. When you reach the circle of stones, head west down a deep ravine, When you come out of the ravine, head south to the water. The sidhe draoi live alond the water. When you have a scrying crystal, return to me.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-masrim"
+                             phrase="a few creatures"
+                             prompt="Masrim's ancestors have examined the skull and revealed that a hidden woman is shielding herself from their sight. The broken crystal prevents them from seeing more, so the next answer depends on discovering which creatures still practice the art of scrying. Ask Masrim about [a few creatures], then follow her direction toward Skona Ravine and the sidhe draoi who dwell beside its water." />
+            </objectives>
         </step>
         <step id="05-crystal">
             <title>A Scrying Crystal</title>
             <description>The sidhe draoi beside Skona Ravine's water carry scrying crystals. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat a sidhe draoi in Vindsaul Faste.</goal>
+            <goal>Defeat a sidhe draoi in Skona Ravine.</goal>
             <objectives>
                 <kill mobId="sidhe draoi"
                       match="name" />
@@ -254,7 +221,21 @@
         <step id="06-masrim">
             <title>The Veil Pierced</title>
             <description>Return the crystal to Masrim in Fort Atla. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Masrim the scrying crystal in Vindsaul Faste.</goal>
+            <goal>Give Masrim the scrying crystal in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Welcome back. Give me the scrying crystal please.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="rog40crystal">
+                        <actions>
+                            <say-to-player target="event-player">Ah, my visions are much clearer now, although there is still some fog. The person you seek is still hiding her face from me, although now I can see where she is hiding herself. Go to Uppland and see out [Mjollner Faste].</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="epic-midgard-masrim"
                               itemId="rog40crystal"
@@ -263,13 +244,44 @@
             <on-complete>
                 <remove-item itemId="rog40crystal"
                              count="1" />
-                <dialogue>The clearer vision places the hidden woman west of Mjollner Faste in Uppland. Masrim commands you to learn her name. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Return the crystal to Masrim in Fort Atla. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
+        </step>
+        <step id="06-mjollner">
+            <title>Mjollner Faste</title>
+            <description>Masrim's restored sight has shown her where the hidden woman fled, but the vision must be questioned before the pursuit can begin. Speak with her again in Fort Atla, ask about the fortress that marks the enemy's refuge, and follow her next warning to learn how the hidden woman may be found.</description>
+            <goal>Ask Masrim about Mjollner Faste and how to find her in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ah, my visions are much clearer now, although there is still some fog. The person you seek is still hiding her face from me, although now I can see where she is hiding herself. Go to Uppland and see out [Mjollner Faste].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="Mjollner Faste">
+                        <actions>
+                            <say-to-player target="event-player">She knows you have defeated her undead in Yggdra Forest, and has fled to Uppland. I fear she may be trying to return to Albion to protect herself. She hides now near Mjollner Faste. You must [find her].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="find her">
+                        <actions>
+                            <say-to-player target="event-player">Head west from there, up the mountain to a large lake, I believe an undead protector guards her so be careful as you approach. Learn her name if you can. Go now and remove her from our land. Our fate rests in your hands. </say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-masrim"
+                             phrase="Mjollner Faste"
+                             prompt="Masrim's restored sight has finally pierced the veil around the hidden woman, but the revelation is incomplete. Ask her about [Mjollner Faste], the place where the enemy has fled, and learn why the mountain road may lead to the source of Midgard's undead threat. Her answer will turn the search from rumor into a dangerous pursuit through Uppland." />
+                <whisper-npc npcId="epic-midgard-masrim"
+                             phrase="find her"
+                             prompt="Masrim has located the hidden woman near Mjollner Faste, but the danger has not passed. Tell her you will [find her], then receive the warning about the western mountain, the great lake, and the undead protector guarding the woman. Carry that warning into Uppland, learn the enemy's name if you can, and return with the truth that will decide Midgard's next move." />
+            </objectives>
         </step>
         <step id="07-eibhilin">
             <title>Eibhilin</title>
             <description>Eibhilin hides in Uppland near the lake west of Mjollner Faste. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat Eibhilin in Vindsaul Faste.</goal>
+            <goal>Defeat Eibhilin near the lake in Uppland.</goal>
             <objectives>
                 <kill mobId="13ab2a73-fa25-4b44-8c0c-ea0d86a5d33b" />
             </objectives>
@@ -283,12 +295,17 @@
         <step id="08-name">
             <title>A Celtic Name</title>
             <description>Tell Masrim the enemy's name. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Tell Masrim Eibhilin in Vindsaul Faste.</goal>
+            <goal>Tell Masrim Eibhilin in Fort Atla.</goal>
             <npc-behaviors>
                 <npc npcId="epic-midgard-masrim">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Tell me, were you able to learn the name of the creature we seek? [Eibhilin]?</say-to-player>
+                        </actions>
+                    </on-interact>
                     <on-whisper phrase="Eibhilin">
                         <actions>
-                            <say-to-player target="event-player">Masrim recognizes the name as Celtic rather than Albion. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Tell Masrim the enemy's name. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Ah, that is not an Albion name. That sounds almost Celtic. Did you get anything else from her?</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -297,14 +314,25 @@
                 <whisper-npc npcId="epic-midgard-masrim"
                              phrase="Eibhilin" />
             </objectives>
-            <on-complete>
-                <dialogue>Masrim recognizes the name as Celtic rather than Albion. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Tell Masrim the enemy's name. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
-            </on-complete>
         </step>
         <step id="09-talisman">
             <title>The Tree Talisman</title>
             <description>Give Eibhilin's talisman to Masrim. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the talisman to Masrim in Vindsaul Faste.</goal>
+            <goal>Give the talisman to Masrim in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ah, that is not an Albion name. That sounds almost Celtic. Did you get anything else from her?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="rog40talisman">
+                        <actions>
+                            <say-to-player target="event-player">This talisman bears a tree on it! That is not the symbol of Albion. Strange things are happening here. Was there anything else?</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="epic-midgard-masrim"
                               itemId="rog40talisman"
@@ -318,7 +346,21 @@
         <step id="10-book">
             <title>The Druidic Book</title>
             <description>Give Eibhilin's book to Masrim. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give the book to Masrim in Vindsaul Faste.</goal>
+            <goal>Give the book to Masrim in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">This talisman bears a tree on it! That is not the symbol of Albion. Strange things are happening here. Was there anything else?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="rog40book">
+                        <actions>
+                            <say-to-player target="event-player">This book is not written in the language spoken by Albion. In fact, this looks rather like the druid texts I've seen before. I believe that the vile Hibernians have a hand in this plot. I shall have to investigate it more. For now, return to Morlin. He needs to know that there is a good pissibility that Hibernia is in league with Albion and that our realm is in mortal danger. Tell him the Hibernians are involved in this plague. Go now!</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="epic-midgard-masrim"
                               itemId="rog40book"
@@ -327,29 +369,31 @@
             <on-complete>
                 <remove-item itemId="rog40book"
                              count="1" />
-                <dialogue>The writing resembles druid texts. Masrim concludes Hibernia has joined the plot and sends you to warn Morlin. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Give Eibhilin's book to Masrim. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
             </on-complete>
         </step>
         <step id="11-morlin">
             <title>Hibernia Involved</title>
-            <description>Warn Morlin Caan in Jordheim. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Tell Morlin Hibernians are involved in Vindsaul Faste.</goal>
+            <description>Return to Morlin Caan in Jordheim with Masrim's conclusion. The knowledge that Hibernians are involved changes the danger from an undead incursion into a threat that may involve all three realms.</description>
+            <goal>Tell Morlin in Jordheim that Hibernians are involved.</goal>
             <npc-behaviors>
                 <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">So you return. Gunnolf sent word he has you go to Masrim. That was good , for she knows more of this than anyone. What did you learn from her?</say-to-player>
+                        </actions>
+                    </on-interact>
                     <on-whisper phrase="Hibernians are involved">
                         <actions>
-                            <say-to-player target="event-player">Warn Morlin Caan in Jordheim. The wider story begins here: Pellinistra's death did not still Arthur's dead. The immediate scene is this: Warn Morlin Caan in Jordheim. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">The Hibernians are involved? This is worse that we thought! If they are in league with those in Albion, Midgard could be doomed. I must get in touch with Masrim immedialely and see what she has learned. For now though, I owe you a reward.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
                 <whisper-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
-                             phrase="Hibernians are involved" />
+                             phrase="Hibernians are involved"
+                             prompt="Morlin asks what Masrim discovered after the name Eibhilin and the druidic evidence were brought to Fort Atla. Tell him that the [Hibernians are involved], because this answer turns the undead threat into a possible pact between realms and forces Midgard's leaders to act before the enemy can hide the truth again." />
             </objectives>
-            <on-complete>
-                <complete-quest>Morlin accepts the warning and lets you choose one of his weapons. You complete The War Continues.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="824893743"

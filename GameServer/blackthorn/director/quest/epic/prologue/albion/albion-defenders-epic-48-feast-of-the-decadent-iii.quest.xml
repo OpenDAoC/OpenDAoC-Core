@@ -14,12 +14,7 @@
     <offer-npcs>
         <npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f" />
     </offer-npcs>
-    <items>
-        <item id="albion_defenders_epic_48_enraged_hide"
-              name="Enraged Bwca Hide"
-              model="142" />
-        
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="2, 10, 3, 5" />
@@ -231,7 +226,6 @@
             <on-complete>
                 <remove-item itemId="albion_defenders_epic_48_scrolls_fate"
                              count="1" />
-                <complete-quest>You complete the third Feast of the Decadent chapter. Return to Lidmann Halsey at level 50.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -16,6 +16,9 @@ namespace DOL.GS
         public const string NpcSeenType = "npcnear";
         public const string NamedTomeType = "namedzonetome";
         public const string NamedKillType = "namedkill";
+        public const string ZoneTomeType = "zonetome";
+        private const string ZoneTomeKeyPrefix = "zonedb_";
+        private const ushort ThidrankiRegionId = 238;
         private const string AlbionFallbackRedeemerId = "85b3468b-5b92-4c69-80fa-790bf0ae3d22";
         private const string MidgardFallbackRedeemerId = "6d2f9921-babf-47b4-958d-a7665f1c745d";
         private const string HiberniaFallbackRedeemerId = "83399ca6-2b90-47e0-aceb-cf271c450cab";
@@ -69,6 +72,78 @@ namespace DOL.GS
         public static string GetMobExaminedKey(GameNPC npc) => npc == null ? null : $"mobexamine_{npc.InternalID}";
         public static string GetNpcSeenKey(GameObject npc) => npc == null ? null : $"npcnear_{npc.InternalID}";
         public static string GetNamedTomeKey(ushort zoneId) => $"namedzonetome_{zoneId}";
+        public static string GetZoneTomeKey(ushort zoneId) => ZoneTomeKeyPrefix + zoneId;
+
+        /// <summary>
+        /// Whether a zone has drops worth a tome. New Frontiers cannot be reached, and Thidranki's
+        /// mobs drop nothing the item database locks behind one.
+        /// </summary>
+        public static bool IsTomeZone(Zone zone)
+        {
+            return zone?.ZoneRegion != null
+                && zone.ZoneRegion.ID is not (Keeps.DefaultKeepManager.DEFAULT_FRONTIERS_REGION or ThidrankiRegionId);
+        }
+
+        public static bool TryParseZoneTomeKey(string key, out ushort zoneId)
+        {
+            zoneId = 0;
+            return key != null
+                && key.StartsWith(ZoneTomeKeyPrefix, StringComparison.Ordinal)
+                && ushort.TryParse(key.AsSpan(start: ZoneTomeKeyPrefix.Length), out zoneId);
+        }
+
+        public static bool HasZoneTome(BTPlayer player, ushort zoneId) => HasExplored(player: player, key: GetZoneTomeKey(zoneId: zoneId));
+
+        public static HashSet<ushort> GetUnlockedZoneTomeIds(BTPlayer player)
+        {
+            HashSet<string> exploreList = player?.ExploreList;
+            if (exploreList == null)
+            {
+                return new HashSet<ushort>();
+            }
+
+            lock (exploreList)
+            {
+                return GetUnlockedZoneTomeIds(exploredKeys: exploreList);
+            }
+        }
+
+        public static HashSet<ushort> GetUnlockedZoneTomeIds(IEnumerable<string> exploredKeys)
+        {
+            var zoneIds = new HashSet<ushort>();
+            if (exploredKeys == null)
+            {
+                return zoneIds;
+            }
+
+            foreach (string key in exploredKeys)
+            {
+                if (TryParseZoneTomeKey(key: key, zoneId: out ushort zoneId))
+                {
+                    zoneIds.Add(zoneId);
+                }
+            }
+
+            return zoneIds;
+        }
+
+        public static bool HasUnlockedDrop(IReadOnlyList<MobThatDropItem> drops, IReadOnlySet<ushort> unlockedZoneIds)
+        {
+            if (drops == null || unlockedZoneIds == null || unlockedZoneIds.Count == 0)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < drops.Count; i++)
+            {
+                if (unlockedZoneIds.Contains(drops[i].ZoneID))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
         public static string GetNamedKillKey(ushort zoneId, string name) => string.IsNullOrWhiteSpace(name) ? null : $"namedkill_{zoneId}_{name.Trim().ToLowerInvariant()}";
 
         public static bool HasExplored(BTPlayer player, string key)
@@ -159,7 +234,7 @@ namespace DOL.GS
             {
                 progress = new ExploreZoneProgress
                 {
-                    current = HasExplored(player, DiscoverArea.GetDungeonZoneExploreKey(zone.ID)) ? 1 : 0,
+                    current = HasZoneTome(player: player, zoneId: zone.ID) ? 1 : 0,
                     max = 1
                 };
             }
@@ -328,7 +403,7 @@ namespace DOL.GS
         public static void SendNamedZoneTomeProgress(BTPlayer player, ushort zoneId)
         {
             Zone zone = WorldMgr.GetZone(zoneId);
-            if (player == null || zone == null)
+            if (player == null || !IsTomeZone(zone: zone))
             {
                 return;
             }
@@ -403,12 +478,13 @@ namespace DOL.GS
         {
             Zone zone = WorldMgr.GetZone(zoneId);
             var progress = GetNamedProgress(player, zoneId);
+            bool available = IsTomeZone(zone: zone) && progress.max > 0;
             bool redeemed = HasExplored(player, GetNamedTomeKey(zoneId));
-            bool ready = progress.max > 0 && progress.current >= progress.max;
+            bool ready = available && progress.current >= progress.max;
 
             return new NamedTomeStatus
             {
-                status = progress.max <= 0 ? "unavailable" : redeemed ? "redeemed" : ready ? "ready" : "incomplete",
+                status = !available ? "unavailable" : redeemed ? "redeemed" : ready ? "ready" : "incomplete",
                 tomeName = $"Tome of {zone?.Description ?? "This Zone"}",
                 current = progress.current,
                 max = progress.max,
@@ -419,7 +495,7 @@ namespace DOL.GS
         private static bool RedeemNamedZoneTome(BTPlayer player, GameNPC redeemer, ushort zoneId)
         {
             Zone zone = WorldMgr.GetZone(zoneId);
-            if (zone == null)
+            if (!IsTomeZone(zone: zone))
             {
                 return false;
             }
@@ -597,7 +673,7 @@ namespace DOL.GS
         {
             eRealm? tomeRealm = GetTomeInteractionRealm(player, redeemer);
             return WorldMgr.Zones.Values
-                .Where(zone => IsNamedTomeZoneForRealm(zone, tomeRealm))
+                .Where(zone => IsTomeZone(zone: zone) && IsNamedTomeZoneForRealm(zone, tomeRealm))
                 .Where(zone => string.Equals(GetNamedTomeRedeemer(player, zone.ID, tomeRealm)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
                 .Where(zone =>
                 {
@@ -615,7 +691,7 @@ namespace DOL.GS
         {
             eRealm? tomeRealm = GetTomeInteractionRealm(player, redeemer);
             return WorldMgr.Zones.Values
-                .Where(zone => IsNamedTomeZoneForRealm(zone, tomeRealm))
+                .Where(zone => IsTomeZone(zone: zone) && IsNamedTomeZoneForRealm(zone, tomeRealm))
                 .Where(zone => string.Equals(GetNamedTomeRedeemer(player, zone.ID, tomeRealm)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
                 .Where(zone => GetNamedProgress(null, zone.ID).max > 0)
                 .OrderBy(zone => zone.ZoneRegion != null && zone.ZoneRegion.ID == redeemer.CurrentRegionID ? 0 : 1)

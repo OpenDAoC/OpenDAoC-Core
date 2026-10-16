@@ -12,13 +12,7 @@
     <summary>Expose Sir Dillus's treason by recovering a guard's diary and translating Arawnite orders for Captain Rhodri.</summary>
     <story>Captain Rhodri has enough testimony to suspect Sir Dillus, but suspicion cannot move Camelot against an Albion officer. You must take evidence from the renegade guard in Llyn Barfog, intercept the Arawnite Messenger who carries orders through Black Mtns. North, return those orders to Rhodri, and then carry them to Omis at Swanton Keep when Rhodri admits he cannot read them. If Omis can decipher the message and add his notes, Rhodri will have proof that the isolation of Barfog was bought rather than accidental.</story>
     <notes>Archive source: Allakhazam quest 284, Path of the Renegade. The archive identifies Captain Rhodri as the shared start NPC, Albion as the realm, Mercenary, Cabalist, Infiltrator, Reaver, Necromancer, and Heretic as the eligible classes, level 20 through 50, and Rebellion Accepted as the preceding chapter. Live MariaDB verification: Captain Rhodri is level 50, realm Albion, region 239, Snowdonia zone, Snowdonia Fortress area; Omis is level 8, realm Albion, region 239, Black Mtns. North zone, Swanton Keep area; the live renegade guard is level 20, realm None, region 239, Llyn Barfog; seven level-19 realm-none Arawnite Messenger rows are present in region 239, Black Mtns. North. The archive lists Cloak of Heresy for Heretic, but the live database has no matching itemtemplate by ID or name, so no unverified substitute is granted. The five other archive rewards use the exact verified live templates dbe_97437, dbe_820909, dbe_604497, dbe_40474, and dbe_910456. The archive confirms experience and coin rewards but does not state an exact coin amount; the existing level-20 server reward policy uses 6000 copper, while the captured quest award verifies 3557893 experience. Realm points and bounty points are not awarded.</notes>
-    <items>
-        <item id="albion_shadows_epic_20_guards_diary"
-              model="498"
-              name="Guard's Diary"
-              description="THIS ITEM IS PART OF THE PATH OF THE RENEGADE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="13, 9, 11, 12, 19, 33" />
@@ -156,7 +150,6 @@
                 <remove-item itemId="albion_shadows_epic_20_arawnite_orders"
                              count="1" />
                 <say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">This is the proof we needed. The diary established that the renegades were waiting for an Arawnite message, and Omis's deciphering establishes that Sir Dillus accepted payment to keep Albion's help away from Llyn Barfog. I will place the orders before Sir Bors and see that Camelot answers the betrayal. You have carried the evidence through danger without allowing it to vanish into rumour. Continue your training, and when you reach level 25, return here so we can finish the matter with the renegades.</say>
-                <complete-quest>Captain Rhodri carries the translated orders to Sir Bors. At level 25, return to Captain Rhodri at Snowdonia Fortress for Regal Nobility.</complete-quest>
             </on-complete>
         </step>
     </steps>

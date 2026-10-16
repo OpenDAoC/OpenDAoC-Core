@@ -32,7 +32,7 @@ public static class QuestDirectorConditionEvaluator
         switch (condition.Type.ToLowerInvariant())
         {
             case "level":
-                return int.TryParse(condition.Value, out int level) && player.Level == level;
+                return int.TryParse(condition.Value, out int level) && player.Level >= level;
             case "realm":
                 return Enum.TryParse(condition.Value, true, out eRealm namedRealm) && player.Realm == namedRealm ||
                     int.TryParse(condition.Value, out int realm) && (int)player.Realm == realm;

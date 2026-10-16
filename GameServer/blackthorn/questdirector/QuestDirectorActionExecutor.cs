@@ -244,6 +244,7 @@ public static class QuestDirectorActionExecutor
                 {
                     bool spawned;
                     string spawnError;
+                    GameNPC spawnedNpc = null;
                     if (action.Spawn != null)
                     {
                         Region region = WorldMgr.GetRegion(action.Spawn.RegionId);
@@ -254,7 +255,7 @@ public static class QuestDirectorActionExecutor
                             action.Spawn.Y,
                             action.Spawn.Z,
                             action.Spawn.Heading,
-                            out _);
+                            out spawnedNpc);
                         spawnError = region == null
                             ? $"Region {action.Spawn.RegionId} was not available."
                             : "The NPC Director instance could not be created at the requested coordinates.";
@@ -263,16 +264,18 @@ public static class QuestDirectorActionExecutor
                     {
                         int x = player.X + Util.Random(-action.SpawnRadius, action.SpawnRadius);
                         int y = player.Y + Util.Random(-action.SpawnRadius, action.SpawnRadius);
-                        spawned = NpcDirectorRegistry.TrySpawnAt(action.Target, player.CurrentRegion, x, y, player.Z, player.Heading, out _);
+                        spawned = NpcDirectorRegistry.TrySpawnAt(action.Target, player.CurrentRegion, x, y, player.Z, player.Heading, out spawnedNpc);
                         spawnError = "The NPC Director instance could not be created near the player.";
                     }
                     else
                     {
-                        spawned = NpcDirectorRegistry.TrySpawn(action.Target, player, out _, out spawnError);
+                        spawned = NpcDirectorRegistry.TrySpawn(action.Target, player, out spawnedNpc, out spawnError);
                     }
 
                     if (!spawned)
                         Log.Error($"Quest Director could not spawn NPC Director definition '{action.Target}': {spawnError}");
+                    else
+                        runtime?.TrackDirectorNpc(spawnedNpc);
                 }
                 break;
             }

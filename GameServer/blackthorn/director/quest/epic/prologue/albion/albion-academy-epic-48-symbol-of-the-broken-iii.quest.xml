@@ -19,18 +19,7 @@
         <npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b"
              class="7" />
     </offer-npcs>
-    <items>
-        <item id="albion_academy_epic_48_cirfans_heart"
-              name="Cirfans' Heart"
-              model="595"
-              description="THIS ITEM IS PART OF THE POINT OF Symbol of the Broken (Level 48) EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-        <item id="albion_academy_epic_48_unawakened_ritual_dagger"
-              name="Unawakened Jeweled Ritual Dagger"
-              model="3"
-              description="THIS ITEM IS PART OF THE POINT OF Symbol of the Broken (Level 48) EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="4, 8, 7" />
@@ -245,9 +234,6 @@
                               itemId="quest_jeweled_ritual_dagger"
                               count="1" />
             </objectives>
-            <on-complete>
-                <complete-quest>You give the jeweled ritual dagger to Esmond for safekeeping and complete the level-48 chapter of Symbol of the Broken.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="1335048960"

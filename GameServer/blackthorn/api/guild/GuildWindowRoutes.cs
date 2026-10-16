@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -22,6 +23,43 @@ namespace DOL.GS
         private const int MaxEvents = 40;
         private const int MaxActivity = 80;
         private const int RedisListCacheSeconds = 5;
+        private const int MaxRankTitleLength = 24;
+
+        // Server-local time each character left the world during this uptime. Member views built
+        // at startup carry the saved LastPlayed; this covers everyone who has logged out since.
+        private static readonly ConcurrentDictionary<string, DateTime> LastSeenLocal = new();
+
+        // The rights a guild rank can hold, in the order the rank editor shows them.
+        internal static readonly (string Key, Func<DbGuildRank, bool> Get, Action<DbGuildRank, bool> Set)[] RankRights =
+        {
+            ("GcHear", r => r.GcHear, (r, v) => r.GcHear = v),
+            ("GcSpeak", r => r.GcSpeak, (r, v) => r.GcSpeak = v),
+            ("OcHear", r => r.OcHear, (r, v) => r.OcHear = v),
+            ("OcSpeak", r => r.OcSpeak, (r, v) => r.OcSpeak = v),
+            ("AcHear", r => r.AcHear, (r, v) => r.AcHear = v),
+            ("AcSpeak", r => r.AcSpeak, (r, v) => r.AcSpeak = v),
+            ("Invite", r => r.Invite, (r, v) => r.Invite = v),
+            ("SelfInvite", r => r.SelfInvite, (r, v) => r.SelfInvite = v),
+            ("Promote", r => r.Promote, (r, v) => r.Promote = v),
+            ("Remove", r => r.Remove, (r, v) => r.Remove = v),
+            ("View", r => r.View, (r, v) => r.View = v),
+            ("Emblem", r => r.Emblem, (r, v) => r.Emblem = v),
+            ("Alli", r => r.Alli, (r, v) => r.Alli = v),
+            ("Buff", r => r.Buff, (r, v) => r.Buff = v),
+            ("Claim", r => r.Claim, (r, v) => r.Claim = v),
+            ("Upgrade", r => r.Upgrade, (r, v) => r.Upgrade = v),
+            ("Release", r => r.Release, (r, v) => r.Release = v),
+            ("Dues", r => r.Dues, (r, v) => r.Dues = v),
+            ("Withdraw", r => r.Withdraw, (r, v) => r.Withdraw = v),
+        };
+
+        internal static void MarkLastSeen(string characterId)
+        {
+            if (!string.IsNullOrEmpty(characterId))
+            {
+                LastSeenLocal[characterId] = DateTime.Now;
+            }
+        }
 
         internal static async Task<T> ReadDto<T>(HttpContext context)
         {
@@ -102,6 +140,7 @@ namespace DOL.GS
             }
 
             Dictionary<string, GuildMgr.GuildMemberView> memberViews = GuildMgr.GetGuildMemberViews(guild) ?? new Dictionary<string, GuildMgr.GuildMemberView>();
+            bool canViewDetails = CanViewDetails(viewerCharacter, guild);
             List<GamePlayer> onlineMembers = guild.GetListOfOnlineMembers();
             Dictionary<string, GamePlayer> onlineById = onlineMembers
                 .Where(member => !string.IsNullOrWhiteSpace(member.InternalID))
@@ -122,7 +161,10 @@ namespace DOL.GS
                     motd = guild.Motd ?? string.Empty,
                     treasury = Money.GetString((long)guild.GetGuildBank()),
                     keepClaim = guild.ClaimedKeeps?.FirstOrDefault()?.Name ?? string.Empty,
-                    allianceName = guild.alliance?.DbAlliance?.AllianceName ?? string.Empty
+                    allianceName = guild.alliance?.DbAlliance?.AllianceName ?? string.Empty,
+                    duesOn = guild.IsGuildDuesOn(),
+                    duesPercent = guild.GetGuildDuesPercent(),
+                    guildHouseNumber = guild.GuildHouseNumber
                 },
                 viewer = new GuildViewerDto
                 {
@@ -131,12 +173,16 @@ namespace DOL.GS
                     rankLevel = viewerCharacter.GuildRank,
                     isLeader = IsLeader(viewerCharacter, guild),
                     canManageRanks = CanManageRanks(viewerCharacter, guild),
-                    canInviteMembers = CanInviteMembers(viewerCharacter, guild)
+                    canInviteMembers = CanInviteMembers(viewerCharacter, guild),
+                    canViewDetails = canViewDetails,
+                    canRemoveMembers = CanRemoveMembers(viewerCharacter, guild),
+                    canEditRanks = IsLeader(viewerCharacter, guild),
+                    canManageEvents = IsLeader(viewerCharacter, guild)
                 },
                 members = memberViews.Values
                     .OrderByDescending(member => onlineById.ContainsKey(member.InternalID))
                     .ThenBy(member => member.Name)
-                    .Select(member => ToMemberDto(member, onlineById, guild, viewerCharacter))
+                    .Select(member => ToMemberDto(member, onlineById, guild, viewerCharacter, canViewDetails))
                     .ToList(),
                 ranks = GetRankDtos(guild),
                 pinnedMessages = new List<GuildPinnedMessageDto>(),
@@ -175,6 +221,19 @@ namespace DOL.GS
         {
             DbGuildRank rank = GetCharacterRank(character, guild);
             return rank != null && (rank.RankLevel == 0 || rank.Promote);
+        }
+
+        /// <summary>The View right: zone and other member details in the roster.</summary>
+        internal static bool CanViewDetails(DbCoreCharacter character, Guild guild)
+        {
+            DbGuildRank rank = GetCharacterRank(character, guild);
+            return rank != null && (rank.RankLevel == 0 || rank.View);
+        }
+
+        internal static bool CanRemoveMembers(DbCoreCharacter character, Guild guild)
+        {
+            DbGuildRank rank = GetCharacterRank(character, guild);
+            return rank != null && (rank.RankLevel == 0 || rank.Remove);
         }
 
         internal static bool CanInviteMembers(DbCoreCharacter character, Guild guild)
@@ -317,7 +376,7 @@ namespace DOL.GS
             return new GuildRankChangeResult
             {
                 success = true,
-                member = changedMemberView == null ? null : ToMemberDto(changedMemberView, onlineById, guild, viewerCharacter)
+                member = changedMemberView == null ? null : ToMemberDto(changedMemberView, onlineById, guild, viewerCharacter, CanViewDetails(viewerCharacter, guild))
             };
         }
 
@@ -367,6 +426,38 @@ namespace DOL.GS
             SaveList(GetEventsKey(guildId), events.Take(MaxEvents));
             AppendActivity(guildId, "event", creator.Name, $"scheduled {guildEvent.title}.", guildEvent.startsAt);
             return guildEvent;
+        }
+
+        internal static GuildEventDto UpdateEvent(string guildId, UpdateGuildEventDto dto)
+        {
+            List<GuildEventDto> events = LoadEvents(guildId);
+            GuildEventDto guildEvent = events.FirstOrDefault(e => e.id == dto.eventId);
+            if (guildEvent == null)
+            {
+                return null;
+            }
+
+            guildEvent.title = dto.title.Trim();
+            guildEvent.description = (dto.description ?? string.Empty).Trim();
+            if (dto.startsAt != default)
+            {
+                guildEvent.startsAt = dto.startsAt.ToUniversalTime();
+            }
+
+            SaveList(GetEventsKey(guildId), events.Take(MaxEvents));
+            return guildEvent;
+        }
+
+        internal static bool DeleteEvent(string guildId, string eventId)
+        {
+            List<GuildEventDto> events = LoadEvents(guildId);
+            if (events.RemoveAll(e => e.id == eventId) == 0)
+            {
+                return false;
+            }
+
+            SaveList(GetEventsKey(guildId), events);
+            return true;
         }
 
         internal static bool RespondToEvent(string guildId, string characterId, string eventId, string response)
@@ -428,7 +519,7 @@ namespace DOL.GS
             AppendActivity(guild.GuildID, "new-member", character.Name, "joined the guild.", DateTime.UtcNow);
         }
 
-        private static GuildMemberSummaryDto ToMemberDto(GuildMgr.GuildMemberView member, Dictionary<string, GamePlayer> onlineById, Guild guild, DbCoreCharacter viewerCharacter)
+        private static GuildMemberSummaryDto ToMemberDto(GuildMgr.GuildMemberView member, Dictionary<string, GamePlayer> onlineById, Guild guild, DbCoreCharacter viewerCharacter, bool canViewDetails)
         {
             onlineById.TryGetValue(member.InternalID, out GamePlayer onlinePlayer);
             int.TryParse(member.Level, out int level);
@@ -448,8 +539,128 @@ namespace DOL.GS
                 rankLevel = rankLevel,
                 rankTitle = rank?.Title ?? $"Rank {rankLevel}",
                 permissions = GetPermissionLabels(rank),
-                canChangeRank = CanChangeMemberRank(viewerCharacter?.GuildRank ?? 10, (ushort)rankLevel, rankLevel)
+                canChangeRank = CanChangeMemberRank(viewerCharacter?.GuildRank ?? 10, (ushort)rankLevel, rankLevel),
+                zone = canViewDetails && onlinePlayer != null ? onlinePlayer.CurrentZone?.Description ?? string.Empty : null,
+                lastOnlineMinutes = onlinePlayer != null ? 0 : GetLastOnlineMinutes(member)
             };
+        }
+
+        private static int? GetLastOnlineMinutes(GuildMgr.GuildMemberView member)
+        {
+            DateTime last = LastSeenLocal.TryGetValue(member.InternalID, out DateTime seen) ? seen : member.LastPlayed;
+            if (last == default || last == DateTime.MinValue)
+            {
+                return null;
+            }
+
+            return Math.Max(1, (int)(DateTime.Now - last).TotalMinutes);
+        }
+
+        internal static GuildActionResult RemoveMember(string accountName, BTPlayer player, GuildMemberActionDto dto)
+        {
+            if (!TryGetViewerGuild(accountName, player, out DbCoreCharacter viewerCharacter, out Guild guild))
+            {
+                return GuildActionResult.Fail("No guild found for this account");
+            }
+
+            if (dto == null || string.IsNullOrWhiteSpace(dto.characterId))
+            {
+                return GuildActionResult.Fail("Character id is required");
+            }
+
+            DbGuildRank viewerRank = GetCharacterRank(viewerCharacter, guild);
+            if (viewerRank == null || !(viewerRank.RankLevel == 0 || viewerRank.Remove))
+            {
+                return GuildActionResult.Fail("Your guild rank cannot remove members");
+            }
+
+            GamePlayer onlineTarget = guild.GetListOfOnlineMembers()
+                .FirstOrDefault(member => member.InternalID == dto.characterId);
+            DbCoreCharacter targetCharacter = onlineTarget?.DBCharacter ?? BTUtils.GetPlayer(dto.characterId);
+            if (targetCharacter == null || targetCharacter.GuildID != guild.GuildID)
+            {
+                return GuildActionResult.Fail("That character is not in your guild");
+            }
+
+            if (targetCharacter.ObjectId == viewerCharacter.ObjectId)
+            {
+                return GuildActionResult.Fail("Use /gc quit to leave the guild");
+            }
+
+            ushort targetRank = onlineTarget?.GuildRank?.RankLevel ?? targetCharacter.GuildRank;
+            if (targetRank == 0)
+            {
+                return GuildActionResult.Fail("The guildmaster cannot be removed");
+            }
+
+            if (viewerRank.RankLevel != 0 && targetRank <= viewerRank.RankLevel)
+            {
+                return GuildActionResult.Fail("You can only remove members below your rank");
+            }
+
+            string targetName = targetCharacter.Name;
+            guild.SendMessageToGuildMembers($"{viewerCharacter.Name} removed {targetName} from the guild.", eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+
+            if (onlineTarget != null)
+            {
+                if (!guild.RemovePlayer(viewerCharacter.Name, onlineTarget))
+                {
+                    return GuildActionResult.Fail($"Could not remove {targetName}");
+                }
+            }
+            else
+            {
+                targetCharacter.GuildID = string.Empty;
+                targetCharacter.GuildRank = 9;
+                GameServer.Database.SaveObject(targetCharacter);
+                GuildMgr.RemoveCharacterFromGuildMemberViews(guild, targetCharacter.ObjectId);
+            }
+
+            return new GuildActionResult { success = true };
+        }
+
+        internal static GuildActionResult UpdateRank(string accountName, BTPlayer player, GuildRankUpdateDto dto)
+        {
+            if (!TryGetViewerGuild(accountName, player, out DbCoreCharacter viewerCharacter, out Guild guild))
+            {
+                return GuildActionResult.Fail("No guild found for this account");
+            }
+
+            if (!IsLeader(viewerCharacter, guild))
+            {
+                return GuildActionResult.Fail("Only the guildmaster can edit ranks");
+            }
+
+            if (dto == null || dto.rankLevel < 1 || dto.rankLevel > 9)
+            {
+                return GuildActionResult.Fail("That rank cannot be edited");
+            }
+
+            DbGuildRank rank = guild.GetRankByID(dto.rankLevel);
+            if (rank == null)
+            {
+                return GuildActionResult.Fail("Guild rank not found");
+            }
+
+            string title = (dto.title ?? string.Empty).Trim();
+            if (title.Length > 0)
+            {
+                rank.Title = title.Length > MaxRankTitleLength ? title[..MaxRankTitleLength] : title;
+            }
+
+            if (dto.rights != null)
+            {
+                foreach (var right in RankRights)
+                {
+                    if (dto.rights.TryGetValue(right.Key, out bool value))
+                    {
+                        right.Set(rank, value);
+                    }
+                }
+            }
+
+            GameServer.Database.SaveObject(rank);
+            return new GuildActionResult { success = true, rank = ToRankDto(rank) };
         }
 
         private static List<GuildRankDto> GetRankDtos(Guild guild)
@@ -467,7 +678,8 @@ namespace DOL.GS
             {
                 level = rank.RankLevel,
                 title = rank.Title ?? $"Rank {rank.RankLevel}",
-                permissions = GetPermissionLabels(rank)
+                permissions = GetPermissionLabels(rank),
+                rights = RankRights.ToDictionary(right => right.Key, right => right.Get(rank))
             };
         }
 
@@ -892,6 +1104,140 @@ namespace DOL.GS
         }
     }
 
+    [APIRoute(APIMethod.POST, "/guild/members/remove", "Remove a member from the guild")]
+    public class RemoveGuildMember : InGameRouteHandler
+    {
+        public override bool RequiresPlayerInGame => false;
+
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (c.Response.HasStarted) return;
+            GuildMemberActionDto dto = await GuildWindowApi.ReadDto<GuildMemberActionDto>(c);
+
+            TaskCompletionSource<GuildActionResult> removeTask = new();
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (accountName, player, dto, removeTask) = state;
+                removeTask.SetResult(GuildWindowApi.RemoveMember(accountName, player, dto));
+            }, (AccountName, Player, dto, removeTask));
+
+            await c.Response.WriteAsJsonAsync(await removeTask.Task);
+            taskCompletionSource.SetResult();
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/guild/ranks/update", "Rename a guild rank and set its rights")]
+    public class UpdateGuildRank : InGameRouteHandler
+    {
+        public override bool RequiresPlayerInGame => false;
+
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (c.Response.HasStarted) return;
+            GuildRankUpdateDto dto = await GuildWindowApi.ReadDto<GuildRankUpdateDto>(c);
+
+            TaskCompletionSource<GuildActionResult> updateTask = new();
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (accountName, player, dto, updateTask) = state;
+                updateTask.SetResult(GuildWindowApi.UpdateRank(accountName, player, dto));
+            }, (AccountName, Player, dto, updateTask));
+
+            await c.Response.WriteAsJsonAsync(await updateTask.Task);
+            taskCompletionSource.SetResult();
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/guild/events/update", "Edit a guild event")]
+    public class UpdateGuildEvent : InGameRouteHandler
+    {
+        public override bool RequiresPlayerInGame => false;
+
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (c.Response.HasStarted) return;
+            UpdateGuildEventDto dto = await GuildWindowApi.ReadDto<UpdateGuildEventDto>(c);
+
+            if (dto == null || string.IsNullOrWhiteSpace(dto.eventId) || string.IsNullOrWhiteSpace(dto.title))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Event id and title are required" });
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            GuildWindowRequestContext request = await GuildEventRoutes.GetLeaderContext(AccountName, Player);
+            if (!request.success)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = request.error });
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            GuildEventDto guildEvent = GuildWindowApi.UpdateEvent(request.guildId, dto);
+            await c.Response.WriteAsJsonAsync(guildEvent == null
+                ? new { success = false, error = "Event not found", guildEvent }
+                : new { success = true, error = (string)null, guildEvent });
+            taskCompletionSource.SetResult();
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/guild/events/delete", "Delete a guild event")]
+    public class DeleteGuildEvent : InGameRouteHandler
+    {
+        public override bool RequiresPlayerInGame => false;
+
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (c.Response.HasStarted) return;
+            GuildEventResponseDto dto = await GuildWindowApi.ReadDto<GuildEventResponseDto>(c);
+
+            if (dto == null || string.IsNullOrWhiteSpace(dto.eventId))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Event id is required" });
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            GuildWindowRequestContext request = await GuildEventRoutes.GetLeaderContext(AccountName, Player);
+            if (!request.success)
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = request.error });
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            bool deleted = GuildWindowApi.DeleteEvent(request.guildId, dto.eventId);
+            await c.Response.WriteAsJsonAsync(new { success = deleted, error = deleted ? null : "Event not found" });
+            taskCompletionSource.SetResult();
+        }
+    }
+
+    internal static class GuildEventRoutes
+    {
+        /// <summary>The viewer's guild, failing unless they lead it: events are the guildmaster's to manage.</summary>
+        internal static async Task<GuildWindowRequestContext> GetLeaderContext(string accountName, BTPlayer player)
+        {
+            TaskCompletionSource<GuildWindowRequestContext> requestTask = new();
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (accountName, player, requestTask) = state;
+                requestTask.SetResult(GuildWindowApi.GetRequestContext(accountName, player));
+            }, (accountName, player, requestTask));
+
+            GuildWindowRequestContext request = await requestTask.Task;
+            if (request.success && !request.isLeader)
+            {
+                return new GuildWindowRequestContext { success = false, error = "Only the guildmaster can manage events" };
+            }
+
+            return request;
+        }
+    }
+
     internal class GuildWindowRequestContext
     {
         public bool success { get; set; }
@@ -904,6 +1250,20 @@ namespace DOL.GS
     public class GuildActivityTracker
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        [GameServerStartedEvent]
+        public static void OnServerStarted(DOLEvent e, object sender, EventArgs args)
+        {
+            GameEventMgr.AddHandler(GamePlayerEvent.Quit, OnPlayerQuit);
+        }
+
+        private static void OnPlayerQuit(DOLEvent e, object sender, EventArgs args)
+        {
+            if (sender is GamePlayer player)
+            {
+                GuildWindowApi.MarkLastSeen(player.InternalID);
+            }
+        }
 
         [OnPlayerAction(EPlayerAction.LevelUp)]
         private static void OnPlayerLevelUp(BTPlayer player, LevelUpEventArgs args)
@@ -957,6 +1317,9 @@ namespace DOL.GS
         public string treasury { get; set; }
         public string keepClaim { get; set; }
         public string allianceName { get; set; }
+        public bool duesOn { get; set; }
+        public long duesPercent { get; set; }
+        public int guildHouseNumber { get; set; }
     }
 
     public class GuildViewerDto
@@ -967,6 +1330,10 @@ namespace DOL.GS
         public bool isLeader { get; set; }
         public bool canManageRanks { get; set; }
         public bool canInviteMembers { get; set; }
+        public bool canViewDetails { get; set; }
+        public bool canRemoveMembers { get; set; }
+        public bool canEditRanks { get; set; }
+        public bool canManageEvents { get; set; }
     }
 
     public class GuildMemberSummaryDto
@@ -982,6 +1349,10 @@ namespace DOL.GS
         public string rankTitle { get; set; }
         public List<string> permissions { get; set; }
         public bool canChangeRank { get; set; }
+        /// <summary>Current zone; only sent to viewers with the View right, and only while online.</summary>
+        public string zone { get; set; }
+        /// <summary>0 while online; null when the server does not know.</summary>
+        public int? lastOnlineMinutes { get; set; }
     }
 
     public class GuildRankDto
@@ -989,6 +1360,7 @@ namespace DOL.GS
         public int level { get; set; }
         public string title { get; set; }
         public List<string> permissions { get; set; }
+        public Dictionary<string, bool> rights { get; set; }
     }
 
     public class GuildPinnedMessageDto
@@ -1056,6 +1428,42 @@ namespace DOL.GS
         public static GuildRankChangeResult Fail(string error)
         {
             return new GuildRankChangeResult
+            {
+                success = false,
+                error = error
+            };
+        }
+    }
+
+    public class UpdateGuildEventDto
+    {
+        public string eventId { get; set; }
+        public string title { get; set; }
+        public string description { get; set; }
+        public DateTime startsAt { get; set; }
+    }
+
+    public class GuildMemberActionDto
+    {
+        public string characterId { get; set; }
+    }
+
+    public class GuildRankUpdateDto
+    {
+        public int rankLevel { get; set; }
+        public string title { get; set; }
+        public Dictionary<string, bool> rights { get; set; }
+    }
+
+    public class GuildActionResult
+    {
+        public bool success { get; set; }
+        public string error { get; set; }
+        public GuildRankDto rank { get; set; }
+
+        public static GuildActionResult Fail(string error)
+        {
+            return new GuildActionResult
             {
                 success = false,
                 error = error

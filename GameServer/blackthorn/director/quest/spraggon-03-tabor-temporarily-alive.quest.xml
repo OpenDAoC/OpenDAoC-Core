@@ -83,7 +83,6 @@
             </objectives>
             <on-complete>
                 <say npcId="brannoc-spraggon">Dramacus lent the time, but a ghost holds the account. We must settle with both.</say>
-                <complete-quest>Tabor's borrowed tomorrow is cancelled and its lender exposed.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -14,16 +14,7 @@
     <offer-npcs>
         <npc npcId="epic-hibernia-brigit" />
     </offer-npcs>
-    <items>
-        <item id="e47rioldna"
-              name="Rioldna's Stone"
-              model="101"
-              description="A cold stone released when Rioldna's unnatural hold on the mortal world is broken." />
-        <item id="e47queen"
-              name="Faerie Queen's Stone"
-              model="101"
-              description="A pale stone claimed from the Faerie Queen after her three maidens are defeated." />
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
@@ -166,9 +157,6 @@
                               itemId="e47queen"
                               count="1" />
             </objectives>
-            <on-complete>
-                <complete-quest>Ceri accepts both stones and preserves their joined memory for the work ahead. At level 50, return to your class trainer in Tir na Nog to begin the hunt for the captive steed and the far dorochas.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="0"

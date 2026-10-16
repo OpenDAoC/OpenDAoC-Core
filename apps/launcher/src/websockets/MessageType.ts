@@ -57,4 +57,5 @@ export enum MessageType {
   RefetchExplorationPolygons = 1004,
   FloatingUiEvent = 1005,
   ActiveWeaponSlot = 1006,
+  CloseWindow = 1007,
 }

@@ -1,24 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-rogue-epic-50-war-concluded-iv"
-       version="2"
-       name="Epic - War Concluded (Level 50)"
+       version="4"
+       name="Epic - War Concluded IV"
        startNpcId="epic-midgard-masrim"
        minLevel="50"
        maxLevel="50"
        repeatLimit="1">
-    <summary>Slay Oona in Raumarik, give her head to Masrim, and carry Masrim's sealed pouch to Morlin Caan.</summary>
-    <story>The Hibernian plot ends with Oona and the undead host guarding her at the confluence of Raumarik's rivers.</story>
-    <notes>Sources: Allakhazam quest 653, supplied archive, and legacy DOL Rogue_50 implementation. Production verifies Oona at region 240, 607233,786850,4384 and all twelve Hunter/Shadowblade epic armor templates. The Allakhazam account confirms six pieces of 100 AF, 100 quality, 35 percent bonus armor.</notes>
+    <summary>Speak with Masrim in Fort Atla, slay Oona in Raumarik, give her head to Masrim, and carry Masrim's sealed pouch to Morlin Caan.</summary>
+    <story>Masrim's final warning sends you after Oona and the undead host guarding her at the confluence of Raumarik's rivers.</story>
+    <notes>Sources: Allakhazam quest 653, supplied archive, and legacy DOL Rogue_50 implementation. Production verifies Masrim as epic-midgard-masrim, level 40, Realm 2, region 240 at 749099,813104,4437, and Fort Atla as area 5783ee28-0d53-4381-a848-5f7178ca3e83 in region 240 at 749260,815624,4408. Production also verifies Oona at region 240, 607233,786850,4384 and all twelve Hunter/Shadowblade epic armor templates. The Allakhazam account confirms six pieces of 100 AF, 100 quality, 35 percent bonus armor.</notes>
     <offer-npcs>
         <npc npcId="epic-midgard-masrim" />
     </offer-npcs>
-    <items>
-        
-        <item id="rog50pouch"
-              name="Masrim's Sealed Pouch"
-              model="488" />
-    </items>
     <eligibility>
         <realm value="Midgard" />
         <class-any value="25, 23" />
@@ -31,6 +25,23 @@
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="00-masrim">
+            <title>Masrim's Final Warning</title>
+            <description>Speak with Masrim in Fort Atla before you leave for Raumarik and learn why Oona must be stopped.</description>
+            <goal>Talk to Masrim in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The evidence we have gathered has brought the hidden war to its last visible keeper. Oona is not another frightened survivor or a stray servant of the dead; she stands at the confluence of Raumarik's rivers while an undead host gathers around the purpose she still protects. If she escapes, the Hibernian design may find a new voice before Morlin and I can carry the truth beyond Fort Atla. Travel to Raumarik, find Oona, and end her part in this chain. When she falls, bring me the proof of her defeat here in Fort Atla. I will seal it for Morlin Caan in Jordheim, because the war cannot be called concluded while its final witness still commands the dead.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-midgard-masrim" />
+            </objectives>
+        </step>
         <step id="01-oona">
             <title>Oona at the River Confluence</title>
             <description>In Raumarik, follow the western river south beyond the bears and savage winter wolves to the peninsula where the rivers meet.</description>
@@ -41,13 +52,21 @@
             <on-complete>
                 <give-item itemId="oona_head"
                            count="1" />
-                <dialogue>You collect Oona's Head. The wider story begins here: The Hibernian plot ends with Oona and the undead host guarding her at the confluence of Raumarik's rivers. The immediate scene is this: In Raumarik, follow the western river south beyond the bears and savage winter wolves to the peninsula where the rivers meet. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
             </on-complete>
         </step>
         <step id="02-masrim">
             <title>Oona's Head</title>
             <description>Return to Masrim in Fort Atla. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Oona's Head to Masrim in Fort Atla.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-masrim">
+                    <on-receive-item itemId="oona_head">
+                        <actions>
+                            <say-to-player target="event-player">You have returned with Oona's Head, and that proof confirms the last living keeper of the Hibernian chain has been silenced. Her defeat does not erase the dead that answered her, but it breaks the hand that kept this part of the design moving through Raumarik. I will preserve what you carried back and send the account to Morlin Caan, whose memory has guided this investigation from its first hidden remnant. The evidence must travel under seal now, because too many hands have tried to turn each discovery into another command for the undead. I will place the proof in a sealed pouch for Morlin. Take it to him in Jordheim and let him decide how Midgard records the end of this war.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="epic-midgard-masrim"
                               itemId="oona_head"
@@ -58,13 +77,22 @@
                              count="1" />
                 <give-item itemId="rog50pouch"
                            count="1" />
-                <dialogue>Masrim seals her proof in a pouch and sends you to Morlin Caan in Jordheim. The wider story begins here: The Hibernian plot ends with Oona and the undead host guarding her at the confluence of Raumarik's rivers. The immediate scene is this: Return to Masrim in Fort Atla. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Masrim seals her proof in a pouch and sends you to Morlin Caan in Jordheim.</dialogue>
             </on-complete>
         </step>
         <step id="03-morlin">
             <title>War Concluded</title>
             <description>Carry Masrim's sealed pouch to Morlin Caan in Jordheim. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give the sealed pouch to Morlin Caan in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1">
+                    <on-receive-item itemId="rog50pouch">
+                        <actions>
+                            <say-to-player target="event-player">Masrim's sealed pouch has reached me, and with it comes the proof that Oona's defeat was not an isolated victory on a distant road. You followed the hidden chain from its first restless dead to the hand that still tried to keep the Hibernian design alive, then carried the final account back through Fort Atla without allowing the evidence to disappear into rumor. I will record Oona's fall beside Masrim's report and mark this chapter of the old war as concluded. Midgard's enemies may gather again, but this command has lost the keeper who gave it direction. Accept the armor prepared for your discipline, and remember that the reward belongs to the patience and courage that brought the truth home.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1"
                               itemId="rog50pouch"
@@ -73,7 +101,6 @@
             <on-complete>
                 <remove-item itemId="rog50pouch"
                              count="1" />
-                <complete-quest>Morlin accepts Masrim's proof and grants the complete epic armor of your discipline. The war is concluded.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -10,17 +10,7 @@
        nextQuestId="midgard-viking-epic-40-blessed-enchantments">
     <summary>Carry Yggdra's Ice into Muspelheim, wrest the speaking axe Thane's Blood from the Seer of Ancient Dawning, and surrender both relics to the dverge smith.</summary>
     <story>The Red Daggers seek Thane's Blood, an axe forged when Midgard was young. Dahn can provide Yggdra's Ice, a charm needed to face the weapon's fiery guardian. Deep in Muspelheim, the Seer of Ancient Dawning keeps the axe in a burning grave - but Thane's Blood chooses its own wielder, and may reject even the warrior who frees it.</story>
-    <items>
-        <item id="midgard_viking_epic_30_yggdras_ice"
-              name="Yggdra's Ice"
-              model="101"
-              description="THIS ITEM IS PART OF THE THANE'S BLOOD EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="midgard_viking_epic_30_thanes_blood"
-              name="Thane's Blood"
-              model="68"
-              description="THIS ITEM IS PART OF THE THANE'S BLOOD EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="22, 31, 24, 21, 32" />
@@ -41,12 +31,12 @@
                 <npc npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The Gythja sent you back to me? Then you mean to seek [Thane's Blood]. The wider story begins here: The Red Daggers seek Thane's Blood, an axe forged when Midgard was young. The immediate scene is this: Dahn realizes that the Gythja sent you back to seek Thane's Blood and prepares the charm needed for the search. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">The Gythja sent you back to me? Then you mean to seek [Thane's Blood].</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Thane's Blood">
                         <actions>
-                            <say-to-player target="event-player">Take Yggdra's Ice. Wear its protection when you face the Seer of Ancient Dawning in the heart of Muspelheim's fires. If you win the axe, listen before you presume to wield it. The wider story begins here: The Red Daggers seek Thane's Blood, an axe forged when Midgard was young. The immediate scene is this: Dahn realizes that the Gythja sent you back to seek Thane's Blood and prepares the charm needed for the search. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Take Yggdra's Ice. Wear its protection when you face the Seer of Ancient Dawning in the heart of Muspelheim's fires. If you win the axe, listen before you presume to wield it.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -54,7 +44,7 @@
             <objectives>
                 <whisper-npc npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b"
                              phrase="Thane's Blood"
-                             prompt="Dahn knows how to prepare you to seek [Thane's Blood]. The wider story begins here: The Red Daggers seek Thane's Blood, an axe forged when Midgard was young. The immediate scene is this: Dahn realizes that the Gythja sent you back to seek Thane's Blood and prepares the charm needed for the search. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Dahn knows how to prepare you to seek [Thane's Blood]." />
             </objectives>
             <on-complete>
                 <give-item itemId="midgard_viking_epic_30_yggdras_ice"
@@ -92,7 +82,7 @@
                 <use-item itemId="midgard_viking_epic_30_thanes_blood" />
             </objectives>
             <on-complete>
-                <dialogue>Thane's Blood says, "Child of Midgard. Think to wield me? You cannot. Return me to the dverge smith that forges weapons from the fires of Muspelheim. I choose my wielder. I do not choose you." The wider story begins here: The Red Daggers seek Thane's Blood, an axe forged when Midgard was young. The immediate scene is this: The power bound to The Axe Chooses will remain dormant until you act. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>Thane's Blood says, "Child of Midgard. Think to wield me? You cannot. Return me to the dverge smith that forges weapons from the fires of Muspelheim. I choose my wielder. I do not choose you."</dialogue>
             </on-complete>
         </step>
         <step id="return-the-axe">
@@ -103,7 +93,7 @@
                 <npc npcId="8414a40d-a649-4938-867b-44e972dc198f">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">What brings a warrior of Midgard here? By the fires - you bring me Thane's Blood! Give me the axe, then quickly give me Yggdra's Ice. I need both! The wider story begins here: The Red Daggers seek Thane's Blood, an axe forged when Midgard was young. The immediate scene is this: What you carry now bears the weight of The Dverge Forge. Find the dverge smith west of Muspelheim's giant bridge and hand him Thane's Blood. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">What brings a warrior of Midgard here? By the fires - you bring me Thane's Blood! Give me the axe, then quickly give me Yggdra's Ice. I need both!</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -115,7 +105,7 @@
             <on-complete>
                 <remove-item itemId="midgard_viking_epic_30_thanes_blood"
                              count="1" />
-                <dialogue>The dverge smith receives Thane's Blood and reaches urgently for Yggdra's Ice. The wider story begins here: The Red Daggers seek Thane's Blood, an axe forged when Midgard was young. The immediate scene is this: What you carry now bears the weight of The Dverge Forge. Find the dverge smith west of Muspelheim's giant bridge and hand him Thane's Blood. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight.</dialogue>
+                <dialogue>The dverge smith receives Thane's Blood and reaches urgently for Yggdra's Ice.</dialogue>
             </on-complete>
         </step>
         <step id="return-yggdras-ice">
@@ -129,7 +119,7 @@
             <on-complete>
                 <remove-item itemId="midgard_viking_epic_30_yggdras_ice"
                              count="1" />
-                <dialogue>The dverge smith says, "Ahh. Thane's Blood! I can work this blade; no other can but I. My god forged it when Midgard was but a babe. It is not for you - not now, if ever. Yet I can give you something for returning it, enemies though we be. Return now to your own lands." The wider story begins here: The Red Daggers seek Thane's Blood, an axe forged when Midgard was young. The immediate scene is this: What you carry now bears the weight of Quench the Ancient Blade.</dialogue>
+                <dialogue>The dverge smith says, "Ahh. Thane's Blood! I can work this blade; no other can but I. My god forged it when Midgard was but a babe. It is not for you - not now, if ever. Yet I can give you something for returning it, enemies though we be. Return now to your own lands."</dialogue>
             </on-complete>
         </step>
         <step id="report-to-the-gythja">
@@ -140,12 +130,12 @@
                 <npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Have you succeeded in keeping Thane's Blood from the Red Daggers? Has Thane's Blood [been found]? The wider story begins here: The Red Daggers seek Thane's Blood, an axe forged when Midgard was young. The immediate scene is this: The dverge smith recognizes Thane's Blood and confirms that the ancient axe has passed beyond the Red Daggers' reach. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">Have you succeeded in keeping Thane's Blood from the Red Daggers? Has Thane's Blood [been found]?</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="been found">
                         <actions>
-                            <say-to-player target="event-player">I trust you ensured no Red Dagger can claim it. You have done well. The House and all its Gythja and Gothi are proud. The wider story begins here: The Red Daggers seek Thane's Blood, an axe forged when Midgard was young. The immediate scene is this: The dverge smith recognizes Thane's Blood and confirms that the ancient axe has passed beyond the Red Daggers' reach. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">I trust you ensured no Red Dagger can claim it. You have done well. The House and all its Gythja and Gothi are proud.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -153,11 +143,8 @@
             <objectives>
                 <whisper-npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181"
                              phrase="been found"
-                             prompt="The Gythja of Bragi asks whether Thane's Blood has [been found]. The wider story begins here: The Red Daggers seek Thane's Blood, an axe forged when Midgard was young. The immediate scene is this: The dverge smith recognizes Thane's Blood and confirms that the ancient axe has passed beyond the Red Daggers' reach. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="The Gythja of Bragi asks whether Thane's Blood has [been found]." />
             </objectives>
-            <on-complete>
-                <complete-quest>The Gythja of Bragi confirms that Thane's Blood is beyond the Red Daggers' reach. You complete Thane's Blood.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="76562168"

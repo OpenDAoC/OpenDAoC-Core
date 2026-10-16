@@ -505,6 +505,15 @@ namespace DOL.GS.API
         private readonly int _count;
         private readonly int _level;
         private readonly bool _isTradable;
+        private readonly bool _stackable;
+
+        /// <summary>
+        /// Whether the template is a random generated drop, and whether a keep forge made it. Both are fixed
+        /// when a unique template is made, so they are worked out once per template. They describe a player's
+        /// own copy only, so they are read where the item is known to be one rather than copied onto every DTO.
+        /// </summary>
+        public bool Generated { get; }
+        public bool KeepForged { get; }
         private readonly bool _isTrash;
         private readonly int _bonus1;
         private readonly int _bonus2;
@@ -554,6 +563,9 @@ namespace DOL.GS.API
             _count = template.PackSize;
             _level = template.Level;
             _isTradable = template.IsTradable;
+            _stackable = template.IsStackable;
+            Generated = GeneratedUniqueItem.IsGenerated(template: template);
+            KeepForged = KeepReforgeService.IsKeepReforged(template: template);
             _isTrash = template.PackageID?.Contains("trashloot") == true;
             _bonus1 = template.Bonus1;
             _bonus2 = template.Bonus2;
@@ -609,6 +621,7 @@ namespace DOL.GS.API
             target.count = _count;
             target.level = _level;
             target.isTradable = _isTradable;
+            target.stackable = _stackable;
             target.isTrash = _isTrash;
             target.bonus1 = _bonus1;
             target.bonus2 = _bonus2;
@@ -973,6 +986,21 @@ namespace DOL.GS.API
             get;
             set;
         }
+        public bool reforged
+        {
+            get;
+            set;
+        }
+        public bool unique
+        {
+            get;
+            set;
+        }
+        public bool stackable
+        {
+            get;
+            set;
+        }
         public string craftedIn
         {
             get;
@@ -1067,14 +1095,17 @@ namespace DOL.GS.API
         public AppInventoryItem(DbInventoryItem item)
         {
             DbItemTemplate template = item.Template;
-            if (template != null)
-            {
-                AppInventoryItemDtoCache.ApplyTemplate(this, template);
-            }
+            AppInventoryItemTemplateSnapshot snapshot = template == null ? null : AppInventoryItemDtoCache.GetTemplateSnapshot(template: template);
+            snapshot?.CopyTo(target: this);
 
             this.id_nb = item.Id_nb;
             this.slot = item.SlotPosition;
             this.name = item.Name;
+            // Generated drops and keep-forged items are always stored as their own copy, so only those
+            // need either check.
+            bool ownCopy = !string.IsNullOrEmpty(item.UTemplate_Id);
+            this.unique = ownCopy && snapshot?.Generated == true;
+            this.reforged = ownCopy && (snapshot?.KeepForged == true || KeepReforgeService.HasKeepReforgeMarks(item: item));
             if (template == null)
             {
                 this.utility = item.Utility > 0 ? item.Utility : 0;
@@ -1184,20 +1215,10 @@ namespace DOL.GS.API
         {
             AppInventoryItemDtoCache.ApplyTemplate(this, template);
         }
-        public AppInventoryItem(ItemDatabaseItem template, BTPlayer player) : this((DbItemTemplate)template)
+        public AppInventoryItem(ItemDatabaseItem template, IReadOnlySet<ushort> unlockedZoneIds) : this((DbItemTemplate)template)
         {
             List<MobThatDropItem> drops = template.MobsThatDrop ?? new List<MobThatDropItem>();
-            bool unlocked = player == null;
-            foreach (var mob in drops)
-            {
-                string zoneKey = $"zonedb_{mob.ZoneID.ToString()}";
-                if (player?.ExploreList.Contains(zoneKey) == true)
-                {
-                    unlocked = true;
-                    break;
-                }
-            }
-            if (!unlocked)
+            if (!ExplorationProgressService.HasUnlockedDrop(drops: drops, unlockedZoneIds: unlockedZoneIds))
             {
                 if (drops.Count == 0)
                 {

@@ -25,14 +25,7 @@
         <npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759"
              class="30" />
     </offer-npcs>
-    <items>
-        <item id="midgard_mystic_epic_11_lone_weeping_willow_branch"
-              name="Lone Weeping Willow Branch"
-              model="510"
-              description="THIS ITEM IS PART OF THE RUNES OF DARKNESS EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-        
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="29, 30" />
@@ -100,7 +93,7 @@
         <step id="cut-the-willow-branch">
             <title>Wood That Holds Darkness</title>
             <description>Travel to West Svealand, south of Vindsaul Faste, and defeat the Lone Weeping Willow.</description>
-            <goal>Find the Lone Weeping willow on the lake shore near Vindsaul Faste, in West Svealand.</goal>
+            <goal>Defeat the Lone Weeping willow on the lake shore near Vindsaul Faste, in West Svealand.</goal>
             <objectives>
                 <kill mobId="7bcbe051-9919-4ebf-9a70-8f6b9ef0cf4a" />
             </objectives>

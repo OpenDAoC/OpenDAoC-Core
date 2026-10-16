@@ -91,7 +91,6 @@
             </objectives>
             <on-complete>
                 <say npcId="cassian-mithra">A tomb built as a prison. Anilius fed that court with blood and called the victims pests.</say>
-                <complete-quest>Erisus's reversed masonry is understood.</complete-quest>
             </on-complete>
         </step>
     </steps>

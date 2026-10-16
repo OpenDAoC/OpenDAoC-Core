@@ -227,7 +227,6 @@ namespace DOL.GS
     {
         private const double ZoneBounds = 65536.0;
         private const long LevelCacheSeconds = 60;
-        internal const string DungeonZoneKeyPrefix = "zonedb_";
 
         private static readonly object CacheLock = new();
         private static Dictionary<ushort, ExplorationZonePolygonCacheEntry> _zonePolygonCacheByZone = new();
@@ -404,7 +403,7 @@ namespace DOL.GS
 
             var polygon = new ExplorationPolygonDefinition
             {
-                NpcId = $"{DungeonZoneKeyPrefix}{zone.ID}",
+                NpcId = ExplorationProgressService.GetZoneTomeKey(zoneId: zone.ID),
                 Name = zone.Description,
                 AggroRange = 0,
                 CenterX = zoneWidth / 2,
@@ -1190,11 +1189,15 @@ namespace DOL.GS
             }
 
             ExplorationProgressService.NamedRosterEntry[][] namedRosterByPolygon = GetOrBuildNamedRosterByPolygon(zoneCache, zone);
+            bool isDungeon = zone?.IsDungeon == true;
+            bool isMissingDungeonTome = isDungeon
+                && player != null
+                && !ExplorationProgressService.HasZoneTome(player: player, zoneId: zone.ID);
             var polygons = new List<ExplorationPolygonDto>(zoneCache.Polygons.Length);
             for (int index = 0; index < zoneCache.Polygons.Length; index++)
             {
                 ExplorationPolygonDefinition polygon = zoneCache.Polygons[index];
-                bool discovered = player?.ExploreList?.Contains(polygon.NpcId) ?? false;
+                bool discovered = isDungeon || (player?.ExploreList?.Contains(polygon.NpcId) ?? false);
                 int questCount = GetQuestCount(levelCache, playerQuestIdsByPolygon, finishedQuestIds, index);
                 PolygonTooltipMonsterSummary cachedMonsterSummary = levelCache.MonsterSummaries[index];
                 bool areaQuestMarkersRevealed = player == null
@@ -1234,6 +1237,17 @@ namespace DOL.GS
                         {
                             type = "Area",
                             name = polygon.Name
+                        }
+                    };
+                }
+                else if (isMissingDungeonTome)
+                {
+                    missingThings = new List<ExplorationPolygonMissingThingDto>
+                    {
+                        new ExplorationPolygonMissingThingDto
+                        {
+                            type = "Tome",
+                            name = $"Tome of {zone.Description}"
                         }
                     };
                 }

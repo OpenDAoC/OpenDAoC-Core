@@ -98,9 +98,6 @@
                 <deliver-item npcId="eithne-muire"
                               itemId="muire_whole_geas" />
             </objectives>
-            <on-complete>
-                <complete-quest>Muire Tomb remembers its oldest courtesies, and the empty chair is answered.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="8000000"

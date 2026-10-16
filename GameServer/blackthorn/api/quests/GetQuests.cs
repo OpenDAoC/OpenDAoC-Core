@@ -646,9 +646,11 @@ namespace DOL.GS
                     }
                 }
 
-                if (!isAreaQuest && quest.Givers[0] is GameNPC npc && npc.LocalTownController != null)
+                if (!isAreaQuest && quest.Givers[0] is GameNPC npc && npc.CurrentZone != null)
                 {
-                    desc = $"Talk to {npc.Name} in {npc.LocalTownController.Name} to start the quest";
+                    string location = QuestDirectorNavigationService.DescribeDestination(
+                        npc, npc.CurrentRegionID, npc.X, npc.Y, npc.Z, includeZoneWithArea: false);
+                    desc = $"Talk to {npc.Name} in {location} to start the quest";
                 }
 
                 return new List<BTUIQuestStep>(1)

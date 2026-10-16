@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Blackthorn.GS.NpcDirector;
 using Blackthorn.GS.SpellDirector;
+using DOL.Database;
 using DOL.GS;
 using DOL.GS.Scripts;
 
@@ -164,8 +165,29 @@ public sealed class QuestDirectorRuntimeState
     public string SelectedRewardItemId { get; private set; } = string.Empty;
     public string TerminalReason { get; private set; } = string.Empty;
     public List<QuestDirectorScheduledAction> ScheduledActions { get; } = new();
+    private readonly List<GameNPC> _trackedDirectorNpcs = new();
     public bool HasScheduledActions { get { using (Gate.Enter()) return ScheduledActions.Count > 0; } }
     public QuestDirectorStep CurrentStep => FindCurrentStep();
+
+    internal void TrackDirectorNpc(GameNPC npc)
+    {
+        if (npc == null) return;
+        using (Gate.Enter()) _trackedDirectorNpcs.Add(npc);
+    }
+
+    internal void DespawnTrackedDirectorNpcs()
+    {
+        using (Gate.Enter())
+        {
+            for (int i = _trackedDirectorNpcs.Count - 1; i >= 0; i--)
+            {
+                GameNPC npc = _trackedDirectorNpcs[i];
+                if (npc?.ObjectState == GameObject.eObjectState.Active)
+                    npc.RemoveFromWorld();
+            }
+            _trackedDirectorNpcs.Clear();
+        }
+    }
 
     public QuestDirectorRuntimeState(
         QuestDirectorDefinition definition,
@@ -683,7 +705,7 @@ public sealed class QuestDirectorRuntimeState
                 ? signal.TargetName
                 : signal.Target;
         if (!SameWhenRequired(objective.Target, actualTarget)) return false;
-        if (!SameWhenRequired(objective.ItemId, signal.ItemId)) return false;
+        if (!SameItemWhenRequired(objective.ItemId, signal.ItemId)) return false;
         if (!SameWhenRequired(objective.AreaId, signal.AreaId)) return false;
         if (!string.IsNullOrWhiteSpace(objective.Phrase) &&
             !string.Equals(objective.Phrase.Trim(), signal.Phrase?.Trim(), StringComparison.OrdinalIgnoreCase)) return false;
@@ -692,6 +714,19 @@ public sealed class QuestDirectorRuntimeState
 
     private static bool SameWhenRequired(string required, string actual) =>
         string.IsNullOrWhiteSpace(required) || string.Equals(required.Trim(), actual?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private static bool SameItemWhenRequired(string required, string actual)
+    {
+        if (string.IsNullOrWhiteSpace(required)) return true;
+        if (string.IsNullOrWhiteSpace(actual)) return false;
+        if (string.Equals(required.Trim(), actual.Trim(), StringComparison.OrdinalIgnoreCase)) return true;
+
+        int uniqueSeparator = actual.IndexOf(DbItemUnique.UNIQUE_SEPARATOR, StringComparison.Ordinal);
+        return uniqueSeparator > 0 && string.Equals(
+            required.Trim(),
+            actual[..uniqueSeparator].Trim(),
+            StringComparison.OrdinalIgnoreCase);
+    }
 
     private void BeginCompletion()
     {

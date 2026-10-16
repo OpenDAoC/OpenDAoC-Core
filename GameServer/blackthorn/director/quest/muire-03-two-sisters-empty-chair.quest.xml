@@ -84,7 +84,6 @@
             </objectives>
             <on-complete>
                 <say npcId="eithne-muire">Conaire kept half a geas for Shyena. Quillan has been feeding upon the missing half.</say>
-                <complete-quest>The sisters' farewell is whole, and its unfinished geas is revealed.</complete-quest>
             </on-complete>
         </step>
     </steps>

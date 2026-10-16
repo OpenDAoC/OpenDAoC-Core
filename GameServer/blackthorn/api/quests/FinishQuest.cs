@@ -128,7 +128,7 @@ namespace DOL.GS
                 return;
             }
 
-            if (quest.DBDataQuest.FinishType != (int)eQuestFinishType.Button)
+            if (quest.FinishType != (int)eQuestFinishType.Button)
             {
 
                 await c.Response.WriteAsJsonAsync(new

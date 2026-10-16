@@ -146,9 +146,6 @@
                              phrase="He is dead"
                              prompt="Magus Crystolos has already accepted the name Amano and now waits for the conclusion that turns the journey into a completed report. Tell him [He is dead] to confirm that the unique deserter near Tepok's Mine was defeated and that Lord Adribard's charge has been carried through. This is the second and final phrase in the archive-supported exchange; after it, Crystolos will acknowledge the service, the quest will close, and the class-appropriate Church reward will be granted without requiring an invented item or an additional combat objective." />
             </objectives>
-            <on-complete>
-                <complete-quest>You report Amano's death to Magus Crystolos and complete Deserter Amano.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="2583696"

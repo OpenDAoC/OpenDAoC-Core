@@ -34,38 +34,7 @@
     <summary>Recover Lady Nimue's dagger Lisreen from the Salisbury Plains slave camp.</summary>
     <story>Lady Nimue's dagger Lisreen lies hidden among stolen blades in the Salisbury Plains slave camp. Archibald Oakheart knows that an ebony fellwood heart can reveal the dagger's presence. Recover that heart from a druid seer, carry it into Slaver Lands, and use the search command to find the dagger before returning both the proof and the blade to the people whose next chapter depends on them.</story>
     <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=501. Live MariaDB verification used the four Camelot class trainers, Archibald Oakheart, Lady Nimue, the normal druid seer population, the Northwest Tower controller, and the Slaver Lands controller. The archive mentions crate groups, but no matching live WorldObject rows exist, so the quest uses the supported search command after verified area entry. The exact Circlet of the Lake template is absent from live itemtemplate; the local reward preserves the archive's published level, ring slot, bonuses, realm, and class eligibility while inheriting only verified ring geometry from Ring_of_the_Maddened. Numeric experience and money remain the established local adaptation because the archive gives no amounts. This child quest intentionally has no direct next quest; its parent advances to Legend of the Lake II at level 20 from Lady Nimue.</notes>
-    <items>
-        <item id="albion_defenders_epic_15_fellwood_heart"
-              name="Ebony Fellwood Heart"
-              model="488"
-              description="THIS ITEM IS PART OF THE LISREEN'S PLIGHT EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_defenders_epic_15_lisreen"
-              name="Lisreen"
-              model="94"
-              description="THIS ITEM IS PART OF THE LISREEN'S PLIGHT EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_defenders_epic_15_circlet_of_the_lake"
-              name="Circlet of the Lake"
-              model="103"
-              templateId="Ring_of_the_Maddened">
-            <stats level="15"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="1"
-                   bonus="5"
-                   bonus1="3"
-                   bonus1Type="2"
-                   bonus2="4"
-                   bonus2Type="13"
-                   bonus3="4"
-                   bonus3Type="17"
-                   bonusLevel="10"
-                   levelRequirement="15"
-                   realm="1"
-                   utility="18.00"
-                   allowedClasses="2,10,3,5" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="2, 10, 3, 5" />
@@ -161,7 +130,6 @@
             <on-complete>
                 <remove-item itemId="albion_defenders_epic_15_lisreen"
                              count="1" />
-                <complete-quest>Lady Nimue receives Lisreen and holds the recovered dagger as though weighing every vow that survived its absence. The blade has passed from the druid seers' dark proof, through the hands of the slavers, and back to the keeper who can remember what it means. You have answered Archibald's trust, restored a piece of Nimue's history, and proved that the Defenders can follow a fragile thread without breaking it. The next investigation belongs to the larger Legend of the Lake, but this chapter now closes with Lisreen returned and the Circlet of the Lake placed among your rewards.</complete-quest>
             </on-complete>
         </step>
     </steps>

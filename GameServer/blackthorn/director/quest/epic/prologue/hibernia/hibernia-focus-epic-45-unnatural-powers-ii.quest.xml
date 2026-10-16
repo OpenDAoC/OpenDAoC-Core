@@ -20,17 +20,7 @@
         <class-any value="40, 44, 50, 46" />
         <quest-completed questId="hibernia-focus-epic-43-unnatural-powers-i" />
     </eligibility>
-    <items>
-        <item id="focus45staff"
-              model="19"
-              name="Crystal Staff" />
-        <item id="focus45letter"
-              model="498"
-              name="Ilisa's Reprimand" />
-        <item id="focus45gift"
-              model="602"
-              name="Gift for Ainrebh" />
-    </items>
+    
     <steps>
         <step id="01-torrance">
             <title>Torrance's Course</title>
@@ -266,9 +256,6 @@
                              phrase="Ilisa sent you"
                              prompt="Ainrebh has accepted Ilisa's gift, but the exchange is not complete until you explain how it reached you. Tell her [Ilisa sent you], and she will understand where the warning began, why Ilisa's decision matters to the Druid Court, and what the investigation must pursue next. The gift is not a conclusion by itself; it is a message passed from one troubled mind to another, and Ainrebh needs the truth of that passage before she can trust what the Court has placed in your hands." />
             </objectives>
-            <on-complete>
-                <complete-quest>Ainrebh understands that Ilisa sent you and prepares the next chapter of the investigation.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <on-abandon>

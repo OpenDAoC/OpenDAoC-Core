@@ -14,127 +14,7 @@
     <offer-npcs>
         <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
     </offer-npcs>
-    <items>
-        <item id="seer40cockeye"
-              name="Cockatrice Eye"
-              model="503" />
-        <item id="seer40odineye"
-              name="Odin's Eye"
-              model="101" />
-        <item id="seer40word1"
-              name="First Word of Mimir"
-              model="498" />
-        <item id="seer40word2"
-              name="Second Word of Mimir"
-              model="498" />
-        <item id="seer40word3"
-              name="Third Word of Mimir"
-              model="498" />
-        <item id="seer40spell"
-              name="Mimir's Protection Spell"
-              model="498" />
-        <item id="seer40large"
-              name="Mimir's Large Hammer of Wisdom"
-              model="576"
-              templateId="asterite_great_hammer2">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="45"
-                   hand="1"
-                   damageType="1"
-                   objectType="12"
-                   itemType="12"
-                   weight="50"
-                   bonus="30"
-                   bonus1="15"
-                   bonus1Type="1"
-                   bonus2="15"
-                   bonus2Type="2"
-                   bonus3="15"
-                   bonus3Type="4"
-                   bonus4="40"
-                   bonus4Type="10"
-                   procSpellId="32118"
-                   bonusLevel="24"
-                   levelRequirement="40"
-                   allowedClasses="26,28" />
-        </item>
-        <item id="seer40staff"
-              name="Mimir's Staff of Wisdom"
-              model="327"
-              templateId="2_WAS_Staff">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="140"
-                   speedAbs="46"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="45"
-                   bonus="30"
-                   bonus1="15"
-                   bonus1Type="3"
-                   bonus2="15"
-                   bonus2Type="2"
-                   bonus3="15"
-                   bonus3Type="4"
-                   bonus4="40"
-                   bonus4Type="10"
-                   procSpellId="32117"
-                   levelRequirement="42"
-                   allowedClasses="26,28" />
-        </item>
-        <item id="seer40guard"
-              name="Gridelin Guard"
-              model="59"
-              templateId="Balanced_Asterite_Round_Shield">
-            <stats level="43"
-                   quality="100"
-                   hand="2"
-                   objectType="42"
-                   itemType="11"
-                   weight="31"
-                   bonus="30"
-                   bonus1="10"
-                   bonus1Type="3"
-                   bonus2="10"
-                   bonus2Type="4"
-                   bonus3="8"
-                   bonus3Type="11"
-                   bonus4="8"
-                   bonus4Type="12"
-                   bonusLevel="28"
-                   levelRequirement="40"
-                   allowedClasses="26,28" />
-        </item>
-        <item id="seer40hammer"
-              name="Mimir's Hammer of Wisdom"
-              model="321"
-              templateId="asterite_hammer2">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="30"
-                   damageType="1"
-                   objectType="12"
-                   itemType="10"
-                   weight="24"
-                   bonus="30"
-                   bonus1="15"
-                   bonus1Type="3"
-                   bonus2="15"
-                   bonus2Type="2"
-                   bonus3="15"
-                   bonus3Type="4"
-                   bonus4="40"
-                   bonus4Type="10"
-                   procSpellId="32116"
-                   levelRequirement="42"
-                   allowedClasses="26,28" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="26, 28" />
@@ -149,7 +29,7 @@
                 <interact-npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" />
             </objectives>
             <on-complete>
-                <dialogue>Miri recounts Odin's sacrifice at Mimir's Well and asks for a creature's eye as the price of her wisdom. The wider story begins here: Inaksha's vision shows invaders taking the Rod of Mimir. The immediate scene is this: Inaksha sends you to Miri in Jordheim. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Miri recounts Odin's sacrifice at Mimir's Well and asks for a creature's eye as the price of her wisdom.</dialogue>
             </on-complete>
         </step>
         <step id="02-cockatrice">
@@ -197,7 +77,7 @@
                               itemId="seer40odineye" />
             </objectives>
             <on-complete>
-                <dialogue>Miri returns Odin's Eye; its presence transfers each creature's hidden word to a scroll. The wider story begins here: Inaksha's vision shows invaders taking the Rod of Mimir. The immediate scene is this: Let Miri verify Odin's Eye. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Miri returns Odin's Eye; its presence transfers each creature's hidden word to a scroll.</dialogue>
             </on-complete>
         </step>
         <step id="06-tunnelhost">
@@ -266,7 +146,6 @@
             </objectives>
             <on-complete>
                 <remove-item itemId="seer40spell" />
-                <complete-quest>Inaksha invokes Mimir's protection and lets you choose the weapon suited to your calling.</complete-quest>
             </on-complete>
         </step>
     </steps>

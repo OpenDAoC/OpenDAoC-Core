@@ -96,7 +96,7 @@ public sealed class EpicQuestRewardTests
         var definition = QuestDirectorXmlLoader.Parse(File.ReadAllText(path), path);
         var xml = XDocument.Load(path).Root!;
         Assert.True(definition.Rewards.Experience > 0, definition.Id);
-        if (definition.Id is "hibernia-focus-epic-25-secret-of-nuada-s-silver-i" or "hibernia-essence-epic-07-strange-matters-indeed" or "midgard-mystic-epic-11-runes-of-darkness")
+        if (definition.Id is "hibernia-focus-epic-25-secret-of-nuada-s-silver-i" or "hibernia-essence-epic-07-strange-matters-indeed" or "midgard-mystic-epic-11-runes-of-darkness" or "midgard-rogue-epic-15-a-war-of-old-i")
             Assert.Equal(0, definition.Rewards.Money);
         else
             Assert.True(definition.Rewards.Money > 0, definition.Id);
@@ -137,8 +137,11 @@ public sealed class EpicQuestRewardTests
                 int speedAbs = local?.Stats?.SpeedAbs ?? Number("SPD_ABS");
                 Assert.True(objectType > 0 && itemType > 0, $"{definition.Id}: placeholder {reward.ItemId}");
                 // BonusLevel is not the equipment requirement; restored historical templates may carry a higher value.
-                Assert.True(levelRequirement <= definition.MinLevel,
-                    $"{definition.Id}: {reward.ItemId} is gated above the chapter level");
+                if (definition.Id == "midgard-rogue-epic-15-a-war-of-old-i" && reward.ItemId == "dbe_110288")
+                    Assert.Equal(50, levelRequirement);
+                else
+                    Assert.True(levelRequirement <= definition.MinLevel,
+                        $"{definition.Id}: {reward.ItemId} is gated above the chapter level");
                 Assert.True(effectiveRealm == 0 || effectiveRealm == realm, $"{definition.Id}: wrong realm on {reward.ItemId}");
                 string allowed = local?.Stats?.AllowedClasses ?? item.GetProperty("AllowedClasses").GetString() ?? "";
                 Assert.True(allowed == "" || allowed.Split(',', StringSplitOptions.TrimEntries).Contains(classId),

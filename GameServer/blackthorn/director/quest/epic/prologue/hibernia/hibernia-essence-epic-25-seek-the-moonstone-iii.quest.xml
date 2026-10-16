@@ -15,13 +15,7 @@
         <npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6" />
         <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb" />
     </offer-npcs>
-    <items>
-        <item id="hibernia_essence_epic_25_enchanted_note"
-              name="Enchanted Note"
-              model="498"
-              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE C EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
@@ -92,10 +86,10 @@
             <objectives>
                 <whisper-npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6"
                              phrase="the Moonstone"
-                             prompt="Duana asks whether you have [the Moonstone]. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. The immediate scene is this: The hound studies the collar's ancient enchantment and senses unfamiliar magic tied to the Moonstone. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Duana asks whether you have [the Moonstone]." />
                 <whisper-npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb"
                              phrase="the Moonstone"
-                             prompt="Edan asks whether you have [the Moonstone]. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. The immediate scene is this: The hound studies the collar's ancient enchantment and senses unfamiliar magic tied to the Moonstone. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Edan asks whether you have [the Moonstone]." />
             </objectives>
         </step>
         <step id="learn-where-tremain-hides"
@@ -132,10 +126,10 @@
             <objectives>
                 <whisper-npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6"
                              phrase="can do nothing"
-                             prompt="Duana says the hounds [can do nothing] against so powerful a tracker. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. The immediate scene is this: The hounds followed Tremain's scent to its end, yet some power prevents them from acting against him. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Duana says the hounds [can do nothing] against so powerful a tracker." />
                 <whisper-npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb"
                              phrase="can do nothing"
-                             prompt="Edan says the hounds [can do nothing] against so powerful a tracker. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. The immediate scene is this: The hounds followed Tremain's scent to its end, yet some power prevents them from acting against him. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Edan says the hounds [can do nothing] against so powerful a tracker." />
             </objectives>
         </step>
         <step id="defeat-tracker-tremain">
@@ -187,7 +181,7 @@
             <objectives>
                 <whisper-npc npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab"
                              phrase="enchanted scripts"
-                             prompt="Kern says he can read [enchanted scripts]. The wider story begins here: Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. The immediate scene is this: You recover an Enchanted Note from Tracker Tremain. Its letters shift whenever you try to focus upon them. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Kern says he can read [enchanted scripts]." />
             </objectives>
         </step>
         <step id="give-kern-the-enchanted-note">
@@ -218,7 +212,6 @@
                 <remove-item itemId="hibernia_essence_epic_25_enchanted_note"
                              count="1" />
                 <say npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab">The Unnamed One is found! The script was meant for Caithor, yet it has opened in your hands and brought the curse to me. I can feel my life pulling away, but there is no time to mourn it. The name within the warning is Rory. He is hiding among Keeper Rasa's Empyreans in the Valley of Bri Leith, and he knows why the Unnamed One took the Moonstone. Hurry to him when you are strong enough, because Blaieseach will not leave the trail open forever. The hounds gave you the scent, Tremain guarded the warning, and now the translation has placed the next answer within your reach. Go before the name becomes another secret lost to Hibernia.</say>
-                <complete-quest>Kern's face pales as the enchanted script names Rory, and the translation leaves no room for delay. At level 30, seek Rory among Keeper Rasa's Empyreans in the Valley of Bri Leith and learn why the Unnamed One took the Moonstone.</complete-quest>
             </on-complete>
         </step>
     </steps>

@@ -22,11 +22,7 @@
         <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6"
              class="56" />
     </offer-npcs>
-    <items>
-        <item id="harm50letter"
-              name="Letter to Talriese"
-              model="498" />
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="43, 47, 42, 55, 56" />
@@ -45,7 +41,7 @@
         <step id="01-cailean">
             <title>Morven's Creation</title>
             <description>Find Cailean in the Cursed Forest, northwest of Granny Fort near the lake. Defeat him, then take Develin's Horn from your earlier hunt to Donnchadh at Innis Parthanan Farm.</description>
-            <goal>Defeat Cailean in Innis Parthanan Farm.</goal>
+            <goal>Defeat Cailean in the Cursed Forest.</goal>
             <objectives>
                 <kill mobId="e61473fc-2cfc-404f-9260-8a2f7b53c7bc" />
             </objectives>
@@ -117,7 +113,6 @@
             <on-complete>
                 <remove-item itemId="harm50letter"
                              count="1" />
-                <complete-quest>Talriese accepts Niamh's letter and places the armor of your calling in your hands. Morven's pursuit ends here, but what you do next belongs to you.</complete-quest>
             </on-complete>
         </step>
     </steps>

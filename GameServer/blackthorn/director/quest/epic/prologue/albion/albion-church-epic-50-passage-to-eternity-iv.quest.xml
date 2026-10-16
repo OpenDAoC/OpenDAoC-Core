@@ -124,9 +124,6 @@
             <objectives>
                 <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
             </objectives>
-            <on-complete>
-                <complete-quest>Lady Triss records Sister Blythe's defeat and completes Passage to Eternity. The six pieces of Iron Will armor are yours.</complete-quest>
-            </on-complete>
         </step>
         <step id="03-cleric-trainer"
               title="The Defiant Soul Earned"
@@ -148,9 +145,6 @@
             <objectives>
                 <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
             </objectives>
-            <on-complete>
-                <complete-quest>Lady Winchell records Sister Blythe's defeat and completes Passage to Eternity. The six pieces of Defiant Soul armor are yours.</complete-quest>
-            </on-complete>
         </step>
     </steps>
                 <rewards experience="1700000000" money="0" realmPoints="0" bountyPoints="0">

@@ -1514,7 +1514,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Finish type for this quest
         /// </summary>
-        public int FinishType
+        public virtual int FinishType
         {
             get { return m_finishType; }
         }

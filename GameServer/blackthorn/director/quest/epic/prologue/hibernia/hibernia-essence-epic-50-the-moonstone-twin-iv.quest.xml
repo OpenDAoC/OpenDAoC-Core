@@ -11,29 +11,16 @@
     <story>Caithor's mortal shell is guarded in the Cursed Forest by far dorocha and a Mystical Steed whose stony horn carries the last binding power. Ceri preserves the first two stones from the previous chapter; break the guard, defeat both forms of Caithor, and return the remaining gathered power to Brigit before delivering her letter to Lauralaye.</story>
     <notes>Sources: Allakhazam quest 299 and its linked reward pages, plus the existing live capture record. Archive identity is Hibernia, Tir na Nog, level 50 only, regular, one-time, Champion/Enchanter/Bard/Nightshade, with XP and coin rewards and no next quest. The archive walkthrough says four far dorochas; the live MariaDB has five exact DOL.GS.CaithorDorocha rows around the Mystical Steed at 470314-470759 / 531273-531732 in Cursed Forest region 241, so all five are required here. Live static Giant Caithor is level 62 at 470547/531497/4984; the quest-spawned true form is the verified level-64 NPC Director actor epic-hibernia-essence-true-caithor. Ceri receives and preserves Rioldna's Stone and the Faerie Queen's Stone in the preceding chapter, so this quest no longer requires those consumed items or asks the player to deliver them again. Live MariaDB verifies the class-specific Tir na Nog trainers: Lasairiona (Champion, 8691201a-2941-4afe-a4a5-b391ba6a3870), Anwar (Enchanter, 70a2771e-e66a-4b49-b6e9-bc96c0fc93bb), Selia (Bard, e3ddfd06-df60-49d7-89db-aed059867903), and Blathnaid (Nightshade, 24738032-094b-409d-aa75-d4b965c31b99), plus Lauralaye (f9a3d993-7f72-44b7-ad94-0659dbb8f69e) in Tir na Nog region 201. The 24 archive reward pages confirm the class sets, level 50, default bonus 35, armor factors/absorption, four documented bonuses, weights, utilities, and bonus levels; each dedicated reward below clones its live base template and overrides those archive-known values, realm, live class restriction, and level requirement. Archive pages do not publish numeric models, so verified live template models are retained. The Moonspun Vest, Moonsung Hauberk, Moonglow Breastplate, and Moonlit Leather pages also report a 75-value Shield ability with three charges, but the live rows have no spell ID and the exact archive spell cannot be proven; no unsupported spell is invented. The Moonspun Vest page reports impossible 300% quality while the live contract caps quality at 100%, so quality remains 100%. The archive list repeats Moonlit Gloves once; the live-compatible reward is the six-piece unique Moonlit set. The inline horn, twin, and letter are quest-created items, not MariaDB rows.</notes>
     <offer-npcs>
-        <npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870"
+        <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903"
              class="48" />
+        <npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870"
+             class="45" />
         <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb"
              class="41" />
-        <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903"
-             class="45" />
         <npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
              class="49" />
     </offer-npcs>
-    <items>
-        <item id="e50horn"
-              name="Unicorn's Stony Horn"
-              model="101"
-              description="A stony horn shed by the Mystical Steed when Giant Caithor falls." />
-        <item id="e50twin"
-              name="Moonstone's Twin"
-              model="101"
-              description="The darker twin of the Moonstone, freed from Caithor's true form." />
-        <item id="e50letter"
-              name="Letter to Lauralaye"
-              model="498"
-              description="A letter from Brigit asking Lauralaye to complete the final armor handoff." />
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
@@ -72,10 +59,6 @@
                     <on-death>
                         <actions>
                             <broadcast radius="1400">Caithor's first form collapses. His true form tears free, calling four far dorocha to defend him!</broadcast>
-                            <spawn-npc-director definitionId="epic-hibernia-essence-true-caithor"
-                                                target="event-player"
-                                                count="1"
-                                                radius="0" />
                         </actions>
                     </on-death>
                 </npc>
@@ -90,9 +73,10 @@
         <step id="03-true-caithor">
             <title>Caithor's True Form</title>
             <description>The first giant was only a mortal shell. The level-64 true Caithor now stands with four summoned far dorocha, and his defeat will release the Moonstone's Twin and the steed's stony horn.</description>
-            <goal>Defeat the true Giant Caithor at the Mystical Steed's camp.</goal>
+            <goal>Defeat the true Caithor at the Mystical Steed's camp.</goal>
             <objectives>
-                <kill mobId="epic-hibernia-essence-true-caithor" />
+                <kill mobId="Caithor"
+                      match="name" />
             </objectives>
             <on-complete>
                 <give-item itemId="e50horn"
@@ -136,7 +120,6 @@
             <on-complete>
                 <remove-item itemId="e50letter"
                              count="1" />
-                <complete-quest>Lauralaye accepts Brigit's letter and completes your Path of Essence armor. The Moonstone's Twin can trouble Hibernia no longer.</complete-quest>
             </on-complete>
         </step>
     </steps>

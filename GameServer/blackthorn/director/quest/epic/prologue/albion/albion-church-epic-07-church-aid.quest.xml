@@ -21,64 +21,7 @@
         <realm value="Albion" />
         <class-any value="6, 1" />
     </eligibility>
-    <items>
-        <item id="quest_church_letter"
-              name="Church Letter"
-              model="499"
-              description="A sealed letter from your class trainer for Captain Ryder." />
-        <item id="quest_river_sprite_toe"
-              name="River Sprite Toe"
-              model="508"
-              description="A toe taken from a River Sprite for Cemmeth Budgwold." />
-        <item id="albion_church_epic_07_blessed_pendant"
-              name="Blessed Pendant"
-              model="101"
-              templateId="BT_Shadowfire_Amulet500">
-            <stats level="8"
-                   quality="100"
-                   objectType="41"
-                   itemType="29"
-                   weight="12"
-                   bonus="5"
-                   bonus1="1"
-                   bonus1Type="20"
-                   bonus2="4"
-                   bonus2Type="1"
-                   bonus3="3"
-                   bonus3Type="3"
-                   bonus4="3"
-                   bonus4Type="4"
-                   bonusLevel="5"
-                   levelRequirement="7"
-                   realm="1"
-                   utility="11.70"
-                   allowedClasses="1" />
-        </item>
-        <item id="albion_church_epic_07_ring_of_rejuvenation"
-              name="Ring of Rejuvenation"
-              model="103"
-              templateId="BT_Whispering_Vow289">
-            <stats level="9"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="10"
-                   bonus="5"
-                   bonus1="1"
-                   bonus1Type="42"
-                   bonus2="3"
-                   bonus2Type="3"
-                   bonus3="3"
-                   bonus3Type="2"
-                   bonus4="4"
-                   bonus4Type="6"
-                   bonusLevel="5"
-                   levelRequirement="7"
-                   realm="1"
-                   utility="11.70"
-                   allowedClasses="6" />
-        </item>
-    </items>
+    
     <on-abandon>
         <remove-item itemId="quest_church_letter"
                      count="1" />
@@ -190,7 +133,6 @@
             </objectives>
             <on-complete>
                 <say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Cemmeth receives the third and final toe, then places it beside the other two and compares the three proofs with the patrol's account. Every promised River Sprite has been defeated, and every kill has produced the evidence he needed to distinguish the true threat from the River Spritelings that were never part of his request. The riverbank may still remember the creatures that haunted it, but Cotswold's guards can now report that the immediate danger has been checked. You carried the Church's duty from Camelot to Humberton and then into the work that protected this village; Cemmeth will send the completed account onward and name your service when the Church asks what was done.</say>
-                <complete-quest>You give Cemmeth all three River Sprite Toes and complete Church Aid.</complete-quest>
             </on-complete>
         </step>
     </steps>

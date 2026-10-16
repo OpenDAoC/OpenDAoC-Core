@@ -53,7 +53,7 @@
                 <remove-item itemId="midgard_viking_epic_11_savage_cat_teeth"
                              count="5" />
                 <grant-experience amount="7964" />
-                <dialogue>Jaakko says Kelgor wants more proof and sends you to Viking Karl. The wider story begins here: Kelgor demands proof from every Savage. The immediate scene is this: Five fresh teeth prove the first hunt complete, and Jaakko must see them before revealing what Kelgor demands next. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Jaakko says Kelgor wants more proof and sends you to Viking Karl.</dialogue>
             </on-complete>
         </step>
         <step id="meet-karl">
@@ -64,7 +64,7 @@
                 <npc npcId="c97aa986-7b6e-4ab4-975a-0252db692e4d">
                     <on-whisper phrase="with hunting">
                         <actions>
-                            <say-to-player target="event-player">Karl asks you to kill Hrrgyf and bring back her tooth. The wider story begins here: Kelgor demands proof from every Savage. The immediate scene is this: Jaakko's next test belongs to Viking Karl, who watches the mountain wilds from his lonely tower. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</say-to-player>
+                            <say-to-player target="event-player">Karl asks you to kill Hrrgyf and bring back her tooth.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -72,10 +72,10 @@
             <objectives>
                 <whisper-npc npcId="c97aa986-7b6e-4ab4-975a-0252db692e4d"
                              phrase="with hunting"
-                             prompt="Karl asks whether Jaakko sent you to help [with hunting]. The wider story begins here: Kelgor demands proof from every Savage. The immediate scene is this: Jaakko's next test belongs to Viking Karl, who watches the mountain wilds from his lonely tower. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Karl asks whether Jaakko sent you to help [with hunting]." />
             </objectives>
             <on-complete>
-                <dialogue>Karl asks you to kill Hrrgyf and bring back her tooth. The wider story begins here: Kelgor demands proof from every Savage. The immediate scene is this: Jaakko's next test belongs to Viking Karl, who watches the mountain wilds from his lonely tower. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Karl asks you to kill Hrrgyf and bring back her tooth.</dialogue>
             </on-complete>
         </step>
         <step id="kill-hrrgyf">
@@ -102,7 +102,7 @@
                 <remove-item itemId="midgard_viking_epic_11_savage_hrrgyf_tooth"
                              count="1" />
                 <grant-money amount="300" />
-                <dialogue>Karl sends you back to Jaakko. The wider story begins here: Kelgor demands proof from every Savage. The immediate scene is this: Hrrgyf's tooth is the proof Karl requested and the surest sign that his fearsome quarry has finally fallen. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
+                <dialogue>Karl sends you back to Jaakko.</dialogue>
             </on-complete>
         </step>
         <step id="finish">
@@ -112,9 +112,6 @@
             <objectives>
                 <interact-npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26" />
             </objectives>
-            <on-complete>
-                <complete-quest>Jaakko gives you the Necklace of Savage Strength. You complete Hill Cat Hunt.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="15928"

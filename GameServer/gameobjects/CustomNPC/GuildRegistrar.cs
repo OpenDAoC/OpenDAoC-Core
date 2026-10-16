@@ -17,10 +17,15 @@
  *
  */
 
+using BlackthornLauncher;
+
 namespace DOL.GS
 {
 	/// <summary>
-	/// Guild Registrar
+	/// Guild Registrar. Besides the form-a-guild dialogue, opens the guild BTUI: the
+	/// player's own guild window when they are in a guild, otherwise the Guild Finder.
+	/// The window closes again once the player is more than
+	/// <see cref="NpcBoundWindowService.DefaultCloseDistance"/> units away.
 	/// </summary>	
 	[NPCGuildScript("Guild Registrar")]
 	public class GuildRegistrar : GameNPC
@@ -33,6 +38,11 @@ namespace DOL.GS
 				return false;
 
 			SayTo(player, "Hail, " + player.CharacterClass.Name + ". Have you come to [" + FORM_A_GUILD + "]?");
+
+			// Players without the launcher still get the dialogue above; only
+			// open the BTUI window for those who can see it.
+			if (!string.IsNullOrEmpty(BlackthornWebSocket.GetPlayerToken(player)))
+				NpcBoundWindowService.Open(player, this, player.Guild != null ? "Guild" : "GuildFinder");
 
 			return true;
 		}

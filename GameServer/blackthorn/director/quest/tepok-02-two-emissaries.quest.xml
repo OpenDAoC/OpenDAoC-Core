@@ -89,7 +89,6 @@
             </objectives>
             <on-complete>
                 <say npcId="maelin-tepok">Morvel financed it; Botok certified it. Goblin bureaucracy is admirably self-incriminating.</say>
-                <complete-quest>The Sebians' shared forgery is exposed.</complete-quest>
             </on-complete>
         </step>
     </steps>

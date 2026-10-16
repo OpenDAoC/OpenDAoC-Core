@@ -19,6 +19,12 @@ public interface IQuestDirectorReferenceValidator
 public interface IQuestDirectorIsolatingReferenceValidator : IQuestDirectorReferenceValidator
 {
     void ValidateDefinition(QuestDirectorDefinition definition, IReadOnlyDictionary<string, QuestDirectorDefinition> allDefinitions);
+
+    /// <summary>
+    /// Called before a run of ValidateDefinition calls over <paramref name="definitions"/>, so a
+    /// validator can fetch shared data once instead of once per quest. Dispose ends the run.
+    /// </summary>
+    IDisposable BeginIsolatedValidation(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions) => null;
 }
 
 public sealed class QuestDirectorNoOpReferenceValidator : IQuestDirectorReferenceValidator
@@ -374,6 +380,7 @@ public static class QuestDirectorRegistry
         List<QuestDirectorLoadIssue> issues,
         IQuestDirectorIsolatingReferenceValidator validator)
     {
+        using IDisposable validationRun = validator.BeginIsolatedValidation(definitions);
         bool removed;
         do
         {
@@ -429,13 +436,17 @@ public static class QuestDirectorRegistry
         List<QuestDirectorLoadIssue> issues)
     {
         List<SpellDirectorDefinition> accepted = NpcDirectorRegistry.CollectEmbeddedSpells(NpcDirectorRegistry.Definitions, Array.Empty<QuestDirectorDefinition>());
-        if (!SpellDirectorRegistry.Validate(accepted, out string baseError))
+        // Parse the standalone spell files once for the whole pass, not once per quest.
+        IReadOnlyList<SpellDirectorDefinition> spellFiles = SpellDirectorRegistry.LoadFileDefinitions();
+        if (!SpellDirectorRegistry.Validate(accepted, spellFiles, out string baseError))
             throw new InvalidOperationException(baseError);
         foreach (string id in definitions.Keys.OrderBy(key => sourcePaths[key], StringComparer.OrdinalIgnoreCase).ToArray())
         {
+            if (definitions[id].Spells == null || definitions[id].Spells.Count == 0)
+                continue;
             List<SpellDirectorDefinition> candidate = new(accepted);
-            if (definitions[id].Spells != null) candidate.AddRange(definitions[id].Spells);
-            if (SpellDirectorRegistry.Validate(candidate, out string spellError))
+            candidate.AddRange(definitions[id].Spells);
+            if (SpellDirectorRegistry.Validate(candidate, spellFiles, out string spellError))
             {
                 accepted = candidate;
                 continue;

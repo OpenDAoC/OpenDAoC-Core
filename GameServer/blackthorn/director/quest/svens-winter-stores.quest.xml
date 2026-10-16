@@ -97,7 +97,6 @@
             </objectives>
             <on-complete>
                 <say npcId="sven">The key! My winter is saved: three turnips, a heel of cheese if Nioll lacked diligence, and the matching right boot. Curious. The left boot is still listed as a witness in Rygnol's debt court.</say>
-                <complete-quest>Sven's winter stores are secure, though their value remains doubtful.</complete-quest>
             </on-complete>
         </step>
     </steps>

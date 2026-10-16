@@ -24,137 +24,7 @@
         <class-any value="2, 10, 3, 5" />
         <quest-completed questId="albion-defenders-epic-20-legend-of-the-lake-ii" />
     </eligibility>
-    <items>
-        
-        <item id="albion_defenders_epic_25_tome_of_the_dead"
-              name="Tome of the Dead"
-              model="499"
-              description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_defenders_epic_25_zealots_staff_of_the_pious"
-              name="Zealot's Staff of the Pious"
-              model="19"
-              templateId="dbe_435536">
-            <stats level="26"
-                   quality="100"
-                   dpsAf="92"
-                   speedAbs="28"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="45"
-                   bonus="15"
-                   bonus1="2"
-                   bonus1Type="30"
-                   bonus2="3"
-                   bonus2Type="48"
-                   bonus3="10"
-                   bonus3Type="6"
-                   bonus4="0"
-                   bonus4Type="0"
-                   bonus5="0"
-                   bonus5Type="0"
-                   bonus6="0"
-                   bonus6Type="0"
-                   bonusLevel="0"
-                   levelRequirement="25"
-                   realm="1"
-                   utility="31.70"
-                   allowedClasses="10" />
-        </item>
-        <item id="albion_defenders_epic_25_wind_threaded_cloak"
-              name="Wind Threaded Cloak"
-              model="57"
-              templateId="Glimmering_Mantle">
-            <stats level="26"
-                   quality="100"
-                   objectType="41"
-                   itemType="26"
-                   weight="15"
-                   bonus="15"
-                   bonus1="3"
-                   bonus1Type="51"
-                   bonus2="9"
-                   bonus2Type="2"
-                   bonus3="4"
-                   bonus3Type="196"
-                   bonus4="0"
-                   bonus4Type="0"
-                   bonus5="0"
-                   bonus5Type="0"
-                   bonus6="0"
-                   bonus6Type="0"
-                   bonusLevel="17"
-                   levelRequirement="26"
-                   realm="1"
-                   utility="21.00"
-                   allowedClasses="5" />
-        </item>
-        <item id="albion_defenders_epic_25_shadow_oak_longbow"
-              name="Shadow-oak Longbow"
-              model="471"
-              templateId="BT_Thornwood_Arc Longbow594">
-            <stats level="28"
-                   quality="100"
-                   dpsAf="90"
-                   speedAbs="53"
-                   hand="1"
-                   damageType="3"
-                   objectType="9"
-                   itemType="13"
-                   weight="20"
-                   bonus="15"
-                   bonus1="9"
-                   bonus1Type="1"
-                   bonus2="9"
-                   bonus2Type="2"
-                   bonus3="3"
-                   bonus3Type="168"
-                   bonus4="0"
-                   bonus4Type="0"
-                   bonus5="0"
-                   bonus5Type="0"
-                   bonus6="0"
-                   bonus6Type="0"
-                   bonusLevel="16"
-                   levelRequirement="25"
-                   realm="1"
-                   utility="27.00"
-                   allowedClasses="3" />
-        </item>
-        <item id="albion_defenders_epic_25_master_of_arms_platemail"
-              name="Master of Arms Platemail"
-              model="86"
-              templateId="Ancient_Breastplate">
-            <stats level="26"
-                   quality="100"
-                   dpsAf="54"
-                   speedAbs="34"
-                   hand="0"
-                   damageType="0"
-                   objectType="36"
-                   itemType="25"
-                   weight="80"
-                   bonus="15"
-                   bonus1="9"
-                   bonus1Type="1"
-                   bonus2="9"
-                   bonus2Type="2"
-                   bonus3="4"
-                   bonus3Type="13"
-                   bonus4="28"
-                   bonus4Type="10"
-                   bonus5="0"
-                   bonus5Type="0"
-                   bonus6="0"
-                   bonus6Type="0"
-                   bonusLevel="15"
-                   levelRequirement="25"
-                   realm="1"
-                   utility="27.00"
-                   allowedClasses="2" />
-        </item>
-    </items>
+    
     <on-abandon>
         <remove-item itemId="albion_defenders_epic_25_scrolls_of_fate"
                      count="1" />
@@ -232,7 +102,6 @@
             </objectives>
             <on-complete>
                 <dialogue>Lady Nimue receives the news and lets the silence around the three relics settle before she speaks. Your work with Sir Verin and Magess Islia has joined the Ebony Collar of the Dead, the Tome of the Dead, and the Scrolls of Fate into one account, but the account is not finished here. Keep all three relics; this chapter does not consume them. When you reach level thirty, bring the collar, tome, and scrolls to Loremaster Alain in Camelot. He is the verified live beginning of Hands of Fate and will direct the next inquiry. The reward you have earned is yours now, while the relics remain in your care because the next chapter depends upon the choices and warnings they preserve.</dialogue>
-                <complete-quest>You complete Legend of the Lake III. Keep the Ebony Collar of the Dead, Scrolls of Fate, and Tome of the Dead for the level-30 Hands of Fate chapter with Loremaster Alain in Camelot.</complete-quest>
             </on-complete>
         </step>
     </steps>

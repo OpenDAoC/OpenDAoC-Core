@@ -23,55 +23,7 @@
         <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6"
              class="56" />
     </offer-npcs>
-    <items>
-        
-        
-        
-        <item id="harm45animist"
-              name="Animist's Fiery Opal"
-              model="110"
-              templateId="Star_Sapphire_Encrusted_Ring">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="5"
-                   bonus="35"
-                   bonus1="18"
-                   bonus1Type="5"
-                   bonus2="48"
-                   bonus2Type="10"
-                   bonus3="3"
-                   bonus3Type="88"
-                   bonus4="3"
-                   bonus4Type="87"
-                   bonusLevel="27"
-                   levelRequirement="45"
-                   allowedClasses="55" />
-        </item>
-        <item id="harm45vale"
-              name="Valewalker's Star Sapphire"
-              model="110"
-              templateId="Star_Sapphire_Encrusted_Ring">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="5"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="40"
-                   bonus2="12"
-                   bonus2Type="3"
-                   bonus3="12"
-                   bonus3Type="5"
-                   bonus4="8"
-                   bonus4Type="11"
-                   bonusLevel="27"
-                   levelRequirement="45"
-                   allowedClasses="56" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="43, 47, 42, 55, 56" />
@@ -103,11 +55,10 @@
             <objectives>
                 <whisper-npc npcId="5a9cb235-34c3-43f7-a131-06336a6fc984"
                              phrase="Beast"
-                             prompt="Donnchadh asks what the wraiths revealed. Ask him about [Beast]. The wider story begins here: Your trainer in Tir na Nog sends you to the Shrieking Tree. The immediate scene is this: Return to Donnchadh at the Innis Parthanan Farm, in the house at the top of the small hill, and tell him what the wraiths revealed. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Donnchadh asks what the wraiths revealed. Ask him about [Beast]." />
             </objectives>
             <on-complete>
                 <message>Donnchadh believes the hoof will lead you to Develin. Your trainer can send you on that hunt when you are ready.</message>
-                <complete-quest>The wraiths' warning is understood.</complete-quest>
             </on-complete>
         </step>
     </steps>

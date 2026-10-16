@@ -7,6 +7,7 @@ import {
 import Tooltip from "rc-tooltip";
 import { BTPagination, BTTextButton, BTTooltip } from "../design-system";
 import { inventorySlotToName } from "../templatebuilder/inventorySlotToName";
+import { getEquipCompareSlots } from "../hooks/useTooltipCompareItems";
 
 interface SavedFilter {
   name: string;
@@ -151,7 +152,9 @@ export default function BottomActionBar({
 }: BottomActionBarProps) {
   const selectItemButtonDisabled =
     selectedItem?.unlockMessage !== null ||
-    (itemTypeToFind != null && itemTypeToFind !== selectedItem?.item_type) ||
+    (itemTypeToFind != null &&
+      (!selectedItem ||
+        !getEquipCompareSlots(selectedItem).includes(itemTypeToFind))) ||
     (objectTypeToFind != null &&
       objectTypeToFind !== selectedItem?.object_type);
 

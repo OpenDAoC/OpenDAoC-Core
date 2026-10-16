@@ -89,7 +89,6 @@
             </objectives>
             <on-complete>
                 <say npcId="maelin-tepok">Excellent. The mine has lost its claim. Now we ask why two emissaries witnessed one signature with one stolen seal.</say>
-                <complete-quest>Tepok's claim on its visitors is void.</complete-quest>
             </on-complete>
         </step>
     </steps>

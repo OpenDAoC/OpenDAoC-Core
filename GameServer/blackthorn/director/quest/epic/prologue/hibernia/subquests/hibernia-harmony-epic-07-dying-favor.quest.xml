@@ -39,7 +39,6 @@
             <on-complete>
                 <remove-item itemId="hibernia_harmony_epic_07_live_willow_branch"
                              count="1" />
-                <complete-quest>Torrance accepts the branch and begins to tend the life that survived Ciar and Lucan's struggle. Dying Favor is complete.</complete-quest>
             </on-complete>
         </step>
     </steps>

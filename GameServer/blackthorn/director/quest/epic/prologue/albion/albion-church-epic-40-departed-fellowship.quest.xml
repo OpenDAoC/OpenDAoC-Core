@@ -17,193 +17,7 @@
         <npc npcId="f7732987-a055-4f00-a88e-7996baaba927"
              class="6" />
     </offer-npcs>
-    <items>
-        
-        <item id="albion_church_epic_40_hornbeam"
-              name="Glowing Hornbeam Branch"
-              model="519" />
-        <item id="albion_church_epic_40_silver_oak"
-              name="Glowing Silver Oak Branch"
-              model="519" />
-        <item id="albion_church_epic_40_golden_oak"
-              name="Glowing Golden Oak Branch"
-              model="519" />
-        <item id="albion_church_epic_40_knotted"
-              name="Glowing Knotted Branch"
-              model="519" />
-        <item id="albion_church_epic_40_gnarled"
-              name="Glowing Gnarled Branch"
-              model="519" />
-        <item id="albion_church_epic_40_hammer_judgment"
-              name="Hammer of Judgment"
-              model="15"
-              templateId="asterite_war_hammer">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="43"
-                   hand="0"
-                   damageType="1"
-                   objectType="2"
-                   itemType="10"
-                   weight="40"
-                   bonus="30"
-                   bonus1="4"
-                   bonus1Type="45"
-                   bonus2="15"
-                   bonus2Type="1"
-                   bonus3="15"
-                   bonus3Type="6"
-                   procSpellId="32116"
-                   bonusLevel="25"
-                   levelRequirement="40"
-                   utility="46.70"
-                   allowedClasses="6" />
-        </item>
-        <item id="albion_church_epic_40_hammer_faithful_might"
-              name="Hammer of Faithful Might"
-              model="15"
-              templateId="asterite_war_hammer">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="140"
-                   speedAbs="43"
-                   hand="0"
-                   damageType="1"
-                   objectType="2"
-                   itemType="10"
-                   weight="40"
-                   bonus="30"
-                   bonus1="4"
-                   bonus1Type="30"
-                   bonus2="15"
-                   bonus2Type="1"
-                   bonus3="15"
-                   bonus3Type="6"
-                   procSpellId="32116"
-                   levelRequirement="40"
-                   allowedClasses="6" />
-        </item>
-        <item id="albion_church_epic_40_hammer_deliverance"
-              name="Hammer of Deliverance"
-              model="15"
-              templateId="asterite_war_hammer">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="140"
-                   speedAbs="43"
-                   hand="0"
-                   damageType="1"
-                   objectType="2"
-                   itemType="10"
-                   weight="40"
-                   bonus="30"
-                   bonus1="4"
-                   bonus1Type="42"
-                   bonus2="15"
-                   bonus2Type="1"
-                   bonus3="15"
-                   bonus3Type="6"
-                   procSpellId="32116"
-                   levelRequirement="40"
-                   allowedClasses="6" />
-        </item>
-        
-        <item id="albion_church_epic_40_mace_cherub"
-              name="Mace of the Cherub"
-              model="13"
-              templateId="asterite_mace">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="34"
-                   hand="0"
-                   damageType="1"
-                   objectType="2"
-                   itemType="10"
-                   weight="32"
-                   bonus="35"
-                   bonus1="4"
-                   bonus1Type="25"
-                   bonus2="15"
-                   bonus2Type="1"
-                   bonus3="40"
-                   bonus3Type="10"
-                   procSpellId="32116"
-                   bonusLevel="24"
-                   levelRequirement="40"
-                   allowedClasses="1" />
-        </item>
-        <item id="albion_church_epic_40_sword_seraph"
-              name="Sword of the Seraph"
-              model="1"
-              templateId="Alb_Tusker_Sword">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="37"
-                   hand="0"
-                   damageType="2"
-                   objectType="3"
-                   itemType="10"
-                   weight="23"
-                   bonus="20"
-                   bonus1="6"
-                   bonus1Type="44"
-                   bonus2="7"
-                   bonus2Type="1"
-                   procSpellId="32116"
-                   bonusLevel="27"
-                   levelRequirement="40"
-                   allowedClasses="1" />
-        </item>
-        <item id="albion_church_epic_40_sword_eternal_faith"
-              name="Sword of Eternal Faith"
-              model="10"
-              templateId="asterite_bastard_sword">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="37"
-                   hand="0"
-                   damageType="3"
-                   objectType="4"
-                   itemType="10"
-                   weight="20"
-                   bonus="30"
-                   bonus1="6"
-                   bonus1Type="50"
-                   bonus2="7"
-                   bonus2Type="2"
-                   procSpellId="32116"
-                   levelRequirement="40"
-                   allowedClasses="1" />
-        </item>
-        <item id="albion_church_epic_40_greatsword_eternal_virtue"
-              name="Greatsword of Eternal Virtue"
-              model="6"
-              templateId="asterite_two_handed_sword">
-            <stats level="43"
-                   quality="100"
-                   dpsAf="141"
-                   speedAbs="52"
-                   hand="1"
-                   damageType="2"
-                   objectType="6"
-                   itemType="12"
-                   weight="60"
-                   bonus="30"
-                   bonus1="6"
-                   bonus1Type="20"
-                   bonus2="3"
-                   bonus2Type="40"
-                   procSpellId="32116"
-                   bonusLevel="30"
-                   levelRequirement="40"
-                   allowedClasses="1" />
-        </item>
-        
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="6, 1" />
@@ -439,9 +253,6 @@
             <objectives>
                 <interact-npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" />
             </objectives>
-            <on-complete>
-                <complete-quest>You complete Departed Fellowship.</complete-quest>
-            </on-complete>
         </step>
         <step id="12-cleric-trainer"
               optional="true">
@@ -463,9 +274,6 @@
             <objectives>
                 <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
             </objectives>
-            <on-complete>
-                <complete-quest>You complete Departed Fellowship.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="600772032"

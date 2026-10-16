@@ -11,6 +11,8 @@ interface Props {
   extra?: ReactNode;
   placement?: OverlayTooltipPlacement;
   showIcon?: boolean;
+  // Adds a "Unique item" line for random generated drops.
+  showUnique?: boolean;
   children: ReactElement;
 }
 
@@ -23,11 +25,19 @@ export default function OverlayItemTooltip({
   extra,
   placement = "right",
   showIcon = true,
+  showUnique,
   children,
 }: Props) {
   return (
     <OverlayTooltip
-      content={{ kind: "item", item, compareItems, playerLevel, showIcon }}
+      content={{
+        kind: "item",
+        item,
+        compareItems,
+        playerLevel,
+        showIcon,
+        showUnique,
+      }}
       extra={extra}
       placement={placement}
     >

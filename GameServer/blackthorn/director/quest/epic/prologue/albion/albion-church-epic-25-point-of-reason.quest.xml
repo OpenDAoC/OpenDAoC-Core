@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-church-epic-25-point-of-reason"
-       version="11"
+       version="12"
        name="Epic - Point of Reason"
        startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
        minLevel="25"
@@ -9,9 +9,9 @@
        repeatLimit="1"
        category="Epic"
        nextQuestId="albion-church-epic-30-chains-of-death">
-    <summary>Begin with your class trainer, carry the scout's map through the Church's investigation, defeat Aricoer near Giant Skeleton Hill, and return his sealed magic chest.</summary>
-    <story>The Church has learned that Aricoer, an elusive assistant who rejects its teachings and practices pagan magic, has been found among the restless dead of Campacorentin Forest. Your own trainer sends you first to Sir Benitt, then through the Church's investigators and the Snowdonia garrison, before Sar Aldar points you toward Aricoer's hidden ground. Defeat the renegade, keep his sealed chest closed, and bring it back to the trainer who entrusted you with the charge.</story>
-    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=140 and linked reward records citem 954 Hammer of Wrath and citem 1392 Blade-Stopper. The archive identifies Albion, Paladin and Cleric, levels 25 through 50, a one-time regular quest, and the route through the player's own trainer, Sir Benitt, the player's trainer again, Sir Gwyn at Snowdonia Fortress, the player's trainer again, Sir Aldar, Aricoer, and the player's trainer. The archive has historical conflicts: older walkthrough wording places Aricoer near a broken tower in Cornwall and gives Sir Aldar at Caer Ulfwych, while the patch 1.75 note moves Aricoer and the Captured Souls to Campacorentin Forest. Live MariaDB on 2026-09-28 verifies Lady Triss as the Paladin trainer, Lady Winchell as the Cleric trainer, Sir Benitt at Castle Sauvage in Forest Sauvage, Sir Gwyn at Snowdonia Fortress in Snowdonia, Sar Aldar at Cornwall Station in Cornwall, and the unique Aricoer row in Campacorentin Forest near the live Giant Skeleton Hill area marker. The live rows are realm Albion except Aricoer, which is neutral; all are region 10 or 239. Aricoer is a unique named target, so the exact verified UUID is retained rather than a normal-mob name match. The map and chest are quest-owned XML items; each is acquired on a reachable step, the map is consumed on delivery to the player's own trainer, the chest is consumed on final delivery, and both are removed on abandonment. The live reward base templates BT_Bramblestrike_Warclub654 and BT_Keltois_Aegis43 exist but do not carry the archive reward names or historical level-25 values, so the explicit reward overrides below preserve the authored classic stats while retaining the verified live base templates. The archive page confirms reward names and class mapping but does not expose the numeric reward stat table in the accessible mirror. Archive numeric XP and coin amounts are not published; the existing live chapter values are retained. The next quest is albion-church-epic-30-chains-of-death, level 30, offered by the same class trainers.</notes>
+    <summary>Begin with your class trainer, carry the scout's map through the Church's investigation, defeat Aricoer inside the Tumbled Tower in Cornwall, and return his sealed magic chest.</summary>
+    <story>The Church has learned that Aricoer, an elusive assistant who rejects its teachings and practices pagan magic, has been found inside the Tumbled Tower in Cornwall. Your own trainer sends you first to Sir Benitt, then through the Church's investigators and the Snowdonia garrison, before Sar Aldar points you toward Aricoer's hidden ground. Defeat the renegade, keep his sealed chest closed, and bring it back to the trainer who entrusted you with the charge.</story>
+    <notes>Archive source: https://camelot.allakhazam.com/quests.html?realm=Albion&amp;cquest=140 and linked reward records citem 954 Hammer of Wrath and citem 1392 Blade-Stopper. The archive identifies Albion, Paladin and Cleric, levels 25 through 50, a one-time regular quest, and the route through the player's own trainer, Sir Benitt, the player's trainer again, Sir Gwyn at Snowdonia Fortress, the player's trainer again, Sir Aldar, Aricoer, and the player's trainer. The archive has historical conflicts: older walkthrough wording places Aricoer near a broken tower in Cornwall and gives Sir Aldar at Caer Ulfwych, while the patch 1.75 note moves Aricoer and the Captured Souls to Campacorentin Forest. Live MariaDB on 2026-10-09 verifies Lady Triss as the Paladin trainer, Lady Winchell as the Cleric trainer, Sir Benitt at Castle Sauvage in Forest Sauvage, Sir Gwyn at Snowdonia Fortress in Snowdonia, Sar Aldar at Cornwall Station in Cornwall, and the unique Aricoer row at 371634,671849,6023 in Region 239. Those coordinates are in the live Cornwall zone, so the player-facing location is Tumbled Tower in Cornwall rather than Campacorentin Forest or Giant Skeleton Hill. The live rows are realm Albion except Aricoer, which is neutral; all are region 10 or 239. Aricoer is a unique named target, so the exact verified UUID is retained rather than a normal-mob name match. The map and chest are quest-owned XML items; each is acquired on a reachable step, the map is consumed on delivery to the player's own trainer, the chest is consumed on final delivery, and both are removed on abandonment. The live reward base templates BT_Bramblestrike_Warclub654 and BT_Keltois_Aegis43 exist but do not carry the archive reward names or historical level-25 values, so the explicit reward overrides below preserve the authored classic stats while retaining the verified live base templates. The archive page confirms reward names and class mapping but does not expose the numeric reward stat table in the accessible mirror. Archive numeric XP and coin amounts are not published; the existing live chapter values are retained. The next quest is albion-church-epic-30-chains-of-death, level 30, offered by the same class trainers.</notes>
     <offer-npcs>
         <npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5"
              class="1" />
@@ -26,68 +26,7 @@
     <on-accept>
         <message>Your class trainer has entrusted you with a Church investigation. Begin by speaking with that trainer, then travel to Sir Benitt at Castle Sauvage.</message>
     </on-accept>
-    <items>
-        <item id="albion_church_epic_25_scout_map"
-              model="498"
-              name="Scout's Map"
-              description="THIS ITEM IS PART OF THE POINT OF REASON EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_church_epic_25_aricoer_chest"
-              model="602"
-              name="Aricoer's Magic Chest"
-              description="THIS ITEM IS PART OF THE POINT OF REASON EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="albion_church_epic_25_hammer_of_wrath"
-              model="13"
-              name="Hammer of Wrath"
-              templateId="BT_Bramblestrike_Warclub654">
-            <stats level="27"
-                   quality="100"
-                   dpsAf="93"
-                   speedAbs="38"
-                   hand="0"
-                   damageType="1"
-                   objectType="2"
-                   itemType="10"
-                   weight="30"
-                   bonus="15"
-                   bonus1="12"
-                   bonus1Type="6"
-                   bonus2="12"
-                   bonus2Type="2"
-                   bonus3="3"
-                   bonus3Type="42"
-                   bonus4="6"
-                   bonus4Type="9"
-                   levelRequirement="25"
-                   realm="1"
-                   utility="19.33" />
-        </item>
-        <item id="albion_church_epic_25_blade_stopper"
-              model="59"
-              name="Blade-Stopper"
-              templateId="BT_Keltois_Aegis43">
-            <stats level="27"
-                   quality="100"
-                   dpsAf="93"
-                   speedAbs="30"
-                   hand="2"
-                   damageType="1"
-                   objectType="42"
-                   itemType="11"
-                   weight="38"
-                   bonus="15"
-                   bonus1="12"
-                   bonus1Type="3"
-                   bonus2="9"
-                   bonus2Type="6"
-                   bonus3="3"
-                   bonus3Type="42"
-                   bonus4="5"
-                   bonus4Type="9"
-                   levelRequirement="25"
-                   realm="1"
-                   utility="28" />
-        </item>
-    </items>
+    
     <steps>
         <step id="speak-with-lady-triss"
               optional="true">
@@ -221,20 +160,20 @@
         </step>
         <step id="speak-with-sar-aldar">
             <title>Sar Aldar's Direction</title>
-            <description>Sar Aldar waits at Cornwall Station. Speak with him before crossing into Campacorentin Forest.</description>
+            <description>Sar Aldar waits at Cornwall Station. Speak with him before entering the Tumbled Tower in Cornwall.</description>
             <goal>Speak with Sar Aldar at Cornwall Station.</goal>
             <objectives>
                 <interact-npc npcId="2fa89236-6d37-47ca-baf5-785db5f42137" />
             </objectives>
             <on-complete>
-                <say npcId="2fa89236-6d37-47ca-baf5-785db5f42137">The report has reached me before you, and its shape is grim enough that I will give you a direction rather than a comforting story. Aricoer is no longer tied to the old Cornwall rumor; the live trail leads into Campacorentin Forest, near the ground known as Giant Skeleton Hill. The restless dead gather there, and they may answer his call, but your charge is the renegade himself. Travel to that hill, defeat Aricoer, and take the sealed magic chest he guards. Do not open it, do not mistake nearby dead for the heart of the danger, and return to your trainer in Camelot with the chest intact.</say>
-                <message>Sar Aldar directs you to Aricoer near Giant Skeleton Hill in Campacorentin Forest.</message>
+                <say npcId="2fa89236-6d37-47ca-baf5-785db5f42137">The report has reached me before you, and its shape is grim enough that I will give you a direction rather than a comforting story. Aricoer is inside the Tumbled Tower in Cornwall, where a renegade who has turned his learning toward pagan magic now keeps his dangerous ground. The restless dead may gather around that ground and answer his call, but your charge is the renegade himself. Travel into the tower, defeat Aricoer, and take the sealed magic chest he guards. Do not open it, do not mistake nearby dead for the heart of the danger, and return to your trainer in Camelot with the chest intact.</say>
+                <message>Sar Aldar directs you to Aricoer inside the Tumbled Tower in Cornwall.</message>
             </on-complete>
         </step>
         <step id="defeat-aricoer">
-            <title>Aricoer at Giant Skeleton Hill</title>
-            <description>Travel to Giant Skeleton Hill in Campacorentin Forest and defeat the unique named Aricoer. Nearby giant skeletons are not required targets.</description>
-            <goal>Defeat Aricoer near Giant Skeleton Hill in Campacorentin Forest.</goal>
+            <title>Aricoer in the Tumbled Tower</title>
+            <description>Travel to the Tumbled Tower in Cornwall and defeat the unique named Aricoer.</description>
+            <goal>Defeat Aricoer inside the Tumbled Tower in Cornwall.</goal>
             <objectives>
                 <kill mobId="5727ef87-4521-495b-9022-8f39815a5c2f" />
             </objectives>
@@ -261,7 +200,6 @@
                 <remove-item itemId="albion_church_epic_25_aricoer_chest"
                              count="1" />
                 <say npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5">You have returned with the chest, and the fact that its seal remains whole is the clearest proof that you understood the Church's charge. The wizards of the Academy will have to decide how Aricoer's magic can be broken without letting it loose, while the Church weighs what his betrayal means for those who trusted him. You faced the road, the dead, and the renegade without turning the mission into a hunt for trophies. Accept this gift as the Church's thanks, and carry its purpose into the next danger that waits beyond this chapter.</say>
-                <complete-quest />
             </on-complete>
         </step>
         <step id="return-chest-to-lady-winchell"
@@ -281,7 +219,6 @@
                 <remove-item itemId="albion_church_epic_25_aricoer_chest"
                              count="1" />
                 <say npcId="f7732987-a055-4f00-a88e-7996baaba927">You have returned with the chest, and the fact that its seal remains whole is the clearest proof that you understood the Church's charge. The wizards of the Academy will have to decide how Aricoer's magic can be broken without letting it loose, while the Church weighs what his betrayal means for those who trusted him. You faced the road, the dead, and the renegade without turning the mission into a hunt for trophies. Accept this gift as the Church's thanks, and carry its purpose into the next danger that waits beyond this chapter.</say>
-                <complete-quest />
             </on-complete>
         </step>
     </steps>

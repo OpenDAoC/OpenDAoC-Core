@@ -20,16 +20,7 @@
         <class-any value="2, 10, 3, 5" />
         <quest-completed questId="albion-defenders-epic-15-legend-of-the-lake-i" />
     </eligibility>
-    <items>
-        <item id="dbe_483289"
-              name="Ebony Collar of the Dead"
-              model="103"
-              description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE II or Hands of Fate EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-        
-        
-        
-    </items>
+    
     <on-abandon>
         <remove-item itemId="dbe_483289"
                      count="1" />
@@ -43,14 +34,13 @@
                 <npc npcId="99992215">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">Time is short! Your skill will soon be needed to challenge the darkness that grows within our land. You must seek out and learn from [those long dead] in order to understand the evil that brews within the heart of Albion! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue warns that time is short and that your skill will soon be tested against a darkness growing within Albion.</say-to-player>
+                            <say-to-player target="event-player">Time is short! Your skill will soon be needed to challenge the darkness that grows within our land. You must seek out and learn from [those long dead] in order to understand the evil that brews within the heart of Albion!</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="those long dead">
                         <actions>
                             <say-to-player target="event-player">
-                                Before darkness blanketed the realm, one would search the documents of history for the tales of old. We have not the time. To my knowledge there exist ways to speak to those who have risen and now walk our lands as undead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue warns that time is short and that your skill will soon be tested against a darkness growing within Albion. Hold this knowledge close, because the next answer will not be found in a library; it will be won by taking a dangerous road and speaking to someone who has made death answer her.
-                            </say-to-player>
+                                Before darkness blanketed the realm, one would search the documents of history for the tales of old. We have not the time. To my knowledge there exist ways to speak to those who have risen and now walk our lands as undead.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -58,7 +48,7 @@
             <objectives>
                 <whisper-npc npcId="99992215"
                              phrase="those long dead"
-                             prompt="Lady Nimue says you must learn from [those long dead]. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue warns that time is short and that your skill will soon be tested against a darkness growing within Albion. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Lady Nimue says you must learn from [those long dead]." />
             </objectives>
         </step>
         <step id="ask-about-ways-to-speak">
@@ -69,14 +59,13 @@
                 <npc npcId="99992215">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">There exist [ways to speak] to those who have risen and walk our lands as undead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue knows rites by which the living may speak with those who have risen to walk Albion as undead. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve.</say-to-player>
+                            <say-to-player target="event-player">There exist [ways to speak] to those who have risen and walk our lands as undead.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="ways to speak">
                         <actions>
                             <say-to-player target="event-player">
-                                I know not these ways, but I know who can glean such details from the dead. If you are truly interested in unlocking the key to master your own fate, then speak and I shall prepare the way. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue knows rites by which the living may speak with those who have risen to walk Albion as undead. The answer is held by Shaman Aslis in Black Mtns. South, and that answer has a price: you must approach a hostile keeper of forbidden knowledge without mistaking curiosity for courage. What you learn there will decide whether the collar can be carried back to me.
-                            </say-to-player>
+                                I know not these ways, but I know who can glean such details from the dead. If you are truly interested in unlocking the key to master your own fate, then speak and I shall prepare the way.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -84,7 +73,7 @@
             <objectives>
                 <whisper-npc npcId="99992215"
                              phrase="ways to speak"
-                             prompt="Lady Nimue knows of [ways to speak] with the dead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: Lady Nimue knows rites by which the living may speak with those who have risen to walk Albion as undead. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Lady Nimue knows of [ways to speak] with the dead." />
             </objectives>
         </step>
         <step id="accept-fates-road">
@@ -96,15 +85,13 @@
                     <on-interact>
                         <actions>
                             <say-to-player target="event-player">
-                                If you are truly interested in unlocking the key to master your own [fate], then speak. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: If you are truly interested in unlocking the key to master your own fate, then speak. The voice before you carries more than an immediate instruction; it is a thread in the wider story and a test of your resolve. Lady Nimue is asking you to choose a road whose end is not certain: seek Shaman Aslis in Black Mtns. South, learn why the dead obey her voice, and return only after you have faced the danger that guards the Ebony Collar.
-                            </say-to-player>
+                                If you are truly interested in unlocking the key to master your own [fate], then speak.</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="fate">
                         <actions>
                             <say-to-player target="event-player">
-                                You have chosen! Your path lies in Black Mtns. South. Seek Shaman Aslis, who once traveled the barbaric lands of the north. She alone can speak to the dead and tell you how to perform the unholy act. Do not return before you have learned all that is required! The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: If you are truly interested in unlocking the key to master your own fate, then speak. The journey has purpose, for Aslis is the verified keeper of the answer and the Ebony Collar is the prize that must survive the confrontation.
-                            </say-to-player>
+                                You have chosen! Your path lies in Black Mtns. South. Seek Shaman Aslis, who once traveled the barbaric lands of the north. She alone can speak to the dead and tell you how to perform the unholy act. Do not return before you have learned all that is required!</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -112,7 +99,7 @@
             <objectives>
                 <whisper-npc npcId="99992215"
                              phrase="fate"
-                             prompt="Lady Nimue asks whether you will unlock your [fate]. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: If you are truly interested in unlocking the key to master your own fate, then speak. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Lady Nimue asks whether you will unlock your [fate]." />
             </objectives>
         </step>
         <step id="challenge-shaman-aslis">
@@ -125,14 +112,13 @@
                         <actions>
                             <say-to-player target="event-player">
                                 You seek the power of the dead, but you are not ready. If Lady Nimue sent you for the Ebony [Collar], speak its name. I guard its secret, and I will demand a price for revealing it.
-                            </say-to-player>
+</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="collar">
                         <actions>
                             <say-to-player target="event-player">
-                                No! Your kind is all the same! Your lack of understanding will be your undoing. If it is the dead you seek, you shall join them and speak their language for eternity! The Ebony Collar I possess is a sign that the dead recognize my authority, and you would steal that authority without knowing the cost. I will show you what the collar commands, but the spirits will not distinguish between my enemy and the one who challenged me. When the dead rise, survive the assault and defeat me; only then can the collar pass into your hands. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history, and your return with this prize will decide whether that forgotten history can be carried into the next chapter.
-                            </say-to-player>
+                                No! Your kind is all the same! Your lack of understanding will be your undoing. If it is the dead you seek, you shall join them and speak their language for eternity! The Ebony Collar I possess is a sign that the dead recognize my authority, and you would steal that authority without knowing the cost. I will show you what the collar commands, but the spirits will not distinguish between my enemy and the one who challenged me. When the dead rise, survive the assault and defeat me; only then can the collar pass into your hands.</say-to-player>
                             <spawn-npc-director definitionId="epic-albion-aslis-summoned-skeleton"
                                                 target="event-player"
                                                 count="2"
@@ -159,7 +145,7 @@
             <objectives>
                 <whisper-npc npcId="5eeb884c-4237-4f1f-8f69-a1c9b0ed0321"
                              phrase="collar"
-                             prompt="Shaman Aslis says her [collar] lets her understand the dead. The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. The immediate scene is this: You seek something you cannot have! Your kind is too weak for the power of the dead. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Shaman Aslis says her [collar] lets her understand the dead." />
             </objectives>
         </step>
         <step id="slay-shaman-aslis">
@@ -183,8 +169,7 @@
                 <interact-npc npcId="99992215" />
             </objectives>
             <on-complete>
-                <dialogue>Lady Nimue says, "It soon shall be time for you to continue your journey alone. Those you have helped will in time help you as well. They shall deliver unto you the tools required to unlock your fate. Return when you have reached level 25. Until that time, keep your shaman prize safe and do not lose it!" The wider story begins here: Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history.</dialogue>
-                <complete-quest>You complete Legend of the Lake II. Keep the Ebony Collar of the Dead for Legend of the Lake III at level 25.</complete-quest>
+                <dialogue>Lady Nimue says, "It soon shall be time for you to continue your journey alone. Those you have helped will in time help you as well. They shall deliver unto you the tools required to unlock your fate. Return when you have reached level 25. Until that time, keep your shaman prize safe and do not lose it!"</dialogue>
             </on-complete>
         </step>
     </steps>

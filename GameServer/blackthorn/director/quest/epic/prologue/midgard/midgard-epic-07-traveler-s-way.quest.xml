@@ -48,32 +48,7 @@
              class="30" />
         <!-- Jordheim trainer for Bonedancer -->
     </offer-npcs>
-    <items>
-        
-        <item id="midgard_epic_07_traveler_s_way_ring_of_health"
-              name="Ring of Health"
-              model="103"
-              description="The Healer and Shaman reward from Traveler's Way.">
-            <stats level="10"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="10"
-                   bonus="5"
-                   bonus1="1"
-                   bonus1Type="57"
-                   bonus2="1"
-                   bonus2Type="58"
-                   bonus3="6"
-                   bonus3Type="3"
-                   bonus4="3"
-                   bonus4Type="6"
-                   bonusLevel="5"
-                   levelRequirement="7"
-                   utility="16"
-                   allowedClasses="26, 28" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="31, 21, 24, 32, 22, 26, 28, 25, 23, 29, 27, 30" />
@@ -200,9 +175,6 @@
                              phrase="Lalida says hello"
                              prompt="Ruk asks what brings you to her shop, and Lalida has given you one precise answer. Say [Lalida says hello] so Ruk can identify the favor behind your visit. The greeting is the final proof of the chain that began with your Jordheim trainer: Val trusted you with the East Svealand road, Lalida trusted you with her changed request, and Ruk will trust you with a class-specific gift once the message is delivered. Speak it clearly, then let Ruk decide what the completed journey deserves." />
             </objectives>
-            <on-complete>
-                <complete-quest>Ruk accepts Lalida's greeting and quietly places the reward for your discipline in your hands. The road from Jordheim is complete: Val's watch near Dvalin has been aided, the army ant workers have been defeated, Lalida's favor has been carried into Fort Atla, and Ruk has answered the message. You have completed Traveler's Way, but the meaning of the gift should remain with you when the next epic calls. Midgard has learned your house's goodwill through what you did, not merely through what your trainer promised.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="2600"

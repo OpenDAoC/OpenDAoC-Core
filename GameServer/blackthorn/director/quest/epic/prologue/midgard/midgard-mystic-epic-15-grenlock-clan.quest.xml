@@ -506,7 +506,6 @@
             <on-complete>
                 <remove-item itemId="midgard_mystic_epic_30_completed_grenlock_crest"
                              count="1" />
-                <complete-quest>The Grenlock clan us whole once more! you have performed a deed unlike any other within Midgard. Whenever anyone speaks of the Grenlock, may they utter your honored named as well! We bestow upon you this simple item, as nothing we could provide would be a just reward! Thank you!</complete-quest>
             </on-complete>
         </step>
     </steps>

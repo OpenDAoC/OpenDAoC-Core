@@ -53,6 +53,13 @@ import {
 } from "../components/FrontierResources";
 import { MOCK_STATE } from "./mockState";
 import KeepReforgeAppearance from "./KeepReforgeAppearance";
+import { calculateBonusTypeUtility } from "../craftorder/craftData";
+import {
+  REFORGE_DEFAULT_ITEM_LEVEL,
+  getReforgeLineCap,
+  isCategoryAllSkillsProperty,
+  isKeepReforgeProperty,
+} from "./reforgeRules";
 
 const PANEL_CLASSES =
   "flex h-full flex-col overflow-hidden border border-neutral-700/65 bg-neutral-950/30 px-[8px] py-[8px]";
@@ -60,7 +67,6 @@ const BODY_TEXT = "text-neutral-300";
 const TEXT_CLASS = "ysabeauBold text-base text-btgold";
 const TOOLTIP_CLASS =
   "border border-neutral-700/70 bg-black/95 shadow-[0_8px_18px_rgba(0,0,0,0.55)]";
-const DEFAULT_ITEM_LEVEL = 50;
 // Header and stat rows share one template so the column labels line up with the
 // fields underneath them.
 const STAT_GRID = "grid-cols-[32px_minmax(0,1fr)_56px_56px_36px_36px]";
@@ -96,19 +102,6 @@ const HELP_STEPS = [
   "Want a new look? On the Appearance tab, ask for an appearance, a glow or both, and name the Extraction Crafter you trust to apply them.",
   "Extraction Crafters hand extracted skins and glow patterns to a keep lord to build a repertoire there, and can apply any look in it to an item reforging at that keep.",
 ];
-
-function isKeepReforgeProperty(name: number) {
-  if (isUnsupportedKeepReforgeProperty(name)) return false;
-
-  return (
-    isStatProperty(name) ||
-    name === eProperty.MaxMana ||
-    name === eProperty.MaxHealth ||
-    (name >= eProperty.Resist_First && name <= eProperty.Resist_Last) ||
-    (name >= eProperty.Skill_First && name <= eProperty.Skill_Last) ||
-    isCategoryAllSkillsProperty(name)
-  );
-}
 
 function getPropertyOptions(realm: number) {
   return getPropertiesForRealm(realm)
@@ -148,47 +141,6 @@ function formatStatusName(statusName?: string) {
     .trim();
 }
 
-function statUtility(line: KeepReforgeStatLine) {
-  const property = line.property;
-  const value = Number(line.value) || 0;
-  if (isStatProperty(property)) {
-    return (value * 2) / 3;
-  }
-  if (property === eProperty.MaxHealth) return value * 0.25;
-  if (property === eProperty.MaxMana) return value * 2;
-  if (property >= eProperty.Resist_First && property <= eProperty.Resist_Last) {
-    return value * 2;
-  }
-  if (property >= eProperty.Skill_First && property <= eProperty.Skill_Last) {
-    return value * 5;
-  }
-  if (isCategoryAllSkillsProperty(property)) return value * 5;
-  return 0;
-}
-
-function getLineCap(property: number, itemLevel?: number) {
-  const level = Math.min(
-    DEFAULT_ITEM_LEVEL,
-    Math.max(1, Math.round(Number(itemLevel) || DEFAULT_ITEM_LEVEL)),
-  );
-  if (isStatProperty(property)) {
-    return Math.min(75, Math.max(3, Math.round(level * 1.5)));
-  }
-  if (property >= eProperty.Resist_First && property <= eProperty.Resist_Last) {
-    return Math.min(26, Math.max(1, Math.ceil(level / 2)));
-  }
-  if (
-    (property >= eProperty.Skill_First && property <= eProperty.Skill_Last) ||
-    isCategoryAllSkillsProperty(property)
-  ) {
-    return Math.min(11, Math.max(1, Math.ceil(level / 5)));
-  }
-  if (property === eProperty.MaxHealth)
-    return Math.min(200, Math.max(4, level * 4));
-  if (property === eProperty.MaxMana) return Math.min(50, Math.max(1, level));
-  return 1;
-}
-
 function sanitizeStatValue(
   value: string | number,
   property: number,
@@ -196,40 +148,9 @@ function sanitizeStatValue(
 ) {
   const numberValue = Math.trunc(Number(value));
   if (!Number.isFinite(numberValue)) return 0;
-  return Math.min(getLineCap(property, itemLevel), Math.max(0, numberValue));
-}
-
-function isUnsupportedKeepReforgeProperty(property: number) {
-  return (
-    property === eProperty.Skill_EtherealShriek ||
-    property === eProperty.Skill_PhantasmalWail ||
-    property === eProperty.Skill_SpectralForce ||
-    property === eProperty.Skill_SpectralGuard ||
-    property === eProperty.Skill_Cursing ||
-    property === eProperty.Skill_Hexing ||
-    property === eProperty.Skill_Witchcraft ||
-    property === eProperty.Focus_EtherealShriek ||
-    property === eProperty.Focus_PhantasmalWail ||
-    property === eProperty.Focus_SpectralForce ||
-    property === eProperty.Focus_Cursing ||
-    property === eProperty.Focus_Hexing ||
-    property === eProperty.Focus_Witchcraft
-  );
-}
-
-function isStatProperty(property: number) {
-  return (
-    (property >= eProperty.Stat_First && property <= eProperty.Stat_Last) ||
-    property === eProperty.Acuity
-  );
-}
-
-function isCategoryAllSkillsProperty(property: number) {
-  return (
-    property === eProperty.AllMagicSkills ||
-    property === eProperty.AllMeleeWeaponSkills ||
-    property === eProperty.AllDualWieldingSkills ||
-    property === eProperty.AllArcherySkills
+  return Math.min(
+    getReforgeLineCap(property, itemLevel),
+    Math.max(0, numberValue),
   );
 }
 
@@ -420,7 +341,9 @@ export default function KeepReforgePanel() {
     [state, selectedOrderId],
   );
   const selectedItemLevel =
-    selectedOrder?.itemLevel ?? selectedItem?.level ?? DEFAULT_ITEM_LEVEL;
+    selectedOrder?.itemLevel ??
+    selectedItem?.level ??
+    REFORGE_DEFAULT_ITEM_LEVEL;
 
   const canEditOrderStats = !!selectedOrder?.canEditStats;
   const canEditItemPreview = !!selectedItem && !selectedOrder;
@@ -490,7 +413,7 @@ export default function KeepReforgePanel() {
     : 0;
   const visibleStats = canEditStats ? stats : [];
   const rawUsedUtility = visibleStats.reduce(
-    (sum, line) => sum + statUtility(line),
+    (sum, line) => sum + calculateBonusTypeUtility(line.property, line.value),
     0,
   );
   // The server stores each item's utility budget floored to one decimal (e.g.
@@ -876,7 +799,7 @@ export default function KeepReforgePanel() {
                   <BTTextField
                     className="bt-field w-full px-[6px] text-center"
                     inputMode="numeric"
-                    max={getLineCap(line.property, selectedItemLevel)}
+                    max={getReforgeLineCap(line.property, selectedItemLevel)}
                     min={0}
                     step={1}
                     type="number"
@@ -888,7 +811,10 @@ export default function KeepReforgePanel() {
                   />
                   <div className="bt-field flex items-center justify-center px-0">
                     <span className="ysabeauBold text-[15px] text-neutral-200">
-                      {statUtility(line).toFixed(2)}
+                      {calculateBonusTypeUtility(
+                        line.property,
+                        line.value,
+                      ).toFixed(2)}
                     </span>
                   </div>
                   <BTTooltip tooltip="Remove stat">

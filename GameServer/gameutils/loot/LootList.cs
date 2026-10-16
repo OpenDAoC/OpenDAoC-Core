@@ -326,7 +326,10 @@ namespace DOL.GS
             Zone mobZone = killedMob.CurrentZone;
             if (mobZone == null || string.IsNullOrEmpty(mobZone.Description) || mobZone.Description == "default")
                 return;
- 
+
+            if (!ExplorationProgressService.IsTomeZone(zone: mobZone))
+                return;
+
             string tomeId =  $"zonetome_{mobZone.ID}";
 
             // Try to get the tome template from database

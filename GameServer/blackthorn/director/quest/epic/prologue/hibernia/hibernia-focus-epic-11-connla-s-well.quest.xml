@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-11-connla-s-well"
-       version="16"
+       version="17"
        name="Epic - Connla's Well"
        startNpcId="755b787d-73ce-4b38-86de-b2775642247e"
        minLevel="11"
@@ -20,160 +20,12 @@
         <npc npcId="755b787d-73ce-4b38-86de-b2775642247e"
              class="46" />
     </offer-npcs>
-    <items>
-        <item id="hibernia_focus_epic_11_powder"
-              name="Powder"
-              model="490"
-              description="THIS ITEM IS PART OF THE CONNLA'S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="hibernia_focus_epic_11_empyrean_formula"
-              name="Empyrean Formula"
-              model="498"
-              description="THIS ITEM IS PART OF THE CONNLA'S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        <item id="hibernia_focus_epic_11_eldritch_charm"
-              name="Eldritch Charm"
-              model="101"
-              templateId="BT_Nocks_Luminary Pendant163">
-            <stats level="13"
-                   quality="100"
-                   objectType="41"
-                   itemType="24"
-                   weight="2"
-                   bonus="5"
-                   bonus1="1"
-                   bonus1Type="66"
-                   bonus2="6"
-                   bonus2Type="2"
-                   bonus3="6"
-                   bonus3Type="5"
-                   bonus4="3"
-                   bonus4Type="196"
-                   bonusLevel="10"
-                   levelRequirement="11"
-                   allowedClasses="40" />
-        </item>
-        <item id="hibernia_focus_epic_11_hero_charm"
-              name="Hero Charm"
-              model="101"
-              templateId="BT_Nocks_Luminary Pendant163">
-            <stats level="13"
-                   quality="100"
-                   objectType="41"
-                   itemType="24"
-                   weight="1"
-                   bonus="5"
-                   bonus1="1"
-                   bonus1Type="40"
-                   bonus2="6"
-                   bonus2Type="1"
-                   bonus3="6"
-                   bonus3Type="3"
-                   bonus4="16"
-                   bonus4Type="10"
-                   levelRequirement="11"
-                   allowedClasses="44" />
-        </item>
-        <item id="hibernia_focus_epic_11_ranger_charm"
-              name="Ranger Charm"
-              model="101"
-              templateId="BT_Nocks_Luminary Pendant163">
-            <stats level="12"
-                   quality="100"
-                   objectType="41"
-                   itemType="24"
-                   weight="2"
-                   bonus="5"
-                   bonus1="1"
-                   bonus1Type="49"
-                   bonus2="6"
-                   bonus2Type="2"
-                   bonus3="6"
-                   bonus3Type="4"
-                   bonus4="16"
-                   bonus4Type="10"
-                   bonusLevel="7"
-                   levelRequirement="10"
-                   allowedClasses="50" />
-        </item>
-        <item id="hibernia_focus_epic_11_warden_charm"
-              name="Warden Charm"
-              model="101"
-              templateId="BT_Nocks_Luminary Pendant163">
-            <stats level="12"
-                   quality="100"
-                   objectType="41"
-                   itemType="24"
-                   weight="2"
-                   bonus="0"
-                   bonus1="4"
-                   bonus1Type="2"
-                   bonus2="6"
-                   bonus2Type="10"
-                   bonus3="0"
-                   bonus3Type="0"
-                   bonus4="0"
-                   bonus4Type="0"
-                   levelRequirement="11"
-                   allowedClasses="46" />
-        </item>
-        <item id="hibernia_focus_epic_11_warden_gloves_of_agility"
-              name="Gloves of Agility"
-              model="406"
-              templateId="Imbued_Gloves">
-            <stats level="11"
-                   quality="100"
-                   dpsAf="26"
-                   speedAbs="19"
-                   objectType="37"
-                   itemType="22"
-                   weight="16"
-                   bonus="5"
-                   bonus1="1"
-                   bonus1Type="40"
-                   bonus2="6"
-                   bonus2Type="2"
-                   bonus3="6"
-                   bonus3Type="4"
-                   bonus4="16"
-                   bonus4Type="10"
-                   levelRequirement="11"
-                   allowedClasses="46" />
-        </item>
-        
-        <item id="hibernia_focus_epic_11_eldritch_staff_of_inner_power"
-              name="Staff of Inner Power"
-              model="19"
-              templateId="eldritch_item">
-            <stats level="11"
-                   quality="100"
-                   dpsAf="51"
-                   speedAbs="44"
-                   hand="1"
-                   damageType="1"
-                   objectType="8"
-                   itemType="12"
-                   weight="45"
-                   bonus="5"
-                   bonus1="13"
-                   bonus1Type="128"
-                   bonus2="13"
-                   bonus2Type="134"
-                   bonus3="13"
-                   bonus3Type="133"
-                   bonus4="5"
-                   bonus4Type="196"
-                   bonusLevel="11"
-                   levelRequirement="11"
-                   allowedClasses="40" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="40, 44, 50, 46" />
         <quest-completed questId="hibernia-focus-epic-07-destructive-forces" />
     </eligibility>
-    <state>
-        <variable name="caora-defeated" initial="false" />
-    </state>
     <on-abandon>
         <remove-item itemId="hibernia_focus_epic_11_powder"
                      count="1" />
@@ -207,11 +59,8 @@
             <objectives>
                 <whisper-npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"
                              phrase="Connla's Well"
-                             prompt="Aodh says a terrible beast has taken [Connla's Well]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. The immediate scene is this: A terrible beast is said to have taken Connla's Well in the Shannon Estuary. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Aodh says a terrible beast has taken [Connla's Well]." />
             </objectives>
-            <on-complete>
-                <message>Your trainer sends you to Edana in Connla to learn the route to Caora's lake.</message>
-            </on-complete>
         </step>
         <step id="hear-the-tale-of-connlas-well-hero"
               optional="true">
@@ -238,11 +87,8 @@
             <objectives>
                 <whisper-npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648"
                              phrase="Connla's Well"
-                             prompt="Riofach says a terrible beast has taken [Connla's Well]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. The immediate scene is this: A terrible beast is said to have taken Connla's Well in the Shannon Estuary. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Riofach says a terrible beast has taken [Connla's Well]." />
             </objectives>
-            <on-complete>
-                <message>Your trainer sends you to Slevin at the guard tower north of Connla.</message>
-            </on-complete>
         </step>
         <step id="hear-the-tale-of-connlas-well-ranger"
               optional="true">
@@ -269,11 +115,8 @@
             <objectives>
                 <whisper-npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
                              phrase="Connla's Well"
-                             prompt="Mavelle says a terrible beast has taken [Connla's Well]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. The immediate scene is this: A terrible beast is said to have taken Connla's Well in the Shannon Estuary. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Mavelle says a terrible beast has taken [Connla's Well]." />
             </objectives>
-            <on-complete>
-                <message>Your trainer sends you to Ronan in the large wooden hut at Connla.</message>
-            </on-complete>
         </step>
         <step id="hear-the-tale-of-connlas-well-warden"
               optional="true">
@@ -300,11 +143,8 @@
             <objectives>
                 <whisper-npc npcId="755b787d-73ce-4b38-86de-b2775642247e"
                              phrase="Connla's Well"
-                             prompt="Labhras says a terrible beast has taken [Connla's Well]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. The immediate scene is this: A terrible beast is said to have taken Connla's Well in the Shannon Estuary. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Labhras says a terrible beast has taken [Connla's Well]." />
             </objectives>
-            <on-complete>
-                <message>Your trainer sends you to Edana in Connla to learn the route to Caora's lake.</message>
-            </on-complete>
         </step>
         <step id="ask-edana-about-caora-eldritch"
               optional="true">
@@ -331,11 +171,8 @@
             <objectives>
                 <whisper-npc npcId="d44e0ec5-0615-4dfd-adb1-d9e2b72a7076"
                              phrase="Caora at the well"
-                             prompt="Ask Edana about [Caora at the well]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. The immediate scene is this: Edana knows where Caora emerges after dark at the small lake northeast of Connla. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Ask Edana about [Caora at the well]." />
             </objectives>
-            <on-complete>
-                <message>Edana gives you the verified route to the small lake northeast of Connla.</message>
-            </on-complete>
         </step>
         <step id="ask-edana-about-caora-warden"
               optional="true">
@@ -362,11 +199,8 @@
             <objectives>
                 <whisper-npc npcId="d44e0ec5-0615-4dfd-adb1-d9e2b72a7076"
                              phrase="Caora at the well"
-                             prompt="Ask Edana about [Caora at the well]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. The immediate scene is this: Edana knows where Caora emerges after dark at the small lake northeast of Connla. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Ask Edana about [Caora at the well]." />
             </objectives>
-            <on-complete>
-                <message>Edana gives you the verified route to the small lake northeast of Connla.</message>
-            </on-complete>
         </step>
         <step id="ask-ronan-about-caora"
               optional="true">
@@ -393,11 +227,8 @@
             <objectives>
                 <whisper-npc npcId="1c1a183e-a263-4864-90d7-f3044104e63f"
                              phrase="Caora east of the river"
-                             prompt="Ask Ronan about [Caora east of the river]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. The immediate scene is this: Ronan knows the eastern approach to Caora's lake beyond Connla and when she emerges after dark. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Ask Ronan about [Caora east of the river]." />
             </objectives>
-            <on-complete>
-                <message>Ronan gives you the eastern route to Caora's lake.</message>
-            </on-complete>
         </step>
         <step id="find-caora-at-connlas-well-eldritch"
               optional="true">
@@ -410,26 +241,6 @@
             <objectives>
                 <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
             </objectives>
-            <on-complete>
-                <set-state target="caora-defeated" value="true" />
-                <message>You have defeated Caora at Connla's Well after dark and completed this part of the Path of Focus.</message>
-            </on-complete>
-        </step>
-        <step id="defeat-caora-eldritch"
-              optional="true">
-            <title>Caora's Challenge</title>
-            <description>After nightfall, defeat Caora at Connla's Well. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Defeat Caora at Connla's Well after nightfall.</goal>
-            <conditions>
-                <class value="40" />
-                <state-is name="caora-defeated" value="false" />
-            </conditions>
-            <objectives>
-                <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
-            </objectives>
-            <on-complete>
-                <complete-quest>You have defeated Caora and proved that the Eldritch path can turn a feared legend into a lesson. Return to Tir na Nog when the Path of Focus calls you at level 15.</complete-quest>
-            </on-complete>
         </step>
         <step id="find-caora-at-connlas-well-warden"
               optional="true">
@@ -442,26 +253,6 @@
             <objectives>
                 <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
             </objectives>
-            <on-complete>
-                <set-state target="caora-defeated" value="true" />
-                <message>You have defeated Caora at Connla's Well after dark and completed this part of the Path of Focus.</message>
-            </on-complete>
-        </step>
-        <step id="defeat-caora-warden"
-              optional="true">
-            <title>Caora's Challenge</title>
-            <description>After nightfall, defeat Caora at Connla's Well. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Defeat Caora at Connla's Well after nightfall.</goal>
-            <conditions>
-                <class value="46" />
-                <state-is name="caora-defeated" value="false" />
-            </conditions>
-            <objectives>
-                <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
-            </objectives>
-            <on-complete>
-                <complete-quest>You have defeated Caora and proved that the Warden path can protect the living water by facing what has claimed it. Return to Tir na Nog when the Path of Focus calls you at level 15.</complete-quest>
-            </on-complete>
         </step>
         <step id="find-caora-at-connlas-well-ranger"
               optional="true">
@@ -474,26 +265,6 @@
             <objectives>
                 <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
             </objectives>
-            <on-complete>
-                <set-state target="caora-defeated" value="true" />
-                <message>You have defeated Caora at Connla's Well after dark and completed this part of the Path of Focus.</message>
-            </on-complete>
-        </step>
-        <step id="defeat-caora-ranger"
-              optional="true">
-            <title>Caora's Challenge</title>
-            <description>After nightfall, defeat Caora at Connla's Well. The moment is brief, but it belongs to a larger struggle; carry its meaning forward before the trail grows cold.</description>
-            <goal>Defeat Caora at Connla's Well after nightfall.</goal>
-            <conditions>
-                <class value="50" />
-                <state-is name="caora-defeated" value="false" />
-            </conditions>
-            <objectives>
-                <kill mobId="49864a6a-bee0-46d7-b8bd-ba8d67e90859" />
-            </objectives>
-            <on-complete>
-                <complete-quest>You have defeated Caora and proved that the Ranger path can read the marsh, reach its hidden water, and survive the beast's challenge. Return to Tir na Nog when the Path of Focus calls you at level 15.</complete-quest>
-            </on-complete>
         </step>
         <step id="ask-slevin-about-caora"
               optional="true">
@@ -520,7 +291,7 @@
             <objectives>
                 <whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"
                              phrase="famed Caora"
-                             prompt="Slevin asks whether you are after the [famed Caora]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. The immediate scene is this: Slevin asks whether you have come in pursuit of the famed Caora. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Slevin asks whether you are after the [famed Caora]." />
             </objectives>
         </step>
         <step id="hear-slevins-real-prize"
@@ -548,7 +319,7 @@
             <objectives>
                 <whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"
                              phrase="interested in hearing"
-                             prompt="Slevin will tell you what is truly worthwhile if you are [interested in hearing] it. The wider story begins here: The story of Connla's Well takes a different shape for each calling. The immediate scene is this: Slevin dismisses the well as a treasure-seeker's tale, but claims to know of a prize that is real. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Slevin will tell you what is truly worthwhile if you are [interested in hearing] it." />
             </objectives>
         </step>
         <step id="accept-the-powder"
@@ -576,12 +347,11 @@
             <objectives>
                 <whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"
                              phrase="powder to take to Caille"
-                             prompt="Slevin offers you the [powder to take to Caille]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. The immediate scene is this: Slevin is prepared to surrender the powder needed in Caille once you accept the burden of carrying it. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Slevin offers you the [powder to take to Caille]." />
             </objectives>
             <on-complete>
                 <give-item itemId="hibernia_focus_epic_11_powder"
                            count="1" />
-                <message>You receive the Powder from Slevin.</message>
             </on-complete>
         </step>
         <step id="offer-viola-the-powder"
@@ -609,7 +379,7 @@
             <objectives>
                 <whisper-npc npcId="109f2fb1-67ee-40f9-8f9f-5042be973567"
                              phrase="the powder"
-                             prompt="Viola asks whether you have [the powder]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. The immediate scene is this: Carry the Powder Slevin gave you to Viola in Caille. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Viola asks whether you have [the powder]." />
             </objectives>
         </step>
         <step id="trade-the-powder"
@@ -644,7 +414,6 @@
                              count="1" />
                 <give-item itemId="hibernia_focus_epic_11_empyrean_formula"
                            count="1" />
-                <message>You receive the Empyrean Formula from Viola.</message>
             </on-complete>
         </step>
         <step id="speak-with-maeve"
@@ -672,7 +441,7 @@
             <objectives>
                 <whisper-npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4"
                              phrase="a long journey"
-                             prompt="Maeve says you look as though you have returned from [a long journey]. The wider story begins here: The story of Connla's Well takes a different shape for each calling. The immediate scene is this: Carry the Empyrean Formula from Viola to Maeve near Ardee. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Maeve says you look as though you have returned from [a long journey]." />
             </objectives>
         </step>
         <step id="give-maeve-the-formula"
@@ -705,8 +474,6 @@
             <on-complete>
                 <remove-item itemId="hibernia_focus_epic_11_empyrean_formula"
                              count="1" />
-                <dialogue>Maeve studies the formula and closes her eyes, muttering incomprehensibly over a piece of jewellery. The wider story begins here: The story of Connla's Well takes a different shape for each calling. The immediate scene is this: Give the Empyrean Formula to Maeve so she can read its magic. The exchange leaves the matter balanced on a narrow edge, where trust, memory, and the next decision all carry weight. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act.</dialogue>
-                <complete-quest>Maeve reads the Empyrean Formula and fashions its magic into a charm. At level 15, return to your Path of Focus trainer in Tir na Nog to begin Stolen Ore A.</complete-quest>
             </on-complete>
         </step>
     </steps>

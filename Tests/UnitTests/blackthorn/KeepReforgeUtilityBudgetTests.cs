@@ -1,6 +1,8 @@
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.API;
 using System.Reflection;
+using Newtonsoft.Json.Linq;
 
 namespace Blackthorn.UnitTests;
 
@@ -322,6 +324,397 @@ public sealed class KeepReforgeUtilityBudgetTests
 
         Assert.Equal(0, item.ExtraBonusType);
         Assert.Equal(0, item.ExtraBonus);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetBonusLines_KeepsNegativeAndUnreforgeableBonusesUnlessFiltered()
+    {
+        var item = CreatePlateItem(bonuses: new[]
+        {
+            (eProperty.Strength, 15),
+            (eProperty.Dexterity, -5),
+            (eProperty.MeleeSpeed, 3),
+        });
+
+        List<KeepReforgeStatLine> all = KeepReforgeService.GetBonusLines(item: item, reforgeableOnly: false);
+        List<KeepReforgeStatLine> reforgeable = KeepReforgeService.GetCurrentStatLines(item: item);
+
+        Assert.Equal(new[] { (int)eProperty.Strength, (int)eProperty.Dexterity, (int)eProperty.MeleeSpeed }, all.Select(line => line.property));
+        Assert.Equal(-5, all[1].value);
+        Assert.Equal(new[] { (int)eProperty.Strength }, reforgeable.Select(line => line.property));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ValidateStats_RejectsStatsBeyondTheOriginalUtility()
+    {
+        var item = CreatePlateItem(bonuses: new[] { (eProperty.Strength, 15), (eProperty.Resist_Body, 5) });
+
+        KeepReforgeValidationResult withinBudget = KeepReforgeService.ValidateStats(item: item, requestedStats: new[]
+        {
+            new KeepReforgeStatLine { property = (int)eProperty.Strength, value = 30 },
+        });
+        KeepReforgeValidationResult overBudget = KeepReforgeService.ValidateStats(item: item, requestedStats: new[]
+        {
+            new KeepReforgeStatLine { property = (int)eProperty.Strength, value = 30 },
+            new KeepReforgeStatLine { property = (int)eProperty.Resist_Body, value = 5 },
+        });
+
+        Assert.True(withinBudget.success, withinBudget.error);
+        Assert.False(overBudget.success);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_RoundTripsCraftedItemsThroughOneFieldList()
+    {
+        var source = new JObject
+        {
+            ["id_nb"] = "crafted_chatlog_1",
+            ["name"] = "Reforged Mithril Helm",
+            ["quality"] = 99,
+            ["reforged"] = true,
+            ["bonus2Type"] = (int)eProperty.Strength,
+            ["bonus2"] = 15,
+        };
+
+        StoredItem stored = Store(source: source);
+        var loaded = (Dictionary<string, object>)TemplateItemStorage.Load(stored: JObject.FromObject(stored.Data), slot: 21);
+
+        Assert.Equal("Reforged Mithril Helm", loaded["name"]);
+        Assert.Equal(99, loaded["quality"]);
+        Assert.Equal(51, loaded["level"]);
+        Assert.Equal(true, loaded["reforged"]);
+        Assert.Equal((int)eProperty.Strength, loaded["bonus2Type"]);
+        Assert.Equal(15, loaded["bonus2"]);
+        Assert.Equal(21, loaded["slot"]);
+        Assert.Equal("crafted_chatlog_1", loaded["objectId"]);
+
+        // A save's reply loads the same item straight from what it stored, without the JSON.
+        var direct = (Dictionary<string, object>)TemplateItemStorage.LoadSaved(stored: stored.Data, slot: 21);
+        Assert.Equal(expected: loaded.Count, actual: direct.Count);
+        foreach (KeyValuePair<string, object> field in loaded)
+            Assert.Equal(expected: field.Value, actual: direct[field.Key]);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_KeepsAnUnchangedItemWithoutLookingItUpAgain()
+    {
+        var previous = new JObject
+        {
+            ["id_nb"] = "Unique_sold_since",
+            [TemplateItemStorage.SnapshotKey] = JObject.FromObject(new AppInventoryItem { id_nb = "Unique_sold_since", name = "Sold Helm" }),
+        };
+
+        StoredItem stored = Store(source: new JObject { ["id_nb"] = "Unique_sold_since" }, previous: previous);
+        Assert.Same(previous, stored.Data);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateReforgedItem_LoadReturnsTheItemItselfWhenStoredLinesRepeatAProperty()
+    {
+        var stored = new JObject
+        {
+            ["id_nb"] = "Unique_repeat",
+            ["reforged"] = true,
+            ["bonus1Type"] = (int)eProperty.Strength,
+            ["bonus1"] = 5,
+            ["bonus2Type"] = (int)eProperty.Strength,
+            ["bonus2"] = 5,
+            [TemplateItemStorage.SnapshotKey] = JObject.FromObject(new AppInventoryItem { id_nb = "Unique_repeat", name = "Helm", bonus1Type = (int)eProperty.Dexterity, bonus1 = 9 }),
+            ["base"] = JObject.FromObject(new TemplateReforgeBase { id_nb = "Unique_repeat", name = "Helm", bonuses = new List<TemplateReforgeBonus>() }),
+        };
+
+        AppInventoryItem loaded = TemplateReforgedItem.Load(stored);
+
+        Assert.IsNotType<TemplateReforgedItem>(loaded);
+        Assert.Equal((int)eProperty.Dexterity, loaded.bonus1Type);
+        Assert.Equal(9, loaded.bonus1);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_ReforgesAStoredUniqueAgainstItsStoredRecordOnceTheItemIsGone()
+    {
+        JObject previous = CreateStoredUnique(id_nb: "Unique_gone");
+        var withinBudget = new JObject
+        {
+            ["id_nb"] = "Unique_gone",
+            ["reforged"] = true,
+            ["bonus1Type"] = (int)eProperty.Dexterity,
+            ["bonus1"] = 15,
+        };
+        var overBudget = new JObject
+        {
+            ["id_nb"] = "Unique_gone",
+            ["reforged"] = true,
+            ["bonus1Type"] = (int)eProperty.Dexterity,
+            ["bonus1"] = 30,
+        };
+
+        StoredItem accepted = Store(source: withinBudget, previous: previous);
+        StoredItem rejected = Store(source: overBudget, previous: previous);
+
+        Assert.Null(accepted.ReforgeRejection);
+        Assert.False(accepted.Missing);
+        var data = Assert.IsType<JObject>(accepted.Data);
+        Assert.True(TemplateReforgedItem.IsReforged(data: data));
+        Assert.Equal((int)eProperty.Dexterity, data["bonus1Type"]!.Value<int>());
+        Assert.NotNull(data[TemplateItemStorage.SnapshotKey]);
+        Assert.NotNull(data[TemplateItemStorage.BaseKey]);
+
+        // A rejected reforge keeps the item, unreforged, and says why rather than failing the save.
+        Assert.Contains("utility", rejected.ReforgeRejection);
+        var kept = Assert.IsType<JObject>(rejected.Data);
+        Assert.False(TemplateReforgedItem.IsReforged(data: kept));
+        Assert.NotNull(kept[TemplateItemStorage.SnapshotKey]);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void HasBreadcrumb_FindsTheKeepReforgeMarker()
+    {
+        var item = new DbInventoryItem();
+        item.AddBreadcrumb("Keep Reforged");
+
+        Assert.True(item.HasBreadcrumb(message: "keep reforged"));
+        Assert.False(item.HasBreadcrumb(message: "Enhanced"));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_FindsAStoredUniqueMovedToAnotherSlot()
+    {
+        JObject stored = CreateStoredUnique(id_nb: "Unique_moved_ring");
+
+        StoredItem kept = StoreAt(
+            source: new JObject { ["id_nb"] = "Unique_moved_ring" },
+            stored: new Dictionary<int, JToken> { [(int)eInventorySlot.LeftRing] = stored, [(int)eInventorySlot.Cloak] = "plain_cloak" },
+            sentIds: new Dictionary<int, string> { [SavedSlot] = "Unique_moved_ring" });
+
+        Assert.False(condition: kept.Missing);
+        Assert.Same(expected: stored, actual: kept.Data);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void IsGenerated_FollowsEveryKindOfRandomDropThroughTheKeepForgeCopy()
+    {
+        var regular = new DbItemUnique { Name = "Regular", PackageID = GeneratedUniqueItem.GeneratedPackageId, Description = GeneratedUniqueItem.GeneratedDescriptionMarker + "Wizard" };
+        var endgame = new DbItemUnique { Name = "Endgame", PackageID = GeneratedUniqueItem.EndgamePackageId, Description = GeneratedUniqueItem.EndgameDescriptionMarker + "Wizard" };
+        var beforePackageIds = new DbItemUnique { Name = "Before package ids", Description = GeneratedUniqueItem.GeneratedDescriptionMarker + "Wizard" };
+
+        foreach (DbItemUnique drop in new[] { regular, endgame, beforePackageIds })
+        {
+            // The keep forge copies its source into a new unique item and prepends its own description line.
+            var forged = new DbInventoryItem(template: new DbItemUnique(template: drop));
+            InvokePrependReforgeDescription(item: forged, keepName: "Caer Benowyc");
+
+            Assert.StartsWith("Reforged in Caer Benowyc.\n", forged.Description);
+            Assert.True(GeneratedUniqueItem.IsGenerated(template: forged.Template), drop.Name);
+        }
+
+        var forgedCraft = new DbInventoryItem(template: new DbItemUnique(template: new DbItemUnique { Name = "Crafted" }));
+        InvokePrependReforgeDescription(item: forgedCraft, keepName: "Caer Benowyc");
+        Assert.False(GeneratedUniqueItem.IsGenerated(template: forgedCraft.Template));
+    }
+
+    private static void InvokePrependReforgeDescription(DbInventoryItem item, string keepName)
+    {
+        typeof(KeepReforgeService)
+            .GetMethod("PrependReforgeDescription", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, new object[] { item, new DbKeepReforgeOrder { KeepName = keepName } });
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_KeepsTheLastGoodReforgeWhenAnEditIsRefused()
+    {
+        JObject goodReforge = CreateStoredUnique(id_nb: "Unique_kept");
+        goodReforge["reforged"] = true;
+        goodReforge["bonus1Type"] = (int)eProperty.Dexterity;
+        goodReforge["bonus1"] = 15;
+        var overBudget = new JObject
+        {
+            ["id_nb"] = "Unique_kept",
+            ["reforged"] = true,
+            ["bonus1Type"] = (int)eProperty.Dexterity,
+            ["bonus1"] = 30,
+        };
+
+        StoredItem stored = Store(source: overBudget, previous: goodReforge);
+
+        Assert.Same(goodReforge, stored.Data);
+        Assert.True(stored.KeptPreviousReforge);
+        Assert.True(stored.Corrected);
+        Assert.Contains("utility", stored.ReforgeRejection);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_KeepsEachRingsOwnReforgeWhenTwoCopiesAreReforgedDifferently()
+    {
+        JObject leftRing = CreateStoredUnique(id_nb: "Unique_twin_ring");
+        leftRing["reforged"] = true;
+        leftRing["bonus1Type"] = (int)eProperty.Dexterity;
+        leftRing["bonus1"] = 15;
+        JObject rightRing = CreateStoredUnique(id_nb: "Unique_twin_ring");
+        rightRing["reforged"] = true;
+        rightRing["bonus1Type"] = (int)eProperty.Constitution;
+        rightRing["bonus1"] = 15;
+        var overBudget = new JObject
+        {
+            ["id_nb"] = "Unique_twin_ring",
+            ["reforged"] = true,
+            ["bonus1Type"] = (int)eProperty.Dexterity,
+            ["bonus1"] = 30,
+        };
+
+        StoredItem inRightSlot = StoreInSlot(source: overBudget, previousInSlot: rightRing, previous: new JToken[] { leftRing, rightRing });
+        StoredItem slotUnknown = StoreInSlot(source: overBudget, previousInSlot: null, previous: new JToken[] { leftRing, rightRing });
+
+        Assert.Same(expected: rightRing, actual: inRightSlot.Data);
+        Assert.True(condition: inRightSlot.KeptPreviousReforge);
+        // With two reforges to choose from and none in this slot, neither is guessed at.
+        Assert.False(condition: slotUnknown.KeptPreviousReforge);
+        Assert.False(condition: TemplateReforgedItem.IsReforged(data: Assert.IsType<JObject>(@object: slotUnknown.Data)));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_LeavesAPlainSlotPlainWhenItsTwinIsReforged()
+    {
+        JObject leftRing = CreateStoredUnique(id_nb: "Unique_plain_twin");
+        leftRing["reforged"] = true;
+        leftRing["bonus1Type"] = (int)eProperty.Dexterity;
+        leftRing["bonus1"] = 15;
+        JObject rightRing = CreateStoredUnique(id_nb: "Unique_plain_twin");
+        var overBudget = new JObject
+        {
+            ["id_nb"] = "Unique_plain_twin",
+            ["reforged"] = true,
+            ["bonus1Type"] = (int)eProperty.Dexterity,
+            ["bonus1"] = 30,
+        };
+
+        StoredItem stored = StoreInSlot(source: overBudget, previousInSlot: rightRing, previous: new JToken[] { leftRing, rightRing });
+
+        Assert.False(condition: stored.KeptPreviousReforge);
+        Assert.False(condition: TemplateReforgedItem.IsReforged(data: Assert.IsType<JObject>(@object: stored.Data)));
+        Assert.NotNull(@object: stored.ReforgeRejection);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TemplateItemStorage_ANewCopyDoesNotTakeTheReforgeOfACopyStillInTheTemplate()
+    {
+        JObject leftRing = CreateStoredUnique(id_nb: "Unique_new_copy");
+        leftRing["reforged"] = true;
+        leftRing["bonus1Type"] = (int)eProperty.Dexterity;
+        leftRing["bonus1"] = 15;
+        var overBudget = new JObject
+        {
+            ["id_nb"] = "Unique_new_copy",
+            ["reforged"] = true,
+            ["bonus1Type"] = (int)eProperty.Dexterity,
+            ["bonus1"] = 30,
+        };
+        const int leftSlot = SavedSlot + 1;
+
+        // The left ring is still saved in its slot, so its reforge is its own, not the new copy's.
+        StoredItem stillThere = StoreAt(
+            source: overBudget,
+            stored: new Dictionary<int, JToken> { [leftSlot] = leftRing },
+            sentIds: new Dictionary<int, string> { [SavedSlot] = "Unique_new_copy", [leftSlot] = "Unique_new_copy" });
+        // The left ring has moved to this slot, so its reforge comes with it.
+        StoredItem moved = StoreAt(
+            source: overBudget,
+            stored: new Dictionary<int, JToken> { [leftSlot] = leftRing },
+            sentIds: new Dictionary<int, string> { [SavedSlot] = "Unique_new_copy" });
+
+        Assert.False(condition: stillThere.KeptPreviousReforge);
+        Assert.False(condition: TemplateReforgedItem.IsReforged(data: Assert.IsType<JObject>(@object: stillThere.Data)));
+        Assert.True(condition: moved.KeptPreviousReforge);
+        Assert.Same(expected: leftRing, actual: moved.Data);
+    }
+
+    private const int SavedSlot = 1;
+
+    /// <summary>Saves <paramref name="source"/> into an empty slot, with <paramref name="previous"/> stored in other slots this save no longer holds.</summary>
+    private static StoredItem Store(JObject source, params JToken[] previous)
+    {
+        return StoreInSlot(source: source, previousInSlot: null, previous: previous);
+    }
+
+    /// <summary>Saves <paramref name="source"/> into a slot that stored <paramref name="previousInSlot"/>, with <paramref name="previous"/> in other slots.</summary>
+    private static StoredItem StoreInSlot(JObject source, JToken previousInSlot, params JToken[] previous)
+    {
+        Dictionary<int, JToken> stored = new();
+        int otherSlot = SavedSlot + 1;
+        foreach (JToken item in previous)
+        {
+            if (!ReferenceEquals(objA: item, objB: previousInSlot))
+                stored[otherSlot++] = item;
+        }
+
+        if (previousInSlot != null)
+            stored[SavedSlot] = previousInSlot;
+
+        return StoreAt(source: source, stored: stored, sentIds: new Dictionary<int, string> { [SavedSlot] = source["id_nb"]?.ToString() });
+    }
+
+    private static StoredItem StoreAt(JObject source, Dictionary<int, JToken> stored, Dictionary<int, string> sentIds)
+    {
+        Dictionary<int, JObject> sent = new(sentIds.Count);
+        foreach (KeyValuePair<int, string> sentId in sentIds)
+            sent[sentId.Key] = sentId.Key == SavedSlot ? source : new JObject { ["id_nb"] = sentId.Value };
+
+        TemplateSaveContext context = new(stored: stored, sent: sent);
+        return TemplateItemStorage.Complete(
+            pending: TemplateItemStorage.Prepare(source: source, slot: SavedSlot, context: context),
+            lookup: null);
+    }
+
+    private static JObject CreateStoredUnique(string id_nb)
+    {
+        return new JObject
+        {
+            ["id_nb"] = id_nb,
+            [TemplateItemStorage.SnapshotKey] = JObject.FromObject(new AppInventoryItem { id_nb = id_nb, name = "Gone Helm", object_type = (int)eObjectType.Plate, level = 50, unique = true }),
+            [TemplateItemStorage.BaseKey] = JObject.FromObject(new TemplateReforgeBase
+            {
+                id_nb = id_nb,
+                name = "Gone Helm",
+                objectType = (int)eObjectType.Plate,
+                level = 50,
+                utility = 10,
+                bonuses = new List<TemplateReforgeBonus> { new() { type = (int)eProperty.Strength, value = 15 } },
+            }),
+        };
+    }
+
+    private static DbInventoryItem CreatePlateItem((eProperty property, int value)[] bonuses)
+    {
+        var template = new DbItemTemplate
+        {
+            Id_nb = "reforge_test_plate",
+            Object_Type = (int)eObjectType.Plate,
+            Level = 50,
+            Bonus1Type = bonuses.Length > 0 ? (int)bonuses[0].property : 0,
+            Bonus1 = bonuses.Length > 0 ? bonuses[0].value : 0,
+            Bonus2Type = bonuses.Length > 1 ? (int)bonuses[1].property : 0,
+            Bonus2 = bonuses.Length > 1 ? bonuses[1].value : 0,
+            Bonus3Type = bonuses.Length > 2 ? (int)bonuses[2].property : 0,
+            Bonus3 = bonuses.Length > 2 ? bonuses[2].value : 0,
+        };
+        double utility = 0;
+        foreach ((eProperty property, int value) in bonuses)
+            utility += KeepReforgeService.GetUtility(property: (int)property, value: value);
+        template.Utility = utility;
+        return new DbInventoryItem(template);
     }
 
     private static void InvokeAssignStats(DbInventoryItem item, List<KeepReforgeStatLine> stats)

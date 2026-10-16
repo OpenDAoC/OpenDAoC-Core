@@ -21,16 +21,7 @@
         <npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
              class="49" />
     </offer-npcs>
-    <items>
-        <item id="hibernia_essence_epic_07_fagans_message"
-              name="Fagan's Message"
-              model="498"
-              description="A message carried from Mad Sprite to Fagan. THIS ITEM IS PART OF THE STRANGE MATTERS INDEED EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-        
-        
-        
-        
-    </items>
+    
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
@@ -366,7 +357,6 @@
                 <remove-item itemId="hibernia_essence_epic_07_fagans_message"
                              count="1" />
                 <say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">What is this? The words are uneven, but the warning is clear enough to trouble anyone who has studied the old divisions of our world. Mad Sprite speaks of the ocean falling, of a time before the worlds were one, and of the only Veil that keeps one age from another. I will place this before the elders and tell them that the message came through you, not through a tale repeated by a frightened crowd. You have carried a difficult truth from Lough Derg to Mag Mell without reducing it to a simple errand. At level eleven, return to your class trainer in Tir na Nog and ask about Roane Skin; the next chapter begins with a different kind of danger.</say>
-                <complete-quest>Fagan accepts Mad Sprite's warning and will report it to the elders. At level 11, return to your class trainer in Tir na Nog for Roane Skin.</complete-quest>
             </on-complete>
         </step>
     </steps>

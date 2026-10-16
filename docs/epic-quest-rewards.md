@@ -79,7 +79,7 @@ The amounts below exclude intermediate payouts. An item count includes all class
 | [midgard-mystic-epic-30-forgotten-journey](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-mystic-epic-30-forgotten-journey.quest.xml) | 30 | 71,886,023 | 20,000 | 3 |
 | [midgard-rogue-epic-07-traveler-s-way](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-rogue-epic-07-traveler-s-way.quest.xml) | 7 | 1,150 | 300 | 2 |
 | [midgard-rogue-epic-11-masrim-s-spell](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-rogue-epic-11-masrim-s-spell.quest.xml) | 11 | 76,000 | 1,500 | 2 |
-| [midgard-rogue-epic-15-a-war-of-old-i](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-rogue-epic-15-a-war-of-old-i.quest.xml) | 15 | 860,160 | 3,000 | 2 |
+| [midgard-rogue-epic-15-a-war-of-old-i](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-rogue-epic-15-a-war-of-old-i.quest.xml) | 15 | 860,160 | 0 | 2 |
 | [midgard-rogue-epic-20-a-war-of-old-ii](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-rogue-epic-20-a-war-of-old-ii.quest.xml) | 20 | 2,583,696 | 6,000 | 2 |
 | [midgard-rogue-epic-25-a-war-of-old-iii](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-rogue-epic-25-a-war-of-old-iii.quest.xml) | 25 | 10,597,216 | 10,000 | 2 |
 | [midgard-rogue-epic-30-a-war-of-old-iv](../GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-rogue-epic-30-a-war-of-old-iv.quest.xml) | 30 | 76,562,168 | 20,000 | 2 |
@@ -195,15 +195,11 @@ Each base ID below was read from production MariaDB on 2026-09-12. `templateId` 
 | `midgard_rogue_epic_15_a_war_of_old_i_reward_25` | Rogue Adept's Ring (Hunter) | `Ring_of_the_Stalwart_Soul` | 16 | Missing class payout |
 | `midgard_rogue_epic_20_a_war_of_old_ii_reward_25` | Rogue Defender's Cloak (Hunter) | `BT_Shadowfang_Shroud490` | 21 | Missing class payout |
 | `midgard_rogue_epic_20_a_war_of_old_ii_reward_23` | Rogue Defender's Cloak (Shadowblade) | `BT_Shadowfang_Shroud490` | 21 | Missing class payout |
-| `midgard_rogue_epic_25_a_war_of_old_iii_reward_25` | Rogue Exemplar's Necklace (Hunter) | `dbe_615057` | 26 | Missing class payout |
-| `midgard_rogue_epic_25_a_war_of_old_iii_reward_23` | Rogue Exemplar's Necklace (Shadowblade) | `dbe_615057` | 26 | Missing class payout |
 | `midgard_rogue_epic_30_a_war_of_old_iv_reward_25` | Rogue Champion's Cloak (Hunter) | `Boogieman_Mantle` | 32 | Missing class payout |
 | `midgard_seer_epic_07_traveler_s_way_reward_26` | Seer Initiate's Jewel (Healer) | `BT_Crustal_Talon354` | 8 | Missing class payout |
 | `midgard_seer_epic_07_traveler_s_way_reward_28` | Seer Initiate's Jewel (Shaman) | `BT_Crustal_Talon354` | 8 | Missing class payout |
 | `midgard_seer_epic_11_darksong_s_dirge_reward_26` | Seer Envoy's Bracer (Healer) | `BT_Envious_Serpentbrace927` | 12 | Missing class payout |
 | `midgard_seer_epic_11_darksong_s_dirge_reward_28` | Seer Envoy's Bracer (Shaman) | `BT_Envious_Serpentbrace927` | 12 | Missing class payout |
-| `midgard_seer_epic_15_wisdom_of_time_reward_26` | Seer Adept's Ring (Healer) | `BT_Petors_Geode270` | 16 | Missing class payout |
-| `midgard_seer_epic_15_wisdom_of_time_reward_28` | Seer Adept's Ring (Shaman) | `BT_Petors_Geode270` | 16 | Missing class payout |
 | `midgard_seer_epic_30_gashir_reward_26` | Seer Champion's Cloak (Healer) | `BT_Shrouded_Essence96` | 32 | Missing class payout |
 | `midgard_seer_epic_30_gashir_reward_28` | Seer Champion's Cloak (Shaman) | `BT_Shrouded_Essence96` | 32 | Missing class payout |
 | `midgard_viking_epic_11_dark_essence_reward_22` | Viking Envoy's Bracer (Warrior) | `BT_Ethereal_Bands163` | 12 | Missing class payout |

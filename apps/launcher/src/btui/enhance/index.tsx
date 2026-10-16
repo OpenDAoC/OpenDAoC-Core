@@ -171,7 +171,25 @@ interface EnhancementRequest {
   itemSlot: number;
   craftSkillValue: eCraftingSkill;
   secondsRemaining: number;
+  targetName?: string;
+  // Client-side deadline so the countdown keeps ticking between polls.
+  expiresAt: number;
 }
+
+const ENHANCEMENT_REQUEST_POLL_MS = 2000;
+
+const withRequestDeadlines = (
+  requests: Omit<EnhancementRequest, "expiresAt">[] | undefined,
+): EnhancementRequest[] => {
+  const now = Date.now();
+  return (requests || []).map((request) => ({
+    ...request,
+    expiresAt: now + request.secondsRemaining * 1000,
+  }));
+};
+
+const getRequestSecondsRemaining = (request: EnhancementRequest, now: number) =>
+  Math.max(0, Math.ceil((request.expiresAt - now) / 1000));
 
 interface Props {
   chosenCraftSkill: eCraftingSkill;
@@ -653,6 +671,10 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
   const [pendingRequests, setPendingRequests] = useState<EnhancementRequest[]>(
     [],
   );
+  const [outgoingRequests, setOutgoingRequests] = useState<
+    EnhancementRequest[]
+  >([]);
+  const [requestClock, setRequestClock] = useState<number>(() => Date.now());
   const [selectedPlayer, setSelectedPlayer] = useState<string>("");
 
   const [config] = useState<{
@@ -830,7 +852,9 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
 
       setError("");
       setEnhanceGroups(response.players);
-      setPendingRequests(response.pendingRequests || []);
+      setPendingRequests(withRequestDeadlines(response.pendingRequests));
+      if (response.outgoingRequests)
+        setOutgoingRequests(withRequestDeadlines(response.outgoingRequests));
       setChosenItem((current) => {
         if (!current) return current;
 
@@ -867,6 +891,53 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
       });
     });
   };
+
+  // Requests live on the server for a fixed window, so keep both sides in sync
+  // while the window is open: the target sees requests that arrive after they
+  // opened /enhance, and the enhancer sees what is still awaiting approval.
+  const getEnhanceGroupsRef = useRef(getEnhanceGroups);
+  getEnhanceGroupsRef.current = getEnhanceGroups;
+  const outgoingRequestIdsRef = useRef<string[]>([]);
+
+  const pollEnhancementRequests = useCallback(() => {
+    httpGet("enhance/requests").then((response) => {
+      if (!response?.success) return;
+
+      const outgoing = withRequestDeadlines(response.outgoingRequests);
+      const outgoingIds = outgoing.map((request) => request.requestId);
+      const resolvedOutgoing = outgoingRequestIdsRef.current.some(
+        (requestId) => !outgoingIds.includes(requestId),
+      );
+      outgoingRequestIdsRef.current = outgoingIds;
+
+      setPendingRequests(withRequestDeadlines(response.pendingRequests));
+      setOutgoingRequests(outgoing);
+
+      // An accepted request changes the target's item, so refresh the list.
+      if (resolvedOutgoing) getEnhanceGroupsRef.current(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    pollEnhancementRequests();
+    const intervalId = window.setInterval(
+      pollEnhancementRequests,
+      ENHANCEMENT_REQUEST_POLL_MS,
+    );
+    return () => window.clearInterval(intervalId);
+  }, [pollEnhancementRequests]);
+
+  const hasLiveRequests =
+    pendingRequests.length > 0 || outgoingRequests.length > 0;
+  useEffect(() => {
+    if (!hasLiveRequests) return;
+    setRequestClock(Date.now());
+    const intervalId = window.setInterval(
+      () => setRequestClock(Date.now()),
+      250,
+    );
+    return () => window.clearInterval(intervalId);
+  }, [hasLiveRequests]);
 
   const onClickItem = (player: string, item: ItemToEnhance) => {
     if (
@@ -914,6 +985,7 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
         if (response.pendingApproval) {
           setBulkStatus(response.message || "Enhancement request sent.");
           setChosenItem(undefined);
+          pollEnhancementRequests();
           return;
         }
 
@@ -979,6 +1051,7 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
           response.message ||
             `Enhanced ${response.successCount || 0} items for ${group.name}.`,
         );
+        if (response.pendingApproval) pollEnhancementRequests();
       })
       .finally(() => {
         setBulkBusyPlayer("");
@@ -1487,7 +1560,8 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
                         </div>
                         <div className="mt-1 text-[14px] uppercase text-neutral-400">
                           {getCraftSkillName(request.craftSkillValue)} /{" "}
-                          {request.secondsRemaining}s remaining
+                          {getRequestSecondsRemaining(request, requestClock)}s
+                          remaining
                         </div>
                       </div>
                       <BTTextButton
@@ -1509,6 +1583,31 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
                       >
                         Accept
                       </BTTextButton>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {outgoingRequests.length > 0 && (
+              <div className="mb-3 rounded-xl border border-neutral-700 bg-[rgba(14,14,14,0.9)] px-3 py-3">
+                <div className="mb-2 text-[14px] uppercase text-yellow-200">
+                  Awaiting Approval
+                </div>
+                <div className="space-y-2">
+                  {outgoingRequests.map((request) => (
+                    <div
+                      key={request.requestId}
+                      className="rounded-lg border border-neutral-700 bg-[rgba(10,10,10,0.7)] px-3 py-2"
+                    >
+                      <div className="truncate text-[19px] font-semibold text-white">
+                        Waiting for {request.targetName} to approve{" "}
+                        {request.itemName}
+                      </div>
+                      <div className="mt-1 text-[14px] uppercase text-neutral-400">
+                        {getCraftSkillName(request.craftSkillValue)} /{" "}
+                        {getRequestSecondsRemaining(request, requestClock)}s
+                        remaining
+                      </div>
                     </div>
                   ))}
                 </div>

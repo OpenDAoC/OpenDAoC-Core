@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-essence-epic-20-seek-the-moonstone-ii"
-       version="11"
+       version="12"
        name="Epic - Seek the Moonstone B"
        startNpcId="391f642e-4790-47e6-91be-6b7f5a01fda4"
        minLevel="20"
@@ -10,31 +10,16 @@
        nextQuestId="hibernia-essence-epic-25-seek-the-moonstone-iii">
     <summary>Hear Maeve's warning, reach Watcher Rylie in Valley of Bri Leith, and complete the two promises before returning the Creeper's silver crown to Maeve.</summary>
     <story>Macnol named the Old, the Crone, and the watchers before he tried to bury his warning with you. Maeve the Crone has heard that a watcher is waiting in Valley of Bri Leith, while Merle's informant trail and Criostoin's forbidden promise move beneath the same shadow. Follow Maeve's direction to Rylie, then return with both promises settled and the silver crown recovered in Lough Derg.</story>
-    <notes>Archive source: Allakhazam quest 356, Seek the Moonstone B, including the walkthrough, comments, and linked reward pages. The archive confirms Maeve the Crone as the level-20 Hibernia start, Empar in Caille, Watcher Rylie southeast of Caille in Valley of Bri Leith, the Merle's Informant prerequisite, Criostoin's Promise continuation, four class rewards, and a reported 681235 XP. The archive confirms coin exists but does not preserve an exact amount; the existing 5300 copper server adaptation is retained and is not claimed as a historical value. Live MariaDB verification on 2026-09-25 confirmed all active NPC anchors in Region 241 Hibernia: Maeve, Merle the Old, Tracker, Creeper, Empar, Watcher Rylie, Saraid, and Ainrebh. It also confirmed Caille as Empar's named area and Valley of Bri Leith as Empar and Watcher Rylie's zone. The archive's black stone landmark and Moonstone Lake name have no matching area or world-object row, so neither is used as a physical-object objective. Criostoin's Promise starts after the verified Rylie interaction so its Saraid route cannot be entered before the archive's handoff. Reward pages and live templates were audited separately; quest-local copies preserve the archived known stats where the live templates differ.</notes>
+    <notes>Archive source: Allakhazam quest 356, Seek the Moonstone B, including the walkthrough, comments, and linked reward pages. The archive confirms Maeve the Crone as the level-20 Hibernia start, Empar in Caille, Watcher Rylie southeast of Caille in Valley of Bri Leith, the Merle's Informant prerequisite, Criostoin's Promise continuation, four class rewards, and a reported 681235 XP. The archive confirms coin exists but does not preserve an exact amount; the existing 5300 copper server adaptation is retained and is not claimed as a historical value. Live MariaDB verification on 2026-09-25 confirmed all active NPC anchors in Region 241 Hibernia: Maeve, Merle the Old, Tracker, Creeper, Empar, Watcher Rylie, Saraid, and Ainrebh. It also confirmed Caille as Empar's named area and Valley of Bri Leith as Empar and Watcher Rylie's zone. The archive's black stone landmark and Moon Lake name have no matching area or world-object row, so neither is used as a physical-object objective. Criostoin's Promise starts after the verified Rylie interaction so its Saraid route cannot be entered before the archive's handoff. Reward pages and live templates were audited separately; quest-local copies preserve the archived known stats where the live templates differ.</notes>
     <offer-npcs>
         <npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4" />
     </offer-npcs>
-    <items>
-        <item id="hibernia_essence_epic_20_collar"
-              name="Watcher Rylie's Collar"
-              model="101"
-              description="A worn collar bearing the old enchantment that Watcher Rylie entrusts to Fagan's agent." />
-        
-        
-        
-        
-    </items>
     <eligibility>
         <realm value="Hibernia" />
         <class-any value="48, 45, 41, 49" />
         <quest-completed questId="hibernia-essence-epic-15-seek-the-moonstone-i" />
     </eligibility>
-    <on-accept>
-        <start-quest questId="hibernia-essence-epic-15-merles-informant" />
-    </on-accept>
     <on-abandon>
-        <remove-item itemId="hibernia_essence_epic_20_silver_crown"
-                     count="1" />
         <remove-item itemId="hibernia_essence_epic_20_collar"
                      count="1" />
     </on-abandon>
@@ -76,7 +61,7 @@
             <objectives>
                 <whisper-npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4"
                              phrase="Fagan's Signet"
-                             prompt="Maeve will explain the debt carried by [Fagan's Signet]. The wider story begins here: Macnol named the Old, the Crone, and the watchers before he tried to bury his warning with you. The immediate scene is this: Maeve weighs the debt attached to Fagan's signet and recognizes that the danger now moving through the frontier will not be settled by a courier's courage alone. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter." />
+                             prompt="Maeve will explain the debt carried by [Fagan's Signet]." />
             </objectives>
         </step>
         <step id="find-empar-in-caille">
@@ -88,7 +73,7 @@
                     <on-interact>
                         <actions>
                             <say-to-player target="event-player">
-                                Maeve sent word ahead, and I can see from your bearing that you have not mistaken this journey for a peaceful visit. Watcher Rylie is waiting in Valley of Bri Leith, southeast of Caille, where the Empyrean watchers remain neutral to those who have not offended them but the trackers may turn on you without warning. Go to Rylie and hear what he knows about the Moonstone's passage. Do not waste time trying to make the danger into a story about landmarks; the living witness is the important part. If Rylie trusts you, he will give you the collar that opens the next chapter, and you will return to the promises already placed in your hands.
+                                Maeve sent word ahead, and I can see from your bearing that you have not mistaken this journey for a peaceful visit. Watcher Rylie is waiting at night in Valley of Bri Leith, southeast of Caille, where the Empyrean watchers remain neutral to those who have not offended them but the trackers may turn on you without warning. Go to Rylie and hear what he knows about the Moonstone's passage. Do not waste time trying to make the danger into a story about landmarks; the living witness is the important part. If Rylie trusts you, he will give you the collar that opens the next chapter, and you will return to the promises already placed in your hands.
                             </say-to-player>
                         </actions>
                     </on-interact>
@@ -101,14 +86,12 @@
         <step id="reach-watcher-rylie">
             <title>Run of the Trackers</title>
             <description>You crossed the trackers' ground alive. Good. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Watcher Rylie near the Moonstone Lake in Valley of Bri Leith.</goal>
+            <goal>Speak with Watcher Rylie at night near the Moon Lake in Valley of Bri Leith.</goal>
             <npc-behaviors>
                 <npc npcId="100030893">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">
-                                You crossed the trackers' ground alive, and that is no small victory. The Moonstone was moved under an older promise, and the collar I place in your keeping carries the weight of the road ahead. Saraid in Caille knows how Criostoin's forbidden promise can be recovered, but the handoff must be made with care because old magic turns every careless choice into a new danger. Merle's Informant must also be settled, and its silver crown must return with you to Maeve. Complete the promises now joined to this chapter, then come back to Maeve so the next road can open without leaving either obligation behind.
-                            </say-to-player>
+                            <say-to-player target="event-player">You crossed the trackers' ground alive, and that is no small victory. The Moonstone was moved under an older promise, and the collar I place in your keeping carries the weight of the road ahead. Saraid in Caille knows how Criostoin's forbidden promise can be recovered, but the handoff must be made with care because old magic turns every careless choice into a new danger. Merle's Informant must also be settled, and its silver crown must return with you to Maeve. Complete the promises now joined to this chapter, then come back to Maeve so the next road can open without leaving either obligation behind.</say-to-player>
                         </actions>
                     </on-interact>
                 </npc>
@@ -119,7 +102,6 @@
             <on-complete>
                 <give-item itemId="hibernia_essence_epic_20_collar"
                            count="1" />
-                <start-quest questId="hibernia-essence-epic-20-criostoins-promise" />
                 <message>Watcher Rylie gives you a worn collar carrying an enchantment bound to the Creeper's crown.</message>
             </on-complete>
         </step>
@@ -151,7 +133,6 @@
                 <dialogue>
                     Maeve closes her hand around the silver crown and feels the history trapped in its cold metal. Merle's informant has been exposed, Criostoin's forbidden promise has been placed in Ainrebh's care, and Watcher Rylie has trusted you with a collar that belongs to an older road. The chapter is complete, but its answer is not. The next path leads to Duana or Edan at Tir na mBeo, where they will judge what Rylie has given you and decide whether you are strong enough to continue the search.
                 </dialogue>
-                <complete-quest>Maeve accepts the silver crown. Keep Watcher Rylie's Collar and continue to Duana or Edan when you reach level 25.</complete-quest>
             </on-complete>
         </step>
     </steps>

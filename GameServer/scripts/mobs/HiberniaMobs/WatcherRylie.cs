@@ -29,7 +29,11 @@ namespace DOL.AI.Brain
 	{
 		public WatcherRylieBrain() : base()
 		{
-			AggroLevel = 100;
+			// Rylie is a quest conversation target. The persisted mob row is
+			// normalized to the same values, but the script-owned brain must not
+			// restore aggression when the NPC is loaded or saved.
+			AggroLevel = 0;
+			//AggroLevel = 100;
 			AggroRange = 400;
 		}
 		public override void Think()

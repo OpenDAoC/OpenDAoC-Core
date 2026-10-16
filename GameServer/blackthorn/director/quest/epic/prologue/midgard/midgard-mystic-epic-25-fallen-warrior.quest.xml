@@ -57,16 +57,16 @@
             <objectives>
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="hear"
-                             prompt="Anrid asks if you are ready to [hear] the tale of Ove. The wider story begins here: Ove Alfevson carried the Grenlock Crest into Myrkwood to destroy the werewolves infesting the forest. The immediate scene is this: Are you ready to hear the tale of Ove. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Anrid asks if you are ready to [hear] the tale of Ove." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="battle went poorly"
-                             prompt="Ove entered Myrkwood, but the [battle went poorly]. The wider story begins here: Ove Alfevson carried the Grenlock Crest into Myrkwood to destroy the werewolves infesting the forest. The immediate scene is this: Are you ready to hear the tale of Ove. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Ove entered Myrkwood, but the [battle went poorly]." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="Falwur remained"
-                             prompt="At dawn, only [Falwur remained] standing. The wider story begins here: Ove Alfevson carried the Grenlock Crest into Myrkwood to destroy the werewolves infesting the forest. The immediate scene is this: Are you ready to hear the tale of Ove. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="At dawn, only [Falwur remained] standing." />
                 <whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
                              phrase="horde of werewolves"
-                             prompt="Anrid sends you against the [horde of werewolves] at Askheim. The wider story begins here: Ove Alfevson carried the Grenlock Crest into Myrkwood to destroy the werewolves infesting the forest. The immediate scene is this: Are you ready to hear the tale of Ove. The invitation is deliberate: this is a test of whether you understand the danger and can carry its meaning into the next chapter. Listen closely and carry the knowledge forward; what happens after this moment depends on the care with which you answer, remember, and act." />
+                             prompt="Anrid sends you against the [horde of werewolves] at Askheim." />
             </objectives>
         </step>
         <step id="defeat-ove">
@@ -89,7 +89,6 @@
                 <give-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
                            count="1" />
                 <message>Ove's challenge still echoes - "You shall NEVER take that which was my father's!" - as you recover his piece of the Grenlock Crest.</message>
-                <complete-quest>Return to Anrid in Jordheim.</complete-quest>
             </on-complete>
         </step>
     </steps>

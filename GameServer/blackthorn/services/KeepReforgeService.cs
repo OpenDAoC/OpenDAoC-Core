@@ -1011,21 +1011,39 @@ namespace DOL.GS
                 return false;
             }
 
-            if (item.Count > 1 || item.IsStackable)
+            return IsEligible(
+                objectType: item.Object_Type,
+                stacked: IsStacked(item: item),
+                storedUtility: GetItemUtility(item: item),
+                error: out error);
+        }
+
+        /// <summary>A stack, or an item that stacks: never reforgeable.</summary>
+        public static bool IsStacked(DbInventoryItem item)
+        {
+            return item.Count > 1 || item.IsStackable;
+        }
+
+        /// <summary>
+        /// Whether an item described by these properties can be reforged at all. Every reforge check runs this,
+        /// whether it holds the item or only a record of it.
+        /// </summary>
+        public static bool IsEligible(int objectType, bool stacked, double storedUtility, out string error)
+        {
+            error = null;
+            if (stacked)
             {
                 error = "Stacked items cannot be reforged";
                 return false;
             }
 
-            if (!(GlobalConstants.IsWeapon(item.Object_Type)
-                || GlobalConstants.IsArmor(item.Object_Type)
-                || GlobalConstants.IsInstrument(item.Object_Type)))
+            if (!IsReforgeableObjectType(objectType: objectType))
             {
                 error = "That item type cannot be reforged";
                 return false;
             }
 
-            if (GetItemUtility(item) <= 0)
+            if (storedUtility <= 0)
             {
                 error = "That item has no utility to rebuild";
                 return false;
@@ -1034,12 +1052,38 @@ namespace DOL.GS
             return true;
         }
 
+        public static bool IsReforgeableObjectType(int objectType)
+        {
+            return GlobalConstants.IsWeapon(objectType)
+                || GlobalConstants.IsArmor(objectType)
+                || GlobalConstants.IsInstrument(objectType);
+        }
+
         public static KeepReforgeValidationResult ValidateStats(DbInventoryItem item, IEnumerable<KeepReforgeStatLine> requestedStats)
         {
-            if (!IsEligibleItem(item, out string itemError))
-                return Error(itemError);
+            if (item == null)
+                return Error(error: "No item selected");
 
-            List<KeepReforgeStatLine> currentStats = GetCurrentStatLines(item);
+            return ValidateStats(
+                objectType: item.Object_Type,
+                stacked: IsStacked(item: item),
+                storedUtility: GetItemUtility(item: item),
+                itemLevel: item.Level,
+                currentStats: GetCurrentStatLines(item: item),
+                requestedStats: requestedStats);
+        }
+
+        /// <summary>
+        /// Checks requested stats against an item described by its properties and reforgeable lines, for callers
+        /// holding a record of an item rather than the item itself. It runs the same eligibility and stat rules
+        /// as a keep forge order.
+        /// </summary>
+        public static KeepReforgeValidationResult ValidateStats(int objectType, bool stacked, double storedUtility, int itemLevel, IReadOnlyCollection<KeepReforgeStatLine> currentStats, IEnumerable<KeepReforgeStatLine> requestedStats)
+        {
+            if (!IsEligible(objectType: objectType, stacked: stacked, storedUtility: storedUtility, error: out string itemError))
+                return Error(error: itemError);
+
+            double utilityBudget = GetReforgeUtilityBudget(storedUtility: storedUtility, currentStats: currentStats);
             Dictionary<int, int> currentStatsByProperty = new();
             foreach (KeepReforgeStatLine line in currentStats)
             {
@@ -1108,7 +1152,7 @@ namespace DOL.GS
                     }
                 }
 
-                int cap = GetLineCap((eProperty)line.property, item.Level);
+                int cap = GetLineCap(property: (eProperty)line.property, itemLevel: itemLevel);
                 if (line.value > cap)
                     return Error($"{SkillBase.GetPropertyName((eProperty)line.property)} is capped at {cap} on this item");
             }
@@ -1117,7 +1161,7 @@ namespace DOL.GS
             if (stats.Count > originalSlotCount)
                 return Error($"This item can only be reforged with {originalSlotCount} stat line{(originalSlotCount == 1 ? string.Empty : "s")}, matching its original slots");
 
-            double originalUtility = GetReforgeUtilityBudget(item);
+            double originalUtility = utilityBudget;
             double finalUtility = 0;
             foreach (KeepReforgeStatLine line in stats)
             {
@@ -2105,6 +2149,21 @@ namespace DOL.GS
 
         public static List<KeepReforgeStatLine> GetCurrentStatLines(DbInventoryItem item)
         {
+            return GetBonusLines(item: item, reforgeableOnly: true);
+        }
+
+        /// <summary>Whether a reforge works with this bonus line. Any other line is dropped from a reforged item.</summary>
+        public static bool IsReforgeableLine(int property, int value)
+        {
+            return property > 0 && value > 0 && IsAllowedProperty((eProperty)property);
+        }
+
+        /// <summary>
+        /// Reads the item's bonus lines in slot order. With <paramref name="reforgeableOnly"/> it keeps
+        /// only the positive lines a reforge works with; otherwise every non-zero bonus, negatives included.
+        /// </summary>
+        public static List<KeepReforgeStatLine> GetBonusLines(DbInventoryItem item, bool reforgeableOnly)
+        {
             List<KeepReforgeStatLine> stats = new();
             AddLine(item.Bonus1Type, item.Bonus1);
             AddLine(item.Bonus2Type, item.Bonus2);
@@ -2120,7 +2179,10 @@ namespace DOL.GS
 
             void AddLine(int property, int value)
             {
-                if (property > 0 && value > 0 && IsAllowedProperty((eProperty)property))
+                if (property <= 0 || value == 0)
+                    return;
+
+                if (!reforgeableOnly || IsReforgeableLine(property: property, value: value))
                     stats.Add(new KeepReforgeStatLine
                     {
                         property = property,
@@ -2287,7 +2349,7 @@ namespace DOL.GS
                 player.Out.SendMessage(message, chatType, eChatLoc.CL_SystemWindow);
         }
 
-        private static double GetItemUtility(DbInventoryItem item)
+        public static double GetItemUtility(DbInventoryItem item)
         {
             if (item == null)
                 return 0;
@@ -2298,14 +2360,19 @@ namespace DOL.GS
             return new GameInventoryItem(item).GetTotalUtility();
         }
 
-        private static double GetReforgeUtilityBudget(DbInventoryItem item)
+        public static double GetReforgeUtilityBudget(DbInventoryItem item)
         {
             if (item == null)
                 return 0;
 
-            double storedUtility = GetItemUtility(item);
+            return GetReforgeUtilityBudget(storedUtility: GetItemUtility(item), currentStats: GetCurrentStatLines(item));
+        }
+
+        /// <summary>The larger of an item's stored utility and what its reforgeable lines are worth.</summary>
+        public static double GetReforgeUtilityBudget(double storedUtility, IEnumerable<KeepReforgeStatLine> currentStats)
+        {
             double currentStatUtility = 0;
-            foreach (KeepReforgeStatLine line in GetCurrentStatLines(item))
+            foreach (KeepReforgeStatLine line in currentStats)
             {
                 currentStatUtility += GetUtility(line.property, line.value);
             }
@@ -3338,7 +3405,7 @@ namespace DOL.GS
             return reforgedItem;
         }
 
-        private static string GetReforgedItemName(string name)
+        public static string GetReforgedItemName(string name)
         {
             if (string.IsNullOrWhiteSpace(name))
                 return "Reforged Item";
@@ -3440,20 +3507,32 @@ namespace DOL.GS
 
         public static bool HasReforgeProcUpgradeApplied(DbInventoryItem item)
         {
-            if (item == null)
-                return false;
+            return IsKeepReforged(item: item);
+        }
 
-            foreach (ItemBreadcrumb breadcrumb in item.GetBreadcrumbs())
-            {
-                if (string.Equals(breadcrumb?.message, KeepReforgeBreadcrumb, StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
+        /// <summary>Whether a keep forge has reforged this item.</summary>
+        public static bool IsKeepReforged(DbInventoryItem item)
+        {
+            return item != null && (IsKeepReforged(template: item.Template) || HasKeepReforgeMarks(item: item));
+        }
 
+        /// <summary>
+        /// The keep forge marks that live on the item rather than its template: the crafter signature and the
+        /// breadcrumb. Callers that already know the template's answer check only these.
+        /// </summary>
+        public static bool HasKeepReforgeMarks(DbInventoryItem item)
+        {
             if (!string.IsNullOrWhiteSpace(item.Creator)
                 && item.Creator.StartsWith(KeepReforgeCreatorPrefix, StringComparison.OrdinalIgnoreCase))
                 return true;
 
-            return item.Description?.Contains(KeepReforgeDescriptionPrefix, StringComparison.OrdinalIgnoreCase) == true;
+            return item.HasBreadcrumb(message: KeepReforgeBreadcrumb);
+        }
+
+        /// <summary>Whether a keep forge made this unique template. Only the description marker lives on the template.</summary>
+        public static bool IsKeepReforged(DbItemTemplate template)
+        {
+            return template?.Description?.Contains(KeepReforgeDescriptionPrefix, StringComparison.OrdinalIgnoreCase) == true;
         }
 
         private static void ApplyReforgeProcUpgrade(DbInventoryItem item, bool alreadyApplied)

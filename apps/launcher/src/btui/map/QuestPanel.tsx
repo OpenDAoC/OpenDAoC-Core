@@ -623,7 +623,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                         <Fragment key={quest.id}>
                           {startsZoneGroup && (
                             <div className="flex h-[16px] items-center gap-2 bg-black/70 px-3">
-                              <span className="shrink-0 text-[10px] uppercase leading-none tracking-[0.14em] text-neutral-500">
+                              <span className="shrink-0 text-[10px] uppercase leading-none tracking-[0.14em] text-neutral-400">
                                 {zoneLabel}
                               </span>
                               <span className="h-px flex-1 bg-neutral-800" />

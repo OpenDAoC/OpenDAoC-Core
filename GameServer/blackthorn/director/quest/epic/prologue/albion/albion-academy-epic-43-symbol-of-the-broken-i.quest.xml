@@ -19,84 +19,7 @@
         <npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b"
              class="7" />
     </offer-npcs>
-    <items>
-        
-        <item id="albion_academy_epic_43_dead_grimwood_bark"
-              name="Dead Grimwood Bark"
-              model="536"
-              description="Treefall's remains, carrying the memory of the ancient necromantic tower." />
-        <item id="albion_academy_epic_43_bernors_tarnished_ring"
-              name="Bernor's Tarnished Ring"
-              model="103"
-              templateId="BT_Cubs_Embrace913">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="29"
-                   bonus2="3"
-                   bonus2Type="34"
-                   bonus3="3"
-                   bonus3Type="32"
-                   bonus4="18"
-                   bonus4Type="5"
-                   bonusLevel="27"
-                   levelRequirement="43"
-                   realm="1"
-                   utility="57.00"
-                   allowedClasses="7" />
-        </item>
-        <item id="albion_academy_epic_43_ring_of_coruscating_harmony"
-              name="Ring of Coruscating Harmony"
-              model="103"
-              templateId="BT_Cubs_Embrace913">
-            <stats level="45"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="20"
-                   bonus1="16"
-                   bonus1Type="1"
-                   bonus2="16"
-                   bonus2Type="8"
-                   bonus3="6"
-                   bonus3Type="18"
-                   bonus4="44"
-                   bonus4Type="10"
-                   bonusLevel="26"
-                   levelRequirement="43"
-                   realm="1"
-                   utility="44.30"
-                   allowedClasses="4" />
-        </item>
-        <item id="albion_academy_epic_43_ring_of_mental_acuity"
-              name="Ring of Mental Acuity"
-              model="103"
-              templateId="BT_Cubs_Embrace913">
-            <stats level="43"
-                   quality="100"
-                   objectType="41"
-                   itemType="35"
-                   weight="2"
-                   bonus="35"
-                   bonus1="3"
-                   bonus1Type="37"
-                   bonus2="3"
-                   bonus2Type="21"
-                   bonus3="3"
-                   bonus3Type="38"
-                   bonus4="18"
-                   bonus4Type="5"
-                   levelRequirement="43"
-                   realm="1"
-                   utility="57.00"
-                   allowedClasses="8" />
-        </item>
-    </items>
+    
     <eligibility>
         <realm value="Albion" />
         <class-any value="4, 8, 7" />
@@ -308,9 +231,6 @@
                              phrase="raising up demons"
                              prompt="Tell Master Berwick that Caelin Finan's examination points to Morgana's interest in [raising up demons]. The Academy cannot act on a vague fear: Berwick must hear the conclusion, understand that the necromantic altar could summon demons, and decide what the trainers will do next. Speak the phrase exactly after greeting him, then receive the ring prepared for a Minstrel and await the Academy's decision." />
             </objectives>
-            <on-complete>
-                <complete-quest>You complete Symbol of the Broken at level 43.</complete-quest>
-            </on-complete>
         </step>
         <step id="06-trainer-sorcerer"
               optional="true"
@@ -336,9 +256,6 @@
                              phrase="raising up demons"
                              prompt="Tell Magess Cormac that Caelin Finan's examination points to Morgana's interest in [raising up demons]. The Academy cannot act on a vague fear: Cormac must hear the conclusion, understand that the necromantic altar could summon demons, and decide what the trainers will do next. Speak the phrase exactly after greeting her, then receive the ring prepared for a Sorcerer and await the Academy's decision." />
             </objectives>
-            <on-complete>
-                <complete-quest>You complete Symbol of the Broken at level 43.</complete-quest>
-            </on-complete>
         </step>
         <step id="06-trainer-wizard"
               optional="true"
@@ -364,9 +281,6 @@
                              phrase="raising up demons"
                              prompt="Tell Master Grundelth that Caelin Finan's examination points to Morgana's interest in [raising up demons]. The Academy cannot act on a vague fear: Grundelth must hear the conclusion, understand that the necromantic altar could summon demons, and decide what the trainers will do next. Speak the phrase exactly after greeting him, then receive the ring prepared for a Wizard and await the Academy's decision." />
             </objectives>
-            <on-complete>
-                <complete-quest>You complete Symbol of the Broken at level 43.</complete-quest>
-            </on-complete>
         </step>
     </steps>
     <rewards experience="1970786560"

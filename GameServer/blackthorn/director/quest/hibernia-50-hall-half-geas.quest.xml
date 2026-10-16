@@ -70,7 +70,6 @@
             </objectives>
             <on-complete>
                 <say npcId="brannoc-spraggon">Excellent. We shall remember the hidden courts more fully than their cruelest servants do—and reserve the ancient Hibernian right to object.</say>
-                <complete-quest>Hibernia keeps the whole courtesy, from first invitation to final answer.</complete-quest>
             </on-complete>
         </step>
     </steps>

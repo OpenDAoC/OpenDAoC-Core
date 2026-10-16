@@ -32,11 +32,27 @@ export const saveTemplate = async (
   level?: number,
   description?: string,
   isPublic?: boolean,
+  // The template a copy is made from, so the copy keeps its stored items.
+  sourceId?: string,
 ): Promise<{
   success: boolean;
   templateId?: string;
   lastTimeRowUpdated?: string;
   error?: string;
+  // The template the save named has been deleted; nothing was saved.
+  templateMissing?: boolean;
+  // Slots holding unique items that no longer exist, left out of the save.
+  missingSlots?: number[];
+  // Reforges the keep forge rules refused. Each item kept its last saved
+  // reforge (keptPrevious) or was saved unreforged.
+  rejectedReforges?: { slot: number; reason: string; keptPrevious: boolean }[];
+  // Slots whose item the server stored differently from what was sent.
+  correctedSlots?: number[];
+  // The template as saved, sent only when some item was stored differently.
+  savedItems?: Record<string, InventoryItem | null> | null;
+  // Whether the template was saved public; the server keeps a template with
+  // too few items private.
+  isPublic?: boolean;
 }> => {
   // Clean items to match the API contract:
   // - Crafted items (id_nb starts with "crafted_"): send whitelisted fields + isCrafted: true
@@ -60,6 +76,7 @@ export const saveTemplate = async (
         conditionPercent: item.conditionPercent ?? 100,
         isTradable: item.isTradable ?? true,
         craftedBy: item.craftedBy ?? "",
+        reforged: item.reforged ?? false,
         bonus1: item.bonus1 ?? 0,
         bonus1Type: item.bonus1Type ?? 0,
         bonus2: item.bonus2 ?? 0,
@@ -92,6 +109,18 @@ export const saveTemplate = async (
       // item row. Sending them here allows the server to persist and return
       // them once it supports storing extra fields for DB items.
       const dbItem: Record<string, unknown> = { id_nb: item.id_nb };
+      // Reforged here: the server checks the stats against the original item.
+      // A copy a keep forge made is stored by the server from its own record.
+      if (item.reforgeBase && !item.reforged) {
+        dbItem.id_nb = item.reforgeBase.id_nb ?? item.id_nb;
+        dbItem.reforged = true;
+        for (let i = 1; i <= 10; i++) {
+          const key = `bonus${i}` as keyof InventoryItem;
+          const typeKey = `bonus${i}Type` as keyof InventoryItem;
+          dbItem[key] = item[key] ?? 0;
+          dbItem[typeKey] = item[typeKey] ?? 0;
+        }
+      }
       if (item.procType) {
         dbItem.procType = item.procType;
         dbItem.procValue = item.procValue ?? 0;
@@ -112,6 +141,7 @@ export const saveTemplate = async (
     level,
     description,
     isPublic,
+    sourceId,
   });
 };
 
