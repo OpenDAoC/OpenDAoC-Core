@@ -241,6 +241,8 @@
             </objectives>
             <on-complete>
                 <remove-item itemId="vik43map" />
+                <give-item itemId="vik43map"
+                           count="1" />
             </on-complete>
         </step>
     </steps>
