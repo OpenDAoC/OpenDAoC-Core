@@ -15,6 +15,7 @@ import {
   BTDataCardHeader,
   BTEmptyState,
   BTIconTextButton,
+  BTSearchField,
   BTSelect,
   BTTabsN,
   BTText,
@@ -45,7 +46,10 @@ import { useItemDbHoveredItem, useItemDbSelection } from "./itemDbHandoff";
 import { getEquipCompareSlots } from "../hooks/useTooltipCompareItems";
 import DAoCGold from "../components/DAoCGold";
 import { useIconVersion } from "../hooks/useIconVersion";
-import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import {
+  usePlayerInfo,
+  usePlayerRealm,
+} from "../components/PlayerInfoProvider";
 import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import { useListen } from "../../hooks/useListen";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
@@ -91,6 +95,17 @@ interface TemplateSave {
   /** The builder's template session when the save was sent. */
   session: number;
 }
+
+type TemplateSort = "realm" | "recent" | "oldest" | "name" | "class" | "level";
+
+const TEMPLATE_SORT_OPTIONS: { value: TemplateSort; label: string }[] = [
+  { value: "realm", label: "My realm first" },
+  { value: "recent", label: "Recently saved" },
+  { value: "oldest", label: "Oldest saved" },
+  { value: "name", label: "Name A–Z" },
+  { value: "class", label: "Class" },
+  { value: "level", label: "Level" },
+];
 
 /** Saves a template and says which unique items it had to leave out because
  *  they no longer exist in game — something the player has to act on. */
@@ -208,6 +223,7 @@ import {
   getCraftPieceLevelForSlot,
   getCraftPieceSectionLabel,
   getCraftRecipeVariantMeta,
+  getClassShieldSizes,
   getClassWeaponObjectTypes,
   getClassWeaponSlots,
   getCraftTypeOptionsForSlot,
@@ -926,6 +942,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     useState<Template | null>(null);
   const [templateName, setTemplateName] = useState("");
   const [templates, setTemplates] = useState<Template[]>([]);
+  const [templateSearch, setTemplateSearch] = useState("");
+  const [templateSort, setTemplateSort] = useState<TemplateSort>("realm");
   const [browseClassId, setBrowseClassId] = useState<number>(0);
   const [loadedTemplateId, setLoadedTemplateId] = useState<string | null>(null);
   // Counts changes of the template open in the builder (load, new, copy,
@@ -1049,6 +1067,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     useState<InventoryItem | null>(null);
 
   let { playerInfo } = usePlayerInfo();
+  const playerRealm = usePlayerRealm();
 
   // Prevent native browser context menu globally (we use a custom one)
   useEffect(() => {
@@ -1140,6 +1159,54 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     new Date(
       iso.endsWith("Z") || /[+\-]\d{2}:?\d{2}$/.test(iso) ? iso : iso + "Z",
     );
+
+  const visibleTemplates = useMemo(() => {
+    if (view !== "load_template") return templates;
+
+    const query = templateSearch.trim().toLowerCase();
+    const savedAt = new Map<string, number>();
+    const matches: Template[] = [];
+    for (const t of templates) {
+      if (
+        query &&
+        !t.name.toLowerCase().includes(query) &&
+        !t.description?.toLowerCase().includes(query) &&
+        !getCharacterClassName(t.classId).toLowerCase().includes(query)
+      )
+        continue;
+      matches.push(t);
+      const time = t.lastTimeRowUpdated
+        ? parseUtcDate(t.lastTimeRowUpdated).getTime()
+        : 0;
+      savedAt.set(t.id, Number.isNaN(time) ? 0 : time);
+    }
+
+    const realmRank = (classId: number) => {
+      const realm = getRealmForClass(classId);
+      if (realm === 0) return 4;
+      return realm === playerRealm ? 0 : realm;
+    };
+    const byRecent = (a: Template, b: Template) =>
+      savedAt.get(b.id)! - savedAt.get(a.id)!;
+    const byName = (a: Template, b: Template) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+    const byClass = (a: Template, b: Template) =>
+      getCharacterClassName(a.classId).localeCompare(
+        getCharacterClassName(b.classId),
+      );
+
+    const compare: Record<TemplateSort, (a: Template, b: Template) => number> =
+      {
+        realm: (a, b) =>
+          realmRank(a.classId) - realmRank(b.classId) || byRecent(a, b),
+        recent: byRecent,
+        oldest: (a, b) => byRecent(b, a),
+        name: (a, b) => byName(a, b) || byRecent(a, b),
+        class: (a, b) => byClass(a, b) || byRecent(a, b),
+        level: (a, b) => (b.level ?? 0) - (a.level ?? 0) || byRecent(a, b),
+      };
+    return matches.sort(compare[templateSort]);
+  }, [view, templates, templateSearch, templateSort, playerRealm]);
 
   /** Brings everything in line with a successful save. The saved template's
    *  card and local class and level are updated whatever the player is doing
@@ -3213,6 +3280,15 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         (!isWeapon || !canUseItemInLeftHand(item.hand))
       )
         return false;
+      if (
+        item.object_type === eObjectType.Shield &&
+        builderClassId &&
+        !(
+          getClassShieldSizes(builderClassId)?.has(item.type_damage ?? 0) ??
+          true
+        )
+      )
+        return false;
     } else if (
       expectedItemType !== null &&
       !getEquipCompareSlots(item).includes(expectedItemType)
@@ -4136,17 +4212,36 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
           <h1 className="ysabeauBold text-lg text-white outlineText mb-2 text-center mt-4">
             My Templates
           </h1>
-          <p className="text-neutral-400 text-center text-sm mb-6">
+          <p className="text-neutral-400 text-center text-sm mb-4">
             Your saved builds
           </p>
 
           <div className="max-w-2xl mx-auto w-full flex flex-col gap-1.5">
-            {templates.length === 0 ? (
+            {templates.length > 0 && (
+              <div className="flex items-center gap-2 mb-1.5">
+                <BTSearchField
+                  containerClassName="flex-1"
+                  placeholder="Search by name, class or description"
+                  value={templateSearch}
+                  onChange={(e) => setTemplateSearch(e.target.value)}
+                />
+                <BTSelect
+                  ariaLabel="Sort templates"
+                  className="bt-field w-[180px]"
+                  value={templateSort}
+                  options={TEMPLATE_SORT_OPTIONS}
+                  onChange={setTemplateSort}
+                />
+              </div>
+            )}
+            {visibleTemplates.length === 0 ? (
               <div className="text-neutral-500 text-center py-12 bg-neutral-900/50 border border-neutral-800">
-                No saved templates found.
+                {templates.length === 0
+                  ? "No saved templates found."
+                  : "No templates match your search."}
               </div>
             ) : (
-              templates.map((t) => (
+              visibleTemplates.map((t) => (
                 <div
                   key={t.id}
                   className="group border border-neutral-700/50 bg-neutral-900/60 hover:bg-neutral-800/60 hover:border-neutral-600/80 transition-all overflow-hidden cursor-pointer"
