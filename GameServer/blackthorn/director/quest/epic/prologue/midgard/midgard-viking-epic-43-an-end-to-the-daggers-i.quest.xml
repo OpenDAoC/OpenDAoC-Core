@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="midgard-viking-epic-43-an-end-to-the-daggers-i"
        version="2"
-       name="Epic - An End to the Daggers (Level 43)"
+       name="Epic - An End to the Daggers I"
        startNpcId="epic-midgard-elizabeth"
        minLevel="43"
        maxLevel="50"

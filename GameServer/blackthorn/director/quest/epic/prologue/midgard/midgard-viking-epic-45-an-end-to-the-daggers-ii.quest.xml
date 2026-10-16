@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="midgard-viking-epic-45-an-end-to-the-daggers-ii"
        version="2"
-       name="Epic - An End to the Daggers (Level 45)"
+       name="Epic - An End to the Daggers II"
        startNpcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c"
        minLevel="45"
        maxLevel="50"
