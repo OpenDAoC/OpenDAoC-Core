@@ -61,7 +61,7 @@ namespace DOL.GS.Housing
 			else
 			{
 				if (HouseMgr.IsOwner(DatabaseItem, player))
-					player.Out.SendMerchantWindow(HouseTemplateMgr.GetLotMarkerItems(this), eMerchantWindowType.Normal);
+					player.Out.SendMerchantWindow(HouseTemplateMgr.GetLotMarkerItems(this), eMerchantWindowType.HousingDeedMenu);
 				else
 					ChatUtil.SendSystemMessage(player, "You do not own this lot!");
 			}
