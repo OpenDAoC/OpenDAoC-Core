@@ -97,7 +97,7 @@
         <step id="04-lynnleigh">
             <title>The Tome's Pursuer</title>
             <description>Return to Lynnleigh near Vasudheim after nightfall and learn what Audun discovered about the Red Daggers' next target.</description>
-            <goal>Speak with Lynnleigh near Vasudheim after nightfall about the Red Dagger seeking Elizabeth's Tome.</goal>
+            <goal>Speak with Lynnleigh near Vasudheim after nightfall about the Red Dagger.</goal>
             <npc-behaviors>
                 <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
                     <on-interact>

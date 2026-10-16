@@ -142,7 +142,7 @@
             <description>Speak with Lynnleigh on her tiny island in East Svealand after nightfall before entering Vanern Swamp.</description>
             <goal>Speak with Lynnleigh on her island in East Svealand after nightfall.</goal>
             <npc-behaviors>
-                <npc npcId="f6a68bf5-8e80-407c-8122-ab8ceed48b22">
+                <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
                     <on-interact>
                         <actions>
                             <say-to-player target="event-player">Ydenia hides with her Seithkona in Vanern Swamp, guarding Elizabeth's Tome. Find her, break the Red Daggers' last hold on the Tome, and return it to Elizabeth in Mularn.</say-to-player>
@@ -151,7 +151,7 @@
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="f6a68bf5-8e80-407c-8122-ab8ceed48b22" />
+                <interact-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" />
             </objectives>
         </step>
         <step id="02-ydenia">

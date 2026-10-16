@@ -130,7 +130,7 @@
                 </npc>
             </npc-behaviors>
             <objectives>
-                <interact-npc npcId="b95c81f6-6068-4ab4-96ae-f280d3784a26" />
+                <interact-npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26" />
             </objectives>
         </step>
         <step id="hear-gordins-account">

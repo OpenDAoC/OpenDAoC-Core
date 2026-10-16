@@ -27,7 +27,7 @@
         <step id="01-lynnleigh">
             <title>Lynnleigh's Warning</title>
             <description>Speak with Lynnleigh near Vasudheim after nightfall. She knows which Red Dagger is moving against Elizabeth's Tome and where the danger will surface next.</description>
-            <goal>Speak with Lynnleigh in East Svealand near Vasudheim after nightfall about the Red Dagger threat.</goal>
+            <goal>Speak with Lynnleigh in East Svealand near Vasudheim after nightfall.</goal>
             <npc-behaviors>
                 <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
                     <on-interact>
