@@ -1,2 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc respawnInterval="5m" visibility="live" id="epic-midgard-ajniollia" version="1" name="Ajniollia" model="189" level="50" size="55" realm="0" speed="0" guild=""><spawn regionId="240" x="668392" y="931182" z="4000" heading="2048"/></npc>
+<npc respawnInterval="5m"
+     visibility="live"
+     id="epic-midgard-ajniollia"
+     version="1"
+     name="Ajniollia"
+     model="189"
+     level="50"
+     size="55"
+     realm="0"
+     speed="229"
+     guild="">
+    <spawn regionId="240"
+           x="668392"
+           y="931182"
+           z="3019"
+           heading="2048" />
+</npc>
