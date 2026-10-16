@@ -65,7 +65,7 @@
             <description>At night, find Storslange in the water near Skona's sidhe draoi. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat Storslange near Skona's sidhe draoi at night.</goal>
             <objectives>
-                <kill mobId="a7d56f7b-2cea-4fec-98db-2705700bc10a" />
+                <kill mobId="d9843e85-568b-4828-bb36-6622d7b369ec" />
             </objectives>
             <on-complete>
                 <give-item itemId="seer48flame1" />
