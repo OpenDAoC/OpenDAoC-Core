@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import struct
 from patch_game1127_fixtures import extend_fixtures
+from patch_game1127_trees import extend_trees
 
 RADIUS = 13  # 13 * 8192 > 100000, including the player's partial tile.
 SLOTS = (2 * (RADIUS + 1) + 1) ** 2 + 1  # retention ring plus null slot
@@ -23,6 +24,7 @@ POOLS = {
 
 def extend(read, code, jump, replace, allocate, data, terrain_view):
     fixtures = extend_fixtures(allocate, replace)
+    trees = extend_trees(allocate, replace)
     pools = {base: allocate(f"pool_{base:x}", SLOTS * stride)
              for base, stride in POOLS.items()}
     records = allocate("tile_records", SLOTS * 24)
@@ -31,6 +33,7 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
     fixture_center = allocate("fixture_center", 8)
     stream_pending = allocate("stream_pending", 4)
     terrain_pending = allocate("terrain_pending", 4)
+    fixture_retry = allocate("fixture_retry", 4)
     queue = allocate("tile_queue", SLOTS * 8)
     jobs = allocate("tile_jobs", 8 + SLOTS * 16)
     # Stable concentric ordering: never spend the distant-load budget before
@@ -51,16 +54,76 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
 
     # The native world selector normally runs once per second. During extended
     # loading that made every batch land in one main-thread spike. Wake it at a
-    # frame-sized interval only while either selector still has deferred work;
-    # once idle, preserve the stock one-second cadence and its negligible cost.
+    # frame-sized interval while either selector or the native tile queue still
+    # has work; once both are idle, preserve the stock one-second cadence.
     hook(0x48ff66, 5, f"""
         cmp dword ptr [{stream_pending}], 0
+        jne stream_pending_work
+        cmp dword ptr [0x245bff4], 0
         je stream_idle
+    stream_pending_work:
         cmp eax, {STREAM_INTERVAL_MS}
         jmp 0x48ff6b
     stream_idle:
         cmp eax, 1000
         jmp 0x48ff6b
+    """)
+
+    # Fixture residency is not established when the selector emits a tile job:
+    # 0x48ff98 consumes that job later and 0x496e8e performs the allocations.
+    # Reset the per-attempt failure latch immediately before that consumer.
+    hook(0x48ffb1, 5, f"""
+        mov dword ptr [{fixture_retry}], 0
+        call 0x496e8e
+        jmp 0x48ffb6
+    """)
+
+    # Commit fixture_map only after the native consumer has run. If the queue
+    # is discarded during a transition, the zero map entry is retried by the
+    # next selector pass instead of permanently claiming that fixtures exist.
+    # Keep the original count comparison as the final flag-producing
+    # instruction because the native `jl` at 0x48ffe7 remains in place.
+    hook(0x48ffdc, 11, f"""
+        cmp dword ptr [{fixture_retry}], 0
+        jne fixture_delivery_clear
+        push eax
+        push edx
+        movzx eax, byte ptr [esi]
+        shl eax, 7
+        movzx edx, byte ptr [esi+1]
+        add eax, edx
+        mov byte ptr [{fixture_map}+eax], 1
+        pop edx
+        pop eax
+    fixture_delivery_clear:
+        cmp dword ptr [0x245bff4], 10
+        mov byte ptr [esi-1], 0
+        jmp 0x48ffe7
+    """)
+
+    # Retrying a partially populated tile must not duplicate instances that
+    # were created before the fixture pool filled.
+    hook(0x496eeb, 5, """
+        cmp dword ptr [esi+4], 0
+        jne 0x497009
+        mov ecx, dword ptr [esi]
+        mov edx, dword ptr [ebp-0x18]
+        jmp 0x496ef0
+    """)
+    # Both ordinary fixtures and class-1 trees return through this common
+    # allocation result. The latter own a separate native instance pool, so
+    # watching only the ordinary pool-full branch silently committed partially
+    # populated tiles. Release the model reference acquired by 0x494a70 and
+    # leave the tile retryable whenever either constructor returns zero.
+    hook(0x496fee, 7, f"""
+        cmp eax, edi
+        mov dword ptr [esi+4], eax
+        jne 0x496ff5
+        mov dword ptr [{fixture_retry}], 1
+        push ebx
+        call 0x494ce4
+        pop ecx
+        jmp 0x497001
     """)
 
     hook(0x57a57a, 7, f"push {SLOTS}; mov esi, {pools[0x2459f60]}; jmp 0x57a581")
@@ -259,9 +322,11 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
         popad
         jmp 0x57dba5
     """)
-    # Keep the selected fixture range, but stream its object jobs over several
-    # selector updates. A cross-zone teleport must not synchronously enqueue
-    # hundreds of tile fixture builds while the old zone is being torn down.
+    # Keep the selected fixture range, but stream additions over several
+    # selector updates. Removals must remain synchronous: 0x496d9f finds the
+    # allocated instances through the old cell's fixture list. Deferring that
+    # lookup until after a cell/region transition can leak every old instance
+    # and eventually exhaust the relocated fixture pool.
     hook(0x57d95c, 6, f"""
         mov dword ptr [{fixture_center + 4}], eax
         push edx
@@ -314,11 +379,6 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
     fixture_remove:
         cmp byte ptr [{fixture_map}+ecx], 0
         je fixture_advance
-        cmp dword ptr [ebp-0x14], {FIXTURE_BATCH}
-        jb fixture_remove_emit
-        mov dword ptr [{stream_pending}], 1
-        jmp fixture_advance
-    fixture_remove_emit:
         mov byte ptr [{fixture_map}+ecx], 0
         mov edx, dword ptr [ebp-0x14]
         lea edx, [edi+edx*8+{8+SLOTS*8}]
@@ -370,7 +430,6 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
         mov dword ptr [{stream_pending}], 1
         jmp fixture_add_advance
     fixture_add_emit:
-        mov byte ptr [{fixture_map}+ecx], 1
         mov edx, dword ptr [ebp+0x0c]
         lea edx, [edi+edx*8+8]
         inc dword ptr [ebp+0x0c]
@@ -391,5 +450,5 @@ def extend(read, code, jump, replace, allocate, data, terrain_view):
     return {"slots": SLOTS, "radius": RADIUS, "pools": pools,
             "records": records, "map": tile_map, "queue": queue, "jobs": jobs,
             "fixture_map": fixture_map, "stream_pending": stream_pending,
-            "terrain_pending": terrain_pending,
-            "fixtures": fixtures}
+            "terrain_pending": terrain_pending, "fixture_retry": fixture_retry,
+            "fixtures": fixtures, "trees": trees}

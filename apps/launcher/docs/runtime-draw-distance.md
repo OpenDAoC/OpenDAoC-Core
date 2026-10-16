@@ -7,14 +7,29 @@ helper consume payloads generated from the same audited x86 builder.
 
 The client menus expose Near 8k, Medium 12k, Far 20k, Very Far 50k and Extreme
 100k. This includes terrain/texture pool expansion, a 32,768-entry fixture
-pool, near-first streaming, and camera/fog readiness limits. Fixtures use the
-selected range too. The native selector normally wakes once per second; doing
+pool, a separate 32,768-entry class-1 tree/vegetation pool, near-first
+streaming, and camera/fog readiness limits. Fixtures use the selected range
+too. The native selector normally wakes once per second; doing
 32 synchronous terrain builds in that tick caused a repeating hitch after a
 teleport. While work is pending, the runtime patch now wakes the selector at a
-16 ms threshold and permits two distant terrain builds, one fixture addition,
-and one fixture removal per slice. The
-native nearby 5-by-5 terrain and fixture safety window is still populated
-first. Stale terrain retains the client's native immediate teardown semantics:
+16 ms threshold and permits two distant terrain builds and one fixture addition
+per slice. Fixture removals are emitted and consumed synchronously while the
+old cell's fixture-definition list is still valid; deferring that lookup across
+movement or a transition could leave old instances allocated and eventually
+exhaust the fixture pool. The cadence remains fast while either the
+selector has deferred work or the client's native tile-job queue still contains
+work; the final queued fixture job must not fall back to the stock one-second
+tick. A fixture tile is now marked resident only after the native `0x496e8e`
+consumer runs. A discarded queue entry therefore remains eligible for retry;
+if either instance constructor fails part-way through a tile, the next attempt
+skips instances already created and resumes the missing definitions. This is
+important for class-1 trees: their constructor can return zero while its
+resource is not ready, and it uses a separate native 5,000-slot pool at
+`0x22fd2f0` rather than the ordinary fixture pool. The old completion check
+silently accepted those zero returns. The tree pool is now relocated and
+expanded, and the common return from both constructors controls retry. The native
+nearby 5-by-5 terrain and fixture safety window is still populated first. Stale
+terrain retains the client's native immediate teardown semantics:
 deferring it across slices leaves scene pointers alive after a capital unload
 and can crash the region-shutdown traversal. The capital-reset object's special
 cleanup loop retains its native 50-slot bound: extended entries can contain
@@ -25,11 +40,20 @@ object pointer. Because fixture additions use the
 same native job path and can consume
 the following update, distant fixture additions wait until terrain has caught
 up. This lets floor textures become resident without raising the two-mesh
-frame-time ceiling. A hard teleport can therefore have one cleanup pause, but
-not the previous sequence of repeated construction spikes. Once the queues
-settle, the selector automatically returns to its stock one-second cadence.
+frame-time ceiling. A hard teleport can therefore have one synchronous cleanup
+pause, but not the previous sequence of repeated construction spikes. Once the
+queues settle, the selector automatically returns to its stock one-second
+cadence.
 Additions remain nearest-first and camera/fog expansion still follows completed
 terrain rings.
+
+The remaining partial-fixture report was measured in the live process before
+this change: all 444 selected fixture tiles were marked resident, but 3,281 of
+9,347 definitions had a zero instance. Every missing definition was class 1;
+ordinary fixtures were complete, the ordinary expanded pool held only 6,066
+instances, and the native class-1 pool held 4,566 of 4,999 usable entries. This
+isolated the failure to the tree/vegetation constructor rather than selection,
+visibility culling, or the ordinary fixture pool.
 
 ## Installation and failure behavior
 

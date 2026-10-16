@@ -12,6 +12,7 @@ import test_patch_game1127_very_far as clip
 from test_patch_game1127_very_far import STACK, STOP, DISTANCE
 from patch_game1127_terrain import (FIXTURE_BATCH, POOLS, RADIUS, SLOTS,
                                     STREAM_INTERVAL_MS, TERRAIN_BATCH)
+from patch_game1127_trees import TREE_SLOTS
 
 
 class TerrainTests(clip.ClipPatchTests):
@@ -23,6 +24,22 @@ class TerrainTests(clip.ClipPatchTests):
                 (1, STREAM_INTERVAL_MS - 1, True),
                 (1, STREAM_INTERVAL_MS, False)):
             self.put(u, pending, is_pending)
+            self.put(u, 0x245bff4, 0)
+            u.reg_write(UC_X86_REG_EAX, elapsed)
+            self.run_code(u, 0x48ff66, 0x48ff70)
+            flags = u.reg_read(UC_X86_REG_EFLAGS)
+            signed_less = bool(flags & (1 << 7)) != bool(flags & (1 << 11))
+            self.assertEqual(signed_less, should_wait)
+
+        # The selector can finish emitting its last tile while the native
+        # queue still owns that job. Keep the frame cadence fast until the
+        # client has consumed it; otherwise fixture work falls back to one
+        # job per second after movement or a teleport.
+        for elapsed, should_wait in (
+                (STREAM_INTERVAL_MS - 1, True),
+                (STREAM_INTERVAL_MS, False)):
+            self.put(u, pending, 0)
+            self.put(u, 0x245bff4, 1)
             u.reg_write(UC_X86_REG_EAX, elapsed)
             self.run_code(u, 0x48ff66, 0x48ff70)
             flags = u.reg_read(UC_X86_REG_EFLAGS)
@@ -64,6 +81,35 @@ class TerrainTests(clip.ClipPatchTests):
         # Adjacent 1,000-entry model cache is a separate pool.
         for va in (0x7971da, 0x79a74e):
             self.assertEqual(self.pe.get_data(va-clip.BASE,5), bytes.fromhex('6858360002'))
+
+    def test_separate_tree_pool_allocation_and_lifetimes(self):
+        trees = self.report["terrain"]["trees"]
+        for first_free in (1, 4999, 5000, 8580, trees["slots"] - 1,
+                           trees["slots"]):
+            u = self.machine()
+            u.mem_write(trees["base"] + 16,
+                        struct.pack("<4I", 1, 0, 0, 0) * (first_free - 1))
+            u.emu_start(0x4a5ec7, STOP, count=500_000)
+            self.assertEqual(u.reg_read(UC_X86_REG_EIP), STOP)
+            expected = 0 if first_free == trees["slots"] else first_free
+            self.assertEqual(u.reg_read(UC_X86_REG_EAX), expected)
+
+        for start, stop in ((0x797a0a, 0x797a16), (0x79ac34, 0x79ac40)):
+            u = self.machine()
+            self.run_code(u, start, stop)
+            sp = u.reg_read(UC_X86_REG_ESP)
+            self.assertEqual(tuple(self.get(u, sp + i) for i in (0, 4, 8)),
+                             (trees["base"], 16, TREE_SLOTS))
+
+        # The old tree pool is also the boundary between two unrelated arrays.
+        # Their loops and the following template array must retain that address.
+        for va in (0x4a566a, 0x4a5721, 0x4a575c):
+            self.assertEqual(self.pe.get_data(va - clip.BASE, 4),
+                             struct.pack("<I", 0x22fd2f0))
+        for va in (0x4a6510, 0x4a66d5, 0x4a6d65, 0x4a6e19,
+                   0x797a39, 0x79ac53):
+            self.assertEqual(self.pe.get_data(va - clip.BASE, 4),
+                             struct.pack("<I", 0x2310b70))
 
     def test_view_eases_outward_but_never_exceeds_ready_terrain(self):
         u = self.machine()
@@ -144,6 +190,68 @@ class TerrainTests(clip.ClipPatchTests):
         self.assertEqual(len(calls), SLOTS)
         self.assertEqual(self.get(u, 0x245bff4), 0)
         self.assertTrue(all(u.mem_read(t["queue"]+i*8, 1)[0] == 0 for i in range(SLOTS)))
+
+    def test_fixture_job_state_commits_only_after_successful_consumption(self):
+        t = self.report["terrain"]
+        x, y = 12, 34
+        index = x * 128 + y
+
+        # The selector-owned map must remain clear until the native queue
+        # consumer has actually attempted this tile. A failed attempt leaves
+        # it clear so a later selector pass can enqueue it again.
+        for retry, expected in ((1, 0), (0, 1)):
+            u = self.machine()
+            u.mem_write(t["queue"], bytes((1, x, y, 0, 0, 0, 0, 0)))
+            self.put(u, t["fixture_retry"], retry)
+            self.put(u, 0x245bff4, 10)
+            u.reg_write(UC_X86_REG_ESI, t["queue"] + 1)
+            u.reg_write(UC_X86_REG_EAX, 0x12345678)
+            u.reg_write(UC_X86_REG_EDX, 0x87654321)
+            self.run_code(u, 0x48ffdc, 0x48ffe7)
+            self.assertEqual(u.mem_read(t["fixture_map"] + index, 1)[0], expected)
+            self.assertEqual(u.mem_read(t["queue"], 1)[0], 0)
+            self.assertEqual(u.reg_read(UC_X86_REG_EAX), 0x12345678)
+            self.assertEqual(u.reg_read(UC_X86_REG_EDX), 0x87654321)
+
+        # A partial retry skips fixture definitions that already own an
+        # instance. Any constructor failure, including the separate class-1
+        # tree pool, raises the retry latch at the common allocation return and
+        # releases the model reference acquired before allocation.
+        u = self.machine()
+        definition = 0x3200800
+        frame = STACK + 0x1000
+        self.put(u, definition + 4, 0x1234)
+        u.reg_write(UC_X86_REG_ESI, definition)
+        u.reg_write(UC_X86_REG_EBP, frame)
+        u.reg_write(UC_X86_REG_EAX, 0x55)
+        self.run_code(u, 0x496eeb, 0x497009)
+        self.assertEqual(u.reg_read(UC_X86_REG_EAX), 0x55)
+
+        released = []
+        def release(u, address, size, context):
+            if address == 0x494ce4:
+                sp = u.reg_read(UC_X86_REG_ESP)
+                released.append(self.get(u, sp + 4))
+                self.native_return(u)
+        u.hook_add(UC_HOOK_CODE, release)
+        self.put(u, definition + 4, 0xaaaaaaaa)
+        u.reg_write(UC_X86_REG_ESI, definition)
+        u.reg_write(UC_X86_REG_EBX, 74)
+        u.reg_write(UC_X86_REG_EDI, 0)
+        u.reg_write(UC_X86_REG_EAX, 0)
+        self.run_code(u, 0x496fee, 0x497001)
+        self.assertEqual(self.get(u, t["fixture_retry"]), 1)
+        self.assertEqual(self.get(u, definition + 4), 0)
+        self.assertEqual(released, [74])
+
+        u = self.machine()
+        self.put(u, t["fixture_retry"], 0)
+        u.reg_write(UC_X86_REG_ESI, definition)
+        u.reg_write(UC_X86_REG_EDI, 0)
+        u.reg_write(UC_X86_REG_EAX, 1234)
+        self.run_code(u, 0x496fee, 0x496ff5)
+        self.assertEqual(self.get(u, t["fixture_retry"]), 0)
+        self.assertEqual(self.get(u, definition + 4), 1234)
 
     def test_word_ids_and_allocator_full_boundary(self):
         u = self.machine()
@@ -290,13 +398,23 @@ class TerrainTests(clip.ClipPatchTests):
             wanted_fixtures = {(index // 128, index % 128)
                                for index in range(128 * 128)
                                if u.mem_read(t['fixture_map'] + index, 1)[0]}
-            added = wanted_fixtures - previous_fixtures
             removed = previous_fixtures - wanted_fixtures
-            self.assertEqual(self.get(u, t["jobs"]), len(added))
+            addition_count = self.get(u, t["jobs"])
+            addition_jobs = set()
+            addition_rings = []
+            for i in range(addition_count):
+                flag, a, b = u.mem_read(t["jobs"] + 8 + i * 8, 3)
+                self.assertEqual(flag, 1)
+                addition_jobs.add((a, b))
+                addition_rings.append(max(abs(a-x), abs(b-y)))
+            self.assertEqual(len(addition_jobs), addition_count)
+            self.assertTrue(addition_jobs.isdisjoint(wanted_fixtures),
+                            "Fixture residency committed before queue consumption")
             self.assertEqual(self.get(u, t["jobs"]+4), len(removed))
-            self.assertLessEqual(len(added), FIXTURE_BATCH)
-            self.assertLessEqual(len(removed), FIXTURE_BATCH)
-            for offset, expected_jobs in ((8, added), (8+SLOTS*8, removed)):
+            self.assertLessEqual(len(addition_jobs), FIXTURE_BATCH)
+            # Cleanup is deliberately not batched: it must run while the old
+            # cell's fixture-definition list is still valid.
+            for offset, expected_jobs in ((8+SLOTS*8, removed),):
                 actual = set()
                 job_rings = []
                 for i in range(len(expected_jobs)):
@@ -305,13 +423,18 @@ class TerrainTests(clip.ClipPatchTests):
                     actual.add((a,b))
                     job_rings.append(max(abs(a-x),abs(b-y)))
                 self.assertEqual(actual, expected_jobs)
-                if offset == 8:
-                    self.assertEqual(job_rings, sorted(job_rings))
                 self.assertEqual(u.mem_read(t["jobs"]+offset+len(expected_jobs)*8, 1)[0], 0)
+            self.assertEqual(addition_rings, sorted(addition_rings))
+            # Model successful native queue consumption for subsequent
+            # selector slices. The dedicated consumer test above verifies the
+            # actual commit and retry hook independently.
+            for a, b in addition_jobs:
+                u.mem_write(t["fixture_map"] + a * 128 + b, b"\x01")
+            wanted_fixtures.update(addition_jobs)
             previous_fixtures = wanted_fixtures
-            self.assertTrue(added.issubset(fixture_expected))
+            self.assertTrue(addition_jobs.issubset(fixture_expected))
             if self.get(u, t["terrain_pending"]):
-                self.assertTrue(all(max(abs(a-x), abs(b-y)) <= 2 for a, b in added),
+                self.assertTrue(all(max(abs(a-x), abs(b-y)) <= 2 for a, b in addition_jobs),
                                 "Distant fixture work delayed terrain streaming")
             newly_loaded = {s for _, _, s in loaded}
             for a, b in expected:
@@ -402,7 +525,7 @@ class TerrainTests(clip.ClipPatchTests):
         prime(64, 64, 100000)
         self.assertEqual(select(64, 64, 20000), 0)
         self.assertGreater(len(destroyed), 0)
-        self.assertEqual(self.get(u, t["stream_pending"]), 1)
+        self.assertEqual(self.get(u, t["stream_pending"]), 0)
 
     def test_all_expanded_array_lifetimes(self):
         # Execute every rewritten constructor/destructor argument thunk to

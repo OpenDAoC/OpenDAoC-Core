@@ -15,7 +15,7 @@ import pefile
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32
 from patch_game1127_terrain import extend
 
-EXPECTED_SHA256 = "3dd78dbb8be06b0bcbcd55f96bce4c28d3d852b618de2d5310d4c43587d79833"
+EXPECTED_SHA256 = "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb"
 BASE = 0x400000
 SECTION = b".btclip\0"
 MARKER = b"BTCLIP1\0"

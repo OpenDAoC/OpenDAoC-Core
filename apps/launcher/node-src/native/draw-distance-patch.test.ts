@@ -72,6 +72,10 @@ test("draw distance validates all sites before allocations or writes", () => {
 });
 
 test("draw distance initializes private allocations before installing hooks", () => {
+  assert.equal(
+    payload.sourceSha256,
+    "1c652582b8f5273ced9578f5844db461ab8c4eb5c7e124b024689eef742465cb",
+  );
   for (const [code, data] of [
     [0x38000000n, 0x39000000n],
     [0x90000000n, 0xa0000000n],
@@ -99,6 +103,32 @@ test("draw distance initializes private allocations before installing hooks", ()
     const constructor = f.memory.get(0x7971b3n)!;
     const pool = BigInt(constructor.readUInt32LE(1));
     assert.ok(pool >= data && pool < data + BigInt(payload.dataSize));
+    // Class-1 trees use a second relocated instance array; its constructor
+    // must receive the expanded count and this process's writable allocation.
+    const treeCount = f.memory.get(0x797a0an)!;
+    const treeConstructor = f.memory.get(0x797a11n)!;
+    assert.equal(treeCount.readUInt32LE(1), 32768);
+    const treePool = BigInt(treeConstructor.readUInt32LE(1));
+    assert.ok(treePool >= data && treePool < data + BigInt(payload.dataSize));
+    // Verify the scheduler, consumer commit/retry, and fixture-allocation
+    // hooks all target this process's relocated executable payload.
+    for (const address of [
+      0x48ff66n,
+      0x48ffb1n,
+      0x48ffdcn,
+      0x496eebn,
+      0x496feen,
+    ]) {
+      const bytes = f.memory.get(address)!;
+      assert.equal(bytes[0], 0xe9);
+      const target = BigInt.asUintN(
+        32,
+        address + 5n + BigInt(bytes.readInt32LE(1)),
+      );
+      assert.ok(
+        target >= code && target < code + BigInt(payload.code.length / 2),
+      );
+    }
     assert.equal(f.closed(), 1);
     assert.throws(
       () => applyDrawDistanceStartupPatch(f.api, 42),
