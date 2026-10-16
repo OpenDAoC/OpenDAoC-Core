@@ -158,6 +158,15 @@ namespace DOL.GS
                         (GlobalConstants.IsWeapon(item.Object_Type) && item.Hand == 1 &&
                          item.Item_Type != (int)eInventorySlot.DistanceWeapon));
                 }
+                else if (search.btItemType == (int)eInventorySlot.LeftBracer || search.btItemType == (int)eInventorySlot.RightBracer)
+                {
+                    // Either bracer template can be equipped on either wrist.
+                    candidates = candidates.Where(item => item.Item_Type == (int)eInventorySlot.LeftBracer || item.Item_Type == (int)eInventorySlot.RightBracer);
+                }
+                else if (search.btItemType == (int)eInventorySlot.LeftRing || search.btItemType == (int)eInventorySlot.RightRing)
+                {
+                    candidates = candidates.Where(item => item.Item_Type == (int)eInventorySlot.LeftRing || item.Item_Type == (int)eInventorySlot.RightRing);
+                }
                 else
                 {
                     candidates = candidates.Where(item => item.Item_Type == search.btItemType);
