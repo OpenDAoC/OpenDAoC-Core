@@ -247,21 +247,11 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="4600"
-             money="500"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_shadows_epic_07_reward_cabalist_cap"
-              count="1"
-              class="13" />
-        <item itemId="Sleeves_of_Might"
-              count="1"
-              class="11" />
-        <item itemId="albion_shadows_epic_07_reward_infiltrator_pin"
-              count="1"
-              class="9" />
-        <item itemId="albion_shadows_epic_07_reward_reaver_bracelet"
-              count="1"
-              class="19" />
+        <rewards experience="4600" money="500" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_shadows_epic_07_reward_cabalist_cap" count="1" class="13" />
+        <item itemId="Sleeves_of_Might" count="1" class="11" />
+        <item itemId="albion_shadows_epic_07_reward_infiltrator_pin" count="1" class="9" />
+        <item itemId="albion_shadows_epic_07_reward_reaver_bracelet" count="1" class="19" />
+        <item itemId="dbe_682592" count="1" class="12" />
     </rewards>
 </quest>
