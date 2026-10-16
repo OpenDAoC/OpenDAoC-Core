@@ -26,7 +26,7 @@
     <eligibility>
         <realm value="Midgard" />
         <class-any value="22, 31, 24, 21, 32" />
-        <quest-completed-any value="midgard-viking-epic-11-dark-essence, midgard-viking-epic-11-hill-cat-hunt-savage, midgard-viking-epic-11-rasczels-nose, midgard-viking-epic-11-taldos-amulet" />
+        <quest-completed-any value="midgard-viking-epic-11-hill-cat-hunt, midgard-viking-epic-11-rasczels-nose, midgard-viking-epic-11-taldos-amulet" />
     </eligibility>
     <on-abandon>
         <remove-item itemId="vik43dagger"

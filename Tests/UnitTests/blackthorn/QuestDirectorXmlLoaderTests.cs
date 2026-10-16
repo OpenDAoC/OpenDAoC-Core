@@ -3116,8 +3116,7 @@ public sealed class QuestDirectorXmlLoaderTests
         QuestDirectorDefinition travelersWay = QuestDirectorXmlLoader.LoadFile(Path.Combine(root, "midgard-rogue-epic-07-traveler-s-way.quest.xml"));
         QuestDirectorDefinition dorga = QuestDirectorXmlLoader.LoadFile(Path.Combine(root, "midgard-rogue-epic-11-masrim-s-spell.quest.xml"));
         QuestDirectorDefinition jewel = QuestDirectorXmlLoader.LoadFile(Path.Combine(root, "midgard-rogue-epic-11-jewel-hunt.quest.xml"));
-        QuestDirectorDefinition warrior = QuestDirectorXmlLoader.LoadFile(Path.Combine(root, "midgard-viking-epic-11-dark-essence.quest.xml"));
-        QuestDirectorDefinition savage = QuestDirectorXmlLoader.LoadFile(Path.Combine(root, "midgard-viking-epic-11-hill-cat-hunt-savage.quest.xml"));
+        QuestDirectorDefinition savage = QuestDirectorXmlLoader.LoadFile(Path.Combine(root, "midgard-viking-epic-11-hill-cat-hunt.quest.xml"));
         QuestDirectorDefinition thane = QuestDirectorXmlLoader.LoadFile(Path.Combine(root, "midgard-viking-epic-11-taldos-amulet.quest.xml"));
         QuestDirectorDefinition rasczel = QuestDirectorXmlLoader.LoadFile(Path.Combine(root, "midgard-viking-epic-11-rasczels-nose.quest.xml"));
         IReadOnlyList<QuestDirectorObjective> travelerObjectives = travelersWay.Steps.SelectMany(step => step.Objectives).ToList();
