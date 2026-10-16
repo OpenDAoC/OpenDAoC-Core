@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-viking-epic-50-an-end-to-the-daggers-iv"
-       version="3"
+       version="6"
        name="Epic - An End to the Daggers IV"
-       startNpcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
+       startNpcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
        minLevel="49"
        maxLevel="50"
        repeatLimit="1">
@@ -11,7 +11,16 @@
     <story>With Hagall dead and the Albion buyers destroyed, only Ydenia and her seithkona stand between Midgard and the stolen Tome.</story>
     <notes>Sources: Allakhazam and supplied log steps 28-31. Production verifies Ydenia's restored encounter and every classic epic armor template. The Thane capture records 4,795,976,908 XP, five gold, and six Storm Touched pieces.</notes>
     <offer-npcs>
-        <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" />
+        <npc npcId="096204f0-1191-4141-a3e1-ca0c47118197"
+             class="21" />
+        <npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
+             class="22" />
+        <npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d"
+             class="24" />
+        <npc npcId="67e62fc5-4203-409d-8583-b2b7cf96b3d3"
+             class="31" />
+        <npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26"
+             class="32" />
     </offer-npcs>
     <eligibility>
         <realm value="Midgard" />
@@ -23,21 +32,152 @@
                      count="1" />
     </on-abandon>
     <steps>
-        <step id="01-ydenia">
+        <step id="00-frode"
+              optional="true">
+            <title>Frode's Final Instruction</title>
+            <description>Speak with Frode, your Thane trainer, in Jordheim before facing Ydenia and recovering Elizabeth's Tome.</description>
+            <goal>Speak with Frode, your Thane trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="21" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="096204f0-1191-4141-a3e1-ca0c47118197">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Red Daggers' last move is clear. Find Lynnleigh on her island in East Svealand after nightfall. She will direct you to Ydenia and Elizabeth's stolen Tome.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="096204f0-1191-4141-a3e1-ca0c47118197" />
+            </objectives>
+        </step>
+        <step id="00-thordia"
+              optional="true">
+            <title>Thordia's Final Instruction</title>
+            <description>Speak with Thordia, your Warrior trainer, in Jordheim before facing Ydenia and recovering Elizabeth's Tome.</description>
+            <goal>Speak with Thordia, your Warrior trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="22" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Red Daggers' last move is clear. Find Lynnleigh on her island in East Svealand after nightfall. She will direct you to Ydenia and Elizabeth's stolen Tome.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" />
+            </objectives>
+        </step>
+        <step id="00-leif"
+              optional="true">
+            <title>Leif's Final Instruction</title>
+            <description>Speak with Leif, your Skald trainer, in Jordheim before facing Ydenia and recovering Elizabeth's Tome.</description>
+            <goal>Speak with Leif, your Skald trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="24" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Red Daggers' last move is clear. Find Lynnleigh on her island in East Svealand after nightfall. She will direct you to Ydenia and Elizabeth's stolen Tome.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d" />
+            </objectives>
+        </step>
+        <step id="00-hodr"
+              optional="true">
+            <title>Hodr's Final Instruction</title>
+            <description>Speak with Hodr, your Berserker trainer, in Jordheim before facing Ydenia and recovering Elizabeth's Tome.</description>
+            <goal>Speak with Hodr, your Berserker trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="31" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="67e62fc5-4203-409d-8583-b2b7cf96b3d3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Red Daggers' last move is clear. Find Lynnleigh on her island in East Svealand after nightfall. She will direct you to Ydenia and Elizabeth's stolen Tome.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="67e62fc5-4203-409d-8583-b2b7cf96b3d3" />
+            </objectives>
+        </step>
+        <step id="00-jaakko"
+              optional="true">
+            <title>Jaakko's Final Instruction</title>
+            <description>Speak with Jaakko, your Savage trainer, in Jordheim before facing Ydenia and recovering Elizabeth's Tome.</description>
+            <goal>Speak with Jaakko, your Savage trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="32" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Red Daggers' last move is clear. Find Lynnleigh on her island in East Svealand after nightfall. She will direct you to Ydenia and Elizabeth's stolen Tome.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26" />
+            </objectives>
+        </step>
+        <step id="01-lynnleigh">
+            <title>Lynnleigh's Final Warning</title>
+            <description>Speak with Lynnleigh on her tiny island in East Svealand after nightfall before entering Vanern Swamp.</description>
+            <goal>Speak with Lynnleigh on her island in East Svealand after nightfall.</goal>
+            <npc-behaviors>
+                <npc npcId="f6a68bf5-8e80-407c-8122-ab8ceed48b22">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ydenia hides with her Seithkona in Vanern Swamp, guarding Elizabeth's Tome. Find her, break the Red Daggers' last hold on the Tome, and return it to Elizabeth in Mularn.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="f6a68bf5-8e80-407c-8122-ab8ceed48b22" />
+            </objectives>
+        </step>
+        <step id="02-ydenia">
             <title>Ydenia's Island</title>
             <description>Ydenia and her seithkona occupy a raised island deep in Vanern Swamp. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
             <goal>Defeat Ydenia of the Seithkona in Vanern Swamp.</goal>
             <objectives>
-                <kill mobId="epic-midgard-ydenia" />
+                <kill mobId="2aad397c-c3d5-459b-b841-3ef3251293a4" />
             </objectives>
             <on-complete>
                 <give-item itemId="vik50tome" />
             </on-complete>
         </step>
-        <step id="02-elizabeth">
+        <step id="03-elizabeth">
             <title>An End to the Daggers</title>
             <description>Return the Tome of Enchantments to Elizabeth in Mularn. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Elizabeth the Tome in Midgard.</goal>
+            <goal>Give Elizabeth the Tome of Enchantments in Mularn.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-elizabeth">
+                    <on-receive-item itemId="vik50tome">
+                        <actions>
+                            <say-to-player target="event-player">The Tome is safe at last. You have broken the Red Daggers' hold upon its secrets and returned this knowledge to Midgard. I will guard it well.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="epic-midgard-elizabeth"
                               itemId="vik50tome" />
