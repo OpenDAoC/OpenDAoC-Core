@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-essence-epic-15-seek-the-moonstone-i"
-       version="9"
-       name="Epic - Seek the Moonstone A"
+       version="10"
+       name="Epic - Seek the Moonstone I"
        startNpcId="24738032-094b-409d-aa75-d4b965c31b99"
        minLevel="15"
        maxLevel="50"

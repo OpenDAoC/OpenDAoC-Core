@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-harmony-epic-25-cad-goddeau-iii"
-       version="13"
-       name="Epic - Cad Goddeau C"
+       version="14"
+       name="Epic - Cad Goddeau III"
        startNpcId="cd649779-60b3-4e99-bb69-4fd66ded19be"
        minLevel="25"
        maxLevel="50"

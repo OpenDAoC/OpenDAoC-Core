@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-20-stolen-ore-ii"
-       version="7"
-       name="Epic - Stolen Ore B"
+       version="8"
+       name="Epic - Stolen Ore II"
        startNpcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"
        minLevel="20"
        maxLevel="50"

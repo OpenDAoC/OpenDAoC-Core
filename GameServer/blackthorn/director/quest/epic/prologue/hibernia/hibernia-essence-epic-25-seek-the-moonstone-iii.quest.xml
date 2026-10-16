@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-essence-epic-25-seek-the-moonstone-iii"
-       version="10"
-       name="Epic - Seek the Moonstone C"
+       version="11"
+       name="Epic - Seek the Moonstone III"
        startNpcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6"
        minLevel="25"
        maxLevel="50"
