@@ -320,6 +320,12 @@ namespace DOL.GS
         public static void RefreshPersonalHouseEmblem(GamePlayer player, int newEmblem)
         {
             House house = HouseMgr.GetHouseByPlayer(player);
+
+            // Personal house emblems belong to the character that owns the house.
+            // Another character on the same account may have a different guild.
+            if (house != null && house.OwnerID != player.ObjectId)
+                return;
+
             RefreshPersonalHouseEmblem(house, newEmblem);
         }
 
