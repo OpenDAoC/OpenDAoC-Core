@@ -1538,7 +1538,10 @@ function InventoryWindow() {
     setIsSalvaging(true);
     setSalvagingIds(salvageableSelectedIds);
     try {
-      await salvageItems(salvageableSelectedIds);
+      const result = await salvageItems(salvageableSelectedIds);
+      if (Array.isArray(result?.objectIds)) {
+        setSalvagingIds(result.objectIds);
+      }
       setSelectedIds([]);
     } finally {
       setIsSalvaging(false);

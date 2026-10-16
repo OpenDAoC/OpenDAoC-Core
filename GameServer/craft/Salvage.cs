@@ -124,21 +124,35 @@ namespace DOL.GS
 		
 		public static int BeginWorkList(GamePlayer player, List<DbInventoryItem> itemList)
 		{
+			EnhanceComplete.TryCancelScheduledEnhancement(player);
+			player.CraftTimer?.Stop();
+			player.Out.SendCloseTimerWindow();
+
 			if (itemList != null)
 			{
 				for (int i = itemList.Count - 1; i >= 0; i--)
 				{
-					if (ItemLock.IsBlocked(player, itemList[i], "salvaged"))
+					if (!IsAllowedToBeginWork(player, itemList[i]))
 						itemList.RemoveAt(i);
 				}
 			}
 
-			player.TempProperties.SetProperty(SALVAGE_QUEUE,itemList);
-			EnhanceComplete.TryCancelScheduledEnhancement(player);
-			player.CraftTimer?.Stop();
-			player.Out.SendCloseTimerWindow();
-			if (itemList == null || itemList.Count == 0) return 0;
-			return BeginWork(player, itemList[0]);
+			player.TempProperties.SetProperty(SALVAGE_QUEUE, itemList);
+			return BeginNextQueued(player, itemList);
+		}
+
+		private static int BeginNextQueued(GamePlayer player, List<DbInventoryItem> itemList)
+		{
+			while (itemList != null && itemList.Count > 0)
+			{
+				if (BeginWork(player, itemList[0]) > 0)
+					return 1;
+
+				itemList.RemoveAt(0);
+			}
+
+			player.TempProperties.SetProperty(SALVAGE_QUEUE, null);
+			return 0;
 		}
 
 		/// <summary>
@@ -372,7 +386,7 @@ namespace DOL.GS
 					itemList.RemoveAt(0);
 				}
 
-				if (BeginWorkList(player, itemList) > 0)
+				if (BeginNextQueued(player, itemList) > 0)
 					return 1;
 			}
 
