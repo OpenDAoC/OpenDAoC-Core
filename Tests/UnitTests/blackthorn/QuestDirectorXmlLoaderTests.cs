@@ -3009,7 +3009,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("ceab9b84-0f01-473c-9164-9ca7cbd769f8", definition.StartNpcId);
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "bee45b97-cf50-4852-b25f-108eecae993a");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "b43c139e-b64d-4ea5-a3a6-35567d652181" && objective.ItemId == "midgard_viking_epic_20_scroll_of_the_seithkona");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "b43c139e-b64d-4ea5-a3a6-35567d652181" && objective.Phrase == "Korban");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "b43c139e-b64d-4ea5-a3a6-35567d652181" && objective.Phrase == "red daggers have the scroll of seithkona");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "30fae500-efe6-4c7e-9c8d-610fd43114c3" && objective.Phrase == "Thane's Blood");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "30fae500-efe6-4c7e-9c8d-610fd43114c3" && objective.Phrase == "defeat the Daggers");
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";

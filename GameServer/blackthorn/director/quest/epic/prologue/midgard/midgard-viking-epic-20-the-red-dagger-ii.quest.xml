@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-viking-epic-20-the-red-dagger-ii"
-       version="6"
+       version="10"
        name="Epic - The Red Dagger II"
        startNpcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8"
        minLevel="20"
@@ -10,7 +10,6 @@
        nextQuestId="midgard-viking-epic-25-the-red-dagger-iii">
     <summary>Hunt the Red Daggers' stolen seithkona power, carry Korban's scroll to the Gythja of Bragi, and learn why Lynnleigh fears the name Thane's Blood.</summary>
     <story>Genlu Edrill has learned that the Red Daggers count a seithkona among their number. Korban's clan stole its power through blood rites dating to Midgard's youth, and the old magic now runs dangerously strong in her line. Find Korban where the seithkona gather beneath the moon, recover the lore she carries, and place it before the priests of Bragi before the Daggers can turn it to vengeance.</story>
-    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="22, 31, 24, 21, 32" />
@@ -21,65 +20,91 @@
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="return-to-genlu">
+            <title>Genlu's Judgment</title>
+            <description>Return to Genlu Edrill in Haggerfel after gaining the strength, wisdom, and experience he demanded.</description>
+            <goal>Speak with Genlu Edrill in Haggerfel.</goal>
+            <npc-behaviors>
+                <npc npcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I feel you are strong enough now to face what comes next. The Red Daggers number one of the Seithkona among them. Her name is Korban. Seek her southwest of the lake in Skona Ravina; she appears at night.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8" />
+            </objectives>
+        </step>
         <step id="hunt-korban">
             <title>The Seithkona Beneath the Moon</title>
-            <description>She appears there at night among the standing stones. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat Korban in Skona Ravine.</goal>
+            <description>Korban appears at night at the Seithkona Circle in Skona Ravina. The danger is more than a name in a report; her defeat will decide whether the next clue survives long enough to be carried home.</description>
+            <goal>Defeat Korban at the Seithkona Circle in Skona Ravina at night.</goal>
             <objectives>
                 <kill mobId="bee45b97-cf50-4852-b25f-108eecae993a" />
             </objectives>
-            <on-start>
-                <dialogue>Genlu Edrill warns you not to mistake Korban for an ordinary Red Dagger. Her ancestors stole the blood and power of Midgard's first seithkona, and Korban's clan has nursed that stolen strength for generations.</dialogue>
-            </on-start>
             <on-complete>
                 <give-item itemId="midgard_viking_epic_20_scroll_of_the_seithkona"
                            count="1" />
-                <dialogue>Korban falls with a curse that her clan will avenge her. Among her possessions you find the Scroll of the Seithkona, proof that the Red Daggers command secrets older than their order.</dialogue>
             </on-complete>
         </step>
         <step id="deliver-the-scroll">
             <title>Lore for the Temple</title>
             <description>What you carry now bears the weight of Lore for the Temple. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Scroll of the Seithkona to Gythja of Bragi in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181">
+                    <on-receive-item itemId="midgard_viking_epic_20_scroll_of_the_seithkona">
+                        <actions>
+                            <say-to-player target="event-player">I have received the Scroll of the Seithkona, but its presence troubles me. Tell me plainly: do the [red daggers have the scroll of seithkona]?</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="b43c139e-b64d-4ea5-a3a6-35567d652181"
                               itemId="midgard_viking_epic_20_scroll_of_the_seithkona" />
             </objectives>
-            <on-complete>
-                <dialogue>The Gythja studies the scroll's rites and demands to know who possessed such dangerous lore. Tell her: [Korban].</dialogue>
-            </on-complete>
         </step>
         <step id="name-korban">
-            <title>Name the Thief</title>
-            <description>The Gythja studies the scroll's rites and demands to know who possessed such dangerous lore. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Gythja of Bragi in Jordheim about Korban.</goal>
+            <title>The Scroll's Bearer</title>
+            <description>The Gythja studies the scroll's rites and needs to know whether the Red Daggers possess this dangerous lore.</description>
+            <goal>Tell the Gythja of Bragi in Jordheim that the Red Daggers have the Scroll of the Seithkona.</goal>
             <npc-behaviors>
                 <npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181">
-                    <on-whisper phrase="Korban">
+                    <on-interact>
                         <actions>
-                            <say-to-player target="event-player">The name confirms the Gythja's fear. The priesthood knows only fragments of the weapon the Daggers seek. Lynnleigh knows more. Find her on the tiny island outside Vasudheim and ask her about Thane's Blood.</say-to-player>
+                            <say-to-player target="event-player">I have received the Scroll of the Seithkona, but its presence troubles me. Tell me plainly: do the [red daggers have the scroll of seithkona]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="red daggers have the scroll of seithkona">
+                        <actions>
+                            <say-to-player target="event-player">Then the Red Daggers have the Scroll of the Seithkona, and I fear the danger is greater than I first believed. Go to Lynnleigh on the tiny island outside Vasudheim and ask her about Thane's Blood. She may know why the Red Daggers seek this lore.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
             </npc-behaviors>
             <objectives>
                 <whisper-npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181"
-                             phrase="Korban"
-                             prompt="This is seithkona lore, but its marks have been bent toward the Red Daggers' purpose. Who carried it? Tell me: [Korban]." />
+                             phrase="red daggers have the scroll of seithkona"
+                             prompt="This is seithkona lore, but its marks have been bent toward the Red Daggers' purpose. Tell me plainly: do the [red daggers have the scroll of seithkona]?" />
             </objectives>
-            <on-complete>
-                <dialogue>The name confirms the Gythja's fear. The priesthood knows only fragments of the weapon the Daggers seek. Lynnleigh knows more. Find her on the tiny island outside Vasudheim and ask her about Thane's Blood.</dialogue>
-            </on-complete>
         </step>
         <step id="ask-about-thanes-blood">
             <title>A Name Lynnleigh Fears</title>
-            <description>The name confirms the Gythja's fear. The priesthood knows only fragments of the weapon the Daggers seek.</description>
-            <goal>Speak with Lynnleigh in East Svealand about Thane's Blood.</goal>
+            <description>Lynnleigh is shocked that you ask about Thane's Blood. She says you are too young for that knowledge and must gain more strength, wisdom, and experience before she will tell you more.</description>
+            <goal>Ask Lynnleigh on the island near Vasudheim about Thane's Blood.</goal>
             <npc-behaviors>
                 <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">I have mourned Joseph and sworn revenge upon the Red Daggers. I have already told you what I know, so why have you returned? Speak plainly if this concerns [Thane's Blood].</say-to-player>
+                        </actions>
+                    </on-interact>
                     <on-whisper phrase="Thane's Blood">
                         <actions>
-                            <say-to-player target="event-player">Lynnleigh recoils at the name. Even the Gythja and Gothi know little of Thane's Blood. She asks whether you truly believe it is needed to [defeat the Daggers].</say-to-player>
+                            <say-to-player target="event-player">Thane's Blood? You are too young to ask me about that. I have already lost Joseph to the Red Daggers, and I will not send another soul toward such dangerous knowledge unprepared. Gain more strength, wisdom, and experience, then return to me. Perhaps then I will tell you what you seek.</say-to-player>
                         </actions>
                     </on-whisper>
                 </npc>
@@ -89,48 +114,11 @@
                              phrase="Thane's Blood"
                              prompt="I have mourned Joseph and sworn revenge upon the Red Daggers. I have already told you what I know, so why have you returned? Speak plainly if this concerns [Thane's Blood]." />
             </objectives>
-            <on-complete>
-                <dialogue>Lynnleigh recoils at the name. Even the Gythja and Gothi know little of Thane's Blood. She asks whether you truly believe it is needed to [defeat the Daggers].</dialogue>
-            </on-complete>
-        </step>
-        <step id="pledge-to-defeat-the-daggers">
-            <title>Not Yet Strong Enough</title>
-            <description>Lynnleigh recoils at the name. Even the Gythja and Gothi know little of Thane's Blood. This meeting is more than a routine errand; the answer may reveal where the wider struggle turns next.</description>
-            <goal>Speak with Lynnleigh in East Svealand about defeating the Daggers.</goal>
-            <npc-behaviors>
-                <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3">
-                    <on-whisper phrase="defeat the Daggers">
-                        <actions>
-                            <say-to-player target="event-player">Lynnleigh recoils at the name. Even the Gythja and Gothi know little of Thane's Blood.</say-to-player>
-                        </actions>
-                    </on-whisper>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <whisper-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
-                             phrase="defeat the Daggers"
-                             prompt="The priests scarcely understand what they have named. Do you truly mean to use Thane's Blood to [defeat the Daggers]?" />
-            </objectives>
         </step>
     </steps>
     <rewards experience="2583696"
              money="6000"
              realmPoints="0"
              bountyPoints="0">
-        <item itemId="midgard_viking_epic_20_the_red_dagger_ii_reward_22"
-              count="1"
-              class="22" />
-        <item itemId="midgard_viking_epic_20_the_red_dagger_ii_reward_31"
-              count="1"
-              class="31" />
-        <item itemId="midgard_viking_epic_20_the_red_dagger_ii_reward_24"
-              count="1"
-              class="24" />
-        <item itemId="midgard_viking_epic_20_the_red_dagger_ii_reward_21"
-              count="1"
-              class="21" />
-        <item itemId="midgard_viking_epic_20_the_red_dagger_ii_reward_32"
-              count="1"
-              class="32" />
     </rewards>
 </quest>
