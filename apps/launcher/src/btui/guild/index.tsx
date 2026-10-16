@@ -377,10 +377,10 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
   );
   const canKickSelected = Boolean(
     selectedMember &&
-    canRemoveMembers &&
-    selectedMember.id !== viewerCharacterId &&
-    selectedMember.rankLevel !== 0 &&
-    (isLeader || (selectedMember.rankLevel ?? 0) > viewerRankLevel),
+      canRemoveMembers &&
+      selectedMember.id !== viewerCharacterId &&
+      selectedMember.rankLevel !== 0 &&
+      (isLeader || (selectedMember.rankLevel ?? 0) > viewerRankLevel),
   );
 
   const kickSelected = async () => {

@@ -203,7 +203,16 @@ namespace DOL.GS.Quests
         /// <returns>The GameNPC Searched</returns>
         public static GameNPC GetRandomNPC(GamePlayer Player)
         {
-            return Player.CurrentZone.GetRandomNPC(new eRealm[] { eRealm.Albion, eRealm.Hibernia, eRealm.Midgard });
+            List<GameNPC> npcs = Player.CurrentZone.GetNPCsOfZone(new eRealm[] { eRealm.Albion, eRealm.Hibernia, eRealm.Midgard }, 0, 0, 0, 0, false);
+            List<GameNPC> eligibleNPCs = new List<GameNPC>(npcs.Count);
+
+            foreach (GameNPC npc in npcs)
+            {
+                if ((npc.Flags & (GameNPC.eFlags.CANTTARGET | GameNPC.eFlags.DONTSHOWNAME)) == 0)
+                    eligibleNPCs.Add(npc);
+            }
+
+            return eligibleNPCs.Count == 0 ? null : eligibleNPCs[Util.Random(eligibleNPCs.Count - 1)];
         }
 
         public new static bool CheckAvailability(GamePlayer player, GameLiving target)
