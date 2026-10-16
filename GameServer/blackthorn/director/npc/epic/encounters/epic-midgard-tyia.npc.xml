@@ -1,2 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc respawnInterval="5m" visibility="live" id="epic-midgard-tyia" version="1" name="Tyia" model="189" level="40" size="50" realm="2" speed="0" guild="Shaman"><spawn regionId="240" x="705760" y="739950" z="6536" heading="2048"/><behaviors><passive /></behaviors></npc>
+<npc respawnInterval="5m"
+     visibility="live"
+     id="epic-midgard-tyia"
+     version="1"
+     name="Tyia"
+     model="189"
+     level="50"
+     size="50"
+     realm="2"
+     speed="0">
+    <spawn regionId="240"
+           x="705591"
+           y="738285"
+           z="6536"
+           heading="3077" />
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

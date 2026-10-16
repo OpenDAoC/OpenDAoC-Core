@@ -1,2 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc respawnInterval="5m" visibility="live" id="epic-midgard-elizabeth" version="1" name="Elizabeth" model="217" level="17" size="51" realm="2" speed="0" guild="Enchanter"><spawn regionId="240" x="802808" y="727114" z="4696" heading="2353"/><behaviors><passive /></behaviors></npc>
+<npc respawnInterval="5m"
+     visibility="live"
+     id="epic-midgard-elizabeth"
+     version="1"
+     name="Elizabeth"
+     model="217"
+     level="17"
+     size="51"
+     realm="2"
+     speed="0">
+    <spawn regionId="240"
+           x="802808"
+           y="727114"
+           z="4696"
+           heading="2353" />
+    <equiptemplate id="MidHealer" />
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>

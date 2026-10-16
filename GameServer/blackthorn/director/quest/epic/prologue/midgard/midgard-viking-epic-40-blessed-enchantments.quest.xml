@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-viking-epic-40-blessed-enchantments"
-       version="3"
+       version="8"
        name="Epic - Blessed Enchantments"
-       startNpcId="epic-midgard-elizabeth"
+       startNpcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
        minLevel="40"
        maxLevel="50"
        repeatLimit="1"
@@ -12,15 +12,177 @@
     <story>Elizabeth can reproduce the god-blessed craft behind Thane's Blood if Tyia yields the divided tome and its old recipe is fulfilled.</story>
     <notes>Sources: Allakhazam quest 347 and EpicThaneBlessedEnchantments40.log. The captured Thane path uses battle-scarred mauler, ice giant, werewolf noble, wyvern, and taiga cat. Logged awards: 313,905,225; four awards of 188,343,132; final 251,124,177; one gold plus silver. All twelve linked weapon and shield rewards applicable to the Epic List's Berserker, Savage, Skald, Thane, and Warrior roster are authored below; the later Valkyrie addition is excluded.</notes>
     <offer-npcs>
-        <npc npcId="epic-midgard-elizabeth" />
+        <npc npcId="096204f0-1191-4141-a3e1-ca0c47118197"
+             class="21" />
+        <npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
+             class="22" />
+        <npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d"
+             class="24" />
+        <npc npcId="67e62fc5-4203-409d-8583-b2b7cf96b3d3"
+             class="31" />
+        <npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26"
+             class="32" />
     </offer-npcs>
-    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="22, 31, 24, 21, 32" />
         <quest-completed questId="midgard-viking-epic-30-thane-s-blood" />
     </eligibility>
     <steps>
+        <step id="00-frode"
+              optional="true">
+            <title>Frode's Instruction</title>
+            <description>Speak with Frode, your Thane trainer, in Jordheim before attending to Elizabeth in Mularn.</description>
+            <goal>Speak with Frode, your Thane trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="21" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="096204f0-1191-4141-a3e1-ca0c47118197">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Elizabeth the enchanter has need of your services. Attend to her in Mularn.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="096204f0-1191-4141-a3e1-ca0c47118197" />
+            </objectives>
+        </step>
+        <step id="00-thordia"
+              optional="true">
+            <title>Thordia's Instruction</title>
+            <description>Speak with Thordia, your Warrior trainer, in Jordheim before attending to Elizabeth in Mularn.</description>
+            <goal>Speak with Thordia, your Warrior trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="22" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Elizabeth the enchanter has need of your services. Attend to her in Mularn.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" />
+            </objectives>
+        </step>
+        <step id="00-leif"
+              optional="true">
+            <title>Leif's Instruction</title>
+            <description>Speak with Leif, your Skald trainer, in Jordheim before attending to Elizabeth in Mularn.</description>
+            <goal>Speak with Leif, your Skald trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="24" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Elizabeth the enchanter has need of your services. Attend to her in Mularn.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d" />
+            </objectives>
+        </step>
+        <step id="00-hodr"
+              optional="true">
+            <title>Hodr's Instruction</title>
+            <description>Speak with Hodr, your Berserker trainer, in Jordheim before attending to Elizabeth in Mularn.</description>
+            <goal>Speak with Hodr, your Berserker trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="31" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="67e62fc5-4203-409d-8583-b2b7cf96b3d3">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Elizabeth the enchanter has need of your services. Attend to her in Mularn.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="67e62fc5-4203-409d-8583-b2b7cf96b3d3" />
+            </objectives>
+        </step>
+        <step id="00-jaakko"
+              optional="true">
+            <title>Jaakko's Instruction</title>
+            <description>Speak with Jaakko, your Savage trainer, in Jordheim before attending to Elizabeth in Mularn.</description>
+            <goal>Speak with Jaakko, your Savage trainer, in Jordheim.</goal>
+            <conditions>
+                <class value="32" />
+            </conditions>
+            <npc-behaviors>
+                <npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Elizabeth the enchanter has need of your services. Attend to her in Mularn.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26" />
+            </objectives>
+        </step>
+        <step id="01-elizabeth">
+            <title>Elizabeth's Request</title>
+            <description>Speak with Elizabeth in Mularn and learn why she needs your help recovering a lost tome of ancient enchantments.</description>
+            <goal>Speak with Elizabeth in Mularn about the lost tome.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-elizabeth">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Welcome. I see word has gotten to you that I need your help. As an enchanter, I am always seeking betters ways of enchanting the weapons and armor that are brought to me. I have studied long and searched hard to learn [the secrets] of the ancient people of this land. The people who lived in the dawn of our land knew the secrets of the gods, and used those secrets to create fantastic weapons.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the secrets">
+                        <actions>
+                            <say-to-player target="event-player">You recently had an encounter with the weapon, Thane's Blood, did you not? As you know, it was no ordinary axe but one enchanted in the old ways. It was said to be blessed by the gods themselves! The ones that crafted these enchanted weapons wrote down the secrets of their enchantments in books and tomes and kept them from the world. As invaders entered our realm, many were destroyed. We thought all were lost until recently. I have learned the location of one of these lost books. I wish to [acquire this tome] to help Midgard from the invaders who seek to destroy us. That is where you come in.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="acquire this tome">
+                        <actions>
+                            <say-to-player target="event-player">I cannot get what is needed to acquire the tome, for I am not trained in the ways of battle. If you will help me obtain what I seek, I shall use the tome to create a special weapon just for you. Will you [aid me] in my quest?</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="aid me">
+                        <actions>
+                            <say-to-player target="event-player">You will not regret the decision to help me, although at times the way will be hard. The tome I spoke of is in two pieces. I only know the location of the first half of the tome. A shaman named Tyia holds the first half. She has sent word to me that she will give me the half she possesses if I will brind her something [she desires].</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="she desires">
+                        <actions>
+                            <say-to-player target="event-player">She desires the heart of a battle-scarred mauler. It is the final component Tyria needs for a charm she wished to make. Travel to Skona Ravine and get the heart. Take it to Tyria in Vindsaul Faste. She will then give you what I seek, along with the location of the second half.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-midgard-elizabeth" />
+                <whisper-npc npcId="epic-midgard-elizabeth"
+                             phrase="the secrets"
+                             prompt="Elizabeth asks about [the secrets]." />
+                <whisper-npc npcId="epic-midgard-elizabeth"
+                             phrase="acquire this tome"
+                             prompt="Elizabeth wants to [acquire this tome]." />
+                <whisper-npc npcId="epic-midgard-elizabeth"
+                             phrase="aid me"
+                             prompt="Elizabeth asks whether you will [aid me]." />
+                <whisper-npc npcId="epic-midgard-elizabeth"
+                             phrase="she desires"
+                             prompt="Elizabeth tells you what [she desires]." />
+            </objectives>
+        </step>
         <step id="01-heart">
             <title>Tyia's Price</title>
             <description>Get the heart of a battle-scarred mauler in Skona Ravine. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
@@ -37,6 +199,20 @@
             <title>The First Half</title>
             <description>Take the mauler heart to Tyia in Vindsaul Faste. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Tyia the mauler heart in Vindsaul Faste.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-tyia">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">So, you've come to me from Elizabeth, have you? I told her what I wanted in exchange for the tome. Do you have the mauler heart?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="vik40heart">
+                        <actions>
+                            <say-to-player target="event-player">Ah, this is a wonderful mauler heart. I will finally be able to complete that charm I was asked to make. I've been asked to make another charm and I do not have all the things I need for it. Get me [the item] I need, and I will give you both halves of the tome Elizabeth wants.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="epic-midgard-tyia"
                               itemId="vik40heart" />
@@ -44,6 +220,38 @@
             <on-complete>
                 <remove-item itemId="vik40heart" />
             </on-complete>
+        </step>
+        <step id="02-tyia-ice">
+            <title>The Icebound Component</title>
+            <description>Tyia needs another component for the charm and tells you that it comes from a creature of ice and snow in Yggdra's Forest.</description>
+            <goal>Speak with Tyia about the item and a creature of ice and snow.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-tyia">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ah, this is a wonderful mauler heart. I will finally be able to complete that charm I was asked to make. I've been asked to make another charm and I do not have all the things I need for it. Get me [the item] I need, and I will give you both halves of the tome Elizabeth wants.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="the item">
+                        <actions>
+                            <say-to-player target="event-player">It is but a trifle really, a small token from [a creature] of the ice and snow.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="a creature">
+                        <actions>
+                            <say-to-player target="event-player">There are creatures in Yggdra's Forest known simply as blocks of ice. You must seek out one and retrieve its icy heart. Once you have it, return to me and I shall give you the tome.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-tyia"
+                             phrase="the item"
+                             prompt="Tyia asks you to get [the item]." />
+                <whisper-npc npcId="epic-midgard-tyia"
+                             phrase="a creature"
+                             prompt="Tyia tells you to seek [a creature] of the ice and snow." />
+            </objectives>
         </step>
         <step id="03-eye">
             <title>The Second Price</title>
@@ -61,6 +269,20 @@
             <title>The Complete Tome</title>
             <description>Return the giant eye to Tyia. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Tyia the giant eye in Thane's Blood if Tyia yields the divided tome.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-tyia">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Ah, you have returned. My patrons have been waiting for their protection charms to take with them into the frontier. Please, give me that icy heart.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="vik40eye">
+                        <actions>
+                            <say-to-player target="event-player">Here is your tome; although I do not know what good it will do Elizabeth. It is written in ancient Kobold and worth nothing to me anymore, since I cannot read that language. Perhaps she will be able to decipher it. I wish both of you luck.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="epic-midgard-tyia"
                               itemId="vik40eye" />
@@ -74,6 +296,16 @@
             <title>Ancient Kobold Craft</title>
             <description>Give the complete Tome to Elizabeth. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Elizabeth the Tome in Thane's Blood if Tyia yields the divided tome.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-elizabeth">
+                    <on-receive-item itemId="vik40tome">
+                        <actions>
+                            <say-to-player target="event-player">This is the entire tome! This is beyond my expectations! Now, let me see what is involved in enchanting weapons.</say-to-player>
+                            <say-to-player target="event-player">Someone in Tyria's family must have been an enchanter in ancient times, or else they copied this book from another. It is written in ancient Kobold, which I happen to know. Part of my training to become an enchanter was to learn all the ancient languages, for many enchantments are in ancient tongues. I bet Tyia did not think I could do so much with this, for that very reason, or else she wouldn't have let it go for such a low price. With this tome, I can enchant many weapons for the brave inhabitants of this land, such as those of the House of Bragi. Now, in the tome, it says there are [three basic things] needed for the enchantment.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="epic-midgard-elizabeth"
                               itemId="vik40tome" />
@@ -81,6 +313,38 @@
             <on-complete>
                 <remove-item itemId="vik40tome" />
             </on-complete>
+        </step>
+        <step id="05-elizabeth-enchantments">
+            <title>The Three Ingredients</title>
+            <description>Ask Elizabeth what the tome reveals about the ingredients required for the enchantment, then learn what she needs first.</description>
+            <goal>Ask Elizabeth about the three basic things, then one thing.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-elizabeth">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Someone in Tyria's family must have been an enchanter in ancient times, or else they copied this book from another. It is written in ancient Kobold, which I happen to know. Part of my training to become an enchanter was to learn all the ancient languages, for many enchantments are in ancient tongues. I bet Tyia did not think I could do so much with this, for that very reason, or else she wouldn't have let it go for such a low price. With this tome, I can enchant many weapons for the brave inhabitants of this land, such as those of the House of Bragi. Now, in the tome, it says there are [three basic things] needed for the enchantment.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="three basic things">
+                        <actions>
+                            <say-to-player target="event-player">It's almost humorous, to think that three simple things, when combined in the right amounts, will create such a powerful enchantment. The gods do have a sense of humor after all, it appears. When you hear what the three things are, you would never think to put them together. Well, let me send you out for [one thing] first. According to the book, it will take the longest to prepare. Then I shall have you get the other two.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                    <on-whisper phrase="one thing">
+                        <actions>
+                            <say-to-player target="event-player">You must travel into Varulvhamn in Skona Ravine. Seek out a werewolf noble and acquire its pelt. Once you have it, return to me.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-elizabeth"
+                             phrase="three basic things"
+                             prompt="Elizabeth explains the [three basic things]." />
+                <whisper-npc npcId="epic-midgard-elizabeth"
+                             phrase="one thing"
+                             prompt="Elizabeth asks you to gather [one thing]." />
+            </objectives>
         </step>
         <step id="06-fur">
             <title>Transforming Fur</title>
@@ -98,6 +362,20 @@
             <title>The First Component</title>
             <description>Return Noble Fur to Elizabeth. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Elizabeth the fur in Thane's Blood if Tyia yields the divided tome.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-elizabeth">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Good, you have returned. I must take the pelt and burn it. Give me the pelt please.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="vik40fur">
+                        <actions>
+                            <say-to-player target="event-player">The ashes contain the magical property that allows a werewolf to transform himself into a beast or a man. It is that property that will help transform everyday weapons into magical ones. Now, are you ready for the [other items]?</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="epic-midgard-elizabeth"
                               itemId="vik40fur" />
@@ -105,6 +383,30 @@
             <on-complete>
                 <remove-item itemId="vik40fur" />
             </on-complete>
+        </step>
+        <step id="07-elizabeth-other-items">
+            <title>The Other Items</title>
+            <description>Elizabeth explains that the fur's ashes will help enchant weapons and sends you to Uppland for a wyvern scale and a taiga cat claw.</description>
+            <goal>Ask Elizabeth about the other items needed for the enchantment.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-elizabeth">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The ashes contain the magical property that allows a werewolf to transform himself into a beast or a man. It is that property that will help transform everyday weapons into magical ones. Now, are you ready for the [other items]?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="other items">
+                        <actions>
+                            <say-to-player target="event-player">You must travel to Uppland. There hunt for the wyvern and the taiga cat. From the wyvern, get a scale. The scale contains many magical properties of the gods and is essential to the enchantment. From the taiga cat, bring me a claw. The claw will add sharpness to the weapons I enchant. Return to me when you have both.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="epic-midgard-elizabeth"
+                             phrase="other items"
+                             prompt="Elizabeth asks whether you are ready for the [other items]." />
+            </objectives>
         </step>
         <step id="08-scale">
             <title>Wyvern Scale</title>
@@ -121,7 +423,7 @@
         <step id="09-claw">
             <title>Taiga Claw</title>
             <description>Get a claw from a taiga cat south of Mjollner Pass. The danger is more than a name in a report; its defeat will decide whether the next clue survives long enough to be carried home.</description>
-            <goal>Defeat a taiga cat in Mjollner Pass.</goal>
+            <goal>Defeat a taiga cat in Uppland.</goal>
             <objectives>
                 <kill mobId="taiga cat"
                       match="name" />
@@ -134,6 +436,20 @@
             <title>Blessed Enchantments</title>
             <description>Give the scale and claw to Elizabeth. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
             <goal>Give Elizabeth both final components in Thane's Blood if Tyia yields the divided tome.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-midgard-elizabeth">
+                    <on-receive-item itemId="vik40scale">
+                        <actions>
+                            <say-to-player target="event-player">Ah, the legendary scale of the wyvern. This is perfect. Now, the taiga claw please. I cannot use the new enchantments without it.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                    <on-receive-item itemId="vik40claw">
+                        <actions>
+                            <say-to-player target="event-player">Thank you for the claw. The enchantment is complete. Now you must pick your reward.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
             <objectives>
                 <deliver-item npcId="epic-midgard-elizabeth"
                               itemId="vik40scale" />
