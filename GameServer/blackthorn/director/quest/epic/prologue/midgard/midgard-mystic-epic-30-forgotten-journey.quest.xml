@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-mystic-epic-30-forgotten-journey"
-       version="7"
+       version="8"
        name="Epic - Forgotten Journey"
        startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
        minLevel="30"
@@ -18,9 +18,9 @@
     </eligibility>
     <on-abandon>
         <remove-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
-                     count="1" />
-        <remove-item itemId="midgard_mystic_epic_30_completed_grenlock_crest"
-                     count="1" />
+                     count="3" />
+        <give-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
+                   count="3" />
     </on-abandon>
     <steps>
         <step id="hear-gunnars-journey">

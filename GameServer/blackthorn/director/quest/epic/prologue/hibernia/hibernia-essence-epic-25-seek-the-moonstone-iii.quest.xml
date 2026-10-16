@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-essence-epic-25-seek-the-moonstone-iii"
-       version="11"
+       version="12"
        name="Epic - Seek the Moonstone III"
        startNpcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6"
        minLevel="25"
@@ -26,6 +26,10 @@
         <quest-completed questId="hibernia-essence-epic-20-criostoins-promise" />
     </eligibility>
     <on-abandon>
+        <remove-item itemId="hibernia_essence_epic_20_collar"
+                     count="1" />
+        <give-item itemId="hibernia_essence_epic_20_collar"
+                   count="1" />
         <remove-item itemId="hibernia_essence_epic_25_enchanted_note"
                      count="1" />
     </on-abandon>

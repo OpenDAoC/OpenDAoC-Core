@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-essence-epic-20-seek-the-moonstone-ii"
-       version="14"
+       version="15"
        name="Epic - Seek the Moonstone II"
        startNpcId="391f642e-4790-47e6-91be-6b7f5a01fda4"
        minLevel="20"
@@ -23,6 +23,10 @@
         <quest-completed questId="hibernia-essence-epic-15-seek-the-moonstone-i" />
     </eligibility>
     <on-abandon>
+        <remove-item itemId="hibernia_essence_epic_20_silver_crown"
+                     count="1" />
+        <give-item itemId="hibernia_essence_epic_20_silver_crown"
+                   count="1" />
         <remove-item itemId="hibernia_essence_epic_20_collar"
                      count="1" />
     </on-abandon>

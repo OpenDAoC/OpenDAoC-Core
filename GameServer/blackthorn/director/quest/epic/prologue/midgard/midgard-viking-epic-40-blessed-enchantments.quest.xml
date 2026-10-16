@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-viking-epic-40-blessed-enchantments"
-       version="8"
+       version="9"
        name="Epic - Blessed Enchantments"
        startNpcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
        minLevel="40"
@@ -28,6 +28,14 @@
         <class-any value="22, 31, 24, 21, 32" />
         <quest-completed questId="midgard-viking-epic-30-thane-s-blood" />
     </eligibility>
+    <on-abandon>
+        <remove-item itemId="vik40heart" count="1" />
+        <remove-item itemId="vik40eye" count="1" />
+        <remove-item itemId="vik40tome" count="1" />
+        <remove-item itemId="vik40fur" count="1" />
+        <remove-item itemId="vik40scale" count="1" />
+        <remove-item itemId="vik40claw" count="1" />
+    </on-abandon>
     <steps>
         <step id="00-frode"
               optional="true">

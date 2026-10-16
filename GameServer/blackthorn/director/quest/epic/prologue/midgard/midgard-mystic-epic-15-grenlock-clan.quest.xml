@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-mystic-epic-15-grenlock-clan"
-       version="14"
+       version="15"
        name="Epic - Grenlock Clan"
        startNpcId="e647a16f-00f3-4975-a0a9-7ec16848d02d"
        minLevel="15"
@@ -27,6 +27,10 @@
         <class-any value="29, 27, 30" />
         <quest-completed-any value="midgard-mystic-epic-11-runes-of-darkness, midgard-mystic-epic-11-prove-kobold-helens-innocence" />
     </eligibility>
+    <on-abandon>
+        <remove-item itemId="midgard_mystic_epic_30_completed_grenlock_crest"
+                     count="1" />
+    </on-abandon>
     
     <steps>
         <step id="speak-with-signa"

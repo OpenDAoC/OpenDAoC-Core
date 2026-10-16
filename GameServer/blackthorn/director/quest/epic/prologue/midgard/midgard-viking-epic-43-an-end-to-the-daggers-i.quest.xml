@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-viking-epic-43-an-end-to-the-daggers-i"
-       version="7"
+       version="8"
        name="Epic - An End to the Daggers I"
        startNpcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1"
        minLevel="43"
@@ -30,6 +30,10 @@
     </eligibility>
     <on-abandon>
         <remove-item itemId="vik43dagger"
+                     count="1" />
+        <remove-item itemId="vik43amulet"
+                     count="1" />
+        <remove-item itemId="vik43map"
                      count="1" />
     </on-abandon>
     <steps>

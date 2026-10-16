@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-seer-epic-50-the-desire-of-a-god-iv"
-       version="5"
+       version="6"
        name="Epic - The Desire of a God IV"
        startNpcId="04023759-fe1c-4662-9366-c515c8520467"
        minLevel="49"
@@ -19,6 +19,10 @@
         <class-any value="26, 28" />
         <quest-completed questId="midgard-seer-epic-48-the-desire-of-a-god-iii" />
     </eligibility>
+    <on-abandon>
+        <remove-item itemId="seer50ball" count="1" />
+        <remove-item itemId="seer50pouch" count="1" />
+    </on-abandon>
     <steps>
         <step id="00-inaksha">
             <title>Inaksha's Final Warning</title>

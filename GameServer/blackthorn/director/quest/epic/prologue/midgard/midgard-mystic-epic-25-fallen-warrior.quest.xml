@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-mystic-epic-25-fallen-warrior"
-       version="6"
+       version="7"
        name="Epic - Fallen Warrior"
        startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
        minLevel="25"
@@ -17,8 +17,10 @@
         <quest-completed questId="midgard-mystic-epic-20-coplin-s-spirit" />
     </eligibility>
     <on-abandon>
-        <remove-item itemId="Midgard_mystic_epic_15_grenlock_crest_piece"
-                     count="1" />
+        <remove-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
+                     count="2" />
+        <give-item itemId="midgard_mystic_epic_15_grenlock_crest_piece"
+                   count="2" />
     </on-abandon>
     <steps>
         <step id="hear-oves-fall">

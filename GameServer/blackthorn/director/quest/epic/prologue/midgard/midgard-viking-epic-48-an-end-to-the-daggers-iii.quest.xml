@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-viking-epic-48-an-end-to-the-daggers-iii"
-       version="7"
+       version="8"
        name="Epic - An End to the Daggers III"
        startNpcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
        minLevel="48"
@@ -19,6 +19,10 @@
         <class-any value="22, 31, 24, 21, 32" />
         <quest-completed questId="midgard-viking-epic-45-an-end-to-the-daggers-ii" />
     </eligibility>
+    <on-abandon>
+        <remove-item itemId="vik48sealed" count="1" />
+        <remove-item itemId="vik48seith" count="1" />
+    </on-abandon>
     <steps>
         <step id="01-lynnleigh">
             <title>Lynnleigh's Warning</title>

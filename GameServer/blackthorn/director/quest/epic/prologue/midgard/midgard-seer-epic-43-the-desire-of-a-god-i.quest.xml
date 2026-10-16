@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-seer-epic-43-the-desire-of-a-god-i"
-       version="4"
+       version="5"
        name="Epic - The Desire of a God I"
        startNpcId="04023759-fe1c-4662-9366-c515c8520467"
        minLevel="43"
@@ -19,6 +19,11 @@
         <class-any value="26, 28" />
         <quest-completed questId="midgard-seer-epic-40-mimirs-protection" />
     </eligibility>
+    <on-abandon>
+        <remove-item itemId="seer43note" count="1" />
+        <remove-item itemId="seer43flame1" count="1" />
+        <remove-item itemId="seer43flame2" count="1" />
+    </on-abandon>
     <steps>
         <step id="00-inaksha">
             <title>Inaksha's Warning</title>

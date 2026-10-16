@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-harmony-epic-30-cad-goddeau-iv"
-       version="16"
+       version="17"
        name="Epic - Cad Goddeau D"
        startNpcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6"
        minLevel="30"
@@ -19,6 +19,12 @@
         <class-any value="43, 47, 42, 55, 56" />
         <quest-completed questId="hibernia-harmony-epic-25-cad-goddeau-iii" />
     </eligibility>
+    <on-abandon>
+        <remove-item itemId="hibernia_harmony_epic_25_bas_jewel"
+                     count="1" />
+        <give-item itemId="hibernia_harmony_epic_25_bas_jewel"
+                   count="1" />
+    </on-abandon>
     <steps>
         <step id="find-riocards-new-refuge">
             <title>Niamh's Scouts Return</title>

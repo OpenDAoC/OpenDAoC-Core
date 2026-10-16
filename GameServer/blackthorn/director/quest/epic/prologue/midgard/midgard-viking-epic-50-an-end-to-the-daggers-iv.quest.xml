@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-viking-epic-50-an-end-to-the-daggers-iv"
-       version="2"
+       version="3"
        name="Epic - An End to the Daggers IV"
        startNpcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"
        minLevel="49"
@@ -13,12 +13,15 @@
     <offer-npcs>
         <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" />
     </offer-npcs>
-    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="22, 31, 24, 21, 32" />
         <quest-completed questId="midgard-viking-epic-48-an-end-to-the-daggers-iii" />
     </eligibility>
+    <on-abandon>
+        <remove-item itemId="vik50tome"
+                     count="1" />
+    </on-abandon>
     <steps>
         <step id="01-ydenia">
             <title>Ydenia's Island</title>

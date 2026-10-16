@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-academy-epic-50-symbol-of-the-broken-iv"
-       version="7"
+       version="8"
        name="Epic - Symbol of the Broken IV"
        startNpcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7"
        minLevel="49"
@@ -18,6 +18,10 @@
         <class-any value="4, 8, 7" />
         <quest-completed questId="albion-academy-epic-48-symbol-of-the-broken-iii" />
     </eligibility>
+    <on-abandon>
+        <remove-item itemId="albion_academy_epic_48_jeweled_ritual_dagger"
+                     count="1" />
+    </on-abandon>
     <steps>
         <step id="01-esmond-return-dagger"
               optional="true">

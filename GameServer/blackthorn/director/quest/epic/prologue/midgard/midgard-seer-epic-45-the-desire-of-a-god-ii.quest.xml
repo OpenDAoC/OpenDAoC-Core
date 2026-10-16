@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-seer-epic-45-the-desire-of-a-god-ii"
-       version="6"
+       version="7"
        name="Epic - The Desire of a God II"
        startNpcId="04023759-fe1c-4662-9366-c515c8520467"
        minLevel="45"
@@ -20,6 +20,9 @@
         <class-any value="26, 28" />
         <quest-completed questId="midgard-seer-epic-43-the-desire-of-a-god-i" />
     </eligibility>
+    <on-abandon>
+        <remove-item itemId="seer45flame" count="1" />
+    </on-abandon>
     <steps>
         <step id="00-inaksha">
             <title>Inaksha's Warning</title>
