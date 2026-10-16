@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-mystic-epic-45-saving-the-clan-ii"
-       version="2"
-       name="Epic - Saving the Clan (Level 45)"
+       version="3"
+       name="Epic - Saving the Clan II"
        startNpcId="epic-midgard-mystic-danica"
        minLevel="45"
        maxLevel="50"

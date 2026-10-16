@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="albion-church-epic-45-passage-to-eternity-ii"
        version="3"
-       name="Epic - Passage to Eternity (Level 45)"
+       name="Epic - Passage to Eternity II"
        startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
        minLevel="45"
        maxLevel="50"

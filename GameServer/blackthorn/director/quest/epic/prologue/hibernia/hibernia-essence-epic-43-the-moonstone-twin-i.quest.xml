@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-essence-epic-43-the-moonstone-twin-i"
-       version="4"
-       name="Epic - The Moonstone Twin (Level 43)"
+       version="5"
+       name="Epic - The Moonstone Twin I"
        startNpcId="e3ddfd06-df60-49d7-89db-aed059867903"
        minLevel="43"
        maxLevel="50"

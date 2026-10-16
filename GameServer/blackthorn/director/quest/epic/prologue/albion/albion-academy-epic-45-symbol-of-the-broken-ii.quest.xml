@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="albion-academy-epic-45-symbol-of-the-broken-ii"
        version="3"
-       name="Epic - Symbol of the Broken (Level 45)"
+       name="Epic - Symbol of the Broken II"
        startNpcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a"
        minLevel="45"
        maxLevel="50"

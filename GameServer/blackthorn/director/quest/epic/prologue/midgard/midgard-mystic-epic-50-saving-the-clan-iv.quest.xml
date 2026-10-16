@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-mystic-epic-50-saving-the-clan-iv"
-       version="3"
-       name="Epic - Saving the Clan (Level 50)"
+       version="4"
+       name="Epic - Saving the Clan IV"
        startNpcId="e647a16f-00f3-4975-a0a9-7ec16848d02d"
        minLevel="49"
        maxLevel="50"

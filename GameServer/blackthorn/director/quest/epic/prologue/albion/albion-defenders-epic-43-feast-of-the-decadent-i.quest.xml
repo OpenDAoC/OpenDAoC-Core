@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="albion-defenders-epic-43-feast-of-the-decadent-i"
        version="3"
-       name="Epic - Feast of the Decadent (Level 43)"
+       name="Epic - Feast of the Decadent I"
        startNpcId="72e7471e-7230-4822-a39d-b03310062461"
        minLevel="43"
        maxLevel="50"

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-47-unnatural-powers-iii"
-       version="2"
-       name="Epic - Unnatural Powers (Level 47)"
+       version="3"
+       name="Epic - Unnatural Powers III"
        startNpcId="7a12324f-6ea6-42ac-80e6-a403be684b90"
        minLevel="47"
        maxLevel="50"

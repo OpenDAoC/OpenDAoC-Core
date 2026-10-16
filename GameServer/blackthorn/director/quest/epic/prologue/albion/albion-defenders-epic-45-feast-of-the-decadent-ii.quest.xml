@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="albion-defenders-epic-45-feast-of-the-decadent-ii"
        version="4"
-       name="Epic - Feast of the Decadent (Level 45)"
+       name="Epic - Feast of the Decadent II"
        startNpcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0"
        minLevel="45"
        maxLevel="50"

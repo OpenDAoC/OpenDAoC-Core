@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-shadows-epic-48-lord-of-deceit-iii"
-       version="3"
-       name="Epic - Lord of Deceit (Level 48)"
+       version="4"
+       name="Epic - Lord of Deceit III"
        startNpcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
        minLevel="48"
        maxLevel="50"

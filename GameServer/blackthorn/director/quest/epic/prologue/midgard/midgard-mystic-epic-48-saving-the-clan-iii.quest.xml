@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-mystic-epic-48-saving-the-clan-iii"
-       version="5"
-       name="Epic - Saving the Clan (Level 48)"
+       version="6"
+       name="Epic - Saving the Clan III"
        startNpcId="epic-midgard-mystic-danica"
        minLevel="48"
        maxLevel="50"

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-essence-epic-47-the-moonstone-twin-iii"
-       version="4"
-       name="Epic - The Moonstone Twin (Level 47)"
+       version="5"
+       name="Epic - The Moonstone Twin III"
        startNpcId="epic-hibernia-brigit"
        minLevel="47"
        maxLevel="50"

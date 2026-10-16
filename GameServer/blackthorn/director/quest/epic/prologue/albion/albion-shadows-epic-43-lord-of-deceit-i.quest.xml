@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="albion-shadows-epic-43-lord-of-deceit-i"
-       version="4"
-       name="Epic - Lord of Deceit (Level 43)"
+       version="5"
+       name="Epic - Lord of Deceit I"
        startNpcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"
        minLevel="43"
        maxLevel="50"

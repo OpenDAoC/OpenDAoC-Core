@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-43-unnatural-powers-i"
-       version="3"
-       name="Epic - Unnatural Powers (Level 43)"
+       version="4"
+       name="Epic - Unnatural Powers I"
        startNpcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
        minLevel="43"
        maxLevel="50"

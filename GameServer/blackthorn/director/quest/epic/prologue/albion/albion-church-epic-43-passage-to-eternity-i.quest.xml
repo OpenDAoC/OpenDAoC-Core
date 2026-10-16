@@ -2,7 +2,7 @@
 <quest visibility="live"
        id="albion-church-epic-43-passage-to-eternity-i"
        version="9"
-       name="Epic - Passage to Eternity (Level 43)"
+       name="Epic - Passage to Eternity I"
        startNpcId="f7732987-a055-4f00-a88e-7996baaba927"
        minLevel="43"
        maxLevel="50"

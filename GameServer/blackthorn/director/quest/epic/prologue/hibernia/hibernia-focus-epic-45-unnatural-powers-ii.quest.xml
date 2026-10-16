@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-45-unnatural-powers-ii"
-       version="3"
-       name="Epic - Unnatural Powers (Level 45)"
+       version="4"
+       name="Epic - Unnatural Powers II"
        startNpcId="6eed4b68-a4fb-4903-930c-8ff39c985a77"
        minLevel="45"
        maxLevel="50"

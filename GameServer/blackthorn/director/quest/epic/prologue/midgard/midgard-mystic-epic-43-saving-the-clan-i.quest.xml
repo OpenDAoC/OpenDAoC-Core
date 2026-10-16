@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-mystic-epic-43-saving-the-clan-i"
-       version="4"
-       name="Epic - Saving the Clan (Level 43)"
+       version="5"
+       name="Epic - Saving the Clan I"
        startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"
        minLevel="43"
        maxLevel="50"

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-harmony-epic-43-last-heir-i"
-       version="4"
-       name="Epic - Last Heir (Level 43)"
+       version="5"
+       name="Epic - Last Heir I"
        startNpcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
        minLevel="43"
        maxLevel="50"
