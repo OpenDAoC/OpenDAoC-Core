@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="midgard-viking-epic-30-thane-s-blood"
-       version="7"
+       version="12"
        name="Epic - Thane's Blood"
        startNpcId="b43c139e-b64d-4ea5-a3a6-35567d652181"
        minLevel="30"
@@ -10,7 +10,6 @@
        nextQuestId="midgard-viking-epic-40-blessed-enchantments">
     <summary>Carry Yggdra's Ice into Muspelheim, wrest the speaking axe Thane's Blood from the Seer of Ancient Dawning, and surrender both relics to the dverge smith.</summary>
     <story>The Red Daggers seek Thane's Blood, an axe forged when Midgard was young. Dahn can provide Yggdra's Ice, a charm needed to face the weapon's fiery guardian. Deep in Muspelheim, the Seer of Ancient Dawning keeps the axe in a burning grave - but Thane's Blood chooses its own wielder, and may reject even the warrior who frees it.</story>
-    
     <eligibility>
         <realm value="Midgard" />
         <class-any value="22, 31, 24, 21, 32" />
@@ -23,10 +22,27 @@
                      count="1" />
     </on-abandon>
     <steps>
+        <step id="speak-with-the-gythja">
+            <title>The Gythja's Command</title>
+            <description>The Gythja of Bragi sends you back to the smith Dahn in Audliten to receive a charm for the search for Thane's Blood.</description>
+            <goal>Speak with Gythja of Bragi in Jordheim.</goal>
+            <npc-behaviors>
+                <npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You have returned to me with word of Thane's Blood. Go to Dahn in Audliten once more; he will prepare a charm to guard you on the road ahead.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181" />
+            </objectives>
+        </step>
         <step id="receive-yggdras-ice">
             <title>The Charm of Dahn</title>
             <description>Dahn realizes that the Gythja sent you back to seek Thane's Blood and prepares the charm needed for the search.</description>
-            <goal>Speak with Dahn in East Svealand about Thane's Blood.</goal>
+            <goal>Speak with Dahn in Audliten in East Svealand about Thane's Blood.</goal>
             <npc-behaviors>
                 <npc npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b">
                     <on-interact>
@@ -49,7 +65,6 @@
             <on-complete>
                 <give-item itemId="midgard_viking_epic_30_yggdras_ice"
                            count="1" />
-                <message>Dahn gives you Yggdra's Ice.</message>
             </on-complete>
         </step>
         <step id="take-the-burning-axe">
@@ -69,7 +84,6 @@
                 <kill mobId="08e67b99-6480-40c7-a2b9-771d4a4e516a" />
             </objectives>
             <on-complete>
-                <message>The Seer's challenge echoes: "Who wears Yggdra's Ice? Who dares to seek Thane's Blood? Wrest the axe from my burning hands - if you can."</message>
                 <give-item itemId="midgard_viking_epic_30_thanes_blood"
                            count="1" />
             </on-complete>
@@ -87,39 +101,34 @@
         </step>
         <step id="return-the-axe">
             <title>The Dverge Forge</title>
-            <description>What you carry now bears the weight of The Dverge Forge. Find the dverge smith west of Muspelheim's giant bridge and hand him Thane's Blood.</description>
-            <goal>Give Thane's Blood to dverge smith in Muspelheim.</goal>
+            <description>What you carry now bears the weight of the Dverge Forge. Find the dverge smith west of Muspelheim's giant bridge and give him Thane's Blood and Yggdra's Ice.</description>
+            <goal>Give Thane's Blood and Yggdra's Ice to the dverge smith in Muspelheim.</goal>
             <npc-behaviors>
                 <npc npcId="8414a40d-a649-4938-867b-44e972dc198f">
-                    <on-interact>
+                    <on-receive-item itemId="midgard_viking_epic_30_thanes_blood">
                         <actions>
-                            <say-to-player target="event-player">What brings a warrior of Midgard here? By the fires - you bring me Thane's Blood! Give me the axe, then quickly give me Yggdra's Ice. I need both!</say-to-player>
+                            <say-to-player target="event-player">Thane's Blood! This is the ancient blade. These two relics belong together; once they are both in my hands, I can work it.</say-to-player>
                         </actions>
-                    </on-interact>
+                    </on-receive-item>
+                    <on-receive-item itemId="midgard_viking_epic_30_yggdras_ice">
+                        <actions>
+                            <say-to-player target="event-player">Yggdra's Ice! This is the charm I need. These two relics belong together; once they are both in my hands, I can work Thane's Blood.</say-to-player>
+                        </actions>
+                    </on-receive-item>
                 </npc>
             </npc-behaviors>
             <objectives>
                 <deliver-item npcId="8414a40d-a649-4938-867b-44e972dc198f"
                               itemId="midgard_viking_epic_30_thanes_blood" />
-            </objectives>
-            <on-complete>
-                <remove-item itemId="midgard_viking_epic_30_thanes_blood"
-                             count="1" />
-                <dialogue>The dverge smith receives Thane's Blood and reaches urgently for Yggdra's Ice.</dialogue>
-            </on-complete>
-        </step>
-        <step id="return-yggdras-ice">
-            <title>Quench the Ancient Blade</title>
-            <description>What you carry now bears the weight of Quench the Ancient Blade. The handoff is part of a larger story, and what happens here will carry the investigation into its next chapter.</description>
-            <goal>Give Yggdra's Ice to dverge smith in Muspelheim.</goal>
-            <objectives>
                 <deliver-item npcId="8414a40d-a649-4938-867b-44e972dc198f"
                               itemId="midgard_viking_epic_30_yggdras_ice" />
             </objectives>
             <on-complete>
+                <remove-item itemId="midgard_viking_epic_30_thanes_blood"
+                             count="1" />
                 <remove-item itemId="midgard_viking_epic_30_yggdras_ice"
                              count="1" />
-                <dialogue>The dverge smith says, "Ahh. Thane's Blood! I can work this blade; no other can but I. My god forged it when Midgard was but a babe. It is not for you - not now, if ever. Yet I can give you something for returning it, enemies though we be. Return now to your own lands."</dialogue>
+                <dialogue>Now the axe and charm are together. I can work Thane's Blood as it was meant to be worked. Return to your own lands and tell your Gythja what has happened; you will be rewarded for your service.</dialogue>
             </on-complete>
         </step>
         <step id="report-to-the-gythja">
