@@ -53,7 +53,7 @@
                 <npc npcId="c25fa9bd-f4e3-4036-863e-1d5ccf357d56">
                     <on-interact>
                         <actions>
-                            <say-to-player target="event-player">I have naught much to say to one wearing Fagan's sign. What is it you require?</say-to-player>
+                            <say-to-player target="event-player">I have naught much to say to one wearing Fagan's sign. What is it you require? [Moonstone]?</say-to-player>
                         </actions>
                     </on-interact>
                     <on-whisper phrase="Moonstone">
