@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="epic-midgard-coplin-alfevson"
+     version="1"
+     name="Coplin Alfevson"
+     model="157"
+     level="20"
+     size="49"
+     realm="2"
+     speed="0"
+     respawnInterval="5m"
+     flags="1">
+    <spawn regionId="240"
+           x="775434"
+           y="884916"
+           z="4730"
+           heading="4730" />
+    <behaviors>
+        <passive />
+    </behaviors>
+</npc>
