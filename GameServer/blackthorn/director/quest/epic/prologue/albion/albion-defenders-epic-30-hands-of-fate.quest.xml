@@ -135,21 +135,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="76562168"
-             money="20000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_defenders_epic_30_hands_of_fate_reward_2"
-              count="1"
-              class="2" />
-        <item itemId="albion_defenders_epic_30_hands_of_fate_reward_10"
-              count="1"
-              class="10" />
-        <item itemId="albion_defenders_epic_30_hands_of_fate_reward_3"
-              count="1"
-              class="3" />
-        <item itemId="albion_defenders_epic_30_hands_of_fate_reward_5"
-              count="1"
-              class="5" />
+        <rewards experience="76562168" money="20000" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_defenders_epic_30_hands_of_fate_reward_2" count="1" class="2" />
+        <item itemId="albion_defenders_epic_30_hands_of_fate_reward_10" count="1" class="10" />
+        <item itemId="albion_defenders_epic_30_hands_of_fate_reward_3" count="1" class="3" />
+        <item itemId="albion_defenders_epic_30_hands_of_fate_reward_5" count="1" class="5" />
     </rewards>
 </quest>

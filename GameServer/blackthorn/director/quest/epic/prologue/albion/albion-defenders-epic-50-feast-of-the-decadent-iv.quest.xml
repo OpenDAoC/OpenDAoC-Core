@@ -285,30 +285,30 @@
             </objectives>
         </step>
     </steps>
-        <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
-        <item itemId="ArmsmanEpicHelm" count="1" class="2" />
-        <item itemId="ArmsmanEpicVest" count="1" class="2" />
-        <item itemId="ArmsmanEpicGloves" count="1" class="2" />
-        <item itemId="ArmsmanEpicLegs" count="1" class="2" />
-        <item itemId="ArmsmanEpicBoots" count="1" class="2" />
-        <item itemId="ArmsmanEpicArms" count="1" class="2" />
-        <item itemId="FriarEpicBoots" count="1" class="10" />
-        <item itemId="FriarEpicHelm" count="1" class="10" />
-        <item itemId="FriarEpicGloves" count="1" class="10" />
-        <item itemId="FriarEpicVest" count="1" class="10" />
-        <item itemId="FriarEpicLegs" count="1" class="10" />
-        <item itemId="FriarEpicArms" count="1" class="10" />
-        <item itemId="ScoutEpicBoots" count="1" class="3" />
-        <item itemId="ScoutEpicHelm" count="1" class="3" />
-        <item itemId="ScoutEpicGloves" count="1" class="3" />
-        <item itemId="ScoutEpicVest" count="1" class="3" />
-        <item itemId="ScoutEpicLegs" count="1" class="3" />
-        <item itemId="ScoutEpicArms" count="1" class="3" />
-        <item itemId="TheurgistEpicBoots" count="1" class="5" />
-        <item itemId="TheurgistEpicHelm" count="1" class="5" />
-        <item itemId="TheurgistEpicGloves" count="1" class="5" />
-        <item itemId="TheurgistEpicLegs" count="1" class="5" />
-        <item itemId="TheurgistEpicVest" count="1" class="5" />
-        <item itemId="TheurgistEpicArms" count="1" class="5" />
-    </rewards>
+                <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
+            <item itemId="ArmsmanEpicHelm" count="1" class="2" />
+            <item itemId="ArmsmanEpicVest" count="1" class="2" />
+            <item itemId="ArmsmanEpicGloves" count="1" class="2" />
+            <item itemId="ArmsmanEpicLegs" count="1" class="2" />
+            <item itemId="ArmsmanEpicBoots" count="1" class="2" />
+            <item itemId="ArmsmanEpicArms" count="1" class="2" />
+            <item itemId="FriarEpicBoots" count="1" class="10" />
+            <item itemId="FriarEpicHelm" count="1" class="10" />
+            <item itemId="FriarEpicGloves" count="1" class="10" />
+            <item itemId="FriarEpicVest" count="1" class="10" />
+            <item itemId="FriarEpicLegs" count="1" class="10" />
+            <item itemId="FriarEpicArms" count="1" class="10" />
+            <item itemId="ScoutEpicBoots" count="1" class="3" />
+            <item itemId="ScoutEpicHelm" count="1" class="3" />
+            <item itemId="ScoutEpicGloves" count="1" class="3" />
+            <item itemId="ScoutEpicVest" count="1" class="3" />
+            <item itemId="ScoutEpicLegs" count="1" class="3" />
+            <item itemId="ScoutEpicArms" count="1" class="3" />
+            <item itemId="TheurgistEpicBoots" count="1" class="5" />
+            <item itemId="TheurgistEpicHelm" count="1" class="5" />
+            <item itemId="TheurgistEpicGloves" count="1" class="5" />
+            <item itemId="TheurgistEpicLegs" count="1" class="5" />
+            <item itemId="TheurgistEpicVest" count="1" class="5" />
+            <item itemId="TheurgistEpicArms" count="1" class="5" />
+        </rewards>
 </quest>
