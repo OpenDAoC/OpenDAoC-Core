@@ -334,69 +334,21 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="606058560"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="d40mace"
-              count="1"
-              choice="true"
-              class="2" />
-        <item itemId="d40bardiche"
-              count="1"
-              choice="true"
-              class="2" />
-        <item itemId="d40void"
-              count="1"
-              choice="true"
-              class="2" />
-        <item itemId="d40ivy"
-              count="1"
-              choice="true"
-              class="2" />
-        <item itemId="d40rime"
-              count="1"
-              choice="true"
-              class="2" />
-        <item itemId="d40long"
-              count="1"
-              choice="true"
-              class="2" />
-        <item itemId="d40impaler"
-              count="1"
-              choice="true"
-              class="2" />
-        <item itemId="d40axe"
-              count="1"
-              choice="true"
-              class="2" />
-        <item itemId="d40enhance"
-              count="1"
-              choice="true"
-              class="10" />
-        <item itemId="d40rejuv"
-              count="1"
-              choice="true"
-              class="10" />
-        <item itemId="d40cut"
-              count="1"
-              choice="true"
-              class="3" />
-        <item itemId="d40pierce"
-              count="1"
-              choice="true"
-              class="3" />
-        <item itemId="d40mael"
-              count="1"
-              choice="true"
-              class="5" />
-        <item itemId="d40arctic"
-              count="1"
-              choice="true"
-              class="5" />
-        <item itemId="d40earth"
-              count="1"
-              choice="true"
-              class="5" />
+        <rewards experience="606058560" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="d40mace" count="1" class="2" choice="true" />
+        <item itemId="d40bardiche" count="1" class="2" choice="true" />
+        <item itemId="d40void" count="1" class="2" choice="true" />
+        <item itemId="d40ivy" count="1" class="2" choice="true" />
+        <item itemId="d40rime" count="1" class="2" choice="true" />
+        <item itemId="d40long" count="1" class="2" choice="true" />
+        <item itemId="d40impaler" count="1" class="2" choice="true" />
+        <item itemId="d40axe" count="1" class="2" choice="true" />
+        <item itemId="d40enhance" count="1" class="10" choice="true" />
+        <item itemId="d40rejuv" count="1" class="10" choice="true" />
+        <item itemId="d40cut" count="1" class="3" choice="true" />
+        <item itemId="d40pierce" count="1" class="3" choice="true" />
+        <item itemId="d40mael" count="1" class="5" choice="true" />
+        <item itemId="d40arctic" count="1" class="5" choice="true" />
+        <item itemId="d40earth" count="1" class="5" choice="true" />
     </rewards>
 </quest>
