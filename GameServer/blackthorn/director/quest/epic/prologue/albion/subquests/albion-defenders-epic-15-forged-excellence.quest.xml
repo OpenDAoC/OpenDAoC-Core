@@ -124,12 +124,7 @@
         <remove-item itemId="Vagdushs_Seer_Amulet"
                      count="1" />
     </on-abandon>
-    <rewards experience="91920"
-             money="300"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_97258"
-              count="1"
-              choice="false" />
+        <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_97258" count="1" />
     </rewards>
 </quest>

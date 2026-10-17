@@ -133,11 +133,7 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="91920"
-             money="300"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_defenders_epic_15_circlet_of_the_lake"
-              count="1" />
+        <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_defenders_epic_15_circlet_of_the_lake" count="1" />
     </rewards>
 </quest>

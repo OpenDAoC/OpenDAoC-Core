@@ -1052,8 +1052,8 @@ function Login() {
               className="login-recovery-copy mb-5! border-b border-white/[0.08] pb-4"
             >
               <p className="mb-2.5">
-                Only simple 1-to-1 key remapping is permitted. Any more
-                advanced automation, including macros, bots, or scripts (e.g.,
+                Only simple 1-to-1 key remapping is permitted. Any more advanced
+                automation, including macros, bots, or scripts (e.g.,
                 AutoHotkey), is{" "}
                 <strong className="font-semibold text-[rgba(255,120,120,0.9)]">
                   strictly prohibited
@@ -1076,8 +1076,8 @@ function Login() {
                 autoFocus
               />
               <span>
-                I understand that scripting, including AutoHotkey, is
-                prohibited on Blackthorn.
+                I understand that scripting, including AutoHotkey, is prohibited
+                on Blackthorn.
               </span>
             </label>
             <div className="mt-5 grid grid-cols-[1fr_2fr] gap-2.5">

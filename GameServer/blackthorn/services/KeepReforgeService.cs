@@ -187,7 +187,7 @@ namespace DOL.GS
         private const int ResourceRewardBatchSize = 5;
         public const int FeedBlocksRequired = 0;
         public const int ResourceTimeReductionSeconds = 15 * 60;
-        public const int ResourceContributionPoints = 5;
+        public const int ResourceContributionPoints = 10;
         private const string StoredItemOwnerPrefix = "keep_reforge:";
         private const string LocalResourceOwnerPrefix = "keep_reforge_resource:";
         public const string SharedResourceMarker = "keep_reforge_resource";

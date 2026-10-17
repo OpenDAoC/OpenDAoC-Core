@@ -203,18 +203,9 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="1970786560"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_academy_epic_45_cape_of_coruscating_harmony"
-              count="1"
-              class="4" />
-        <item itemId="albion_academy_epic_45_cloak_of_mental_acuity"
-              count="1"
-              class="8" />
-        <item itemId="albion_academy_epic_45_bernors_well_used_cloak"
-              count="1"
-              class="7" />
+        <rewards experience="1970786560" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_academy_epic_45_cape_of_coruscating_harmony" count="1" class="4" />
+        <item itemId="albion_academy_epic_45_cloak_of_mental_acuity" count="1" class="8" />
+        <item itemId="albion_academy_epic_45_bernors_well_used_cloak" count="1" class="7" />
     </rewards>
 </quest>

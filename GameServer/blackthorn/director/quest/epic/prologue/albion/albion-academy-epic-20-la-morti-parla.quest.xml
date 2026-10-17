@@ -105,18 +105,9 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="2583696"
-             money="6000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_academy_epic_20_leggings_of_comfort"
-              count="1"
-              class="4" />
-        <item itemId="albion_academy_epic_20_invokers_robes"
-              count="1"
-              class="7" />
-        <item itemId="albion_academy_epic_20_robes_of_scintillation"
-              count="1"
-              class="8" />
+        <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_academy_epic_20_leggings_of_comfort" count="1" class="4" />
+        <item itemId="albion_academy_epic_20_invokers_robes" count="1" class="7" />
+        <item itemId="albion_academy_epic_20_robes_of_scintillation" count="1" class="8" />
     </rewards>
 </quest>
