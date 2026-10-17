@@ -235,21 +235,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="2956179840"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_defenders_epic_43_ring_stalwart"
-              count="1"
-              class="2" />
-        <item itemId="albion_defenders_epic_43_ring_prayers"
-              count="1"
-              class="10" />
-        <item itemId="albion_defenders_epic_43_ring_vigilant"
-              count="1"
-              class="3" />
-        <item itemId="albion_defenders_epic_43_ring_shielding"
-              count="1"
-              class="5" />
+        <rewards experience="2956179840" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_defenders_epic_43_ring_stalwart" count="1" class="2" />
+        <item itemId="albion_defenders_epic_43_ring_prayers" count="1" class="10" />
+        <item itemId="albion_defenders_epic_43_ring_vigilant" count="1" class="3" />
+        <item itemId="albion_defenders_epic_43_ring_shielding" count="1" class="5" />
     </rewards>
 </quest>
