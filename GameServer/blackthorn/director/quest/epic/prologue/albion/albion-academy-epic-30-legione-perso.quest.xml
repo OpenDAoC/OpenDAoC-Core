@@ -89,18 +89,9 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="76562168"
-             money="20000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_academy_epic_30_glowing_adamantium_staff_fire_tempest"
-              count="1"
-              class="7" />
-        <item itemId="albion_academy_epic_30_staff_of_compliance"
-              count="1"
-              class="8" />
-        <item itemId="albion_academy_epic_30_shield_of_swirling_notes"
-              count="1"
-              class="4" />
+        <rewards experience="76562168" money="20000" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_academy_epic_30_glowing_adamantium_staff_fire_tempest" count="1" class="7" />
+        <item itemId="albion_academy_epic_30_staff_of_compliance" count="1" class="8" />
+        <item itemId="albion_academy_epic_30_shield_of_swirling_notes" count="1" class="4" />
     </rewards>
 </quest>
