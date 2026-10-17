@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
@@ -34,14 +35,29 @@ namespace DOL.GS
 			};//en ms
 		}
 		/// <summary>
-		/// Each boiling oil hit permanently halves the ram's remaining passenger damage-protection.
+		/// Each boiling oil hit removes 50 percentage points from the ram's passenger damage-protection.
 		/// Resets only when a new ram instance is created.
 		/// </summary>
-		public double ProtectionMultiplier { get; private set; } = 1.0;
+		private const int OIL_PROTECTION_REDUCTION_PERCENT = 50;
+		private int m_oilProtectionReductionPercent;
 
-		public void HalvePassengerProtection()
+		public int PassengerProtectionPercent => Math.Max(0, GetBasePassengerProtectionPercent() - m_oilProtectionReductionPercent);
+
+		public void ReducePassengerProtection()
 		{
-			ProtectionMultiplier *= 0.5;
+			m_oilProtectionReductionPercent = Math.Min(100, m_oilProtectionReductionPercent + OIL_PROTECTION_REDUCTION_PERCENT);
+		}
+
+		private int GetBasePassengerProtectionPercent()
+		{
+			return Level switch
+			{
+				0 => 60,
+				1 => 65,
+				2 => 70,
+				3 => 75,
+				_ => 0
+			};
 		}
 		//Set the maxium rams allowed to attack a target at the same time.
 		private const int MAX_RAMS_ATTACKING_TARGET = 2;

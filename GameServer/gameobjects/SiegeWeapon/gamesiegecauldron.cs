@@ -54,7 +54,7 @@ namespace DOL.GS
 			foreach (GameNPC npc in WorldMgr.GetNPCsCloseToSpot(CurrentRegionID, gt.X, gt.Y, gt.Z, (ushort)SlowSpell.Radius))
 			{
 				if (npc is GameSiegeRam ram)
-					ram.HalvePassengerProtection();
+					ram.ReducePassengerProtection();
 				if (npc is GameSiegeWeapon siege)
 					siege.ApplyOilVulnerability(180_000); // 3 minutes
 			}

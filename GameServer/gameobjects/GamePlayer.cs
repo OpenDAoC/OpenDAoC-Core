@@ -6267,20 +6267,11 @@ namespace DOL.GS
                 && ram.ObjectState == eObjectState.Active && ram.IsAlive
                 && ram.RiderArrayLocation(this) >= 0)
             {
-                double reductionPercent = ram.Level switch
-                {
-                    0 => 60,
-                    1 => 65,
-                    2 => 70,
-                    3 => 75,
-                    _ => 0
-                };
-
-                reductionPercent *= ram.ProtectionMultiplier;
+                int reductionPercent = ram.PassengerProtectionPercent;
 
                 if (reductionPercent > 0)
                 {
-                    double remainingPercent = 100 - reductionPercent;
+                    int remainingPercent = 100 - reductionPercent;
                     int reducedDamage = damageAmount > 0 ? (int)((long)damageAmount * remainingPercent / 100) : damageAmount;
                     int reducedCritical = criticalAmount > 0 ? (int)((long)criticalAmount * remainingPercent / 100) : criticalAmount;
                     long absorbed = (long)damageAmount - reducedDamage + criticalAmount - reducedCritical;
