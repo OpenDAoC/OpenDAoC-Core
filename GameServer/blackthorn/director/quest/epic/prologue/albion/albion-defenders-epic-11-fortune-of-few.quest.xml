@@ -220,21 +220,11 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="0"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_defenders_epic_11_ring_of_clarity"
-              count="1"
-              class="10" />
-        <item itemId="albion_defenders_epic_11_belt_of_battle"
-              count="1"
-              class="2" />
-        <item itemId="albion_defenders_epic_11_bracer_of_deftness"
-              count="1"
-              class="3" />
-        <item itemId="albion_defenders_epic_11_minor_elemental_insight"
-              count="1"
-              class="5" />
+        <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_defenders_epic_11_ring_of_clarity" count="1" class="10" />
+        <item itemId="albion_defenders_epic_11_belt_of_battle" count="1" class="2" />
+        <item itemId="albion_defenders_epic_11_bracer_of_deftness" count="1" class="3" />
+        <item itemId="albion_defenders_epic_11_minor_elemental_insight" count="1" class="5" />
+        <item itemId="dbe_405753" count="1" class="2" />
     </rewards>
 </quest>
