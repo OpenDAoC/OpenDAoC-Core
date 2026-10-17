@@ -57,7 +57,6 @@ namespace DOL.GS.Friends
 		{
 			Database = database;
 			GameEventMgr.AddHandler(GameClientEvent.StateChanged, OnClientStateChanged);
-			GameEventMgr.AddHandler(GamePlayerEvent.GameEntered, OnPlayerGameEntered);
 			GameEventMgr.AddHandler(GamePlayerEvent.Quit, OnPlayerQuit);
 			GameEventMgr.AddHandler(GamePlayerEvent.ChangeAnonymous, OnPlayerChangeAnonymous);
 		}
@@ -378,7 +377,7 @@ namespace DOL.GS.Friends
 		}
 
 		/// <summary>
-		/// Trigger Player Friend List Update on World Enter
+		/// Trigger Player Friend List Update once the client is playing
 		/// </summary>
 		private async void OnClientStateChanged(DOLEvent e, object sender, EventArgs arguments)
 		{
@@ -386,19 +385,14 @@ namespace DOL.GS.Friends
 				return;
 
 			await AddPlayerFriendsListToCache(client.Player);
-			SendPlayerFriendsList(client.Player);
-		}
-
-		/// <summary>
-		/// Trigger Player's Friends Notice on Game Enter
-		/// </summary>
-		private void OnPlayerGameEntered(DOLEvent e, object sender, EventArgs arguments)
-		{
-			var player = sender as GamePlayer;
-			if (player == null)
+			if (client.ClientState is not GameClient.eClientState.Playing || client.Player == null)
 				return;
 
-			NotifyPlayerFriendsVisibility(player);
+			SendPlayerFriendsList(client.Player);
+			// GamePlayerEvent.GameEntered fires during world initialization, before the
+			// client reaches Playing. Notify existing friends once the login is fully
+			// established so the client processes the add as an online transition.
+			NotifyPlayerFriendsVisibility(client.Player);
 		}
 
 		/// <summary>
