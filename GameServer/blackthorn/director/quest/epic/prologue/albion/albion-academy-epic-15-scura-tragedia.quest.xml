@@ -217,18 +217,9 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="367680"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_academy_epic_15_scura_tragedia_reward_4"
-              count="1"
-              class="4" />
-        <item itemId="albion_academy_epic_15_scura_tragedia_reward_8"
-              count="1"
-              class="8" />
-        <item itemId="albion_academy_epic_15_scura_tragedia_reward_7"
-              count="1"
-              class="7" />
+        <rewards experience="367680" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_academy_epic_15_scura_tragedia_reward_4" count="1" class="4" />
+        <item itemId="albion_academy_epic_15_scura_tragedia_reward_8" count="1" class="8" />
+        <item itemId="albion_academy_epic_15_scura_tragedia_reward_7" count="1" class="7" />
     </rewards>
 </quest>
