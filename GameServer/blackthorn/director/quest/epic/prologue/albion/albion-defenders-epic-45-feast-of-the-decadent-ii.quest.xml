@@ -107,21 +107,10 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="4706009088"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_defenders_epic_45_cloak_stalwart"
-              count="1"
-              class="2" />
-        <item itemId="albion_defenders_epic_45_prayer_vestments"
-              count="1"
-              class="10" />
-        <item itemId="albion_defenders_epic_45_cape_vigilant"
-              count="1"
-              class="3" />
-        <item itemId="albion_defenders_epic_45_shielding_dweomer"
-              count="1"
-              class="5" />
+        <rewards experience="4706009088" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_defenders_epic_45_cloak_stalwart" count="1" class="2" />
+        <item itemId="albion_defenders_epic_45_prayer_vestments" count="1" class="10" />
+        <item itemId="albion_defenders_epic_45_cape_vigilant" count="1" class="3" />
+        <item itemId="albion_defenders_epic_45_shielding_dweomer" count="1" class="5" />
     </rewards>
 </quest>
