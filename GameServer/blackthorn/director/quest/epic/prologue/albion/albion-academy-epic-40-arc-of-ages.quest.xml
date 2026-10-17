@@ -245,41 +245,14 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="190245590"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_academy_epic_40_deathtale"
-              count="1"
-              choice="true"
-              class="4" />
-        <item itemId="albion_academy_epic_40_songsworn"
-              count="1"
-              choice="true"
-              class="4" />
-        <item itemId="albion_academy_epic_40_staff_body_manipulation"
-              count="1"
-              choice="true"
-              class="8" />
-        <item itemId="albion_academy_epic_40_staff_matter_manipulation"
-              count="1"
-              choice="true"
-              class="8" />
-        <item itemId="albion_academy_epic_40_staff_mind_manipulation"
-              count="1"
-              choice="true"
-              class="8" />
-        <item itemId="albion_academy_epic_40_staff_earthen_delight"
-              count="1"
-              choice="true"
-              class="7" />
-        <item itemId="albion_academy_epic_40_staff_frozen_tears"
-              count="1"
-              choice="true"
-              class="7" />
-        <item itemId="albion_academy_epic_40_staff_leaping_flame"
-              count="1"
-              choice="true"
-              class="7" />
+        <rewards experience="190245590" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_academy_epic_40_deathtale" count="1" class="4" choice="true" />
+        <item itemId="albion_academy_epic_40_songsworn" count="1" class="4" choice="true" />
+        <item itemId="albion_academy_epic_40_staff_body_manipulation" count="1" class="8" choice="true" />
+        <item itemId="albion_academy_epic_40_staff_matter_manipulation" count="1" class="8" choice="true" />
+        <item itemId="albion_academy_epic_40_staff_mind_manipulation" count="1" class="8" choice="true" />
+        <item itemId="albion_academy_epic_40_staff_earthen_delight" count="1" class="7" choice="true" />
+        <item itemId="albion_academy_epic_40_staff_frozen_tears" count="1" class="7" choice="true" />
+        <item itemId="albion_academy_epic_40_staff_leaping_flame" count="1" class="7" choice="true" />
     </rewards>
 </quest>
