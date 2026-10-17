@@ -600,25 +600,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="2780400"
-             money="1800"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_805372"
-              count="1"
-              choice="false"
-              class="10" />
-        <item itemId="dbe_862008"
-              count="1"
-              choice="false"
-              class="2" />
-        <item itemId="dbe_959215"
-              count="1"
-              choice="false"
-              class="5" />
-        <item itemId="dbe_944094"
-              count="1"
-              choice="false"
-              class="3" />
+        <rewards experience="2780400" money="1800" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_805372" count="1" class="10" />
+        <item itemId="dbe_862008" count="1" class="2" />
+        <item itemId="dbe_959215" count="1" class="5" />
+        <item itemId="dbe_944094" count="1" class="3" />
     </rewards>
 </quest>
