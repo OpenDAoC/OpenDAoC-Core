@@ -123,7 +123,6 @@
         <remove-item itemId="albion_defenders_epic_15_grilk_tome"
                      count="1" />
     </on-abandon>
-        <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0">
-        <item itemId="albion_defenders_epic_15_sleeves_of_the_stoic" count="1" class="2" />
-    </rewards>
+                <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0">
+        </rewards>
 </quest>
