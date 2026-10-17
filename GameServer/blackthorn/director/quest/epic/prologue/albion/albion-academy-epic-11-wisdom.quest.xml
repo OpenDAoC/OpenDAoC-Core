@@ -342,19 +342,11 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="76000"
-             money="1500"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_academy_epic_11_wisdom_reward_4"
-              count="1"
-              class="4" />
-        <item itemId="albion_academy_epic_11_wisdom_reward_8"
-              count="1"
-              class="8" />
-        <item itemId="albion_academy_epic_11_wisdom_reward_7"
-              count="1"
-              class="7" />
+        <rewards experience="76000" money="1500" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_academy_epic_11_wisdom_reward_4" count="1" class="4" />
+        <item itemId="albion_academy_epic_11_wisdom_reward_8" count="1" class="8" />
+        <item itemId="albion_academy_epic_11_wisdom_reward_7" count="1" class="7" />
+        <item itemId="dbe_92961" count="1" class="7" />
     </rewards>
     <on-abandon>
         <remove-item itemId="albion_academy_epic_11_ancient_book"
