@@ -242,21 +242,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="76562168"
-             money="20000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="hibernia_essence_epic_30_twilight_vest"
-              count="1"
-              class="48" />
-        <item itemId="hibernia_essence_epic_30_fagans_helm_of_honor"
-              count="1"
-              class="45" />
-        <item itemId="hibernia_essence_epic_30_fagans_staff"
-              count="1"
-              class="41" />
-        <item itemId="hibernia_essence_epic_30_fagans_gloves_of_poison"
-              count="1"
-              class="49" />
+        <rewards experience="76562168" money="20000" realmPoints="0" bountyPoints="0">
+        <item itemId="hibernia_essence_epic_30_twilight_vest" count="1" class="48" />
+        <item itemId="hibernia_essence_epic_30_fagans_helm_of_honor" count="1" class="45" />
+        <item itemId="hibernia_essence_epic_30_fagans_staff" count="1" class="41" />
+        <item itemId="hibernia_essence_epic_30_fagans_gloves_of_poison" count="1" class="49" />
     </rewards>
 </quest>
