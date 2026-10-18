@@ -247,12 +247,24 @@ namespace DOL.GS
 
         private static bool ShouldCloneMob(Region sourceRegion, DbMob mob, int sourceZoneId)
         {
+            // Zone points and their targets belong to the real world: a copied zone point would
+            // move players out of the trial, and portals find their destination by the target's
+            // name, so a copied target could send players from the real world into the instance.
+            if (IsZonePointObject(mob.ClassType))
+                return false;
+
             if (sourceZoneId <= 0)
                 return true;
 
             Zone zone = sourceRegion.GetZone(mob.X, mob.Y);
             return zone != null && (zone.ID == sourceZoneId || zone.ZoneSkinID == sourceZoneId);
         }
+
+        // NPCArea_ZonePoint and its subclasses (_DF, _ThidCK) share its name prefix.
+        public static bool IsZonePointObject(string classType) =>
+            !string.IsNullOrEmpty(classType)
+            && (classType.StartsWith(typeof(global::Blackthorn.GS.NPCArea_ZonePoint).FullName, StringComparison.Ordinal)
+                || classType == typeof(global::Blackthorn.GS.ZonePointTarget).FullName);
     }
 
     // Wave mobs must not turn an instance into a repeatable source of ordinary loot/XP.
