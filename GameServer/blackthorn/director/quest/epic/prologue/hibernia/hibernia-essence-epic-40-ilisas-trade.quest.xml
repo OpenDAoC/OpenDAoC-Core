@@ -753,45 +753,15 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="1233857122"
-             money="17800"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_715464"
-              count="1"
-              choice="true"
-              class="48" />
-        <item itemId="dbe_610495"
-              count="1"
-              choice="true"
-              class="48" />
-        <item itemId="dbe_883842"
-              count="1"
-              choice="true"
-              class="45" />
-        <item itemId="dbe_715464"
-              count="1"
-              choice="true"
-              class="45" />
-        <item itemId="dbe_610495"
-              count="1"
-              choice="true"
-              class="45" />
-        <item itemId="dbe_366564"
-              count="1"
-              choice="true"
-              class="45" />
-        <item itemId="dbe_137926"
-              count="1"
-              choice="true"
-              class="41" />
-        <item itemId="dbe_558173"
-              count="1"
-              choice="true"
-              class="49" />
-        <item itemId="dbe_715464"
-              count="1"
-              choice="true"
-              class="49" />
+        <rewards experience="1233857122" money="17800" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_715464" count="1" class="48" choice="true" />
+        <item itemId="dbe_610495" count="1" class="48" choice="true" />
+        <item itemId="dbe_883842" count="1" class="45" choice="true" />
+        <item itemId="dbe_715464" count="1" class="45" choice="true" />
+        <item itemId="dbe_610495" count="1" class="45" choice="true" />
+        <item itemId="dbe_366564" count="1" class="45" choice="true" />
+        <item itemId="dbe_137926" count="1" class="41" choice="true" />
+        <item itemId="dbe_558173" count="1" class="49" choice="true" />
+        <item itemId="dbe_715464" count="1" class="49" choice="true" />
     </rewards>
 </quest>
