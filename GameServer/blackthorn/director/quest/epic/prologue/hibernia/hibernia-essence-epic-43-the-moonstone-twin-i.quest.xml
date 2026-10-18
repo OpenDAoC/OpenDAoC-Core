@@ -116,21 +116,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="2263839294"
-             money="40000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="e43bard"
-              count="1"
-              class="48" />
-        <item itemId="dbe_97763"
-              count="1"
-              class="45" />
-        <item itemId="dbe_107129"
-              count="1"
-              class="41" />
-        <item itemId="dbe_725669"
-              count="1"
-              class="49" />
+        <rewards experience="2263839294" money="40000" realmPoints="0" bountyPoints="0">
+        <item itemId="e43bard" count="1" class="48" />
+        <item itemId="dbe_97763" count="1" class="45" />
+        <item itemId="dbe_107129" count="1" class="41" />
+        <item itemId="dbe_725669" count="1" class="49" />
     </rewards>
 </quest>
