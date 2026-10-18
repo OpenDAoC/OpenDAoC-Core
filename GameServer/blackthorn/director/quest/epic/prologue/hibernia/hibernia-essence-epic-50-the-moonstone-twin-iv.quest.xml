@@ -123,30 +123,30 @@
             </on-complete>
         </step>
     </steps>
-                <rewards experience="1937768448" money="120000" realmPoints="0" bountyPoints="0">
-            <item itemId="NightshadeEpicBoots" count="1" class="49" />
-            <item itemId="NightshadeEpicGloves" count="1" class="49" />
-            <item itemId="NightshadeEpicHelm" count="1" class="49" />
-            <item itemId="NightshadeEpicVest" count="1" class="49" />
-            <item itemId="NightshadeEpicLegs" count="1" class="49" />
-            <item itemId="NightshadeEpicArms" count="1" class="49" />
-            <item itemId="ChampionEpicBoots" count="1" class="45" />
-            <item itemId="ChampionEpicVest" count="1" class="45" />
-            <item itemId="ChampionEpicHelm" count="1" class="45" />
-            <item itemId="ChampionEpicGloves" count="1" class="45" />
-            <item itemId="ChampionEpicLegs" count="1" class="45" />
-            <item itemId="ChampionEpicArms" count="1" class="45" />
-            <item itemId="BardEpicBoots" count="1" class="48" />
-            <item itemId="BardEpicHelm" count="1" class="48" />
-            <item itemId="BardEpicGloves" count="1" class="48" />
-            <item itemId="BardEpicVest" count="1" class="48" />
-            <item itemId="BardEpicLegs" count="1" class="48" />
-            <item itemId="BardEpicArms" count="1" class="48" />
-            <item itemId="EnchanterEpicBoots" count="1" class="41" />
-            <item itemId="EnchanterEpicHelm" count="1" class="41" />
-            <item itemId="EnchanterEpicGloves" count="1" class="41" />
-            <item itemId="EnchanterEpicLegs" count="1" class="41" />
-            <item itemId="EnchanterEpicArms" count="1" class="41" />
-            <item itemId="EnchanterEpicVest" count="1" class="41" />
-        </rewards>
+                                <rewards experience="1937768448" money="120000" realmPoints="0" bountyPoints="0">
+                    <item itemId="NightshadeEpicBoots" count="1" class="49" />
+                    <item itemId="NightshadeEpicGloves" count="1" class="49" />
+                    <item itemId="NightshadeEpicHelm" count="1" class="49" />
+                    <item itemId="NightshadeEpicVest" count="1" class="49" />
+                    <item itemId="NightshadeEpicLegs" count="1" class="49" />
+                    <item itemId="NightshadeEpicArms" count="1" class="49" />
+                    <item itemId="ChampionEpicBoots" count="1" class="45" />
+                    <item itemId="ChampionEpicVest" count="1" class="45" />
+                    <item itemId="ChampionEpicHelm" count="1" class="45" />
+                    <item itemId="ChampionEpicGloves" count="1" class="45" />
+                    <item itemId="ChampionEpicLegs" count="1" class="45" />
+                    <item itemId="ChampionEpicArms" count="1" class="45" />
+                    <item itemId="BardEpicBoots" count="1" class="48" />
+                    <item itemId="BardEpicHelm" count="1" class="48" />
+                    <item itemId="BardEpicGloves" count="1" class="48" />
+                    <item itemId="BardEpicVest" count="1" class="48" />
+                    <item itemId="BardEpicLegs" count="1" class="48" />
+                    <item itemId="BardEpicArms" count="1" class="48" />
+                    <item itemId="EnchanterEpicBoots" count="1" class="41" />
+                    <item itemId="EnchanterEpicHelm" count="1" class="41" />
+                    <item itemId="EnchanterEpicGloves" count="1" class="41" />
+                    <item itemId="EnchanterEpicLegs" count="1" class="41" />
+                    <item itemId="EnchanterEpicArms" count="1" class="41" />
+                    <item itemId="EnchanterEpicVest" count="1" class="41" />
+                </rewards>
 </quest>
