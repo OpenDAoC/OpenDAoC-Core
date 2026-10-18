@@ -337,11 +337,13 @@ namespace DOL.GS.Keeps
         public sealed override bool ReceiveItem(GameLiving source, DbInventoryItem item)
         {
             if (source is GamePlayer resourcePlayer
+                && resourcePlayer.Realm != eRealm.None
                 && resourcePlayer.Realm == Realm
+                && Component?.Keep?.Realm == resourcePlayer.Realm
                 && FrontierResourceStore.IsResource(item)
                 && FrontierResourceStore.IsStorageKeep(Component?.Keep))
             {
-                return HandleFrontierResourceDeposit(resourcePlayer, item);
+                return FrontierResourceStore.HandleKeepResourceDeposit(resourcePlayer, item, Component.Keep);
             }
 
             return ReceiveGuardItem(source, item);
@@ -353,25 +355,6 @@ namespace DOL.GS.Keeps
                 return true;
 
             return base.ReceiveItem(source, item);
-        }
-
-        private bool HandleFrontierResourceDeposit(GamePlayer player, DbInventoryItem item)
-        {
-            AbstractGameKeep keep = Component.Keep;
-            eRealm resourceRealm = KeepReforgeService.GetFrontierResourceRealm(item);
-            int carriedBefore = KeepReforgeService.GetCarriedFrontierResourceCount(player, KeepReforgeService.GetFrontierResourceKind(resourceRealm));
-            int accepted = FrontierResourceStore.DepositToKeep(player, item, keep);
-
-            if (accepted <= 0)
-            {
-                player.Out.SendMessage($"{keep.Name} cannot hold any more resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            player.Out.SendMessage($"You hand over {accepted} resources. The keep now holds {FrontierResourceStore.GetKeepTotal(keep)}/{FrontierResourceStore.GetKeepCapacity()} resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            int unrewarded = KeepReforgeService.TakeUnrewardedCampTurnIn(player, resourceRealm, carriedBefore, accepted, keep, null);
-            KeepReforgeService.RecordStorageTurnIn(player, resourceRealm, accepted, unrewarded, keep, null);
-            return true;
         }
 
         private bool HandleCraftedKeepGuardSupplyTurnIn(GameLiving source, DbInventoryItem item)

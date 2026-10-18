@@ -3400,6 +3400,13 @@ namespace DOL.GS
 
 		public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
 		{
+			if (source is GamePlayer resourcePlayer && FrontierResourceStore.IsResource(item))
+			{
+				AbstractGameKeep keep = FrontierResourceStore.GetSupplyMasterDepositKeep(this, resourcePlayer);
+				if (keep != null)
+					return FrontierResourceStore.HandleKeepResourceDeposit(resourcePlayer, item, keep);
+			}
+
 			var eventArgs = new ReceiveItemEventArgs(source, this, item);
 			if (source is GamePlayer eventPlayer && item != null)
 			{
