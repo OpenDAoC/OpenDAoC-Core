@@ -4373,7 +4373,7 @@ namespace DOL.GS
             long bonusRP = 0;
             if (!isFlat && RestedExperience.RestedBuffer > 0 && amount > 0)
             {
-                bonusRP = amount / 2; // 50% bonus
+                bonusRP = amount * RecruitAFriendService.GetRestedBonusPercent(this) / 100; // 50% bonus, 100% with a recruit bonus
                 long drain = RestedExperienceUtil.CalculateRPDrain(bonusRP);
 
                 if (drain > RestedExperience.RestedBuffer)
@@ -4615,7 +4615,7 @@ namespace DOL.GS
             long bonusBP = 0;
             if (RestedExperience.RestedBuffer > 0 && amount > 0)
             {
-                bonusBP = amount / 2; // 50% bonus
+                bonusBP = amount * RecruitAFriendService.GetRestedBonusPercent(this) / 100; // 50% bonus, 100% with a recruit bonus
                 long drain = RestedExperienceUtil.CalculateBPDrain(bonusBP);
 
                 if (drain > RestedExperience.RestedBuffer)
@@ -5290,7 +5290,7 @@ namespace DOL.GS
                 if (Level < MAX_LEVEL && !CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0 && arguments.XPSource != eXPSource.Crafting)
                 {
                     long expBeforeRestedBonus = expTotal;
-                    bonusXP = expTotal / 2; // 50% bonus
+                    bonusXP = expTotal * RecruitAFriendService.GetRestedBonusPercent(this) / 100; // 50% bonus, 100% with a recruit bonus
                     long drain = RestedExperienceUtil.CalculateXPDrain(this, bonusXP);
 
                     if (drain > RestedExperience.RestedBuffer)
