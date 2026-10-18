@@ -59,6 +59,33 @@ namespace DOL.GS
             return 0;
         }
 
+        public static bool CanEarnVeilDust(GamePlayer player)
+        {
+            if (player == null)
+                return false;
+
+            Group group = player.Group;
+            return !player.IsActivelyDownleveled || group != null && group.HasPlayerCompanion(player, out _);
+        }
+
+        public static int GetDropChancePercent(int mobLevel, bool isNamed, GamePlayer player)
+        {
+            if (player == null)
+                return 0;
+
+            int chance = GetDropChancePercent(mobLevel, isNamed);
+            if (chance == 0)
+                return chance;
+
+            Group group = player.Group;
+            bool hasNonDownleveledPlayer = false;
+            bool grouped = group != null && group.HasPlayerCompanion(player, out hasNonDownleveledPlayer);
+            if (player.IsActivelyDownleveled && !grouped)
+                return 0;
+
+            return grouped && hasNonDownleveledPlayer ? Math.Min(100, chance * 2) : chance;
+        }
+
         /// <summary>
         /// How much Veil Dust a chest that came from a monster of this level always holds. A chest
         /// with no known source level pays the minimum rather than the low level maximum.
@@ -81,7 +108,7 @@ namespace DOL.GS
         /// </summary>
         public static int GiveChestReward(GamePlayer player, int mobLevel)
         {
-            if (player == null)
+            if (!CanEarnVeilDust(player))
                 return 0;
 
             int count = GetChestRewardCount(mobLevel);
@@ -112,7 +139,8 @@ namespace DOL.GS
                 if (player == null || player.IsObjectGreyCon(mob))
                     return loot;
 
-                if (!Util.Chance(chance))
+                chance = GetDropChancePercent(mob.Level, mob.IsNamed, player);
+                if (chance <= 0 || !Util.Chance(chance))
                     return loot;
 
                 DbItemTemplate template = Template;

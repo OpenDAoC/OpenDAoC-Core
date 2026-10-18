@@ -11797,6 +11797,14 @@ namespace DOL.GS
             if (!CharacterModeRules.CanPickUpGroundItem(this, item.Item))
                 return TryPickUpResult.Blocked;
 
+            if (IsActivelyDownleveled
+                && KeepReforgeService.GetFrontierResourceKind(item.Item) == EFrontierResource.VeilDust
+                && !VeilDustLootGen.CanEarnVeilDust(this))
+            {
+                Out.SendMessage("You must be grouped to collect Veil Dust while downleveled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return TryPickUpResult.DoesNotWant;
+            }
+
             if (!GiveItem(this, item.Item))
             {
                 EFrontierResource resource = KeepReforgeService.GetFrontierResourceKind(item.Item);
