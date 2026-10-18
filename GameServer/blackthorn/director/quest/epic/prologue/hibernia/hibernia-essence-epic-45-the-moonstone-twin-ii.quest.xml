@@ -87,21 +87,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="2731212567"
-             money="60000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_701829"
-              count="1"
-              class="48" />
-        <item itemId="dbe_948482"
-              count="1"
-              class="45" />
-        <item itemId="dbe_241042"
-              count="1"
-              class="41" />
-        <item itemId="e45shade"
-              count="1"
-              class="49" />
+        <rewards experience="2731212567" money="60000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_701829" count="1" class="48" />
+        <item itemId="dbe_948482" count="1" class="45" />
+        <item itemId="dbe_241042" count="1" class="41" />
+        <item itemId="e45shade" count="1" class="49" />
     </rewards>
 </quest>
