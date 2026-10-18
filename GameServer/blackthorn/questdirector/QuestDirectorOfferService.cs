@@ -297,6 +297,8 @@ public static class QuestDirectorOfferService
             {
                 GameNPC[] named = WorldMgr.GetNPCsByName(objective.Target);
                 for (int npcIndex = 0; npcIndex < named.Length; npcIndex++) AddPoint(named[npcIndex], points, seen);
+                if (named.Length == 0 && QuestDirectorMapAnchorCache.TryGetByName(objective.Target, out BTUIQuestMapPoint[] cachedNamed))
+                    for (int pointIndex = 0; pointIndex < cachedNamed.Length; pointIndex++) AddPoint(cachedNamed[pointIndex], points, seen);
                 continue;
             }
 
@@ -310,10 +312,18 @@ public static class QuestDirectorOfferService
                 }
                 if (NpcDirectorRegistry.TryGetById(objective.Target, out NpcDirectorDefinition director))
                 {
-                    if (director.Spawn == null) continue;
-                    Zone zone = WorldMgr.GetRegion(director.Spawn.RegionId)?.GetZone(director.Spawn.X, director.Spawn.Y);
-                    if (zone != null) AddPoint(director.Spawn.X, director.Spawn.Y, director.Spawn.Z, zone, objective.Target, points, seen);
+                    if (director.Spawn != null)
+                    {
+                        Zone zone = WorldMgr.GetRegion(director.Spawn.RegionId)?.GetZone(director.Spawn.X, director.Spawn.Y);
+                        if (zone != null) AddPoint(director.Spawn.X, director.Spawn.Y, director.Spawn.Z, zone, objective.Target, points, seen);
+                    }
+                    continue;
                 }
+
+                // NpcMgr intentionally removes dead NPCs from its live indexes. The static
+                // anchor was prepared from WorldMgr.RegionData during Director load/reload.
+                if (QuestDirectorMapAnchorCache.TryGetById(objective.Target, out BTUIQuestMapPoint cachedPoint))
+                    AddPoint(cachedPoint, points, seen);
                 continue;
             }
 
@@ -334,10 +344,15 @@ public static class QuestDirectorOfferService
         AddPoint(npc.X, npc.Y, npc.Z, npc.CurrentZone, npc.InternalID, points, seen);
     }
 
+    private static void AddPoint(BTUIQuestMapPoint point, List<BTUIQuestMapPoint> points, HashSet<string> seen)
+    {
+        if (!seen.Add(point.ObjectId)) return;
+        points.Add(point);
+    }
+
     private static void AddPoint(int x, int y, int z, Zone zone, string objectId, List<BTUIQuestMapPoint> points, HashSet<string> seen)
     {
-        string key = $"{zone.ID}:{x}:{y}:{objectId}";
-        if (!seen.Add(key)) return;
+        if (!seen.Add(objectId)) return;
         points.Add(new BTUIQuestMapPoint(x - zone.XOffset, y - zone.YOffset, z, zone.ID, objectId));
     }
 

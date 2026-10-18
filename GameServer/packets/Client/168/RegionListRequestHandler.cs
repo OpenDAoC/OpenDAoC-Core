@@ -5,6 +5,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 	[PacketHandler(PacketHandlerType.TCP, eClientPackets.RegionListRequest, "Handles sending the region overview", eClientStatus.None)]
 	public class RegionListRequestHandler : PacketHandler
 	{
+		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
 		protected override void HandlePacketInternal(GameClient client, GSPacketIn packet)
 		{
 			int slot = packet.ReadByte();
@@ -37,6 +39,23 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 			if (character == null)
 				return;
+
+			// A character saved inside an instance (a time trial, say) points at a region
+			// that no longer exists after a restart. SendRegions sends nothing for it and the
+			// client waits at character select forever, so send it to its bind point first,
+			// as loading into the world would.
+			Region region = WorldMgr.GetRegion((ushort)character.Region);
+			if (region == null || region.GetZone(character.Xpos, character.Ypos) == null)
+			{
+				if (log.IsWarnEnabled)
+					log.Warn($"Character {character.Name} was saved in missing region {character.Region} ({character.Xpos}, {character.Ypos}); moving to bind point.");
+				character.Region = character.BindRegion;
+				character.Xpos = character.BindXpos;
+				character.Ypos = character.BindYpos;
+				character.Zpos = character.BindZpos;
+				character.Direction = character.BindHeading;
+				GameServer.Database.SaveObject(character);
+			}
 
 			client.Out.SendRegions((ushort)character.Region);
 		}

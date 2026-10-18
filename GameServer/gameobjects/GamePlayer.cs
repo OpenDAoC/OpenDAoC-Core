@@ -4373,7 +4373,7 @@ namespace DOL.GS
             long bonusRP = 0;
             if (!isFlat && RestedExperience.RestedBuffer > 0 && amount > 0)
             {
-                bonusRP = amount / 2; // 50% bonus
+                bonusRP = amount * RecruitAFriendService.GetRestedBonusPercent(this) / 100; // 50% bonus, 100% with a recruit bonus
                 long drain = RestedExperienceUtil.CalculateRPDrain(bonusRP);
 
                 if (drain > RestedExperience.RestedBuffer)
@@ -4615,7 +4615,7 @@ namespace DOL.GS
             long bonusBP = 0;
             if (RestedExperience.RestedBuffer > 0 && amount > 0)
             {
-                bonusBP = amount / 2; // 50% bonus
+                bonusBP = amount * RecruitAFriendService.GetRestedBonusPercent(this) / 100; // 50% bonus, 100% with a recruit bonus
                 long drain = RestedExperienceUtil.CalculateBPDrain(bonusBP);
 
                 if (drain > RestedExperience.RestedBuffer)
@@ -5290,7 +5290,7 @@ namespace DOL.GS
                 if (Level < MAX_LEVEL && !CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0 && arguments.XPSource != eXPSource.Crafting)
                 {
                     long expBeforeRestedBonus = expTotal;
-                    bonusXP = expTotal / 2; // 50% bonus
+                    bonusXP = expTotal * RecruitAFriendService.GetRestedBonusPercent(this) / 100; // 50% bonus, 100% with a recruit bonus
                     long drain = RestedExperienceUtil.CalculateXPDrain(this, bonusXP);
 
                     if (drain > RestedExperience.RestedBuffer)
@@ -6267,20 +6267,11 @@ namespace DOL.GS
                 && ram.ObjectState == eObjectState.Active && ram.IsAlive
                 && ram.RiderArrayLocation(this) >= 0)
             {
-                double reductionPercent = ram.Level switch
-                {
-                    0 => 60,
-                    1 => 65,
-                    2 => 70,
-                    3 => 75,
-                    _ => 0
-                };
-
-                reductionPercent *= ram.ProtectionMultiplier;
+                int reductionPercent = ram.PassengerProtectionPercent;
 
                 if (reductionPercent > 0)
                 {
-                    double remainingPercent = 100 - reductionPercent;
+                    int remainingPercent = 100 - reductionPercent;
                     int reducedDamage = damageAmount > 0 ? (int)((long)damageAmount * remainingPercent / 100) : damageAmount;
                     int reducedCritical = criticalAmount > 0 ? (int)((long)criticalAmount * remainingPercent / 100) : criticalAmount;
                     long absorbed = (long)damageAmount - reducedDamage + criticalAmount - reducedCritical;
@@ -11805,6 +11796,14 @@ namespace DOL.GS
 
             if (!CharacterModeRules.CanPickUpGroundItem(this, item.Item))
                 return TryPickUpResult.Blocked;
+
+            if (IsActivelyDownleveled
+                && KeepReforgeService.GetFrontierResourceKind(item.Item) == EFrontierResource.VeilDust
+                && !VeilDustLootGen.CanEarnVeilDust(this))
+            {
+                Out.SendMessage("You must be grouped to collect Veil Dust while downleveled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return TryPickUpResult.DoesNotWant;
+            }
 
             if (!GiveItem(this, item.Item))
             {

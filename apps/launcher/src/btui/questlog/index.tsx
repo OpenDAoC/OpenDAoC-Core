@@ -110,6 +110,9 @@ function QuestLog() {
         })),
       }))
       .sort((a, b) => {
+        if (!!a.isTimeTrial !== !!b.isTimeTrial) {
+          return a.isTimeTrial ? -1 : 1;
+        }
         if (a.isComplete !== b.isComplete) {
           return a.isComplete ? -1 : 1;
         }

@@ -140,6 +140,7 @@ export enum WindowType {
   Dashboard,
   Standing,
   ScoutReport,
+  TimeTrials,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",

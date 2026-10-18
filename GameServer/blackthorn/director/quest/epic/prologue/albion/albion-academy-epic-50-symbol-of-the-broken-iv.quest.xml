@@ -174,23 +174,24 @@
             </objectives>
         </step>
     </steps>
-                <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
-            <item itemId="MinstrelEpicBoots" count="1" class="4" />
-            <item itemId="MinstrelEpicLegs" count="1" class="4" />
-            <item itemId="MinstrelEpicHelm" count="1" class="4" />
-            <item itemId="MinstrelEpicGloves" count="1" class="4" />
-            <item itemId="MinstrelEpicVest" count="1" class="4" />
-            <item itemId="MinstrelEpicArms" count="1" class="4" />
-            <item itemId="WizardEpicBoots" count="1" class="7" />
-            <item itemId="WizardEpicHelm" count="1" class="7" />
-            <item itemId="WizardEpicGloves" count="1" class="7" />
-            <item itemId="WizardEpicLegs" count="1" class="7" />
-            <item itemId="WizardEpicVest" count="1" class="7" />
-            <item itemId="SorcererEpicBoots" count="1" class="8" />
-            <item itemId="SorcererEpicHelm" count="1" class="8" />
-            <item itemId="SorcererEpicGloves" count="1" class="8" />
-            <item itemId="SorcererEpicLegs" count="1" class="8" />
-            <item itemId="SorcererEpicVest" count="1" class="8" />
-            <item itemId="SorcererEpicArms" count="1" class="8" />
-        </rewards>
+                                <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
+                    <item itemId="MinstrelEpicBoots" count="1" class="4" />
+                    <item itemId="MinstrelEpicLegs" count="1" class="4" />
+                    <item itemId="MinstrelEpicHelm" count="1" class="4" />
+                    <item itemId="MinstrelEpicGloves" count="1" class="4" />
+                    <item itemId="MinstrelEpicVest" count="1" class="4" />
+                    <item itemId="MinstrelEpicArms" count="1" class="4" />
+                    <item itemId="WizardEpicBoots" count="1" class="7" />
+                    <item itemId="WizardEpicHelm" count="1" class="7" />
+                    <item itemId="WizardEpicGloves" count="1" class="7" />
+                    <item itemId="WizardEpicLegs" count="1" class="7" />
+                    <item itemId="WizardEpicVest" count="1" class="7" />
+                    <item itemId="WizardEpicArms" count="1" class="7" />
+                    <item itemId="SorcererEpicBoots" count="1" class="8" />
+                    <item itemId="SorcererEpicHelm" count="1" class="8" />
+                    <item itemId="SorcererEpicGloves" count="1" class="8" />
+                    <item itemId="SorcererEpicLegs" count="1" class="8" />
+                    <item itemId="SorcererEpicVest" count="1" class="8" />
+                    <item itemId="SorcererEpicArms" count="1" class="8" />
+                </rewards>
 </quest>

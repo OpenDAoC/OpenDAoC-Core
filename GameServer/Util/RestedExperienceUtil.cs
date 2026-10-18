@@ -104,10 +104,13 @@ namespace DOL.GS
 
             TimeSpan offlineDuration = DateTime.Now - player.RestedExperience.LastLogoutTime;
             long maxBuffer = GetMaxRestedBuffer(player);
+            double offlineHours = offlineDuration.TotalHours;
+            if (RecruitAFriendService.HasBonus(player))
+                offlineHours *= RecruitAFriendService.BOOSTED_REFILL_MULTIPLIER;
 
             // The player is standing where they logged out, so asking here is asking where the time
             // was spent.
-            long bufferToAdd = CalculateBufferToAdd(offlineDuration.TotalHours, maxBuffer, HomeTurfPolicy.GetRestedFillRate(player));
+            long bufferToAdd = CalculateBufferToAdd(offlineHours, maxBuffer, HomeTurfPolicy.GetRestedFillRate(player));
 
             if (bufferToAdd > 0)
             {

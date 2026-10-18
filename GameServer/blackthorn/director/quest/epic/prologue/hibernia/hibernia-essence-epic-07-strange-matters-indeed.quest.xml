@@ -360,20 +360,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="9600"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_148087"
-              count="1"
-              class="48" />
-        <item itemId="dbe_242811"
-              count="1"
-              class="45" />
-        <item itemId="dbe_984804"
-              count="1"
-              class="41" />
-        <item itemId="dbe_836239"
-              count="1"
-              class="49" />
+        <rewards experience="9600" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_148087" count="1" class="48" />
+        <item itemId="dbe_242811" count="1" class="45" />
+        <item itemId="dbe_984804" count="1" class="41" />
+        <item itemId="dbe_836239" count="1" class="49" />
     </rewards>
 </quest>

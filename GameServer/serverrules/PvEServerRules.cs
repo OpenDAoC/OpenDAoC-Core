@@ -140,6 +140,8 @@ namespace DOL.GS.ServerRules
 
 		public override bool IsAllowedToGroup(GamePlayer source, GamePlayer target, bool quiet)
 		{			
+			if (source == null || target == null || IsGroupingBlockedByTimeTrial(source, target, quiet))
+				return false;
 			return CharacterModeRules.CanInteract(source, target, quiet);
 		}
 

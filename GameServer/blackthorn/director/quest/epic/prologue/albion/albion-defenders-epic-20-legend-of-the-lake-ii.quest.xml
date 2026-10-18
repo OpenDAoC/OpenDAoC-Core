@@ -173,21 +173,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="5055954"
-             money="6000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_791394"
-              count="1"
-              class="5" />
-        <item itemId="dbe_169653"
-              count="1"
-              class="10" />
-        <item itemId="dbe_39115"
-              count="1"
-              class="3" />
-        <item itemId="dbe_274037"
-              count="1"
-              class="2" />
+        <rewards experience="5055954" money="6000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_791394" count="1" class="5" />
+        <item itemId="dbe_169653" count="1" class="10" />
+        <item itemId="dbe_39115" count="1" class="3" />
+        <item itemId="dbe_274037" count="1" class="2" />
     </rewards>
 </quest>

@@ -5,7 +5,7 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&questsview",
-        new[] { "&btquestsview", "&qv", "&questview" },
+        new[] { "&btquestsview", "&qv", "&questview", "/questsview", "/btquestsview", "/qv", "/questview" },
         ePrivLevel.Player,
         "Open the compact BTUI quest objectives overlay.",
         "/qv","/questsview",
@@ -14,7 +14,8 @@ namespace DOL.GS.Commands
     {
         public void OnCommand(GameClient client, string[] args)
         {
-            BTPlayer player = client.Player as BTPlayer;
+            GamePlayer player = client?.Player;
+            if (player == null) return;
             string token = BlackthornWebSocket.GetPlayerToken(player);
             if (string.IsNullOrEmpty(token))
             {

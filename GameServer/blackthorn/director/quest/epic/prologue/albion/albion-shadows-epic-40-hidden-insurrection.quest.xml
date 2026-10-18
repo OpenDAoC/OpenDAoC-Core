@@ -355,93 +355,28 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="210715200"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="s40dt"
-              count="1"
-              choice="true"
-              class="9" />
-        <item itemId="s40dd"
-              count="1"
-              choice="true"
-              class="9" />
-        <item itemId="s40sm"
-              count="1"
-              choice="true"
-              class="9" />
-        <item itemId="s40ci"
-              count="1"
-              choice="true"
-              class="9" />
-        <item itemId="s40ci"
-              count="1"
-              choice="true"
-              class="11" />
-        <item itemId="s40gl"
-              count="1"
-              choice="true"
-              class="11" />
-        <item itemId="s40sp"
-              count="1"
-              choice="true"
-              class="11" />
-        <item itemId="s40dz"
-              count="1"
-              choice="true"
-              class="11" />
-        <item itemId="s40arc"
-              count="1"
-              choice="true"
-              class="11" />
-        <item itemId="s40cb"
-              count="1"
-              choice="true"
-              class="12" />
-        <item itemId="s40cv"
-              count="1"
-              choice="true"
-              class="12" />
-        <item itemId="s40ca"
-              count="1"
-              choice="true"
-              class="12" />
-        <item itemId="s40el"
-              count="1"
-              choice="true"
-              class="13" />
-        <item itemId="s40ec"
-              count="1"
-              choice="true"
-              class="13" />
-        <item itemId="s40sc"
-              count="1"
-              choice="true"
-              class="13" />
-        <item itemId="s40lec"
-              count="1"
-              choice="true"
-              class="13" />
-        <item itemId="s40bew"
-              count="1"
-              choice="true"
-              class="19" />
-        <item itemId="s40kd"
-              count="1"
-              choice="true"
-              class="19" />
-        <item itemId="s40slw"
-              count="1"
-              choice="true"
-              class="19" />
-        <item itemId="s40bl"
-              count="1"
-              choice="true"
-              class="19" />
-        <item itemId="s40ffg"
-              count="1"
-              choice="true"
-              class="19" />
+        <rewards experience="210715200" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="s40dt" count="1" class="9" choice="true" />
+        <item itemId="s40dd" count="1" class="9" choice="true" />
+        <item itemId="s40sm" count="1" class="9" choice="true" />
+        <item itemId="s40ci" count="1" class="9" choice="true" />
+        <item itemId="s40ci" count="1" class="11" choice="true" />
+        <item itemId="s40gl" count="1" class="11" choice="true" />
+        <item itemId="s40sp" count="1" class="11" choice="true" />
+        <item itemId="s40dz" count="1" class="11" choice="true" />
+        <item itemId="s40arc" count="1" class="11" choice="true" />
+        <item itemId="s40cb" count="1" class="12" choice="true" />
+        <item itemId="s40cv" count="1" class="12" choice="true" />
+        <item itemId="s40ca" count="1" class="12" choice="true" />
+        <item itemId="s40el" count="1" class="13" choice="true" />
+        <item itemId="s40ec" count="1" class="13" choice="true" />
+        <item itemId="s40sc" count="1" class="13" choice="true" />
+        <item itemId="s40lec" count="1" class="13" choice="true" />
+        <item itemId="s40bew" count="1" class="19" choice="true" />
+        <item itemId="s40kd" count="1" class="19" choice="true" />
+        <item itemId="s40slw" count="1" class="19" choice="true" />
+        <item itemId="s40bl" count="1" class="19" choice="true" />
+        <item itemId="s40ffg" count="1" class="19" choice="true" />
+        <item itemId="dbe_705007" count="1" class="19" />
     </rewards>
 </quest>

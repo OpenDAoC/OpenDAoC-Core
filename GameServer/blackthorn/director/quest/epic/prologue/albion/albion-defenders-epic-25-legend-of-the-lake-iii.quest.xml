@@ -105,21 +105,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="17976711"
-             money="10000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_defenders_epic_25_zealots_staff_of_the_pious"
-              count="1"
-              class="10" />
-        <item itemId="albion_defenders_epic_25_wind_threaded_cloak"
-              count="1"
-              class="5" />
-        <item itemId="albion_defenders_epic_25_shadow_oak_longbow"
-              count="1"
-              class="3" />
-        <item itemId="albion_defenders_epic_25_master_of_arms_platemail"
-              count="1"
-              class="2" />
+        <rewards experience="17976711" money="10000" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_defenders_epic_25_zealots_staff_of_the_pious" count="1" class="10" />
+        <item itemId="albion_defenders_epic_25_wind_threaded_cloak" count="1" class="5" />
+        <item itemId="albion_defenders_epic_25_shadow_oak_longbow" count="1" class="3" />
+        <item itemId="albion_defenders_epic_25_master_of_arms_platemail" count="1" class="2" />
     </rewards>
 </quest>

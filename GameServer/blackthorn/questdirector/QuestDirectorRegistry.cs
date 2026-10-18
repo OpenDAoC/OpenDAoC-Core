@@ -358,6 +358,7 @@ public static class QuestDirectorRegistry
                 _byGiver = BuildGiverIndex(loaded);
                 _questItemIds = questItemIds;
                 Issues = issues.ToArray();
+                QuestDirectorMapAnchorCache.Replace(loaded);
             }
             if (swap) QuestDirectorIssueService.Replace(issues);
             if (swap) GetQuests.InvalidateAvailableQuestCatalog();

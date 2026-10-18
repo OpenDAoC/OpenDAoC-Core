@@ -88,6 +88,25 @@ namespace DOL.GS
             }
         }
 
+        public static int GenerateCampResources(GameSupplyCamp camp, eRealm resourceRealm, int amount)
+        {
+            if (camp == null || camp.Realm == eRealm.None || amount <= 0)
+                return 0;
+
+            lock (_lock)
+            {
+                int accepted = Add(KeepReforgeService.GetCampResourceStorage(camp), resourceRealm, amount, GetCampCapacity());
+                if (accepted == amount || camp.LinkedKeepID == 0)
+                    return accepted;
+
+                AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(camp.LinkedKeepID);
+                if (IsStorageKeep(keep) && keep.Realm == camp.Realm)
+                    accepted += Add(KeepReforgeService.GetKeepResourceStorage(keep), resourceRealm, amount - accepted, GetKeepCapacity());
+
+                return accepted;
+            }
+        }
+
         public static int DepositToKeep(GamePlayer player, DbInventoryItem item, AbstractGameKeep keep)
         {
             if (!IsStorageKeep(keep))
@@ -108,6 +127,42 @@ namespace DOL.GS
             {
                 return Deposit(player, item, KeepReforgeService.GetCampResourceStorage(camp), GetCampCapacity());
             }
+        }
+
+        public static AbstractGameKeep GetSupplyMasterDepositKeep(GameNPC npc, GamePlayer player)
+        {
+            if (npc == null || player == null || player.Realm == eRealm.None || npc.Realm != player.Realm
+                || !string.Equals(npc.GuildName, "Supply Master", StringComparison.OrdinalIgnoreCase)
+                || npc.CurrentRegion == null)
+                return null;
+
+            foreach (IArea area in npc.CurrentRegion.GetAreasOfSpot(npc))
+            {
+                if (area is KeepArea keepArea && IsStorageKeep(keepArea.Keep) && keepArea.Keep.Realm == player.Realm)
+                    return keepArea.Keep;
+            }
+
+            return null;
+        }
+
+        public static bool HandleKeepResourceDeposit(GamePlayer player, DbInventoryItem item, AbstractGameKeep keep)
+        {
+            if (player == null || player.Realm == eRealm.None || !IsStorageKeep(keep) || keep.Realm != player.Realm || !IsResource(item))
+                return false;
+
+            eRealm resourceRealm = KeepReforgeService.GetFrontierResourceRealm(item);
+            int carriedBefore = KeepReforgeService.GetCarriedFrontierResourceCount(player, KeepReforgeService.GetFrontierResourceKind(resourceRealm));
+            int accepted = DepositToKeep(player, item, keep);
+            if (accepted <= 0)
+            {
+                SendMessage(player, $"{keep.Name} cannot hold any more resources.");
+                return false;
+            }
+
+            SendMessage(player, $"You hand over {accepted} resources. The keep now holds {GetKeepTotal(keep)}/{GetKeepCapacity()} resources.");
+            int unrewarded = KeepReforgeService.TakeUnrewardedCampTurnIn(player, resourceRealm, carriedBefore, accepted, keep, null);
+            KeepReforgeService.RecordStorageTurnIn(player, resourceRealm, accepted, unrewarded, keep, null);
+            return true;
         }
 
         public static GameSupplyCamp GetOwnedLinkedCamp(AbstractGameKeep keep, eRealm realm)
@@ -280,29 +335,9 @@ namespace DOL.GS
             if (player == null || camp == null)
                 return;
 
-            AbstractGameKeep keep = camp.LinkedKeepID != 0 ? GameServer.KeepManager.GetKeepByID(camp.LinkedKeepID) : null;
-
-            if (keep == null)
-            {
-                SendMessage(player, $"{camp.CampName} does not supply a keep.");
-                return;
-            }
-
-            if (camp.Realm != player.Realm)
+            if (player.Realm == eRealm.None || camp.Realm != player.Realm)
             {
                 SendMessage(player, $"{camp.CampName} is not held by your realm.");
-                return;
-            }
-
-            if (keep.Realm != player.Realm)
-            {
-                SendMessage(player, $"{keep.Name} is not held by your realm.");
-                return;
-            }
-
-            if (!ExposedKeepService.Instance.IsExposed(keep, player.Realm))
-            {
-                SendMessage(player, $"{keep.Name} is not Exposed. Resources can only be collected from the supply camp of an Exposed keep.");
                 return;
             }
 

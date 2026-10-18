@@ -604,7 +604,7 @@ namespace DOL.GS
         private void GenerateResource()
         {
             if (Realm != eRealm.None)
-                FrontierResourceStore.AddToCamp(this, FrontierMobilityPolicy.GetFrontierRealm(CurrentRegionID), 1);
+                FrontierResourceStore.GenerateCampResources(this, FrontierMobilityPolicy.GetFrontierRealm(CurrentRegionID), 1);
         }
 
         private class ResourceGenerationTimer : ECSGameTimerWrapperBase

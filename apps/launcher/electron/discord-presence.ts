@@ -29,8 +29,7 @@ export interface DiscordPresenceLogger {
 }
 
 export type DiscordPresenceClientFactory = () =>
-  | DiscordPresenceClient
-  | Promise<DiscordPresenceClient>;
+  DiscordPresenceClient | Promise<DiscordPresenceClient>;
 
 export type DiscordPresenceMode = "launcher" | "playing";
 

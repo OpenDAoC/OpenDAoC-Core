@@ -528,5 +528,18 @@ export const useMapMarkers = ({
     ],
   );
 
-  return { mapMarkersToDraw, markerBrowserMarkers, staticBTUIMarkers };
+  // Time trial dots are drawn but kept out of the marker list (hundreds per trial).
+  const listedMarkers = useMemo(
+    () =>
+      markerBrowserMarkers.filter(
+        (marker) => marker.type !== MapMarkerType.TrialMob,
+      ),
+    [markerBrowserMarkers],
+  );
+
+  return {
+    mapMarkersToDraw,
+    markerBrowserMarkers: listedMarkers,
+    staticBTUIMarkers,
+  };
 };

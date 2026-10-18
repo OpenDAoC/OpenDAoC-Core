@@ -116,27 +116,11 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="60878593"
-             money="20000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_13"
-              count="1"
-              class="13" />
-        <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_9"
-              count="1"
-              class="9" />
-        <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_11"
-              count="1"
-              class="11" />
-        <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_12"
-              count="1"
-              class="12" />
-        <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_19"
-              count="1"
-              class="19" />
-        <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_33"
-              count="1"
-              class="33" />
+        <rewards experience="60878593" money="20000" realmPoints="0" bountyPoints="0">
+        <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_13" count="1" class="13" />
+        <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_9" count="1" class="9" />
+        <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_11" count="1" class="11" />
+        <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_12" count="1" class="12" />
+        <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_19" count="1" class="19" />
     </rewards>
 </quest>

@@ -827,6 +827,14 @@ namespace DOL.GS
 
             QuestResponseSnapshot snapshot = GetPlayerQuestSnapshot(player);
             List<BTUIQuest> btQuests = snapshot.PlayerQuests;
+            if (TimeTrialService.Instance.TryGetJournalProgress(player, out TimeTrialJournalProgress trial))
+            {
+                btQuests = new List<BTUIQuest>(snapshot.PlayerQuests.Count + 1)
+                {
+                    CreateTimeTrialQuest(player, trial)
+                };
+                btQuests.AddRange(snapshot.PlayerQuests);
+            }
             //quest level 18-20
             //player level 21
 
@@ -881,6 +889,37 @@ namespace DOL.GS
             }
 
             return snapshot;
+        }
+
+        private static BTUIQuest CreateTimeTrialQuest(BTPlayer player, TimeTrialJournalProgress trial)
+        {
+            bool clear = trial.ObjectiveType == "kill_all_mobs";
+            bool waves = trial.ObjectiveType == "wave_survival";
+            int current = waves ? trial.WavesCompleted : trial.KilledMobs;
+            int target = waves ? trial.WaveCount : clear ? trial.TotalMobs : 0;
+            string progress = TimeTrialService.DescribeJournalProgress(trial.ObjectiveType,
+                trial.KilledMobs, trial.TotalMobs, trial.WavesCompleted, trial.WaveCount);
+            return new BTUIQuest
+            {
+                ID = TimeTrialService.JournalQuestId,
+                Name = $"Time Trial: {trial.DisplayName}",
+                Description = TimeTrialService.DescribeForJournal(trial.ObjectiveType),
+                Category = "Time Trial",
+                Type = "timetrial",
+                IsTimeTrial = true,
+                Position = int.MinValue,
+                CurrentStepId = 1,
+                ActiveStepIds = new List<int> { 1 },
+                PlayerHas = true,
+                Zone = player.CurrentZone?.Description,
+                ZoneId = player.CurrentZone?.ZoneSkinID,
+                Markers = new List<BTUIMapMarker>(),
+                Steps = new List<BTUIQuestStep>
+                {
+                    new() { ID = 1, Description = progress, Current = current, Max = target,
+                        isActive = true, isComplete = false }
+                }
+            };
         }
         private sealed class QuestResponseSnapshot
         {
@@ -1613,6 +1652,7 @@ namespace DOL.GS
             get;
             set;
         }
+        public bool IsTimeTrial { get; set; }
         public bool IsAreaQuest
         {
             get;

@@ -342,6 +342,7 @@ export const useQuestLogic = ({
       });
       zonedActiveQuests.sort(
         (a, b) =>
+          Number(!!b.isTimeTrial) - Number(!!a.isTimeTrial) ||
           (zoneRankByQuestId.get(a.id) ?? 1) -
             (zoneRankByQuestId.get(b.id) ?? 1) ||
           (a.zone ?? "").localeCompare(b.zone ?? ""),

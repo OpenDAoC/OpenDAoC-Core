@@ -613,10 +613,28 @@ namespace DOL.GS.API.Routes
                     return;
                 }
 
+                // Optional recruit-a-friend code from an invite link. A bad code never blocks signup.
+                string recruitError = null;
+                string recruitCode = null;
+                try
+                {
+                    recruitCode = request.@ref;
+                }
+                catch
+                {
+                }
+
+                if (!string.IsNullOrWhiteSpace(recruitCode))
+                {
+                    recruitError = RecruitAFriendService.Accept(playerAccount.Name, recruitCode, ipAddress);
+                }
+
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,
-                    newAccount = true
+                    newAccount = true,
+                    recruitLinked = !string.IsNullOrWhiteSpace(recruitCode) && recruitError == null,
+                    recruitError
                 });
             }
             catch (Exception ex)

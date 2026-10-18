@@ -219,6 +219,52 @@ public sealed class PatternCompatibilityTests
         Assert.Equal("This weapon skin requires a Crush weapon.", failureReason);
     }
 
+    [Theory]
+    [InlineData(eInventorySlot.RightHandWeapon, eDamageType.Slash)]
+    [InlineData(eInventorySlot.LeftHandWeapon, eDamageType.Slash)]
+    [InlineData(eInventorySlot.RightHandWeapon, eDamageType.Crush)]
+    [InlineData(eInventorySlot.LeftHandWeapon, eDamageType.Crush)]
+    [Trait("Category", "Unit")]
+    public void SkinPattern_AllowsHandToHandWithoutPatternDamageType(eInventorySlot slot, eDamageType damageType)
+    {
+        var pattern = new BlackthornPattern_Skin
+        {
+            Object_Type = (int)eObjectType.HandToHand,
+            Item_Type = (int)eInventorySlot.LeftHandWeapon,
+            Type_Damage = 0
+        };
+        var target = CreateEquippableItem();
+        target.Object_Type = (int)eObjectType.HandToHand;
+        target.Item_Type = (int)slot;
+        target.Type_Damage = (int)damageType;
+
+        Assert.True(pattern.CanApplyToItem(target, out string failureReason));
+        Assert.Empty(failureReason);
+        Assert.Equal("Can be applied only to hand-to-hand weapons in either hand slot.", pattern.GetCompatibilityDescription());
+    }
+
+    [Theory]
+    [InlineData(eObjectType.HandToHand, eObjectType.Sword, eInventorySlot.RightHandWeapon)]
+    [InlineData(eObjectType.Sword, eObjectType.HandToHand, eInventorySlot.LeftHandWeapon)]
+    [InlineData(eObjectType.HandToHand, eObjectType.HandToHand, eInventorySlot.TwoHandWeapon)]
+    [Trait("Category", "Unit")]
+    public void SkinPattern_RejectsIncompatibleHandToHandSkins(eObjectType patternType, eObjectType targetType, eInventorySlot slot)
+    {
+        var pattern = new BlackthornPattern_Skin
+        {
+            Object_Type = (int)patternType,
+            Item_Type = (int)eInventorySlot.RightHandWeapon,
+            Type_Damage = (int)eDamageType.Slash
+        };
+        var target = CreateEquippableItem();
+        target.Object_Type = (int)targetType;
+        target.Item_Type = (int)slot;
+        target.Type_Damage = (int)eDamageType.Slash;
+
+        Assert.False(pattern.CanApplyToItem(target, out string failureReason));
+        Assert.Equal("Hand-to-hand weapon skins can only be applied to hand-to-hand weapons in either hand slot.", failureReason);
+    }
+
     [Fact]
     [Trait("Category", "Unit")]
     public void SkinPattern_RequiresMatchingArmorObjectType()

@@ -134,11 +134,6 @@ namespace DOL.GS
 				CommanderSwitchWeapon(eWeaponType.Bow);
 		}
 
-		// Style IDs in the DB: axe=231 (back/bleed), hammer=229 (side/snare), sword=230 (side/aspd), all ClassId=0
-		// Pre-built at startup so no heap allocation occurs during weapon switches or subpet spawns.
-		private static readonly List<Style> _axeStyleList;
-		private static readonly List<Style> _hammerStyleList;
-		private static readonly List<Style> _swordStyleList;
 		private static readonly char[] WhisperSplitChars = { ' ', '-' };
 		private static readonly eWeaponType[] DirectWeaponWhisperTypes =
 		{
@@ -170,18 +165,6 @@ namespace DOL.GS
 				WEAPON_TEMPLATES.Add(itemTemp);
 			}
 
-			// Load melee styles from DB (ClassId=0 = no-class style) and build per-family lists once.
-			Style axeStyle    = SkillBase.GetStyleByID(402, 0);
-			Style hammerStyle = SkillBase.GetStyleByID(400, 0);
-			Style swordStyle  = SkillBase.GetStyleByID(401, 0);
-
-			if (axeStyle    == null) log.Error("CommanderPet: could not load axe style (ID=231, ClassID=0) — check DB.");
-			if (hammerStyle == null) log.Error("CommanderPet: could not load hammer style (ID=229, ClassID=0) — check DB.");
-			if (swordStyle  == null) log.Error("CommanderPet: could not load sword style (ID=230, ClassID=0) — check DB.");
-
-			if (axeStyle    != null) _axeStyleList    = new List<Style>(1) { axeStyle };
-			if (hammerStyle != null) _hammerStyleList = new List<Style>(1) { hammerStyle };
-			if (swordStyle  != null) _swordStyleList  = new List<Style>(1) { swordStyle };
 		}
 
 		private static string GetLegacyWeaponTranslationKey(eWeaponType weaponType)
@@ -695,49 +678,46 @@ namespace DOL.GS
 		/// <summary>The melee weapon type the commander currently has equipped (axe/hammer/sword family).</summary>
 		public eWeaponType CurrentMeleeWeaponType { get; private set; } = eWeaponType.OneHandAxe;
 
-		/// <summary>Returns the pre-built style list for <paramref name="weaponType"/>, or null for non-melee types.</summary>
-		private static List<Style> GetStyleListForWeapon(eWeaponType weaponType)
+		private List<Style> GetTemplateStyleListForWeapon(eWeaponType weaponType)
 		{
+			int weaponRequirement;
 			switch (weaponType)
 			{
 				case eWeaponType.OneHandAxe:
 				case eWeaponType.TwoHandAxe:
-					return _axeStyleList;
+					weaponRequirement = (int)eObjectType.Axe;
+					break;
 				case eWeaponType.OneHandHammer:
 				case eWeaponType.TwoHandHammer:
-					return _hammerStyleList;
+					weaponRequirement = (int)eObjectType.Hammer;
+					break;
 				case eWeaponType.OneHandSword:
 				case eWeaponType.TwoHandSword:
-					return _swordStyleList;
+					weaponRequirement = (int)eObjectType.Sword;
+					break;
 				default:
-					return null;
+					return [];
 			}
+
+			List<Style> styles = [];
+			if (NPCTemplate?.Styles == null)
+				return styles;
+
+			foreach (Style style in NPCTemplate.Styles)
+			{
+				if (style != null && style.WeaponTypeRequirement == weaponRequirement)
+					styles.Add(style);
+			}
+
+			return styles;
 		}
 
 		/// <summary>
-		/// Assigns the correct weapon-matching style to the commander and all currently active melee subpets.
-		/// Each pet receives its own independent list so mutations on one never affect another.
+		/// Assigns the complete style set for the commander's active weapon family.
 		/// </summary>
 		private void ApplyWeaponStyles()
 		{
-			List<Style> master = GetStyleListForWeapon(CurrentMeleeWeaponType);
-
-			// Commander gets its own copy
-			Styles = master != null ? new List<Style>(master) : null;
-
-			// Apply weapon + styles to all active melee subpets under the list lock
-			lock (ControlledNpcListLock)
-			{
-				if (ControlledNpcList == null) return;
-				foreach (IControlledBrain brain in ControlledNpcList)
-				{
-					if (brain?.Body is BdMeleeSubPet subPet)
-					{
-						subPet.MinionGetWeapon(CurrentMeleeWeaponType);
-						subPet.Styles = master != null ? new List<Style>(master) : null;
-					}
-				}
-			}
+			Styles = GetTemplateStyleListForWeapon(CurrentMeleeWeaponType);
 		}
 
 		/// <summary>
@@ -994,7 +974,7 @@ namespace DOL.GS
 						BroadcastLivingEquipmentUpdate();
 				}
 
-				// Track weapon type and push matching styles only when the weapon was actually equipped
+				// Track weapon type and apply the matching style family only when the weapon was equipped.
 				if (weaponType != eWeaponType.Bow && weaponType != eWeaponType.Staff)
 				{
 					CurrentMeleeWeaponType = weaponType;
@@ -1135,14 +1115,6 @@ namespace DOL.GS
 
 						if (Brain is IControlledBrain commanderBrain)
 							controlledBrain.SetAggressionState(commanderBrain.AggressionState);
-
-						// Give the new melee subpet the matching weapon and its own independent style list
-						if (controlledBrain.Body is BdMeleeSubPet meleeSubPet)
-						{
-							meleeSubPet.MinionGetWeapon(CurrentMeleeWeaponType);
-							List<Style> master = GetStyleListForWeapon(CurrentMeleeWeaponType);
-							meleeSubPet.Styles = master != null ? new List<Style>(master) : null;
-						}
 
 						UpdatePetCount(controlledBrain.Body as GameSummonedPet, true);
 						break;

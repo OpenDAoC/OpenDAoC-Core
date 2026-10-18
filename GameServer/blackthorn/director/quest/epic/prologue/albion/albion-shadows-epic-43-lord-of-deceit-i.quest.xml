@@ -439,24 +439,11 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="2956179840"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="s43i"
-              count="1"
-              class="9" />
-        <item itemId="s43m"
-              count="1"
-              class="11" />
-        <item itemId="s43c"
-              count="1"
-              class="13" />
-        <item itemId="s43n"
-              count="1"
-              class="12" />
-        <item itemId="s43r"
-              count="1"
-              class="19" />
+        <rewards experience="2956179840" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="s43i" count="1" class="9" />
+        <item itemId="s43m" count="1" class="11" />
+        <item itemId="s43c" count="1" class="13" />
+        <item itemId="s43n" count="1" class="12" />
+        <item itemId="s43r" count="1" class="19" />
     </rewards>
 </quest>

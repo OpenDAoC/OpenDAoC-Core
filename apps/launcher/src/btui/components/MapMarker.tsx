@@ -60,6 +60,8 @@ export enum MapMarkerType {
   ScoutCamp = "ScoutCamp",
   MapPing = "MapPing",
   EnemyMark = "EnemyMark",
+  /** A living objective monster in the player's time trial. */
+  TrialMob = "TrialMob",
 }
 
 const serviceMarkerConfig: Partial<
@@ -387,6 +389,23 @@ export default function UIMapMarker({
           </BTTooltip>
         );
       }
+
+      case MapMarkerType.TrialMob:
+        // Hundreds per trial: a plain dot that never takes clicks or covers other markers.
+        return (
+          <div
+            key={marker.id}
+            aria-hidden="true"
+            className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/70 bg-red-500"
+            style={{
+              left: `${drawCoords.x}px`,
+              top: `${drawCoords.y}px`,
+              width: `${scaledSize(8)}px`,
+              height: `${scaledSize(8)}px`,
+              boxShadow: "0 0 4px rgba(239,68,68,0.8)",
+            }}
+          />
+        );
 
       case MapMarkerType.GroupMember:
         return (

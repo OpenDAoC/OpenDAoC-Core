@@ -139,6 +139,31 @@ namespace DOL.GS
             return temp;
         }
 
+        public bool HasPlayerCompanion(GamePlayer player, out bool hasNonDownleveledPlayer)
+        {
+            hasNonDownleveledPlayer = false;
+            bool containsPlayer = false;
+            bool hasCompanion = false;
+            lock (_groupMembersLock)
+            {
+                foreach (GameLiving member in _groupMembers)
+                {
+                    if (member is not GamePlayer groupPlayer)
+                        continue;
+
+                    if (groupPlayer == player)
+                        containsPlayer = true;
+                    else
+                        hasCompanion = true;
+
+                    if (!groupPlayer.IsActivelyDownleveled)
+                        hasNonDownleveledPlayer = true;
+                }
+            }
+
+            return containsPlayer && hasCompanion;
+        }
+
         public bool HasActiveDownlevelMember()
         {
             lock (_groupMembersLock)

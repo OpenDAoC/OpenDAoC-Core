@@ -1,0 +1,60 @@
+<?xml version='1.0' encoding='utf-8'?>
+<npc id="tt-cinder-chef" name="Cinder Chef Brannik" model="40" level="50" size="65" realm="0" speed="160" healthMultiplier="6" thinkInterval="250">
+  <behaviors>
+    <aggressive aggroRange="900" />
+  </behaviors>
+  <spells />
+  <on-aggro>
+    <actions>
+      <emote name="Drink" />
+      <play-effect effectId="5920" target="self" radius="4096" />
+      <broadcast radius="4096">The arena is my kitchen, and you are late for supper!</broadcast>
+    </actions>
+  </on-aggro>
+  <cue id="boiling-over">
+    <conditions>
+      <in-combat />
+      <has-target />
+    </conditions>
+    <repeat every="16s">
+      <emote name="Drink" />
+      <play-effect effectId="5920" target="self" radius="4096" />
+      <broadcast radius="4096">Brannik: Pot boiling! Get more than 450 units away from me in three seconds!</broadcast>
+      <area-damage target="self" radius="450" innerRadius="0" healthPercent="25" delay="3s" effectId="6016" />
+    </repeat>
+  </cue>
+  <cue id="second-helping" oncePerCombat="true">
+    <conditions>
+      <in-combat />
+      <has-target />
+      <health-at-or-below percent="50" />
+    </conditions>
+    <actions>
+      <emote name="Drink" />
+      <play-effect effectId="5920" target="self" radius="4096" />
+      <broadcast radius="4096">Brannik: Second helping! Two scalding blasts, three seconds apart!</broadcast>
+      <area-damage target="self" radius="600" innerRadius="0" healthPercent="25" delay="3s" effectId="6016" />
+      <area-damage target="self" radius="600" innerRadius="0" healthPercent="25" delay="6s" effectId="6016" />
+    </actions>
+  </cue>
+  <on-combat-end>
+    <actions>
+      <despawn-summons />
+      <set-size size="65" />
+      <restore-health />
+      <return-to-spawn />
+    </actions>
+  </on-combat-end>
+  <on-reset>
+    <actions>
+      <despawn-summons />
+    </actions>
+  </on-reset>
+  <on-death>
+    <actions>
+      <play-effect effectId="6016" target="self" radius="4096" />
+      <despawn-summons />
+      <broadcast radius="4096">Cinder Chef Brannik is defeated. The clock keeps running!</broadcast>
+    </actions>
+  </on-death>
+</npc>

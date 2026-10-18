@@ -1,7 +1,11 @@
 import { httpGet, httpPost } from "../../http/http";
 
 export type GuildActivityType =
-  "level-up" | "realm-rank" | "new-member" | "event" | "achievement";
+  | "level-up"
+  | "realm-rank"
+  | "new-member"
+  | "event"
+  | "achievement";
 
 export interface GuildMemberSummary {
   id: string;

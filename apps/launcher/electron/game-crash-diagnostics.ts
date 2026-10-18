@@ -5,10 +5,7 @@ import { promisify } from "node:util";
 const execFileAsync = promisify(execFile);
 
 export type GameExitClassification =
-  | "clean-exit"
-  | "crash"
-  | "terminated"
-  | "abnormal-exit";
+  "clean-exit" | "crash" | "terminated" | "abnormal-exit";
 
 export interface GameExitSummary {
   processId: number;

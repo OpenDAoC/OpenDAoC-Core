@@ -545,7 +545,7 @@ namespace DOL.GS
                 clothworking = GetCraftingSkillValue(eCraftingSkill.ClothWorking),
                 woodworking = GetCraftingSkillValue(eCraftingSkill.WoodWorking),
                 craftSkills = CraftingSkills,
-                zoneId = CurrentZone?.ID,
+                zoneId = CurrentZone?.ZoneSkinID,
                 inRvr = CurrentZone?.IsRvR,
                 inKeepArea = InKeepArea,
                 regionId = CurrentRegion?.ID,
@@ -697,14 +697,14 @@ namespace DOL.GS
                         y = Y - (CurrentZone.YOffset),
                         z = Z,
                         heading = Heading,
-                        zoneId = CurrentZone?.ID
+                        zoneId = CurrentZone?.ZoneSkinID
                     };
                 }
                 playerMarker.x = X - (CurrentZone.XOffset);
                 playerMarker.y = Y - (CurrentZone.YOffset);
                 playerMarker.z = Z;
                 playerMarker.heading = Heading;
-                playerMarker.zoneId = CurrentZone.ID;
+                playerMarker.zoneId = CurrentZone.ZoneSkinID;
                 markers.Add(playerMarker);
                 if (Group != null && Group.MemberCount > 1)
                 {
@@ -724,7 +724,7 @@ namespace DOL.GS
                             y = groupPlayer.Y - groupPlayer.CurrentZone.YOffset,
                             z = groupPlayer.Z,
                             heading = groupPlayer.Heading,
-                            zoneId = groupPlayer.CurrentZone.ID,
+                            zoneId = groupPlayer.CurrentZone.ZoneSkinID,
                             metadata = new
                             {
                                 level = groupPlayer.Level,
@@ -733,6 +733,10 @@ namespace DOL.GS
                         });
                     }
                 }
+
+                // Inside a time trial, a red dot for each objective monster still alive.
+                if (CurrentRegion is TimeTrialInstance { Run: { } trialRun })
+                    markers.AddRange(trialRun.ObjectiveMapMarkers);
 
                 if (_mapMarkerPositionTracker.HasChanged(markers))
                     WebSocket.SendUpdateMapObjects(markers);

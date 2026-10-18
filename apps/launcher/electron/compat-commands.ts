@@ -107,6 +107,12 @@ const descriptors: Record<string, WindowDescriptor> = {
     height: 680,
   },
   Guild: { route: "/btui/guild", label: "guild", width: 1040, height: 680 },
+  TimeTrials: {
+    route: "/btui/timetrials",
+    label: "timetrials",
+    width: 1000,
+    height: 660,
+  },
   RealmWar: {
     route: "/btui/realmwar",
     label: "realmwar",
@@ -347,6 +353,7 @@ const toggleNames = new Set([
   "LFG",
   "GuildFinder",
   "Guild",
+  "TimeTrials",
   "RealmWar",
   "GmNpc",
   "Chat",

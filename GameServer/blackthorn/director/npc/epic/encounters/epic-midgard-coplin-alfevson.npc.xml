@@ -4,7 +4,7 @@
      version="1"
      name="Coplin Alfevson"
      model="157"
-     level="20"
+     level="50"
      size="49"
      realm="2"
      speed="0"
@@ -14,7 +14,7 @@
            x="775434"
            y="884916"
            z="4730"
-           heading="4730" />
+           heading="2072" />
     <behaviors>
         <passive />
     </behaviors>

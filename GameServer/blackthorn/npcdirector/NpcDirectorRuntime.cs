@@ -256,6 +256,25 @@ public sealed class NpcDirectorRuntime : IDisposable
         GameLiving target = ResolveEntity(action.Target, eventPlayer);
         switch (action.Type)
         {
+            case NpcDirectorActionType.RememberTarget:
+                if (_body.TargetObject is GameLiving marked) _entities[action.Target] = marked;
+                else _entities.Remove(action.Target);
+                break;
+            case NpcDirectorActionType.AreaDamage:
+                if (!_body.IsAlive || _body.ObjectState != GameObject.eObjectState.Active || target == null
+                    || target.CurrentRegion != _body.CurrentRegion) break;
+                ushort.TryParse(action.Value, out ushort impactEffect);
+                if (impactEffect > 0) PlayEffect(target, impactEffect, WorldMgr.VISIBILITY_DISTANCE);
+                foreach (GamePlayer victim in target.GetPlayersInRadius((ushort)action.Number))
+                {
+                    if (!victim.IsAlive || victim.ObjectState != GameObject.eObjectState.Active
+                        || (action.InnerRadius > 0 && victim.IsWithinRadius(target, action.InnerRadius))
+                        || !GameServer.ServerRules.IsAllowedToAttack(_body, victim, true)) continue;
+                    if (impactEffect > 0 && victim != target)
+                        victim.Out.SendSpellEffectAnimation(_body, victim, impactEffect, 0, false, 1);
+                    victim.TakeDamage(_body, eDamageType.Body, Math.Max(1, (int)((long)victim.MaxHealth * action.SecondaryNumber / 100)), 0);
+                }
+                break;
             case NpcDirectorActionType.Say:
                 _body.Say(Render(action.Text, eventPlayer, target));
                 break;
@@ -335,7 +354,7 @@ public sealed class NpcDirectorRuntime : IDisposable
                 _body.Health = Math.Min(_body.MaxHealth, _body.MaxHealth * action.Number / 100);
                 break;
             case NpcDirectorActionType.Emote:
-                if (Enum.TryParse(action.Value, true, out eEmote emote))
+                if ((action.DelayMs == 0 || _body.IsAlive) && Enum.TryParse(action.Value, true, out eEmote emote))
                     _body.Emote(emote);
                 break;
             case NpcDirectorActionType.AddThreat:
@@ -367,11 +386,9 @@ public sealed class NpcDirectorRuntime : IDisposable
                     _body.SwitchWeapon(weaponSlot);
                 break;
             case NpcDirectorActionType.PlayEffect:
-                if (target != null && ushort.TryParse(action.Value, out ushort effectId))
-                {
-                    foreach (GamePlayer viewer in _body.GetPlayersInRadius((ushort)action.Number))
-                        viewer.Out.SendSpellEffectAnimation(_body, target, effectId, 0, false, 1);
-                }
+                if (target != null && target.CurrentRegion == _body.CurrentRegion
+                    && (action.DelayMs == 0 || _body.IsAlive) && ushort.TryParse(action.Value, out ushort effectId))
+                    PlayEffect(target, effectId, action.Number);
                 break;
             case NpcDirectorActionType.SpawnNpcTemplate:
                 SpawnNpcTemplate(action, target);
@@ -398,6 +415,13 @@ public sealed class NpcDirectorRuntime : IDisposable
                 _pendingQuestStarts.Add(action.Value);
                 break;
         }
+    }
+
+    private void PlayEffect(GameLiving target, ushort effectId, int radius)
+    {
+        // Anchor visibility to the effect recipient: marked players can move away from the boss.
+        foreach (GamePlayer viewer in target.GetPlayersInRadius((ushort)radius))
+            viewer.Out.SendSpellEffectAnimation(_body, target, effectId, 0, false, 1);
     }
 
     private GameLiving ResolveEntity(string selector, GamePlayer eventPlayer)
@@ -432,7 +456,7 @@ public sealed class NpcDirectorRuntime : IDisposable
 
         for (int i = 0; i < action.Number; i++)
         {
-            GameNPC summon = new();
+            GameNPC summon = new DirectorSpawnNpc();
             summon.LoadTemplate(template);
             summon.RespawnInterval = -1;
             summon.CurrentRegion = _body.CurrentRegion;
@@ -440,6 +464,11 @@ public sealed class NpcDirectorRuntime : IDisposable
             summon.Y = _body.Y + Util.Random(-action.SecondaryNumber, action.SecondaryNumber);
             summon.Z = _body.Z;
             summon.Heading = _body.Heading;
+            if (_body.CurrentRegion is TimeTrialInstance)
+            {
+                summon.Level = _body.Level;
+                summon.Health = summon.MaxHealth;
+            }
             if (!summon.AddToWorld())
                 continue;
 
@@ -470,6 +499,11 @@ public sealed class NpcDirectorRuntime : IDisposable
             }
 
             summon.RespawnInterval = -1;
+            if (_body.CurrentRegion is TimeTrialInstance)
+            {
+                summon.Level = _body.Level;
+                summon.Health = summon.MaxHealth;
+            }
             _summons.Add(summon);
             Log.Info($"NPC Director '{_definition.Id}' spawned summon '{action.Value}' in region {region.ID} at {summon.X},{summon.Y},{summon.Z}.");
             ArmSummonAgainstTarget(summon, target);

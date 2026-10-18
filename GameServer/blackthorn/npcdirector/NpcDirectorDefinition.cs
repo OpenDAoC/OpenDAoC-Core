@@ -16,6 +16,7 @@ public sealed class NpcDirectorDefinition
     public ushort Model { get; init; }
     public byte Level { get; init; }
     public byte Size { get; init; } = 50;
+    public int HealthMultiplier { get; init; } = 1;
     public byte Realm { get; init; }
     public int FactionId { get; init; }
     public bool FactionSpecified { get; init; }
@@ -105,6 +106,7 @@ public sealed class NpcDirectorActionDefinition
     public int Number { get; init; }
     public int SecondaryNumber { get; init; }
     public int DelayMs { get; init; }
+    public int InnerRadius { get; init; }
     public IReadOnlyList<string> TextOptions { get; init; } = Array.Empty<string>();
 }
 
@@ -167,7 +169,9 @@ public enum NpcDirectorActionType
     SpawnNpcDirector,
     DespawnSummons,
     ResetEncounter,
-    StartQuest
+    StartQuest,
+    RememberTarget,
+    AreaDamage
 }
 
 /// <summary>Compiled once per shared definition, preserving authored order within each event key.</summary>

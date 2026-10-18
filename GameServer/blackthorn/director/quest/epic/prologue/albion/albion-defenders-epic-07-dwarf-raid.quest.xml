@@ -151,21 +151,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="4600"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_163"
-              count="1"
-              class="2" />
-        <item itemId="dbe_529361"
-              count="1"
-              class="3" />
-        <item itemId="dbe_730883"
-              count="1"
-              class="10" />
-        <item itemId="dbe_473449"
-              count="1"
-              class="5" />
+        <rewards experience="4600" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_163" count="1" class="2" />
+        <item itemId="dbe_529361" count="1" class="3" />
+        <item itemId="dbe_730883" count="1" class="10" />
+        <item itemId="dbe_473449" count="1" class="5" />
     </rewards>
 </quest>

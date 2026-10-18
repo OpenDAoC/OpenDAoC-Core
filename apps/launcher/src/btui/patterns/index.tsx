@@ -616,7 +616,8 @@ function PatternsWindow() {
         selectedGlowEffectId || undefined,
       );
     } catch {
-      const errorMessage = "Unable to complete the pattern request. Check the item's charges before trying again.";
+      const errorMessage =
+        "Unable to complete the pattern request. Check the item's charges before trying again.";
       setMessage(errorMessage);
       setApplyResult({
         title: "Pattern Request Failed",

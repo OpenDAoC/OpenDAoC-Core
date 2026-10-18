@@ -536,6 +536,7 @@ namespace DOL.GS
             if (attackData.AttackResult is eAttackResult.HitUnstyled or eAttackResult.HitStyle)
             {
                 _owner.DealDamage(attackData);
+                TimeTrialService.Instance.ApplyMeleeCleave(attackData);
                 bool wasNegatedVolleyAttack = attackData.AttackType is AttackData.eAttackType.Ranged
                     && RangedAttackType is eRangedAttackType.Volley
                     && attackData.Damage == 0

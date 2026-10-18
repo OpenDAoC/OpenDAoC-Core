@@ -151,6 +151,9 @@ namespace DOL.GS.ServerRules
 		{
 			if(source == null || target == null) return false;
 
+			if (IsGroupingBlockedByTimeTrial(source, target, quiet))
+				return false;
+
 			if (!CharacterModeRules.CanInteract(source, target, quiet))
 				return false;
 			

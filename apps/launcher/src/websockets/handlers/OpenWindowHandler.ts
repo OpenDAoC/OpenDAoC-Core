@@ -66,6 +66,7 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Group: { path: "/btui/group" },
   GuildFinder: { path: "/btui/guildfinder" },
   Guild: { path: "/btui/guild" },
+  TimeTrials: { path: "/btui/timetrials" },
   RealmWar: { path: "/btui/realmwar" },
   GmNpc: { path: "/btui/gmnpc" },
   GMNpc: { path: "/btui/gmnpc" },

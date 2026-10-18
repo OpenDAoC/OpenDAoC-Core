@@ -263,6 +263,7 @@ public static class NpcDirectorRegistry
         };
         created.SetOwnBrain(brain);
         ApplyEquipment(created, definition);
+        created.Health = created.MaxHealth;
         if (!created.AddToWorld())
         {
             error = $"Could not add NPC Director definition '{definitionId}' to the world.";
@@ -313,6 +314,7 @@ public static class NpcDirectorRegistry
             AggroRange = definition.AggroRange
         });
         ApplyEquipment(created, definition);
+        created.Health = created.MaxHealth;
         if (!created.AddToWorld())
             return false;
 
@@ -663,7 +665,9 @@ public static class NpcDirectorRegistry
 
         try
         {
-            npc = (GameNPC)Activator.CreateInstance(npcType);
+            npc = GetSpawnType(npcType) == typeof(DirectorSpawnNpc)
+                ? new DirectorSpawnNpc { HealthMultiplier = definition.HealthMultiplier }
+                : (GameNPC)Activator.CreateInstance(npcType);
             error = null;
             return true;
         }
@@ -674,10 +678,13 @@ public static class NpcDirectorRegistry
         }
     }
 
+    private static Type GetSpawnType(Type configuredType) =>
+        configuredType == typeof(GameNPC) ? typeof(DirectorSpawnNpc) : configuredType;
+
     private static bool IsExpectedNpcType(GameNPC npc, NpcDirectorDefinition definition) =>
         npc != null &&
         TryResolveNpcType(definition.ClassType, out Type npcType, out _) &&
-        npc.GetType() == npcType;
+        (npc.GetType() == npcType || (npcType == typeof(GameNPC) && npc.GetType() == typeof(DirectorSpawnNpc)));
 
     private static void ApplyQuestNpcFlags(GameNPC npc, NpcDirectorDefinition definition)
     {
@@ -784,4 +791,14 @@ public static class NpcDirectorRegistry
         for (int i = 0; i < spells.Count; i++) if (string.Equals(spells[i].Key, key, StringComparison.OrdinalIgnoreCase) && spells[i].Visibility == DirectorVisibility.Live) return true;
         return false;
     }
+}
+
+// All director actors in a trial, including summoned adds, obey trial rewards.
+internal sealed class DirectorSpawnNpc : GameNPC
+{
+    public int HealthMultiplier { get; init; } = 1;
+    public override double MaxHealthScalingFactor => base.MaxHealthScalingFactor * HealthMultiplier;
+    public override bool CanDropLoot => CurrentRegion is not TimeTrialInstance && base.CanDropLoot;
+    public override RewardEligibility RewardStatus => CurrentRegion is TimeTrialInstance
+        ? RewardEligibility.DeniedInvalid : base.RewardStatus;
 }

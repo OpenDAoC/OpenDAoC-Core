@@ -56,6 +56,8 @@ namespace DOL.GS.Services
 		public const string KeepReforgeAppearanceApplied = "KeepReforgeAppearanceApplied";
 		public const string DarknessFallsSealConverted = "DarknessFallsSealConverted";
 		public const string PatternUsedViaApi = "PatternUsedViaApi";
+		public const string TimeTrialEntered = "TimeTrialEntered";
+		public const string TimeTrialLeft = "TimeTrialLeft";
 		public const string ItemPrimedForExtraction = "ItemPrimedForExtraction";
 		public const string PatternExtractedFromItem = "PatternExtractedFromItem";
 		public const string ItemAppearanceRestored = "ItemAppearanceRestored";

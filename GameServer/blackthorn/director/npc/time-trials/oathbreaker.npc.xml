@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='utf-8'?>
+<npc id="tt-oathbreaker" name="Sir Cadoc the Oathbreaker" model="40" level="50" size="65" realm="0" speed="160" healthMultiplier="6" thinkInterval="250">
+  <behaviors>
+    <aggressive aggroRange="900" />
+  </behaviors>
+  <spells>
+    <spell key="tt-broken-oath" name="Broken Oath" type="DirectDamage" target="Enemy" level="50" range="1500" power="0" costPower="false" isDynamic="true" damage="240" damageType="15" clientEffect="5955" />
+  </spells>
+  <on-aggro>
+    <actions>
+      <emote name="Brandish" />
+      <play-effect effectId="5911" target="self" radius="4096" />
+      <broadcast radius="4096">I swore never to yield. I forgot to swear fairly.</broadcast>
+    </actions>
+  </on-aggro>
+  <cue id="oath-cut">
+    <conditions>
+      <in-combat />
+      <has-target />
+    </conditions>
+    <repeat every="12s">
+      <emote name="Brandish" />
+      <play-effect effectId="5911" target="self" radius="4096" />
+      <broadcast radius="4096">Cadoc: Guard your champion! My oath-cut lands in two seconds!</broadcast>
+      <cast spell="tt-broken-oath" delay="2s" />
+    </repeat>
+  </cue>
+  <cue id="last-stand" oncePerCombat="true">
+    <conditions>
+      <in-combat />
+      <has-target />
+      <health-at-or-below percent="40" />
+    </conditions>
+    <actions>
+      <emote name="Brandish" />
+      <play-effect effectId="5911" target="self" radius="4096" />
+      <broadcast radius="4096">Cadoc: Stand with me! Within 200 units in four seconds, or suffer my broken oath!</broadcast>
+      <area-damage target="self" radius="1800" innerRadius="200" healthPercent="40" delay="4s" effectId="5955" />
+    </actions>
+  </cue>
+  <on-combat-end>
+    <actions>
+      <despawn-summons />
+      <set-size size="65" />
+      <restore-health />
+      <return-to-spawn />
+    </actions>
+  </on-combat-end>
+  <on-reset>
+    <actions>
+      <despawn-summons />
+    </actions>
+  </on-reset>
+  <on-death>
+    <actions>
+      <play-effect effectId="5955" target="self" radius="4096" />
+      <despawn-summons />
+      <broadcast radius="4096">Sir Cadoc the Oathbreaker is defeated. The clock keeps running!</broadcast>
+    </actions>
+  </on-death>
+</npc>

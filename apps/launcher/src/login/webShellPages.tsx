@@ -19,6 +19,7 @@ const LFGContainer = lazy(() => import("../btui/lfg/container"));
 const GuildFinderContainer = lazy(
   () => import("../btui/guildfinder/container"),
 );
+const TimeTrialsContainer = lazy(() => import("../btui/timetrials/container"));
 const GroupWindow = lazy(() => import("../btui/group"));
 const RealmWarContainer = lazy(() => import("../btui/realmwar/container"));
 const Chat = lazy(() => import("../btui/chat"));
@@ -103,6 +104,11 @@ export const WEB_SHELL_PAGES: WebShellPageDefinition[] = [
     label: "Group",
     path: "/btui/group",
     Component: GroupWindow,
+  },
+  {
+    label: "Time Trials",
+    path: "/btui/timetrials",
+    Component: TimeTrialsContainer,
   },
   {
     label: "Guild",

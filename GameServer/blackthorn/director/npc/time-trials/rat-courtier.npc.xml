@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<npc id="tt-rat-courtier" name="Rat Courtier" model="40" level="50" size="25" realm="0" speed="220" thinkInterval="500">
+  <behaviors>
+    <aggressive aggroRange="800" />
+  </behaviors>
+  <on-spawn>
+    <actions>
+      <play-effect effectId="5956" target="self" radius="4096" />
+    </actions>
+  </on-spawn>
+</npc>
