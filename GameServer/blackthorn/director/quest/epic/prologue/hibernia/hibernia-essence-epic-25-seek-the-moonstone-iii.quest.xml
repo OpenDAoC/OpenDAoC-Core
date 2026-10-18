@@ -222,21 +222,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="2300000"
-             money="10000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_274928"
-              count="1"
-              class="48" />
-        <item itemId="dbe_273674"
-              count="1"
-              class="45" />
-        <item itemId="dbe_956405"
-              count="1"
-              class="41" />
-        <item itemId="dbe_428293"
-              count="1"
-              class="49" />
+        <rewards experience="2300000" money="10000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_274928" count="1" class="48" />
+        <item itemId="dbe_273674" count="1" class="45" />
+        <item itemId="dbe_956405" count="1" class="41" />
+        <item itemId="dbe_428293" count="1" class="49" />
     </rewards>
 </quest>
