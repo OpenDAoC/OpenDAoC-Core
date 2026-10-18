@@ -143,21 +143,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="681235"
-             money="5300"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_680605"
-              count="1"
-              class="48" />
-        <item itemId="dbe_848215"
-              count="1"
-              class="45" />
-        <item itemId="dbe_102823"
-              count="1"
-              class="41" />
-        <item itemId="dbe_149502"
-              count="1"
-              class="49" />
+        <rewards experience="681235" money="5300" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_680605" count="1" class="48" />
+        <item itemId="dbe_848215" count="1" class="45" />
+        <item itemId="dbe_102823" count="1" class="41" />
+        <item itemId="dbe_149502" count="1" class="49" />
     </rewards>
 </quest>
