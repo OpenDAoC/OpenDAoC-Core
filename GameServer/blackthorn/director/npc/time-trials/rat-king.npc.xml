@@ -1,0 +1,62 @@
+<?xml version='1.0' encoding='utf-8'?>
+<npc id="tt-rat-king" name="His Squeakiness the Rat King" model="40" level="50" size="65" realm="0" speed="160" healthMultiplier="6" thinkInterval="250">
+  <behaviors>
+    <aggressive aggroRange="900" />
+  </behaviors>
+  <spells />
+  <on-aggro>
+    <actions>
+      <emote name="Beckon" />
+      <play-effect effectId="5902" target="self" radius="4096" />
+      <broadcast radius="4096">My court has voted. You are the cheese.</broadcast>
+    </actions>
+  </on-aggro>
+  <cue id="first-court" oncePerCombat="true">
+    <conditions>
+      <in-combat />
+      <has-target />
+      <health-at-or-below percent="70" />
+    </conditions>
+    <actions>
+      <emote name="Beckon" />
+      <play-effect effectId="5902" target="self" radius="4096" />
+      <broadcast radius="4096">Rat King: The first court is in session! Defeat my two courtiers!</broadcast>
+      <spawn-npc-director definitionId="tt-rat-courtier" count="2" radius="150" />
+      <play-effect effectId="5956" target="self" radius="4096" delay="1s" />
+    </actions>
+  </cue>
+  <cue id="second-court" oncePerCombat="true">
+    <conditions>
+      <in-combat />
+      <has-target />
+      <health-at-or-below percent="35" />
+    </conditions>
+    <actions>
+      <emote name="Beckon" />
+      <play-effect effectId="5902" target="self" radius="4096" />
+      <broadcast radius="4096">Rat King: A second vote! Two more courtiers join the hunt!</broadcast>
+      <spawn-npc-director definitionId="tt-rat-courtier" count="2" radius="150" />
+      <play-effect effectId="5956" target="self" radius="4096" delay="1s" />
+    </actions>
+  </cue>
+  <on-combat-end>
+    <actions>
+      <despawn-summons />
+      <set-size size="65" />
+      <restore-health />
+      <return-to-spawn />
+    </actions>
+  </on-combat-end>
+  <on-reset>
+    <actions>
+      <despawn-summons />
+    </actions>
+  </on-reset>
+  <on-death>
+    <actions>
+      <play-effect effectId="5932" target="self" radius="4096" />
+      <despawn-summons />
+      <broadcast radius="4096">His Squeakiness the Rat King is defeated. The clock keeps running!</broadcast>
+    </actions>
+  </on-death>
+</npc>

@@ -168,6 +168,15 @@
       "aliases": [{ "windowName": "Guild", "toggle": true }]
     },
     {
+      "key": "timetrials",
+      "path": "/btui/timetrials",
+      "width": 1000,
+      "height": 660,
+      "x": 420,
+      "y": 180,
+      "aliases": [{ "windowName": "TimeTrials", "toggle": true }]
+    },
+    {
       "key": "realmwar",
       "path": "/btui/realmwar",
       "width": 1180,

@@ -42,7 +42,7 @@ namespace DOL.GS
 						characterName = player.Name,
 						level = player.Level,
 						className = player.CharacterClass?.Name,
-						zoneId = player.CurrentZone?.ID,
+						zoneId = player.CurrentZone?.ZoneSkinID,
 						zoneName = player.CurrentZone?.Description
 					});
 				}

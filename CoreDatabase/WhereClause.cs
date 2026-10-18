@@ -69,6 +69,13 @@ namespace DOL.Database
         {
             return new OrderLimitExpression(this, column, descending, limit);
         }
+
+        public WhereClause OrderBy(int limit, params (DBColumn Column, bool Descending)[] columns)
+        {
+            if (columns == null || columns.Length == 0)
+                throw new ArgumentException("At least one ordering column is required.", nameof(columns));
+            return new MultipleOrderLimitExpression(this, limit, columns);
+        }
     }
 
     internal interface IAtom
@@ -354,6 +361,40 @@ namespace DOL.Database
         public override int GetHashCode()
         {
             throw new NotImplementedException();
+        }
+    }
+
+    internal sealed class MultipleOrderLimitExpression : WhereClause
+    {
+        private readonly WhereClause _left;
+        private readonly int _limit;
+        private readonly (DBColumn Column, bool Descending)[] _columns;
+
+        internal MultipleOrderLimitExpression(WhereClause left, int limit, (DBColumn Column, bool Descending)[] columns)
+        {
+            _left = left;
+            _limit = limit;
+            _columns = ((DBColumn Column, bool Descending)[])columns.Clone();
+        }
+
+        internal override List<IAtom> IntermediateRepresentation
+        {
+            get
+            {
+                List<IAtom> result = [.. _left.IntermediateRepresentation, new TextAtom("ORDER BY")];
+                for (int i = 0; i < _columns.Length; i++)
+                {
+                    if (i > 0) result.Add(new TextAtom(","));
+                    result.Add(new TextAtom(_columns[i].Column.Name));
+                    if (_columns[i].Descending) result.Add(new TextAtom("DESC"));
+                }
+                if (_limit > 0)
+                {
+                    result.Add(new TextAtom("LIMIT"));
+                    result.Add(new ValueAtom<int>(_limit));
+                }
+                return result;
+            }
         }
     }
 

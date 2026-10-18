@@ -347,6 +347,25 @@ namespace DOL.GS.ServerRules
         public abstract bool IsSameRealm(GameLiving source, GameLiving target, bool quiet);
         public abstract bool IsAllowedCharsInAllRealms(GameClient client);
         public abstract bool IsAllowedToGroup(GamePlayer source, GamePlayer target, bool quiet);
+
+        /// <summary>
+        /// A time trial's group is fixed when it starts: nobody inside a trial can invite,
+        /// and nobody inside one can be invited.
+        /// </summary>
+        protected static bool IsGroupingBlockedByTimeTrial(GamePlayer source, GamePlayer target, bool quiet)
+        {
+            bool sourceInTrial = source.CurrentRegion is TimeTrialInstance;
+            bool targetInTrial = target.CurrentRegion is TimeTrialInstance;
+            if (!sourceInTrial && !targetInTrial)
+                return false;
+
+            if (!quiet)
+                source.Out.SendMessage(sourceInTrial
+                        ? "You cannot invite players while in a Time Trial; its group is fixed when it starts."
+                        : $"{target.Name} is in a Time Trial and cannot join a group.",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            return true;
+        }
         public abstract bool IsAllowedToJoinGuild(GamePlayer source, Guild guild);
         public abstract bool IsAllowedToTrade(GameLiving source, GameLiving target, bool quiet);
         public abstract bool IsAllowedToUnderstand(GameLiving source, GamePlayer target);

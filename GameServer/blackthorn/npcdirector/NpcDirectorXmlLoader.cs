@@ -172,6 +172,7 @@ public static class NpcDirectorXmlLoader
             Model = model,
             Level = level,
             Size = size,
+            HealthMultiplier = OptionalInt(root, "healthMultiplier", 1, sourcePath, 1, 20),
             Realm = realm,
             FactionId = factionId,
             FactionSpecified = factionSpecified,
@@ -369,6 +370,8 @@ public static class NpcDirectorXmlLoader
 
             NpcDirectorActionDefinition action = element.Name.LocalName switch
             {
+                "remember-target" => new() { Type = NpcDirectorActionType.RememberTarget, Target = Required(element, "as", sourcePath) },
+                "area-damage" => ParseAreaDamage(element, sourcePath),
                 "say" => new() { Type = NpcDirectorActionType.Say, Text = Text(element) },
                 "say-to-player" => new() { Type = NpcDirectorActionType.SayToPlayer, Target = Optional(element, "target", "event-player"), Text = Text(element) },
                 "say-random-to-player" => new() { Type = NpcDirectorActionType.SayRandomToPlayer, Target = Optional(element, "target", "event-player"), TextOptions = ParseRandomLines(element, sourcePath) },
@@ -384,7 +387,7 @@ public static class NpcDirectorXmlLoader
                 "follow-db-path" => new() { Type = NpcDirectorActionType.FollowDbPath, Value = Required(element, "pathId", sourcePath), Number = OptionalInt(element, "speed", 0, sourcePath, 0, short.MaxValue) },
                 "return-to-spawn" => new() { Type = NpcDirectorActionType.ReturnToSpawn, Number = OptionalInt(element, "speed", 0, sourcePath, 0, short.MaxValue) },
                 "restore-health" => new() { Type = NpcDirectorActionType.RestoreHealth, Number = OptionalInt(element, "percent", 100, sourcePath, 1, 100) },
-                "emote" => new() { Type = NpcDirectorActionType.Emote, Value = ParseEmote(element, sourcePath) },
+                "emote" => new() { Type = NpcDirectorActionType.Emote, DelayMs = OptionalDuration(element, "delay", 0, sourcePath), Value = ParseEmote(element, sourcePath) },
                 "add-threat" => new() { Type = NpcDirectorActionType.AddThreat, Target = Optional(element, "target", "current-target"), Number = OptionalInt(element, "amount", 100, sourcePath, 1, int.MaxValue) },
                 "clear-threat" => new() { Type = NpcDirectorActionType.ClearThreat },
                 "turn-to" => new() { Type = NpcDirectorActionType.TurnTo, Target = Optional(element, "target", "current-target"), Number = OptionalDuration(element, "duration", 0, sourcePath) },
@@ -393,7 +396,7 @@ public static class NpcDirectorXmlLoader
                 "set-model" => new() { Type = NpcDirectorActionType.SetModel, Number = RequiredInt(element, "model", sourcePath, 1, ushort.MaxValue) },
                 "set-size" => new() { Type = NpcDirectorActionType.SetSize, Number = RequiredInt(element, "size", sourcePath, 1, byte.MaxValue) },
                 "switch-weapon" => new() { Type = NpcDirectorActionType.SwitchWeapon, Value = ParseWeaponSlot(element, sourcePath) },
-                "play-effect" => new() { Type = NpcDirectorActionType.PlayEffect, Value = RequiredInt(element, "effectId", sourcePath, 1, ushort.MaxValue).ToString(CultureInfo.InvariantCulture), Target = Optional(element, "target", "self"), Number = OptionalInt(element, "radius", 4096, sourcePath, 1, 65535) },
+                "play-effect" => new() { Type = NpcDirectorActionType.PlayEffect, DelayMs = OptionalDuration(element, "delay", 0, sourcePath), Value = RequiredInt(element, "effectId", sourcePath, 1, ushort.MaxValue).ToString(CultureInfo.InvariantCulture), Target = Optional(element, "target", "self"), Number = OptionalInt(element, "radius", 4096, sourcePath, 1, 65535) },
                 "spawn-npc-template" => new() { Type = NpcDirectorActionType.SpawnNpcTemplate, Value = RequiredInt(element, "templateId", sourcePath, 1, int.MaxValue).ToString(CultureInfo.InvariantCulture), Target = Optional(element, "target", "current-target"), Number = OptionalInt(element, "count", 1, sourcePath, 1, 50), SecondaryNumber = OptionalInt(element, "radius", 200, sourcePath, 0, 5000) },
                 "spawn-npc-director" => new() { Type = NpcDirectorActionType.SpawnNpcDirector, Value = Required(element, "definitionId", sourcePath), Target = Optional(element, "target", "current-target"), Number = OptionalInt(element, "count", 1, sourcePath, 1, 50), SecondaryNumber = OptionalInt(element, "radius", 200, sourcePath, 0, 5000), Spawn = ParseActionSpawn(element, sourcePath) },
                 "despawn-summons" => new() { Type = NpcDirectorActionType.DespawnSummons },
@@ -404,6 +407,18 @@ public static class NpcDirectorXmlLoader
             result.Add(action);
         }
         return result;
+    }
+
+    private static NpcDirectorActionDefinition ParseAreaDamage(XElement element, string sourcePath)
+    {
+        int radius = RequiredInt(element, "radius", sourcePath, 1, 4096);
+        int inner = OptionalInt(element, "innerRadius", 0, sourcePath, 0, 4095);
+        if (inner >= radius) throw Error(sourcePath, element, "innerRadius must be smaller than radius.");
+        return new() { Type = NpcDirectorActionType.AreaDamage,
+            Target = Optional(element, "target", "self"), Number = radius, InnerRadius = inner,
+            Value = OptionalInt(element, "effectId", 0, sourcePath, 0, ushort.MaxValue).ToString(CultureInfo.InvariantCulture),
+            SecondaryNumber = RequiredInt(element, "healthPercent", sourcePath, 1, 75),
+            DelayMs = OptionalDuration(element, "delay", 0, sourcePath) };
     }
 
     private static string ParseEmote(XElement element, string sourcePath)

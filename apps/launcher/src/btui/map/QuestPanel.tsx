@@ -188,7 +188,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   const [isAbandoning, setIsAbandoning] = useState(false);
 
   const isActiveQuest = (quest: Quest) =>
-    !!quest.playerHas && !quest.isFinished;
+    !!quest.playerHas && !quest.isFinished && !quest.isTimeTrial;
 
   const isHeatmapEnabled = (quest: Quest) => heatmapQuestIds.includes(quest.id);
 

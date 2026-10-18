@@ -546,6 +546,27 @@ namespace DOL.GS
 
         }
 
+        public void SendTimeTrialQuestProgress(int killed, int total, int wavesCompleted, int waveCount, string objectiveType)
+        {
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (string.IsNullOrEmpty(token)) return;
+
+            bool clear = objectiveType == "kill_all_mobs";
+            bool waves = objectiveType == "wave_survival";
+            int current = waves ? wavesCompleted : killed;
+            int target = waves ? waveCount : clear ? total : 0;
+            string progress = TimeTrialService.DescribeJournalProgress(objectiveType, killed, total, wavesCompleted, waveCount);
+
+            _ = LauncherSignalRNotifier.NotifyQuestProgressUpdatedAsync(token,
+                TimeTrialService.JournalQuestId, 1, new List<int> { 1 }, false,
+                TimeTrialService.DescribeForJournal(objectiveType),
+                new List<QuestProgressStepUpdateMessage>
+                {
+                    new() { StepId = 1, Current = current, Max = target, IsActive = true,
+                        IsComplete = false, StepText = progress, StepDisplayText = progress }
+                }, new List<MapObjectMessageMarker>());
+        }
+
         public void SendRefetchExplorationPolygons(ushort zoneId)
         {
             Task.Run(() =>

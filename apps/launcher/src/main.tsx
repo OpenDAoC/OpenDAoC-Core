@@ -38,6 +38,7 @@ const GmNpcWindow = lazy(() => import("./btui/gmnpc"));
 const GroupWindow = lazy(() => import("./btui/group"));
 const GuildContainer = lazy(() => import("./btui/guild/container"));
 const GuildFinderContainer = lazy(() => import("./btui/guildfinder/container"));
+const TimeTrialsContainer = lazy(() => import("./btui/timetrials/container"));
 const InGameSettings = lazy(() => import("./btui/ingamesettings"));
 const InventoryWindow = lazy(() => import("./btui/inventory"));
 const ItemDatabaseWindow = lazy(() => import("./btui/itemdatabase"));
@@ -127,6 +128,11 @@ const router = wrapCreateBrowserRouterV7(createBrowserRouter)([
   {
     path: "/btui/guildfinder",
     element: isBTUIRuntime ? <GuildFinderContainer /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/timetrials",
+    element: isBTUIRuntime ? <TimeTrialsContainer /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

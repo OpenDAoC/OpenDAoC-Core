@@ -38,10 +38,7 @@ export type WindowAction =
   | { action: "setIgnoreCursorEvents"; ignore: boolean };
 
 export type WindowEventName =
-  | "close-requested"
-  | "moved"
-  | "resized"
-  | "focus-changed";
+  "close-requested" | "moved" | "resized" | "focus-changed";
 
 export type UpdaterAction = "check" | "download" | "install" | "getState";
 
@@ -75,9 +72,7 @@ export interface UpdaterState {
   };
   error?: string;
   installBlockedReason?:
-    | "game-running"
-    | "game-state-unknown"
-    | "update-not-downloaded";
+    "game-running" | "game-state-unknown" | "update-not-downloaded";
 }
 
 export interface UpdaterEvent {

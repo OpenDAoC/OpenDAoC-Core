@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='utf-8'?>
+<npc id="tt-glass-duelist" name="Veyra the Glass Duelist" model="40" level="50" size="65" realm="0" speed="160" healthMultiplier="6" thinkInterval="250">
+  <behaviors>
+    <aggressive aggroRange="900" />
+  </behaviors>
+  <spells>
+    <spell key="tt-glass-shard" name="Glass Shard" type="DamageSpeedDecrease" target="Enemy" level="50" range="1500" power="0" costPower="false" isDynamic="true" damage="100" value="30" duration="6" damageType="1" clientEffect="5979" />
+  </spells>
+  <on-aggro>
+    <actions>
+      <emote name="Bow" />
+      <play-effect effectId="5922" target="self" radius="4096" />
+      <broadcast radius="4096">A perfect reflection always strikes twice.</broadcast>
+    </actions>
+  </on-aggro>
+  <cue id="reflection">
+    <conditions>
+      <in-combat />
+      <has-target />
+    </conditions>
+    <repeat every="16s">
+      <emote name="Bow" />
+      <play-effect effectId="5922" target="self" radius="4096" />
+      <remember-target as="marked" />
+      <play-effect effectId="5922" target="marked" radius="4096" />
+      <broadcast radius="4096">Veyra marks {target.name}! Spread more than 350 units from the marked fighter; glass shatters in four seconds!</broadcast>
+      <area-damage target="marked" radius="350" innerRadius="0" healthPercent="25" delay="4s" effectId="5979" />
+    </repeat>
+  </cue>
+  <cue id="shard">
+    <conditions>
+      <in-combat />
+      <has-target />
+    </conditions>
+    <repeat every="11s">
+      <emote name="Bow" />
+      <play-effect effectId="5922" target="self" radius="4096" />
+      <cast spell="tt-glass-shard" delay="1s" />
+    </repeat>
+  </cue>
+  <on-combat-end>
+    <actions>
+      <despawn-summons />
+      <set-size size="65" />
+      <restore-health />
+      <return-to-spawn />
+    </actions>
+  </on-combat-end>
+  <on-reset>
+    <actions>
+      <despawn-summons />
+    </actions>
+  </on-reset>
+  <on-death>
+    <actions>
+      <play-effect effectId="5979" target="self" radius="4096" />
+      <despawn-summons />
+      <broadcast radius="4096">Veyra the Glass Duelist is defeated. The clock keeps running!</broadcast>
+    </actions>
+  </on-death>
+</npc>

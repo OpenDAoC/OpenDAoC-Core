@@ -1,0 +1,50 @@
+<?xml version='1.0' encoding='utf-8'?>
+<npc id="tt-storm-conductor" name="Maestro Thunderclap" model="439" level="50" size="65" realm="0" speed="160" healthMultiplier="6" thinkInterval="250">
+  <behaviors>
+    <aggressive aggroRange="900" />
+  </behaviors>
+  <spells />
+  <on-aggro>
+    <actions>
+      <emote name="Raise" />
+      <play-effect effectId="6061" target="self" radius="4096" />
+      <broadcast radius="4096">Keep time, little hearts. My orchestra never rests.</broadcast>
+    </actions>
+  </on-aggro>
+  <cue id="crescendo">
+    <conditions>
+      <in-combat />
+      <has-target />
+    </conditions>
+    <repeat every="20s">
+      <emote name="Raise" />
+      <play-effect effectId="6061" target="self" radius="4096" />
+      <play-effect effectId="6061" target="self" radius="4096" delay="2s" />
+      <play-effect effectId="6061" target="self" radius="4096" delay="4s" />
+      <broadcast radius="4096">Maestro: Three beats! Rings at 250-550, 550-900, and 900-1300 units, two seconds apart. Stay close or cross each ring!</broadcast>
+      <area-damage target="self" radius="550" innerRadius="250" healthPercent="20" delay="3s" effectId="6039" />
+      <area-damage target="self" radius="900" innerRadius="550" healthPercent="20" delay="5s" effectId="6039" />
+      <area-damage target="self" radius="1300" innerRadius="900" healthPercent="20" delay="7s" effectId="6039" />
+    </repeat>
+  </cue>
+  <on-combat-end>
+    <actions>
+      <despawn-summons />
+      <set-size size="65" />
+      <restore-health />
+      <return-to-spawn />
+    </actions>
+  </on-combat-end>
+  <on-reset>
+    <actions>
+      <despawn-summons />
+    </actions>
+  </on-reset>
+  <on-death>
+    <actions>
+      <play-effect effectId="6039" target="self" radius="4096" />
+      <despawn-summons />
+      <broadcast radius="4096">Maestro Thunderclap is defeated. The clock keeps running!</broadcast>
+    </actions>
+  </on-death>
+</npc>

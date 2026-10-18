@@ -24,6 +24,7 @@ export class Quest {
   recommendedLevel?: number;
   customDesign?: string;
   type?: string;
+  isTimeTrial?: boolean;
   questType?: string;
   isAreaQuest?: boolean;
 

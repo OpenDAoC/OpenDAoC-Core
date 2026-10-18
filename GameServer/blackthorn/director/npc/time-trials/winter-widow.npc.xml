@@ -1,0 +1,49 @@
+<?xml version='1.0' encoding='utf-8'?>
+<npc id="tt-winter-widow" name="Ysra the Winter Widow" model="439" level="50" size="65" realm="0" speed="160" healthMultiplier="6" thinkInterval="250">
+  <behaviors>
+    <aggressive aggroRange="900" />
+  </behaviors>
+  <spells>
+    <spell key="tt-winter-kiss" name="Winter Kiss" type="DamageSpeedDecrease" target="Enemy" level="50" range="1500" power="0" costPower="false" isDynamic="true" damage="90" value="35" duration="5" damageType="12" clientEffect="5990" />
+  </spells>
+  <on-aggro>
+    <actions>
+      <emote name="Shiver" />
+      <play-effect effectId="5935" target="self" radius="4096" />
+      <broadcast radius="4096">I kept the cold company. Now it keeps mine.</broadcast>
+    </actions>
+  </on-aggro>
+  <cue id="winter-kiss">
+    <conditions>
+      <in-combat />
+      <has-target />
+    </conditions>
+    <repeat every="18s">
+      <emote name="Shiver" />
+      <play-effect effectId="5935" target="self" radius="4096" />
+      <broadcast radius="4096">Ysra: Winter takes your stride! Escape beyond 500 units before the freeze in five seconds!</broadcast>
+      <cast spell="tt-winter-kiss" delay="0ms" />
+      <area-damage target="self" radius="500" innerRadius="0" healthPercent="30" delay="5s" effectId="6099" />
+    </repeat>
+  </cue>
+  <on-combat-end>
+    <actions>
+      <despawn-summons />
+      <set-size size="65" />
+      <restore-health />
+      <return-to-spawn />
+    </actions>
+  </on-combat-end>
+  <on-reset>
+    <actions>
+      <despawn-summons />
+    </actions>
+  </on-reset>
+  <on-death>
+    <actions>
+      <play-effect effectId="6099" target="self" radius="4096" />
+      <despawn-summons />
+      <broadcast radius="4096">Ysra the Winter Widow is defeated. The clock keeps running!</broadcast>
+    </actions>
+  </on-death>
+</npc>

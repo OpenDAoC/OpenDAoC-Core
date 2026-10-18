@@ -308,6 +308,9 @@ namespace Blackthorn.GS
 
         [StringValue("Dot")]
         Dot = 10,
+        /// <summary>A living objective monster in the player's time trial (a red dot).</summary>
+        [StringValue("TrialMob")]
+        TrialMob = 40,
 
 
         [StringValue("PortCamp")]

@@ -55,6 +55,10 @@ namespace Blackthorn.GS
             }
             jumpToNPCs.Shuffle();
 
+            // A Shrouded Isles portal takes a player with a time trial waiting into the trial.
+            if (LeadsToShroudedIsles && TimeTrialService.Instance.TryEnterThroughPortal(player))
+                return;
+
             var jumpToNPC = jumpToNPCs.FirstOrDefault(a => a.Realm == player.Realm || a.Realm == eRealm.None);
             if (jumpToNPC == null)
             {
@@ -103,6 +107,11 @@ namespace Blackthorn.GS
 
         }
 
+
+        private static readonly ushort[] ShroudedIslesRegions = { 51, 151, 181 }; // Avalon, Aegir's Landing, Domnann
+
+        public bool LeadsToShroudedIsles => jumpToNPCs != null
+            && jumpToNPCs.Any(target => Array.IndexOf(ShroudedIslesRegions, target.CurrentRegionID) >= 0);
 
         public void RelinkJumpTo()
         {
