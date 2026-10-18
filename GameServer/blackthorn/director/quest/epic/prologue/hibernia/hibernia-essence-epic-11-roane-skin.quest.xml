@@ -144,21 +144,8 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="76000"
-             money="1500"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="hibernia_essence_epic_11_roane_skin_reward_48"
-              count="1"
-              class="48" />
-        <item itemId="hibernia_essence_epic_11_roane_skin_reward_45"
-              count="1"
-              class="45" />
-        <item itemId="hibernia_essence_epic_11_roane_skin_reward_41"
-              count="1"
-              class="41" />
-        <item itemId="hibernia_essence_epic_11_roane_skin_reward_49"
-              count="1"
-              class="49" />
+        <rewards experience="76000" money="1500" realmPoints="0" bountyPoints="0">
+        <item itemId="hibernia_essence_epic_11_roane_skin_reward_48" count="1" class="48" />
+        <item itemId="dbe_540180" count="1" class="48" />
     </rewards>
 </quest>
