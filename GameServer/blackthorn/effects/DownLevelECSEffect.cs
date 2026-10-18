@@ -165,6 +165,14 @@ namespace DOL.GS
 
         private void RefreshPlayerDisplayLevels()
         {
+            // Movement/health updates do not carry NPC levels. Resend the translated
+            // level for visible mobs whenever downlevel starts, changes, or stops.
+            foreach (GameNPC npc in OwnerPlayer.GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                if (npc.ObjectState == GameObject.eObjectState.Active && npc.IsVisibleTo(OwnerPlayer))
+                    OwnerPlayer.Out.SendLivingDataUpdate(npc, false);
+            }
+
             if (OwnerPlayer is not BTPlayer player)
                 return;
 

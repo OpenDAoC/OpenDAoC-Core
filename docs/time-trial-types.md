@@ -74,7 +74,7 @@ Automated coverage includes preparation and recovery boundaries, increasing popu
 
 ## Hold the Camp
 
-Every server seeds one **Hold the Camp** wave trial per realm (1–2 players, level 45+): 15 waves of two raiders, from level 46 rising one level per wave to 60, with 30 seconds to prepare and 15 seconds between waves, inside a 20-minute limit. Medals are 15 / 11 / 7 cleared waves. The trials are open-ended (no schedule).
+**Currently disabled** (`HoldTheCampEnabled` in `TimeTrialService` is `false`): Hold the Camp is neither seeded nor loaded until it has been playtested, so it does not appear anywhere in game. When enabled, every server seeds one **Hold the Camp** wave trial per realm (1–2 players, level 45+): 15 waves of two raiders, from level 46 rising one level per wave to 60, with 30 seconds to prepare and 15 seconds between waves, inside a 20-minute limit. Medals are 15 / 11 / 7 cleared waves. The trials are open-ended (no schedule).
 
 | Definition | Zone (region) | Waves copy |
 | --- | --- | --- |

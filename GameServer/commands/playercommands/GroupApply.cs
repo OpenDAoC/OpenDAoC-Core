@@ -154,7 +154,8 @@ namespace DOL.GS.Commands
         {
             var realm = client.Player.Realm;
             var scheduledPostings = LFGPostingService.Instance.GetAllPostings()
-                .Where(p => !p.IsExpired() && p.TimeType == eLFGTimeType.Scheduled && (eRealm)p.DBPosting.Realm == realm)
+                .Where(p => !p.IsExpired() && p.TimeType == eLFGTimeType.Scheduled &&
+                    (p.DBPosting.Realm == 0 || (eRealm)p.DBPosting.Realm == realm))
                 .OrderBy(p => p.DBPosting.StartTime)
                 .ToList();
 

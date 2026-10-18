@@ -21,6 +21,7 @@ import {
   RecoveryActionResponse,
 } from "./useLoginActions";
 import FriendProfileModal from "./components/FriendProfileModal.tsx";
+import RecruitModal from "./components/RecruitModal";
 import { FriendClassSprite } from "./classSprites";
 import {
   checkLinuxWineSetup,
@@ -1197,6 +1198,7 @@ export function LoggedInView({
   const isEmailRecoveryUiEnabled = CONFIG.ENABLE_EMAIL_RECOVERY_UI;
   const [requestStatus, setRequestStatus] = React.useState<string>("");
   const [isAccountMenuOpen, setIsAccountMenuOpen] = React.useState(false);
+  const [isRecruitOpen, setIsRecruitOpen] = React.useState(false);
   const [activeRequest, setActiveRequest] = React.useState<string>("");
   const [favoriteBusy, setFavoriteBusy] = React.useState<string>("");
   const [favoriteStatus, setFavoriteStatus] = React.useState<string>("");
@@ -1363,6 +1365,7 @@ export function LoggedInView({
 
   return (
     <div className="li-layout">
+      {isRecruitOpen && <RecruitModal onClose={() => setIsRecruitOpen(false)} />}
       {/* ── Top bar ── */}
       <div className="li-topbar">
         <div className="li-topbar-left">
@@ -1435,6 +1438,29 @@ export function LoggedInView({
                 onClick={() => setIsAccountMenuOpen(false)}
               />
               <div className="li-account-menu">
+                <button
+                  className="li-account-menu-item"
+                  onClick={() => {
+                    setIsAccountMenuOpen(false);
+                    setIsRecruitOpen(true);
+                  }}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <line x1="19" y1="8" x2="19" y2="14" />
+                    <line x1="22" y1="11" x2="16" y2="11" />
+                  </svg>
+                  Recruit a Friend
+                </button>
                 <button
                   className="li-account-menu-item li-account-menu-item-danger"
                   onClick={() => {

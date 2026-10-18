@@ -42,6 +42,7 @@ namespace DOL.GS.Tests.Integration
             ResistDebuffClientEffect = 777,
             BreathClientEffect = 5700,
             RoamGlareSpellId = 990001,
+            RoamingEnabled = true,
             GlareSpellId = 990002,
             BreathSpellId = 990003,
             StunSpellId = 990004,

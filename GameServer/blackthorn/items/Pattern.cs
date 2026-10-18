@@ -1093,6 +1093,20 @@ namespace DOL.GS
         {
             failureReason = string.Empty;
 
+            // H2H patterns have no damage type and cover either weapon hand.
+            // Keep their appearances separate from generic one-handed skins.
+            if (Object_Type == (int)eObjectType.HandToHand || targetItem.Object_Type == (int)eObjectType.HandToHand)
+            {
+                if (Object_Type != (int)eObjectType.HandToHand || targetItem.Object_Type != (int)eObjectType.HandToHand
+                    || targetItem.Item_Type is not ((int)eInventorySlot.RightHandWeapon) and not ((int)eInventorySlot.LeftHandWeapon))
+                {
+                    failureReason = "Hand-to-hand weapon skins can only be applied to hand-to-hand weapons in either hand slot.";
+                    return false;
+                }
+
+                return true;
+            }
+
             var isArmor = targetItem.Object_Type is >= (int)eObjectType._FirstArmor and <= (int)eObjectType._LastArmor;
             var isWeapon = targetItem.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
             var isCloak = targetItem.Object_Type == (int)eObjectType.Magical && targetItem.Item_Type == (int)eInventorySlot.Cloak;
@@ -1163,7 +1177,9 @@ namespace DOL.GS
         public override string GetCompatibilityDescription()
         {
             // Generate description based on pattern properties
-            if (this.Object_Type is >= (int)eObjectType._FirstArmor and <= (int)eObjectType._LastArmor)
+            if (this.Object_Type == (int)eObjectType.HandToHand)
+                return "Can be applied only to hand-to-hand weapons in either hand slot.";
+            else if (this.Object_Type is >= (int)eObjectType._FirstArmor and <= (int)eObjectType._LastArmor)
                 return $"Can be applied to {((eObjectType)this.Object_Type).ToString()} armor pieces.";
             else if (this.Object_Type == (int)eObjectType.Magical)
                 return "Can be applied to cloaks.";

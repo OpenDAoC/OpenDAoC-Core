@@ -65,6 +65,7 @@ namespace DOL.GS
         public string EnemyKilledTaunt { get; init; }
         public string[] DeathAnnounces { get; init; }
 
+        public bool RoamingEnabled { get; init; } = false;
         public (int X, int Y, int Z)[] RoamPath { get; init; }
         public ThrowDestination[] ThrowDestinations { get; init; }
         public Point3D MessengerSpawnPoint { get; init; }

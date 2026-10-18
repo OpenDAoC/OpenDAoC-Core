@@ -1152,7 +1152,8 @@ namespace DOL.GS
                     return;
 
                 EnsureDefaultDefinitionExists();
-                EnsureHoldTheCampDefinitionsExist();
+                if (HoldTheCampEnabled)
+                    EnsureHoldTheCampDefinitionsExist();
                 AbandonStaleRuns();
 
                 List<DbTimeTrialDefinition> dbDefinitions = GameServer.Database.SelectObjects<DbTimeTrialDefinition>(
@@ -1161,6 +1162,8 @@ namespace DOL.GS
                 _definitions.Clear();
                 foreach (DbTimeTrialDefinition dbDefinition in dbDefinitions)
                 {
+                    if (!HoldTheCampEnabled && HoldTheCampDefinitionIds.Contains(dbDefinition.DefinitionId))
+                        continue;
                     TimeTrialDefinition definition = TimeTrialDefinition.FromDatabase(dbDefinition);
                     _definitions[definition.DefinitionId] = definition;
                 }
@@ -1198,6 +1201,15 @@ namespace DOL.GS
         // Hold the Camp: a 1-2 player wave defence against one realm's raiders. Positions
         // are real spawn points of the wave monster (from the mob table), about 2000 units
         // apart on level ground; the player faces the enemy approach.
+        // Hold the Camp (the wave-survival trials) is off until it has been playtested. While off it
+        // is neither seeded nor loaded, so servers that already have its rows stop offering it too.
+        // Set to true to bring it back; nothing else needs undoing.
+        private const bool HoldTheCampEnabled = false;
+        private static readonly HashSet<string> HoldTheCampDefinitionIds = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "albion_hold_the_camp", "midgard_hold_the_camp", "hibernia_hold_the_camp"
+        };
+
         private static void EnsureHoldTheCampDefinitionsExist()
         {
             SeedHoldTheCamp("albion_hold_the_camp", "Hold the Camp: Hadrian's Wall", eRealm.Albion, 239, 15, "pictish warrior",
