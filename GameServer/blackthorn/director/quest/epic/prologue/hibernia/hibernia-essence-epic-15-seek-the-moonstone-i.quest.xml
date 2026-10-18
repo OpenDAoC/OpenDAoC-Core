@@ -183,11 +183,7 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="1651506"
-             money="3000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_225399"
-              count="1" />
+        <rewards experience="1651506" money="3000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_225399" count="1" />
     </rewards>
 </quest>
