@@ -12,6 +12,7 @@ import {
 import { applyNameplatePatch } from "./nameplate-patch.ts";
 import { applyNameplateTablePatch } from "./nameplate-table-patch.ts";
 import { applyDrawDistanceStartupPatch } from "./draw-distance-patch.ts";
+import { applyInstrumentScaleStartupPatch } from "./instrument-scale-patch.ts";
 import { applyMinimapZoneTitlePatch } from "./minimap-zone-title-patch.ts";
 import { applyRealmWarRelicMapPatch } from "./realmwar-relic-patch.ts";
 import { applySiegeVehiclePatch } from "./siege-vehicle-patch.ts";
@@ -157,6 +158,7 @@ export async function launchWindowsGameSuspended(
   try {
     if (globalThis.process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH !== "1")
       applyDrawDistanceStartupPatch(api, process.processId);
+    applyInstrumentScaleStartupPatch(api, process.processId);
     try {
       applyEncryptionPatch(api, process.processId);
     } catch (error) {

@@ -1,5 +1,6 @@
 #include <windows.h>
 #include "draw_distance_patch_win.h"
+#include "instrument_scale_patch_win.h"
 
 #include <algorithm>
 #include <array>
@@ -795,6 +796,10 @@ bool patch_realmwar_relic_map(HANDLE process) {
 }
 
 bool patch_runtime(HANDLE process) {
+    if (!bt_instrument_scale::apply_startup(process)) {
+        std::wcerr << L"Instrument-scale runtime patch failed. Restore a compatible unmodified client.\n";
+        return false;
+    }
     if (environment_value(L"BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH") != L"1" &&
         !bt_draw_distance::apply_startup(process)) {
         std::wcerr << L"Draw-distance runtime patch failed. Restore a compatible client without the old draw-distance DLL patch.\n";

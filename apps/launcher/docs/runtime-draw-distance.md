@@ -47,6 +47,16 @@ cadence.
 Additions remain nearest-first and camera/fog expansion still follows completed
 terrain rings.
 
+The same suspended-process startup patch set also fixes the client instrument
+renderer. At `0x422889` the stock client initializes the held-object scale to
+`0.9`, while its active-slot path can later select `1.0`. The runtime hook
+preserves the original slot and active-mask protocol, checks the loaded object
+record's packed equipment word (`Hand=1`, `Stance=0`), and selects `1.0` for
+that model in every equipment slot. It saves and restores EFLAGS and uses
+absolute `push/ret` trampolines so the remote allocation does not need to be
+within rel32 of the client image. Windows Electron and the Wine-side native
+launcher both install this hook before resuming the child process.
+
 The remaining partial-fixture report was measured in the live process before
 this change: all 444 selected fixture tiles were marked resident, but 3,281 of
 9,347 definitions had a zero instance. Every missing definition was class 1;
@@ -72,6 +82,9 @@ visibility culling, or the ordinary fixture pool.
   or comparison with the stock client. It does not undo an old DLL patch.
 - Custom Linux launch commands that bypass the native helper do not install
   this startup patch. There is deliberately no late `/proc` attachment path.
+- The instrument-scale hook follows the same startup-only rule. It does not
+  rewrite `game1127.dll` and does not require a database or server packet
+  change for the renderer fix.
 
 ## Rollout
 
