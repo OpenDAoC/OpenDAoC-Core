@@ -364,7 +364,8 @@ namespace DOL.AI.Brain
 
         private bool ShouldStartRoam()
         {
-            return Body.IsAlive &&
+            return Config.RoamingEnabled &&
+                Body.IsAlive &&
                 !HasAggro &&
                 !_encounterStarted &&
                 CurrentGameHour is >= ROAM_START_HOUR and < ROAM_END_HOUR &&

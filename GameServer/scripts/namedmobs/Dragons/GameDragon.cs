@@ -77,6 +77,9 @@ namespace DOL.GS
             }
 
             LoadTemplate(template);
+            if (!Config.RoamingEnabled)
+                RoamingRange = 0;
+
             MeleeDamageType = Config.MeleeDamageType;
             TetherRange = LAIR_RADIUS;
             RespawnInterval = Properties.SET_SI_EPIC_ENCOUNTER_RESPAWNINTERVAL * 60000;
