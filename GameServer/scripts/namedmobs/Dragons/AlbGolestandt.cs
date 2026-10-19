@@ -43,7 +43,6 @@ namespace DOL.GS
             ],
             RoamStartText = "The skies darken as {0} takes wing, and a voice explodes across the land, 'I will grind your bones and shred your flesh!'",
             StunTelegraphText = "{0} looks mindfully around.",
-            ThrowText = "{0} begins flapping his wings violently. You struggle to hold your footing on the ground!",
             EnemyKilledTaunt = "{0} roars in triumph as another {1} falls before his might.",
             DeathAnnounces =
             [
@@ -81,14 +80,6 @@ namespace DOL.GS
                 (408918, 742335, 3512),
                 (397944, 754701, 3512),
                 (391344, 755419, 395)
-            ],
-            ThrowDestinations =
-            [
-                new() { X = 391348, Y = 755751, Z = 1815, Heading = 2069 },
-                new() { X = 398605, Y = 754458, Z = 1404, Heading = 1042 },
-                new() { X = 392450, Y = 743176, Z = 1404, Heading = 4063 },
-                new() { X = 383669, Y = 758112, Z = 1847, Heading = 3003 },
-                new() { X = 401432, Y = 755310, Z = 1728, Heading = 1065 }
             ],
             MessengerSpawnPoint = new Point3D(391345, 755661, 410),
             MessengerPaths =

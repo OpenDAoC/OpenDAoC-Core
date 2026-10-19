@@ -11,7 +11,6 @@ namespace DOL.AI.Brain
     public class DragonBrain : StandardMobBrain
     {
         private const int BREATH_BAND_COUNT = 9;
-        private const ushort THROW_RADIUS = 2000;
         private const ushort ROAM_GLARE_RADIUS = 5000;
         private const short ROAM_SPEED = 350;
         private const short ROAM_MAX_SPEED_BASE = 400;
@@ -52,12 +51,6 @@ namespace DOL.AI.Brain
                     RollCooldown = () => Util.Random(Config.StunCooldownMin, Config.StunCooldownMax),
                     CanFire = () => Body.HealthPercent <= 75 && !Body.IsCasting && Body.TargetObject is GameLiving { IsAlive: true },
                     Execute = ExecuteStun
-                },
-                new()
-                {
-                    RollCooldown = () => Util.Random(Config.ThrowCooldownMin, Config.ThrowCooldownMax),
-                    CanFire = () => Body.HealthPercent > 10 && CollectVictims(THROW_RADIUS, Body.TargetObject).Count > 0,
-                    Execute = ExecuteThrow
                 },
                 new()
                 {
@@ -265,37 +258,6 @@ namespace DOL.AI.Brain
                 Body.CastSpell(StunSpell, m_mobSpellLine);
 
             return 0;
-        }
-
-        #endregion
-
-        #region Throw
-
-        private void ExecuteThrow()
-        {
-            List<GamePlayer> victims = CollectVictims(THROW_RADIUS, Body.TargetObject);
-            int count = Math.Min(Util.Random(2, 5), victims.Count);
-
-            for (int i = 0; i < count; i++)
-            {
-                int pick = Util.Random(i, victims.Count - 1);
-                (victims[i], victims[pick]) = (victims[pick], victims[i]);
-                GamePlayer victim = victims[i];
-                DragonConfig.ThrowDestination destination = Config.ThrowDestinations[Util.Random(Config.ThrowDestinations.Length - 1)];
-                victim.Out.SendMessage(string.Format(Config.ThrowText, Body.Name), eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
-                victim.MoveTo(Body.CurrentRegionID, destination.X, destination.Y, destination.Z, destination.Heading);
-                MovePetsWithPlayer(victim, Body.CurrentRegionID, destination);
-                RemoveFromAggroList(victim);
-            }
-        }
-
-        private static void MovePetsWithPlayer(GamePlayer player, ushort regionId, DragonConfig.ThrowDestination destination)
-        {
-            if (player.ControlledBrain?.Body is not GameNPC pet)
-                return;
-
-            if (pet.IsAlive && pet.ObjectState is GameObject.eObjectState.Active)
-                pet.MoveTo(regionId, destination.X, destination.Y, destination.Z, destination.Heading);
         }
 
         #endregion

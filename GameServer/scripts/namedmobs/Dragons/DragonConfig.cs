@@ -4,14 +4,6 @@ namespace DOL.GS
 {
     public sealed class DragonConfig
     {
-        public sealed class ThrowDestination
-        {
-            public int X { get; init; }
-            public int Y { get; init; }
-            public int Z { get; init; }
-            public ushort Heading { get; init; }
-        }
-
         public sealed class AddVariant
         {
             public string Name { get; init; }
@@ -61,13 +53,11 @@ namespace DOL.GS
         public string MessengerWaveTelegraphText { get; init; } = "{0} roars a summons, and the ground trembles near its lair!";
         public string RoamStartText { get; init; }
         public string StunTelegraphText { get; init; }
-        public string ThrowText { get; init; }
         public string EnemyKilledTaunt { get; init; }
         public string[] DeathAnnounces { get; init; }
 
         public bool RoamingEnabled { get; init; } = false;
         public (int X, int Y, int Z)[] RoamPath { get; init; }
-        public ThrowDestination[] ThrowDestinations { get; init; }
         public Point3D MessengerSpawnPoint { get; init; }
         public (int X, int Y, int Z)[][] MessengerPaths { get; init; }
         public (int X, int Y, int Z)[][] AddReturnPaths { get; init; }
@@ -81,8 +71,6 @@ namespace DOL.GS
         public int GlareCooldownMax { get; init; } = 60000;
         public int StunCooldownMin { get; init; } = 120000;
         public int StunCooldownMax { get; init; } = 180000;
-        public int ThrowCooldownMin { get; init; } = 60000;
-        public int ThrowCooldownMax { get; init; } = 80000;
         public int MessengerWaveCooldownMin { get; init; } = 80000;
         public int MessengerWaveCooldownMax { get; init; } = 90000;
         public int RoamGlareCooldownMin { get; init; } = 5000;
