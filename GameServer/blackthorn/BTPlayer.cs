@@ -2336,6 +2336,9 @@ namespace DOL.GS
                 }
             }
 
+            // Logout and linkdeath save here; retry any discoveries still queued for the background writer.
+            ExplorationStorageService.RequestFlush();
+
             if (this.Settings != null)
             {
                 if (FrontierParticipant != null)

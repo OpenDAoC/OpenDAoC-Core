@@ -12,6 +12,8 @@ namespace DOL.GS
     /// <summary>
     /// Cutover boundary between player_explored and the normalized exploration tables.
     /// Entity identifiers are loaded in bulk and reused for all discovery writes.
+    /// Discoveries update the in-memory ExploreList immediately; their rows are written by a
+    /// background writer so the game loop never waits on database round trips.
     /// </summary>
     public static class ExplorationStorageService
     {
@@ -20,6 +22,29 @@ namespace DOL.GS
         private static readonly object EntityCreateLock = new();
         private static ConcurrentDictionary<string, uint> _entityIds = new(StringComparer.Ordinal);
         private static int _entityCacheLoaded;
+
+        // Background discovery writer. Unpersisted holds every accepted discovery until its rows are
+        // written, so a character that relogs before the writer catches up still loads it.
+        private const int MaxWriteAttempts = 60;
+        private const int RetryDelayMs = 5_000;
+        private static readonly ConcurrentQueue<PendingDiscovery> PendingWrites = new();
+        private static readonly ConcurrentDictionary<PendingDiscovery, byte> Unpersisted = new();
+        private static readonly AutoResetEvent WriterSignal = new(false);
+        private static readonly object WriterLifecycleLock = new();
+        private static Thread _writerThread;
+        private static volatile bool _writerStopped;
+
+        private sealed class PendingDiscovery
+        {
+            public string CharacterId;
+            public string AccountName; // set only for account-wide discoveries
+            public string EntityKey;
+            public string SourceType;
+            public DateTime DiscoveredAtUtc;
+            public bool LegacyWritten;
+            public bool NormalizedWritten;
+            public int Attempts;
+        }
 
         private const string NormalizedLoadSql = @"
 SELECT e.entity_key
@@ -59,17 +84,38 @@ WHERE ae.account_name = @accountName;";
                 return false;
             }
 
+            DbCoreCharacter character = player.DBCharacter;
+            if (character == null)
+            {
+                return false;
+            }
+
             player.ExploreList ??= new HashSet<string>(StringComparer.Ordinal);
             lock (player.ExploreList)
             {
-                if (player.ExploreList.Contains(entityKey))
+                if (player.ExploreList.Contains(entityKey) || !CanPersist(character.ObjectId))
                 {
                     return false;
                 }
 
-                if (!PersistDiscovery(player, entityKey, sourceType, accountWide, DateTime.UtcNow))
+                if (_writerStopped)
                 {
-                    return false;
+                    // Server shutdown has drained the writer; persist inline as before.
+                    if (!PersistDiscovery(player, entityKey, sourceType, accountWide, DateTime.UtcNow))
+                    {
+                        return false;
+                    }
+                }
+                else
+                {
+                    EnqueueWrite(new PendingDiscovery
+                    {
+                        CharacterId = character.ObjectId,
+                        AccountName = accountWide ? character.AccountName : null,
+                        EntityKey = entityKey,
+                        SourceType = sourceType ?? string.Empty,
+                        DiscoveredAtUtc = DateTime.UtcNow
+                    });
                 }
 
                 player.ExploreList.Add(entityKey);
@@ -77,6 +123,242 @@ WHERE ae.account_name = @accountName;";
 
             player.OnExplorationChanged();
             return true;
+        }
+
+        /// <summary>
+        /// Mirrors the failures of PersistDiscovery that do not depend on the database, so a
+        /// discovery that could never be stored is still rejected up front.
+        /// </summary>
+        private static bool CanPersist(string characterId)
+        {
+            if (!Properties.EXPLORATION_LEGACY_WRITE_ENABLED && !Properties.EXPLORATION_NORMALIZED_WRITE_ENABLED)
+            {
+                return false;
+            }
+
+            if (Properties.EXPLORATION_NORMALIZED_WRITE_ENABLED && !Guid.TryParse(characterId, out _))
+            {
+                Log.Error($"Cannot persist normalized exploration for invalid character UUID {characterId}.");
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Wakes the writer so queued and retrying discoveries are written now (logout, linkdeath, saves).
+        /// </summary>
+        public static void RequestFlush()
+        {
+            if (!Unpersisted.IsEmpty)
+            {
+                WriterSignal.Set();
+            }
+        }
+
+        /// <summary>
+        /// Wakes the writer and waits until every accepted discovery is written or the timeout passes.
+        /// </summary>
+        public static bool FlushPendingWrites(TimeSpan timeout)
+        {
+            long deadline = Environment.TickCount64 + (long)timeout.TotalMilliseconds;
+            while (!Unpersisted.IsEmpty)
+            {
+                if (Environment.TickCount64 >= deadline)
+                {
+                    return false;
+                }
+
+                WriterSignal.Set();
+                Thread.Sleep(1);
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Called after players are saved during server shutdown. Later discoveries persist inline.
+        /// </summary>
+        public static void ShutdownWriter(TimeSpan timeout)
+        {
+            Thread writer;
+            lock (WriterLifecycleLock)
+            {
+                _writerStopped = true;
+                writer = _writerThread;
+            }
+
+            if (writer != null)
+            {
+                WriterSignal.Set();
+                if (!writer.Join(timeout))
+                {
+                    Log.Error($"Exploration writer did not stop within {timeout.TotalSeconds:N0}s; {Unpersisted.Count} discoveries may be lost.");
+                    return;
+                }
+            }
+
+            // Anything enqueued while the writer was exiting gets one final inline attempt.
+            DrainOnce(retry: null);
+        }
+
+        private static void EnqueueWrite(PendingDiscovery pending)
+        {
+            Unpersisted.TryAdd(pending, 0);
+            PendingWrites.Enqueue(pending);
+            EnsureWriterStarted();
+            WriterSignal.Set();
+        }
+
+        private static void EnsureWriterStarted()
+        {
+            if (Volatile.Read(ref _writerThread) != null)
+            {
+                return;
+            }
+
+            lock (WriterLifecycleLock)
+            {
+                if (_writerThread != null || _writerStopped)
+                {
+                    return;
+                }
+
+                var thread = new Thread(WriterLoop)
+                {
+                    Name = "ExplorationWriter",
+                    IsBackground = true
+                };
+                thread.Start();
+                Volatile.Write(ref _writerThread, thread);
+            }
+        }
+
+        private static void WriterLoop()
+        {
+            var retry = new List<PendingDiscovery>();
+            while (true)
+            {
+                bool stopping = _writerStopped;
+                DrainOnce(stopping ? null : retry);
+                if (stopping)
+                {
+                    return;
+                }
+
+                if (retry.Count == 0)
+                {
+                    WriterSignal.WaitOne();
+                    continue;
+                }
+
+                // A failed write is retried after a delay, or sooner when a flush is requested.
+                WriterSignal.WaitOne(RetryDelayMs);
+                for (int i = 0; i < retry.Count; i++)
+                {
+                    PendingWrites.Enqueue(retry[i]);
+                }
+
+                retry.Clear();
+            }
+        }
+
+        /// <summary>
+        /// Writes everything queued, in order. Failures go to <paramref name="retry"/>; with no retry
+        /// list (shutdown) this is the last attempt.
+        /// </summary>
+        private static void DrainOnce(List<PendingDiscovery> retry)
+        {
+            while (PendingWrites.TryDequeue(out PendingDiscovery pending))
+            {
+                bool written;
+                try
+                {
+                    written = TryPersistPending(pending);
+                }
+                catch (Exception exception)
+                {
+                    Log.Error($"Exploration write failed for entity '{pending.EntityKey}'.", exception);
+                    written = false;
+                }
+
+                if (written)
+                {
+                    Unpersisted.TryRemove(pending, out _);
+                }
+                else if (retry == null || ++pending.Attempts >= MaxWriteAttempts)
+                {
+                    Unpersisted.TryRemove(pending, out _);
+                    Log.Error($"Giving up on exploration '{pending.EntityKey}' for character {pending.CharacterId}; it stays explored only until relog.");
+                }
+                else
+                {
+                    retry.Add(pending);
+                }
+            }
+        }
+
+        private static bool TryPersistPending(PendingDiscovery pending)
+        {
+            // Each store is tracked separately so a retry never duplicates a legacy row.
+            bool success = true;
+            if (Properties.EXPLORATION_LEGACY_WRITE_ENABLED && !pending.LegacyWritten)
+            {
+                pending.LegacyWritten = GameServer.Database.AddObject(CreateLegacyRow(
+                    pending.CharacterId, pending.AccountName, pending.EntityKey, pending.SourceType, pending.DiscoveredAtUtc));
+                success &= pending.LegacyWritten;
+            }
+
+            if (Properties.EXPLORATION_NORMALIZED_WRITE_ENABLED && !pending.NormalizedWritten)
+            {
+                pending.NormalizedWritten = TryWriteNormalized(
+                    pending.CharacterId,
+                    pending.AccountName,
+                    pending.EntityKey,
+                    SourceTypeToId(pending.SourceType),
+                    pending.DiscoveredAtUtc);
+                success &= pending.NormalizedWritten;
+            }
+
+            return success;
+        }
+
+        private static void MergeUnpersisted(string characterId, string accountName, HashSet<string> destination)
+        {
+            if (Unpersisted.IsEmpty)
+            {
+                return;
+            }
+
+            foreach (KeyValuePair<PendingDiscovery, byte> entry in Unpersisted)
+            {
+                PendingDiscovery pending = entry.Key;
+                bool matches = pending.AccountName != null
+                    ? string.Equals(pending.AccountName, accountName, StringComparison.Ordinal)
+                    : characterId != null && string.Equals(pending.CharacterId, characterId, StringComparison.Ordinal);
+                if (matches)
+                {
+                    destination.Add(pending.EntityKey);
+                }
+            }
+        }
+
+        private static DBPlayerExplored CreateLegacyRow(
+            string characterId,
+            string accountName,
+            string entityKey,
+            string sourceType,
+            DateTime discoveredAtUtc)
+        {
+            return new DBPlayerExplored
+            {
+                PlayerID = characterId,
+                EntityID = entityKey,
+                Type = sourceType ?? string.Empty,
+                Date = discoveredAtUtc,
+                AccountName = accountName,
+                Dirty = true
+            };
         }
 
         public static bool PersistDiscovery(
@@ -97,16 +379,12 @@ WHERE ae.account_name = @accountName;";
             if (Properties.EXPLORATION_LEGACY_WRITE_ENABLED)
             {
                 hasWriteStore = true;
-                var legacy = new DBPlayerExplored
-                {
-                    PlayerID = player.DBCharacter.ObjectId,
-                    EntityID = entityKey,
-                    Type = sourceType ?? string.Empty,
-                    Date = discoveredAtUtc,
-                    AccountName = accountWide ? player.DBCharacter.AccountName : null,
-                    Dirty = true
-                };
-                success &= GameServer.Database.AddObject(legacy);
+                success &= GameServer.Database.AddObject(CreateLegacyRow(
+                    player.DBCharacter.ObjectId,
+                    accountWide ? player.DBCharacter.AccountName : null,
+                    entityKey,
+                    sourceType,
+                    discoveredAtUtc));
             }
 
             if (Properties.EXPLORATION_NORMALIZED_WRITE_ENABLED)
@@ -148,6 +426,10 @@ WHERE ae.account_name = @accountName;";
                 return;
             }
 
+            // Merged before the read: a discovery still queued now is included here, and one
+            // written after this point is already in the rows read below.
+            MergeUnpersisted(player.DBCharacter.ObjectId, player.DBCharacter.AccountName, destination);
+
             if (!Properties.EXPLORATION_NORMALIZED_READ_ENABLED)
             {
                 LoadLegacy(player, destination);
@@ -175,6 +457,8 @@ WHERE ae.account_name = @accountName;";
             {
                 return result;
             }
+
+            MergeUnpersisted(characterId: null, accountName, result);
 
             if (!Properties.EXPLORATION_NORMALIZED_READ_ENABLED)
             {
