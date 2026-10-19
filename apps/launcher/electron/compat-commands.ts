@@ -927,12 +927,17 @@ function installCompanionInputBlurHandler(window: BrowserWindow): void {
       rememberedCompanionForegroundWindows.set(windowId, foreground);
     }
 
-    // A BrowserWindow blur can arrive after the renderer has already asked us
-    // to leave input mode. Do not run a second restore pass: the first pass
-    // may already have returned the exact game HWND to the foreground, and a
-    // delayed duplicate can make Windows select the taskbar or another app.
+    // Changing focusability while entering text-input mode can emit a
+    // transient blur. The explicit request is still in flight, so restoring
+    // no-activate mode here would immediately undo focusCompanionInput() and
+    // make Windows bounce between the companion and the taskbar.
+    //
+    // When the renderer really leaves input mode, restoreCompanionMouseInput()
+    // clears both the explicit marker and the saved foreground HWND before the
+    // delayed BrowserWindow blur can arrive. Only an unpaired activation with
+    // a saved foreground window needs recovery here.
     if (
-      explicitInputFocusWindows.has(windowId) ||
+      !explicitInputFocusWindows.has(windowId) &&
       previousForegroundWindows.has(windowId)
     )
       restoreCompanionMouseInput(window);
