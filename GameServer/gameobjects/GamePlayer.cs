@@ -13040,6 +13040,10 @@ namespace DOL.GS
         /// </summary>
         public override void SaveIntoDatabase()
         {
+            // [BT] Quest Director defers intermediate objective progress to the player save. Runs first
+            // (with its own error handling) so a failure elsewhere in the save cannot skip it.
+            global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.FlushPendingProgress(this);
+
             try
             {
                 // [BT] GoldEvents

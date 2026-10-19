@@ -35,7 +35,9 @@ public static class QuestDirectorNpcBehaviorService
             {
                 if (entry.Epoch == Epoch && !Suspended) Progress(player, entry.Signal, null, deferIntermediatePersistence: true);
             }, () => QuestDirectorEventService.Instance.Post(static bindings => bindings.DrainEvents(), this),
-                () => FlushDirty(player));
+                // Intermediate objective counts (kills, item uses) are written with the player save;
+                // completions save immediately and leaving flushes the rest.
+                afterBatch: null);
         }
         private void DrainEvents()
         {
@@ -45,7 +47,9 @@ public static class QuestDirectorNpcBehaviorService
             Events.Drain();
         }
 
-        internal void FlushDirty(GamePlayer player)
+        // Deferred progress refreshed the journal when it changed; player-save
+        // flushes only need to persist it.
+        internal void FlushDirty(GamePlayer player, bool refreshJournal = true)
         {
             while (DirtyRuntimes.Count > 0)
             {
@@ -53,7 +57,7 @@ public static class QuestDirectorNpcBehaviorService
                 if (!enumerator.MoveNext()) break;
                 QuestDirectorRuntimeState runtime = enumerator.Current;
                 QuestDirectorPersistenceService.Save(player, runtime);
-                QuestDirectorJournalService.Refresh(player, runtime);
+                if (refreshJournal) QuestDirectorJournalService.Refresh(player, runtime);
                 DirtyRuntimes.Remove(runtime);
             }
         }
@@ -780,6 +784,20 @@ public static class QuestDirectorNpcBehaviorService
         {
             bindings.Events.Flush();
             bindings.FlushDirty(player);
+        }
+    }
+
+    /// <summary>
+    /// Persists intermediate objective progress deferred until the player is saved. Called by
+    /// player saves so periodic world saves and shutdown cover it; never applies queued events.
+    /// </summary>
+    public static void FlushPendingProgress(GamePlayer player)
+    {
+        if (player == null || !Bindings.TryGetValue(player, out PlayerBindings bindings)) return;
+        using (bindings.Gate.Enter())
+        {
+            try { bindings.FlushDirty(player, refreshJournal: false); }
+            catch (Exception ex) { Log.Error($"Could not save pending Quest Director progress for '{player.Name}'.", ex); }
         }
     }
 
