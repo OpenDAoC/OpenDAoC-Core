@@ -678,70 +678,85 @@ namespace DOL.GS
         BTUIMapMarker playerMarker = null;
         private readonly MapMarkerPositionTracker _mapMarkerPositionTracker = new MapMarkerPositionTracker();
 
+        private readonly object _mapMarkerSync = new();
+
+        /// <summary>
+        /// Sends the player's live map markers if the map is open and they changed. Called on
+        /// movement, and by time trials when an objective monster dies so its dot goes at once.
+        /// </summary>
+        public void UpdateMapMarkers()
+        {
+            // Position updates (client threads) and trial kills (game loop) can both get here.
+            lock (_mapMarkerSync)
+            {
+                bool legacyMapLeaseActive = GameLoop.GameLoopTime < LastTrackPositionChangeTime + 5000;
+                bool signalRMapWindowOpen = LauncherHubConnectionStore.HasOpenMapWindowForAccount(Client?.Account?.Name);
+                if ((legacyMapLeaseActive || signalRMapWindowOpen) && CurrentZone != null)
+                {
+                    List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
+                    if (playerMarker == null)
+                    {
+                        playerMarker = new BTUIMapMarker()
+                        {
+
+                            id = $"main_player",
+                            name = this.Name,
+                            type = EMapMarkerType.MainPlayer.GetStringValue(),
+                            x = X - (CurrentZone.XOffset),
+                            y = Y - (CurrentZone.YOffset),
+                            z = Z,
+                            heading = Heading,
+                            zoneId = CurrentZone?.ZoneSkinID
+                        };
+                    }
+                    playerMarker.x = X - (CurrentZone.XOffset);
+                    playerMarker.y = Y - (CurrentZone.YOffset);
+                    playerMarker.z = Z;
+                    playerMarker.heading = Heading;
+                    playerMarker.zoneId = CurrentZone.ZoneSkinID;
+                    markers.Add(playerMarker);
+                    if (Group != null && Group.MemberCount > 1)
+                    {
+                        foreach (GamePlayer groupPlayer in Group.GetPlayersInTheGroup())
+                        {
+                            if (groupPlayer == null || groupPlayer == this || groupPlayer.CurrentZone == null)
+                            {
+                                continue;
+                            }
+
+                            markers.Add(new BTUIMapMarker()
+                            {
+                                id = $"group_member_{groupPlayer.InternalID}",
+                                name = groupPlayer.Name,
+                                type = EMapMarkerType.GroupMember.GetStringValue(),
+                                x = groupPlayer.X - groupPlayer.CurrentZone.XOffset,
+                                y = groupPlayer.Y - groupPlayer.CurrentZone.YOffset,
+                                z = groupPlayer.Z,
+                                heading = groupPlayer.Heading,
+                                zoneId = groupPlayer.CurrentZone.ZoneSkinID,
+                                metadata = new
+                                {
+                                    level = groupPlayer.Level,
+                                    classId = groupPlayer.CharacterClass?.ID
+                                }
+                            });
+                        }
+                    }
+
+                    // Inside a time trial, a red dot for each objective monster still alive.
+                    if (CurrentRegion is TimeTrialInstance { Run: { } trialRun })
+                        markers.AddRange(trialRun.ObjectiveMapMarkers);
+
+                    if (_mapMarkerPositionTracker.HasChanged(markers))
+                        WebSocket.SendUpdateMapObjects(markers);
+
+                }
+            }
+        }
+
         public void HandlePlayerPositionChange()
         {
-            bool legacyMapLeaseActive = GameLoop.GameLoopTime < LastTrackPositionChangeTime + 5000;
-            bool signalRMapWindowOpen = LauncherHubConnectionStore.HasOpenMapWindowForAccount(Client?.Account?.Name);
-            if ((legacyMapLeaseActive || signalRMapWindowOpen) && CurrentZone != null)
-            {
-                List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
-                if (playerMarker == null)
-                {
-                    playerMarker = new BTUIMapMarker()
-                    {
-
-                        id = $"main_player",
-                        name = this.Name,
-                        type = EMapMarkerType.MainPlayer.GetStringValue(),
-                        x = X - (CurrentZone.XOffset),
-                        y = Y - (CurrentZone.YOffset),
-                        z = Z,
-                        heading = Heading,
-                        zoneId = CurrentZone?.ZoneSkinID
-                    };
-                }
-                playerMarker.x = X - (CurrentZone.XOffset);
-                playerMarker.y = Y - (CurrentZone.YOffset);
-                playerMarker.z = Z;
-                playerMarker.heading = Heading;
-                playerMarker.zoneId = CurrentZone.ZoneSkinID;
-                markers.Add(playerMarker);
-                if (Group != null && Group.MemberCount > 1)
-                {
-                    foreach (GamePlayer groupPlayer in Group.GetPlayersInTheGroup())
-                    {
-                        if (groupPlayer == null || groupPlayer == this || groupPlayer.CurrentZone == null)
-                        {
-                            continue;
-                        }
-
-                        markers.Add(new BTUIMapMarker()
-                        {
-                            id = $"group_member_{groupPlayer.InternalID}",
-                            name = groupPlayer.Name,
-                            type = EMapMarkerType.GroupMember.GetStringValue(),
-                            x = groupPlayer.X - groupPlayer.CurrentZone.XOffset,
-                            y = groupPlayer.Y - groupPlayer.CurrentZone.YOffset,
-                            z = groupPlayer.Z,
-                            heading = groupPlayer.Heading,
-                            zoneId = groupPlayer.CurrentZone.ZoneSkinID,
-                            metadata = new
-                            {
-                                level = groupPlayer.Level,
-                                classId = groupPlayer.CharacterClass?.ID
-                            }
-                        });
-                    }
-                }
-
-                // Inside a time trial, a red dot for each objective monster still alive.
-                if (CurrentRegion is TimeTrialInstance { Run: { } trialRun })
-                    markers.AddRange(trialRun.ObjectiveMapMarkers);
-
-                if (_mapMarkerPositionTracker.HasChanged(markers))
-                    WebSocket.SendUpdateMapObjects(markers);
-
-            }
+            UpdateMapMarkers();
             
             // Check for zone change and fire event
             Zone currentZone = this.CurrentZone;
