@@ -41,11 +41,28 @@ namespace DOL.GS
         /// </summary>
         public static void LoadProgression(GamePlayer player)
         {
+            LoadProgression(player, null, true);
+        }
+
+        /// <summary>
+        /// Same as <see cref="LoadProgression(GamePlayer)"/> with the row already read (null when there is none).
+        /// </summary>
+        public static void LoadProgression(GamePlayer player, DbContenderProgression dbProgression)
+        {
+            LoadProgression(player, dbProgression, false);
+        }
+
+        private static void LoadProgression(GamePlayer player, DbContenderProgression dbProgression, bool readFromDatabase)
+        {
             try
             {
-                var dbProgression = GameServer.Database.SelectObject<DbContenderProgression>(
-                    DB.Column("PlayerName").IsEqualTo(player.Name)
-                    .And(DB.Column("Realm").IsEqualTo((int)player.Realm)));
+                if (readFromDatabase)
+                {
+                    dbProgression = GameServer.Database.SelectObject<DbContenderProgression>(
+                        DB.Column("PlayerName").IsEqualTo(player.Name)
+                        .And(DB.Column("Realm").IsEqualTo((int)player.Realm)));
+                }
+
                 string key = $"{player.Name}_{player.Realm}";
 
                 dbProgression ??= new DbContenderProgression

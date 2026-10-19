@@ -246,7 +246,8 @@ namespace DOL.GS
             if (online != null)
                 return IsAllowedFor(online);
 
-            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(normalizedAccountName);
+            // Only the priv level is read, so the account's relations (characters, friends, ...) are not loaded.
+            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(normalizedAccountName, loadRelations: false);
             return account != null && account.PrivLevel >= MinimumPrivLevel;
         }
 

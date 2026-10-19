@@ -3223,9 +3223,78 @@ namespace DOL.GS
         private const int MaxMacroSteps = 13;
         private const int MaxMacros = 15;
  
-        public override async Task LoadFromDatabaseAsync(DataObject obj)
+        // Rows read in the base load batch, off the game loop, instead of one by one on it.
+        private LoginRow<DBPlayerSettings> _loginSettings;
+        private LoginRow<List<DBSpec>> _loginSpecs;
+        private LoginRow<List<DBPlayerEntityInfluence>> _loginEntityInfluences;
+        private LoginRow<List<DBCharacterXSequenceBinding>> _loginSequenceBindings;
+        private LoginRow<List<DBMacro>> _loginMacros;
+        private LoginRow<HashSet<string>> _loginExplored;
+
+        protected override void AddLoadPrefetchTasks(List<Task> tasks)
         {
-            await base.LoadFromDatabaseAsync(obj);
+            base.AddLoadPrefetchTasks(tasks);
+            string characterId = DBCharacter.ObjectId;
+            string internalId = InternalID;
+            bool loadExploration = this is FakePlayer == false;
+
+            tasks.Add(RunLoginPrefetch(() =>
+            {
+                _loginSettings = ReadLoginRow(() => GameServer.Database.FindObjectByKey<DBPlayerSettings>(characterId));
+                _loginSpecs = ReadLoginRow(() => GameServer.Database.SelectObjects<DBSpec>(DB.Column("DOLCharacters_ID").IsEqualTo(characterId)).ToList());
+                _loginSequenceBindings = ReadLoginRow(() => DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(characterId)));
+                _loginMacros = ReadLoginRow(() => GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(characterId)).ToList());
+                _loginEntityInfluences = ReadLoginRow(() => GameServer.Database.SelectObjects<DBPlayerEntityInfluence>(DB.Column("PlayerID").IsEqualTo(internalId)).ToList());
+
+                if (loadExploration)
+                {
+                    _loginExplored = ReadLoginRow(() =>
+                    {
+                        HashSet<string> explored = new(StringComparer.Ordinal);
+                        ExplorationStorageService.LoadForPlayer(this, explored);
+                        return explored;
+                    });
+                }
+            }));
+        }
+
+        protected override void ApplyLoadPrefetch()
+        {
+            base.ApplyLoadPrefetch();
+
+            // Only fill what the lazy getters have not loaded yet; anything missing is read by them as before.
+            if (m_settings == null && TakeLoginRow(ref _loginSettings) is { Value: DBPlayerSettings settings })
+                m_settings = settings;
+
+            // No specs means the getter has to create the initial ones, so leave that to it.
+            if (_specs == null && TakeLoginRow(ref _loginSpecs) is { Value.Count: > 0 } specs)
+                _specs = specs.Value;
+
+            if (m_entityInfluences == null && TakeLoginRow(ref _loginEntityInfluences) is { Value: List<DBPlayerEntityInfluence> influences })
+                m_entityInfluences = influences;
+
+            _loginSettings = null;
+            _loginSpecs = null;
+            _loginEntityInfluences = null;
+        }
+
+        /// <summary>The cast sequence bindings read by the load, once. Null when they were not read.</summary>
+        internal List<DBCharacterXSequenceBinding> TakeLoginSequenceBindings()
+        {
+            return TakeLoginRow(ref _loginSequenceBindings)?.Value;
+        }
+
+        private static LoginRow<T> TakeLoginRow<T>(ref LoginRow<T> prefetch)
+        {
+            LoginRow<T> row = prefetch;
+            prefetch = null;
+            return row;
+        }
+
+        public override async Task LoadFromDatabaseAsync(DataObject obj, bool refreshCharacterRelations = false)
+        {
+            await base.LoadFromDatabaseAsync(obj, refreshCharacterRelations);
+            _loginSequenceBindings = null; // Taken by the base load; never let a later reload see this copy.
 
             RealmStandingService.LoadForPlayer(this);
 
@@ -3236,13 +3305,20 @@ namespace DOL.GS
             SpecSwapService.LoadForPlayer(this);
 
             OnQuestsChanged();
-            Macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
+            Macros = TakeLoginRow(ref _loginMacros)?.Value ?? GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
             LoadMacroData();
 
             if (this is FakePlayer == false)
             {
-                ExploreList = new HashSet<string>(StringComparer.Ordinal);
-                ExplorationStorageService.LoadForPlayer(this, ExploreList);
+                HashSet<string> explored = TakeLoginRow(ref _loginExplored)?.Value;
+
+                if (explored == null)
+                {
+                    explored = new HashSet<string>(StringComparer.Ordinal);
+                    ExplorationStorageService.LoadForPlayer(this, explored);
+                }
+
+                ExploreList = explored;
 
                 Dictionary<ushort, ExploreZoneProgress> areaProgressByZone =
                     ExplorationAreaControllerNPC.BuildAreaProgressByZone(ExploreList);
