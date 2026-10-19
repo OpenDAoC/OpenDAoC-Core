@@ -180,9 +180,9 @@ function PatchNoteLink({ url, children }: { url: string; children: string }) {
       href={url}
       target="_blank"
       rel="noreferrer"
-      title={url}
+      aria-label={url}
       onClick={handleClick}
-      className="text-[#d9b770] underline decoration-dotted underline-offset-2 hover:text-[#f1d08a]"
+      className="cursor-pointer text-[#d9b770] no-underline hover:text-[#f1d08a]"
     >
       {children}
     </a>
@@ -218,7 +218,7 @@ function renderPatchNoteText(
           {label}
         </PatchNoteLink>
       ) : (
-        <span key={index} title={part}>
+        <span key={index} aria-label={part}>
           {label}
         </span>
       );
