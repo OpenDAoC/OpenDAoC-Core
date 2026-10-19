@@ -17,13 +17,20 @@ namespace DOL.GS
         public GameLocation EntryLocation { get; private set; }
         public bool HasPlayersInside => PlayersInside.Count > 0;
         private readonly List<GameNPC> _waveTemplates = new();
+        // The source rows being cloned while LoadTimeTrial runs, when they were read before it.
+        private TimeTrialSourceRows _sourceRows;
 
         public TimeTrialInstance(ushort id, RegionData data) : base(id, data)
         {
             DestroyWhenEmpty = false;
         }
 
-        public bool LoadTimeTrial(TimeTrialDefinition definition, out string error)
+        public bool LoadTimeTrial(TimeTrialDefinition definition, out string error) =>
+            LoadTimeTrial(definition, null, out error);
+
+        /// <param name="sourceRows">The source region's rows read before the start reached the game
+        /// loop, or null to read them here.</param>
+        public bool LoadTimeTrial(TimeTrialDefinition definition, TimeTrialSourceRows sourceRows, out string error)
         {
             error = string.Empty;
             Definition = definition;
@@ -35,7 +42,10 @@ namespace DOL.GS
                 return false;
             }
 
-            List<DbMob> sourceMobs = DOLDB<DbMob>.SelectObjects(DB.Column(nameof(DbMob.Region)).IsEqualTo(definition.SourceRegionId));
+            if (sourceRows != null && sourceRows.RegionId != definition.SourceRegionId)
+                sourceRows = null;
+            List<DbMob> sourceMobs = sourceRows?.Mobs
+                ?? DOLDB<DbMob>.SelectObjects(DB.Column(nameof(DbMob.Region)).IsEqualTo(definition.SourceRegionId));
             DbMob[] mobsToClone = sourceMobs
                 .Where(mob => ShouldCloneMob(sourceRegion, mob, definition.SourceZoneId)
                     && (definition.ObjectiveType != "wave_survival" || mob.Name.IndexOf(definition.Rules.ObjectiveNameContains, StringComparison.OrdinalIgnoreCase) >= 0))
@@ -55,7 +65,15 @@ namespace DOL.GS
             long merchantCount = 0;
             long itemCount = 0;
             long bindCount = 0;
-            LoadFromDatabase(mobsToClone, ref mobCount, ref merchantCount, ref itemCount, ref bindCount);
+            _sourceRows = sourceRows;
+            try
+            {
+                LoadFromDatabase(mobsToClone, ref mobCount, ref merchantCount, ref itemCount, ref bindCount);
+            }
+            finally
+            {
+                _sourceRows = null;
+            }
 
             ObjectiveMobs.Clear();
             foreach (GameNPC mob in GetMobsInsideInstance(false))
@@ -116,6 +134,12 @@ namespace DOL.GS
 
             return true;
         }
+
+        protected override IList<DbWorldObject> SelectSkinStaticObjects() =>
+            _sourceRows != null && _sourceRows.RegionId == Skin ? _sourceRows.StaticObjects : base.SelectSkinStaticObjects();
+
+        protected override IList<DbArea> SelectSkinAreas() =>
+            _sourceRows != null && _sourceRows.RegionId == Skin ? _sourceRows.Areas : base.SelectSkinAreas();
 
         public override void OnPlayerEnterInstance(GamePlayer player)
         {
@@ -293,6 +317,26 @@ namespace DOL.GS
             !string.IsNullOrEmpty(classType)
             && (classType.StartsWith(typeof(global::Blackthorn.GS.NPCArea_ZonePoint).FullName, StringComparison.Ordinal)
                 || classType == typeof(global::Blackthorn.GS.ZonePointTarget).FullName);
+    }
+
+    /// <summary>
+    /// The rows a Time Trial instance clones from its source region: the same three selects the
+    /// start would otherwise run on the game loop, read beforehand on another thread.
+    /// </summary>
+    public sealed class TimeTrialSourceRows
+    {
+        public ushort RegionId { get; private init; }
+        public List<DbMob> Mobs { get; private init; }
+        public IList<DbWorldObject> StaticObjects { get; private init; }
+        public IList<DbArea> Areas { get; private init; }
+
+        public static TimeTrialSourceRows Load(ushort regionId) => new()
+        {
+            RegionId = regionId,
+            Mobs = DOLDB<DbMob>.SelectObjects(DB.Column(nameof(DbMob.Region)).IsEqualTo(regionId)),
+            StaticObjects = DOLDB<DbWorldObject>.SelectObjects(DB.Column("Region").IsEqualTo(regionId)),
+            Areas = DOLDB<DbArea>.SelectObjects(DB.Column("Region").IsEqualTo(regionId))
+        };
     }
 
     // Wave mobs must not turn an instance into a repeatable source of ordinary loot/XP.

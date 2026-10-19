@@ -12,5 +12,7 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <Using Include="Xunit" />
     <Compile Include="../UnitTests/blackthorn/TimeTrialRulesTests.cs" Link="TimeTrialRulesTests.cs" />
+    <Compile Include="../IntegrationTests/TestGameServer.cs" Link="TestGameServer.cs" />
+    <Compile Include="../IntegrationTests/TestWorld.cs" Link="TestWorld.cs" />
   </ItemGroup>
 </Project>

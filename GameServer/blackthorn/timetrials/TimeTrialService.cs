@@ -130,33 +130,76 @@ namespace DOL.GS
             return trials.Count == 0 ? null : trials[0];
         }
 
-        public bool TryStartSelectedTrial(GamePlayer leader, string definitionId, out string message)
+        public bool TryStartSelectedTrial(GamePlayer leader, string definitionId, out string message) =>
+            TryStartSelectedTrial(leader, definitionId, null, out message);
+
+        private bool TryStartSelectedTrial(GamePlayer leader, string definitionId, TimeTrialSourceRows sourceRows, out string message)
         {
-            if (string.IsNullOrWhiteSpace(definitionId)) return TryStartCurrentTrial(leader, out message);
+            if (string.IsNullOrWhiteSpace(definitionId)) return TryStartCurrentTrial(leader, sourceRows, out message);
             if (leader != null)
             {
-                foreach (TimeTrialDefinition definition in GetCurrentTrials(leader.Realm))
-                    if (definition.DefinitionId.Equals(definitionId, StringComparison.OrdinalIgnoreCase))
-                        return TryStartTrial(leader, definition, out message);
+                TimeTrialDefinition definition = FindCurrentTrial(leader.Realm, definitionId);
+                if (definition != null)
+                    return TryStartTrial(leader, definition, sourceRows, out message);
             }
             message = "That Time Trial is not currently available to your realm.";
             return false;
         }
 
+        private TimeTrialDefinition FindCurrentTrial(eRealm realm, string definitionId)
+        {
+            foreach (TimeTrialDefinition definition in GetCurrentTrials(realm))
+                if (definition.DefinitionId.Equals(definitionId, StringComparison.OrdinalIgnoreCase))
+                    return definition;
+            return null;
+        }
+
+        /// <summary>
+        /// Reads the source region rows of the trial <see cref="TryStartSelectedTrial(GamePlayer, string, out string)"/>
+        /// would pick, or returns null when that cannot be resolved here (the start then reads them
+        /// itself and reports the error as before).
+        /// </summary>
+        private TimeTrialSourceRows LoadSourceRows(GamePlayer leader, string definitionId)
+        {
+            if (leader == null)
+                return null;
+
+            TimeTrialDefinition definition = string.IsNullOrWhiteSpace(definitionId)
+                ? GetCurrentTrial(leader.Realm)
+                : FindCurrentTrial(leader.Realm, definitionId);
+            if (definition == null || !ResolveSourceRegionAndZone(definition, out ushort sourceRegionId, out _, out _))
+                return null;
+
+            return TimeTrialSourceRows.Load(sourceRegionId);
+        }
+
         /// <summary>
         /// Starts a trial from a non-game-loop thread (the launcher API). Creating the
         /// instance adds NPCs to the world, which only the game loop may do, so the start
-        /// runs on this service's tick and the caller awaits the result.
+        /// runs on this service's tick and the caller awaits the result. The source region's
+        /// rows are read first, off the loop, so the tick only has to clone them.
         /// </summary>
-        public Task<(bool Success, string Message)> StartSelectedTrialOnGameLoop(GamePlayer leader, string definitionId)
+        public async Task<(bool Success, string Message)> StartSelectedTrialOnGameLoop(GamePlayer leader, string definitionId)
         {
+            TimeTrialSourceRows sourceRows = null;
+            try
+            {
+                sourceRows = await Task.Run(() => LoadSourceRows(leader, definitionId)).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                // The start then reads the rows on the loop, as it always did.
+                if (log.IsWarnEnabled)
+                    log.Warn("Could not read Time Trial source rows before the start.", ex);
+            }
+
             // Continuations must not run on the game loop thread that completes the task.
             TaskCompletionSource<(bool, string)> result = new(TaskCreationOptions.RunContinuationsAsynchronously);
             Post(static state =>
             {
                 try
                 {
-                    bool success = state.Service.TryStartSelectedTrial(state.Leader, state.DefinitionId, out string message);
+                    bool success = state.Service.TryStartSelectedTrial(state.Leader, state.DefinitionId, state.SourceRows, out string message);
                     // Started from the guide's window: the guide points the way to the portal.
                     if (success)
                         foreach (GameNPC npc in state.Leader.GetNPCsInRadius(WorldMgr.INTERACT_DISTANCE * 2))
@@ -171,11 +214,14 @@ namespace DOL.GS
                 {
                     state.Result.SetException(ex);
                 }
-            }, (Service: this, Leader: leader, DefinitionId: definitionId, Result: result));
-            return result.Task;
+            }, (Service: this, Leader: leader, DefinitionId: definitionId, SourceRows: sourceRows, Result: result));
+            return await result.Task.ConfigureAwait(false);
         }
 
-        public bool TryStartCurrentTrial(GamePlayer leader, out string message)
+        public bool TryStartCurrentTrial(GamePlayer leader, out string message) =>
+            TryStartCurrentTrial(leader, null, out message);
+
+        private bool TryStartCurrentTrial(GamePlayer leader, TimeTrialSourceRows sourceRows, out string message)
         {
             message = string.Empty;
 
@@ -192,10 +238,13 @@ namespace DOL.GS
                 return false;
             }
 
-            return TryStartTrial(leader, definition, out message);
+            return TryStartTrial(leader, definition, sourceRows, out message);
         }
 
-        public bool TryStartTrial(GamePlayer leader, TimeTrialDefinition definition, out string message)
+        public bool TryStartTrial(GamePlayer leader, TimeTrialDefinition definition, out string message) =>
+            TryStartTrial(leader, definition, null, out message);
+
+        private bool TryStartTrial(GamePlayer leader, TimeTrialDefinition definition, TimeTrialSourceRows sourceRows, out string message)
         {
             message = string.Empty;
 
@@ -276,7 +325,7 @@ namespace DOL.GS
             definition.SourceRegionId = sourceRegionId;
             definition.SourceZoneId = sourceZoneId;
 
-            if (!instance.LoadTimeTrial(definition, out string loadError))
+            if (!instance.LoadTimeTrial(definition, sourceRows, out string loadError))
             {
                 WorldMgr.RemoveInstance(instance);
                 message = loadError;
@@ -1431,8 +1480,32 @@ namespace DOL.GS
 
         private static void PersistRunStart(TimeTrialRunState run)
         {
-            GameServer.Database.AddObject(run.DbRun);
-            GameServer.Database.AddObject(run.DbParticipants);
+            // The run id is made here, so nothing on the loop needs these rows to exist yet.
+            // Every later save of them waits for the inserts first (WaitForRunStartPersisted).
+            DbTimeTrialRun dbRun = run.DbRun;
+            DbTimeTrialRunParticipant[] participants = run.DbParticipants.ToArray();
+            run.StartPersisted = Task.Run(() =>
+            {
+                try
+                {
+                    GameServer.Database.AddObject(dbRun);
+                    GameServer.Database.AddObject(participants);
+                }
+                catch (Exception ex)
+                {
+                    if (log.IsErrorEnabled)
+                        log.Error($"Could not save the start of Time Trial run {dbRun.RunId}.", ex);
+                }
+            });
+        }
+
+        // Called before a run's rows are changed for saving: an insert finishing after the
+        // change would mark them clean, and the save would then skip them.
+        private static void WaitForRunStartPersisted(TimeTrialRunState run)
+        {
+            Task started = run.StartPersisted;
+            if (started != null && !started.IsCompleted)
+                started.Wait();
         }
 
         private void CompleteRun(
@@ -1445,6 +1518,7 @@ namespace DOL.GS
             if (run.Status != StatusRunning)
                 return;
 
+            WaitForRunStartPersisted(run);
             DateTime completedAt = DateTime.UtcNow;
             TimeSpan duration = TimeSpan.FromMilliseconds(Math.Max(0, (completedTick ?? GameLoop.GameLoopTime) - run.StartedTick));
             if (run.Definition.ObjectiveType == "kill_count")
@@ -1487,6 +1561,7 @@ namespace DOL.GS
             if (run.Status != StatusRunning)
                 return;
 
+            WaitForRunStartPersisted(run);
             run.ObjectiveMapMarkers = Array.Empty<BTUIMapMarker>();
 
             run.Status = StatusAbandoned;
@@ -1830,6 +1905,8 @@ namespace DOL.GS
         public long StartedTick { get; set; }
         public DbTimeTrialRun DbRun { get; set; }
         public List<DbTimeTrialRunParticipant> DbParticipants { get; set; } = new();
+        /// <summary>The background insert of the run's start rows; see PersistRunStart.</summary>
+        internal Task StartPersisted { get; set; }
         public List<GamePlayer> Participants { get; set; } = new();
         public bool ExitRequested { get; set; }
         public bool Starting { get; set; }

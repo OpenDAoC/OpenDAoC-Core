@@ -108,8 +108,8 @@ namespace DOL.GS
                 return;
 
             Assembly gasm = Assembly.GetAssembly(typeof(GameServer));
-            var staticObjs = DOLDB<DbWorldObject>.SelectObjects(DB.Column("Region").IsEqualTo(Skin));
-            var areaObjs = DOLDB<DbArea>.SelectObjects(DB.Column("Region").IsEqualTo(Skin));            
+            var staticObjs = SelectSkinStaticObjects();
+            var areaObjs = SelectSkinAreas();
             
             int count = mobObjs.Length + staticObjs.Count;
             if (count > 0) PreAllocateRegionSpace(count + 100);
@@ -320,6 +320,18 @@ namespace DOL.GS
             mobCount += myMobCount;
             merchantCount += myMerchantCount;
             itemCount += myItemCount;
+        }
+
+        /// <summary>The skin region's static objects to clone; subclasses may supply rows read earlier.</summary>
+        protected virtual IList<DbWorldObject> SelectSkinStaticObjects()
+        {
+            return DOLDB<DbWorldObject>.SelectObjects(DB.Column("Region").IsEqualTo(Skin));
+        }
+
+        /// <summary>The skin region's areas to clone; subclasses may supply rows read earlier.</summary>
+        protected virtual IList<DbArea> SelectSkinAreas()
+        {
+            return DOLDB<DbArea>.SelectObjects(DB.Column("Region").IsEqualTo(Skin));
         }
 
 	}
