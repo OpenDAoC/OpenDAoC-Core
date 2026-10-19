@@ -545,7 +545,8 @@ namespace DOL.GS
                 metalworking = GetCraftingSkillValue(eCraftingSkill.MetalWorking),
                 clothworking = GetCraftingSkillValue(eCraftingSkill.ClothWorking),
                 woodworking = GetCraftingSkillValue(eCraftingSkill.WoodWorking),
-                craftSkills = CraftingSkills,
+                // Copied: PlayerWebSocket serializes this on a pool thread while the game loop keeps changing them.
+                craftSkills = new Dictionary<eCraftingSkill, int>(CraftingSkills),
                 zoneId = CurrentZone?.ZoneSkinID,
                 inRvr = CurrentZone?.IsRvR,
                 inKeepArea = InKeepArea,
@@ -558,7 +559,7 @@ namespace DOL.GS
                 currentGameLoopTime = GameLoop.GameLoopTime,
                 cellSize,
                 heatmap,
-                exploreZones = ExploreZones,
+                exploreZones = new Dictionary<int, ExploreZoneProgress>(ExploreZones),
                 allCharactersInfo = allCharactersInfo,
                 group = groupInfo,
                 isVeteran = Client.Account.TipsVeteran,
@@ -676,7 +677,6 @@ namespace DOL.GS
         // Legacy map clients refresh this lease over HTTP. Current launchers report the
         // map window's lifetime through SignalR instead.
         public long LastTrackPositionChangeTime = 0;
-        BTUIMapMarker playerMarker = null;
         private readonly MapMarkerPositionTracker _mapMarkerPositionTracker = new MapMarkerPositionTracker();
 
         private readonly object _mapMarkerSync = new();
@@ -695,27 +695,20 @@ namespace DOL.GS
                 if ((legacyMapLeaseActive || signalRMapWindowOpen) && CurrentZone != null)
                 {
                     List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
-                    if (playerMarker == null)
-                    {
-                        playerMarker = new BTUIMapMarker()
-                        {
 
-                            id = $"main_player",
-                            name = this.Name,
-                            type = EMapMarkerType.MainPlayer.GetStringValue(),
-                            x = X - (CurrentZone.XOffset),
-                            y = Y - (CurrentZone.YOffset),
-                            z = Z,
-                            heading = Heading,
-                            zoneId = CurrentZone?.ZoneSkinID
-                        };
-                    }
-                    playerMarker.x = X - (CurrentZone.XOffset);
-                    playerMarker.y = Y - (CurrentZone.YOffset);
-                    playerMarker.z = Z;
-                    playerMarker.heading = Heading;
-                    playerMarker.zoneId = CurrentZone.ZoneSkinID;
-                    markers.Add(playerMarker);
+                    // A new marker each time: the send reads it on a pool thread, so reusing one and moving it here
+                    // could change a message that is still being built.
+                    markers.Add(new BTUIMapMarker()
+                    {
+                        id = $"main_player",
+                        name = this.Name,
+                        type = EMapMarkerType.MainPlayer.GetStringValue(),
+                        x = X - (CurrentZone.XOffset),
+                        y = Y - (CurrentZone.YOffset),
+                        z = Z,
+                        heading = Heading,
+                        zoneId = CurrentZone.ZoneSkinID
+                    });
                     if (Group != null && Group.MemberCount > 1)
                     {
                         foreach (GamePlayer groupPlayer in Group.GetPlayersInTheGroup())

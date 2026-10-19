@@ -29,6 +29,15 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         public PlayerWebSocket(BTPlayer p) { this.player = p; }
 
+        /// <summary>
+        /// Whether a launcher is connected for this player's account. Allocation free, so the pushes below check it
+        /// on the calling thread (usually the game loop) and skip the closure, the pool hop, the token lookup and any
+        /// payload building when nothing could receive them, which is the case for most players most of the time.
+        /// </summary>
+        private bool HasLauncherConnection()
+        {
+            return LauncherHubConnectionStore.HasConnectionsForAccount(player?.Client?.Account?.Name);
+        }
 
         public void SendUpdateInventory()
         {
@@ -97,6 +106,9 @@ namespace DOL.GS
         public void SendHouseVaultSelected(GameHouseVault vault)
         {
             if (vault?.CurrentHouse == null)
+                return;
+
+            if (!HasLauncherConnection())
                 return;
 
             int houseNumber = vault.CurrentHouse.HouseNumber;
@@ -191,6 +203,9 @@ namespace DOL.GS
             if (merchant == null)
                 return;
 
+            if (!HasLauncherConnection())
+                return;
+
             int houseNumber = merchant.HouseNumber;
 
             Task.Run(() =>
@@ -258,6 +273,9 @@ namespace DOL.GS
 
         public void SendUpdateClientState(eClientState state)
         {
+            if (!HasLauncherConnection())
+                return;
+
             Task.Run(() =>
             {
                 try
@@ -277,58 +295,29 @@ namespace DOL.GS
 
         public void SendStatusEffects(StatusEffectsUpdateMessage message)
         {
-            Task.Run(() =>
-            {
-                try
-                {
-                    string token = BlackthornWebSocket.GetPlayerToken(player);
-                    if (string.IsNullOrEmpty(token)) return;
+            if (!HasLauncherConnection())
+                return;
 
-                    _ = LauncherSignalRNotifier.NotifyStatusEffectsAsync(token, message);
-                }
-                catch (Exception ex)
-                {
-                    log.Error("WebSocket status effects update failed", ex);
-                }
-            });
+            QueueSend(message, static (token, value) => LauncherSignalRNotifier.NotifyStatusEffectsAsync(token, value),
+                "WebSocket status effects update failed");
         }
 
         public void SendStatusEffectsChanged(StatusEffectsChangeMessage message)
         {
-            Task.Run(() =>
-            {
-                try
-                {
-                    string token = BlackthornWebSocket.GetPlayerToken(player);
-                    if (string.IsNullOrEmpty(token)) return;
+            if (!HasLauncherConnection())
+                return;
 
-                    _ = LauncherSignalRNotifier.NotifyStatusEffectsChangedAsync(token, message);
-                }
-                catch (Exception ex)
-                {
-                    log.Error("WebSocket status effects change failed", ex);
-                }
-            });
+            QueueSend(message, static (token, value) => LauncherSignalRNotifier.NotifyStatusEffectsChangedAsync(token, value),
+                "WebSocket status effects change failed");
         }
 
         public void SendActiveWeaponSlot(eActiveWeaponSlot slot)
         {
-            int slotValue = (int) slot;
+            if (!HasLauncherConnection())
+                return;
 
-            Task.Run(() =>
-            {
-                try
-                {
-                    string token = BlackthornWebSocket.GetPlayerToken(player);
-                    if (string.IsNullOrEmpty(token)) return;
-
-                    _ = LauncherSignalRNotifier.NotifyActiveWeaponSlotAsync(token, slotValue);
-                }
-                catch (Exception ex)
-                {
-                    log.Error("WebSocket active weapon slot update failed", ex);
-                }
-            });
+            QueueSend((int) slot, static (token, value) => LauncherSignalRNotifier.NotifyActiveWeaponSlotAsync(token, value),
+                "WebSocket active weapon slot update failed");
         }
 
         public void SendFloatingUiEvent(
@@ -342,38 +331,65 @@ namespace DOL.GS
             string stepDisplayText = null,
             FloatingUiDamageSource source = FloatingUiDamageSource.Unknown)
         {
+            // Runs for the attacker and the defender on every hit, miss, block and parry.
+            if (!HasLauncherConnection())
+                return;
+
+            FloatingUiEventMessage message = new FloatingUiEventMessage
+            {
+                Type = type,
+                Amount = amount,
+                Crit = crit,
+                Source = source,
+                GoalType = goalType,
+                Current = current,
+                Target = target,
+                StepText = stepText,
+                StepDisplayText = stepDisplayText,
+            };
+
+            QueueSend(message, static (token, value) => LauncherSignalRNotifier.NotifyFloatingUiEventAsync(token, value),
+                "WebSocket floating UI event failed");
+        }
+
+        /// <summary>
+        /// Resolves the launcher token and sends on a pool thread. The callers capture nothing themselves, because C#
+        /// allocates a lambda's captured parameters on entry to the method, which would be before the
+        /// HasLauncherConnection check that is meant to make the no-launcher case free.
+        /// </summary>
+        private void QueueSend<TState>(TState state, Func<string, TState, Task> send, string failureMessage)
+        {
             Task.Run(() =>
             {
                 try
                 {
                     string token = BlackthornWebSocket.GetPlayerToken(player);
-                    if (string.IsNullOrEmpty(token))
-                    {
-                        return;
-                    }
+                    if (string.IsNullOrEmpty(token)) return;
 
-                    _ = LauncherSignalRNotifier.NotifyFloatingUiEventAsync(token, new FloatingUiEventMessage
-                    {
-                        Type = type,
-                        Amount = amount,
-                        Crit = crit,
-                        Source = source,
-                        GoalType = goalType,
-                        Current = current,
-                        Target = target,
-                        StepText = stepText,
-                        StepDisplayText = stepDisplayText,
-                    });
+                    _ = send(token, state);
                 }
                 catch (Exception ex)
                 {
-                    log.Error("WebSocket floating UI event failed", ex);
+                    log.Error(failureMessage, ex);
                 }
             });
         }
 
+        private static Task<bool> SendServerMessageAsync(string token, BTWebSocketMessageType type, object data)
+        {
+            string str = JsonConvert.SerializeObject(new
+            {
+                Type = type,
+                Data = data
+            });
+            return BlackthornWebSocket.SendToLauncherAsync(token, str);
+        }
+
         public void SendSpecSwap(string characterName, int previousSpecSwapId, int newSpecSwapId)
         {
+            if (!HasLauncherConnection())
+                return;
+
             Task.Run(() =>
             {
                 try
@@ -392,50 +408,20 @@ namespace DOL.GS
 
         public void SendPlayerInfo()
         {
-            var data = player.GetBTPlayerInfo();
-            Task.Run( () =>
-            {
-                try
-                {
-                    string token = BlackthornWebSocket.GetPlayerToken(player);
-                    if (token == null) return;
-                    dynamic msg = new
-                    {
-                        Type = BTWebSocketMessageType.PlayerInfo,
-                        Data = data
-                    };
-                    string str = JsonConvert.SerializeObject(msg);
-                    _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
-                }
-                catch (Exception ex)
-                {
+            if (!HasLauncherConnection())
+                return;
 
-                    log.Error("WebSocket update failed", ex);
-                }
-            });
+            // Built here on the calling thread, serialized on the pool thread.
+            QueueSend(player.GetBTPlayerInfo(), static (token, data) => SendServerMessageAsync(token, BTWebSocketMessageType.PlayerInfo, data),
+                "WebSocket update failed");
         }
         public void SendPlayerMoneyWeight()
         {
-            var data = player.GetBTPlayerMoneyWeightInfo();
-            Task.Run(() =>
-            {
-                try
-                {
-                    string token = BlackthornWebSocket.GetPlayerToken(player);
-                    if (token == null) return;
-                    dynamic msg = new
-                    {
-                        Type = BTWebSocketMessageType.PlayerMoneyWeight,
-                        Data = data
-                    };
-                    string str = JsonConvert.SerializeObject(msg);
-                    _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
-                }
-                catch (Exception ex)
-                {
-                    log.Error("WebSocket update failed", ex);
-                }
-            });
+            if (!HasLauncherConnection())
+                return;
+
+            QueueSend(player.GetBTPlayerMoneyWeightInfo(), static (token, data) => SendServerMessageAsync(token, BTWebSocketMessageType.PlayerMoneyWeight, data),
+                "WebSocket update failed");
         }
 
         public void SendAllMapObjects()
@@ -455,6 +441,9 @@ namespace DOL.GS
 
         private void SendMapObjects(BTWebSocketMessageType messageType, List<BTUIMapMarker> mapMarkers)
         {
+            if (!HasLauncherConnection())
+                return;
+
             Task.Run(async () =>
             {
                 try
@@ -473,6 +462,9 @@ namespace DOL.GS
         }
         public void  SendUpdateQuestProgress(PlayerRewardQuestProgress quest)
         {
+            if (!HasLauncherConnection())
+                return;
+
             Task.Run( () =>
             {
                 try
@@ -528,6 +520,9 @@ namespace DOL.GS
         }
         public void SendRefetchQuests()
         {
+            if (!HasLauncherConnection())
+                return;
+
             Task.Run( () =>
             {
                 try
@@ -548,6 +543,9 @@ namespace DOL.GS
 
         public void SendTimeTrialQuestProgress(int killed, int total, int wavesCompleted, int waveCount, string objectiveType)
         {
+            if (!HasLauncherConnection())
+                return;
+
             string token = BlackthornWebSocket.GetPlayerToken(player);
             if (string.IsNullOrEmpty(token)) return;
 
@@ -569,6 +567,9 @@ namespace DOL.GS
 
         public void SendRefetchExplorationPolygons(ushort zoneId)
         {
+            if (!HasLauncherConnection())
+                return;
+
             Task.Run(() =>
             {
                 try
@@ -591,6 +592,9 @@ namespace DOL.GS
         /// <returns>True if the dialog was sent successfully, false otherwise</returns>
         public void SendDialog(DialogBase dialog)
         {
+            if (!HasLauncherConnection())
+                return;
+
             Task.Run( () =>
             {
                 try
@@ -630,6 +634,9 @@ namespace DOL.GS
          
         public void OpenWindow(string window, object extraData = null)
         {
+            if (!HasLauncherConnection())
+                return;
+
             Task.Run( () =>
             {
                 try
@@ -651,6 +658,9 @@ namespace DOL.GS
         }
         public void SendCraftQueue(List<string> idnbs)
         {
+            if (!HasLauncherConnection())
+                return;
+
             Task.Run(() =>
             {
                 try
@@ -673,6 +683,9 @@ namespace DOL.GS
             {
                 return;
             }
+
+            if (!HasLauncherConnection())
+                return;
 
             Task.Run(() =>
             {
