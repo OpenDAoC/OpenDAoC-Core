@@ -47,6 +47,17 @@ namespace DOL.GS
                     });
                     return;
                 }
+
+                // A zero or negative count would split a negative stack off the source and inflate it.
+                if (move.count is <= 0)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "invalid count"
+                    });
+                    return;
+                }
             }
 
             TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
