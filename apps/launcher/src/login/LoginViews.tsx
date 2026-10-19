@@ -258,6 +258,9 @@ export function LoginForm({
   onRequestPasswordReset,
   onConfirmPasswordReset,
 }: LoginFormProps) {
+  const accountNotFound =
+    error === "This account does not exist. Please register first." ||
+    error === "Wrong username or password.";
   const isEmailRecoveryUiEnabled = CONFIG.ENABLE_EMAIL_RECOVERY_UI;
   const isChecking = !serverStats.loaded;
   const isOffline = serverStats.status === "Offline";
@@ -413,7 +416,31 @@ export function LoginForm({
                     Create Account..
                   </a>
                 </div>
-                {error && <div className="login-error">{error}</div>}
+                {error && (
+                  <div className="login-error" role="alert">
+                    {accountNotFound ? (
+                      <>
+                        This account does not exist. Please register first.{" "}
+                        <a
+                          className="underline hover:text-white"
+                          href="https://blackthorn-daoc.com/account?createAccount=true"
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(event) => {
+                            event.preventDefault();
+                            void openShell(
+                              "https://blackthorn-daoc.com/account?createAccount=true",
+                            );
+                          }}
+                        >
+                          Register an account
+                        </a>
+                      </>
+                    ) : (
+                      error
+                    )}
+                  </div>
+                )}
                 <button
                   className="login-btn"
                   onClick={async () => {

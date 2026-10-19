@@ -24,6 +24,38 @@ function props(): ComponentProps<typeof LoginForm> {
 }
 
 describe("login startup failures", () => {
+  it.each([
+    "This account does not exist. Please register first.",
+    "Wrong username or password.",
+  ])("links missing accounts to registration for response: %s", (error) => {
+    render(<LoginForm {...props()} autoLoginStatus="failed" error={error} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "This account does not exist. Please register first.",
+    );
+    expect(
+      screen.getByRole("link", { name: "Register an account" }),
+    ).toHaveAttribute(
+      "href",
+      "https://blackthorn-daoc.com/account?createAccount=true",
+    );
+  });
+
+  it("keeps incorrect-password errors separate from missing accounts", () => {
+    render(
+      <LoginForm
+        {...props()}
+        autoLoginStatus="failed"
+        error="Your password is incorrect"
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Your password is incorrect",
+    );
+    expect(
+      screen.queryByRole("link", { name: "Register an account" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows the actual login stage instead of labelling every wait as credentials", () => {
     render(
       <LoginForm {...props()} loginProgress="Connecting to live updates…" />,
