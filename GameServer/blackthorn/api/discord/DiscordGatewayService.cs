@@ -90,6 +90,9 @@ namespace DOL.GS
                 _client.Log += LogAsync;
                 _client.Ready += ReadyAsync;
                 _client.MessageReceived += MessageReceivedAsync;
+                _client.SlashCommandExecuted += DiscordGroupPlanner.HandleSlashAsync;
+                _client.ButtonExecuted += DiscordGroupPlanner.HandleComponentAsync;
+                _client.SelectMenuExecuted += DiscordGroupPlanner.HandleComponentAsync;
 
                 // Start the client
                 await _client.LoginAsync(TokenType.Bot, Properties.DISCORD_BOT_TOKEN);
@@ -493,7 +496,7 @@ namespace DOL.GS
         private static Task ReadyAsync()
         {
             log.Info($"Discord Gateway connected as {_client.CurrentUser.Username}#{_client.CurrentUser.Discriminator}");
-            return Task.CompletedTask;
+            return DiscordGroupPlanner.RegisterAsync(_client);
         }
 
         /// <summary>

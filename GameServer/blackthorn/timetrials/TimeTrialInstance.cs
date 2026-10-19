@@ -42,6 +42,8 @@ namespace DOL.GS
                 .OrderBy(mob => mob.ObjectId, StringComparer.Ordinal)
                 .Take(definition.ObjectiveType == "wave_survival" ? 64 : int.MaxValue)
                 .ToArray();
+            if (definition.ObjectiveType != "wave_survival")
+                mobsToClone = KeepShare(mobsToClone, definition.Rules.MobKeepPercent);
 
             if (mobsToClone.Length <= 0)
             {
@@ -243,6 +245,32 @@ namespace DOL.GS
         {
             foreach (GameNPC mob in ObjectiveMobs)
                 GameEventMgr.RemoveHandler(mob, GameLivingEvent.Dying, OnObjectiveMobDying);
+        }
+
+        /// <summary>
+        /// Every named monster plus <paramref name="keepPercent"/>% of the rest, picked evenly
+        /// through the (ObjectId-ordered) list so the same rows are kept on every run.
+        /// </summary>
+        public static DbMob[] KeepShare(DbMob[] mobs, int keepPercent)
+        {
+            if (keepPercent >= 100)
+                return mobs;
+
+            List<DbMob> kept = new(mobs.Length);
+            int ordinary = 0;
+            foreach (DbMob mob in mobs)
+            {
+                if (mob.IsNamed)
+                {
+                    kept.Add(mob);
+                    continue;
+                }
+                // Keep the i-th ordinary monster when the running share crosses a whole number.
+                if ((ordinary + 1) * keepPercent / 100 > ordinary * keepPercent / 100)
+                    kept.Add(mob);
+                ordinary++;
+            }
+            return kept.ToArray();
         }
 
         private static bool ShouldCloneMob(Region sourceRegion, DbMob mob, int sourceZoneId)

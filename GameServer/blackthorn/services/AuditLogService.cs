@@ -1,14 +1,14 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.IO;
 using System.Threading;
 using DOL.Database;
-using DOL.Events;
 using DOL.GS.Housing;
 using DOL.Logging;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace DOL.GS.Services
 {
@@ -70,31 +70,49 @@ namespace DOL.GS.Services
 		public const double HighUtilityThreshold = 50;
 
 		private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-		private static readonly ConcurrentQueue<AuditLogEntry> _pendingEntries = new();
-
-		private const int FlushIntervalMs = 60000;
-		private const int MaxBatchSize = 250;
-
-		private static Timer _flushTimer;
-		private static int _isFlushing;
+		private static readonly object WriterGate = new();
+		private static BufferedAuditLogWriter _writer;
+		private static long _lastRejectionWarning;
 
 		public static bool Init()
 		{
-			if (_flushTimer != null)
-				return true;
-
-			_flushTimer = new Timer(FlushPendingEntries, null, FlushIntervalMs, FlushIntervalMs);
-			log.Info("AuditLogService initialized");
-			return true;
+			lock (WriterGate)
+			{
+				if (_writer != null)
+					return true;
+				try
+				{
+					string directory = Path.Combine(GameServer.Instance.Configuration.RootDirectory, "logs", "audit");
+					_writer = new BufferedAuditLogWriter(directory,
+						ex => log.Error("Failed to write audit NDJSON batch; retaining it for retry.", ex));
+					log.Info($"AuditLogService writing buffered NDJSON to {directory}");
+					return true;
+				}
+				catch (Exception ex)
+				{
+					log.Error("Unable to initialize audit NDJSON writer.", ex);
+					return false;
+				}
+			}
 		}
 
 		public static void Shutdown()
 		{
-			Timer timer = Interlocked.Exchange(ref _flushTimer, null);
-			timer?.Change(Timeout.Infinite, Timeout.Infinite);
-			timer?.Dispose();
-
-			FlushPendingEntries();
+			lock (WriterGate)
+			{
+				if (_writer == null)
+					return;
+				try
+				{
+					_writer.Dispose();
+					log.Info("Audit NDJSON writer drained and closed.");
+				}
+				catch (Exception ex)
+				{
+					log.Error("Audit NDJSON shutdown could not drain all accepted records.", ex);
+				}
+				// Keep the stopped writer so late producers are rejected instead of restarting it.
+			}
 		}
 
 		public static void Record(GamePlayer owner, string type, object details)
@@ -113,7 +131,7 @@ namespace DOL.GS.Services
 			string serializedDetails;
 			try
 			{
-				serializedDetails = JsonConvert.SerializeObject(details ?? new { });
+				serializedDetails = JsonConvert.SerializeObject(details ?? new { }, Formatting.None);
 			}
 			catch (Exception ex)
 			{
@@ -121,14 +139,25 @@ namespace DOL.GS.Services
 				serializedDetails = "{}";
 			}
 
-			_pendingEntries.Enqueue(new AuditLogEntry
+			string record = JsonConvert.SerializeObject(new
 			{
-				Date = DateTime.Now,
+				EventId = Guid.NewGuid().ToString("N"),
+				Date = DateTime.UtcNow,
 				OwnerID = ownerID ?? string.Empty,
 				OwnerName = ownerName ?? string.Empty,
 				Type = type,
-				Details = serializedDetails
-			});
+				Details = new JRaw(serializedDetails)
+			}, Formatting.None);
+
+			BufferedAuditLogWriter writer = Volatile.Read(ref _writer);
+			if (writer == null || !writer.TryEnqueue(record))
+			{
+				long now = Environment.TickCount64;
+				long previous = Interlocked.Read(ref _lastRejectionWarning);
+				if ((previous == 0 || now - previous >= 10000) &&
+					Interlocked.CompareExchange(ref _lastRejectionWarning, now, previous) == previous)
+					log.Error("Audit event rejected: writer unavailable, stopped, or its 64 MiB pending buffer is full. Further warnings are limited to one per 10 seconds.");
+			}
 		}
 
 		public static string GetPlayerId(GamePlayer player)
@@ -335,75 +364,5 @@ namespace DOL.GS.Services
 				.ToList();
 		}
 
-		private static void FlushPendingEntries(object _ = null)
-		{
-			if (_pendingEntries.IsEmpty || Interlocked.Exchange(ref _isFlushing, 1) == 1)
-				return;
-
-			List<DbAuditLog> records = new();
-
-			try
-			{
-				while (records.Count < MaxBatchSize && _pendingEntries.TryDequeue(out AuditLogEntry entry))
-				{
-					records.Add(new DbAuditLog
-					{
-						Date = entry.Date,
-						OwnerID = entry.OwnerID,
-						OwnerName = entry.OwnerName,
-						Type = entry.Type,
-						Details = entry.Details
-					});
-				}
-
-				if (records.Count == 0)
-					return;
-
-				if (!GameServer.Database.AddObject(records))
-				{
-					log.Warn($"Batch insert returned false for {records.Count} audit log records.");
-					Requeue(records);
-				}
-			}
-			catch (Exception ex)
-			{
-				log.Error($"Failed to batch insert {records.Count} audit log records.", ex);
-				Requeue(records);
-			}
-			finally
-			{
-				Interlocked.Exchange(ref _isFlushing, 0);
-			}
-		}
-
-		private static void Requeue(IEnumerable<DbAuditLog> records)
-		{
-			foreach (DbAuditLog record in records)
-			{
-				_pendingEntries.Enqueue(new AuditLogEntry
-				{
-					Date = record.Date,
-					OwnerID = record.OwnerID,
-					OwnerName = record.OwnerName,
-					Type = record.Type,
-					Details = record.Details
-				});
-			}
-		}
-
-		[GameServerStoppedEvent]
-		public static void OnServerStopped(DOLEvent e, object sender, EventArgs args)
-		{
-			Shutdown();
-		}
-
-		private struct AuditLogEntry
-		{
-			public DateTime Date;
-			public string OwnerID;
-			public string OwnerName;
-			public string Type;
-			public string Details;
-		}
 	}
 }

@@ -1399,6 +1399,9 @@ namespace DOL.GS
 			if (log.IsInfoEnabled)
 				log.Info("Stopped");
 
+			// Drain audit events after gameplay, disconnect, and save cleanup have completed.
+			AuditLogService.Shutdown();
+
 			// Stop the logger manager last, so that all logs are flushed.
 			LoggerManager.Stop();
 			Environment.Exit(0);

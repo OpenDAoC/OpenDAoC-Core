@@ -19,7 +19,7 @@ namespace DOL.GS
 
             if (definition.MeleeCleaveRadius > 0)
                 mechanics.Add(new($"Melee cleave {definition.MeleeCleaveRadius}",
-                    $"When your melee attack hits an objective monster, every other objective monster within {definition.MeleeCleaveRadius} units of you takes the same damage. Misses, blocks and parries do not cleave. Spells and ranged attacks never cleave."));
+                    $"When your melee attack hits an objective monster, every other objective monster within {definition.MeleeCleaveRadius} units of you takes the same damage. Your pets' melee hits cleave the same way. Misses, blocks and parries do not cleave. Spells and ranged attacks never cleave."));
 
             if (rules.MobLevel > 0)
                 mechanics.Add(new($"Monsters level {rules.GetMobLevel(rules.MobLevel)}",

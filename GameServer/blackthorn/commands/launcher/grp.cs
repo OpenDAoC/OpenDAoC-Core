@@ -6,7 +6,7 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&grp",
-        new[] { "&btgrp", "&grp" },
+        new[] { "&btgrp" },
         ePrivLevel.Player,
         "Open the BTUI group window.",
         "/grp",

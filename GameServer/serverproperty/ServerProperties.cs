@@ -3654,6 +3654,9 @@ namespace DOL.GS.ServerProperties
         // Server property for Discord guild ID
         [ServerProperty("blackthorn", "discord_guild_id", "Discord guild (server) ID", "")]
         public static string DISCORD_GUILD_ID;
+
+        [ServerProperty("blackthorn", "discord_group_planner_enabled", "Enable the shared /btgrp Discord group planner in discord_guild_id", false)]
+        public static bool DISCORD_GROUP_PLANNER_ENABLED;
         
         // Server property for Discord bot token
         [ServerProperty("blackthorn", "discord_bot_token", "Discord bot token for API access", "")]

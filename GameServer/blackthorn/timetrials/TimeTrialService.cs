@@ -91,6 +91,7 @@ namespace DOL.GS
         public override void Tick()
         {
             ProcessPostedActions();
+            PushKilledDots();
 
             if (GameLoop.GameLoopTime < _nextMaintenanceTick)
                 return;
@@ -1022,13 +1023,17 @@ namespace DOL.GS
                     Broadcast(run, $"Wave {run.Waves.CurrentWave}/{run.Definition.Rules.WaveCount} cleared. {run.Definition.Rules.WaveBreakSeconds}s to recover.");
             }
             if (run.Status == StatusRunning)
+            {
                 NotifyJournalProgress(run);
+                // Members' maps lose this dot at the end of the tick (see PushKilledDots).
+                run.MapMarkersDirty = true;
+            }
         }
 
         public void ApplyMeleeCleave(AttackData primaryAttack)
         {
             if (primaryAttack == null
-                || primaryAttack.Attacker is not GamePlayer attacker
+                || primaryAttack.Attacker is not GameLiving attacker
                 || primaryAttack.Target is not GameNPC primaryTarget
                 || !primaryAttack.IsMeleeAttack
                 || primaryAttack.AttackResult is not eAttackResult.HitUnstyled and not eAttackResult.HitStyle
@@ -1037,12 +1042,18 @@ namespace DOL.GS
                 return;
             }
 
+            // Players cleave, and so do their pets: a pet's hits count for its owner.
+            GamePlayer owner = attacker as GamePlayer
+                ?? ((attacker as GameNPC)?.Brain as IControlledBrain)?.GetPlayerOwner();
+            if (owner == null)
+                return;
+
             // Ordinary melee hits never acquire the trial service's global lock.
             TimeTrialRunState run = (attacker.CurrentRegion as TimeTrialInstance)?.Run;
 
             if (run == null
                 || run.Status != StatusRunning
-                || !run.ReturnLocations.ContainsKey(attacker.ObjectId)
+                || !run.ReturnLocations.ContainsKey(owner.ObjectId)
                 || run.Definition.MeleeCleaveRadius <= 0
                 || !run.ObjectiveMobs.Contains(primaryTarget))
             {
@@ -1094,14 +1105,24 @@ namespace DOL.GS
 
                 cleaveTarget.OnAttackedByEnemy(cleaveAttack);
                 primaryAttack.Attacker.DealDamage(cleaveAttack);
-                SendMeleeCleaveHitMessage(attacker, cleaveAttack);
+                SendMeleeCleaveHitMessage(owner, attacker, cleaveAttack);
             }
         }
 
-        private static void SendMeleeCleaveHitMessage(GamePlayer attacker, AttackData cleaveAttack)
+        private static void SendMeleeCleaveHitMessage(GamePlayer attacker, GameLiving striker, AttackData cleaveAttack)
         {
             if (attacker?.Out == null || cleaveAttack?.Target == null)
                 return;
+
+            // A pet's cleave is reported to its owner by the pet's name.
+            if (striker != attacker)
+            {
+                attacker.Out.SendMessage(
+                    $"Your {striker.Name}'s cleave hits {cleaveAttack.Target.GetName(0, false)} for {cleaveAttack.Damage + cleaveAttack.CriticalDamage} damage!",
+                    eChatType.CT_YouHit,
+                    eChatLoc.CL_SystemWindow);
+                return;
+            }
 
             string weaponName = cleaveAttack.Weapon == null
                 ? "your weapon"
@@ -1191,8 +1212,8 @@ namespace DOL.GS
                 ObjectiveType = ObjectiveKillAllMobs,
                 DownlevelTo = 0,
                 MeleeCleaveRadius = 300,
-                RulesetKey = "nisse_lair_melee_cleave_300_mob_plus_42_max_5",
-                RulesetJson = "{\"minPlayers\":1,\"maxPlayers\":5,\"mobLevelBonus\":42,\"entryPosition\":{\"x\":34693,\"y\":33173,\"z\":16447,\"heading\":1039},\"mechanics\":[{\"type\":\"melee_cleave\",\"radius\":300}]}",
+                RulesetKey = "nisse_lair_melee_cleave_300_mob_plus_38_half_named_max_5",
+                RulesetJson = "{\"minPlayers\":1,\"maxPlayers\":5,\"mobLevelBonus\":38,\"mobKeepPercent\":50,\"entryPosition\":{\"x\":34693,\"y\":33173,\"z\":16447,\"heading\":1039},\"mechanics\":[{\"type\":\"melee_cleave\",\"radius\":300}]}",
                 Enabled = true,
                 CreatedAt = DateTime.UtcNow
             });
@@ -1534,6 +1555,28 @@ namespace DOL.GS
 
         // Players' map updates run on parallel client threads and only read this array,
         // so they never walk the objective sets that kills change on this service's tick.
+        // Once per tick, however many monsters died in it (a cleave can kill several at once):
+        // rebuild the dots of trials with kills and push them to members inside with the map open.
+        private void PushKilledDots()
+        {
+            _runSnapshot.Clear();
+            lock (_sync)
+                foreach (TimeTrialRunState active in _activeRunsByRegion.Values)
+                    if (active.MapMarkersDirty)
+                        _runSnapshot.Add(active);
+
+            foreach (TimeTrialRunState run in _runSnapshot)
+            {
+                run.MapMarkersDirty = false;
+                if (run.Status != StatusRunning)
+                    continue;
+                RefreshObjectiveMapMarkers(run);
+                foreach (GamePlayer participant in run.Participants)
+                    if (participant is BTPlayer btPlayer && participant.CurrentRegion == run.Instance)
+                        btPlayer.UpdateMapMarkers();
+            }
+        }
+
         private static void RefreshObjectiveMapMarkers(TimeTrialRunState run)
         {
             List<BTUIMapMarker> markers = new(run.ObjectiveMobs.Count);
@@ -1740,10 +1783,13 @@ namespace DOL.GS
             {
                 rules.MinPlayers = 1;
                 rules.MaxPlayers = 5;
-                rules.MobLevelBonus = 42;
+                rules.MobLevelBonus = 38;
+                // Half the ordinary monsters; every named one stays.
+                rules.MobKeepPercent = 50;
                 // The normal dungeon entrance (production zonepoint 40) also applies to older seed rows.
                 rules.EntryPosition = new TimeTrialPosition { X = 34693, Y = 33173, Z = 16447, Heading = 1039 };
-                rulesetKey = "nisse_lair_melee_cleave_300_mob_plus_42_max_5";
+                // New key: runs with half the monsters at +38 are ranked apart from earlier runs.
+                rulesetKey = "nisse_lair_melee_cleave_300_mob_plus_38_half_named_max_5";
             }
             // Existing Nisse rows were seeded as Midgard-only; the trial is open to every realm.
             eRealm realm = isNisse ? eRealm.None : (eRealm)dbDefinition.Realm;
@@ -1799,6 +1845,8 @@ namespace DOL.GS
         public bool GmAssisted { get; set; }
         /// <summary>Red map dots for the living objective monsters, rebuilt each second by the service.</summary>
         public BTUIMapMarker[] ObjectiveMapMarkers { get; set; } = Array.Empty<BTUIMapMarker>();
+        /// <summary>An objective monster died this tick; its dot is pushed off members' maps at the tick's end.</summary>
+        public bool MapMarkersDirty { get; set; }
         /// <summary>Prepared but nobody has come through the portal yet; the clock is not running.</summary>
         public bool AwaitingFirstEntry { get; set; }
         /// <summary>Game loop time after which members who have not entered are left behind.</summary>

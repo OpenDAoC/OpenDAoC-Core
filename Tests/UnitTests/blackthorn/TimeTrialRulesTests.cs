@@ -82,12 +82,13 @@ public class TimeTrialRulesTests
 
         Assert.Equal(1, definition.Rules.MinPlayers);
         Assert.Equal(5, definition.Rules.MaxPlayers);
-        Assert.Equal(42, definition.Rules.MobLevelBonus);
+        Assert.Equal(38, definition.Rules.MobLevelBonus);
+        Assert.Equal(50, definition.Rules.MobKeepPercent);
         Assert.Equal(34693, definition.Rules.EntryPosition.X);
         Assert.Equal(33173, definition.Rules.EntryPosition.Y);
         Assert.Equal(16447, definition.Rules.EntryPosition.Z);
         Assert.Equal((ushort)1039, definition.Rules.EntryPosition.Heading);
-        Assert.Equal("nisse_lair_melee_cleave_300_mob_plus_42_max_5", definition.RulesetKey);
+        Assert.Equal("nisse_lair_melee_cleave_300_mob_plus_38_half_named_max_5", definition.RulesetKey);
         Assert.True(definition.Rules.TryValidate("kill_all_mobs", out string error), error);
     }
 

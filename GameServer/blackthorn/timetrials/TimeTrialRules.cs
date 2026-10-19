@@ -13,6 +13,8 @@ namespace DOL.GS
         public int MinLevel { get; set; } = 1;
         public int MobLevel { get; set; }
         public int MobLevelBonus { get; set; }
+        // Share of a clear or timed trial's ordinary monsters to clone (1-100); named ones are always kept.
+        public int MobKeepPercent { get; set; } = 100;
         public TimeTrialPosition EntryPosition { get; set; }
         public int TimeLimitSeconds { get; set; }
         public int DeathExplosionDamage { get; set; }
@@ -73,6 +75,8 @@ namespace DOL.GS
                 error = "Mob level must be zero (source level) or 1-65.";
             else if (MobLevelBonus < 0 || MobLevelBonus > 65)
                 error = "Mob level bonus must be between 0 and 65.";
+            else if (MobKeepPercent < 1 || MobKeepPercent > 100)
+                error = "The share of monsters to keep must be between 1 and 100 percent.";
             else if (EntryPosition != null && !EntryPosition.IsValid)
                 error = "The trial entry position must have valid coordinates and heading.";
             else if (MissingMobPenaltySeconds < 1 || MissingMobPenaltySeconds > 3600)
