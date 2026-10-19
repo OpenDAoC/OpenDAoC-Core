@@ -73,6 +73,8 @@ namespace DOL.GS.Services
 		private static readonly object WriterGate = new();
 		private static BufferedAuditLogWriter _writer;
 		private static long _lastRejectionWarning;
+		// Events passed to Record, whether or not a writer accepted them; lets tests count audits.
+		private static long _recordedEvents;
 
 		public static bool Init()
 		{
@@ -127,6 +129,8 @@ namespace DOL.GS.Services
 		{
 			if (string.IsNullOrWhiteSpace(type))
 				return;
+
+			Interlocked.Increment(ref _recordedEvents);
 
 			string serializedDetails;
 			try
