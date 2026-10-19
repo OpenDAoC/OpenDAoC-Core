@@ -82,6 +82,7 @@ namespace DOL.GS.Quests
         private long m_rewardBP;
         private string m_finishNPC;
         private string m_questDependency;
+        private QuestDependencyNames m_questDependencyNames;
         private string m_allowedClasses;
         private string m_classType;
         private byte m_realm;
@@ -1848,34 +1849,34 @@ namespace DOL.GS.Quests
                 return false; // player has done this quest the max number of times
 
             // check to see if this quest requires another to be done first TODO change questdependancy to check for quest id maybe?
-            if (!string.IsNullOrEmpty(m_questDependency))
+            if (!string.IsNullOrEmpty(m_questDependency)
+                && !player.HasFinishedRewardQuestsNamed(GetQuestDependencyNames()))
             {
-                string[] dependencies = m_questDependency.Split('|');
-                int numFound = 0;
-
-                foreach (string str in dependencies)
-                {
-                    if (str != "")
-                    {
-                        foreach (AbstractQuest q in player.GetFinishedQuests())
-                        {
-                            if (q is PlayerRewardQuestProgress && (q as PlayerRewardQuestProgress).Name.ToLower() == str.ToLower())
-                            {
-                                numFound++;
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                if (numFound < dependencies.Where(d => !string.IsNullOrEmpty(d)).Count())
-                {
-                    return false;
-                }
+                return false;
             }
 
             return true;
         }
+
+        /// <summary>
+        /// The non-empty '|'-separated names in QuestDependency, split once per dependency string
+        /// instead of on every qualification check.
+        /// </summary>
+        private string[] GetQuestDependencyNames()
+        {
+            string dependency = m_questDependency;
+            QuestDependencyNames parsed = m_questDependencyNames;
+            if (parsed == null || !ReferenceEquals(parsed.Source, dependency))
+            {
+                parsed = new QuestDependencyNames(dependency,
+                    dependency?.Split('|', StringSplitOptions.RemoveEmptyEntries) ?? Array.Empty<string>());
+                m_questDependencyNames = parsed;
+            }
+
+            return parsed.Names;
+        }
+
+        private sealed record QuestDependencyNames(string Source, string[] Names);
 
         /// <summary>
         /// Is the player currently doing this quest

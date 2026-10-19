@@ -12817,6 +12817,7 @@ namespace DOL.GS
                     _finishedRewardQuestsById.Clear();
                     _finishedRewardQuestsByIdentity.Clear();
                     _finishedRewardQuestsByDailyCategory.Clear();
+                    _finishedRewardQuestsByName.Clear();
                 }
 
                 int activeQuestCount = 0;
@@ -13886,6 +13887,7 @@ namespace DOL.GS
         private readonly Dictionary<int, List<PlayerRewardQuestProgress>> _finishedRewardQuestsById = new();
         private readonly Dictionary<string, List<PlayerRewardQuestProgress>> _finishedRewardQuestsByIdentity = new(StringComparer.Ordinal);
         private readonly Dictionary<string, List<PlayerRewardQuestProgress>> _finishedRewardQuestsByDailyCategory = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, List<PlayerRewardQuestProgress>> _finishedRewardQuestsByName = new(StringComparer.OrdinalIgnoreCase);
         private readonly Lock _questListFinishedLock = new();
         public ECSGameTimer QuestActionTimer;
 
@@ -14425,6 +14427,24 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// True when every name has a finished reward quest of that name, compared case-insensitively.
+        /// Used for quest dependencies, which are authored as quest names.
+        /// </summary>
+        internal bool HasFinishedRewardQuestsNamed(string[] questNames)
+        {
+            lock (_questListFinishedLock)
+            {
+                foreach (string questName in questNames)
+                {
+                    if (!_finishedRewardQuestsByName.ContainsKey(questName))
+                        return false;
+                }
+
+                return true;
+            }
+        }
+
         internal bool HasFinishedRewardQuest(int questId)
         {
             lock (_questListFinishedLock)
@@ -14494,6 +14514,9 @@ namespace DOL.GS
 
             if (rewardQuest.IsDailyRotationQuest && !string.IsNullOrEmpty(rewardQuest.Category))
                 AddFinishedRewardQuestIndexEntry(_finishedRewardQuestsByDailyCategory, rewardQuest.Category, rewardQuest);
+
+            if (!string.IsNullOrEmpty(rewardQuest.Name))
+                AddFinishedRewardQuestIndexEntry(_finishedRewardQuestsByName, rewardQuest.Name, rewardQuest);
         }
 
         private void RemoveFinishedRewardQuestIndexesUnsafe(AbstractQuest quest)
@@ -14509,6 +14532,9 @@ namespace DOL.GS
 
             if (rewardQuest.IsDailyRotationQuest && !string.IsNullOrEmpty(rewardQuest.Category))
                 RemoveFinishedRewardQuestIndexEntry(_finishedRewardQuestsByDailyCategory, rewardQuest.Category, rewardQuest);
+
+            if (!string.IsNullOrEmpty(rewardQuest.Name))
+                RemoveFinishedRewardQuestIndexEntry(_finishedRewardQuestsByName, rewardQuest.Name, rewardQuest);
         }
 
         private static void AddFinishedRewardQuestIndexEntry<TKey>(
