@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="camelot-time-trials-herald"
-     version="1"
-     name="Time Trials Herald"
+     version="2"
+     name="Sir Edric Vane"
      model="40"
      level="50"
      size="50"
      realm="1"
      speed="0"
-     guild="Time Trials"
+     guild="Warden of the Trials"
      thinkInterval="1000">
-    <!-- Points players in Camelot to their realm's Time Trials Portal (Avalon Marsh). -->
+    <!-- Sends Albion's adventurers to their Time Trials Portal in Avalon Marsh. -->
     <spawn regionId="10"
            x="36639"
            y="30282"
@@ -21,9 +21,9 @@
     </behaviors>
     <on-interact>
         <actions>
-            <emote name="Wave" />
-            <say-to-player target="event-player">Greetings, {player.name}! Time Trials race your group through a dungeon against the clock, for a medal and a place on the leaderboard.</say-to-player>
-            <say-to-player target="event-player">Go to your realm's Time Trials Portal: Avalon Marsh (Albion), Gotar (Midgard) or Shannon Estuary (Hibernia). A Time Trial Guide stands at each one.</say-to-player>
+            <emote name="Salute" />
+            <say-to-player target="event-player">Hail, {player.name}. Camelot's finest prove their mettle in the Time Trials: a fellowship, a darkened hall, and the sands of the hourglass running against them.</say-to-player>
+            <say-to-player target="event-player">Ride for the Time Trials Portal in Avalon Marsh. The Trial Guide who keeps watch there will set your fellowship upon its trial.</say-to-player>
         </actions>
     </on-interact>
 </npc>
