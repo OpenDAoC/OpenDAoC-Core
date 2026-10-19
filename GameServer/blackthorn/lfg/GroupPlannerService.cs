@@ -1,0 +1,341 @@
+using System;
+using System.Collections.Generic;
+using DOL.Database;
+using DOL.GS.API.Routes;
+using DOL.GS.PacketHandler;
+
+namespace DOL.GS;
+
+// All entry points (HTTP, Discord and game commands) dispatch onto the game loop.
+// Reservations use the existing LFG tables, so the old LFG window sees the same state.
+public static partial class GroupPlannerService
+{
+    private static readonly object Sync = new();
+    public static PlannerResult ExecuteForDiscord(ulong discordUserId, string accountName, PlannerCommand command)
+    {
+        if (string.IsNullOrWhiteSpace(accountName)) return PlannerResult.Fail("Choose a linked game account.");
+        var settings = GameServer.Database.FindObjectByKey<DBAccountSettings>(accountName);
+        if (settings?.DiscordID != discordUserId.ToString()) return PlannerResult.Fail("This game account is no longer linked to your Discord user.");
+        return Execute(accountName, command);
+    }
+
+    public static PlannerResult Execute(string accountName, PlannerCommand command)
+    {
+        // Posted actions can run concurrently. Capacity checks and persistence must be atomic.
+        lock (Sync) return ExecuteCore(accountName, command);
+    }
+
+    private static PlannerResult ExecuteCore(string accountName, PlannerCommand command)
+    {
+        if (string.IsNullOrWhiteSpace(accountName)) return PlannerResult.Fail("Sign in to a game account first.");
+        if (command == null) return PlannerResult.Fail("Missing request.");
+        var characters = GameServer.Database.SelectObjects<DbCoreCharacter>(DB.Column("AccountName").IsEqualTo(accountName));
+        var owned = new Dictionary<string, DbCoreCharacter>(StringComparer.OrdinalIgnoreCase);
+        foreach (var character in characters) owned[character.ObjectId] = character;
+        if (command.action == "list") return List(owned, accountName);
+        if (command.action == "create") return Create(owned, command);
+        if (command.action is "set-availability" or "cancel-availability" or "offer" or "accept-offer" or "decline-offer")
+            return ExecuteAvailability(accountName, owned, command);
+
+        var posting = LFGPostingService.Instance.GetPostingById(command.postingId);
+        if (posting == null || posting.IsExpired()) return PlannerResult.Fail("This group has closed or expired. Refresh the planner.");
+        bool isOwner = owned.ContainsKey(posting.DBPosting.CreatorCharacterId);
+        if (command.action == "apply")
+        {
+            if (!owned.TryGetValue(command.characterId ?? "", out var character)) return PlannerResult.Fail("Choose one of your characters.");
+            if (isOwner) return PlannerResult.Fail("You already lead this group.");
+            if (character.Realm != posting.DBPosting.Realm) return PlannerResult.Fail("Choose a character from the group's realm.");
+            if (character.Level < posting.DBPosting.MinLevel || (posting.DBPosting.MaxLevel > 0 && character.Level > posting.DBPosting.MaxLevel))
+                return PlannerResult.Fail("Your character is outside the group's level range.");
+            foreach (var role in posting.Roles)
+                foreach (var request in role.JoinRequests)
+                    if (SameAccount(request.AccountName, accountName) && !request.IsRejected)
+                        return PlannerResult.Fail("You already have an application or reservation in this group.");
+            var targetRole = FindRole(posting, command.roleId);
+            if (targetRole == null) return PlannerResult.Fail("Choose an available role.");
+            if (AcceptedCount(targetRole) >= targetRole.DBRole.CountNeeded) return PlannerResult.Fail("There are no places left for this application.");
+            var join = new DbLfgJoinRequest
+            {
+                ObjectId = Guid.NewGuid().ToString(), PostingId = posting.DBPosting.ObjectId,
+                PostingRoleId = targetRole.DBRole.ObjectId, CharacterId = character.ObjectId,
+                CharacterName = character.Name, AccountName = accountName, CreatedAt = DateTime.UtcNow,
+                AcceptedAt = posting.DBPosting.GroupingMode == "open" ? DateTime.UtcNow : default
+            };
+            GameServer.Database.AddObject(join);
+            targetRole.JoinRequests.Add(join);
+            LFGPostingService.Instance.RebuildPostingSnapshots();
+            NotifyCharacter(posting.DBPosting.CreatorCharacterId, $"[LFG] {character.Name} applied to {posting.DBPosting.Objective}. Open /btgrp -> Planner to review.");
+            if (join.IsAccepted && posting.DBPosting.StartTime <= DateTime.UtcNow.AddMinutes(10))
+                Invite(posting, join);
+            return PlannerResult.Ok(join.IsAccepted ? "Your place is reserved." : "Application sent. The leader will review it.");
+        }
+
+        if (command.action == "cancel")
+        {
+            if (!isOwner) return PlannerResult.Fail("Only the group leader can cancel this plan.");
+            posting.DBPosting.ExpiresAt = DateTime.UtcNow;
+            GameServer.Database.SaveObject(posting.DBPosting);
+            LFGPostingService.Instance.RebuildPostingSnapshots();
+            foreach (var role in posting.Roles)
+                foreach (var request in role.JoinRequests)
+                    if (!request.IsRejected) NotifyCharacter(request.CharacterId, $"[LFG] {posting.DBPosting.Objective} was cancelled by its leader.");
+            return PlannerResult.Ok("Group plan cancelled.");
+        }
+
+        foreach (var role in posting.Roles)
+        {
+            foreach (var request in role.JoinRequests)
+            {
+                if (request.ObjectId != command.requestId || request.IsRejected) continue;
+                if (command.action == "withdraw")
+                {
+                    if (!SameAccount(request.AccountName, accountName)) return PlannerResult.Fail("You can only withdraw your own application.");
+                }
+                else if (!isOwner) return PlannerResult.Fail("Only the group leader can manage applications.");
+
+                if (command.action == "invite") return Invite(posting, request);
+                if (command.action == "accept")
+                {
+                    if (request.IsAccepted) return PlannerResult.Ok("This place is already reserved.");
+                    if (AcceptedCount(role) >= role.DBRole.CountNeeded) return PlannerResult.Fail("There are no places left for this application. Remove a reservation first.");
+                    foreach (var otherRole in posting.Roles)
+                        foreach (var other in otherRole.JoinRequests)
+                            if (!other.IsRejected && other.IsAccepted && SameAccount(other.AccountName, request.AccountName))
+                                return PlannerResult.Fail("This account already has a reserved place.");
+                    var character = BTUtils.GetPlayer(request.CharacterId);
+                    if (character == null || !SameAccount(character.AccountName, request.AccountName) || character.Realm != posting.DBPosting.Realm ||
+                        character.Level < posting.DBPosting.MinLevel || (posting.DBPosting.MaxLevel > 0 && character.Level > posting.DBPosting.MaxLevel))
+                        return PlannerResult.Fail("This character is no longer eligible for the group.");
+                    request.AcceptedAt = DateTime.UtcNow;
+                }
+                else if (command.action == "reject" || command.action == "withdraw")
+                {
+                    request.AcceptedAt = default;
+                    request.RejectedAt = DateTime.UtcNow;
+                }
+                else return PlannerResult.Fail("Unknown planner action.");
+                GameServer.Database.SaveObject(request);
+                LFGPostingService.Instance.RebuildPostingSnapshots();
+                NotifyCharacter(request.CharacterId, $"[LFG] Your place in {posting.DBPosting.Objective}: {(request.IsAccepted ? "reserved" : "withdrawn or declined")}.");
+                if (command.action == "withdraw") NotifyCharacter(posting.DBPosting.CreatorCharacterId, $"[LFG] {request.CharacterName} withdrew from {posting.DBPosting.Objective}.");
+                if (request.IsAccepted && posting.DBPosting.StartTime <= DateTime.UtcNow.AddMinutes(10))
+                    Invite(posting, request);
+                return PlannerResult.Ok(request.IsAccepted ? "Place reserved. Invite the player when you are both in game." : "Application removed.");
+            }
+        }
+        return PlannerResult.Fail("Application not found. Refresh the planner.");
+    }
+
+    private static PlannerResult Create(Dictionary<string, DbCoreCharacter> owned, PlannerCommand command)
+    {
+        if (!owned.TryGetValue(command.characterId ?? "", out var creator)) return PlannerResult.Fail("Choose one of your characters.");
+        if (string.IsNullOrWhiteSpace(command.objective) || command.objective.Trim().Length > 100) return PlannerResult.Fail("Describe the plan in 1–100 characters.");
+        if (command.minLevel < 1 || command.maxLevel > 50 || command.minLevel > command.maxLevel || creator.Level < command.minLevel || creator.Level > command.maxLevel)
+            return PlannerResult.Fail("Choose levels 1–50, including your leader's level.");
+        if (command.activityType < 1 || command.activityType > 9) return PlannerResult.Fail("Choose a valid activity.");
+        if (command.startTime.Offset != TimeSpan.Zero) command.startTime = command.startTime.ToUniversalTime();
+        var start = command.startTime.UtcDateTime;
+        if (start < DateTime.UtcNow.AddMinutes(-5) || start > DateTime.UtcNow.AddDays(21)) return PlannerResult.Fail("Choose a start time within the next 21 days.");
+        if (command.roles == null || command.roles.Count == 0 || command.roles.Count > 7) return PlannerResult.Fail("Add 1–7 available places.");
+        var roles = new List<CreateLFGPostingNeededRoleDto>();
+        var uniqueRoles = new HashSet<eLFGClassRole>();
+        int slots = 0;
+        foreach (var role in command.roles)
+        {
+            if (role == null || !Enum.IsDefined(role.role) || role.countNeeded < 1 || role.countNeeded > 7 || !uniqueRoles.Add(role.role))
+                return PlannerResult.Fail("Choose unique roles with 1–7 places each.");
+            slots += role.countNeeded;
+            roles.Add(role);
+        }
+        if (slots > 7) return PlannerResult.Fail("A group holds eight players including its leader.");
+        int active = 0;
+        foreach (var existing in LFGPostingService.Instance.GetAllPostingSnapshots())
+            if (existing.ExpiresAt > DateTime.UtcNow && owned.ContainsKey(existing.CreatorCharacterId)) active++;
+        if (active >= 5) return PlannerResult.Fail("You already lead five active plans. Cancel one before creating another.");
+        var posting = LFGPostingService.Instance.CreatePosting(creator, new LFGPostingConfig
+        {
+            ActivityType = (eLFGActivityType)command.activityType, TimeType = eLFGTimeType.Scheduled,
+            Objective = command.objective.Trim(), MinLevel = command.minLevel, MaxLevel = command.maxLevel,
+            GroupingMode = "roles", NeededRoles = roles, StartTime = start
+        });
+        return new PlannerResult { success = true, message = "Group planned. Players can now apply in game, on the website or through Discord.", postingId = posting.DBPosting.ObjectId };
+    }
+
+    private static PlannerResult List(Dictionary<string, DbCoreCharacter> owned, string accountName)
+    {
+        var result = new PlannerResult { success = true, characters = new(), postings = new() };
+        var characterDetails = new Dictionary<string, DbCoreCharacter>(owned, StringComparer.OrdinalIgnoreCase);
+        var realms = new HashSet<int>();
+        foreach (var character in owned.Values)
+        {
+            realms.Add(character.Realm);
+            result.characters.Add(DescribeCharacter(character));
+        }
+        foreach (var posting in LFGPostingService.Instance.GetAllPostings())
+        {
+            if (posting.IsExpired() || !realms.Contains(posting.DBPosting.Realm)) continue;
+            bool isOwner = owned.ContainsKey(posting.DBPosting.CreatorCharacterId);
+            var item = new PlannerPosting
+            {
+                id = posting.DBPosting.ObjectId, objective = posting.DBPosting.Objective, leader = posting.DBPosting.CreatorName,
+                realm = posting.DBPosting.Realm, activity = posting.ActivityType.ToString(), activityCategory = ActivityCategory(posting.ActivityType), minLevel = posting.DBPosting.MinLevel,
+                maxLevel = posting.DBPosting.MaxLevel, startTime = new DateTimeOffset(DateTime.SpecifyKind(posting.DBPosting.StartTime, DateTimeKind.Utc)),
+                isOwner = isOwner, leaderOnline = posting.IsOnline(), code = posting.DBPosting.ExternalCode
+            };
+            foreach (var role in posting.Roles)
+            {
+                item.roles.Add(new PlannerRole { id = role.DBRole.ObjectId, name = role.DBRole.Role, capacity = role.DBRole.CountNeeded, accepted = AcceptedCount(role) });
+                foreach (var request in role.JoinRequests)
+                {
+                    if (request.IsRejected) continue;
+                    bool isMine = SameAccount(request.AccountName, accountName);
+                    // Pending applicants are private to themselves and the leader.
+                    if (!isOwner && !isMine && !request.IsAccepted) continue;
+                    if (!characterDetails.TryGetValue(request.CharacterId, out var character))
+                    {
+                        character = BTUtils.GetPlayer(request.CharacterId);
+                        characterDetails[request.CharacterId] = character;
+                    }
+                    item.requests.Add(new PlannerRequest
+                    {
+                        id = request.ObjectId, characterName = request.CharacterName, role = role.DBRole.Role,
+                        classId = character?.Class ?? 0, level = character?.Level ?? 0,
+                        className = character == null ? "Character unavailable" : ClassName(character.Class),
+                        accepted = request.IsAccepted, isMine = isMine, online = request.GetRequestor()?.Client?.IsPlaying == true
+                    });
+                }
+            }
+            result.postings.Add(item);
+        }
+        result.postings.Sort((a, b) => a.startTime.CompareTo(b.startTime));
+        AddAvailabilityToBoard(result, owned, accountName, realms);
+        return result;
+    }
+
+    private static PlannerResult Invite(LFGPosting posting, DbLfgJoinRequest request)
+    {
+        if (!request.IsAccepted) return PlannerResult.Fail("Reserve this player's place first.");
+        var leader = posting.GetCreator();
+        var target = request.GetRequestor();
+        if (leader?.Client?.IsPlaying != true || target?.Client?.IsPlaying != true) return PlannerResult.Fail("Both planned characters must be in game to send an invite.");
+        if (leader.Group != null && leader.Group.Leader != leader) return PlannerResult.Fail("The planned leader must lead the in-game group.");
+        if (target.Group != null) return PlannerResult.Fail("That player is already in a group.");
+        if (leader.Group != null && leader.Group.MemberCount >= GameServer.ServerRules.GetGroupCap(leader, target)) return PlannerResult.Fail("Your in-game group is full.");
+        if (!GameServer.ServerRules.IsAllowedToGroup(leader, target, false)) return PlannerResult.Fail("Those characters cannot group together.");
+        target.Out.SendGroupInviteCommand(leader, $"{leader.Name} invites you to join the planned group.");
+        return PlannerResult.Ok($"In-game invitation sent to {target.Name}.");
+    }
+
+    private static bool SameAccount(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+    private static string ClassName(int classId) => classId is >= 0 and <= byte.MaxValue
+        ? Enum.GetName((eCharacterClass)classId) ?? "Unknown class" : "Unknown class";
+    private static PlannerCharacter DescribeCharacter(DbCoreCharacter character) => new()
+    {
+        id = character.ObjectId, name = character.Name, level = character.Level,
+        classId = character.Class, className = ClassName(character.Class), realm = character.Realm
+    };
+    private static void NotifyCharacter(string characterId, string message)
+    {
+        try
+        {
+            var player = ClientService.Instance.GetPlayerByID(characterId);
+            if (player?.Client?.IsPlaying == true) player.Out.SendMessage(message, eChatType.CT_LookingForGroup, eChatLoc.CL_ChatWindow);
+            else GameServer.Database.AddObject(new DBPendingIngameMessage
+            {
+                ObjectId = Guid.NewGuid().ToString(), OwnerID = characterId, Category = "lfg_request", Message = message, CreatedAt = DateTime.UtcNow
+            });
+            var character = BTUtils.GetPlayer(characterId);
+            if (character == null || !Services.DiscordRuntimeSettings.NotificationsEnabled) return;
+            var settings = GameServer.Database.FindObjectByKey<DBAccountSettings>(character.AccountName);
+            if (!string.IsNullOrEmpty(settings?.DiscordID)) _ = DiscordGatewayService.SendDirectMessage(settings.DiscordID, message);
+        }
+        catch (Exception exception)
+        {
+            Logging.LoggerManager.Create(typeof(GroupPlannerService)).Error("Failed to deliver a group planner notification", exception);
+        }
+    }
+    private static LFGPostingRoleDto FindRole(LFGPosting posting, string id)
+    {
+        foreach (var role in posting.Roles) if (role.DBRole.ObjectId == id) return role;
+        return null;
+    }
+    private static int AcceptedCount(LFGPostingRoleDto role)
+    {
+        int count = 0;
+        foreach (var request in role.JoinRequests) if (request.IsAccepted && !request.IsRejected) count++;
+        return count;
+    }
+}
+
+public sealed class PlannerCommand
+{
+    public string action { get; set; } = "list";
+    public string postingId { get; set; }
+    public string characterId { get; set; }
+    public string roleId { get; set; }
+    public string requestId { get; set; }
+    public string objective { get; set; }
+    public int activityType { get; set; } = 2;
+    public int minLevel { get; set; } = 1;
+    public int maxLevel { get; set; } = 50;
+    public DateTimeOffset startTime { get; set; }
+    public DateTimeOffset endTime { get; set; }
+    public int realm { get; set; }
+    public string availabilityId { get; set; }
+    public string invitationId { get; set; }
+    public List<CreateLFGPostingNeededRoleDto> roles { get; set; }
+}
+public sealed class PlannerResult
+{
+    public bool success { get; set; }
+    public string error { get; set; }
+    public string message { get; set; }
+    public string postingId { get; set; }
+    public List<PlannerCharacter> characters { get; set; }
+    public List<PlannerPosting> postings { get; set; }
+    public List<PlannerAvailability> availability { get; set; } = new();
+    public List<PlannerInvitation> invitations { get; set; } = new();
+    public static PlannerResult Fail(string error) => new() { error = error };
+    public static PlannerResult Ok(string message) => new() { success = true, message = message };
+}
+public sealed class PlannerPosting
+{
+    public string id { get; set; }
+    public string objective { get; set; }
+    public string leader { get; set; }
+    public string activity { get; set; }
+    public string activityCategory { get; set; }
+    public string code { get; set; }
+    public int realm { get; set; }
+    public int minLevel { get; set; }
+    public int maxLevel { get; set; }
+    public DateTimeOffset startTime { get; set; }
+    public bool isOwner { get; set; }
+    public bool leaderOnline { get; set; }
+    public List<PlannerRole> roles { get; set; } = new();
+    public List<PlannerRequest> requests { get; set; } = new();
+}
+public sealed class PlannerRole
+{
+    public string id { get; set; }
+    public string name { get; set; }
+    public int capacity { get; set; }
+    public int accepted { get; set; }
+}
+public sealed class PlannerRequest
+{
+    public string id { get; set; }
+    public string characterName { get; set; }
+    public int classId { get; set; }
+    public string className { get; set; }
+    public int level { get; set; }
+    public string role { get; set; }
+    public bool accepted { get; set; }
+    public bool isMine { get; set; }
+    public bool online { get; set; }
+}
+
+public sealed class PlannerCharacter : AccountCharacterDto
+{
+    public string className { get; set; }
+}

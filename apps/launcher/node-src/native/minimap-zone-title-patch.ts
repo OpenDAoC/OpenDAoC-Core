@@ -82,11 +82,10 @@ export function buildMinimapZoneTitlePatchPlan(
     moduleBase,
   );
   const hook = Buffer.from([0xe9, 0, 0, 0, 0]);
-  relativeInt32(
-    hookAddress + 5n,
-    caveAddress,
-    "Minimap zone-title hook",
-  ).copy(hook, 1);
+  relativeInt32(hookAddress + 5n, caveAddress, "Minimap zone-title hook").copy(
+    hook,
+    1,
+  );
 
   const cave = Buffer.alloc(MINIMAP_ZONE_TITLE_CAVE_SIZE, 0xcc);
   let offset = 0;
@@ -116,10 +115,7 @@ export function buildMinimapZoneTitlePatchPlan(
     "Minimap zone-title refresh hook",
   ).copy(refreshHook, 1);
 
-  const refreshCave = Buffer.alloc(
-    MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE,
-    0xcc,
-  );
+  const refreshCave = Buffer.alloc(MINIMAP_ZONE_TITLE_REFRESH_CAVE_SIZE, 0xcc);
   offset = 0;
   // Refresh-map returns happen after login, region changes, character-screen
   // re-entry, and manual map changes. Re-synchronize unconditionally here so
@@ -184,12 +180,8 @@ export function applyMinimapZoneTitlePatch(
   );
   const hookAlreadyApplied = currentHook.equals(plan.hook);
   const caveAlreadyApplied = currentCave.equals(plan.cave);
-  const refreshHookAlreadyApplied = currentRefreshHook.equals(
-    plan.refreshHook,
-  );
-  const refreshCaveAlreadyApplied = currentRefreshCave.equals(
-    plan.refreshCave,
-  );
+  const refreshHookAlreadyApplied = currentRefreshHook.equals(plan.refreshHook);
+  const refreshCaveAlreadyApplied = currentRefreshCave.equals(plan.refreshCave);
 
   if (
     !hookAlreadyApplied &&
@@ -224,8 +216,7 @@ export function applyMinimapZoneTitlePatch(
     caveAlreadyApplied &&
     refreshHookAlreadyApplied &&
     refreshCaveAlreadyApplied
-  )
-  {
+  ) {
     console.info("[MinimapZoneTitlePatch] already installed", {
       processId,
       hookAddress: `0x${plan.hookAddress.toString(16)}`,

@@ -176,7 +176,7 @@ namespace DOL.GS
                 AutosplitCoins = config.AutosplitCoins,
                 AutosplitLoot = config.AutosplitLoot,
                 CreatedAt = DateTime.UtcNow,
-                ExpiresAt = DateTime.UtcNow.AddHours(_expirationHours),
+                ExpiresAt = (config.StartTime > DateTime.UtcNow ? config.StartTime : DateTime.UtcNow).AddHours(Math.Max(1, _expirationHours)),
                 Realm = creator.Realm,
                 HasRefreshed = false,
                 StartTime = config.StartTime,
@@ -237,12 +237,12 @@ namespace DOL.GS
                 return null;
 
             _postingsById.TryGetValue(postingId, out var posting);
-            return posting;
+            return posting?.IsExpired() == false ? posting : null;
         }
 
         public List<LFGPosting> GetPostingsForRealm(eRealm realm, Func<LFGPosting, bool> filter = null)
         {
-            var postings = _postingsById.Values.Where(p => (eRealm)p.DBPosting.Realm == realm);
+            var postings = _postingsById.Values.Where(p => !p.IsExpired() && (eRealm)p.DBPosting.Realm == realm);
             if (filter != null)
                 postings = postings.Where(filter);
             return postings.OrderByDescending(p => p.DBPosting.CreatedAt).ToList();
@@ -251,7 +251,7 @@ namespace DOL.GS
         public List<LFGPosting> GetAllPostings()
         {
             var postings = _postingsById.Values;
-            return postings.OrderByDescending(p => p.DBPosting.CreatedAt).ToList();
+            return postings.Where(p => !p.IsExpired()).OrderByDescending(p => p.DBPosting.CreatedAt).ToList();
         }
 
         public List<LfgPostingSnapshot> GetAllPostingSnapshots()
@@ -270,7 +270,7 @@ namespace DOL.GS
 
         private static LfgPostingSnapshot CreateSnapshot(LFGPosting posting)
         {
-            if (posting?.DBPosting == null)
+            if (posting?.DBPosting == null || posting.IsExpired())
                 return null;
 
             var roles = posting.Roles?

@@ -66,6 +66,11 @@ import {
   BTTooltip,
 } from "../design-system";
 import { GROUP_WINDOW_SIZE } from "./windowSize";
+import GroupPlanner from "./GroupPlanner";
+import { httpPost } from "../../http/http";
+
+const plannerRequest = (command: Record<string, unknown>) =>
+  httpPost("/lfg/planner", command);
 
 const cx = (...classes: Array<string | false | null | undefined>) =>
   classes.filter(Boolean).join(" ");
@@ -77,9 +82,10 @@ const SIZE = {
 
 const SHOW_MY_GROUP_PANEL = false;
 
-type GroupTab = "characters" | "groups" | "players" | "pending";
+type GroupTab = "characters" | "groups" | "players" | "pending" | "planner";
 
 const TAB_LABELS: Record<GroupTab, string> = {
+  planner: "Planner",
   characters: "My Characters",
   groups: "Groups",
   players: "Players LFG",
@@ -954,7 +960,7 @@ function CharacterFlagRow({
 }
 
 export default function GroupWindow() {
-  const { authStatus } = usePlayerInfo();
+  const { authStatus, playerInfo } = usePlayerInfo();
   const [selectedCharacterIds, setSelectedCharacterIds] = useState<string[]>(
     [],
   );
@@ -1345,6 +1351,7 @@ export default function GroupWindow() {
       ? ["groups", "players"]
       : ["characters", "groups", "players"];
     if (showPendingTab) tabs.push("pending");
+    tabs.push("planner");
     return tabs;
   }, [isGrouped, showPendingTab]);
 
@@ -1750,7 +1757,14 @@ export default function GroupWindow() {
               variant="embedded"
               className="relative flex min-h-0 flex-1 flex-col overflow-hidden text-left"
             >
-              {activeTab === "players" ? (
+              {activeTab === "planner" ? (
+                <GroupPlanner
+                  key={playerInfo?.name}
+                  cacheScope={playerInfo?.name || "launcher"}
+                  request={plannerRequest}
+                  compact
+                />
+              ) : activeTab === "players" ? (
                 <>
                   <div className="mb-[10px] flex h-[32px] shrink-0 items-center gap-[8px]">
                     <label className="flex h-[32px] flex-1 items-center gap-[8px] rounded-md goldBorder bg-black/35 px-[10px] focus-within:border-[#8a734f]">

@@ -59,94 +59,13 @@ namespace DOL.GS.Commands
                 return true;
             }
 
-            // Check if player is already in the group
-            if (posting.GroupMemberIds.Contains(player.InternalID))
+            var role = posting.Roles.FirstOrDefault(r => r.DBRole.CountNeeded > r.JoinRequests.Count(q => q.IsAccepted && !q.IsRejected));
+            var result = GroupPlannerService.Execute(client.Account.Name, new PlannerCommand
             {
-                commandHandler.DisplayMessage(client, "You are already in this group.");
-                return true;
-            }
-
-            // Default to the first available role for now, or "Any" if no roles defined
-            var role = posting.Roles.FirstOrDefault();
-            if (role == null)
-            {
-                commandHandler.DisplayMessage(client, "This posting has no roles defined.");
-                return true;
-            }
-
-            // We need to call the logic in RequestToJoinRole or LFGPostingService
-            // Since RequestToJoinRole is an API handler, let's see if we can reuse logic
-            // For now, let's manually trigger the notification logic we just added
-            
-            try 
-            {
-                // Create the join request in DB
-                var request = new DbLfgJoinRequest()
-                {
-                    ObjectId = Guid.NewGuid().ToString(),
-                    PostingId = posting.DBPosting.ObjectId,
-                    CharacterId = player.InternalID,
-                    CharacterName = player.Name,
-                    AccountName = client.Account.Name,
-                    PostingRoleId = role.DBRole.ObjectId,
-                    CreatedAt = DateTime.UtcNow,
-                    Dirty = true
-                };
-                GameServer.Database.AddObject(request);
-                role.JoinRequests.Add(request);
-                LFGPostingService.Instance.RebuildPostingSnapshots();
-
-                // Notify the leader (reusing the logic we added to RequestToJoinRole)
-                // Since NotifyLeaderOfJoinRequest is private in RequestToJoinRole, 
-                // we should probably move it to LFGPostingService for reuse.
-                // But for a quick implementation, I'll duplicate the notification call here
-                // or better, I'll make it public in RequestToJoinRole.
-                
-                // Let's assume we'll make it public or move it.
-                // For now, I'll just send the message directly here to satisfy the requirement.
-                
-                var leaderCharacter = BTUtils.GetPlayer(posting.DBPosting.CreatorCharacterId);
-                if (leaderCharacter != null)
-                {
-                    string message = $"[LFG] {player.Name} (L{player.Level}) has requested to join your group via code {code} for the {role.DBRole.Role} role.";
-                    
-                    var leaderPlayer = ClientService.Instance.GetClientFromAccountName(leaderCharacter.AccountName)?.Player;
-                    if (leaderPlayer != null)
-                    {
-                        leaderPlayer.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    }
-                    else
-                    {
-                        var notification = new DBPendingIngameMessage
-                        {
-                            ObjectId = Guid.NewGuid().ToString(),
-                            OwnerID = leaderCharacter.ObjectId,
-                            Category = "lfg_request",
-                            Message = message,
-                            CreatedAt = DateTime.UtcNow,
-                            Dirty = true
-                        };
-                        GameServer.Database.AddObject(notification);
-                    }
-
-                    // Discord
-                    var accountSettings = GameServer.Database.FindObjectByKey<DBAccountSettings>(leaderCharacter.AccountName);
-                    if (accountSettings != null && !string.IsNullOrEmpty(accountSettings.DiscordID))
-                    {
-                        System.Threading.Tasks.Task.Run(async () =>
-                        {
-                            await DiscordGatewayService.SendDirectMessage(accountSettings.DiscordID, message);
-                        });
-                    }
-                }
-
-                commandHandler.DisplayMessage(client, $"Successfully applied to {posting.DBPosting.CreatorName}'s group (Code: {code}).");
-            }
-            catch (Exception ex)
-            {
-                commandHandler.DisplayMessage(client, "An error occurred while applying to the group.");
-            }
-
+                action = "apply", postingId = posting.DBPosting.ObjectId,
+                characterId = player.InternalID, roleId = role?.DBRole.ObjectId
+            });
+            commandHandler.DisplayMessage(client, result.success ? result.message : result.error);
             return true;
         }
 

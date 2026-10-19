@@ -248,10 +248,7 @@ test("minimap zone-title patch synchronizes existing map controls", () => {
   assert.equal(result.patched, true);
   assert.deepEqual(fake.memory.get(plan.hookAddress), plan.hook);
   assert.deepEqual(fake.memory.get(plan.caveAddress), plan.cave);
-  assert.deepEqual(
-    plan.cave.subarray(0, 2),
-    Buffer.from([0x8b, 0xf7]),
-  );
+  assert.deepEqual(plan.cave.subarray(0, 2), Buffer.from([0x8b, 0xf7]));
   assert.equal(plan.cave[2], 0xe8);
   assert.deepEqual(
     plan.cave.subarray(7, 14),
@@ -259,20 +256,20 @@ test("minimap zone-title patch synchronizes existing map controls", () => {
   );
   assert.deepEqual(fake.memory.get(plan.refreshHookAddress), plan.refreshHook);
   assert.deepEqual(fake.memory.get(plan.refreshCaveAddress), plan.refreshCave);
-  assert.deepEqual(
-    plan.refreshCave.subarray(0, 1),
-    Buffer.from([0xe8]),
-  );
+  assert.deepEqual(plan.refreshCave.subarray(0, 1), Buffer.from([0xe8]));
   assert.deepEqual(
     plan.refreshCave.subarray(5, 10),
     Buffer.from([0x5e, 0x5b, 0xc2, 0x08, 0x00]),
   );
-  assert.deepEqual(fake.writes.map(({ address: value }) => value), [
-    plan.caveAddress,
-    plan.hookAddress,
-    plan.refreshCaveAddress,
-    plan.refreshHookAddress,
-  ]);
+  assert.deepEqual(
+    fake.writes.map(({ address: value }) => value),
+    [
+      plan.caveAddress,
+      plan.hookAddress,
+      plan.refreshCaveAddress,
+      plan.refreshHookAddress,
+    ],
+  );
 
   const writesAfterFirstApplication = fake.writes.length;
   const second = applyMinimapZoneTitlePatch(fake, 42, 0x00400000n);
