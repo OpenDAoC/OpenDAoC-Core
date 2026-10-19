@@ -166,7 +166,21 @@ public sealed class TimeTrialGroupFeatureTests
 
     private static int PendingAuditCount()
     {
-        FieldInfo field = typeof(AuditLogService).GetField("_pendingEntries", BindingFlags.Static | BindingFlags.NonPublic)!;
-        return (int)field.FieldType.GetProperty("Count")!.GetValue(field.GetValue(null))!;
+        // The audit queue became a buffered file writer (#879); count events passed to Record instead,
+        // with a real writer in a temp folder so Record never takes its "writer unavailable" path.
+        EnsureAuditWriter();
+        FieldInfo field = typeof(AuditLogService).GetField("_recordedEvents", BindingFlags.Static | BindingFlags.NonPublic)!;
+        return (int)(long)field.GetValue(null)!;
+    }
+
+    private static void EnsureAuditWriter()
+    {
+        FieldInfo writerField = typeof(AuditLogService).GetField("_writer", BindingFlags.Static | BindingFlags.NonPublic)!;
+        if (writerField.GetValue(null) != null)
+            return;
+        string directory = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "time-trial-audit-tests", Guid.NewGuid().ToString("N"));
+        object writer = Activator.CreateInstance(writerField.FieldType, BindingFlags.Instance | BindingFlags.NonPublic, null,
+            new object[] { directory, (Action<Exception>)(_ => { }), 256 * 1024, 1000, 64L * 1024 * 1024, 64L * 1024 * 1024, null, null }, null)!;
+        writerField.SetValue(null, writer);
     }
 }

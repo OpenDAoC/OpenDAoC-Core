@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="tir-na-nog-time-trials-herald"
+     version="1"
+     name="Time Trials Herald"
+     model="169"
+     level="50"
+     size="50"
+     realm="3"
+     speed="0"
+     guild="Time Trials"
+     thinkInterval="1000">
+    <!-- Points players in Tir na Nog to their realm's Time Trials Portal (Shannon Estuary). -->
+    <spawn regionId="201"
+           x="34320"
+           y="31950"
+           z="8048"
+           heading="2048" />
+    <behaviors>
+        <passive />
+    </behaviors>
+    <on-interact>
+        <actions>
+            <emote name="Wave" />
+            <say-to-player target="event-player">Greetings, {player.name}! Time Trials race your group through a dungeon against the clock, for a medal and a place on the leaderboard.</say-to-player>
+            <say-to-player target="event-player">Go to your realm's Time Trials Portal: Avalon Marsh (Albion), Gotar (Midgard) or Shannon Estuary (Hibernia). A Time Trial Guide stands at each one.</say-to-player>
+        </actions>
+    </on-interact>
+</npc>
