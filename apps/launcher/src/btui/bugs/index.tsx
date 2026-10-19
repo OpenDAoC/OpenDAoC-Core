@@ -2,7 +2,8 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 
 import "react-toastify/dist/ReactToastify.css";
-import { getCurrentWebviewWindow } from "../../runtime";
+import { getCurrentWebviewWindow, hasElectronHost } from "../../runtime";
+import { openDataUrls } from "../../runtime/dialog";
 import { isCompanionWindow } from "../../http/http";
 import BTUIWindow from "../components/BTUIWindow";
 import { useState, useEffect, ChangeEvent, useRef, CSSProperties } from "react";
@@ -175,6 +176,7 @@ function Bugs() {
   const [searchResults, setSearchResults] = useState<DBBug[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const contentScrollRef = useRef<HTMLDivElement | null>(null);
+  const useNativeScreenshotPicker = isCompanionWindow && hasElectronHost();
 
   const SIZE = {
     Width: 720,
@@ -397,6 +399,37 @@ function Bugs() {
       reader.readAsDataURL(file);
     });
 
+  const dataUrlByteLength = (dataUrl: string): number => {
+    const commaIndex = dataUrl.indexOf(",");
+    if (commaIndex < 0) return Number.POSITIVE_INFINITY;
+
+    const base64 = dataUrl.slice(commaIndex + 1);
+    const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
+    return Math.max(0, Math.floor((base64.length * 3) / 4) - padding);
+  };
+
+  const appendScreenshotDataUrls = (dataUrls: string[]) => {
+    const remainingSlots = MAX_SCREENSHOTS - screenshots.length;
+    if (remainingSlots <= 0) {
+      toast.error(`You can upload up to ${MAX_SCREENSHOTS} screenshots.`);
+      return;
+    }
+
+    const imagesToAdd = dataUrls.slice(0, remainingSlots);
+    if (
+      imagesToAdd.some(
+        (dataUrl) => dataUrlByteLength(dataUrl) > MAX_SCREENSHOT_SIZE_BYTES,
+      )
+    ) {
+      toast.error("Each screenshot must be 5MB or less.");
+      return;
+    }
+
+    setScreenshots((prev) =>
+      [...prev, ...imagesToAdd].slice(0, MAX_SCREENSHOTS),
+    );
+  };
+
   const handleScreenshotUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) {
@@ -422,12 +455,28 @@ function Bugs() {
 
     try {
       const loaded = await Promise.all(filesToProcess.map(readFileAsDataUrl));
-      setScreenshots((prev) => [...prev, ...loaded].slice(0, MAX_SCREENSHOTS));
+      appendScreenshotDataUrls(loaded);
     } catch (error) {
       console.error("Failed to upload screenshot:", error);
       toast.error("Failed to read one or more screenshots.");
     } finally {
       e.target.value = "";
+    }
+  };
+
+  const handleScreenshotDialog = async () => {
+    try {
+      const dataUrls = await openDataUrls({
+        title: "Add screenshots",
+        multiple: true,
+        filters: [
+          { name: "Images", extensions: ["png", "jpg", "jpeg", "webp"] },
+        ],
+      });
+      if (dataUrls) appendScreenshotDataUrls(dataUrls);
+    } catch (error) {
+      console.error("Failed to select screenshots:", error);
+      toast.error("Failed to read one or more screenshots.");
     }
   };
 
@@ -708,13 +757,24 @@ function Bugs() {
                       <label className="ysabeauBold text-sm text-neutral-200">
                         Screenshots (optional)
                       </label>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        onChange={handleScreenshotUpload}
-                        className="bt-border w-full bg-black/40 p-2 text-sm text-neutral-100 file:mr-3 file:border-0 file:bg-neutral-700 file:px-2 file:py-1 file:text-neutral-100 hover:file:bg-neutral-600"
-                      />
+                      {useNativeScreenshotPicker ? (
+                        <BTButton
+                          variant="secondary"
+                          size="compact"
+                          onClick={handleScreenshotDialog}
+                          className="self-start"
+                        >
+                          Add Screenshots
+                        </BTButton>
+                      ) : (
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          onChange={handleScreenshotUpload}
+                          className="bt-border w-full bg-black/40 p-2 text-sm text-neutral-100 file:mr-3 file:border-0 file:bg-neutral-700 file:px-2 file:py-1 file:text-neutral-100 hover:file:bg-neutral-600"
+                        />
+                      )}
                       <p className="text-[13px] text-neutral-400">
                         Up to {MAX_SCREENSHOTS} screenshots, max 5MB each.
                       </p>

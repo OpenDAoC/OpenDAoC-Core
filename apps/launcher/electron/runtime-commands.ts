@@ -11,6 +11,21 @@ import {
 import { legacyFetch } from "./legacy-fetch.ts";
 import { persistCompanionWindow } from "./btui-presentation.js";
 
+const SCREENSHOT_MIME_TYPES: Record<string, string> = {
+  ".jpeg": "image/jpeg",
+  ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+};
+
+async function readImageAsDataUrl(filePath: string): Promise<string> {
+  const mimeType = SCREENSHOT_MIME_TYPES[path.extname(filePath).toLowerCase()];
+  if (!mimeType) throw new Error("Selected file is not a supported image");
+
+  const contents = await readFile(filePath);
+  return `data:${mimeType};base64,${contents.toString("base64")}`;
+}
+
 function senderWindow(senderId: number): BrowserWindow {
   const window = getAllWindows().find(
     (candidate) => candidate.webContents.id === senderId,
@@ -193,11 +208,25 @@ export function registerRuntimeCommands(): void {
     });
   });
   registerCommand("runtime_dialog_open", async (args, context) => {
+    const options =
+      args.options &&
+      typeof args.options === "object" &&
+      !Array.isArray(args.options)
+        ? (args.options as Record<string, unknown>)
+        : {};
     const result = await dialog.showOpenDialog(
       senderWindow(context.senderId),
-      dialogOptions(args.options),
+      dialogOptions(options),
     );
     if (result.canceled) return null;
+
+    // Companion windows are intentionally non-activating. Native file inputs
+    // therefore have no reliable foreground owner and can open behind the game.
+    // The opt-in dataUrl result lets companion BTUI screens use this explicitly
+    // parented Electron dialog without changing the existing path-returning API.
+    if (options.dataUrl === true)
+      return Promise.all(result.filePaths.map(readImageAsDataUrl));
+
     return result.filePaths.length === 1
       ? result.filePaths[0]
       : result.filePaths;
