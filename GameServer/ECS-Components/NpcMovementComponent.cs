@@ -44,6 +44,12 @@ namespace DOL.GS
         private Path _path = Path.None;
         private AntiExploitImmunityTimer _antiExploitImmunity;
 
+        // Last follow destination snapped to the navmesh. Reused while the target stays put (or slides along flat ground).
+        private Zone _followSnapZone;
+        private long _followSnapRevision;
+        private Vector3 _followSnapSource;
+        private Vector3 _followSnapResult;
+
         public new GameNPC Owner { get; }
         public ref Vector3 Velocity => ref _velocity;
         public ref Vector3 Destination => ref _destination;
@@ -681,22 +687,27 @@ namespace DOL.GS
                 }
             }
 
+            // The way position is updated ensures that we never move past the destination, so we need to take potential small inaccuracies into account.
+            long minDistanceSquared = (MinFollowDistance + 1) * (MinFollowDistance + 1);
+            float distanceSquared = (targetPos - _ownerPosition).LengthSquared();
+
+            // Already close enough to the target itself, so there is no destination to snap or path to.
+            if (distanceSquared <= minDistanceSquared)
+                return HoldFollowPosition();
+
             // Snap the destination to the mesh with a generous search distance.
             Zone zone = Owner.CurrentRegion.GetZone((int) targetPos.X, (int) targetPos.Y);
 
             if (zone.IsPathfindingEnabled)
             {
-                const float MAX_SNAP_DISTANCE = 128f;
-
-                if (!PathfindingProvider.Instance.TrySnapToMesh(zone, ref targetPos, MAX_SNAP_DISTANCE))
+                if (!TrySnapFollowDestination(zone, ref targetPos))
                 {
                     HandleUnreachableDestination(targetPos);
                     return Properties.GAMENPC_FOLLOWCHECK_TIME;
                 }
-            }
 
-            Vector3 relative = targetPos - _ownerPosition;
-            float distanceSquared = relative.LengthSquared();
+                distanceSquared = (targetPos - _ownerPosition).LengthSquared();
+            }
 
             if (distanceSquared > MaxFollowDistance * MaxFollowDistance)
             {
@@ -704,18 +715,8 @@ namespace DOL.GS
                 return 0;
             }
 
-            // The way position is updated ensures that we never move past the destination, so we need to take potential small inaccuracies into account.
-            if (distanceSquared <= (MinFollowDistance + 1) * (MinFollowDistance + 1))
-            {
-                ClearAntiExploitImmunity();
-                TurnTo(FollowTarget);
-
-                if (IsMoving)
-                    UpdateMovement(0);
-
-                UnsetFlag(MovementState.Pathfinding); // Ensures the NPC doesn't try to reach remaining nodes.
-                return Properties.GAMENPC_FOLLOWCHECK_TIME;
-            }
+            if (distanceSquared <= minDistanceSquared)
+                return HoldFollowPosition();
 
             float distance = MathF.Sqrt(distanceSquared);
             short speed;
@@ -728,6 +729,62 @@ namespace DOL.GS
 
             PathToInternal(targetPos, Math.Max((short) 20, speed));
             return Properties.GAMENPC_FOLLOWCHECK_TIME;
+        }
+
+        private int HoldFollowPosition()
+        {
+            ClearAntiExploitImmunity();
+            TurnTo(FollowTarget);
+
+            if (IsMoving)
+                UpdateMovement(0);
+
+            UnsetFlag(MovementState.Pathfinding); // Ensures the NPC doesn't try to reach remaining nodes.
+            return Properties.GAMENPC_FOLLOWCHECK_TIME;
+        }
+
+        private bool TrySnapFollowDestination(Zone zone, ref Vector3 destination)
+        {
+            const float MAX_SNAP_DISTANCE = 128f;
+            const float RESNAP_DISTANCE = 16f;
+
+            // Snapping is a native navmesh query and follow checks run every few ticks for every fighting NPC and pet.
+            // Reuse the last result while the navmesh is unchanged and the target hasn't moved.
+            // A snap that only moved the target vertically (standing on or just above the mesh) is shifted along with the target for short moves.
+            long revision = PathfindingProvider.Instance.GetNavigationRevision(zone);
+
+            if (_followSnapZone == zone && _followSnapRevision == revision)
+            {
+                Vector3 moved = destination - _followSnapSource;
+
+                if (moved == Vector3.Zero)
+                {
+                    destination = _followSnapResult;
+                    return true;
+                }
+
+                Vector3 offset = _followSnapResult - _followSnapSource;
+
+                if (offset.X * offset.X + offset.Y * offset.Y <= 1f && moved.LengthSquared() <= RESNAP_DISTANCE * RESNAP_DISTANCE)
+                {
+                    destination += offset;
+                    return true;
+                }
+            }
+
+            Vector3 source = destination;
+
+            if (!PathfindingProvider.Instance.TrySnapToMesh(zone, ref destination, MAX_SNAP_DISTANCE))
+            {
+                _followSnapZone = null;
+                return false;
+            }
+
+            _followSnapZone = zone;
+            _followSnapRevision = revision;
+            _followSnapSource = source;
+            _followSnapResult = destination;
+            return true;
         }
 
         private void HandleUnreachableDestination(Vector3 destination)

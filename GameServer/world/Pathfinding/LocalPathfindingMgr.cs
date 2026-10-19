@@ -19,16 +19,17 @@ namespace DOL.GS
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
-        private static readonly Dictionary<ushort, DetourNavMesh> _navMeshes = new();
+        // Copy-on-write: replaced under _navMeshesLock, read without locking by every pathfinding query.
+        private static Dictionary<ushort, NavMeshEntry> _navMeshes = new();
         private static readonly Dictionary<ushort, long> _navMeshSourceBytes = new();
         private static readonly Lock _navMeshesLock = new();
+        private static long _navMeshLoadCount;
 
         private static readonly Dictionary<GameDoorBase, ulong[]> _doorPolyRefs = new();
         private static readonly Lock _doorPolyRefsLock = new();
         private static readonly Dictionary<GameKeepComponent, ulong[]> _keepWallPolyRefs = new();
         private static readonly Dictionary<(ushort ZoneId, int KeepId, int ComponentId), KeepWallClaim> _keepWallClaims = new();
         private static readonly Lock _keepWallPolyRefsLock = new();
-        private static readonly Dictionary<ushort, long> _navigationRevisions = new();
         private static readonly Dictionary<ushort, KeepWallTileStates> _keepWallStates = new();
 
         // Each thread owns its query. Native tile replacements are refreshed by
@@ -44,6 +45,12 @@ namespace DOL.GS
         private static readonly Vector3 _defaultHalfExtents = RecastCoords.DefaultHalfExtents;
 
         private readonly record struct KeepWallClaim(Vector3 Center, Vector3 HalfExtents);
+
+        private sealed class NavMeshEntry(DetourNavMesh mesh, long revision)
+        {
+            public readonly DetourNavMesh Mesh = mesh;
+            public long Revision = revision; // Bumped when keep walls change the mesh's flags or tiles.
+        }
 
         public override bool Init()
         {
@@ -118,12 +125,15 @@ namespace DOL.GS
 
             lock (_navMeshesLock)
             {
-                if (_navMeshes.TryGetValue(zone.ID, out DetourNavMesh existing))
-                    existing.Dispose();
+                Dictionary<ushort, NavMeshEntry> navMeshes = new(_navMeshes);
 
-                _navMeshes[zone.ID] = mesh;
+                if (navMeshes.TryGetValue(zone.ID, out NavMeshEntry existing))
+                    existing.Mesh.Dispose();
+
+                // Every load starts a distinct revision range, so anything keyed on the revision sees the new mesh.
+                navMeshes[zone.ID] = new(mesh, ++_navMeshLoadCount << 32);
+                Volatile.Write(ref _navMeshes, navMeshes);
                 _navMeshSourceBytes[zone.ID] = new FileInfo(path).Length;
-                _navigationRevisions[zone.ID] = 0;
                 _keepWallStates.Remove(zone.ID);
                 if (wallStates != null) _keepWallStates[zone.ID] = wallStates;
             }
@@ -172,11 +182,14 @@ namespace DOL.GS
 
             lock (_navMeshesLock)
             {
-                if (!_navMeshes.Remove(zone.ID, out mesh))
+                Dictionary<ushort, NavMeshEntry> navMeshes = new(_navMeshes);
+
+                if (!navMeshes.Remove(zone.ID, out NavMeshEntry entry))
                     return;
 
+                mesh = entry.Mesh;
+                Volatile.Write(ref _navMeshes, navMeshes);
                 _navMeshSourceBytes.Remove(zone.ID);
-                _navigationRevisions.Remove(zone.ID);
                 _keepWallStates.Remove(zone.ID);
             }
 
@@ -195,12 +208,11 @@ namespace DOL.GS
         {
             lock (_navMeshesLock)
             {
-                foreach (DetourNavMesh mesh in _navMeshes.Values)
-                    mesh.Dispose();
+                foreach (NavMeshEntry entry in _navMeshes.Values)
+                    entry.Mesh.Dispose();
 
-                _navMeshes.Clear();
+                Volatile.Write(ref _navMeshes, new Dictionary<ushort, NavMeshEntry>());
                 _navMeshSourceBytes.Clear();
-                _navigationRevisions.Clear();
                 _keepWallStates.Clear();
             }
 
@@ -375,8 +387,7 @@ namespace DOL.GS
                 }
                 if (changed)
                 {
-                    lock (_navMeshesLock)
-                        _navigationRevisions[zone.ID] = _navigationRevisions.GetValueOrDefault(zone.ID) + 1;
+                    IncrementNavigationRevision(zone);
                     log.Info($"Keep-wall navigation changed to {(component.Health > 0 ? "intact" : "breached")} " +
                         $"(Zone: {zone.ID}, Keep: {component.Keep.KeepID}, Component: {component.ID})");
                 }
@@ -426,22 +437,22 @@ namespace DOL.GS
             if (!blockedStatus.Succeeded() || !openStatus.Succeeded())
                 return false;
 
-            lock (_navMeshesLock)
-            {
-                _navigationRevisions.TryGetValue(zone.ID, out long revision);
-                _navigationRevisions[zone.ID] = revision + 1;
-            }
-
+            IncrementNavigationRevision(zone);
             return true;
         }
 
         public override long GetNavigationRevision(Zone zone)
         {
-            if (zone == null)
+            if (zone == null || !Volatile.Read(ref _navMeshes).TryGetValue(zone.ID, out NavMeshEntry entry))
                 return 0;
 
-            lock (_navMeshesLock)
-                return _navigationRevisions.GetValueOrDefault(zone.ID);
+            return Volatile.Read(ref entry.Revision);
+        }
+
+        private static void IncrementNavigationRevision(Zone zone)
+        {
+            if (Volatile.Read(ref _navMeshes).TryGetValue(zone.ID, out NavMeshEntry entry))
+                Interlocked.Increment(ref entry.Revision);
         }
 
         private static bool TryGetWallStates(Zone zone, GameKeepComponent component, out KeepWallTileStates states)
@@ -475,10 +486,14 @@ namespace DOL.GS
 
         private static bool TryGetMesh(Zone zone, out DetourNavMesh mesh)
         {
-            lock (_navMeshesLock)
+            if (Volatile.Read(ref _navMeshes).TryGetValue(zone.ID, out NavMeshEntry entry))
             {
-                return _navMeshes.TryGetValue(zone.ID, out mesh);
+                mesh = entry.Mesh;
+                return true;
             }
+
+            mesh = null;
+            return false;
         }
 
         private static bool TryGetQuery(Zone zone, out DetourNavMeshQuery query)
@@ -658,17 +673,14 @@ namespace DOL.GS
             if (zone == null)
                 return false;
 
-            lock (_navMeshesLock)
-            {
-                return _navMeshes.ContainsKey(zone.ID);
-            }
+            return Volatile.Read(ref _navMeshes).ContainsKey(zone.ID);
         }
 
         public static void GetLoadedNavMeshStats(out int loadedCount, out long sourceBytes)
         {
             lock (_navMeshesLock)
             {
-                loadedCount = _navMeshes.Count;
+                loadedCount = Volatile.Read(ref _navMeshes).Count;
                 sourceBytes = 0;
 
                 foreach (long bytes in _navMeshSourceBytes.Values)
