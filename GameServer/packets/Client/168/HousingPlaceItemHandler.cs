@@ -612,6 +612,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 							if (hookPointLocation != null)
 							{
+								if (house.CanPlaceHookPointItem((uint)_position, orgitem.Object_Type) == false)
+								{
+									client.Out.SendInventorySlotsUpdate([(eInventorySlot) slot]);
+									return;
+								}
+
 								var point = new DbHouseHookPointItem
 								{
 									HouseNumber = house.HouseNumber,
@@ -761,6 +767,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 								}
 							}
 
+							return;
+						}
+
+						if (house.CanPlaceHookPointItem((uint)_position, orgitem.Object_Type) == false)
+						{
+							client.Out.SendInventorySlotsUpdate([(eInventorySlot) slot]);
 							return;
 						}
 

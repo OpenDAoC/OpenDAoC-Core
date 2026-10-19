@@ -372,6 +372,12 @@ namespace DOL.GS.Housing
             return coords == null ? null : new(X + coords[0], Y + coords[1], 25000 + coords[2]);
         }
 
+        public bool CanPlaceHookPointItem(uint position, int objectType)
+        {
+            return HousingHookpointRules.IsItemAllowed(
+                HousingHookpointRules.GetStoreType(position), objectType);
+        }
+
         protected int GetHookPointPosition(int objX, int objY)
         {
             for (int i = 0; i < HousingConstants.MaxHookpointLocations; i++)
