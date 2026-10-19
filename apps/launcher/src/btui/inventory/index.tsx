@@ -3214,7 +3214,7 @@ function InventoryWindow() {
                 </div>
 
                 <div className="relative z-0 -mt-[2px] flex min-h-0 flex-1 items-stretch gap-1">
-                  <div className="flex flex-col items-center justify-center gap-2">
+                  <div className="flex shrink-0 flex-col items-center justify-center gap-2">
                     <BTTooltip tooltip="Move selected inventory items into this vault">
                       <span className="inline-flex">
                         <button
@@ -3255,7 +3255,7 @@ function InventoryWindow() {
                     // Only a resolved vault (with a slot range) is a valid drop
                     // target; without one there are no free slots to land in.
                     data-drop-container={activeSlotRange ? "vault" : undefined}
-                    className={`relative min-h-0 flex-1 rounded border ${
+                    className={`relative min-h-0 min-w-0 flex-1 rounded border ${
                       dropTargetContainer === "vault"
                         ? "border-yellow-400/70 ring-1 ring-yellow-400/60"
                         : "border-neutral-700/60"

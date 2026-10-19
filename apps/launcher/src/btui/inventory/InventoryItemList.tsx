@@ -98,6 +98,23 @@ interface InventoryItemListProps {
   onDragOverEquipSlotChange?: (slot: number | null) => void;
 }
 
+// Always returns the full set of columns so each keeps the same width even
+// when the items all fit in the first one.
+function groupIntoColumns(
+  items: InventoryItem[],
+  perColumn: number,
+  columns: number,
+) {
+  const columnGroups: InventoryItem[][] = [];
+  for (let i = 0; i < items.length; i += perColumn) {
+    columnGroups.push(items.slice(i, i + perColumn));
+  }
+  while (columnGroups.length < columns) {
+    columnGroups.push([]);
+  }
+  return columnGroups;
+}
+
 export default function InventoryItemList({
   items,
   selectedIds,
@@ -639,14 +656,11 @@ export default function InventoryItemList({
   // sized to grow past the container so the list scrolls vertically instead of
   // spilling overflow into extra columns. Used for long lists like vaults.
   if (columns > 1 && columnFlow === "scroll") {
-    const perColumn = Math.max(1, Math.ceil(items.length / columns));
-    const columnGroups: InventoryItem[][] = [];
-    for (let i = 0; i < items.length; i += perColumn) {
-      columnGroups.push(items.slice(i, i + perColumn));
-    }
-    if (columnGroups.length === 0) {
-      columnGroups.push([]);
-    }
+    const columnGroups = groupIntoColumns(
+      items,
+      Math.max(1, Math.ceil(items.length / columns)),
+      columns,
+    );
 
     return (
       <>
@@ -667,20 +681,11 @@ export default function InventoryItemList({
     // Never spill past the configured column count: a measured capacity a row
     // or two short of what the list needs would otherwise open a third column
     // and shrink every column to a third of the width.
-    const perColumn = Math.max(
-      rowsPerColumn ?? 0,
-      Math.ceil(items.length / columns),
-      1,
+    const columnGroups = groupIntoColumns(
+      items,
+      Math.max(rowsPerColumn ?? 0, Math.ceil(items.length / columns), 1),
+      columns,
     );
-    const columnGroups: InventoryItem[][] = [];
-    for (let i = 0; i < items.length; i += perColumn) {
-      columnGroups.push(items.slice(i, i + perColumn));
-    }
-    // Always render the full set of columns so each keeps the same width even
-    // when the items all fit in the first one.
-    while (columnGroups.length < columns) {
-      columnGroups.push([]);
-    }
 
     return (
       <>
