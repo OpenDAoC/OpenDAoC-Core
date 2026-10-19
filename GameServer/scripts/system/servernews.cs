@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 
 namespace DOL.GS.Commands
 {
@@ -73,15 +74,23 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            List<string> patchNotes = GameServer.Instance.GetPatchNotesForDisplay();
+            (List<string> PatchNotes, Dictionary<string, DiscordPatchNoteChannel> ChannelMentions) patchNotesWindowData =
+                GameServer.Instance.GetPatchNotesWindowData();
 
             WebSocketMessageDto_OpenPatchNotes dto = new WebSocketMessageDto_OpenPatchNotes()
             {
                 WindowName = "PatchNotes",
-                PatchNotes = patchNotes,
+                PatchNotes = patchNotesWindowData.PatchNotes,
             };
 
-            BlackthornWebSocket.PushOpenWindow(token, dto, extraData: new { dto.PatchNotes });
+            BlackthornWebSocket.PushOpenWindow(
+                token,
+                dto,
+                extraData: new
+                {
+                    dto.PatchNotes,
+                    PatchNoteChannels = patchNotesWindowData.ChannelMentions,
+                });
         }
     }
 }

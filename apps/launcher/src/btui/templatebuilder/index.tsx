@@ -77,6 +77,7 @@ import {
   getOrderBids,
   hasReviewableBids,
 } from "../api/craftOrders";
+import { getCraftSkill, isCraftRecipeUnlocked } from "../utils/craftUtils";
 /** A save of the builder's template, recorded when it is sent so its reply can
  *  tell whether it still applies. */
 interface TemplateSave {
@@ -7669,6 +7670,16 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
 
           const craftGem = async (gem: SlotGem) => {
             const key = gem.gem.Id_nb;
+            const recipe = SC_RECIPE_MAP[key.toLowerCase()];
+            if (
+              !isCraftRecipeUnlocked(
+                playerInfo,
+                eCraftingSkill.SpellCrafting,
+                recipe,
+              )
+            ) {
+              return;
+            }
             setGemActionState((s) => ({ ...s, [key]: "crafting" }));
             try {
               const res = await craftItem(
@@ -7699,6 +7710,12 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                 )
               : null;
 
+          const canCraftPiece = isCraftRecipeUnlocked(
+            playerInfo,
+            (craftPieceRecipe?.skillType ?? 0) as eCraftingSkill,
+            craftPieceRecipe,
+          );
+
           const ARMOR_KEY = "__armor__";
 
           const buyArmorPiece = async () => {
@@ -7720,7 +7737,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
           };
 
           const craftArmorPiece = async () => {
-            if (!craftPieceRecipe) return;
+            if (!craftPieceRecipe || !canCraftPiece) return;
             setGemActionState((s) => ({ ...s, [ARMOR_KEY]: "crafting" }));
             try {
               await craftItem(
@@ -7822,6 +7839,16 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                 : ""}
                               Skill {craftPieceRecipe.skill}
                             </div>
+                            {!canCraftPiece && (
+                              <div className="text-[13px] text-amber-400">
+                                Requires {craftPieceRecipe.skill} skill; you
+                                have {getCraftSkill(
+                                  playerInfo,
+                                  craftPieceRecipe.skillType as eCraftingSkill,
+                                )}
+                                .
+                              </div>
+                            )}
                           </div>
                           <div className="flex flex-shrink-0 items-center gap-1.5">
                             <BTTextButton
@@ -7840,8 +7867,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                               height={28}
                               variant="primary"
                               disabled={
-                                gemActionState[ARMOR_KEY] !== undefined &&
-                                gemActionState[ARMOR_KEY] !== "idle"
+                                (gemActionState[ARMOR_KEY] !== undefined &&
+                                  gemActionState[ARMOR_KEY] !== "idle") ||
+                                !canCraftPiece
                               }
                               onClick={craftArmorPiece}
                             >
@@ -7906,6 +7934,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                             gemActionState[sg.gem.Id_nb] ?? "idle";
                           const gemRec =
                             SC_RECIPE_MAP[sg.gem.Id_nb.toLowerCase()];
+                          const canCraftGem = isCraftRecipeUnlocked(
+                            playerInfo,
+                            eCraftingSkill.SpellCrafting,
+                            gemRec,
+                          );
                           return (
                             <div
                               key={idx}
@@ -7943,6 +7976,16 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                 <div className="truncate text-sm text-purple-200">
                                   {sg.gem.NAME}
                                 </div>
+                                {gemRec?.skill != null && !canCraftGem && (
+                                  <div className="text-[13px] text-amber-400">
+                                    Requires {gemRec.skill} Spellcrafting; you
+                                    have {getCraftSkill(
+                                      playerInfo,
+                                      eCraftingSkill.SpellCrafting,
+                                    )}
+                                    .
+                                  </div>
+                                )}
                                 {(() => {
                                   const rec =
                                     SC_RECIPE_MAP[sg.gem.Id_nb.toLowerCase()];
@@ -7992,7 +8035,9 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                 <BTTextButton
                                   height={28}
                                   variant="primary"
-                                  disabled={actionState !== "idle"}
+                                  disabled={
+                                    actionState !== "idle" || !canCraftGem
+                                  }
                                   onClick={() => craftGem(sg)}
                                 >
                                   {actionState === "crafting" ? "…" : "Craft"}

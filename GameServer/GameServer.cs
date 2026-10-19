@@ -132,6 +132,7 @@ namespace DOL.GS
 		private static readonly HttpClient PatchNotesHttpClient = new() { Timeout = TimeSpan.FromSeconds(15) };
 
 		public List<string> PatchNotes = [DefaultPatchNotesMessage];
+		private Dictionary<string, DiscordPatchNoteChannel> _patchNoteChannelMentions = new(StringComparer.Ordinal);
 		public string LastPatchNotesPath { get; private set; }
 		public string LastPatchNotesError { get; private set; }
 
@@ -803,6 +804,17 @@ namespace DOL.GS
             return GetPatchNotesSnapshot();
 		}
 
+		public (List<string> PatchNotes, Dictionary<string, DiscordPatchNoteChannel> ChannelMentions) GetPatchNotesWindowData()
+		{
+			if (HasDefaultPatchNotes())
+				TryLoadPatchNotesFile();
+
+			lock (_patchNotesLock)
+				return (
+					PatchNotes.ToList(),
+					new(_patchNoteChannelMentions, StringComparer.Ordinal));
+		}
+
 		public async Task<string> ReloadPatchNotesFromDiscordAsync()
 		{
 			DiscordPatchNotesResult result = await RefreshPatchNotesFromDiscordAsync(
@@ -834,7 +846,7 @@ namespace DOL.GS
 				return result;
 			}
 
-			SetPatchNotes(result.Lines, result.Source);
+			SetPatchNotes(result.Lines, result.Source, result.ChannelMentions);
 
 			if (log.IsInfoEnabled)
 				log.Info($"Patch notes updated from {result.Source} ({reason}).");
@@ -908,7 +920,10 @@ namespace DOL.GS
 			}
 		}
 
-		private void SetPatchNotes(List<string> patchNotes, string source)
+		private void SetPatchNotes(
+			List<string> patchNotes,
+			string source,
+			IReadOnlyDictionary<string, DiscordPatchNoteChannel> channelMentions = null)
 		{
 			if (patchNotes == null || patchNotes.Count == 0)
 				return;
@@ -916,6 +931,9 @@ namespace DOL.GS
 			lock (_patchNotesLock)
 			{
 				PatchNotes = patchNotes.ToList();
+				_patchNoteChannelMentions = channelMentions == null
+					? new(StringComparer.Ordinal)
+					: new(channelMentions, StringComparer.Ordinal);
 				LastPatchNotesPath = source;
 				LastPatchNotesError = null;
 			}

@@ -41,7 +41,6 @@ for (const r of spellcraftData as any[]) {
   SC_RECIPE_MAP[key] = r;
 }
 Object.assign(SC_MODEL_MAP, spellcraftModelLocations);
-const RECIPE_VISIBILITY_SKILL_BUFFER = 200;
 import Tooltip from "rc-tooltip";
 import { Menu, MenuButton, MenuItems, MenuItem } from "@headlessui/react";
 import { FaClipboardList, FaPlus, FaSyncAlt } from "react-icons/fa";
@@ -68,6 +67,7 @@ import {
   getCraftItemClassName,
   getCraftItemColor,
   getCraftSkill,
+  isCraftRecipeUnlocked,
   onBuyIngredients,
 } from "../utils/craftUtils";
 const OrderCraftModal = React.lazy(() => import("./OrderCraftModal"));
@@ -712,10 +712,9 @@ function Craft({
       return [];
     }
 
-    const playerCraftSkill = getCraftSkill(playerInfo, chosenCraftSkill);
     const cd = craftRecipes.recipes
-      ?.filter(
-        (a) => a.skill <= playerCraftSkill + RECIPE_VISIBILITY_SKILL_BUFFER,
+      ?.filter((a) =>
+        isCraftRecipeUnlocked(playerInfo, chosenCraftSkill, a),
       )
       .sort((a, b) => a.skill - b.skill || a.name.localeCompare(b.name));
     if (!selectedItem && !hasAutoSelectedInitialItemRef.current) {
@@ -782,10 +781,7 @@ function Craft({
         };
         categories.push(category);
       }
-      if (
-        playerCraftSkill + RECIPE_VISIBILITY_SKILL_BUFFER >=
-        craftItem.skill
-      ) {
+      if (isCraftRecipeUnlocked(playerInfo, chosenCraftSkill, craftItem)) {
         category.items.push(craftItem);
       }
     }

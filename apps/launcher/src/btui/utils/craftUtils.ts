@@ -1,6 +1,10 @@
-import { CraftRecipe } from "../craft/index";
+import type { CraftRecipe } from "../craft/index";
 import { eCraftingSkill } from "../../util";
 import { PlayerInfo } from "../api/player";
+
+// The normal Craft window shows recipes up to 200 points above the player's
+// skill. Template Builder craft actions must use the same unlock boundary.
+export const RECIPE_VISIBILITY_SKILL_BUFFER = 200;
 
 export interface CraftQueueEntry {
   item: CraftRecipe;
@@ -58,7 +62,7 @@ export function getCraftItemColor(
 }
 
 export function getCraftSkill(
-  playerInfo: PlayerInfo,
+  playerInfo: PlayerInfo | undefined,
   chosenCraftSkill: eCraftingSkill,
 ): number {
   if (!chosenCraftSkill) return 0;
@@ -79,6 +83,26 @@ export function getCraftSkill(
       return playerInfo?.craftSkills["WoodWorking"];
   }
   return playerInfo?.craftSkills[eCraftingSkill[chosenCraftSkill]] || 1;
+}
+
+export function isCraftRecipeUnlocked(
+  playerInfo: PlayerInfo | undefined,
+  chosenCraftSkill: eCraftingSkill,
+  recipe: { skill?: number } | null | undefined,
+): boolean {
+  if (
+    !playerInfo ||
+    !chosenCraftSkill ||
+    !recipe ||
+    typeof recipe.skill !== "number"
+  ) {
+    return false;
+  }
+
+  return (
+    recipe.skill <=
+    getCraftSkill(playerInfo, chosenCraftSkill) + RECIPE_VISIBILITY_SKILL_BUFFER
+  );
 }
 
 export interface OrderCancelState {

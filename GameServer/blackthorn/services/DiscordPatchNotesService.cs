@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using DOL.GS.ServerProperties;
@@ -10,34 +11,51 @@ using Newtonsoft.Json.Linq;
 
 namespace DOL.GS.Services
 {
+    public sealed record DiscordPatchNoteChannel(string Id, string GuildId, string Name);
+
     public sealed class DiscordPatchNotesResult
     {
-        private DiscordPatchNotesResult(bool success, List<string> lines, string source, string message)
+        private DiscordPatchNotesResult(
+            bool success,
+            List<string> lines,
+            Dictionary<string, DiscordPatchNoteChannel> channelMentions,
+            string source,
+            string message)
         {
             Success = success;
             Lines = lines ?? [];
+            ChannelMentions = channelMentions ?? new(StringComparer.Ordinal);
             Source = source;
             Message = message;
         }
 
         public bool Success { get; }
         public List<string> Lines { get; }
+        public Dictionary<string, DiscordPatchNoteChannel> ChannelMentions { get; }
         public string Source { get; }
         public string Message { get; }
 
-        public static DiscordPatchNotesResult Loaded(List<string> lines, string source)
+        public static DiscordPatchNotesResult Loaded(
+            List<string> lines,
+            Dictionary<string, DiscordPatchNoteChannel> channelMentions,
+            string source)
         {
-            return new DiscordPatchNotesResult(true, lines, source, $"Patch notes loaded from {source}.");
+            return new DiscordPatchNotesResult(
+                true,
+                lines,
+                channelMentions,
+                source,
+                $"Patch notes loaded from {source}.");
         }
 
         public static DiscordPatchNotesResult Skipped(string message)
         {
-            return new DiscordPatchNotesResult(false, [], null, message);
+            return new DiscordPatchNotesResult(false, [], null, null, message);
         }
 
         public static DiscordPatchNotesResult Failed(string message)
         {
-            return new DiscordPatchNotesResult(false, [], null, message);
+            return new DiscordPatchNotesResult(false, [], null, null, message);
         }
     }
 
@@ -55,6 +73,10 @@ namespace DOL.GS.Services
         {
             Timeout = TimeSpan.FromSeconds(15)
         };
+
+        private static readonly Regex ChannelMentionPattern = new(
+            @"<#(?<id>\d+)>",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
         public static bool HasMinimumConfiguration =>
             Properties.DISCORD_PATCH_NOTES_ENABLED &&
@@ -81,13 +103,31 @@ namespace DOL.GS.Services
                 int limit = Math.Clamp(Properties.DISCORD_PATCH_NOTES_MESSAGE_LIMIT, 1, MaxMessageLimit);
                 string messagesUrl = $"{DiscordApiBaseUrl}/channels/{channelId}/messages?limit={limit}";
                 string responseBody = await SendDiscordGetAsync(messagesUrl, cancellationToken);
-                List<string> patchNotes = FormatMessagesForPatchNotes(responseBody);
+                Dictionary<string, DiscordPatchNoteChannel> channelMentions = new(StringComparer.Ordinal);
+                List<string> patchNotes = FormatMessagesForPatchNotes(responseBody, channelMentions);
+
+                try
+                {
+                    await ResolveChannelMentionsAsync(patchNotes, channelMentions, cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    // Channel names are supplementary. Keep the notes if Discord's
+                    // channel-list request is unavailable; the client still formats
+                    // the raw mention instead of showing the Discord token.
+                    if (log.IsDebugEnabled)
+                        log.Debug($"Cannot resolve Discord patch-note channel mentions: {ex.Message}");
+                }
 
                 if (patchNotes.Count == 0)
                     return DiscordPatchNotesResult.Failed($"No text was found in Discord patch notes channel {channelId}.");
 
                 string source = $"Discord #{GetConfiguredChannelName()} ({channelId})";
-                return DiscordPatchNotesResult.Loaded(patchNotes, source);
+                return DiscordPatchNotesResult.Loaded(patchNotes, channelMentions, source);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -102,7 +142,9 @@ namespace DOL.GS.Services
             }
         }
 
-        public static List<string> FormatMessagesForPatchNotes(string responseBody)
+        public static List<string> FormatMessagesForPatchNotes(
+            string responseBody,
+            Dictionary<string, DiscordPatchNoteChannel> channelMentions = null)
         {
             if (string.IsNullOrWhiteSpace(responseBody))
                 return [];
@@ -112,6 +154,7 @@ namespace DOL.GS.Services
 
             foreach (JObject message in messages.OfType<JObject>().Reverse())
             {
+                CollectChannelMentions(message, channelMentions);
                 List<string> messageLines = FormatMessage(message).ToList();
 
                 if (messageLines.Count == 0)
@@ -124,6 +167,106 @@ namespace DOL.GS.Services
             }
 
             return lines;
+        }
+
+        private static void CollectChannelMentions(
+            JObject message,
+            Dictionary<string, DiscordPatchNoteChannel> channelMentions)
+        {
+            if (channelMentions == null)
+                return;
+
+            string messageGuildId = message.Value<string>("guild_id");
+
+            foreach (JObject channel in (message["mention_channels"] as JArray ?? new JArray()).OfType<JObject>())
+            {
+                string id = channel.Value<string>("id")?.Trim();
+                string name = channel.Value<string>("name")?.Trim();
+
+                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(name))
+                    continue;
+
+                string guildId = channel.Value<string>("guild_id")?.Trim();
+                if (string.IsNullOrWhiteSpace(guildId))
+                    guildId = messageGuildId?.Trim();
+                if (string.IsNullOrWhiteSpace(guildId))
+                    guildId = Properties.DISCORD_GUILD_ID?.Trim();
+
+                channelMentions[id] = new DiscordPatchNoteChannel(id, guildId, name);
+            }
+        }
+
+        private static async Task ResolveChannelMentionsAsync(
+            List<string> patchNotes,
+            Dictionary<string, DiscordPatchNoteChannel> channelMentions,
+            CancellationToken cancellationToken)
+        {
+            if (patchNotes == null || channelMentions == null)
+                return;
+
+            HashSet<string> unresolvedIds = new(StringComparer.Ordinal);
+            foreach (string line in patchNotes)
+            {
+                foreach (Match match in ChannelMentionPattern.Matches(line))
+                {
+                    string id = match.Groups["id"].Value;
+                    if (!channelMentions.TryGetValue(id, out DiscordPatchNoteChannel channel) ||
+                        string.IsNullOrWhiteSpace(channel.GuildId))
+                    {
+                        unresolvedIds.Add(id);
+                    }
+                }
+            }
+
+            if (unresolvedIds.Count == 0)
+                return;
+
+            string guildId = Properties.DISCORD_GUILD_ID?.Trim();
+            if (string.IsNullOrWhiteSpace(guildId))
+            {
+                foreach (string id in unresolvedIds)
+                {
+                    JObject channel = JObject.Parse(await SendDiscordGetAsync(
+                        $"{DiscordApiBaseUrl}/channels/{id}",
+                        cancellationToken));
+                    AddResolvedChannel(channel, null, channelMentions);
+                }
+
+                return;
+            }
+
+            string channelsUrl = $"{DiscordApiBaseUrl}/guilds/{guildId}/channels";
+            JArray channels = JArray.Parse(await SendDiscordGetAsync(channelsUrl, cancellationToken));
+
+            foreach (JObject channel in channels.OfType<JObject>())
+            {
+                string id = channel.Value<string>("id")?.Trim();
+
+                if (string.IsNullOrWhiteSpace(id) || !unresolvedIds.Contains(id))
+                    continue;
+
+                AddResolvedChannel(channel, guildId, channelMentions);
+            }
+        }
+
+        private static void AddResolvedChannel(
+            JObject channel,
+            string fallbackGuildId,
+            Dictionary<string, DiscordPatchNoteChannel> channelMentions)
+        {
+            string id = channel.Value<string>("id")?.Trim();
+            string name = channel.Value<string>("name")?.Trim();
+            string guildId = channel.Value<string>("guild_id")?.Trim();
+
+            if (string.IsNullOrWhiteSpace(id) ||
+                string.IsNullOrWhiteSpace(name) ||
+                string.IsNullOrWhiteSpace(guildId))
+            {
+                guildId = fallbackGuildId;
+            }
+
+            if (!string.IsNullOrWhiteSpace(id) && !string.IsNullOrWhiteSpace(name))
+                channelMentions[id] = new DiscordPatchNoteChannel(id, guildId, name);
         }
 
         private static async Task<string> ResolvePatchNotesChannelIdAsync(CancellationToken cancellationToken)
