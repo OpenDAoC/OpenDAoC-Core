@@ -4,6 +4,7 @@ import BTUIWindow from "../components/BTUIWindow";
 import { BTText } from "../design-system";
 import { WindowType } from "../../util";
 import { isBTUIRuntime } from "../../http/http";
+import { openExternal } from "../../runtime";
 import { readWindowExtraData } from "../windowExtraData";
 import "../shared.css";
 
@@ -25,6 +26,20 @@ const MOCK_NOTES = [
   "- Removed LFG postings from the world map.",
 ];
 
+interface PatchNoteChannel {
+  Id?: string;
+  id?: string;
+  GuildId?: string;
+  guildId?: string;
+  Name?: string;
+  name?: string;
+}
+
+interface PatchNotesData {
+  notes: string[];
+  channels: Record<string, PatchNoteChannel>;
+}
+
 // A launcher host — Electron or an in-game CEF surface — is opened with real
 // window data behind it, so it never falls back to the mock. An in-game surface
 // has no `window.blackthorn`, so `isTauri` alone would mock it out.
@@ -35,10 +50,14 @@ function canUseMockData() {
 
 // Pulls the notes array out of a window extra-data payload of the shape
 // {"PatchNotes":["line","line",...]}, tolerating a missing/malformed payload.
-function parseNotes(source: any): string[] {
-  const notes = source?.PatchNotes ?? source?.patchNotes;
+function parseNotes(source: any): PatchNotesData {
+  const payload =
+    source?.payload && typeof source.payload === "object"
+      ? source.payload
+      : source;
+  const notes = payload?.PatchNotes ?? payload?.patchNotes;
   if (!Array.isArray(notes)) {
-    return [];
+    return { notes: [], channels: {} };
   }
 
   const lines = notes.map((line) => String(line ?? ""));
@@ -62,25 +81,169 @@ function parseNotes(source: any): string[] {
     sections.push(current);
   }
 
-  return sections
-    .reverse()
-    .flatMap((section, index) => (index === 0 ? section : ["", ...section]));
+  const channelsSource =
+    payload?.PatchNoteChannels ?? payload?.patchNoteChannels;
+  const channels: Record<string, PatchNoteChannel> = {};
+
+  if (
+    channelsSource &&
+    typeof channelsSource === "object" &&
+    !Array.isArray(channelsSource)
+  ) {
+    for (const [id, channel] of Object.entries(channelsSource)) {
+      if (channel && typeof channel === "object") {
+        channels[id] = channel as PatchNoteChannel;
+      }
+    }
+  }
+
+  return {
+    notes: sections
+      .reverse()
+      .flatMap((section, index) => (index === 0 ? section : ["", ...section])),
+    channels,
+  };
 }
 
-function readNotes(): string[] {
+function readNotes(): PatchNotesData {
   if (canUseMockData()) {
-    return MOCK_NOTES;
+    return { notes: MOCK_NOTES, channels: {} };
   }
 
   return parseNotes(readWindowExtraData());
 }
 
+const DISCORD_TOKEN_PATTERN =
+  /(<t:-?\d+(?::[tTdDfFR])?>|&lt;t:-?\d+(?::[tTdDfFR])?&gt;|<#\d+>|&lt;#\d+&gt;|https?:\/\/[^\s<>]+)/g;
+const DISCORD_DATE_FORMATS: Record<string, Intl.DateTimeFormatOptions> = {
+  t: { hour: "numeric", minute: "2-digit" },
+  T: { hour: "numeric", minute: "2-digit", second: "2-digit" },
+  d: { year: "numeric", month: "numeric", day: "numeric" },
+  D: { year: "numeric", month: "long", day: "numeric" },
+  f: {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  },
+  F: {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  },
+};
+
+function formatDiscordTimestamp(value: string, style = "f") {
+  const date = new Date(Number(value) * 1000);
+  if (!Number.isFinite(date.getTime())) return value;
+
+  if (style === "R") {
+    const seconds = date.getTime() / 1000 - Date.now() / 1000;
+    const units: [Intl.RelativeTimeFormatUnit, number][] = [
+      ["year", 31_536_000],
+      ["month", 2_592_000],
+      ["week", 604_800],
+      ["day", 86_400],
+      ["hour", 3_600],
+      ["minute", 60],
+      ["second", 1],
+    ];
+    const [unit, divisor] =
+      units.find(([, size]) => Math.abs(seconds) >= size) ??
+      units[units.length - 1];
+    return new Intl.RelativeTimeFormat(undefined, { numeric: "always" }).format(
+      Math.round(seconds / divisor),
+      unit,
+    );
+  }
+
+  return new Intl.DateTimeFormat(
+    undefined,
+    DISCORD_DATE_FORMATS[style] ?? DISCORD_DATE_FORMATS.f,
+  ).format(date);
+}
+
+function PatchNoteLink({ url, children }: { url: string; children: string }) {
+  const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    void openExternal(url).catch((error) =>
+      console.error("[PatchNotes] failed to open external link", error),
+    );
+  };
+
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      title={url}
+      onClick={handleClick}
+      className="text-[#d9b770] underline decoration-dotted underline-offset-2 hover:text-[#f1d08a]"
+    >
+      {children}
+    </a>
+  );
+}
+
+function renderPatchNoteText(
+  text: string,
+  channels: Record<string, PatchNoteChannel>,
+) {
+  return text.split(DISCORD_TOKEN_PATTERN).map((part, index) => {
+    const timestamp = part.match(
+      /^(?:<|&lt;)t:(-?\d+)(?::([tTdDfFR]))?(?:>|&gt;)$/,
+    );
+    if (timestamp)
+      return (
+        <span key={index} title={part}>
+          {formatDiscordTimestamp(timestamp[1], timestamp[2])}
+        </span>
+      );
+
+    const channel = part.match(/^(?:<|&lt;)#(\d+)(?:>|&gt;)$/);
+    if (channel) {
+      const metadata = channels[channel[1]];
+      const name = metadata?.Name ?? metadata?.name ?? channel[1];
+      const guildId = metadata?.GuildId ?? metadata?.guildId;
+      const label = `#${name}`;
+      return guildId ? (
+        <PatchNoteLink
+          key={index}
+          url={`https://discord.com/channels/${guildId}/${channel[1]}`}
+        >
+          {label}
+        </PatchNoteLink>
+      ) : (
+        <span key={index} title={part}>
+          {label}
+        </span>
+      );
+    }
+
+    if (/^https?:\/\//.test(part)) {
+      const url = part.replace(/[.,!?;:]+$/, "");
+      return (
+        <span key={index}>
+          <PatchNoteLink url={url}>{url}</PatchNoteLink>
+          {part.slice(url.length)}
+        </span>
+      );
+    }
+
+    return part;
+  });
+}
+
 export default function PatchNotesWindow() {
-  const [notes, setNotes] = useState<string[]>(() => readNotes());
+  const [data, setData] = useState<PatchNotesData>(() => readNotes());
 
   useEffect(() => {
     const applyExtraData = (event: Event) => {
-      setNotes(parseNotes((event as CustomEvent).detail));
+      setData(parseNotes((event as CustomEvent).detail));
     };
     window.addEventListener("btui-window-extra-data", applyExtraData);
     return () =>
@@ -114,12 +277,12 @@ export default function PatchNotesWindow() {
         </div>
 
         <div className="min-h-0 flex-1 space-y-[4px] overflow-y-auto overflow-x-hidden px-[6px] py-[4px] text-left">
-          {notes.length === 0 ? (
+          {data.notes.length === 0 ? (
             <div className="flex h-full items-center justify-center text-[13px] text-[#bba987]">
               No patch notes to show.
             </div>
           ) : (
-            notes.map((line, index) => {
+            data.notes.map((line, index) => {
               if (line === "") {
                 return <div key={index} className="h-[8px]" />;
               }
@@ -127,13 +290,13 @@ export default function PatchNotesWindow() {
               if (header) {
                 return (
                   <BTText key={index} as="div" size="text-lg" bold>
-                    {header[1]}
+                    {renderPatchNoteText(header[1], data.channels)}
                   </BTText>
                 );
               }
               return (
                 <BTText key={index} as="div" size="text-base">
-                  {line}
+                  {renderPatchNoteText(line, data.channels)}
                 </BTText>
               );
             })
