@@ -23,6 +23,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -2711,44 +2712,27 @@ namespace DOL.GS
             if (settings == null)
                 return;
 
-            ExperienceSourceBreakdown breakdown = ExperienceSourceBreakdown.FromJson(settings.ExperienceSourceDataThisLevel);
-            string sourceName = GetExperienceSourceName(xpSource);
             (long experienceWithoutXpCharge, long appliedXpChargeBonus) = XpChargeExperienceSource.Split(
                 expTotal,
                 arguments?.AppliedXpChargeBonus ?? 0);
 
-            breakdown.Total += expTotal;
-            breakdown.Sources.TryGetValue(sourceName, out long existing);
-            breakdown.Sources[sourceName] = existing + experienceWithoutXpCharge;
-
-            if (appliedXpChargeBonus > 0)
-            {
-                breakdown.Sources.TryGetValue(XpChargeExperienceSource.Name, out long existingXpCharge);
-                breakdown.Sources[XpChargeExperienceSource.Name] = existingXpCharge + appliedXpChargeBonus;
-            }
-
+            bool isNpcKill = false;
             int effectiveGroupSize = 1;
             string groupSize;
+            string groupSignature = null;
+            string mobCon = null;
+            string exclusionReason = null;
+            ushort? zoneId = null;
 
             if (xpSource == eXPSource.NPC && arguments?.Source is GameNPC npc)
             {
-                (effectiveGroupSize, string groupSignature) = GetEffectiveGroupContextForExperienceTracking(npc);
+                isNpcKill = true;
+                (effectiveGroupSize, groupSignature) = GetEffectiveGroupContextForExperienceTracking(npc);
                 groupSize = effectiveGroupSize.ToString();
-                string mobCon = GetMobConName(CharacterConLevelGrid.GetConColor(GetConLevel(npc)));
-                if (!breakdown.MobCons.TryGetValue(groupSize, out Dictionary<string, long> groupMobCons))
-                {
-                    groupMobCons = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-                    breakdown.MobCons[groupSize] = groupMobCons;
-                }
-
-                groupMobCons.TryGetValue(mobCon, out long existingKills);
-                groupMobCons[mobCon] = existingKills + 1;
-
-                string exclusionReason = GetKillPaceExclusionReason(npc);
+                mobCon = GetMobConName(CharacterConLevelGrid.GetConColor(GetConLevel(npc)));
+                exclusionReason = GetKillPaceExclusionReason(npc);
                 if (exclusionReason == null)
-                    breakdown.KillPace.RecordKill(effectiveGroupSize, mobCon, experienceWithoutXpCharge, DateTime.UtcNow, groupSignature, npc.CurrentZone?.ID);
-                else
-                    breakdown.KillPace.RecordExcluded(exclusionReason);
+                    zoneId = npc.CurrentZone?.ID;
             }
             else
             {
@@ -2758,36 +2742,53 @@ namespace DOL.GS
             if (IsActivelyDownleveled)
                 settings.DownlevelExperienceThisLevel += expTotal;
 
-            breakdown.GroupSize.TryGetValue(groupSize, out long existingForGroupSize);
-            breakdown.GroupSize[groupSize] = existingForGroupSize + expTotal;
-
-            foreach (string groupMemberName in GetCurrentGroupMemberNamesForExperienceTracking())
+            settings.RecordExperienceSource(new ExperienceSourceGain
             {
-                breakdown.GroupMemberNames.TryGetValue(groupMemberName, out long existingForGroupMember);
-                breakdown.GroupMemberNames[groupMemberName] = existingForGroupMember + expTotal;
-            }
-
-            settings.ExperienceSourceDataThisLevel = JsonConvert.SerializeObject(breakdown);
+                SourceName = GetExperienceSourceName(xpSource),
+                Experience = expTotal,
+                ExperienceWithoutXpCharge = experienceWithoutXpCharge,
+                XpChargeExperience = appliedXpChargeBonus,
+                GroupSize = groupSize,
+                IsNpcKill = isNpcKill,
+                MobCon = mobCon,
+                EffectiveGroupSize = effectiveGroupSize,
+                GroupSignature = groupSignature,
+                ZoneId = zoneId,
+                KillPaceExclusionReason = exclusionReason,
+                RecordedAtUtc = DateTime.UtcNow,
+                GroupMemberNames = GetCurrentGroupMemberNamesForExperienceTracking()
+            });
             settings.Dirty = true;
         }
 
+        // Scratch lists for the XP tracking helpers below. Each is filled and consumed within one call on one thread.
+        [ThreadStatic] private static List<string> _experienceTrackingContributors;
+        [ThreadStatic] private static List<string> _experienceTrackingGroupMemberNames;
+
         private (int Size, string Signature) GetEffectiveGroupContextForExperienceTracking(GameNPC npc)
         {
-            if (Group == null)
+            Group group = Group;
+            if (group == null)
                 return (1, ObjectId);
 
-            string[] contributors = npc.XPGainers.Keys
-                .OfType<GamePlayer>()
-                .Where(player => player.Group == Group &&
-                    player.ObjectState == eObjectState.Active &&
-                    player.IsWithinRadius(npc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
-                .Select(player => player.ObjectId)
-                .Where(id => !string.IsNullOrEmpty(id))
-                .Distinct(StringComparer.Ordinal)
-                .OrderBy(id => id, StringComparer.Ordinal)
-                .ToArray();
+            List<string> contributors = _experienceTrackingContributors ??= new List<string>(8);
+            contributors.Clear();
 
-            return (Math.Clamp(contributors.Length, 1, 8), string.Join("|", contributors));
+            foreach (KeyValuePair<GameLiving, double> xpGainer in npc.XPGainers)
+            {
+                if (xpGainer.Key is not GamePlayer player ||
+                    player.Group != group ||
+                    player.ObjectState != eObjectState.Active ||
+                    !player.IsWithinRadius(npc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
+                    continue;
+
+                string id = player.ObjectId;
+                if (!string.IsNullOrEmpty(id) && !contributors.Contains(id))
+                    contributors.Add(id);
+            }
+
+            contributors.Sort(StringComparer.Ordinal);
+            return (Math.Clamp(contributors.Count, 1, 8), string.Join("|", CollectionsMarshal.AsSpan(contributors)));
         }
 
         private static string GetKillPaceExclusionReason(GameNPC npc)
@@ -2851,60 +2852,41 @@ namespace DOL.GS
             };
         }
 
-        private IEnumerable<string> GetCurrentGroupMemberNamesForExperienceTracking()
+        private List<string> GetCurrentGroupMemberNamesForExperienceTracking()
         {
-            if (Group == null || Group.MemberCount <= 1)
-                return Enumerable.Empty<string>();
+            List<string> names = _experienceTrackingGroupMemberNames ??= new List<string>(8);
+            names.Clear();
 
-            return Group.GetPlayersInTheGroup()
-                .Where(player => player != null && !ReferenceEquals(player, this) && !string.IsNullOrWhiteSpace(player.Name))
-                .Select(player => player.Name.Trim())
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase);
-        }
+            Group group = Group;
+            if (group == null || group.MemberCount <= 1)
+                return names;
 
-        private sealed class ExperienceSourceBreakdown
-        {
-            [JsonProperty("total")]
-            public long Total { get; set; }
-
-            [JsonProperty("sources")]
-            public Dictionary<string, long> Sources { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-
-            [JsonProperty("groupSize")]
-            public Dictionary<string, long> GroupSize { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-
-            [JsonProperty("groupMemberNames")]
-            public Dictionary<string, long> GroupMemberNames { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-
-            [JsonProperty("mobCons")]
-            public Dictionary<string, Dictionary<string, long>> MobCons { get; set; } = new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
-
-            [JsonProperty("killPace")]
-            public global::Blackthorn.GS.Experience.KillPaceBreakdown KillPace { get; set; } = new();
-
-            public static ExperienceSourceBreakdown FromJson(string json)
+            foreach (GamePlayer player in group.GetPlayersInTheGroup())
             {
-                if (string.IsNullOrWhiteSpace(json))
-                    return new ExperienceSourceBreakdown();
+                if (player == null || ReferenceEquals(player, this))
+                    continue;
 
-                try
+                string name = player.Name;
+                if (string.IsNullOrWhiteSpace(name))
+                    continue;
+
+                name = name.Trim();
+                bool duplicate = false;
+                for (int i = 0; i < names.Count; i++)
                 {
-                    ExperienceSourceBreakdown breakdown = JsonConvert.DeserializeObject<ExperienceSourceBreakdown>(json);
-                    breakdown ??= new ExperienceSourceBreakdown();
-                    breakdown.Sources ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-                    breakdown.GroupSize ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-                    breakdown.GroupMemberNames ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-                    breakdown.MobCons ??= new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
-                    breakdown.KillPace ??= new global::Blackthorn.GS.Experience.KillPaceBreakdown();
-                    breakdown.KillPace.Normalize();
-                    return breakdown;
+                    if (string.Equals(names[i], name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        duplicate = true;
+                        break;
+                    }
                 }
-                catch (JsonException)
-                {
-                    return new ExperienceSourceBreakdown();
-                }
+
+                if (!duplicate)
+                    names.Add(name);
             }
+
+            names.Sort(StringComparer.OrdinalIgnoreCase);
+            return names;
         }
 
         public override void OnRevive(DOLEvent e, object sender, EventArgs args)
