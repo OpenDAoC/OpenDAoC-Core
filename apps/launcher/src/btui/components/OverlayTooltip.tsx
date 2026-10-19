@@ -9,7 +9,7 @@ import {
 } from "react";
 import Tooltip from "rc-tooltip";
 import { emit, getCurrentWebviewWindow, invoke } from "../../runtime";
-import { isCefInGame, isCompanionWindow } from "../../http/http";
+import { isCefInGame } from "../../http/http";
 import {
   getCefSurfaceGeometry,
   getGameScreenProjection,
@@ -97,12 +97,12 @@ export function TooltipContentView({
   );
 }
 
-// BTUI windows are sized exactly to their frame, so an in-window tooltip clips
-// at the window edge. Both native hosts instead draw tooltips in an overlay
-// spanning the whole screen — a transparent, click-through Electron window, or
-// a CEF surface the bridge pins to the game viewport and never hit-tests — so a
-// tooltip is free to extend past the window it was hovered in. Created lazily
-// on first use.
+// Companion windows are real desktop windows. A full-screen Electron tooltip
+// surface above them participates in native cursor hit-testing even when it
+// is click-through, which makes Chromium alternate between the overlay's
+// cursor and the companion panel's cursor. Keep companion tooltips in their
+// own renderer; only the injected CEF host needs a separate surface because
+// its BTUI windows are composited inside the game.
 let overlayRequested = false;
 
 // The CEF overlay surface is created on demand rather than preloaded with the
@@ -167,16 +167,13 @@ export default function OverlayTooltip({
     return subscribeCefSurfaceGeometry(() => setHasCefGeometry(true));
   }, [hasCefGeometry]);
 
-  // Companion panels are desktop windows sized to their own frame, so a tooltip
-  // drawn inside one is clipped at its edge. They use the screen-sized overlay
-  // window, which the host keeps above every panel; nothing here changes z-order
-  // on hover, because restacking under the cursor is what previously made hit
-  // testing oscillate around small surfaces such as the Mini Menu.
+  // Companion panels are desktop windows sized to their own frame, so an
+  // in-window tooltip can be clipped at its edge. Keeping it in the same
+  // renderer avoids a second native surface competing for cursor hit-testing.
   //
   // The launcher's own window is large enough to contain its tooltips and is
   // not part of that stack, so it keeps drawing them in place.
-  const useOverlay =
-    extra == null && (isCompanionWindow || (isCefInGame && hasCefGeometry));
+  const useOverlay = extra == null && isCefInGame && hasCefGeometry;
   const activeRef = useRef(false);
 
   useEffect(() => {
