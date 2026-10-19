@@ -1212,8 +1212,8 @@ namespace DOL.GS
                 ObjectiveType = ObjectiveKillAllMobs,
                 DownlevelTo = 0,
                 MeleeCleaveRadius = 300,
-                RulesetKey = "nisse_lair_melee_cleave_300_mob_plus_42_max_5",
-                RulesetJson = "{\"minPlayers\":1,\"maxPlayers\":5,\"mobLevelBonus\":42,\"entryPosition\":{\"x\":34693,\"y\":33173,\"z\":16447,\"heading\":1039},\"mechanics\":[{\"type\":\"melee_cleave\",\"radius\":300}]}",
+                RulesetKey = "nisse_lair_melee_cleave_300_mob_plus_38_half_named_max_5",
+                RulesetJson = "{\"minPlayers\":1,\"maxPlayers\":5,\"mobLevelBonus\":38,\"mobKeepPercent\":50,\"entryPosition\":{\"x\":34693,\"y\":33173,\"z\":16447,\"heading\":1039},\"mechanics\":[{\"type\":\"melee_cleave\",\"radius\":300}]}",
                 Enabled = true,
                 CreatedAt = DateTime.UtcNow
             });
@@ -1783,10 +1783,13 @@ namespace DOL.GS
             {
                 rules.MinPlayers = 1;
                 rules.MaxPlayers = 5;
-                rules.MobLevelBonus = 42;
+                rules.MobLevelBonus = 38;
+                // Half the ordinary monsters; every named one stays.
+                rules.MobKeepPercent = 50;
                 // The normal dungeon entrance (production zonepoint 40) also applies to older seed rows.
                 rules.EntryPosition = new TimeTrialPosition { X = 34693, Y = 33173, Z = 16447, Heading = 1039 };
-                rulesetKey = "nisse_lair_melee_cleave_300_mob_plus_42_max_5";
+                // New key: runs with half the monsters at +38 are ranked apart from earlier runs.
+                rulesetKey = "nisse_lair_melee_cleave_300_mob_plus_38_half_named_max_5";
             }
             // Existing Nisse rows were seeded as Midgard-only; the trial is open to every realm.
             eRealm realm = isNisse ? eRealm.None : (eRealm)dbDefinition.Realm;
