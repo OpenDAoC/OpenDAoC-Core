@@ -4329,6 +4329,22 @@ namespace DOL.GS
 				|| (living is GameNPC npc && npc.Brain is GuardBrain or KeepGuardBrain);
 		}
 
+		/// <summary>
+		/// True for any NPC whose damage must void kill rewards: guards, merchants, other mobs.
+		/// Player pets are already recorded as their owner; mobs turned on their owner by a
+		/// player's speak-to-turn spell still count as player damage.
+		/// </summary>
+		public static bool IsNonPlayerDamageSource(GameLiving living)
+		{
+			if (IsProtectiveGuardian(living))
+				return true;
+
+			if (living is not GameNPC npc)
+				return false;
+
+			return npc.Brain is not AttackOwnerBrain { m_sttCaster: GamePlayer };
+		}
+
 		public bool WasDamagedByGuardian
 		{
 			get
@@ -4337,7 +4353,7 @@ namespace DOL.GS
 				{
 					foreach (var pair in XPGainers)
 					{
-						if (IsProtectiveGuardian(pair.Key))
+						if (IsNonPlayerDamageSource(pair.Key))
 							return true;
 					}
 				}

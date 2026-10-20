@@ -1421,7 +1421,7 @@ namespace DOL.GS.ServerRules
                 if (rewardEligibility is GameNPC.RewardEligibility.DeniedRecentlyCharmed)
                     message = "This monster has been charmed recently and is worth no experience.";
                 else if (rewardEligibility is GameNPC.RewardEligibility.DeniedGuardDamaged)
-                    message = "This monster was damaged by a guardian and is worth no rewards.";
+                    message = "This monster was damaged by a non-player and is worth no rewards.";
                 else
                     message = "You gain no experience from this kill!";
 
@@ -1459,7 +1459,7 @@ namespace DOL.GS.ServerRules
                     totalDamage += pair.Value; // Should be done before excluding players.
 
                     // If the killed NPC is gray to any of the entities, or if a guard is involved, don't give any XP, drop any loot, change faction relations, etc.
-                    if (pair.Key.IsObjectGreyCon(killedNpc) || GameNPC.IsProtectiveGuardian(pair.Key))
+                    if (pair.Key.IsObjectGreyCon(killedNpc) || GameNPC.IsNonPlayerDamageSource(pair.Key))
                         return false;
 
                     // We only care about players in range.
