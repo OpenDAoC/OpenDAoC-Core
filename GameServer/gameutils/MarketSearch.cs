@@ -666,6 +666,11 @@ namespace DOL.GS
             if (search.damageType > 0)
                 candidates = candidates.Where(item => CheckForDamageType(item, search.damageType));
 
+            // The native 1.127 market window sends the selected Item Ability in proc.
+            // It applies to both usable effects and procs, including the secondary slots.
+            if (search.proc > 0)
+                candidates = candidates.Where(item => HasLegacyItemAbility(item, search.proc));
+
             // Bonus filters.
             if (search.bonus1 > 0)
                 candidates = ApplyBonusFilter(candidates, search.bonus1, search.bonus1Value);
@@ -812,19 +817,44 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(search.btProcType))
             {
                 if (ItemSpellTypeCache.TryGetSpellIds(search.btProcType, out IReadOnlySet<int> procSpellIds))
-                    candidates = candidates.Where(item => procSpellIds.Contains(item.ProcSpellID));
+                    candidates = candidates.Where(item =>
+                        procSpellIds.Contains(item.ProcSpellID) || procSpellIds.Contains(item.ProcSpellID1));
                 else
                     candidates = [];
             }
             if (!string.IsNullOrEmpty(search.btChargeType))
             {
                 if (ItemSpellTypeCache.TryGetSpellIds(search.btChargeType, out IReadOnlySet<int> chargeSpellIds))
-                    candidates = candidates.Where(item => chargeSpellIds.Contains(item.SpellID));
+                    candidates = candidates.Where(item =>
+                        chargeSpellIds.Contains(item.SpellID) || chargeSpellIds.Contains(item.SpellID1));
                 else
                     candidates = [];
             }
 
             return candidates;
+        }
+
+        private static bool HasLegacyItemAbility(DbInventoryItem item, int itemAbilityId)
+        {
+            if (itemAbilityId is 25 or 64)
+            {
+                bool hasProc = item.ProcSpellID > 0 || item.ProcSpellID1 > 0;
+                bool isDefensiveProcContainer = GlobalConstants.IsArmor(item.Object_Type)
+                    || item.Object_Type == (int)eObjectType.Shield;
+
+                return hasProc && (itemAbilityId == 64) == isDefensiveProcContainer;
+            }
+
+            return MatchesLegacyItemAbility(itemAbilityId, item.SpellID)
+                || MatchesLegacyItemAbility(itemAbilityId, item.SpellID1)
+                || MatchesLegacyItemAbility(itemAbilityId, item.ProcSpellID)
+                || MatchesLegacyItemAbility(itemAbilityId, item.ProcSpellID1);
+        }
+
+        private static bool MatchesLegacyItemAbility(int itemAbilityId, int spellId)
+        {
+            return ItemSpellTypeCache.TryGetSpellType(spellId, out eSpellType spellType)
+                && ItemSpellTypeCache.MatchesLegacyItemAbility(itemAbilityId, spellType);
         }
 
         /// <summary>
