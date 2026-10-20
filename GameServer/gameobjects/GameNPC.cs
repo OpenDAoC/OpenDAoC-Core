@@ -4348,18 +4348,24 @@ namespace DOL.GS
 
 		/// <summary>
 		/// True for any NPC whose damage must void kill rewards: guards, merchants, other mobs.
-		/// Player pets are already recorded as their owner; mobs turned on their owner by a
-		/// player's speak-to-turn spell still count as player damage.
+		/// Player pets normally get recorded as their owner, but a pet can still land here as itself
+		/// (e.g. bonedancer minions while the owner chain is broken mid-release), so summoned pets and
+		/// anything player-controlled count as player damage. So do mobs turned by speak-to-turn.
 		/// </summary>
 		public static bool IsNonPlayerDamageSource(GameLiving living)
 		{
 			if (IsProtectiveGuardian(living))
 				return true;
 
-			if (living is not GameNPC npc)
+			if (living is not GameNPC npc || npc is GameSummonedPet)
 				return false;
 
-			return npc.Brain is not AttackOwnerBrain { m_sttCaster: GamePlayer };
+			return npc.Brain switch
+			{
+				IControlledBrain => false,
+				AttackOwnerBrain { m_sttCaster: GamePlayer } => false,
+				_ => true
+			};
 		}
 
 		public bool WasDamagedByGuardian
