@@ -176,6 +176,9 @@ namespace DOL.GS
 
         public void WalkTo(Vector3 destination, short speed)
         {
+            if (!IsFlagSet(MovementState.OnPath))
+                _pathfinder.ClearLookahead();
+
             _movementRequest.Set(MovementRequestType.Walk, destination, speed);
             SetFlag(MovementState.Request);
             AddToServiceObjectStore();
@@ -183,6 +186,9 @@ namespace DOL.GS
 
         public void PathTo(Vector3 destination, short speed)
         {
+            if (!IsFlagSet(MovementState.OnPath))
+                _pathfinder.ClearLookahead();
+
             _movementRequest.Set(MovementRequestType.Path, destination, speed);
             SetFlag(MovementState.Request);
             AddToServiceObjectStore();
@@ -297,7 +303,10 @@ namespace DOL.GS
         public void StopMovingOnPath()
         {
             if (!IsFlagSet(MovementState.OnPath))
+            {
+                _pathfinder.ClearLookahead();
                 return;
+            }
 
             UnsetFlag(MovementState.OnPath);
 
@@ -305,6 +314,8 @@ namespace DOL.GS
                 Owner.RemoveFromWorld();
             else
                 UpdateMovement(0);
+
+            _pathfinder.ClearLookahead();
 
             // We don't reset CurrentPathPoint here to allow the path to be resumed. This must be done manually if needed (on NPC death for example).
         }
@@ -593,7 +604,11 @@ namespace DOL.GS
                 return;
             }
 
-            PathingStep step = _pathfinder.GetNextStep(zone, _ownerPosition, destination);
+            PathingStep step = _pathfinder.GetNextStep(
+                zone,
+                _ownerPosition,
+                destination,
+                IsFlagSet(MovementState.OnPath));
             Vector3? snapPosition = step.SnapPosition;
 
             if (snapPosition.HasValue)
@@ -974,14 +989,61 @@ namespace DOL.GS
                 Vector3 destination = new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z);
                 short speed = GetPathPointSpeed(_path.Point);
 
+                // A pathpoint is a new fixed destination. Do not reuse a nearby completed route.
+                _pathfinder.ForceReplot = true;
+
                 // Minor optimization allowing faster transitions if this is called from Tick.
                 if (ServiceObjectId.IsRunning)
                     PathToInternal(destination, speed);
                 else
                     PathTo(destination, speed);
+
+                PreparePathPointLookahead();
             }
             else
                 StopMovingOnPath();
+        }
+
+        private void PreparePathPointLookahead()
+        {
+            if (CurrentPathPoint == null || !_pathfinder.ShouldPath)
+                return;
+
+            PathPoint following = GetFollowingPathPoint(CurrentPathPoint);
+
+            if (following == null)
+                return;
+
+            Zone zone = Owner.CurrentRegion.GetZone(CurrentPathPoint.X, CurrentPathPoint.Y);
+
+            if (zone?.IsPathfindingEnabled != true)
+                return;
+
+            _pathfinder.PrepareLookahead(
+                zone,
+                new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z),
+                new(following.X, following.Y, following.Z));
+        }
+
+        private PathPoint GetFollowingPathPoint(PathPoint point)
+        {
+            PathPoint following = _path.IsReversing ? point.Prev : point.Next;
+
+            if (following != null)
+                return following;
+
+            switch (point.Type)
+            {
+                case EPathType.Loop:
+                    return MovementMgr.FindFirstPathPoint(point);
+                case EPathType.Path_Reverse:
+                {
+                    bool reversing = !_path.IsReversing;
+                    return reversing ? point.Prev : point.Next;
+                }
+                default:
+                    return null;
+            }
         }
 
         private void PrepareValuesForClient(bool wasMoving, double distanceToTarget)

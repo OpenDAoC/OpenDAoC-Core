@@ -19,9 +19,16 @@ namespace DOL.GS
 
         private PathBuffer _activePath = new();
         private PathBuffer _calculationBuffer = new();
+        private PathBuffer _lookaheadPath = new();
         private Vector3 _lastTarget;
+        private Vector3 _lookaheadStart;
+        private Vector3 _lookaheadTarget;
         private PathVisualization _pathVisualization;
         private bool _allowedToPath;
+        private Zone _lookaheadZone;
+        private long _lookaheadNavigationRevision;
+        private PathfindingStatus _lookaheadStatus;
+        private bool _hasLookaheadPath;
 
         // Off-mesh connections.
         private Vector3 _pendingTarget;
@@ -54,6 +61,7 @@ namespace DOL.GS
         {
             _activePath.Clear();
             _calculationBuffer.Clear();
+            ClearLookahead();
             _lastTarget = Vector3.Zero;
             _pendingTarget = Vector3.Zero;
             _replotDeferred = false;
@@ -64,6 +72,45 @@ namespace DOL.GS
             _crossZoneEntryPoint = null;
             PathfindingStatus = PathfindingStatus.NotSet;
             ForceReplot = true;
+        }
+
+        public void ClearLookahead()
+        {
+            _lookaheadPath.Clear();
+            _lookaheadStart = Vector3.Zero;
+            _lookaheadTarget = Vector3.Zero;
+            _lookaheadZone = null;
+            _lookaheadNavigationRevision = 0;
+            _lookaheadStatus = PathfindingStatus.NotSet;
+            _hasLookaheadPath = false;
+        }
+
+        public void PrepareLookahead(Zone zone, Vector3 start, Vector3 target)
+        {
+            ClearLookahead();
+
+            if (!ShouldPath || zone?.IsPathfindingEnabled != true)
+                return;
+
+            // Lookahead is only for a single zone. Cross-zone movement keeps the existing
+            // Pathfinder state machine and calculates normally at the transition.
+            if (Owner.CurrentRegion.GetZone((int) target.X, (int) target.Y) != zone)
+                return;
+
+            PathfindingStatus status = CalculatePath(_lookaheadPath, zone, start, target, DefaultFilters);
+
+            if (status is not PathfindingStatus.PathFound)
+            {
+                ClearLookahead();
+                return;
+            }
+
+            _lookaheadStart = start;
+            _lookaheadTarget = target;
+            _lookaheadZone = zone;
+            _lookaheadNavigationRevision = PathfindingProvider.Instance.GetNavigationRevision(zone);
+            _lookaheadStatus = status;
+            _hasLookaheadPath = true;
         }
 
         private PathfindingStatus CalculatePath(PathBuffer pathBuffer, Zone zone, Vector3 position, Vector3 target, EDtPolyFlags[] filters)
@@ -118,9 +165,12 @@ namespace DOL.GS
             }
         }
 
-        public PathingStep GetNextStep(Zone zone, Vector3 position, Vector3 target)
+        public PathingStep GetNextStep(Zone zone, Vector3 position, Vector3 target, bool allowLookahead = false)
         {
             const int NODE_REACHED_DISTANCE_STRICT = 2;
+
+            if (allowLookahead)
+                TryActivateLookahead(zone, position, target);
 
             ReplotIfNeeded(zone, position, target);
 
@@ -178,6 +228,34 @@ namespace DOL.GS
                 return BuildCompletionStep(snapPosition);
 
             return new(NextNodeResult.Valid, next.Position, snapPosition);
+        }
+
+        private bool TryActivateLookahead(Zone zone, Vector3 position, Vector3 target)
+        {
+            if (!_hasLookaheadPath || zone != _lookaheadZone || target != _lookaheadTarget)
+                return false;
+
+            long navigationRevision = PathfindingProvider.Instance.GetNavigationRevision(zone);
+
+            if (navigationRevision != _lookaheadNavigationRevision ||
+                (_lookaheadStart - position).LengthSquared() > NODE_REACHED_DISTANCE * NODE_REACHED_DISTANCE)
+            {
+                ClearLookahead();
+                return false;
+            }
+
+            (_activePath, _lookaheadPath) = (_lookaheadPath, _activePath);
+            _lastZone = zone;
+            _lastNavigationRevision = navigationRevision;
+            _lastTarget = target;
+            _localTarget = target;
+            _crossZoneEntryPoint = null;
+            _offMeshCommitEnd = null;
+            _replotDeferred = false;
+            PathfindingStatus = _lookaheadStatus;
+            ForceReplot = false;
+            ClearLookahead();
+            return true;
         }
 
         private PathingStep BuildCompletionStep(Vector3? snapPosition)
