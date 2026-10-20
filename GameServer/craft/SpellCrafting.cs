@@ -201,7 +201,7 @@ namespace DOL.GS
 
 			foreach (var equippedItem in player.Inventory.EquippedItems)
 			{
-				if (!TryGetSpellcraftEnhancementTier(equippedItem, out int tier))
+				if (!IsSpellcraftEnhancementItemInUse(player, equippedItem) || !TryGetSpellcraftEnhancementTier(equippedItem, out int tier))
 					continue;
 
 				if (highestBuff == null || tier > highestBuff.Tier)
@@ -277,7 +277,7 @@ namespace DOL.GS
 			if (item == null || player == null)
 				return;
 
-			if (IsPlayerInRvR(player))
+			if (IsPlayerInRvR(player) || !IsSpellcraftEnhancementItemInUse(player, item))
 				return;
 
 			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
@@ -298,6 +298,21 @@ namespace DOL.GS
 
 			if (player.Group != null)
 				StartSpellcraftEnhancementRangeMonitor(player);
+		}
+
+		// Weapon-slot items only count while they are part of the active weapon set (e.g. a shield is unused while a two-hander is drawn).
+		private static bool IsSpellcraftEnhancementItemInUse(GamePlayer player, DbInventoryItem item)
+		{
+			int mask = player.VisibleActiveWeaponSlots;
+
+			return (eInventorySlot) item.SlotPosition switch
+			{
+				eInventorySlot.RightHandWeapon => (mask & 0x0F) == 0,
+				eInventorySlot.LeftHandWeapon => (mask & 0xF0) == 0x10,
+				eInventorySlot.TwoHandWeapon => (mask & 0x0F) == 2,
+				eInventorySlot.DistanceWeapon => (mask & 0x0F) == 3,
+				_ => true
+			};
 		}
 
 		private static IEnumerable<GameLiving> GetPets(GamePlayer player)
@@ -366,7 +381,7 @@ namespace DOL.GS
 
 			foreach (DbInventoryItem item in player.Inventory.EquippedItems)
 			{
-				if (!TryGetSpellcraftEnhancementTier(item, out _))
+				if (!IsSpellcraftEnhancementItemInUse(player, item) || !TryGetSpellcraftEnhancementTier(item, out _))
 					continue;
 
 				foreach (Spell spell in GetSpellcraftEnhancementSpells(item))
