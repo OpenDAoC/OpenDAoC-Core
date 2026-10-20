@@ -1077,6 +1077,10 @@ namespace DOL.GS
 				dbMob.RespawnInterval = 0;
 
 			m_respawnInterval = dbMob.RespawnInterval * 1000;
+			// A database reload must not reuse a runtime waypoint from the previous
+			// world instance. The assigned database path is restored below.
+			PathID = null;
+			CurrentPathPoint = null;
 			PathID = dbMob.PathID;
 
 			if (!string.IsNullOrEmpty(dbMob.Brain))
@@ -2352,6 +2356,19 @@ namespace DOL.GS
 					m_z = (int) fixedPos.Value.Z;
 					movementComponent.ForceUpdatePosition();
 				}
+			}
+
+			// Start database patrols after the optional navmesh snap. The vicinity
+			// brain is intentionally dormant when no player is nearby, but a DB mob
+			// with an assigned path must still begin its patrol on world entry.
+			if (MaxSpeedBase > 0 && CurrentSpellHandler == null && !IsMoving &&
+				!attackComponent.AttackState && !InCombat &&
+				!string.IsNullOrEmpty(PathID) && !string.Equals(PathID, "NULL", StringComparison.OrdinalIgnoreCase))
+			{
+				if (IsMovingOnPath)
+					StopMoving();
+
+				MoveOnPath(MaxSpeed);
 			}
 
 			ClientService.CreateObjectForPlayers(this);
@@ -4420,7 +4437,11 @@ namespace DOL.GS
 				ControlledNPC_Release();
 
 			StopMoving();
+			// Clearing the runtime waypoint also clears the Path object. Preserve the
+			// database path ID so the same patrol can be loaded after respawn.
+			string pathId = PathID;
 			CurrentPathPoint = null;
+			PathID = pathId;
 
 			if (killer is GameNPC pet && pet.Brain is IControlledBrain petBrain)
 				killer = petBrain.GetPlayerOwner();

@@ -70,7 +70,8 @@ namespace DOL.AI.Brain
         public override void Enter()
         {
             GameNPC npc = _brain.Body;
-            npc.StopMoving();
+            if (!npc.IsMovingOnPath)
+                npc.StopMoving();
 
             if (npc.IsAtSpawn && npc.Heading != npc.SpawnHeading)
                 npc.TurnTo(npc.SpawnHeading);
@@ -262,7 +263,8 @@ namespace DOL.AI.Brain
 
         public override void Enter()
         {
-            _brain.Body.MoveOnPath(_brain.Body.MaxSpeed);
+            if (!_brain.Body.IsMovingOnPath)
+                _brain.Body.MoveOnPath(_brain.Body.MaxSpeed);
             base.Enter();
         }
 

@@ -248,12 +248,10 @@ namespace DOL.GS
 
                 SetFlag(MovementState.OnPath);
 
-                // The first waypoint may be authored at the spawn point while the live NPC
-                // was snapped slightly onto the mesh during spawn. Compare the waypoint to
-                // the stored spawn point, not the current position, and only do this while
-                // initializing a path. A zero-distance request otherwise never schedules an
-                // arrival tick.
-                if (IsInitialPathPointAtSpawn(CurrentPathPoint))
+                // A newly loaded path can start on the NPC's current position.
+                // A zero-distance request does not schedule an arrival tick, so
+                // advance only this initial waypoint before requesting movement.
+                if (Owner.IsWithinRadius(CurrentPathPoint, 10))
                 {
                     MoveToNextPathPoint();
                     return;
@@ -275,7 +273,7 @@ namespace DOL.GS
 
             // Ignore the first path point if it's very close.
             // If the distance is 0 and we don't skip it, WalkToInternal will stop any movement.
-            if (Owner.IsWithinRadius(CurrentPathPoint, 10) || IsInitialPathPointAtSpawn(CurrentPathPoint))
+            if (Owner.IsWithinRadius(CurrentPathPoint, 10))
             {
                 MoveToNextPathPoint();
                 return;
@@ -295,9 +293,6 @@ namespace DOL.GS
             double allowed = Math.Min(point.MaxSpeed * PathSpeedMultiplier, MAX_SPEED_FOR_CLIENT);
             return allowed >= _moveOnPathSpeed ? _moveOnPathSpeed : (short) allowed;
         }
-
-        private bool IsInitialPathPointAtSpawn(PathPoint point) =>
-            point != null && point.Prev == null && Owner.SpawnPoint.IsWithinRadius(point, 10);
 
         public void StopMovingOnPath()
         {
