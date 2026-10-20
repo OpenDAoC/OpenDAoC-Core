@@ -241,6 +241,16 @@ namespace DOL.GS
                 }
 
                 SetFlag(MovementState.OnPath);
+
+                // A zero-distance request does not schedule an arrival tick. Only advance
+                // for the exact initial overlap; non-zero first legs keep their normal path
+                // request and are unaffected.
+                if (Owner.IsWithinRadius(CurrentPathPoint, 0))
+                {
+                    MoveToNextPathPoint();
+                    return;
+                }
+
                 PathTo(new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z), GetPathPointSpeed(CurrentPathPoint));
                 return;
             }
