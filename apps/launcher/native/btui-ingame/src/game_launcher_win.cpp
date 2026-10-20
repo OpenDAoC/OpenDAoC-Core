@@ -18,6 +18,7 @@ namespace {
 constexpr std::uintptr_t kGameImageBase = 0x00400000;
 constexpr std::uintptr_t kCameraDistanceDefault = 0x004ac5e0;
 constexpr std::uintptr_t kCameraDistanceLimit = 0x0096752c;
+constexpr std::uintptr_t kSpellEffectsDisplayMessage = 0x0093ff7d;
 constexpr std::uintptr_t kMinimapZoneTitleHook = 0x005302c0;
 constexpr std::uintptr_t kMinimapZoneTitleCave = 0x005e06f5;
 constexpr std::uintptr_t kMinimapZoneTitleRefreshHook = 0x0052f88a;
@@ -814,6 +815,11 @@ bool patch_runtime(HANDLE process) {
     if (!apply_checked_patch(process, kCameraDistanceLimit,
                              {0x00, 0x00, 0xfa, 0x43},
                              {0x00, 0x00, 0x16, 0x44}))
+        return false;
+    if (!apply_checked_patch(
+            process, kSpellEffectsDisplayMessage,
+            {0x73, 0x65, 0x74, 0x47, 0x72, 0x6f, 0x75, 0x70},
+            {0x25, 0x73, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}))
         return false;
     if (!patch_minimap_zone_title(process)) return false;
     if (!patch_realmwar_relic_map(process)) return false;

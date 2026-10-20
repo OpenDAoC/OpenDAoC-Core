@@ -15,6 +15,11 @@ import {
   buildNameplatePatchPlan,
   normalizeNameplateOptions,
 } from "./nameplate.ts";
+import {
+  SPELL_EFFECTS_DISPLAY_MESSAGE_EXPECTED,
+  SPELL_EFFECTS_DISPLAY_MESSAGE_PATCHED,
+  SPELL_EFFECTS_DISPLAY_MESSAGE_VA,
+} from "../native/spell-effects-display-patch.ts";
 import type { Logger } from "./types.ts";
 import { silentLogger } from "./types.ts";
 
@@ -575,6 +580,12 @@ export class LinuxGamePatcher {
         expected: CAMERA_DISTANCE_DEFAULT,
         replacement: CAMERA_DISTANCE_PATCHED,
         label: "Persisted camera distance limit",
+      }),
+      buildRuntimeBytePatch(region, {
+        virtualAddress: SPELL_EFFECTS_DISPLAY_MESSAGE_VA,
+        expected: SPELL_EFFECTS_DISPLAY_MESSAGE_EXPECTED,
+        replacement: SPELL_EFFECTS_DISPLAY_MESSAGE_PATCHED,
+        label: "Spell-effects display message template",
       }),
       buildRuntimeBytePatch(region, {
         virtualAddress: Number(MINIMAP_ZONE_TITLE_CAVE_VA),

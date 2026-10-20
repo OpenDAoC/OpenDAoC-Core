@@ -1,4 +1,9 @@
 import { WindowsProcessMemory } from "./process-memory.ts";
+import {
+  SPELL_EFFECTS_DISPLAY_MESSAGE_EXPECTED,
+  SPELL_EFFECTS_DISPLAY_MESSAGE_PATCHED,
+  SPELL_EFFECTS_DISPLAY_MESSAGE_VA,
+} from "./spell-effects-display-patch.ts";
 import type { Win32Api } from "./win32-types.ts";
 
 const GAME_MODULE = "game1127.dll";
@@ -191,6 +196,23 @@ export function applyCameraDistancePatch(
     [...CAMERA_DISTANCE_DEFAULT],
     [...CAMERA_DISTANCE_PATCHED],
     "Persisted camera distance limit",
+  );
+}
+
+export function applySpellEffectsDisplayMessagePatch(
+  api: Win32Api,
+  pid: number,
+  knownModuleBase?: bigint,
+): void {
+  const memory = new WindowsProcessMemory(api);
+  const moduleBase = knownModuleBase ?? memory.findModule(pid, GAME_MODULE);
+  checked(
+    memory,
+    pid,
+    moduleBase + BigInt(SPELL_EFFECTS_DISPLAY_MESSAGE_VA - 0x00400000),
+    [...SPELL_EFFECTS_DISPLAY_MESSAGE_EXPECTED],
+    [...SPELL_EFFECTS_DISPLAY_MESSAGE_PATCHED],
+    "Spell-effects display message template",
   );
 }
 

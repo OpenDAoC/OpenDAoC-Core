@@ -8,6 +8,7 @@ import {
   applyCameraDistancePatch,
   applyCharacterSelectPatches,
   applyClassicIconsDefaultPatch,
+  applySpellEffectsDisplayMessagePatch,
 } from "./game-patches.ts";
 import { applyNameplatePatch } from "./nameplate-patch.ts";
 import { applyNameplateTablePatch } from "./nameplate-table-patch.ts";
@@ -170,6 +171,11 @@ export async function launchWindowsGameSuspended(
     await applyGameStartupBranding(api, process.processId, request.iconPath);
     applyClassicIconsDefaultPatch(api, process.processId);
     applyCameraDistancePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+    applySpellEffectsDisplayMessagePatch(
+      api,
+      process.processId,
+      FIXED_GAME_IMAGE_BASE,
+    );
     applyMinimapZoneTitlePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
     applyRealmWarRelicMapPatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
     // The image is mapped before a suspended process is returned, but the

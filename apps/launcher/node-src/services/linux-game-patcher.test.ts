@@ -118,6 +118,7 @@ test("Linux runtime patching covers camera, classic icons, and nameplates", asyn
 
   put(0x004ac5e0, [0x00, 0x00, 0xfa, 0x43]);
   put(0x0096752c, [0x00, 0x00, 0xfa, 0x43]);
+  put(0x0093ff7d, [0x73, 0x65, 0x74, 0x47, 0x72, 0x6f, 0x75, 0x70]);
   put(
     Number(MINIMAP_ZONE_TITLE_CAVE_VA),
     Array.from(MINIMAP_ZONE_TITLE_CAVE_EXPECTED),
@@ -180,6 +181,10 @@ test("Linux runtime patching covers camera, classic icons, and nameplates", asyn
   assert.deepEqual(
     values.get(address(0x0096752c)),
     Uint8Array.of(0x00, 0x00, 0x16, 0x44),
+  );
+  assert.deepEqual(
+    values.get(address(0x0093ff7d)),
+    Uint8Array.of(0x25, 0x73, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00),
   );
   assert.deepEqual(
     Buffer.from(values.get(address(Number(MINIMAP_ZONE_TITLE_CAVE_VA))) ?? []),

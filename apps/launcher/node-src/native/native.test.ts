@@ -6,6 +6,7 @@ import {
   applyCameraDistancePatch,
   applyCharacterSelectPatches,
   applySpellInputDebouncePatch,
+  applySpellEffectsDisplayMessagePatch,
 } from "./game-patches.ts";
 import { applyNameplatePatch } from "./nameplate-patch.ts";
 import { applySiegeVehiclePatch } from "./siege-vehicle-patch.ts";
@@ -227,6 +228,21 @@ test("camera distance patch raises both runtime 500 limits to 600", () => {
     fake.writes.map(({ address }) => address),
     [0x4ac5e0n, 0x96752cn],
   );
+});
+
+test("spell-effects display message uses the selected dynamic label", () => {
+  const fake = new FakeWin32();
+  fake.memory.set(0x93ff7dn, Buffer.from("setGroup", "ascii"));
+
+  applySpellEffectsDisplayMessagePatch(fake, 42, 0x00400000n);
+
+  assert.deepEqual(
+    fake.memory.get(0x93ff7dn),
+    Buffer.from("%s\0\0\0\0\0\0", "ascii"),
+  );
+  const writesAfterFirstApplication = fake.writes.length;
+  applySpellEffectsDisplayMessagePatch(fake, 42, 0x00400000n);
+  assert.equal(fake.writes.length, writesAfterFirstApplication);
 });
 
 test("minimap zone-title patch synchronizes existing map controls", () => {

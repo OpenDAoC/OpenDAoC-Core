@@ -2,6 +2,7 @@ export * from "./chat-input.ts";
 export * from "./game-branding.ts";
 export * from "./game-patches.ts";
 export * from "./koffi-win32.ts";
+export * from "./spell-effects-display-patch.ts";
 export * from "./nameplate-patch.ts";
 export * from "./nameplate-table-patch.ts";
 export * from "./player-position.ts";
