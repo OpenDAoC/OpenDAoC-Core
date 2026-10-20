@@ -44,7 +44,6 @@ namespace DOL.GS
             ],
             RoamStartText = "A booming voice echoes through the canyons as {0} rises from her lair, 'I grow restless. Who has dared to enter my domain? I shall freeze their flesh and grind their bones to dust!'",
             StunTelegraphText = "{0} looks mindfully around.",
-            ThrowText = "{0} begins flapping her wings violently. You struggle to hold your footing on the ground!",
             EnemyKilledTaunt = "{0} shouts, 'Your soul now belongs to me, {1}!'",
             DeathAnnounces =
             [
@@ -82,14 +81,6 @@ namespace DOL.GS
                 (727530, 1027210, 5341),
                 (715303, 1025848, 5341),
                 (708888, 1021439, 3014)
-            ],
-            ThrowDestinations =
-            [
-                new() { X = 708632, Y = 1021688, Z = 3721, Heading = 2499 },
-                new() { X = 713073, Y = 1015679, Z = 3833, Heading = 441 },
-                new() { X = 713388, Y = 1024499, Z = 3833, Heading = 1372 },
-                new() { X = 705812, Y = 1024952, Z = 3833, Heading = 2573 },
-                new() { X = 706019, Y = 1018867, Z = 3833, Heading = 3521 }
             ],
             MessengerSpawnPoint = new Point3D(708770, 1021639, 3030),
             MessengerPaths =

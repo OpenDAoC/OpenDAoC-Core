@@ -122,7 +122,7 @@ namespace DOL.GS.API.Routes
                     await c.Response.WriteAsJsonAsync(new
                     {
                         success = false,
-                        error = "Wrong username or password."
+                        error = "This account does not exist. Please register first."
                     });
                     return;
                 }

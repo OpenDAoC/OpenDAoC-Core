@@ -18,6 +18,8 @@
  */
 
 using System;
+using System.Threading;
+using Blackthorn.GS.Experience;
 using DOL.Database;
 using DOL.Database.Attributes;
 using DOL.Events;
@@ -96,12 +98,85 @@ namespace DOL.Database
             }
         }
 
+        private string m_experienceSourceDataThisLevel = "{}";
+
+        // Parsed ExperienceSourceDataThisLevel, updated in place on each XP gain and serialized only when the
+        // property is read (saves, level records, reports). Database snapshots and Clone() are MemberwiseClone
+        // copies that share this reference, so only the owning instance may use it.
+        private readonly ExperienceSourceCache m_experienceSourceCache;
+
+        public DBPlayerSettings()
+        {
+            m_experienceSourceCache = new ExperienceSourceCache(this);
+        }
+
         [DataElement(AllowDbNull = false)]
         public string ExperienceSourceDataThisLevel
         {
-            get;
-            set;
-        } = "{}";
+            get
+            {
+                ExperienceSourceCache cache = m_experienceSourceCache;
+                if (cache == null || !ReferenceEquals(cache.Owner, this))
+                    return m_experienceSourceDataThisLevel;
+
+                lock (cache.Lock)
+                {
+                    if (cache.Dirty)
+                    {
+                        m_experienceSourceDataThisLevel = cache.Breakdown.ToJson();
+                        cache.Dirty = false;
+                    }
+
+                    return m_experienceSourceDataThisLevel;
+                }
+            }
+            set
+            {
+                ExperienceSourceCache cache = m_experienceSourceCache;
+                if (cache == null || !ReferenceEquals(cache.Owner, this))
+                {
+                    m_experienceSourceDataThisLevel = value;
+                    return;
+                }
+
+                lock (cache.Lock)
+                {
+                    m_experienceSourceDataThisLevel = value;
+                    cache.Breakdown = null;
+                    cache.Dirty = false;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Adds one XP gain to ExperienceSourceDataThisLevel without re-parsing and re-serializing the JSON.
+        /// </summary>
+        public void RecordExperienceSource(in ExperienceSourceGain gain)
+        {
+            ExperienceSourceCache cache = m_experienceSourceCache;
+            if (cache == null || !ReferenceEquals(cache.Owner, this))
+            {
+                ExperienceSourceBreakdown copy = ExperienceSourceBreakdown.FromJson(m_experienceSourceDataThisLevel);
+                copy.Record(gain);
+                m_experienceSourceDataThisLevel = copy.ToJson();
+                return;
+            }
+
+            lock (cache.Lock)
+            {
+                cache.Breakdown ??= ExperienceSourceBreakdown.FromJson(m_experienceSourceDataThisLevel);
+                cache.Breakdown.Record(gain);
+                cache.Dirty = true;
+            }
+        }
+
+        private sealed class ExperienceSourceCache(DBPlayerSettings owner)
+        {
+            public readonly DBPlayerSettings Owner = owner;
+            public readonly Lock Lock = new();
+            public ExperienceSourceBreakdown Breakdown;
+            public bool Dirty;
+        }
 
         [DataElement(AllowDbNull = false)]
         public long DownlevelExperienceThisLevel

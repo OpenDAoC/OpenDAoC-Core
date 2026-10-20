@@ -17,7 +17,6 @@ namespace DOL.GS.Tests.Integration
         private static readonly (int X, int Y) GLARE_SITE = (8000, 23000);
         private static readonly (int X, int Y) BREATH_SITE = (8000, 38000);
         private static readonly (int X, int Y) STUN_SITE = (8000, 53000);
-        private static readonly (int X, int Y) THROW_SITE = (23000, 8000);
         private static readonly (int X, int Y) MESSENGER_SITE = (23000, 23000);
         private static readonly (int X, int Y) LEASH_SITE = (23000, 53000);
         private static readonly (int X, int Y) ROAM_SITE = (38000, 8000);
@@ -56,7 +55,6 @@ namespace DOL.GS.Tests.Integration
             MessengerWaveTelegraphText = "{0} roars a summons, and the ground trembles near its lair!",
             RoamStartText = "The skies darken as {0} takes wing.",
             StunTelegraphText = "{0} looks mindfully around.",
-            ThrowText = "{0} begins flapping its wings violently.",
             EnemyKilledTaunt = "{0} roars in triumph as another {1} falls.",
             DeathAnnounces = ["{0} staggers and topples to the ground."],
 
@@ -65,12 +63,6 @@ namespace DOL.GS.Tests.Integration
                 (38500, 8000, 0),
                 (39000, 8000, 0),
                 (39500, 8000, 0)
-            ],
-            ThrowDestinations =
-            [
-                new() { X = 53000, Y = 53000, Z = 0, Heading = 0 },
-                new() { X = 53400, Y = 53000, Z = 0, Heading = 1024 },
-                new() { X = 53000, Y = 53400, Z = 0, Heading = 2048 }
             ],
             MessengerSpawnPoint = new Point3D(23200, 23000, 0),
             MessengerPaths =
@@ -225,56 +217,6 @@ namespace DOL.GS.Tests.Integration
             brain.Think();
 
             Assert.That(TestWorld.Messages(target), Does.Contain(telegraph));
-        }
-
-        [Test]
-        public void Think_ShouldThrowVictimsToADestination_AndDropThemFromTheAggroList()
-        {
-            GamePlayer main = NewPlayer(THROW_SITE.X + 1000, THROW_SITE.Y);
-            List<GamePlayer> others =
-            [
-                NewPlayer(THROW_SITE.X + 1200, THROW_SITE.Y),
-                NewPlayer(THROW_SITE.X + 1400, THROW_SITE.Y),
-                NewPlayer(THROW_SITE.X + 1600, THROW_SITE.Y),
-                NewPlayer(THROW_SITE.X + 1800, THROW_SITE.Y)
-            ];
-            DragonBrain brain = NewDragon(THROW_SITE);
-            brain._breathIndex = 9;
-            brain.AddToAggroList(main, 100000);
-
-            foreach (GamePlayer other in others)
-                brain.AddToAggroList(other, 100);
-
-            brain.Think();
-
-            Assert.That(brain.Body.TargetObject, Is.EqualTo(main));
-
-            brain.Think();
-
-            List<GamePlayer> thrown = new();
-
-            foreach (GamePlayer other in others)
-            {
-                foreach (DragonConfig.ThrowDestination destination in Config.ThrowDestinations)
-                {
-                    if (other.X == destination.X && other.Y == destination.Y && other.Z == destination.Z)
-                    {
-                        thrown.Add(other);
-                        break;
-                    }
-                }
-            }
-
-            Assert.That(thrown.Count, Is.InRange(2, others.Count));
-
-            foreach (GamePlayer victim in thrown)
-            {
-                Assert.That(TestWorld.Messages(victim), Does.Contain(string.Format(Config.ThrowText, brain.Body.Name)));
-                Assert.That(brain.IsInAggroList(victim), Is.False);
-            }
-
-            Assert.That(main.X, Is.EqualTo(THROW_SITE.X + 1000));
-            Assert.That(brain.IsInAggroList(main), Is.True);
         }
 
         [Test]

@@ -857,7 +857,7 @@ namespace DOL.GS
             });
         }
 
-        private static QuestResponseSnapshot GetPlayerQuestSnapshot(BTPlayer player)
+        internal static QuestResponseSnapshot GetPlayerQuestSnapshot(BTPlayer player)
         {
             long questStateVersion = player.QuestStateVersion;
             QuestResponseSnapshot cachedSnapshot = player.TempProperties.GetProperty<QuestResponseSnapshot>(PlayerQuestSnapshotCacheKey);
@@ -921,7 +921,7 @@ namespace DOL.GS
                 }
             };
         }
-        private sealed class QuestResponseSnapshot
+        internal sealed class QuestResponseSnapshot
         {
             public QuestResponseSnapshot(long questStateVersion, List<BTUIQuest> playerQuests, HashSet<int> ownedQuestIds, HashSet<int> finishedQuestIds)
             {

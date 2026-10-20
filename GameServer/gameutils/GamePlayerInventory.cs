@@ -1119,6 +1119,10 @@ namespace DOL.GS
                 return false;
             }
 
+            // A negative count would split off a negative stack and add to the source.
+            if (itemCount < 0)
+                return false;
+
             if (itemCount == 0)
                 itemCount = fromItem.Count > 0 ? fromItem.Count : 1;
 

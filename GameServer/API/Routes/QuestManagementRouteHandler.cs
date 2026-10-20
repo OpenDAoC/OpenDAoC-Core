@@ -36,6 +36,18 @@ namespace DOL.GS.API.Routes
             await base.HandleRequest(c, taskCompletionSource);
             if (Player == null) return;
 
+            // Assigning quests and jumping to arbitrary steps is a GM tool only.
+            if (!GmNpcApi.IsGm(Player))
+            {
+                c.Response.StatusCode = StatusCodes.Status403Forbidden;
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "GM privileges required."
+                });
+                return;
+            }
+
             try
             {
                 // Parse the request body

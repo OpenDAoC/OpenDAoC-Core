@@ -31,21 +31,9 @@ namespace DOL.GS
                 return;
             }
 
-            List<BTUIQuest> playerQuests = GetQuests.GetPlayerQuests(player);
-            HashSet<int> ownedQuestIds = new();
-            foreach (BTUIQuest quest in playerQuests)
-            {
-                ownedQuestIds.Add(quest.ID);
-            }
-
-            HashSet<int> finishedQuestIds = new();
-            foreach (AbstractQuest quest in player.GetFinishedQuests())
-            {
-                if (quest is PlayerRewardQuestProgress rewardQuest)
-                {
-                    finishedQuestIds.Add(rewardQuest.ID);
-                }
-            }
+            // Owned and finished ids come from the same QuestStateVersion-keyed snapshot that
+            // /quests/get serves, rather than rebuilding every owned quest's journal entry here.
+            GetQuests.QuestResponseSnapshot questSnapshot = GetQuests.GetPlayerQuestSnapshot(player);
 
             bool capQuestXpToPlayerLevel = player.BolsterType == EBolsterType.OldFrontiers && player.Level < player.LevelToUse;
             List<BTUIQuest> quests = GetQuests.GetAvailableQuests(
@@ -53,8 +41,8 @@ namespace DOL.GS
                 player.Level,
                 capQuestXpToPlayerLevel,
                 player,
-                ownedQuestIds,
-                finishedQuestIds);
+                questSnapshot.OwnedQuestIds,
+                questSnapshot.FinishedQuestIds);
 
             await c.Response.WriteAsJsonAsync(new
             {

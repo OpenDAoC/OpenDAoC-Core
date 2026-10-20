@@ -22,6 +22,18 @@ namespace DOL.GS.API.Realtime
         private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> OpenWindowsByConnection =
             new ConcurrentDictionary<string, ConcurrentDictionary<string, byte>>(StringComparer.Ordinal);
 
+        // Connections with a map window open (to their account), and how many each account has. Kept up to date by
+        // SetWindowOpen and RemoveConnection so the per-position-packet check is one lookup instead of a walk over
+        // the account's connections and their windows.
+        private static readonly ConcurrentDictionary<string, string> AccountByMapOpenConnection =
+            new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
+
+        private static readonly ConcurrentDictionary<string, int> MapOpenConnectionCountByAccount =
+            new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        private const string MapWindowName = "map";
+        private const string RealmWarMapWindowName = "realmwarmap";
+
         public static void AddConnection(string accountName, string token, string connectionId)
         {
             string normalizedAccountName = NormalizeAccountName(accountName);
@@ -52,6 +64,8 @@ namespace DOL.GS.API.Realtime
             {
                 return;
             }
+
+            RemoveMapOpenConnection(connectionId);
 
             if (!ConnectionsByAccount.TryGetValue(accountName, out ConcurrentDictionary<string, byte> accountConnections))
             {
@@ -142,9 +156,10 @@ namespace DOL.GS.API.Realtime
                 return false;
             }
 
-            return connections.Keys.Any(connectionId =>
-                ConnectionHasOpenWindow(connectionId, "map") ||
-                ConnectionHasOpenWindow(connectionId, "realmwarmap"));
+            // Runs on every position packet of every player with a launcher, so no walk over the connections here.
+            return !connections.IsEmpty &&
+                   MapOpenConnectionCountByAccount.TryGetValue(normalizedAccountName, out int mapOpenConnections) &&
+                   mapOpenConnections > 0;
         }
 
         public static void SetWindowOpen(string connectionId, string windowName, bool isOpen)
@@ -162,13 +177,58 @@ namespace DOL.GS.API.Realtime
             if (isOpen)
             {
                 openWindows[normalizedWindowName] = 0;
+            }
+            else
+            {
+                openWindows.TryRemove(normalizedWindowName, out _);
+                if (openWindows.IsEmpty)
+                {
+                    OpenWindowsByConnection.TryRemove(connectionId, out _);
+                }
+            }
+
+            if (normalizedWindowName == MapWindowName || normalizedWindowName == RealmWarMapWindowName)
+            {
+                UpdateMapOpenConnection(connectionId);
+            }
+        }
+
+        private static void UpdateMapOpenConnection(string connectionId)
+        {
+            if (!ConnectionHasOpenWindow(connectionId, MapWindowName) && !ConnectionHasOpenWindow(connectionId, RealmWarMapWindowName))
+            {
+                RemoveMapOpenConnection(connectionId);
                 return;
             }
 
-            openWindows.TryRemove(normalizedWindowName, out _);
-            if (openWindows.IsEmpty)
+            if (!AccountByConnection.TryGetValue(connectionId, out string accountName) ||
+                !AccountByMapOpenConnection.TryAdd(connectionId, accountName))
             {
-                OpenWindowsByConnection.TryRemove(connectionId, out _);
+                return;
+            }
+
+            MapOpenConnectionCountByAccount.AddOrUpdate(accountName, 1, static (_, count) => count + 1);
+
+            // RemoveConnection may have run since the account was read; don't leave the account counted for a
+            // connection that is gone.
+            if (!AccountByConnection.ContainsKey(connectionId))
+            {
+                RemoveMapOpenConnection(connectionId);
+            }
+        }
+
+        private static void RemoveMapOpenConnection(string connectionId)
+        {
+            if (!AccountByMapOpenConnection.TryRemove(connectionId, out string accountName))
+            {
+                return;
+            }
+
+            int remaining = MapOpenConnectionCountByAccount.AddOrUpdate(accountName, 0, static (_, count) => count - 1);
+            if (remaining <= 0)
+            {
+                // Only removes the entry if no other connection of the account opened a map in the meantime.
+                MapOpenConnectionCountByAccount.TryRemove(new KeyValuePair<string, int>(accountName, remaining));
             }
         }
 

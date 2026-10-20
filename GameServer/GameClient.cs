@@ -216,7 +216,8 @@ namespace DOL.GS
                 ActiveCharIndex++;
             }
 
-            await DOLDB<DbCoreCharacter>.FillObjectRelationsAsync(dolChar);
+            // The character's relations are refreshed by `LoadFromDatabaseAsync`, in the same batch as the rest of
+            // its reads, so the load waits for the database (and a game loop tick) once instead of twice.
             Assembly gameServerAssembly = Assembly.GetAssembly(typeof(GameServer));
             object playerObject = null;
 
@@ -259,7 +260,7 @@ namespace DOL.GS
                 player = new(this, dolChar);
             }
 
-            await player.LoadFromDatabaseAsync(dolChar);
+            await player.LoadFromDatabaseAsync(dolChar, refreshCharacterRelations: true);
             Player = player;
 
             long elapsedMs = loadWatch.ElapsedMilliseconds;

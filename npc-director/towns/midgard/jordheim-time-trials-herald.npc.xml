@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live"
      id="jordheim-time-trials-herald"
-     version="1"
-     name="Time Trials Herald"
+     version="2"
+     name="Runa Sandsdottir"
      model="177"
      level="50"
      size="50"
      realm="2"
      speed="0"
-     guild="Time Trials"
+     guild="Keeper of the Trials"
      thinkInterval="1000">
-    <!-- Points players in Jordheim to their realm's Time Trials Portal (Gotar). -->
+    <!-- Sends Midgard's warriors to their Time Trials Portal in Gotar. -->
     <spawn regionId="101"
            x="31906"
            y="27004"
@@ -21,9 +21,9 @@
     </behaviors>
     <on-interact>
         <actions>
-            <emote name="Wave" />
-            <say-to-player target="event-player">Greetings, {player.name}! Time Trials race your group through a dungeon against the clock, for a medal and a place on the leaderboard.</say-to-player>
-            <say-to-player target="event-player">Go to your realm's Time Trials Portal: Avalon Marsh (Albion), Gotar (Midgard) or Shannon Estuary (Hibernia). A Time Trial Guide stands at each one.</say-to-player>
+            <emote name="Cheer" />
+            <say-to-player target="event-player">Hail, {player.name}! The skalds only sing of those who are swift as well as bold. In the Time Trials your warband races the falling sand for glory.</say-to-player>
+            <say-to-player target="event-player">Make for the Time Trials Portal in Gotar. The Trial Guide there will send your warband through when you are ready.</say-to-player>
         </actions>
     </on-interact>
 </npc>

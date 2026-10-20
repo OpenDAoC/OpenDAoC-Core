@@ -112,6 +112,11 @@ namespace DOL.GS
             // was spent.
             long bufferToAdd = CalculateBufferToAdd(offlineHours, maxBuffer, HomeTurfPolicy.GetRestedFillRate(player));
 
+            // The offline stretch is now paid for, so move the reference forward and store it at once.
+            // Otherwise a session that ends without a clean quit (link death, crash) leaves the old
+            // logout time in the database and the same stretch is credited again on the next login.
+            player.RestedExperience.LastLogoutTime = DateTime.Now;
+
             if (bufferToAdd > 0)
             {
                 player.RestedExperience.RestedBuffer += bufferToAdd;
@@ -122,6 +127,8 @@ namespace DOL.GS
 
                 player.Out.SendMessage("You have accumulated a rested bonus! You will now receive bonus progression.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
+
+            GameServer.Database.SaveObject(player.RestedExperience);
         }
         
         public static long CalculateXPDrain(GamePlayer player, long bonusXP)

@@ -1417,6 +1417,9 @@ namespace DOL.GS
 			if (log.IsInfoEnabled)
 				log.Info("Stopped");
 
+			// Players are saved and gone; write the exploration discoveries still queued.
+			ExplorationStorageService.ShutdownWriter(TimeSpan.FromSeconds(30));
+
 			// Drain audit events after gameplay, disconnect, and save cleanup have completed.
 			AuditLogService.Shutdown();
 

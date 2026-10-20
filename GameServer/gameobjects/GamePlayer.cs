@@ -9242,8 +9242,15 @@ namespace DOL.GS
             PeriodicQuestService.OnPlayerJoin(this);
             ClientService.Instance.OnPlayerJoin(this);
 
-            // Load contender progression from database (safe if no progression exists)
-            ContenderReputation.LoadProgression(this);
+            // Load contender progression from database (safe if no progression exists).
+            // The first world entry after a load uses the row the load already read off the game loop.
+            LoginRow<DbContenderProgression> prefetchedProgression = _loginContenderProgression;
+            _loginContenderProgression = null;
+
+            if (prefetchedProgression != null)
+                ContenderReputation.LoadProgression(this, prefetchedProgression.Value);
+            else
+                ContenderReputation.LoadProgression(this);
 
             if (RestedExperience?.RestedBuffer > 0)
             {
@@ -12219,7 +12226,65 @@ namespace DOL.GS
             return allpoints;
         }
 
-        public virtual async Task LoadFromDatabaseAsync(DataObject obj)
+        /// <summary>A row read ahead by the load. Null when the read failed, so the caller reads it the original way.</summary>
+        protected sealed class LoginRow<T>(T value)
+        {
+            public T Value { get; } = value;
+        }
+
+        private sealed record DataQuestRows(List<DbCharacterXRewardQuest> Rows, Stopwatch TotalLoadWatch, long DatabaseLoadMs);
+
+        // Read by the load, consumed by the first `AddToWorld` after it.
+        private LoginRow<DbContenderProgression> _loginContenderProgression;
+
+        /// <summary>
+        /// Runs reads off the game loop as part of the load batch. Several reads share one task so a login
+        /// does not take a thread pool thread per row; each read is wrapped by <see cref="ReadLoginRow"/>.
+        /// </summary>
+        protected static Task RunLoginPrefetch(Action reads)
+        {
+            return Task.Factory.StartNew(static state => ((Action) state)(), reads, CancellationToken.None, TaskCreationOptions.DenyChildAttach, TaskScheduler.Default);
+        }
+
+        /// <summary>One prefetched read. A failure is logged and returns null, so the row is read on demand instead.</summary>
+        protected static LoginRow<T> ReadLoginRow<T>(Func<T> read)
+        {
+            try
+            {
+                return new(read());
+            }
+            catch (Exception e)
+            {
+                if (log.IsWarnEnabled)
+                    log.Warn($"Login prefetch of {typeof(T).Name} failed, it will be read on demand.", e);
+
+                return null;
+            }
+        }
+
+        /// <summary>Lets a subclass add its own reads to the load batch.</summary>
+        protected virtual void AddLoadPrefetchTasks(List<Task> tasks) { }
+
+        /// <summary>Called on the game loop once the load batch has completed, before anything else is loaded.</summary>
+        protected virtual void ApplyLoadPrefetch() { }
+
+        private static async Task WhenAllSettled(List<Task> tasks)
+        {
+            try
+            {
+                await Task.WhenAll(tasks).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Each task is awaited again by the load, which throws its fault where it used to.
+            }
+        }
+
+        /// <param name="refreshCharacterRelations">
+        /// Re-read the character's relations (custom params) in the same batch. The login path asks for this
+        /// because the copy on the account was loaded at account login and may be stale by now.
+        /// </param>
+        public virtual async Task LoadFromDatabaseAsync(DataObject obj, bool refreshCharacterRelations = false)
         {
             base.LoadFromDatabase(obj);
 
@@ -12240,11 +12305,13 @@ namespace DOL.GS
             DBCharacter.LastPlayed = DateTime.Now; // Has to be updated on load to ensure time offline isn't added to character /played.
             IsMuted = Client.Account.IsMuted; // Account mutes are persistent.
             PlayerSimType = Client.Account.DiscordID == "BlackthornSimulator" ?  ePlayerSimType.WIZARD_PBAOE : ePlayerSimType.NONE;
-            // Prepare the tasks.
+            // Prepare the tasks. Every read is started here and the batch is awaited once below, so the load
+            // resumes on the game loop a single time instead of once per read that had not finished yet.
+            var characterRelationsTask = refreshCharacterRelations ? DOLDB<DbCoreCharacter>.FillObjectRelationsAsync(DBCharacter) : Task.CompletedTask;
             var moneyForRealmTask = DOLDB<DbAccountXMoney>.SelectObjectAsync(DB.Column("AccountID").IsEqualTo(Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(Realm)));
             var inventoryTask = Inventory.StartLoadFromDatabaseTask(InternalID);
             var scriptedQuestsTask = DOLDB<DbQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
-            var dataQuestsTask = LoadDataQuestsAsync();
+            var dataQuestRowsTask = LoadDataQuestRowsAsync();
             var factionRelationsTask = DOLDB<DbFactionAggroLevel>.SelectObjectsAsync(DB.Column("CharacterID").IsEqualTo(ObjectId));
             var tasksTask = DOLDB<DbTask>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
             var masterLevelsTask = DOLDB<DbCharacterXMasterLevel>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
@@ -12254,15 +12321,49 @@ namespace DOL.GS
             //[BT] stuff
             var mobTypeTaskProgress = DOLDB<DbCharacterXTaskProgress>.SelectObjectAsync(DB.Column("Character_ID").IsEqualTo(InternalID).And(DB.Column("Task").IsEqualTo("MobType")));
 
+            // Rows that used to be read synchronously on the game loop later in the load and on world entry.
+            // They are only an optimisation: a failed prefetch falls back to the original read.
+            bool prefetchRestedExperience = _restedExperience == null;
+            LoginRow<DbRestedExperience> loginRestedExperience = null;
+            string internalId = InternalID;
+            string name = Name;
+            int realm = (int)Realm;
+            var worldEntryRowsTask = RunLoginPrefetch(() =>
+            {
+                if (prefetchRestedExperience)
+                    loginRestedExperience = ReadLoginRow(() => GameServer.Database.SelectObject<DbRestedExperience>(DB.Column("CharacterId").IsEqualTo(internalId)));
+
+                _loginContenderProgression = ReadLoginRow(() => GameServer.Database.SelectObject<DbContenderProgression>(
+                    DB.Column("PlayerName").IsEqualTo(name).And(DB.Column("Realm").IsEqualTo(realm))));
+            });
+
+            List<Task> loadTasks =
+            [
+                characterRelationsTask, moneyForRealmTask, inventoryTask, scriptedQuestsTask, dataQuestRowsTask, factionRelationsTask,
+                tasksTask, masterLevelsTask, loginRewardsTask, accountAssistanceCraftingTask, mobTypeTaskProgress, worldEntryRowsTask
+            ];
+            AddLoadPrefetchTasks(loadTasks);
+
             SetCharacterClass(DBCharacter.Class);
             HandleWorldPosition();
             HandleCharacterModel();
             HandleGuild();
+
+            // The single resume on the game loop. Faults are not thrown here but by the awaits below, which
+            // complete synchronously now, so a failed read aborts the load at the same point as before.
+            await WhenAllSettled(loadTasks);
+            await characterRelationsTask;
+
+            // A character without a row yet is left to the getter, which creates one.
+            if (_restedExperience == null && loginRestedExperience is { Value: DbRestedExperience restedExperience })
+                _restedExperience = restedExperience;
+
+            ApplyLoadPrefetch();
             HandleMoney(CharacterModeRules.IsRaceTo50(this) ? null : await moneyForRealmTask);
             HandleInventory(await inventoryTask);
             HandleCharacterSkills();
             HandleCraftingSkills();
-            HandleQuests(await scriptedQuestsTask, await dataQuestsTask);
+            HandleQuests(await scriptedQuestsTask, BuildDataQuests(await dataQuestRowsTask));
             FactionMgr.LoadAllAggroToFaction(this, await factionRelationsTask);
             HandleTasks(await tasksTask);
             HandleMasterLevels(await masterLevelsTask);
@@ -12286,21 +12387,36 @@ namespace DOL.GS
             // Load ELO data
             if (Properties.ENABLE_ELO_RATING_SYSTEM)
             {
-                EloRatingService.Instance.LoadPlayerElo(this);
+                // The custom params were just re-read in the load batch, so the ELO rows come from them
+                // instead of three more queries on the game loop.
+                if (refreshCharacterRelations)
+                    EloRatingService.Instance.LoadPlayerElo(this, DBCharacter.CustomParams);
+                else
+                    EloRatingService.Instance.LoadPlayerElo(this);
             }
 
             // [BT] Rewritten
-            async Task<PlayerRewardQuestProgress[]> LoadDataQuestsAsync()
+            // The rows are read with the rest of the batch; turning them into quests stays on the game loop.
+            async Task<DataQuestRows> LoadDataQuestRowsAsync()
             {
 				if (!Properties.LOAD_REWARD_QUESTS)
-					return Array.Empty<PlayerRewardQuestProgress>();
+					return null;
 
                 Stopwatch totalLoadWatch = Stopwatch.StartNew();
                 Stopwatch databaseLoadWatch = Stopwatch.StartNew();
                 var loadedDataQuests = await DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(
-                    DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
+                    DB.Column("Character_ID").IsEqualTo(QuestPlayerID)).ConfigureAwait(false);
                 databaseLoadWatch.Stop();
+                return new(loadedDataQuests, totalLoadWatch, databaseLoadWatch.ElapsedMilliseconds);
+            }
 
+            PlayerRewardQuestProgress[] BuildDataQuests(DataQuestRows rows)
+            {
+                if (rows == null)
+                    return Array.Empty<PlayerRewardQuestProgress>();
+
+                List<DbCharacterXRewardQuest> loadedDataQuests = rows.Rows;
+                Stopwatch totalLoadWatch = rows.TotalLoadWatch;
                 var characterDataQuests = loadedDataQuests.ToList();
                 RemoveDuplicateActiveTaskmasterQuests(characterDataQuests);
                 RemoveCompletedRewardQuestActiveDuplicates(characterDataQuests);
@@ -12319,7 +12435,7 @@ namespace DOL.GS
                     .ToArray();
 
                 totalLoadWatch.Stop();
-                log.Info($"LoadDataQuestsAsync DB load time: {databaseLoadWatch.ElapsedMilliseconds} ms; total load time: {totalLoadWatch.ElapsedMilliseconds} ms; rows: {loadedDataQuests.Count}.");
+                log.Info($"LoadDataQuestsAsync DB load time: {rows.DatabaseLoadMs} ms; total load time: {totalLoadWatch.ElapsedMilliseconds} ms; rows: {loadedDataQuests.Count}.");
                 return dataQuests;
             }
 
@@ -12817,6 +12933,7 @@ namespace DOL.GS
                     _finishedRewardQuestsById.Clear();
                     _finishedRewardQuestsByIdentity.Clear();
                     _finishedRewardQuestsByDailyCategory.Clear();
+                    _finishedRewardQuestsByName.Clear();
                 }
 
                 int activeQuestCount = 0;
@@ -13040,6 +13157,10 @@ namespace DOL.GS
         /// </summary>
         public override void SaveIntoDatabase()
         {
+            // [BT] Quest Director defers intermediate objective progress to the player save. Runs first
+            // (with its own error handling) so a failure elsewhere in the save cannot skip it.
+            global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.FlushPendingProgress(this);
+
             try
             {
                 // [BT] GoldEvents
@@ -13882,6 +14003,7 @@ namespace DOL.GS
         private readonly Dictionary<int, List<PlayerRewardQuestProgress>> _finishedRewardQuestsById = new();
         private readonly Dictionary<string, List<PlayerRewardQuestProgress>> _finishedRewardQuestsByIdentity = new(StringComparer.Ordinal);
         private readonly Dictionary<string, List<PlayerRewardQuestProgress>> _finishedRewardQuestsByDailyCategory = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, List<PlayerRewardQuestProgress>> _finishedRewardQuestsByName = new(StringComparer.OrdinalIgnoreCase);
         private readonly Lock _questListFinishedLock = new();
         public ECSGameTimer QuestActionTimer;
 
@@ -14421,6 +14543,24 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// True when every name has a finished reward quest of that name, compared case-insensitively.
+        /// Used for quest dependencies, which are authored as quest names.
+        /// </summary>
+        internal bool HasFinishedRewardQuestsNamed(string[] questNames)
+        {
+            lock (_questListFinishedLock)
+            {
+                foreach (string questName in questNames)
+                {
+                    if (!_finishedRewardQuestsByName.ContainsKey(questName))
+                        return false;
+                }
+
+                return true;
+            }
+        }
+
         internal bool HasFinishedRewardQuest(int questId)
         {
             lock (_questListFinishedLock)
@@ -14490,6 +14630,9 @@ namespace DOL.GS
 
             if (rewardQuest.IsDailyRotationQuest && !string.IsNullOrEmpty(rewardQuest.Category))
                 AddFinishedRewardQuestIndexEntry(_finishedRewardQuestsByDailyCategory, rewardQuest.Category, rewardQuest);
+
+            if (!string.IsNullOrEmpty(rewardQuest.Name))
+                AddFinishedRewardQuestIndexEntry(_finishedRewardQuestsByName, rewardQuest.Name, rewardQuest);
         }
 
         private void RemoveFinishedRewardQuestIndexesUnsafe(AbstractQuest quest)
@@ -14505,6 +14648,9 @@ namespace DOL.GS
 
             if (rewardQuest.IsDailyRotationQuest && !string.IsNullOrEmpty(rewardQuest.Category))
                 RemoveFinishedRewardQuestIndexEntry(_finishedRewardQuestsByDailyCategory, rewardQuest.Category, rewardQuest);
+
+            if (!string.IsNullOrEmpty(rewardQuest.Name))
+                RemoveFinishedRewardQuestIndexEntry(_finishedRewardQuestsByName, rewardQuest.Name, rewardQuest);
         }
 
         private static void AddFinishedRewardQuestIndexEntry<TKey>(

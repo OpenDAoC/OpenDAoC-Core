@@ -85,7 +85,37 @@ namespace DOL.GS.Services
 
 		public void LoadPlayerElo(GamePlayer player)
 		{
-            
+			LoadPlayerElo(player, static (player, key) => DOLDB<DbCoreCharacterXCustomParam>.SelectObject(
+				DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)
+				  .And(DB.Column("KeyName").IsEqualTo(key))));
+		}
+
+		/// <summary>
+		/// Loads the rating from the character's custom params, which the caller has just read from the
+		/// database (the login load refreshes them), instead of querying each key again.
+		/// </summary>
+		public void LoadPlayerElo(GamePlayer player, DbCoreCharacterXCustomParam[] characterParams)
+		{
+			LoadPlayerElo(player, (_, key) => FindParam(characterParams, key));
+		}
+
+		internal static DbCoreCharacterXCustomParam FindParam(DbCoreCharacterXCustomParam[] characterParams, string key)
+		{
+			if (characterParams == null)
+				return null;
+
+			// Key lookups in the database ignore case, so this does too.
+			foreach (DbCoreCharacterXCustomParam param in characterParams)
+			{
+				if (param != null && string.Equals(param.KeyName, key, StringComparison.OrdinalIgnoreCase))
+					return param;
+			}
+
+			return null;
+		}
+
+		private void LoadPlayerElo(GamePlayer player, Func<GamePlayer, string, DbCoreCharacterXCustomParam> findParam)
+		{
 			if (player == null)
 				return;
 
@@ -94,20 +124,9 @@ namespace DOL.GS.Services
 
 			try
 			{
-				var eloParam = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(
-					DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)
-					  .And(DB.Column("KeyName").IsEqualTo("PvP_ELO_Rating"))
-				);
-
-				var matchesParam = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(
-					DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)
-					  .And(DB.Column("KeyName").IsEqualTo("PvP_ELO_Matches"))
-				);
-
-				var peakParam = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(
-					DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)
-					  .And(DB.Column("KeyName").IsEqualTo("PvP_ELO_PeakRating"))
-				);
+				var eloParam = findParam(player, "PvP_ELO_Rating");
+				var matchesParam = findParam(player, "PvP_ELO_Matches");
+				var peakParam = findParam(player, "PvP_ELO_PeakRating");
 
 				_playerEloCache[player.Name] = new PlayerEloData
 				{

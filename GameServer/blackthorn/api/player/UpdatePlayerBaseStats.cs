@@ -5,6 +5,7 @@ using DOL.GS.PacketHandler;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
@@ -16,6 +17,9 @@ namespace DOL.GS
     public class UpdatePlayerBaseStats : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        // Characters (by DB id) with a respec currently being applied.
+        private static readonly ConcurrentDictionary<string, byte> s_respecsInProgress = new();
 
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
@@ -111,57 +115,69 @@ namespace DOL.GS
             // request never costs the player anything.
             long cost = StatRespecPolicy.RespecCost;
 
-            if (!Player.RemoveMoney(cost))
+            // Only one respec per character at a time. Two overlapping requests used to both read the
+            // same current stats and both add the level growth on top, stacking it.
+            string respecKey = character.ObjectId;
+            if (!s_respecsInProgress.TryAdd(respecKey, 0))
             {
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
-                    error = $"Resetting your starting stats costs {Money.GetString(cost)}, which you do not have.",
-                    cost,
-                    currentMoney = Player.GetCurrentMoney()
+                    error = "A stat respec is already in progress."
                 });
                 return;
             }
 
-            InventoryLogging.LogInventoryAction(Player, "(stat respec)", eInventoryActionType.Merchant, cost);
-
-            foreach (var entry in requestedStats)
+            try
             {
-                int current = Player.GetBaseStat(entry.Key);
-                int diff = entry.Value - current;
-                if (diff != 0)
+                if (!Player.RemoveMoney(cost))
                 {
-                    Player.ChangeBaseStat(entry.Key, (short)diff);
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = $"Resetting your starting stats costs {Money.GetString(cost)}, which you do not have.",
+                        cost,
+                        currentMoney = Player.GetCurrentMoney()
+                    });
+                    return;
                 }
-            }
-            character.StoreBaseStats(
-                requestedStats[eStat.STR],
-                requestedStats[eStat.DEX],
-                requestedStats[eStat.CON],
-                requestedStats[eStat.QUI],
-                requestedStats[eStat.INT],
-                requestedStats[eStat.PIE],
-                requestedStats[eStat.EMP],
-                requestedStats[eStat.CHR]);
 
-            ICharacterClass charClass = ScriptMgr.FindCharacterClass(character.Class);
-            for (int i = 6; i <= Player.Level; i++)
+                InventoryLogging.LogInventoryAction(Player, "(stat respec)", eInventoryActionType.Merchant, cost);
+
+                // Set each stat to an absolute target (requested starting value + level growth) rather
+                // than adding growth on top of whatever is there, so repeating a respec can't stack it.
+                ICharacterClass charClass = ScriptMgr.FindCharacterClass(character.Class);
+                foreach (var entry in requestedStats)
+                {
+                    int target = entry.Value + CharacterStatValidator.GetLevelGrowth(
+                        entry.Key,
+                        charClass.PrimaryStat,
+                        charClass.SecondaryStat,
+                        charClass.TertiaryStat,
+                        Player.Level);
+                    int diff = target - Player.GetBaseStat(entry.Key);
+                    if (diff != 0)
+                    {
+                        Player.ChangeBaseStat(entry.Key, (short)diff);
+                    }
+                }
+                character.StoreBaseStats(
+                    requestedStats[eStat.STR],
+                    requestedStats[eStat.DEX],
+                    requestedStats[eStat.CON],
+                    requestedStats[eStat.QUI],
+                    requestedStats[eStat.INT],
+                    requestedStats[eStat.PIE],
+                    requestedStats[eStat.EMP],
+                    requestedStats[eStat.CHR]);
+
+                GameServer.Database.SaveObject(character);
+            }
+            finally
             {
-                if (charClass.PrimaryStat != eStat.UNDEFINED)
-                {
-                    Player.ChangeBaseStat(charClass.PrimaryStat, 1);
-                }
-                if (charClass.SecondaryStat != eStat.UNDEFINED && ((i - 6) % 2 == 0))
-                {
-                    Player.ChangeBaseStat(charClass.SecondaryStat, 1);
-                }
-                if (charClass.TertiaryStat != eStat.UNDEFINED && ((i - 6) % 3 == 0))
-                {
-                    Player.ChangeBaseStat(charClass.TertiaryStat, 1);
-                }
+                s_respecsInProgress.TryRemove(respecKey, out _);
             }
 
-            GameServer.Database.SaveObject(character);
             Player.Out.SendCharStatsUpdate();
             Player.Out.SendUpdatePlayer();
 

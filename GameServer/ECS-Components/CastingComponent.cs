@@ -571,7 +571,9 @@ namespace DOL.GS
 
             var activeSpecId = player.SpecIdBeforeSwitching;
 
-            var sequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId))
+            // The login load reads the bindings off the game loop; anything else reads them here.
+            var sequences = player.TakeLoginSequenceBindings()
+                            ?? DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId))
                             ?? new List<DBCharacterXSequenceBinding>();
 
             CastSequences.Clear();

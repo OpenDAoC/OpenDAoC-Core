@@ -112,6 +112,9 @@ namespace DOL.GS.GameEvents
 				return;
 				
 			player.RestedExperience.LastLogoutTime = DateTime.Now;
+			// A link-death quit saves the character before this event fires and nothing saves after it,
+			// so store the logout time here for every way out of the game, not only /quit.
+			GameServer.Database.SaveObject(player.RestedExperience);
 
 			// RvR Queue: Update queue entry to mark player as offline
 			RvrQueueService.Instance.OnPlayerLogout(player);

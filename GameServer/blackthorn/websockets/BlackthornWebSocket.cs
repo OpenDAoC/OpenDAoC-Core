@@ -40,6 +40,10 @@ namespace BlackthornLauncher
 
         private const int AccountTokenCacheSeconds = 300;
 
+        // An account without a token is remembered only briefly. Every path that issues a token (LoginRouteHandler)
+        // caches it straight away, which replaces this entry, so the short window only saves repeated database reads.
+        private const int MissingAccountTokenCacheSeconds = 10;
+
         public static string GetAccountToken(string accountName)
         {
             if (TokenResolverOverride != null)
@@ -58,6 +62,12 @@ namespace BlackthornLauncher
                 return connectedClient.Account.AccessToken;
             }
 
+            return GetStoredAccountToken(accountName);
+        }
+
+        // The cached or database token, for an account whose connected client (if any) has none. Expects a trimmed name.
+        private static string GetStoredAccountToken(string accountName)
+        {
             if (AccountTokenCache.TryGetValue(accountName, out CachedAccessToken cachedToken)
                 && cachedToken.ExpiresAtUtc > DateTime.UtcNow)
             {
@@ -70,6 +80,10 @@ namespace BlackthornLauncher
             {
                 CacheAccountToken(accountName, token);
             }
+            else
+            {
+                AccountTokenCache[accountName] = new CachedAccessToken(string.Empty, DateTime.UtcNow.AddSeconds(MissingAccountTokenCacheSeconds));
+            }
 
             return token;
         }
@@ -81,11 +95,19 @@ namespace BlackthornLauncher
                 return;
             }
 
-            AccountTokenCache[accountName.Trim()] = new CachedAccessToken
+            accountName = accountName.Trim();
+            DateTime now = DateTime.UtcNow;
+
+            // Pushes call this for every event, so leave an entry that already holds this token and still has most
+            // of its lifetime left instead of replacing it each time.
+            if (AccountTokenCache.TryGetValue(accountName, out CachedAccessToken cachedToken)
+                && string.Equals(cachedToken.Token, token, StringComparison.Ordinal)
+                && cachedToken.ExpiresAtUtc > now.AddSeconds(AccountTokenCacheSeconds / 2))
             {
-                Token = token,
-                ExpiresAtUtc = DateTime.UtcNow.AddSeconds(AccountTokenCacheSeconds)
-            };
+                return;
+            }
+
+            AccountTokenCache[accountName] = new CachedAccessToken(token, now.AddSeconds(AccountTokenCacheSeconds));
         }
 
         public static bool GetAccountNameByToken(string token, out string accName)
@@ -100,13 +122,27 @@ namespace BlackthornLauncher
         }
         public static string GetPlayerToken(GamePlayer player)
         {
-            if (player?.Client?.Account == null) return "";
-            return GetAccountToken(player.Client.Account.Name);
+            return GetClientToken(player?.Client);
         }
         public static string GetClientToken(GameClient client)
         {
-            if (client?.Account == null) return "";
-            return GetAccountToken(client.Account.Name);
+            DbAccount account = client?.Account;
+            if (account == null) return "";
+
+            // This client is the connected one GetAccountToken would find by scanning every client, and
+            // LoginRouteHandler keeps its AccessToken in step with the database, so read it directly.
+            string token = account.AccessToken;
+            if (TokenResolverOverride == null && !string.IsNullOrWhiteSpace(token))
+            {
+                CacheAccountToken(account.Name, token);
+                return token;
+            }
+
+            if (TokenResolverOverride != null || string.IsNullOrWhiteSpace(account.Name))
+                return GetAccountToken(account.Name);
+
+            // Scanning the client list would only find this same client and its empty token.
+            return GetStoredAccountToken(account.Name.Trim());
         }
 
         public static void PushAccountHomeUpdate(string accountName)
@@ -453,8 +489,14 @@ namespace BlackthornLauncher
 
         private sealed class CachedAccessToken
         {
-            public string Token { get; set; }
-            public DateTime ExpiresAtUtc { get; set; }
+            public CachedAccessToken(string token, DateTime expiresAtUtc)
+            {
+                Token = token;
+                ExpiresAtUtc = expiresAtUtc;
+            }
+
+            public string Token { get; }
+            public DateTime ExpiresAtUtc { get; }
         }
     }
 

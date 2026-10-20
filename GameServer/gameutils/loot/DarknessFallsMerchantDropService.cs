@@ -70,7 +70,7 @@ namespace DOL.GS
             if (loot == null || mob?.CurrentRegionID != DarknessFallsSealEnhancementService.DarknessFallsRegionId)
                 return;
 
-            BTPlayer player = GetPlayer(killer);
+            BTPlayer player = SelectLootPlayer(mob, killer, max => Util.Random(max));
             if (player == null)
                 return;
             HashSet<string> potentialSealIds = GetPotentialSealIds(mob);
@@ -415,6 +415,29 @@ namespace DOL.GS
         private static string GetMerchantSealId(string merchantClassType)
         {
             return DarknessFallsSeals.TryGetTierForMerchantClass(merchantClassType, out DarknessFallsSealTier tier) ? tier.Id : null;
+        }
+
+        // Pick a player before filtering items so every nearby party member has the same
+        // chance to influence the drop, regardless of who dealt damage or landed the kill.
+        internal static BTPlayer SelectLootPlayer(GameNPC mob, GameObject killer, Func<int, int> randomIndex)
+        {
+            BTPlayer player = GetPlayer(killer);
+            if (player?.Group == null)
+                return player;
+
+            List<GamePlayer> members = player.Group.GetPlayersInTheGroup();
+            int eligibleCount = 0;
+            for (int i = 0; i < members.Count; i++)
+            {
+                if (members[i] is BTPlayer member && member.Realm == player.Realm &&
+                    member.ObjectState == GameObject.eObjectState.Active &&
+                    member.IsWithinRadius(mob, WorldMgr.MAX_EXPFORKILL_DISTANCE))
+                {
+                    members[eligibleCount++] = member;
+                }
+            }
+
+            return eligibleCount == 0 ? null : (BTPlayer)members[randomIndex(eligibleCount - 1)];
         }
 
         private static BTPlayer GetPlayer(GameObject killer)

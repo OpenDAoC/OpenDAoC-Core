@@ -23,6 +23,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -544,7 +545,8 @@ namespace DOL.GS
                 metalworking = GetCraftingSkillValue(eCraftingSkill.MetalWorking),
                 clothworking = GetCraftingSkillValue(eCraftingSkill.ClothWorking),
                 woodworking = GetCraftingSkillValue(eCraftingSkill.WoodWorking),
-                craftSkills = CraftingSkills,
+                // Copied: PlayerWebSocket serializes this on a pool thread while the game loop keeps changing them.
+                craftSkills = new Dictionary<eCraftingSkill, int>(CraftingSkills),
                 zoneId = CurrentZone?.ZoneSkinID,
                 inRvr = CurrentZone?.IsRvR,
                 inKeepArea = InKeepArea,
@@ -557,7 +559,7 @@ namespace DOL.GS
                 currentGameLoopTime = GameLoop.GameLoopTime,
                 cellSize,
                 heatmap,
-                exploreZones = ExploreZones,
+                exploreZones = new Dictionary<int, ExploreZoneProgress>(ExploreZones),
                 allCharactersInfo = allCharactersInfo,
                 group = groupInfo,
                 isVeteran = Client.Account.TipsVeteran,
@@ -675,7 +677,6 @@ namespace DOL.GS
         // Legacy map clients refresh this lease over HTTP. Current launchers report the
         // map window's lifetime through SignalR instead.
         public long LastTrackPositionChangeTime = 0;
-        BTUIMapMarker playerMarker = null;
         private readonly MapMarkerPositionTracker _mapMarkerPositionTracker = new MapMarkerPositionTracker();
 
         private readonly object _mapMarkerSync = new();
@@ -694,27 +695,20 @@ namespace DOL.GS
                 if ((legacyMapLeaseActive || signalRMapWindowOpen) && CurrentZone != null)
                 {
                     List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
-                    if (playerMarker == null)
-                    {
-                        playerMarker = new BTUIMapMarker()
-                        {
 
-                            id = $"main_player",
-                            name = this.Name,
-                            type = EMapMarkerType.MainPlayer.GetStringValue(),
-                            x = X - (CurrentZone.XOffset),
-                            y = Y - (CurrentZone.YOffset),
-                            z = Z,
-                            heading = Heading,
-                            zoneId = CurrentZone?.ZoneSkinID
-                        };
-                    }
-                    playerMarker.x = X - (CurrentZone.XOffset);
-                    playerMarker.y = Y - (CurrentZone.YOffset);
-                    playerMarker.z = Z;
-                    playerMarker.heading = Heading;
-                    playerMarker.zoneId = CurrentZone.ZoneSkinID;
-                    markers.Add(playerMarker);
+                    // A new marker each time: the send reads it on a pool thread, so reusing one and moving it here
+                    // could change a message that is still being built.
+                    markers.Add(new BTUIMapMarker()
+                    {
+                        id = $"main_player",
+                        name = this.Name,
+                        type = EMapMarkerType.MainPlayer.GetStringValue(),
+                        x = X - (CurrentZone.XOffset),
+                        y = Y - (CurrentZone.YOffset),
+                        z = Z,
+                        heading = Heading,
+                        zoneId = CurrentZone.ZoneSkinID
+                    });
                     if (Group != null && Group.MemberCount > 1)
                     {
                         foreach (GamePlayer groupPlayer in Group.GetPlayersInTheGroup())
@@ -2336,6 +2330,9 @@ namespace DOL.GS
                 }
             }
 
+            // Logout and linkdeath save here; retry any discoveries still queued for the background writer.
+            ExplorationStorageService.RequestFlush();
+
             if (this.Settings != null)
             {
                 if (FrontierParticipant != null)
@@ -2708,44 +2705,27 @@ namespace DOL.GS
             if (settings == null)
                 return;
 
-            ExperienceSourceBreakdown breakdown = ExperienceSourceBreakdown.FromJson(settings.ExperienceSourceDataThisLevel);
-            string sourceName = GetExperienceSourceName(xpSource);
             (long experienceWithoutXpCharge, long appliedXpChargeBonus) = XpChargeExperienceSource.Split(
                 expTotal,
                 arguments?.AppliedXpChargeBonus ?? 0);
 
-            breakdown.Total += expTotal;
-            breakdown.Sources.TryGetValue(sourceName, out long existing);
-            breakdown.Sources[sourceName] = existing + experienceWithoutXpCharge;
-
-            if (appliedXpChargeBonus > 0)
-            {
-                breakdown.Sources.TryGetValue(XpChargeExperienceSource.Name, out long existingXpCharge);
-                breakdown.Sources[XpChargeExperienceSource.Name] = existingXpCharge + appliedXpChargeBonus;
-            }
-
+            bool isNpcKill = false;
             int effectiveGroupSize = 1;
             string groupSize;
+            string groupSignature = null;
+            string mobCon = null;
+            string exclusionReason = null;
+            ushort? zoneId = null;
 
             if (xpSource == eXPSource.NPC && arguments?.Source is GameNPC npc)
             {
-                (effectiveGroupSize, string groupSignature) = GetEffectiveGroupContextForExperienceTracking(npc);
+                isNpcKill = true;
+                (effectiveGroupSize, groupSignature) = GetEffectiveGroupContextForExperienceTracking(npc);
                 groupSize = effectiveGroupSize.ToString();
-                string mobCon = GetMobConName(CharacterConLevelGrid.GetConColor(GetConLevel(npc)));
-                if (!breakdown.MobCons.TryGetValue(groupSize, out Dictionary<string, long> groupMobCons))
-                {
-                    groupMobCons = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-                    breakdown.MobCons[groupSize] = groupMobCons;
-                }
-
-                groupMobCons.TryGetValue(mobCon, out long existingKills);
-                groupMobCons[mobCon] = existingKills + 1;
-
-                string exclusionReason = GetKillPaceExclusionReason(npc);
+                mobCon = GetMobConName(CharacterConLevelGrid.GetConColor(GetConLevel(npc)));
+                exclusionReason = GetKillPaceExclusionReason(npc);
                 if (exclusionReason == null)
-                    breakdown.KillPace.RecordKill(effectiveGroupSize, mobCon, experienceWithoutXpCharge, DateTime.UtcNow, groupSignature, npc.CurrentZone?.ID);
-                else
-                    breakdown.KillPace.RecordExcluded(exclusionReason);
+                    zoneId = npc.CurrentZone?.ID;
             }
             else
             {
@@ -2755,36 +2735,53 @@ namespace DOL.GS
             if (IsActivelyDownleveled)
                 settings.DownlevelExperienceThisLevel += expTotal;
 
-            breakdown.GroupSize.TryGetValue(groupSize, out long existingForGroupSize);
-            breakdown.GroupSize[groupSize] = existingForGroupSize + expTotal;
-
-            foreach (string groupMemberName in GetCurrentGroupMemberNamesForExperienceTracking())
+            settings.RecordExperienceSource(new ExperienceSourceGain
             {
-                breakdown.GroupMemberNames.TryGetValue(groupMemberName, out long existingForGroupMember);
-                breakdown.GroupMemberNames[groupMemberName] = existingForGroupMember + expTotal;
-            }
-
-            settings.ExperienceSourceDataThisLevel = JsonConvert.SerializeObject(breakdown);
+                SourceName = GetExperienceSourceName(xpSource),
+                Experience = expTotal,
+                ExperienceWithoutXpCharge = experienceWithoutXpCharge,
+                XpChargeExperience = appliedXpChargeBonus,
+                GroupSize = groupSize,
+                IsNpcKill = isNpcKill,
+                MobCon = mobCon,
+                EffectiveGroupSize = effectiveGroupSize,
+                GroupSignature = groupSignature,
+                ZoneId = zoneId,
+                KillPaceExclusionReason = exclusionReason,
+                RecordedAtUtc = DateTime.UtcNow,
+                GroupMemberNames = GetCurrentGroupMemberNamesForExperienceTracking()
+            });
             settings.Dirty = true;
         }
 
+        // Scratch lists for the XP tracking helpers below. Each is filled and consumed within one call on one thread.
+        [ThreadStatic] private static List<string> _experienceTrackingContributors;
+        [ThreadStatic] private static List<string> _experienceTrackingGroupMemberNames;
+
         private (int Size, string Signature) GetEffectiveGroupContextForExperienceTracking(GameNPC npc)
         {
-            if (Group == null)
+            Group group = Group;
+            if (group == null)
                 return (1, ObjectId);
 
-            string[] contributors = npc.XPGainers.Keys
-                .OfType<GamePlayer>()
-                .Where(player => player.Group == Group &&
-                    player.ObjectState == eObjectState.Active &&
-                    player.IsWithinRadius(npc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
-                .Select(player => player.ObjectId)
-                .Where(id => !string.IsNullOrEmpty(id))
-                .Distinct(StringComparer.Ordinal)
-                .OrderBy(id => id, StringComparer.Ordinal)
-                .ToArray();
+            List<string> contributors = _experienceTrackingContributors ??= new List<string>(8);
+            contributors.Clear();
 
-            return (Math.Clamp(contributors.Length, 1, 8), string.Join("|", contributors));
+            foreach (KeyValuePair<GameLiving, double> xpGainer in npc.XPGainers)
+            {
+                if (xpGainer.Key is not GamePlayer player ||
+                    player.Group != group ||
+                    player.ObjectState != eObjectState.Active ||
+                    !player.IsWithinRadius(npc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
+                    continue;
+
+                string id = player.ObjectId;
+                if (!string.IsNullOrEmpty(id) && !contributors.Contains(id))
+                    contributors.Add(id);
+            }
+
+            contributors.Sort(StringComparer.Ordinal);
+            return (Math.Clamp(contributors.Count, 1, 8), string.Join("|", CollectionsMarshal.AsSpan(contributors)));
         }
 
         private static string GetKillPaceExclusionReason(GameNPC npc)
@@ -2848,60 +2845,41 @@ namespace DOL.GS
             };
         }
 
-        private IEnumerable<string> GetCurrentGroupMemberNamesForExperienceTracking()
+        private List<string> GetCurrentGroupMemberNamesForExperienceTracking()
         {
-            if (Group == null || Group.MemberCount <= 1)
-                return Enumerable.Empty<string>();
+            List<string> names = _experienceTrackingGroupMemberNames ??= new List<string>(8);
+            names.Clear();
 
-            return Group.GetPlayersInTheGroup()
-                .Where(player => player != null && !ReferenceEquals(player, this) && !string.IsNullOrWhiteSpace(player.Name))
-                .Select(player => player.Name.Trim())
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase);
-        }
+            Group group = Group;
+            if (group == null || group.MemberCount <= 1)
+                return names;
 
-        private sealed class ExperienceSourceBreakdown
-        {
-            [JsonProperty("total")]
-            public long Total { get; set; }
-
-            [JsonProperty("sources")]
-            public Dictionary<string, long> Sources { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-
-            [JsonProperty("groupSize")]
-            public Dictionary<string, long> GroupSize { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-
-            [JsonProperty("groupMemberNames")]
-            public Dictionary<string, long> GroupMemberNames { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-
-            [JsonProperty("mobCons")]
-            public Dictionary<string, Dictionary<string, long>> MobCons { get; set; } = new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
-
-            [JsonProperty("killPace")]
-            public global::Blackthorn.GS.Experience.KillPaceBreakdown KillPace { get; set; } = new();
-
-            public static ExperienceSourceBreakdown FromJson(string json)
+            foreach (GamePlayer player in group.GetPlayersInTheGroup())
             {
-                if (string.IsNullOrWhiteSpace(json))
-                    return new ExperienceSourceBreakdown();
+                if (player == null || ReferenceEquals(player, this))
+                    continue;
 
-                try
+                string name = player.Name;
+                if (string.IsNullOrWhiteSpace(name))
+                    continue;
+
+                name = name.Trim();
+                bool duplicate = false;
+                for (int i = 0; i < names.Count; i++)
                 {
-                    ExperienceSourceBreakdown breakdown = JsonConvert.DeserializeObject<ExperienceSourceBreakdown>(json);
-                    breakdown ??= new ExperienceSourceBreakdown();
-                    breakdown.Sources ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-                    breakdown.GroupSize ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-                    breakdown.GroupMemberNames ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-                    breakdown.MobCons ??= new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
-                    breakdown.KillPace ??= new global::Blackthorn.GS.Experience.KillPaceBreakdown();
-                    breakdown.KillPace.Normalize();
-                    return breakdown;
+                    if (string.Equals(names[i], name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        duplicate = true;
+                        break;
+                    }
                 }
-                catch (JsonException)
-                {
-                    return new ExperienceSourceBreakdown();
-                }
+
+                if (!duplicate)
+                    names.Add(name);
             }
+
+            names.Sort(StringComparer.OrdinalIgnoreCase);
+            return names;
         }
 
         public override void OnRevive(DOLEvent e, object sender, EventArgs args)
@@ -3238,9 +3216,78 @@ namespace DOL.GS
         private const int MaxMacroSteps = 13;
         private const int MaxMacros = 15;
  
-        public override async Task LoadFromDatabaseAsync(DataObject obj)
+        // Rows read in the base load batch, off the game loop, instead of one by one on it.
+        private LoginRow<DBPlayerSettings> _loginSettings;
+        private LoginRow<List<DBSpec>> _loginSpecs;
+        private LoginRow<List<DBPlayerEntityInfluence>> _loginEntityInfluences;
+        private LoginRow<List<DBCharacterXSequenceBinding>> _loginSequenceBindings;
+        private LoginRow<List<DBMacro>> _loginMacros;
+        private LoginRow<HashSet<string>> _loginExplored;
+
+        protected override void AddLoadPrefetchTasks(List<Task> tasks)
         {
-            await base.LoadFromDatabaseAsync(obj);
+            base.AddLoadPrefetchTasks(tasks);
+            string characterId = DBCharacter.ObjectId;
+            string internalId = InternalID;
+            bool loadExploration = this is FakePlayer == false;
+
+            tasks.Add(RunLoginPrefetch(() =>
+            {
+                _loginSettings = ReadLoginRow(() => GameServer.Database.FindObjectByKey<DBPlayerSettings>(characterId));
+                _loginSpecs = ReadLoginRow(() => GameServer.Database.SelectObjects<DBSpec>(DB.Column("DOLCharacters_ID").IsEqualTo(characterId)).ToList());
+                _loginSequenceBindings = ReadLoginRow(() => DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(characterId)));
+                _loginMacros = ReadLoginRow(() => GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(characterId)).ToList());
+                _loginEntityInfluences = ReadLoginRow(() => GameServer.Database.SelectObjects<DBPlayerEntityInfluence>(DB.Column("PlayerID").IsEqualTo(internalId)).ToList());
+
+                if (loadExploration)
+                {
+                    _loginExplored = ReadLoginRow(() =>
+                    {
+                        HashSet<string> explored = new(StringComparer.Ordinal);
+                        ExplorationStorageService.LoadForPlayer(this, explored);
+                        return explored;
+                    });
+                }
+            }));
+        }
+
+        protected override void ApplyLoadPrefetch()
+        {
+            base.ApplyLoadPrefetch();
+
+            // Only fill what the lazy getters have not loaded yet; anything missing is read by them as before.
+            if (m_settings == null && TakeLoginRow(ref _loginSettings) is { Value: DBPlayerSettings settings })
+                m_settings = settings;
+
+            // No specs means the getter has to create the initial ones, so leave that to it.
+            if (_specs == null && TakeLoginRow(ref _loginSpecs) is { Value.Count: > 0 } specs)
+                _specs = specs.Value;
+
+            if (m_entityInfluences == null && TakeLoginRow(ref _loginEntityInfluences) is { Value: List<DBPlayerEntityInfluence> influences })
+                m_entityInfluences = influences;
+
+            _loginSettings = null;
+            _loginSpecs = null;
+            _loginEntityInfluences = null;
+        }
+
+        /// <summary>The cast sequence bindings read by the load, once. Null when they were not read.</summary>
+        internal List<DBCharacterXSequenceBinding> TakeLoginSequenceBindings()
+        {
+            return TakeLoginRow(ref _loginSequenceBindings)?.Value;
+        }
+
+        private static LoginRow<T> TakeLoginRow<T>(ref LoginRow<T> prefetch)
+        {
+            LoginRow<T> row = prefetch;
+            prefetch = null;
+            return row;
+        }
+
+        public override async Task LoadFromDatabaseAsync(DataObject obj, bool refreshCharacterRelations = false)
+        {
+            await base.LoadFromDatabaseAsync(obj, refreshCharacterRelations);
+            _loginSequenceBindings = null; // Taken by the base load; never let a later reload see this copy.
 
             RealmStandingService.LoadForPlayer(this);
 
@@ -3251,13 +3298,20 @@ namespace DOL.GS
             SpecSwapService.LoadForPlayer(this);
 
             OnQuestsChanged();
-            Macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
+            Macros = TakeLoginRow(ref _loginMacros)?.Value ?? GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
             LoadMacroData();
 
             if (this is FakePlayer == false)
             {
-                ExploreList = new HashSet<string>(StringComparer.Ordinal);
-                ExplorationStorageService.LoadForPlayer(this, ExploreList);
+                HashSet<string> explored = TakeLoginRow(ref _loginExplored)?.Value;
+
+                if (explored == null)
+                {
+                    explored = new HashSet<string>(StringComparer.Ordinal);
+                    ExplorationStorageService.LoadForPlayer(this, explored);
+                }
+
+                ExploreList = explored;
 
                 Dictionary<ushort, ExploreZoneProgress> areaProgressByZone =
                     ExplorationAreaControllerNPC.BuildAreaProgressByZone(ExploreList);
