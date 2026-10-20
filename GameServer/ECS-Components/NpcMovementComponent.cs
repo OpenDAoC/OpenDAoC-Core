@@ -264,6 +264,7 @@ namespace DOL.GS
                 }
 
                 PathTo(new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z), GetPathPointSpeed(CurrentPathPoint));
+                PreparePathPointLookahead();
                 return;
             }
 
@@ -290,6 +291,7 @@ namespace DOL.GS
                 CurrentPathPoint.Prev ?? CurrentPathPoint;
             Vector3 destination = new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z);
             PathTo(destination, Owner.MaxSpeed);
+            PreparePathPointLookahead();
         }
 
         /// <summary>The speed a leg of a path is walked at: the requested speed, held down to what

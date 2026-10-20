@@ -14,13 +14,30 @@ namespace DOL.GS.Movement
 
         public void Visualize(RingQueue<WrappedPathfindingNode> nodes, Region region)
         {
-            if (nodes == null)
+            Visualize(nodes, null, region);
+        }
+
+        public void Visualize(
+            RingQueue<WrappedPathfindingNode> activeNodes,
+            RingQueue<WrappedPathfindingNode> lookaheadNodes,
+            Region region)
+        {
+            if (activeNodes == null && lookaheadNodes == null)
                 return;
 
             Prepare();
 
-            foreach (WrappedPathfindingNode node in nodes)
-                _markers.Add(CreateMarker((int) node.Position.X, (int) node.Position.Y, (int) node.Position.Z, region, GetModel(node.Flags), 30));
+            if (activeNodes != null)
+            {
+                foreach (WrappedPathfindingNode node in activeNodes)
+                    _markers.Add(CreateMarker((int) node.Position.X, (int) node.Position.Y, (int) node.Position.Z, region, GetModel(node.Flags), 30));
+            }
+
+            if (lookaheadNodes != null)
+            {
+                foreach (WrappedPathfindingNode node in lookaheadNodes)
+                    _markers.Add(CreateMarker((int) node.Position.X, (int) node.Position.Y, (int) node.Position.Z, region, GetLookaheadModel(node.Flags), 20));
+            }
 
             StartCleanupTimer(AUTOMATIC_CLEANUP_INTERVAL);
 
@@ -34,6 +51,17 @@ namespace DOL.GS.Movement
 
                 if ((flags & EDtPolyFlags.Walk) != 0)
                     return EMarkerModel.Green;
+
+                return EMarkerModel.Yellow;
+            }
+
+            static EMarkerModel GetLookaheadModel(EDtPolyFlags flags)
+            {
+                if ((flags & EDtPolyFlags.Swim) != 0)
+                    return EMarkerModel.Blue;
+
+                if ((flags & EDtPolyFlags.AnyDoor) != 0)
+                    return EMarkerModel.Red;
 
                 return EMarkerModel.Yellow;
             }

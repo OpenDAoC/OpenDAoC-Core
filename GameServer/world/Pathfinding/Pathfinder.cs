@@ -83,6 +83,7 @@ namespace DOL.GS
             _lookaheadNavigationRevision = 0;
             _lookaheadStatus = PathfindingStatus.NotSet;
             _hasLookaheadPath = false;
+            RefreshPathVisualization();
         }
 
         public void PrepareLookahead(Zone zone, Vector3 start, Vector3 target)
@@ -111,6 +112,7 @@ namespace DOL.GS
             _lookaheadNavigationRevision = PathfindingProvider.Instance.GetNavigationRevision(zone);
             _lookaheadStatus = status;
             _hasLookaheadPath = true;
+            RefreshPathVisualization();
         }
 
         private PathfindingStatus CalculatePath(PathBuffer pathBuffer, Zone zone, Vector3 position, Vector3 target, EDtPolyFlags[] filters)
@@ -530,6 +532,18 @@ namespace DOL.GS
             }
 
             _pathVisualization = new();
+            RefreshPathVisualization();
+        }
+
+        private void RefreshPathVisualization()
+        {
+            if (_pathVisualization == null)
+                return;
+
+            _pathVisualization.Visualize(
+                _activePath.Nodes,
+                _hasLookaheadPath ? _lookaheadPath.Nodes : null,
+                Owner.CurrentRegion);
         }
 
         public override string ToString()
