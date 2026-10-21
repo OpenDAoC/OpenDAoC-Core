@@ -4199,6 +4199,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     return (
       <SelectClassView
         isBrowseMode={isBrowseMode}
+        playerRealm={playerRealm}
         onClassSelect={handleClassSelect}
         tabBar={renderTabBar()}
       />
