@@ -49,7 +49,7 @@ namespace DOL.AI.Brain
                 (int)Math.Round(destination.Y),
                 (int)Math.Round(destination.Z),
                 leader.Heading,
-                leader.MaxSpeedBase,
+                leader.MaxSpeed,
                 leader.MaxSpeedBase);
 
             if (anchor.IsValid)
@@ -71,11 +71,11 @@ namespace DOL.AI.Brain
         }
 
         public bool TryGetLeaderlessFormationTarget(out int x, out int y, out int z, out ushort heading,
-            out short maxSpeed, out short maxSpeedBase, out bool isMoving)
+            out short currentSpeed, out short maxSpeed, out short maxSpeedBase, out bool isMoving)
         {
             x = y = z = 0;
             heading = 0;
-            maxSpeed = maxSpeedBase = 0;
+            currentSpeed = maxSpeed = maxSpeedBase = 0;
             isMoving = false;
 
             if (Leader == null)
@@ -100,7 +100,7 @@ namespace DOL.AI.Brain
                     (int)Math.Round(destination.Y),
                     (int)Math.Round(destination.Z),
                     Leader.Heading,
-                    Leader.MaxSpeedBase,
+                    Leader.MaxSpeed,
                     Leader.MaxSpeedBase);
 
                 if (!anchor.IsValid)
@@ -113,7 +113,7 @@ namespace DOL.AI.Brain
             }
 
             if (anchor == null || !anchor.TryGetState(GameLoop.GameLoopTime, out x, out y, out z,
-                    out heading, out maxSpeed, out maxSpeedBase, out isMoving))
+                    out heading, out currentSpeed, out maxSpeed, out maxSpeedBase, out isMoving))
                 return false;
 
             _leaderlessAnchorUsed = true;
@@ -175,7 +175,7 @@ namespace DOL.AI.Brain
         }
 
         public bool TryGetState(long now, out int x, out int y, out int z, out ushort heading,
-            out short maxSpeed, out short maxSpeedBase, out bool isMoving)
+            out short currentSpeed, out short maxSpeed, out short maxSpeedBase, out bool isMoving)
         {
             lock (_syncRoot)
             {
@@ -184,6 +184,7 @@ namespace DOL.AI.Brain
                 y = (int)Math.Round(_y);
                 z = (int)Math.Round(_z);
                 heading = _heading;
+                currentSpeed = _isMoving ? GetSpeed(_currentPathPoint) : (short)0;
                 maxSpeed = _maxSpeed;
                 maxSpeedBase = _maxSpeedBase;
                 isMoving = _isMoving;
@@ -417,6 +418,7 @@ namespace DOL.AI.Brain
         private const int FOLLOW_DISTANCE_CHECK = 5;
         private const int CATCH_UP_DISTANCE = 30;
         private const int COMBAT_BREAK_DISTANCE = 3500;
+        private const int MOVEMENT_LOOKAHEAD_MARGIN_MS = 100;
         private const float CATCH_UP_SPEED_MULTIPLIER = 1.3f;
 
         public RelicSquadGuardState_PATROLLING(RelicSquadGuardBrain brain) : base(brain) { }
@@ -447,9 +449,11 @@ namespace DOL.AI.Brain
             if (!brain.LeaderIsActive)
             {
                 if (brain.TryGetLeaderlessFormationTarget(out int targetX, out int targetY, out int targetZ,
-                        out ushort heading, out short maxSpeed, out short maxSpeedBase, out bool isMoving))
+                        out ushort heading, out short currentSpeed, out short maxSpeed,
+                        out short maxSpeedBase, out bool isMoving))
                 {
-                    FollowFormation(brain, targetX, targetY, targetZ, heading, maxSpeed, maxSpeedBase, isMoving);
+                    FollowFormation(brain, targetX, targetY, targetZ, heading, currentSpeed,
+                        maxSpeed, maxSpeedBase, isMoving);
                 }
 
                 return;
@@ -462,13 +466,15 @@ namespace DOL.AI.Brain
                 brain.Leader.Y,
                 brain.Leader.Z,
                 brain.Leader.Heading,
+                brain.Leader.CurrentSpeed,
                 brain.Leader.MaxSpeed,
                 brain.Leader.MaxSpeedBase,
                 brain.Leader.IsMoving);
         }
 
         private void FollowFormation(RelicSquadGuardBrain brain, int targetX, int targetY, int targetZ,
-            ushort heading, short leaderMaxSpeed, short leaderMaxSpeedBase, bool leaderIsMoving)
+            ushort heading, short leaderCurrentSpeed, short leaderMaxSpeed, short leaderMaxSpeedBase,
+            bool leaderIsMoving)
         {
             if (_brain.Body.MaxSpeedBase != leaderMaxSpeedBase)
                 _brain.Body.MaxSpeedBase = leaderMaxSpeedBase;
@@ -488,18 +494,28 @@ namespace DOL.AI.Brain
 
             if (leaderIsMoving)
             {
-                short moveSpeed = distanceSquared > CATCH_UP_DISTANCE * CATCH_UP_DISTANCE
-                    ? (short)(leaderMaxSpeed * CATCH_UP_SPEED_MULTIPLIER)
-                    : leaderMaxSpeed;
+                // Think() only refreshes the leader position every 500 ms. Aim just beyond the
+                // next refresh so WalkTo does not reach a stale position and send a stop packet.
+                float lookaheadSeconds = (_brain.ThinkInterval + MOVEMENT_LOOKAHEAD_MARGIN_MS) / 1000f;
+                float lookaheadDistance = leaderCurrentSpeed * lookaheadSeconds;
+                double headingRadians = heading * Point2D.HEADING_TO_RADIAN;
+                Vector3 movementTarget = new(
+                    targetX - (float)Math.Sin(headingRadians) * lookaheadDistance,
+                    targetY + (float)Math.Cos(headingRadians) * lookaheadDistance,
+                    targetZ);
 
-                _brain.Body.WalkTo(new Vector3(targetX, targetY, targetZ), moveSpeed);
+                short moveSpeed = distanceSquared > CATCH_UP_DISTANCE * CATCH_UP_DISTANCE
+                    ? (short)(leaderCurrentSpeed * CATCH_UP_SPEED_MULTIPLIER)
+                    : leaderCurrentSpeed;
+
+                _brain.Body.WalkTo(movementTarget, moveSpeed);
             }
             else
             {
                 if (distanceSquared > FOLLOW_DISTANCE_CHECK * FOLLOW_DISTANCE_CHECK)
                     _brain.Body.WalkTo(new Vector3(targetX, targetY, targetZ), leaderMaxSpeed);
                 else if (_brain.Body.IsMoving)
-                    _brain.Body.StopFollowing();
+                    _brain.Body.StopMoving();
             }
         }
     }
