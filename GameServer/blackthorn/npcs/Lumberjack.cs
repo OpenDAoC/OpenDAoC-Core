@@ -71,17 +71,24 @@ public class Lumberjack : GameNPC
         {
             case eRealm.Midgard:
                 equipment.AddNPCEquipment(eInventorySlot.HeadArmor, 335);
-                equipment.AddNPCEquipment(eInventorySlot.TorsoArmor, 260);
-                equipment.AddNPCEquipment(eInventorySlot.FeetArmor, 264);
+                equipment.AddNPCEquipment(eInventorySlot.TorsoArmor, 230);
+                equipment.AddNPCEquipment(eInventorySlot.ArmsArmor, 232);
+                equipment.AddNPCEquipment(eInventorySlot.FeetArmor, 234);
                 break;
             case eRealm.Hibernia:
                 equipment.AddNPCEquipment(eInventorySlot.HeadArmor, 438);
-                equipment.AddNPCEquipment(eInventorySlot.TorsoArmor, 373);
-                equipment.AddNPCEquipment(eInventorySlot.FeetArmor, 357);
+                equipment.AddNPCEquipment(eInventorySlot.TorsoArmor, 393);
+                equipment.AddNPCEquipment(eInventorySlot.ArmsArmor, 395);
+                equipment.AddNPCEquipment(eInventorySlot.HandsArmor, 396);
+                equipment.AddNPCEquipment(eInventorySlot.LegsArmor, 394);
+                equipment.AddNPCEquipment(eInventorySlot.FeetArmor, 397);
                 break;
             default:
                 equipment.AddNPCEquipment(eInventorySlot.HeadArmor, 62);
                 equipment.AddNPCEquipment(eInventorySlot.TorsoArmor, 31);
+                equipment.AddNPCEquipment(eInventorySlot.ArmsArmor, 373);
+                equipment.AddNPCEquipment(eInventorySlot.HandsArmor, 396);
+                equipment.AddNPCEquipment(eInventorySlot.LegsArmor, 373);
                 equipment.AddNPCEquipment(eInventorySlot.FeetArmor, 40);
                 break;
         }
