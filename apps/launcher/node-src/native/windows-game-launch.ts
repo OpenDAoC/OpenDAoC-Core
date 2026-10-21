@@ -8,6 +8,7 @@ import {
   applyCameraDistancePatch,
   applyCharacterSelectPatches,
   applyClassicIconsDefaultPatch,
+  applyMultipleInstancesPatch,
   applySpellEffectsDisplayMessagePatch,
 } from "./game-patches.ts";
 import { applyNameplatePatch } from "./nameplate-patch.ts";
@@ -36,6 +37,8 @@ export interface NativeGameLaunchRequest {
   btuiRegistryPath?: string;
   launcherConfigPath?: string;
   clipboardPasteEnabled?: boolean;
+  /** Lift the client's two-copies limit (tooling that runs many clients). */
+  allowManyInstances?: boolean;
 }
 
 export function quoteWindowsArgument(value: string): string {
@@ -170,6 +173,8 @@ export async function launchWindowsGameSuspended(
     }
     await applyGameStartupBranding(api, process.processId, request.iconPath);
     applyClassicIconsDefaultPatch(api, process.processId);
+    if (request.allowManyInstances)
+      applyMultipleInstancesPatch(api, process.processId);
     applyCameraDistancePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
     applySpellEffectsDisplayMessagePatch(
       api,

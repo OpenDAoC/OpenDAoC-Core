@@ -64,6 +64,37 @@ test("CEF lifecycle shutdown tolerates a managed host that already exited", asyn
   await assert.doesNotReject(lifecycle.shutdown());
 });
 
+test("CEF lifecycle without running-session reuse keeps its own session across restarts", async () => {
+  // Another client is running, as when automation runs beside other local servers.
+  const processes = {
+    list: async () => [{ name: "game1127.dll", pid: 7 }],
+  } as unknown as ProcessAdapter;
+  const resolve = (lifecycle: CefLifecycle) =>
+    (
+      lifecycle as unknown as {
+        resolveSessionId(runtime: string): Promise<string>;
+      }
+    ).resolveSessionId(os.tmpdir());
+  const own = new CefLifecycle({
+    installer: {} as never,
+    processes,
+    windows,
+    async terminate() {},
+    reuseRunningSession: false,
+  });
+  const first = await resolve(own);
+  assert.equal(await resolve(own), first);
+
+  const another = new CefLifecycle({
+    installer: {} as never,
+    processes,
+    windows,
+    async terminate() {},
+    reuseRunningSession: false,
+  });
+  assert.notEqual(await resolve(another), first);
+});
+
 test("CEF lifecycle shutdown terminates orphaned host processes", async () => {
   const runtime = path.join(os.tmpdir(), "bt-cef-orphan-runtime");
   let records: ProcessRecord[] = [
@@ -97,6 +128,41 @@ test("CEF lifecycle shutdown terminates orphaned host processes", async () => {
 
   assert.deepEqual(terminated, [501]);
   assert.deepEqual(records, []);
+});
+
+test("CEF lifecycle beside other launchers leaves their hosts running", async () => {
+  const runtime = path.join(os.tmpdir(), "bt-cef-shared-runtime");
+  const records: ProcessRecord[] = [
+    {
+      pid: 503,
+      name: "btui_cef_host.exe",
+      executable: path.join(runtime, "btui_cef_host.exe"),
+      commandLine: path.join(runtime, "btui_cef_host.exe"),
+    },
+  ];
+  const terminated: number[] = [];
+  const lifecycle = new CefLifecycle({
+    installer: {} as never,
+    processes: {
+      async list() {
+        return records;
+      },
+      async run() {
+        return { stdout: "", stderr: "", exitCode: 0 };
+      },
+    } as never,
+    windows,
+    terminate: async (pid) => {
+      terminated.push(pid);
+    },
+    reuseRunningSession: false,
+  });
+  (lifecycle as unknown as { runtime: string }).runtime = runtime;
+
+  assert.deepEqual((await lifecycle.status()).hostPids, []);
+  await lifecycle.shutdown();
+
+  assert.deepEqual(terminated, []);
 });
 
 test("CEF lifecycle serializes overlapping shutdown requests", async () => {

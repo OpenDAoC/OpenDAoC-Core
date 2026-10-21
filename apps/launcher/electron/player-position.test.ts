@@ -36,3 +36,54 @@ test("backs off and logs access-denied player-position attachment once", async (
     monitor.stop();
   }
 });
+
+test("reads only the launcher's own game when told to", async () => {
+  const attached: number[] = [];
+  const api = {
+    enumerateModules(pid: number) {
+      attached.push(pid);
+      throw new Win32Error("OpenProcess", 5);
+    },
+  } as unknown as Win32Api;
+  let ownPid: number | undefined;
+  const monitor = startPlayerPositionMonitor({
+    api,
+    processes: {
+      list: async () => [
+        { name: "game1127.dll", pid: 7 },
+        { name: "game1127.dll", pid: 42 },
+      ],
+    },
+    publish() {},
+    logger: { info() {}, warn() {} },
+    onlyProcess: () => ownPid,
+  });
+
+  try {
+    // before the launcher has started a game, other clients are left alone
+    await new Promise((resolve) => setTimeout(resolve, 1_100));
+    assert.deepEqual(attached, []);
+  } finally {
+    monitor.stop();
+  }
+
+  ownPid = 42;
+  const second = startPlayerPositionMonitor({
+    api,
+    processes: {
+      list: async () => [
+        { name: "game1127.dll", pid: 7 },
+        { name: "game1127.dll", pid: 42 },
+      ],
+    },
+    publish() {},
+    logger: { info() {}, warn() {} },
+    onlyProcess: () => ownPid,
+  });
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 1_100));
+    assert.deepEqual(attached, [42]);
+  } finally {
+    second.stop();
+  }
+});

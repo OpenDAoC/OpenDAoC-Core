@@ -24,6 +24,11 @@ export function startPlayerPositionMonitor(options: {
   processes: Pick<ProcessAdapter, "list">;
   publish(position: PlayerPosition | null): void;
   logger?: Pick<Console, "info" | "warn">;
+  /**
+   * Read only this game process (when clients this launcher did not start may
+   * be running). Undefined until the launcher has started its game.
+   */
+  onlyProcess?: () => number | undefined;
 }): PlayerPositionMonitor {
   let current: PlayerPosition | null = null;
   let reader: WindowsPlayerPositionReader | undefined;
@@ -69,7 +74,13 @@ export function startPlayerPositionMonitor(options: {
         now >= nextDiscoveryAt
       ) {
         lastDiscoveryAt = now;
-        const process = findDaocProcess(await options.processes.list());
+        const processes = await options.processes.list();
+        const onlyPid = options.onlyProcess?.();
+        const process = options.onlyProcess
+          ? onlyPid === undefined
+            ? undefined
+            : findDaocProcess(processes.filter((p) => p.pid === onlyPid))
+          : findDaocProcess(processes);
         if (stopped) return;
         if (!process) {
           accessDeniedPid = undefined;

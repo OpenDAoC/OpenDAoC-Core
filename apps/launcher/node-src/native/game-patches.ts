@@ -216,6 +216,23 @@ export function applySpellEffectsDisplayMessagePatch(
   );
 }
 
+/**
+ * The client allows two copies at once: its startup check (cdecl, 0x4afb69)
+ * takes the named mutexes DAoCi1 and DAoCi2 and returns 1 ("You may only run
+ * two instances") when both are held. Returning 2, its "start" result, from
+ * the first instruction lifts the limit: mov eax, 2; ret.
+ */
+export function applyMultipleInstancesPatch(api: Win32Api, pid: number): void {
+  checked(
+    new WindowsProcessMemory(api),
+    pid,
+    0x4afb69n,
+    [0x53, 0x56, 0x57, 0x33, 0xff, 0x57],
+    [0xb8, 0x02, 0x00, 0x00, 0x00, 0xc3],
+    "Multiple-instance check",
+  );
+}
+
 export function applyClassicIconsDefaultPatch(
   api: Win32Api,
   pid: number,
