@@ -390,6 +390,20 @@ export function useLoginActions({
     loginTime: number;
   }>(null);
 
+  // A character to log straight into on the next launch (automation, see
+  // electron/automation.ts). It wins over a just-created character.
+  const launchCharacterRef = useRef<{
+    character: string;
+    realm: number;
+  } | null>(null);
+  const setLaunchCharacter = useCallback(
+    (character: string | null, realm: number | null) => {
+      launchCharacterRef.current =
+        character && realm ? { character, realm } : null;
+    },
+    [],
+  );
+
   const [hwid, setHWIDState] = useState<string>("");
   const hwidRef = useRef("");
   const setHWID = useCallback((value: string) => {
@@ -901,7 +915,10 @@ export function useLoginActions({
             launchInfo.username,
             launchInfo.otpOrPassword,
           ];
-          if (launchInfo.createdCharacter) {
+          if (launchCharacterRef.current) {
+            args.push(launchCharacterRef.current.character);
+            args.push(launchCharacterRef.current.realm.toString());
+          } else if (launchInfo.createdCharacter) {
             args.push(launchInfo.createdCharacter);
             args.push((launchInfo.createdCharacterRealm ?? 0).toString());
           }
@@ -1620,6 +1637,7 @@ export function useLoginActions({
     loginProgress,
     setAutoLoginStatus,
     pendingLaunch,
+    setLaunchCharacter,
     hwid,
     accountHome,
     accountPrivilege,

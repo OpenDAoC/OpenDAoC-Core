@@ -79,6 +79,7 @@ import {
   showCompanionWindowInactive,
 } from "./compat-commands.js";
 import { createLauncherVisibilityController } from "./launcher-visibility.js";
+import { readLauncherAutomation } from "./automation.js";
 import {
   applyNameplatePatch,
   createKoffiWin32Api,
@@ -493,9 +494,11 @@ function registerCoreCommands(): void {
   registerCommand("close_splashscreen", () => {
     const splash = getWindow("splashscreen");
     if (splash) setTimeout(() => splash.close(), 50);
-    getWindow("launcher")?.show();
+    if (!launcherAutomation.headless) getWindow("launcher")?.show();
   });
+  registerCommand("get_launcher_automation", () => launcherAutomation);
   registerCommand("focus_launcher_window", () => {
+    if (launcherAutomation.headless) return;
     const launcher = getWindow("launcher");
     launcher?.show();
     launcher?.focus();
@@ -1785,6 +1788,7 @@ async function registerServiceCommands(): Promise<void> {
           // restore the launcher immediately instead of waiting for tasklist.
           setManagedGameActivity(false);
           setGameActivity("stopped");
+          if (launcherAutomation.quitWithGame) app.quit();
         },
         (error) => {
           if (launcherOwnedDaocPid === launch.processId)
@@ -2215,7 +2219,13 @@ function showLauncherFromTray(): void {
   launcherVisibility.showFromTray();
 }
 
+// Set by tools such as kiki: see automation.ts. Off for normal launches.
+const launcherAutomation = readLauncherAutomation();
+
 function updateLauncherVisibilityForGameActivity(activity: string): void {
+  // A headless launcher has no window to show or hide; it quits when its own
+  // game exits (run_command's exit watcher).
+  if (launcherAutomation.headless) return;
   launcherVisibility.updateForGameActivity(activity);
 }
 
@@ -2246,7 +2256,9 @@ void app
     stopCompanionDisplayListeners = installCompanionDisplayListeners();
     await registerServiceCommands();
     const launcherIconPath = await materializeEmbeddedLauncherIcon();
-    const { launcher } = createInitialWindows(launcherIconPath);
+    const { launcher } = createInitialWindows(launcherIconPath, {
+      headless: launcherAutomation.headless,
+    });
     launcher.on("close", (event) => {
       if (!appQuitRequested && hasActiveClientOperation()) {
         app.quit();
