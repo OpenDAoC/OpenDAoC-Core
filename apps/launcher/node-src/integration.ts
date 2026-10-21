@@ -235,6 +235,16 @@ export function createLauncherServiceHandlers(
     context.state.daocActive = true;
     return process.pid;
   };
+  // Saving or reloading a logged-in character's INI is asked of the game
+  // bridge, which only listens when the game was launched with BTUI inside
+  // DAoC. With the companion display (or a game the launcher did not start)
+  // the INI on disk is whatever the client wrote at its last logout.
+  const liveGameBridge = (action: string): CefLifecycle => {
+    if (options.cefLifecycle?.started) return options.cefLifecycle;
+    throw new Error(
+      `${action} needs BTUI inside DAoC: set General Interface > BTUI location to "Inside DAoC", then relaunch the game from the launcher.`,
+    );
+  };
 
   const handlers = {
     getLinuxRuntimeStatus: async () => {
@@ -547,8 +557,6 @@ export function createLauncherServiceHandlers(
       sections?: string[],
     ) => {
       const pid = await activeDaocProcessId();
-      if (!options.cefLifecycle)
-        throw new Error("CEF game bridge is not configured.");
       const config = await context.config.load();
       const iniDirectory = resolveSpecSwapDirectory({
         platform: context.platform,
@@ -558,20 +566,30 @@ export function createLauncherServiceHandlers(
       const snapshotDirectory = resolvePanelSnapshotDirectory(
         context.config.file,
       );
-      options.logger?.info("[INI panels] saving active character profile", {
-        characterName,
-        pid,
-        iniDirectory,
-      });
-      await options.cefLifecycle.requestProfileIni("save", characterName);
       let width: number | undefined;
       let height: number | undefined;
-      try {
-        const viewport = await options.cefLifecycle.getGameViewport();
-        width = viewport.width;
-        height = viewport.height;
-      } catch {
-        // viewport not critical — omit silently
+      const bridge = options.cefLifecycle;
+      if (bridge?.started) {
+        options.logger?.info("[INI panels] saving active character profile", {
+          characterName,
+          pid,
+          iniDirectory,
+        });
+        await bridge.requestProfileIni("save", characterName);
+        try {
+          const viewport = await bridge.getGameViewport();
+          width = viewport.width;
+          height = viewport.height;
+        } catch {
+          // viewport not critical — omit silently
+        }
+      } else {
+        // Without the bridge the snapshot is the layout from the character's
+        // last logout, which is still worth having.
+        options.logger?.info(
+          "[INI panels] game bridge not running; snapshotting the INI on disk",
+          { characterName, pid, iniDirectory },
+        );
       }
       options.logger?.info("[INI panels] writing panel snapshot", {
         characterName,
@@ -593,10 +611,11 @@ export function createLauncherServiceHandlers(
     },
     getNewCharacterPanelDefaultStatus: async () => {
       await activeDaocProcessId();
-      if (!options.cefLifecycle)
-        throw new Error("CEF game bridge is not configured.");
+      const bridge = liveGameBridge(
+        "Reading the panel default for this resolution",
+      );
       const config = await context.config.load();
-      const viewport = await options.cefLifecycle.getGameViewport();
+      const viewport = await bridge.getGameViewport();
       return getNewCharacterPanelDefaultStatus({
         gameDirectory: config.gamePath,
         ...viewport,
@@ -604,16 +623,15 @@ export function createLauncherServiceHandlers(
     },
     saveNewCharacterPanelDefault: async (characterName: string) => {
       await activeDaocProcessId();
-      if (!options.cefLifecycle)
-        throw new Error("CEF game bridge is not configured.");
+      const bridge = liveGameBridge("Saving panels as the default");
       const config = await context.config.load();
       const iniDirectory = resolveSpecSwapDirectory({
         platform: context.platform,
         environment: context.environment,
         winePrefix: config.uiOptions.linuxWinePrefix,
       });
-      await options.cefLifecycle.requestProfileIni("save", characterName);
-      const viewport = await options.cefLifecycle.getGameViewport();
+      await bridge.requestProfileIni("save", characterName);
+      const viewport = await bridge.getGameViewport();
       return saveNewCharacterPanelDefault({
         gameDirectory: config.gamePath,
         iniDirectory,
@@ -623,10 +641,9 @@ export function createLauncherServiceHandlers(
     },
     restoreNewCharacterPanelDefault: async () => {
       await activeDaocProcessId();
-      if (!options.cefLifecycle)
-        throw new Error("CEF game bridge is not configured.");
+      const bridge = liveGameBridge("Restoring the game default");
       const config = await context.config.load();
-      const viewport = await options.cefLifecycle.getGameViewport();
+      const viewport = await bridge.getGameViewport();
       return restoreNewCharacterPanelDefault({
         gameDirectory: config.gamePath,
         ...viewport,
@@ -638,8 +655,7 @@ export function createLauncherServiceHandlers(
       sections?: string[],
     ) => {
       const pid = await activeDaocProcessId();
-      if (!options.cefLifecycle)
-        throw new Error("CEF game bridge is not configured.");
+      const bridge = liveGameBridge("Applying a snapshot");
       const config = await context.config.load();
       const iniDirectory = resolveSpecSwapDirectory({
         platform: context.platform,
@@ -659,14 +675,14 @@ export function createLauncherServiceHandlers(
       options.logger?.info("[INI panels] saving target character profile", {
         characterName,
       });
-      await options.cefLifecycle.requestProfileIni("save", characterName);
+      await bridge.requestProfileIni("save", characterName);
       options.logger?.info("[INI panels] replacing target INI sections", {
         characterName,
         snapshotName,
         sections,
       });
       const deferred = sections?.filter((s) => DEFERRED_SECTIONS.has(s)) ?? [];
-      await options.cefLifecycle.requestProfileIni("reload", characterName);
+      await bridge.requestProfileIni("reload", characterName);
       await applyPanelSnapshot({
         iniDirectory,
         snapshotDirectory,
@@ -687,7 +703,7 @@ export function createLauncherServiceHandlers(
       options.logger?.info("[INI panels] requesting live profile reload", {
         characterName,
       });
-      await options.cefLifecycle.requestProfileIni("reload", characterName);
+      await bridge.requestProfileIni("reload", characterName);
       options.logger?.info("[INI panels] load completed", {
         characterName,
         snapshotName,
@@ -699,8 +715,7 @@ export function createLauncherServiceHandlers(
       sections?: string[],
     ) => {
       await activeDaocProcessId();
-      if (!options.cefLifecycle)
-        throw new Error("CEF game bridge is not configured.");
+      const bridge = liveGameBridge("Applying a snapshot");
       const config = await context.config.load();
       const iniDirectory = resolveSpecSwapDirectory({
         platform: context.platform,
@@ -723,9 +738,9 @@ export function createLauncherServiceHandlers(
         const deferredSections = isActive
           ? (sections?.filter((s) => DEFERRED_SECTIONS.has(s)) ?? [])
           : [];
-        await options.cefLifecycle.requestProfileIni("save", characterName);
+        await bridge.requestProfileIni("save", characterName);
         if (isActive) {
-          await options.cefLifecycle.requestProfileIni("reload", characterName);
+          await bridge.requestProfileIni("reload", characterName);
         }
         await applyPanelSnapshot({
           iniDirectory,

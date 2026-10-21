@@ -349,3 +349,48 @@ test("a reconnect after lost commit or failed reload recovers the active slot be
   await handleLiveSpecSwap({ ...next, phase: "reload" });
   assert.equal(f.memory, spec1);
 });
+
+test("panel snapshots read the INI on disk when the game bridge is not running", async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "bt-panel-no-cef-"));
+  t.after(() => rm(directory, { force: true, recursive: true }));
+  const iniDirectory = path.join(
+    directory,
+    "Electronic Arts",
+    "Dark Age of Camelot",
+    "Blackthorn",
+  );
+  await mkdir(iniDirectory, { recursive: true });
+  await writeFile(path.join(iniDirectory, "Tester-5.ini"), spec1);
+  const context = await createLauncherServiceContext({
+    executableDirectory: directory,
+    platform: "win32",
+    environment: { APPDATA: directory },
+  });
+  context.state.daocPid = 77;
+  // The companion display never starts the lifecycle, so it has no session.
+  const lifecycle = Object.create(CefLifecycle.prototype) as CefLifecycle;
+  const handlers = createLauncherServiceHandlers(context, {
+    cefLifecycle: lifecycle,
+  });
+
+  const entry = await handlers.snapshotCharacterPanels("Tester", ["Panels"]);
+  assert.equal(entry.sourceCharacter, "Tester");
+  assert.equal(entry.width, undefined);
+  assert.equal(
+    await readFile(
+      path.join(
+        path.dirname(context.config.file),
+        "ini-panel-snapshots",
+        entry.name,
+      ),
+      "utf8",
+    ),
+    "[Panels]\r\nMain=1\n",
+  );
+
+  // Applying has to reach the logged-in client, so it says what to change.
+  await assert.rejects(
+    handlers.applyPanelSnapshot("Tester", entry.name, ["Panels"]),
+    /BTUI location to "Inside DAoC"/,
+  );
+});

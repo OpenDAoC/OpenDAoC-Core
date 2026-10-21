@@ -176,6 +176,7 @@ function Login() {
     autoLoginStatus,
     loginProgress,
     setAutoLoginStatus,
+    setLaunchCharacter,
     setHWID,
     setUsername,
     setPassword,
@@ -670,6 +671,27 @@ function Login() {
       verifyAndPlayInFlight.current = false;
     }
   };
+
+  // Automation (electron/automation.ts, used by kiki): once logged in, Enter
+  // the Realm without a click, optionally straight into a named character.
+  const autoplayStartedRef = useRef(false);
+  useEffect(() => {
+    if (!isTauri || state !== "logged in" || autoplayStartedRef.current) return;
+    autoplayStartedRef.current = true;
+    void invoke<{
+      autoplay: { character: string | null; realm: number | null } | null;
+    }>("get_launcher_automation")
+      .then((automation) => {
+        if (!automation?.autoplay) return;
+        setLaunchCharacter(
+          automation.autoplay.character,
+          automation.autoplay.realm,
+        );
+        console.log("[Automation] entering the realm", automation.autoplay);
+        return verifyAndPlay();
+      })
+      .catch((error) => console.warn("[Automation] autoplay failed", error));
+  }, [state]);
 
   const onInstallGame = async () => {
     setError("");

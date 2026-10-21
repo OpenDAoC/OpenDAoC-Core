@@ -257,7 +257,10 @@ export function createLauncherWindow(
   return window;
 }
 
-export function createInitialWindows(iconPath: string): {
+export function createInitialWindows(
+  iconPath: string,
+  options: { headless?: boolean } = {},
+): {
   launcher: BrowserWindow;
   splash: BrowserWindow;
 } {
@@ -270,7 +273,7 @@ export function createInitialWindows(iconPath: string): {
     height: 200,
     transparent: true,
     skipTaskbar: true,
-    show: true,
+    show: !options.headless,
     iconPath,
   });
   const launcher = createLauncherWindow({
@@ -285,7 +288,8 @@ export function createInitialWindows(iconPath: string): {
     show: false,
     iconPath,
   });
-  launcher.once("ready-to-show", () => launcher.show());
+  // Headless runs keep the window hidden; the tray can still open it.
+  if (!options.headless) launcher.once("ready-to-show", () => launcher.show());
   return { launcher, splash };
 }
 

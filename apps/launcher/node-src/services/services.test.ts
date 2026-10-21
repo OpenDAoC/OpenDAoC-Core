@@ -964,6 +964,7 @@ test("panel snapshots recover the PID of an already-running DAoC client", async 
   const profileRequests: string[] = [];
   const handlers = createLauncherServiceHandlers(context, {
     cefLifecycle: {
+      started: true,
       async requestProfileIni(operation: string, characterName: string) {
         profileRequests.push(`${operation}:${characterName}`);
       },
@@ -1018,6 +1019,7 @@ test("new-character panel defaults use the live viewport and saved character pro
   const calls: string[] = [];
   const handlers = createLauncherServiceHandlers(context, {
     cefLifecycle: {
+      started: true,
       async requestProfileIni(operation: string, characterName: string) {
         calls.push(`${operation}:${characterName}`);
       },
