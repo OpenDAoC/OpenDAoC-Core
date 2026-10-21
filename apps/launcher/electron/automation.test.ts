@@ -7,13 +7,15 @@ test("automation is off unless asked for", () => {
     headless: false,
     autoplay: null,
     quitWithGame: false,
+    allowOtherClients: false,
   });
 });
 
-test("headless hides the launcher and quits with its game", () => {
+test("headless hides the launcher, quits with its game and runs beside other clients", () => {
   const automation = readLauncherAutomation({ BT_LAUNCHER_HEADLESS: "1" });
   assert.equal(automation.headless, true);
   assert.equal(automation.quitWithGame, true);
+  assert.equal(automation.allowOtherClients, true);
   assert.equal(automation.autoplay, null);
 });
 

@@ -504,7 +504,10 @@ function registerCoreCommands(): void {
     launcher?.focus();
   });
   registerCommand("is_daoc_active", async () => {
-    const processes = await createSystemProcessAdapter().list();
+    const all = await createSystemProcessAdapter().list();
+    const processes = launcherAutomation.allowOtherClients
+      ? all.filter((record) => record.pid === automationGamePid)
+      : all;
     return Boolean(findDaocProcess(processes)) || isCamelotRunning(processes);
   });
   registerCommand("hash_text", (args) =>
@@ -798,8 +801,14 @@ async function registerServiceCommands(): Promise<void> {
       platform: context.platform,
       environment: process.env,
       winePrefix: initialConfig.uiOptions.linuxWinePrefix,
+      reuseRunningSession: !launcherAutomation.allowOtherClients,
       async terminate(pid) {
-        process.kill(pid);
+        try {
+          process.kill(pid);
+        } catch (error) {
+          // it exited between being listed and being stopped
+          if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+        }
       },
     });
   }
@@ -868,9 +877,16 @@ async function registerServiceCommands(): Promise<void> {
       });
     return cefShutdown;
   };
+  let previousGameActivity = getGameActivity();
   stopCefRecoveryListener = onGameActivityChanged((activity) => {
+    const previous = previousGameActivity;
+    previousGameActivity = activity;
     if (activity === "running") void recoverCefForRunningGame();
-    if (activity === "stopped") void shutdownCefForStoppedGame();
+    // Only a game that was running can have exited. The first process scan
+    // (unknown -> stopped) can land while Enter the Realm is starting the
+    // in-game UI, which an unattended launcher does right after logging in.
+    if (activity === "stopped" && previous === "running")
+      void shutdownCefForStoppedGame();
   });
   const nativeApi: Win32Api | undefined =
     context.platform === "win32" ? createKoffiWin32Api() : undefined;
@@ -881,6 +897,9 @@ async function registerServiceCommands(): Promise<void> {
     return nativeApi;
   };
   const currentDaocPid = async (): Promise<number> => {
+    // Automation runs beside other clients: act on the game this launcher started.
+    if (launcherAutomation.allowOtherClients && automationGamePid !== undefined)
+      return automationGamePid;
     const running = findDaocProcess(await context.processes.list());
     if (running) return running.pid;
     const remembered = handlers.getDaocPid();
@@ -1559,9 +1578,18 @@ async function registerServiceCommands(): Promise<void> {
       ? args.args.filter((value): value is string => typeof value === "string")
       : [];
     if (values.length < 4) throw new Error("Invalid DAoC launch arguments");
+    // Automation runs beside clients it did not start, other accounts on the
+    // same server included: it only ever attaches to the game it started.
     const gameAlreadyRunning =
       context.platform === "win32"
-        ? Boolean(findDaocProcess(await context.processes.list()))
+        ? launcherAutomation.allowOtherClients
+          ? automationGamePid !== undefined &&
+            (await context.processes.list()).some(
+              (record) =>
+                record.pid === automationGamePid &&
+                Boolean(findDaocProcess([record])),
+            )
+          : Boolean(findDaocProcess(await context.processes.list()))
         : await handlers.isCamelotExeRunning();
     const config = await handlers.getConfig();
     const linuxPatchRequest = {
@@ -1756,9 +1784,11 @@ async function registerServiceCommands(): Promise<void> {
             btuiRegistryPath: cefBridgeRegistryPath,
             launcherConfigPath: handlers.getLauncherConfigPath(),
             clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
+            allowManyInstances: launcherAutomation.allowOtherClients,
           }),
       );
       launcherOwnedDaocPid = launch.processId;
+      automationGamePid = launch.processId;
       console.info("[Game launch] DAoC process created", {
         pid: launch.processId,
       });
@@ -2063,7 +2093,13 @@ function startGameActivityMonitor(): () => void {
     if (stopped || polling) return;
     polling = true;
     try {
-      const processes = await adapter.list();
+      const all = await adapter.list();
+      // Beside other clients (automation), only this launcher's own game is
+      // its activity; other games starting or exiting must not start or stop
+      // its in-game UI.
+      const processes = launcherAutomation.allowOtherClients
+        ? all.filter((record) => record.pid === automationGamePid)
+        : all;
       setGameActivity(
         Boolean(findDaocProcess(processes)) || isCamelotRunning(processes)
           ? "running"
@@ -2119,6 +2155,12 @@ async function installAppProtocol(): Promise<void> {
 }
 
 function installCsp(): void {
+  // Tooling runs the built launcher against local servers, whose API and
+  // realtime endpoints are plain http/ws on loopback (as the in-game UI allows).
+  const localServer =
+    launcherAutomation.headless || launcherAutomation.autoplay
+      ? " http://127.0.0.1:* ws://127.0.0.1:*"
+      : "";
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
     if (process.env.ELECTRON_RENDERER_URL)
       return callback({ responseHeaders: details.responseHeaders });
@@ -2126,7 +2168,7 @@ function installCsp(): void {
       responseHeaders: {
         ...details.responseHeaders,
         "Content-Security-Policy": [
-          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+          `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'${localServer} https: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`,
         ],
       },
     });
@@ -2168,6 +2210,10 @@ function startPlayerPositionReader(): void {
   playerPositionMonitor = startPlayerPositionMonitor({
     api: createKoffiWin32Api(),
     processes: createSystemProcessAdapter(),
+    // beside other clients, read only the game this launcher started
+    ...(launcherAutomation.allowOtherClients
+      ? { onlyProcess: () => automationGamePid }
+      : {}),
     logger: console,
     publish(position: PlayerPosition | null) {
       sendRuntimeEvent("player-position", position);
@@ -2221,6 +2267,8 @@ function showLauncherFromTray(): void {
 
 // Set by tools such as kiki: see automation.ts. Off for normal launches.
 const launcherAutomation = readLauncherAutomation();
+// The game process this launcher started, for automation beside other clients.
+let automationGamePid: number | undefined;
 
 function updateLauncherVisibilityForGameActivity(activity: string): void {
   // A headless launcher has no window to show or hide; it quits when its own

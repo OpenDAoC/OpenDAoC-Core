@@ -760,7 +760,15 @@ export class CefLifecycle {
     platform?: NodeJS.Platform;
     environment?: NodeJS.ProcessEnv;
     winePrefix?: string | null;
+    /**
+     * Reattach to the last session when any DAoC client is running (default).
+     * Off when clients this launcher did not start may be running: the first
+     * start then makes a fresh session, and later restarts of this lifecycle
+     * keep it, since the launcher's own game was launched against it.
+     */
+    reuseRunningSession?: boolean;
   };
+  private ownSessionId?: string;
 
   constructor(options: {
     installer: CefRuntimeInstaller;
@@ -783,6 +791,7 @@ export class CefLifecycle {
     platform?: NodeJS.Platform;
     environment?: NodeJS.ProcessEnv;
     winePrefix?: string | null;
+    reuseRunningSession?: boolean;
   }) {
     this.options = options;
     validateCefWindowManifest(options.windows);
@@ -1287,6 +1296,8 @@ export class CefLifecycle {
   }
 
   private async resolveSessionId(runtime: string): Promise<string> {
+    if (this.options.reuseRunningSession === false)
+      return (this.ownSessionId ??= randomUUID());
     const runningGame = Boolean(
       findDaocProcess(await this.options.processes.list()),
     );
@@ -1510,7 +1521,7 @@ export class CefLifecycle {
     const hostName =
       this.target() === "linux-x64" ? "btui_cef_host" : "btui_cef_host.exe";
     const executable = path.resolve(runtime, hostName).toLowerCase();
-    return (await this.options.processes.list()).filter(
+    const hosts = (await this.options.processes.list()).filter(
       (process) =>
         (process.executable
           ? path.resolve(process.executable).toLowerCase() === executable
@@ -1518,6 +1529,12 @@ export class CefLifecycle {
         process.name.toLowerCase() === hostName ||
         process.commandLine?.toLowerCase().includes(hostName),
     );
+    // Beside other launchers (automation) the runtime is shared with their
+    // hosts, which serve their own games: only the host this lifecycle
+    // spawned is its own to restart, stop or report.
+    if (this.options.reuseRunningSession === false)
+      return hosts.filter((process) => process.pid === this.managedHost?.pid);
+    return hosts;
   }
 
   private run(spec: CommandSpec) {
