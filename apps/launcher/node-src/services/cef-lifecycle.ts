@@ -1059,6 +1059,16 @@ export class CefLifecycle {
     return { width, height };
   }
 
+  /**
+   * Whether there is a session the game bridge can be asked through.
+   *
+   * Only a game launched with BTUI inside DAoC is given the session registry,
+   * so with the companion display this stays false for the whole game.
+   */
+  get started(): boolean {
+    return this.runtime !== undefined && this.session !== undefined;
+  }
+
   async status(): Promise<CefLifecycleStatus> {
     const hostPids = this.runtime
       ? await this.hostProcesses(this.runtime).then((items) =>
