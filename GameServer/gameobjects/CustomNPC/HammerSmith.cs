@@ -102,8 +102,8 @@ public sealed class HammerSmith : Blacksmith
         return realm switch
         {
             eRealm.Albion => 2014,
-            eRealm.Midgard => 2015,
-            eRealm.Hibernia => 2013,
+            eRealm.Midgard => 2013,
+            eRealm.Hibernia => 2015,
             _ => 2014,
         };
     }
