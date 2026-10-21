@@ -114,6 +114,19 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
         btui_shared_surface minhook d3d9 dxguid user32
     )
 
+    # The resizable Stats panel. Shipped in the in-game UI runtime and loaded by
+    # the launcher's startup patch, not by the client (docs/runtime-stats-panel-scale.md).
+    add_library(btui_stats_panel SHARED
+        src/stats_panel_main_win.cpp
+        src/stats_window_scale_win.cpp
+        src/stats_window_text_win.cpp
+        src/stats_window_fonts_win.cpp
+    )
+    target_compile_definitions(btui_stats_panel PRIVATE
+        WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
+    )
+    target_link_libraries(btui_stats_panel PRIVATE minhook d3d9 user32 gdi32)
+
     add_executable(btui_bridge_injector src/injector_win.cpp)
     target_compile_definitions(btui_bridge_injector PRIVATE
         WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
@@ -131,7 +144,7 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
     )
     target_link_libraries(btui_game_patcher PRIVATE bcrypt)
 
-    set_target_properties(btui_game_bridge btui_bridge_injector btui_game_launcher btui_game_patcher PROPERTIES
+    set_target_properties(btui_game_bridge btui_stats_panel btui_bridge_injector btui_game_launcher btui_game_patcher PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     )
 endif()

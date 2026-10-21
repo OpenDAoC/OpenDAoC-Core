@@ -1,6 +1,7 @@
 #include <windows.h>
 #include "draw_distance_patch_win.h"
 #include "instrument_scale_patch_win.h"
+#include "stats_panel_patch_win.h"
 
 #include <algorithm>
 #include <array>
@@ -796,11 +797,26 @@ bool patch_realmwar_relic_map(HANDLE process) {
     return true;
 }
 
+// The resizable Stats panel ships beside this helper in the in-game UI runtime.
+// Optional: a client it cannot be installed in keeps its stock panel.
+void patch_stats_panel(HANDLE process) {
+    if (environment_value(L"BT_LAUNCHER_STATS_PANEL") != L"1") return;
+    std::wstring path(MAX_PATH, L'\0');
+    const DWORD length = GetModuleFileNameW(nullptr, path.data(), MAX_PATH);
+    if (length == 0 || length >= MAX_PATH) return;
+    path.resize(length);
+    path = path.substr(0, path.find_last_of(L"\\/") + 1) + L"btui_stats_panel.dll";
+    if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES) return;
+    if (!bt_stats_panel::apply_startup(process, path))
+        std::wcerr << L"Stats panel runtime patch failed; the stock panel is kept.\n";
+}
+
 bool patch_runtime(HANDLE process) {
     if (!bt_instrument_scale::apply_startup(process)) {
         std::wcerr << L"Instrument-scale runtime patch failed. Restore a compatible unmodified client.\n";
         return false;
     }
+    patch_stats_panel(process);
     if (environment_value(L"BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH") != L"1" &&
         !bt_draw_distance::apply_startup(process)) {
         std::wcerr << L"Draw-distance runtime patch failed. Restore a compatible client without the old draw-distance DLL patch.\n";

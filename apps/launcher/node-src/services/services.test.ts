@@ -374,6 +374,7 @@ test("Linux game launch preserves custom-command env and patches the detected PI
     winePrefix: "/prefixes/blackthorn",
     launcherConfigPath: "/config/blackthorn.json",
     clipboardPasteEnabled: false,
+    statsPanelScaleEnabled: false,
     charPatch: ["0x10"],
     buttonPatch: ["0x20"],
     monsterRange: 2500,
@@ -485,6 +486,7 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
     1550,
   );
   assert.equal(config.uiOptions.clipboardPasteEnabled, true);
+  assert.equal(config.uiOptions.statsPanelScaleEnabled, true);
   assert.deepEqual(config.uiOptions.btuiDisplayMode, { mode: "inGame" });
   assert.deepEqual(config.keyBindings, { good: "F1" });
   await store.save(config);

@@ -263,6 +263,8 @@ export interface UiOptions extends BtuiRendererOptions {
   nameplateDistancePatch: NameplateDistancePatchOptions;
   /** Allow the native bridge to paste clipboard text into DAoC chat. */
   clipboardPasteEnabled: boolean;
+  /** Install the resizable Stats/inventory panel at the next game start. */
+  statsPanelScaleEnabled: boolean;
 }
 
 export interface FloatingUiPosition {

@@ -1392,7 +1392,9 @@ export function LoggedInView({
 
   return (
     <div className="li-layout">
-      {isRecruitOpen && <RecruitModal onClose={() => setIsRecruitOpen(false)} />}
+      {isRecruitOpen && (
+        <RecruitModal onClose={() => setIsRecruitOpen(false)} />
+      )}
       {/* ── Top bar ── */}
       <div className="li-topbar">
         <div className="li-topbar-left">

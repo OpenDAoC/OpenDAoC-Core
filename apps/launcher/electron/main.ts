@@ -51,6 +51,7 @@ import {
   validateCefWindowManifest,
   getWindowsBtuiProcessDiagnostics,
   resolveLauncherConfigPath,
+  resolveStatsPanelDll,
   type CefWindowManifest,
   type ClientOperationProgress,
   type LiveClientVerificationProgress,
@@ -1784,6 +1785,10 @@ async function registerServiceCommands(): Promise<void> {
             btuiRegistryPath: cefBridgeRegistryPath,
             launcherConfigPath: handlers.getLauncherConfigPath(),
             clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
+            statsPanelDllPath: resolveStatsPanelDll(
+              config.uiOptions.statsPanelScaleEnabled,
+              cefRuntime,
+            ),
             allowManyInstances: launcherAutomation.allowOtherClients,
           }),
       );
@@ -1851,6 +1856,7 @@ async function registerServiceCommands(): Promise<void> {
         btuiRegistryPath: cefBridgeRegistryPath,
         launcherConfigPath: handlers.getLauncherConfigPath(),
         clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
+        statsPanelScaleEnabled: config.uiOptions.statsPanelScaleEnabled,
       }),
     );
     setManagedGameActivity(true);

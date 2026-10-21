@@ -52,9 +52,11 @@ test("BT menu context actions work in the CEF host", async ({ page }) => {
           ).__btMenuTestCalls.requestedWindows,
       ),
     )
+    // The Items button toggles the Item Database (its alias has toggle: true),
+    // so it asks for the window without forcing it shown.
     .toContainEqual({
       url: expect.stringContaining("/btui/itemdatabase"),
-      forceShow: true,
+      forceShow: false,
     });
 
   await menu.click({ button: "right", position: { x: 300, y: 40 } });
