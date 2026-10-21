@@ -466,6 +466,18 @@ namespace DOL.GS.API
             TemplateSnapshots.Clear();
         }
 
+        /// <summary>
+        /// Drops one template's snapshot after something changed it in place, such as an item's proc or
+        /// stats growing as its enhancements awaken.
+        /// </summary>
+        public static void Invalidate(DbItemTemplate template)
+        {
+            if (template?.Id_nb == null)
+                return;
+
+            TemplateSnapshots.TryRemove($"{Volatile.Read(ref _templateVersion)}:{template.Id_nb}", out _);
+        }
+
         public static void ApplyTemplate(AppInventoryItem target, DbItemTemplate template)
         {
             if (target == null || template == null)

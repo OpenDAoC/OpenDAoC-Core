@@ -528,7 +528,8 @@ namespace BlackthornLauncher
         // (built from named SignalR channels, wrapped in this envelope so one switch dispatches
         // everything) at 1001 and up, so nothing below 1000 can collide with them. Avoid 99: it is
         // still the legacy outbound heartbeat.
-        GroupJoinRequest = 50
+        GroupJoinRequest = 50,
+        EnhanceRequestUpdate = 51
     }
     public class WebSocketBaseMessage
     {

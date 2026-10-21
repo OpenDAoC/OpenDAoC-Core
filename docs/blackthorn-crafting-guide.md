@@ -42,7 +42,7 @@ Your primary craft gets the Blackthorn specialization bonuses below:
 - 25% higher craft success chance.
 - 25% higher chance to gain skill points.
 - +1% masterpiece chance.
-- The strongest enhancement privileges for that specialization, including full reward eligibility and the easiest blanket application.
+- Enhancement: your main craft is the only one you can enhance with. It is always free, and earns skill points at each stage the item reaches.
 
 Primary benefits are most important for:
 
@@ -73,73 +73,62 @@ When you join a crafting path, the related support skills are also part of that 
 
 ## How Enhancement Works
 
-Enhancement is not the same as an ordinary combine.
+Enhancement is not the same as an ordinary combine. It is how crafters keep improving finished gear after it is made or looted.
 
-On Blackthorn, enhancement is a path of refinement for finished gear:
+An item can carry up to three enhancements, one of each kind:
 
-1. A crafter enhances an eligible item with one of the enhancement crafts.
-2. The item gains an enhancement track.
-3. The owner equips the item and earns enhancement progress by killing monsters or players.
-4. The item improves in stages until the enhancement is fully completed.
+| Enhancement | Who Adds It | What It Adds |
+| --- | --- | --- |
+| Base craft | A crafter who specializes in the item's own base craft: Weaponcrafting, Armorcrafting, Fletching, or Tailoring | +3 item levels and +3% quality |
+| Spellcraft | A crafter whose main craft is Spellcrafting | A passive buff while worn, shared with nearby group members, plus an adaptive stat |
+| Alchemy | A crafter whose main craft is Alchemy | A combat proc |
+
+Each enhancement comes from a different main craft, so a group with different crafters can all add value to the same item. Weapons, shields, armor and instruments can be enhanced; jewelry cannot.
+
+How an enhancement plays out:
+
+1. Open the enhancement window with /enhance and choose the item and the enhancement.
+2. The window shows the result before you commit, and that is exactly what you get (the base craft bonus already stops at level 49 and 99% quality). The base craft bonus, Spellcraft buff, and Alchemy proc are exact; the Spellcraft stat is adaptive (see Spellcraft below).
+3. The first enhancement on an item starts its stages. The owner wears the item and defeats green-or-harder foes. There are three stages, and each stage unlocks a third of every bonus on the item.
+4. Enhancements added later do not restart the stages. They join the item's current stage: one added after stage 2 immediately has two thirds of its bonus. On an item that has already finished all its stages, a new enhancement applies in full at once.
+5. All equipped enhanced items progress through their stages together.
+6. At each stage, the enhancers, and the item's crafter if it is someone else, earn skill points in the enhancing craft while the item is within their skill-up range. When the last stage completes, the owner, the item's crafter, and the enhancers each receive completion experience, the item is repaired to full, and uncolored weapons gain a gray finish.
 
 Important enhancement rules:
 
-- Enhancement uses salvage-style materials from the same family as the item.
-- Items with the text Cannot Be Upgraded cannot be enhanced.
+- You can only enhance with your main craft, and it is always free. There is no material cost.
+- Skill needed = item level x 20 - 300, using the item's current level. A level 40 item needs 500; a level 48 item needs 660. After a base craft enhancement adds levels, the next enhancer needs more.
 - Items at level 49 or higher cannot be enhanced.
-- By default, you can only enhance items up to 10 levels above your character.
-- By default, your tradeskill must be within 300 points of the item's required craft skill.
-- You must be close enough in tradeskill to the item to enhance it.
-- New Blackthorn enhancements are treated as primary enhancement paths.
-- Enhancement does not require a forge, lathe, loom, or alchemy table in the field.
+- Items with the text Cannot Be Upgraded cannot be enhanced.
+- Enhancement does not require a forge, lathe, loom, or alchemy table. It can be done in the field.
 
-### Enhancement Application Rules
+### Enhancing a Group Member's Gear
 
-Blackthorn now handles the actual application of enhancement according to who you are enhancing for and whether the selected enhancement craft is your active primary craft.
+You can enhance gear belonging to a nearby group member. They see each request on their own screen and accept or decline it; a request they do not answer within 30 seconds lapses.
 
-| Situation | Application | Material Cost | Craft Skill Rewards | Completion XP |
-| --- | --- | --- | --- | --- |
-| Enhancing another player's items with your primary craft | Blanket application | None | Yes | Yes |
-| Enhancing your own items with your primary craft | Blanket application | None | Yes | Yes |
-| Enhancing another player's items with a non-primary enhancement craft | Blanket application | Per item | No | Yes |
-| Enhancing your own items with a non-primary enhancement craft | One item at a time | Per item | No | No |
+### Base Craft Enhancement
 
-All four cases can be done in the field. You do not need a forge, lathe, loom, alchemy table, or any other crafting station to enhance an item.
+The base craft enhancement comes from a crafter who specializes in the item's own base craft:
 
-In practice, this means your primary craft remains the most generous path for enhancement, including no material cost. Off-specialization enhancement is still possible when you have the skill for it.
+- Weaponcrafting for melee weapons and shields
+- Armorcrafting for metal armor
+- Tailoring for cloth and leather armor
+- Fletching for bows, staves, and other wooden items
 
-### Primary Enhancement
+An item with a base craft enhancement gains +3 item levels and +3% quality once it has finished all its stages. Level stops at 49 and quality at 99%; an item that started at 99% quality gets one masterpiece roll at the last stage.
 
-Primary enhancement belongs to these crafts:
+### Spellcraft And Alchemy
 
-- Weaponcrafting
-- Armorcrafting
-- Tailoring
-- Fletching
-- Alchemy
-- Spellcrafting
+Spellcraft and Alchemy can be added whatever the item's base craft (Alchemy procs need a weapon, shield or armor piece), and an item can carry both:
 
-What primary enhancement does:
+- Spellcraft adds a passive buff while the item is worn, shared with nearby group members, plus an adaptive stat.
+- Alchemy adds a combat proc.
 
-- Always raises item quality over time.
-- Uses three reward steps during the completion bar.
-- Depending on the craft, it either raises item level or strengthens a magical effect.
+### Stage Progress By Item Level
 
-Current primary enhancement target:
+Stage progress is measured in points earned by defeating green-or-harder foes while wearing the item. Stronger foes move the bar faster.
 
-- Up to +3 quality total.
-- Weaponcrafting, Armorcrafting, Tailoring, and Fletching can add up to +3 item levels total.
-- Final item level cannot go above 49.
-- Quality normally stops at 99%.
-- If an item is already at 99%, enhancement can roll it into a 100% masterpiece.
-
-Alchemy and Spellcrafting follow the same primary enhancement track, but instead of adding item levels they strengthen magical benefits on the item as Quality Assessment progresses.
-
-### Enhancement Progress By Item Level
-
-Enhancement progress is measured in points. As a simple rule of thumb, a yellow-con kill is worth about 1 point, while stronger kills or player kills can move the bar faster.
-
-| Item Level | Total Points Needed | Reward Every | Reward Steps |
+| Item Level | Total Points Needed | Step Every | Steps |
 | --- | ---: | ---: | ---: |
 | 1-5 | 12 | 4 | 3 |
 | 6-9 | 18 | 6 | 3 |
@@ -149,7 +138,19 @@ Enhancement progress is measured in points. As a simple rule of thumb, a yellow-
 | 30-39 | 90 | 30 | 3 |
 | 40+ | 120 | 40 | 3 |
 
-In short: every enhancement finishes in three milestones, but higher-level gear takes more fighting to finish.
+In short: an item goes through three equal stages, but higher-level gear takes more fighting to finish.
+
+### Darkness Falls Items: Enhance With Seals
+
+Recovered Darkness Falls items are enhanced with seals instead of a normal enhancement, by a crafter who specializes in the item's own base craft:
+
+| Tier | Seals Needed | Item Level |
+| --- | ---: | --- |
+| Emerald | 5 Emerald seals | 20 to 36 |
+| Sapphire | 5 Sapphire seals | 30 to 44 |
+| Diamond | 5 Diamond seals | 40 to 49 |
+
+Use the matching station inside Darkness Falls. After that, the item levels up through its stages as you fight. There is no 2x reward on these items.
 
 ## Weaponcrafting
 
@@ -169,7 +170,7 @@ What it makes:
 Why pick it:
 
 - Best choice if you want to supply melee characters.
-- One of the main primary-enhancement professions.
+- One of the four base crafts that can enhance items.
 - Strong long-term value because enhanced weapons and shields are always in demand.
 
 Blackthorn notes:
@@ -197,7 +198,7 @@ What it makes:
 Why pick it:
 
 - Best choice if you want to outfit tanks and front-line fighters.
-- One of the main primary-enhancement professions.
+- One of the four base crafts that can enhance items.
 - Strong market value because armor sets are large, repeat purchases.
 
 Blackthorn notes:
@@ -224,14 +225,14 @@ What it makes:
 Why pick it:
 
 - Best choice for casters, assassins, archers, and light armor users.
-- One of the main primary-enhancement professions.
+- One of the four base crafts that can enhance items.
 - Flexible because it covers multiple armor families used by many classes.
 
 Blackthorn notes:
 
 - Some tailoring recipes are simple, while others require forge access if metal bars are involved.
 - Supported by Clothworking and Leathercrafting.
-- Its enhancement path improves quality and item level just like the other primary enhancement crafts.
+- Its enhancement path improves quality and item level just like the other base crafts.
 
 Photo placeholder:
 
@@ -254,7 +255,7 @@ What it makes:
 Why pick it:
 
 - Best choice for archers, staff users, and players who want ranged gear production.
-- One of the main primary-enhancement professions.
+- One of the four base crafts that can enhance items.
 - Useful because it covers ammunition as well as main-hand ranged tools.
 
 Blackthorn notes:
@@ -283,7 +284,7 @@ What it makes:
 Why pick it:
 
 - Best choice if you want steady day-to-day utility items.
-- Also serves as one of Blackthorn's magical primary enhancement professions.
+- Also one of Blackthorn's three enhancement crafts for any item, alongside Spellcrafting and the item's own base craft.
 - Strong choice for players who like consumables, utility sales, and magical item effects.
 
 Blackthorn notes:
@@ -296,11 +297,11 @@ Blackthorn notes:
 
 Alchemy enhancement benefits:
 
-- As a primary enhancement path, Alchemy strengthens magical proc or charge effects instead of adding extra item levels.
-- The exact effect is rolled from the eligible pool for that item type.
-- Typical outcomes include direct damage, damage-over-time, lifedrain, heals, and defensive buffer effects.
-- Effect strength scales with the item and with your effective enhancement tier.
-- Good for adding offensive or defensive utility to equipment.
+- Alchemy adds a combat proc to the item instead of adding item levels.
+- The enhancement window shows the exact proc before you commit.
+- Typical procs include direct damage, damage-over-time, lifedrain, heals, and defensive buffer effects.
+- Proc strength scales with the item and unlocks in stages with the rest of the item's bonuses.
+- An item can carry an Alchemy proc alongside a base craft and a Spellcrafting enhancement.
 
 Photo placeholder:
 
@@ -319,7 +320,7 @@ What it makes:
 Why pick it:
 
 - Best choice if you want to customize gear stats.
-- Also serves as one of Blackthorn's magical primary enhancement professions.
+- Also one of Blackthorn's three enhancement crafts for any item, alongside Alchemy and the item's own base craft.
 - Especially valuable for players building final equipment sets.
 
 Blackthorn notes:
@@ -331,7 +332,7 @@ Blackthorn notes:
 
 Spellcraft enhancement tiers:
 
-Each spellcraft-enhanced item gains one stat bonus and one passive effect chosen from the tier pool below.
+Each Spellcraft enhancement gives one buff from the tier pool below, shared with nearby group members, plus an adaptive stat.
 
 | Tier | Item Level | Passive Effect Pool |
 | --- | --- | --- |
@@ -341,10 +342,11 @@ Each spellcraft-enhanced item gains one stat bonus and one passive effect chosen
 
 Spellcraft enhancement benefits:
 
-- Adds a stat bonus chosen for the item.
-- Adds one passive magical effect while the item is equipped.
-- Possible effects include damage add, damage shield, health regeneration, out-of-combat speed, power regeneration, and endurance regeneration.
-- As a primary enhancement path, Spellcrafting strengthens these magical benefits through Quality Assessment instead of adding raw item levels.
+- Spellcrafting adds a passive buff while the item is worn, and the buff is shared with nearby group members.
+- Possible buffs include damage add, damage shield, health regeneration, out-of-combat speed, power regeneration, and endurance regeneration.
+- It also adds an adaptive stat: up to the shown amount to whichever of your main stats or Constitution you most lack. It is rechecked as your gear changes and never pushes you over the cap. Spellcraft enhancements (the buff and the stat) do nothing in RvR zones.
+- The enhancement window shows the exact buff before you commit. The buff and the stat unlock in stages with the rest of the item's bonuses.
+- An item can carry a Spellcraft enhancement alongside a base craft and an Alchemy enhancement.
 
 Photo placeholder:
 
@@ -355,8 +357,8 @@ Photo placeholder:
 - Choose your primary craft based on the kind of work you want your name attached to.
 - If you care about enhancement, choose a primary craft that can enhance the kind of item you want to improve most often.
 - Choose carefully before enhancing crafted gear, especially if you want Spellcrafting to be part of the final plan.
-- Your primary craft gives the cheapest and most rewarding enhancement path.
-- Off-specialization enhancement is still useful, but it gives up some rewards and convenience.
+- Your main craft is the only craft you can enhance with, and it is always free.
+- Each item can take one base craft, one Spellcrafting, and one Alchemy enhancement, so groups get the most from crafters with different main crafts.
 - Alchemy is the most utility-focused path. Spellcrafting is the most build-focused path.
 - Weaponcrafting, Armorcrafting, Tailoring, and Fletching are the best picks if your goal is direct item-level gains.
 

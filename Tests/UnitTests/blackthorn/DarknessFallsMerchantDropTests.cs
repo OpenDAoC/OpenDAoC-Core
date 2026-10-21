@@ -153,30 +153,6 @@ public sealed class DarknessFallsMerchantDropTests
         Assert.Equal(recovered, EnhanceGetPlayers.UsesDarknessFallsSeals(item));
     }
 
-    [Fact]
-    public void SealRewards_RejectOrdinaryEnhancedItem()
-    {
-        DbInventoryItem item = new()
-        {
-            ItemData = new DbItemData
-            {
-                BaseEnhancementType = (int)eCraftingSkill.Fletching,
-                QualityAssessmentCompleted = false
-            }
-        };
-
-        Assert.False(DarknessFallsSealEnhancementService.CanApplySealRewards(item));
-    }
-
-    [Fact]
-    public void SealRewards_AcceptRecoveredEnhancedItemDuringQualityAssessment()
-    {
-        DbInventoryItem item = DormantDrop(20, 37);
-        item.ItemData.BaseEnhancementType = (int)eCraftingSkill.Fletching;
-        item.ItemData.QualityAssessmentCompleted = false;
-
-        Assert.True(DarknessFallsSealEnhancementService.CanApplySealRewards(item));
-    }
 
     [Theory]
     [InlineData(20, 37, 20)]

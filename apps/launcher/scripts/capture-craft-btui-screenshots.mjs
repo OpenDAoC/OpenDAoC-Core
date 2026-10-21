@@ -145,6 +145,134 @@ const recipes = [
   },
 ];
 
+// Enhance tab: Edrin's gear covers every slot state, Brynn is a nearby player.
+const bars = (barsNeeded, barsCount = 8, name = "asterite metal bars") => ({
+  barsNeeded,
+  barsCount,
+  name,
+  levelIncrease: 3,
+  qualityIncrease: 3,
+});
+const enhanceRoute = (skill, resultText, preview) => ({ skill, resultText, preview });
+const MAIN_CRAFT_NAMES = { 2: "Armorcrafting", 4: "Alchemy", 13: "Spellcrafting" };
+const otherCraft = (skill) => ({
+  skill,
+  error: `Only a crafter whose main craft is ${MAIN_CRAFT_NAMES[skill]} can add this enhancement.`,
+});
+const awakening = (step, points, pointsNeeded) => ({
+  step,
+  steps: 3,
+  points,
+  pointsNeeded,
+});
+const enhanceItem = (overrides) => ({
+  model: 6,
+  quality: 94,
+  awakening: awakening(0, 0, 120),
+  ...overrides,
+});
+const enhancePlayers = [
+  {
+    name: "Edrin",
+    items: [
+      enhanceItem({
+        objectId: "falchion",
+        name: "Bloodied Falchion",
+        level: 42,
+        slot: 10,
+        baseEnhancementPreview: enhanceRoute(1, "+3 levels · +3% quality", bars(0)),
+        spellcraftEnhancementPreview: otherCraft(13),
+        alchemyEnhancementPreview: otherCraft(4),
+      }),
+      enhanceItem({
+        objectId: "kite",
+        name: "Fenwatch Kite Shield",
+        model: 1042,
+        level: 41,
+        quality: 99,
+        slot: 11,
+        baseEnhancement: { enhancementType: 2, enhancedBy: "Edrin" },
+        spellcraftEnhancementPreview: otherCraft(13),
+        alchemyEnhancementPreview: otherCraft(4),
+        awakening: awakening(2, 21, 90),
+      }),
+      enhanceItem({
+        objectId: "jerkin",
+        name: "Studded Wolfhide Jerkin",
+        model: 51,
+        level: 40,
+        slot: 25,
+        baseEnhancementPreview: otherCraft(2),
+        spellcraftEnhancementPreview: otherCraft(13),
+        alchemyEnhancement: { enhancementType: 4, enhancedBy: "Brynn", result: "Lifedrain proc · 44" },
+        awakening: awakening(1, 45, 120),
+      }),
+      enhanceItem({
+        objectId: "gauntlets",
+        name: "Ironbound Gauntlets",
+        model: 85,
+        level: 39,
+        quality: 99,
+        slot: 22,
+        baseEnhancement: { enhancementType: 2, enhancedBy: "Edrin" },
+        spellcraftEnhancement: { enhancementType: 13, enhancedBy: "Oskar", result: "Traveler's Speed · up to +29 to your weakest main stat" },
+        alchemyEnhancement: { enhancementType: 4, enhancedBy: "Brynn", result: "Cold Blast proc · 58" },
+        awakening: awakening(3, 90, 90),
+      }),
+      enhanceItem({
+        objectId: "hellforged",
+        name: "Dormant Hellforged Blade",
+        model: 9,
+        level: 40,
+        slot: 0,
+        baseEnhancementPreview: {
+          skill: 1,
+          darknessFallsSealEnhancement: true,
+          sealCostId: "DiamondSeal",
+          sealCostName: "diamond seals",
+          sealCostCount: 5,
+          sealCount: 7,
+          error: "You must be at a forge in Darkness Falls.",
+          preview: {},
+        },
+      }),
+    ],
+  },
+  {
+    name: "Brynn",
+    items: [
+      enhanceItem({
+        objectId: "brynn-spear",
+        name: "Ashen Boar Spear",
+        level: 44,
+        slot: 12,
+        baseEnhancementPreview: enhanceRoute(1, "+3 levels · +3% quality", bars(0)),
+        spellcraftEnhancement: { enhancementType: 13, enhancedBy: "Brynn", result: "Damage Shield · up to +33 to your weakest main stat" },
+        alchemyEnhancementPreview: otherCraft(4),
+        awakening: awakening(1, 50, 120),
+      }),
+    ],
+  },
+];
+const enhanceRequestPush = {
+  Type: 51,
+  Data: {
+    pendingRequests: [
+      {
+        requestId: "req-1",
+        enhancerName: "Kara",
+        itemId: "falchion",
+        itemName: "Bloodied Falchion",
+        itemSlot: 10,
+        craftSkillValue: 1,
+        secondsRemaining: 24,
+        resultText: "+3 levels · +3% quality",
+      },
+    ],
+    outgoingRequests: [],
+  },
+};
+
 const playerInfo = {
   isValid: true,
   name: "Edrin",
@@ -314,6 +442,20 @@ const setupApiMocks = async (page) => {
         await fulfillJson(route, { success: true });
         return;
       }
+      if (url.pathname.endsWith("/enhance/get-players")) {
+        await fulfillJson(route, {
+          success: true,
+          primaryCraftSkill: 1,
+          players: enhancePlayers,
+          pendingRequests: [],
+          outgoingRequests: [],
+        });
+        return;
+      }
+      if (url.pathname.includes("/enhance/")) {
+        await fulfillJson(route, { success: true });
+        return;
+      }
     }
 
     await route.continue();
@@ -323,6 +465,47 @@ const setupApiMocks = async (page) => {
 const captureWindow = async (page, name) => {
   const window = page.locator(".nine-slice-frame").first();
   await window.screenshot({ path: path.join(outputDir, `${name}.png`) });
+};
+
+const captureEnhance = async (page) => {
+  await page.getByRole("tab", { name: "Enhance" }).click();
+  await page.getByRole("region", { name: /^Weaponcrafting:/ }).waitFor({ timeout: 12000 });
+  await page.waitForTimeout(300);
+  await captureWindow(page, "05-enhance-own");
+
+  await page.getByRole("button", { name: /Fenwatch Kite Shield/ }).click();
+  await page.waitForTimeout(150);
+  await captureWindow(page, "06-enhance-stage");
+
+  await page.getByRole("button", { name: /Studded Wolfhide Jerkin/ }).click();
+  await page.waitForTimeout(150);
+  await captureWindow(page, "07-enhance-other-craft");
+
+  await page.getByRole("button", { name: /Ironbound Gauntlets/ }).click();
+  await page.waitForTimeout(150);
+  await captureWindow(page, "08-enhance-all-stages");
+
+  await page.getByRole("button", { name: /Dormant Hellforged Blade/ }).click();
+  await page.waitForTimeout(150);
+  await captureWindow(page, "09-enhance-seal");
+
+  await page.getByRole("radio", { name: /Brynn/ }).click();
+  await page.waitForTimeout(150);
+  await captureWindow(page, "10-enhance-other-player");
+
+  await page.getByRole("radio", { name: /My gear/ }).click();
+  await page.evaluate((push) => {
+    window.dispatchEvent(
+      new CustomEvent(`bt-realtime-message:${push.Type}`, { detail: push }),
+    );
+  }, enhanceRequestPush);
+  await page.getByRole("alertdialog").waitFor({ timeout: 5000 });
+  await captureWindow(page, "11-enhance-request");
+
+  await page.getByRole("button", { name: "Decline" }).click();
+  await page.getByRole("button", { name: "How it works" }).click();
+  await page.waitForTimeout(150);
+  await captureWindow(page, "12-enhance-how-it-works");
 };
 
 const run = async () => {
@@ -341,7 +524,10 @@ const run = async () => {
   try {
     await waitForServer();
 
-    const browser = await chromium.launch();
+    // BTUI_CAPTURE_CHANNEL=msedge (or chrome) uses an installed browser instead of Playwright's own.
+    const browser = await chromium.launch(
+      process.env.BTUI_CAPTURE_CHANNEL ? { channel: process.env.BTUI_CAPTURE_CHANNEL } : {},
+    );
     const page = await browser.newPage({
       viewport: { width: 900, height: 640 },
       deviceScaleFactor: 2,
@@ -407,6 +593,12 @@ const run = async () => {
       rootAfterWindow,
       "utf8",
     );
+    // BTUI_CAPTURE_ONLY=enhance captures just the Enhance tab.
+    if (process.env.BTUI_CAPTURE_ONLY === "enhance") {
+      await captureEnhance(page);
+      await browser.close();
+      return;
+    }
     try {
       await page.getByText("asterite exceptional great sword").first().waitFor({
         timeout: 12000,
@@ -460,6 +652,8 @@ const run = async () => {
     await page.getByTitle("Set to maximum craftable amount").click();
     await page.waitForTimeout(150);
     await captureWindow(page, "04-max-count");
+
+    await captureEnhance(page);
 
     await browser.close();
   } finally {

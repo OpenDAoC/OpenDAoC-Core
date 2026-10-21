@@ -25,9 +25,9 @@ public EnhancementTutorialQuest(GamePlayer questingPlayer, DbCharacterXRewardQue
         {
         }
 
-        public override string Story => "Your crafting master has a simple first lesson for you: use /enhance to open the enhancement window, improve one of your own items with salvage materials from its own family, test it in combat, then come back for the next step.";
+        public override string Story => "Your crafting master has a simple first lesson for you: use /enhance to open the enhancement window, enhance one of your own items with your main craft (always free), wear it into combat to start its stages, then come back for the next step.";
 
-        public override string QuestLogDescription => "Use /enhance, improve one of your own items, earn Quality Assessment progress in combat, review the reward rules with your crafting master, then enhance an item for another player.";
+        public override string QuestLogDescription => "Use /enhance, enhance one of your own items, take it through its stages in combat, review the enhancement rules with your crafting master, then enhance an item for a nearby group member.";
 
         public override bool CanObjectStartQuest(GameObject obj)
         {
@@ -86,9 +86,9 @@ public EnhancementTutorialQuest(GamePlayer questingPlayer, DbCharacterXRewardQue
                     Name = "Craft Lesson: First Enhancement",
                     Category = "Introduction",
                     StartObject = "{}",
-                    Summary = "Use /enhance, practice your first item enhancement, and learn how Quality Assessment grows in combat.",
-                    StoryText = "Your crafting master has a simple first lesson for you: use /enhance to open the enhancement window, improve one of your own items with salvage materials from its own family, test it in combat, then come back for the next step.",
-                    AcceptText = "Start by using /enhance to open the enhancement window. Improve one of your own items, note the salvage material it asks for, fight a few enemies with it equipped, then come back and I will walk you through the rest.",
+                    Summary = "Use /enhance, practice your first item enhancement, and learn how its bonuses unlock in stages in combat.",
+                    StoryText = "Your crafting master has a simple first lesson for you: use /enhance to open the enhancement window, enhance one of your own items with your main craft (always free), wear it into combat to start its stages, then come back for the next step.",
+                    AcceptText = "Start by using /enhance to open the enhancement window. Enhance one of your own items with your main craft - the window shows exactly what you will get before you commit - then fight a few green-or-harder enemies with it equipped and come back so I can walk you through the rest.",
                     MaxCount = 1,
                     MinLevel = 1,
                     MaxLevel = 50,
@@ -188,27 +188,27 @@ public EnhancementTutorialQuest(GamePlayer questingPlayer, DbCharacterXRewardQue
 								  player.CraftingPrimarySkill == eCraftingSkill.SpellCrafting ||
 								  player.CraftingPrimarySkill == eCraftingSkill.Alchemy;
 
-            player.Out.SendMessage($"{skillName} enhancement is free as long as it is your primary trade skill. Otherwise it requires salvage materials based on the trade.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage("After the enhancement is applied, the item must finish Quality Assessment in combat before its full rewards settle in.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("You can only enhance with your main craft, and it is always free. The skill needed is the item's level x 20 - 300, and items level 49 or higher cannot be enhanced.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("An item can carry up to three enhancements, one of each: a base craft enhancement (from a crafter who specializes in the item's own craft), a Spellcrafting enhancement and an Alchemy enhancement, so a group with different crafters can all add to the same item. The result shown before you commit is exactly what you get.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
             if (primaryEnhancement)
             {
                 if (player.CraftingPrimarySkill == eCraftingSkill.SpellCrafting || player.CraftingPrimarySkill == eCraftingSkill.Alchemy)
                 {
-                    player.Out.SendMessage("Roughly each third of the progress bar grants crafting skill points, improves item quality, and strengthens the enhancement's magical effect.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"{skillName} adds its own enhancement: Spellcraft gives a buff while worn that nearby group members share, plus an adaptive stat that tops up whichever main stat or Constitution you most lack, never past the cap (both do nothing in RvR zones); Alchemy gives a combat proc. The first enhancement on an item starts its stages: wear it and defeat green-or-harder foes, and each of three stages unlocks a third of every bonus.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
                 else
                 {
-                    player.Out.SendMessage("Roughly each third of the progress bar grants crafting skill points and adds quality plus item levels to the enhanced item.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"{skillName} enhances items of its own type (not jewelry) for +3 item levels and +3% quality. The first enhancement on an item starts its stages: wear it and defeat green-or-harder foes, and each of three stages unlocks a third of every bonus.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
             }
             else
             {
-                player.Out.SendMessage("Roughly each third of the progress bar grants crafting skill points, improves item quality, and strengthens the secondary enhancement's special bonus.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"{skillName} cannot enhance items, so you will need a crafter whose main craft is Weaponcraft, Armorcraft, Fletching, Tailoring, Spellcraft or Alchemy. Enhanced items unlock their bonuses in three stages as the owner wears them and defeats green-or-harder foes.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
 
-            player.Out.SendMessage("At full completion, the owner, crafter, and enhancer can each receive experience; the item is repaired to full; and uncolored weapons gain a gray finish.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage("Some enhancement lines also add focus, procs, or a missing stat when Quality Assessment completes.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("Enhancements added later join the item's current stage instead of restarting it, and apply in full at once on an item that has finished all its stages. Enhancers, and the item's crafter, earn skill points at each stage. When the last stage completes, the owner, the crafter and the enhancers receive completion experience, the item is repaired, and uncolored weapons gain a gray finish.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("Recovered Darkness Falls items are enhanced with seals instead: five seals of their tier at a matching station inside Darkness Falls, after which the item levels up as you fight.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
         private static void GiveTutorialSalvageReward(BTPlayer player)
@@ -271,7 +271,7 @@ public EnhancementTutorialQuest(GamePlayer questingPlayer, DbCharacterXRewardQue
             Target = 1;
         }
 
-        public override string Description => $"Enhance one of your own items with {CraftingMgr.GetSkillFriendlyName(Player.CraftingPrimarySkill)} using its salvage-family materials, then equip it for the next step.";
+        public override string Description => $"Enhance one of your own items with {CraftingMgr.GetSkillFriendlyName(Player.CraftingPrimarySkill)} (always free), then equip it for the next step.";
 
         public override void OnDoAction(EPlayerAction action, EventArgs eventArgs)
         {
@@ -298,7 +298,7 @@ public EnhancementTutorialQuest(GamePlayer questingPlayer, DbCharacterXRewardQue
                 if (Current >= Target)
                     return "Return to your crafting master for the next lesson.";
 
-                return $"Equip your enhanced item, kill {Current}/{Target} green-or-better enemies, then delve it to track Quality Assessment progress.";
+                return $"Equip your enhanced item, kill {Current}/{Target} green-or-better enemies, then delve it to track its stages.";
             }
         }
 
@@ -332,7 +332,7 @@ public EnhancementTutorialQuest(GamePlayer questingPlayer, DbCharacterXRewardQue
             Target = 1;
         }
 
-        public override string Description => "Return to your crafting master and review the salvage and Quality Assessment rewards for your enhancement.";
+        public override string Description => "Return to your crafting master and review the enhancement and stage rules.";
 
         public override void OnInteractWithNPC(InteractWithEventArgs args)
         {
@@ -357,7 +357,7 @@ public EnhancementTutorialQuest(GamePlayer questingPlayer, DbCharacterXRewardQue
             Target = 1;
         }
 
-        public override string Description => $"Enhance an item for another player with {CraftingMgr.GetSkillFriendlyName(Player.CraftingPrimarySkill)} to finish the lesson.";
+        public override string Description => $"Enhance an item for a nearby group member with {CraftingMgr.GetSkillFriendlyName(Player.CraftingPrimarySkill)} to finish the lesson; they accept or decline the request on their screen.";
 
         public override void OnDoAction(EPlayerAction action, EventArgs eventArgs)
         {

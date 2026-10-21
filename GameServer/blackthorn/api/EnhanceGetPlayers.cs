@@ -152,6 +152,8 @@ namespace DOL.GS
                 success = true,
                 players = players,
                 crafterName,
+                // Enhancing with this craft is free and earns skill; the window says so.
+                primaryCraftSkill = player.CraftingPrimarySkill,
                 pendingRequests,
                 outgoingRequests
             };
@@ -171,46 +173,6 @@ namespace DOL.GS
                 return null;
 
             return selectedCraftSkill.PreviewEnhancement(enhancerPlayer, new GameInventoryItem(item), true, true, targetPlayer, useDarknessFallsSeals);
-        }
-
-        private static EnhancementPreviewResponse BuildDarknessFallsSealPreview(BTPlayer enhancerPlayer, DbInventoryItem item, eCraftingSkill craftSkill)
-        {
-            if (item == null || !AbstractCraftingSkill.IsEnhancementSkill(craftSkill))
-                return null;
-
-            var response = new EnhancementPreviewResponse
-            {
-                Skill = craftSkill,
-                CrafterName = EnhancementManager.GetCrafterName(craftSkill),
-                Preview = new EnhancementPreview
-                {
-                    EnhancerSkillPointsOnCompletion = QualityAssessmentService.GetEnhancerSkillPointsOnCompletion(enhancerPlayer, new GameInventoryItem(item), craftSkill),
-                    CrafterSkillPointsOnCompletion = QualityAssessmentService.GetCrafterSkillPointsOnCompletion(enhancerPlayer, new GameInventoryItem(item), craftSkill),
-                    Points = QualityAssessmentService.GetItemThresholds(QualityAssessmentService.GetOriginalItemLevel(item)).levelAndQuality
-                },
-                EnhancementMobsRequired = 0
-            };
-
-            if (!DarknessFallsSealEnhancementService.TryGetSealCost(item, out string sealId, out int sealCost, out string sealError))
-            {
-                response.Error = sealError;
-                return response;
-            }
-
-            int sealCount = DarknessFallsSealEnhancementService.CountSeals(enhancerPlayer, sealId);
-
-            response.DarknessFallsSealEnhancement = true;
-            response.CompletedMasterpieceBonus = DarknessFallsSealEnhancementService.CanApplyToCompletedMasterpiece(item);
-            response.RewardMultiplier = 2;
-            response.SealCostId = sealId;
-            response.SealCostName = DarknessFallsSealEnhancementService.GetSealDisplayName(sealId);
-            response.SealCostCount = sealCost;
-            response.SealCount = sealCount;
-
-            if (!DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill, out string availabilityError))
-                response.Error = availabilityError;
-
-            return response;
         }
 
         private static eCraftingSkill GetBaseEnhancementSkill(DbInventoryItem item)
@@ -234,11 +196,6 @@ namespace DOL.GS
                 return false;
 
             return GetBaseEnhancementSkill(item) != eCraftingSkill.NoCrafting;
-        }
-
-        private static bool ShouldBuildSpecialMaterialPreview(DbItemData itemData)
-        {
-            return !QualityAssessmentService.HasSpecialEffectEnhancement(itemData);
         }
 
         public EnhancementPreviewResponse baseEnhancementPreview
@@ -278,11 +235,17 @@ namespace DOL.GS
             get;
             set;
         }
+        /// <summary>How far the item's enhancements have awakened.</summary>
+        public AwakeningData awakening
+        {
+            get;
+            set;
+        }
         public EnhanceItem(DbInventoryItem item, BTPlayer player, BTPlayer targetPlayer, eCraftingSkill selectedSkill):
             base(item)
         {
             var itemData = item.ItemData;
-            
+
             if (itemData != null && itemData.BaseEnhancementType > 0)
             {
                 baseEnhancement = BuildEnhancementData(item, itemData, (eCraftingSkill)itemData.BaseEnhancementType, itemData.EnhancedBy);
@@ -291,16 +254,28 @@ namespace DOL.GS
             if (itemData?.HasAlchemyEnhancement == true)
             {
                 alchemyEnhancement = BuildEnhancementData(item, itemData, eCraftingSkill.Alchemy, itemData.AlchemyEnhancedBy);
+                alchemyEnhancement.result = DescribeAlchemyInfusion(item);
             }
 
             if (itemData?.HasSpellcraftEnhancement == true)
             {
                 spellcraftEnhancement = BuildEnhancementData(item, itemData, eCraftingSkill.SpellCrafting, itemData.SpellcraftEnhancedBy);
+                spellcraftEnhancement.result = SpellCrafting.DescribeInfusion(item);
             }
+
+            (int step, int points, int pointsNeeded) = QualityAssessmentService.GetAwakeningProgress(itemData);
+            awakening = new AwakeningData
+            {
+                step = step,
+                steps = QualityAssessmentService.AwakeningSteps,
+                points = points,
+                pointsNeeded = pointsNeeded
+            };
 
             bool useDarknessFallsSeals = EnhanceGetPlayers.UsesDarknessFallsSeals(item);
             bool hasAnyEnhancement = QualityAssessmentService.HasAnyEnhancement(itemData);
 
+            // A recovered Darkness Falls item is awakened once, with seals, and takes nothing more.
             if (!useDarknessFallsSeals || !hasAnyEnhancement)
             {
                 if (ShouldBuildBaseMaterialPreview(item))
@@ -309,25 +284,22 @@ namespace DOL.GS
                     baseEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, baseSkill, useDarknessFallsSeals);
                 }
 
-                if (ShouldBuildSpecialMaterialPreview(itemData))
-                {
+                // An item can carry one Spellcraft and one Alchemy enhancement as well as its Forge.
+                if (itemData?.HasSpellcraftEnhancement != true)
                     spellcraftEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.SpellCrafting, useDarknessFallsSeals);
-                    alchemyEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy, useDarknessFallsSeals);
-                }
-            }
-            else if (useDarknessFallsSeals && DarknessFallsSealEnhancementService.CanApplySealRewards(item))
-            {
-                eCraftingSkill completedSkill = itemData?.BaseEnhancementType > 0
-                    ? (eCraftingSkill)itemData.BaseEnhancementType
-                    : selectedSkill;
 
-                if (completedSkill == eCraftingSkill.Alchemy)
-                    alchemyEnhancementPreview = BuildDarknessFallsSealPreview(player, item, completedSkill);
-                else if (completedSkill == eCraftingSkill.SpellCrafting)
-                    spellcraftEnhancementPreview = BuildDarknessFallsSealPreview(player, item, completedSkill);
-                else
-                    baseEnhancementPreview = BuildDarknessFallsSealPreview(player, item, completedSkill);
+                if (itemData?.HasAlchemyEnhancement != true)
+                    alchemyEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy, useDarknessFallsSeals);
             }
+        }
+
+        private static string DescribeAlchemyInfusion(DbInventoryItem item)
+        {
+            ItemMetadataAdditionalData additionalData = QualityAssessmentService.GetItemMetadata(item).AdditionalData;
+            if (!string.IsNullOrEmpty(additionalData.AlchemyProcType))
+                return $"{Alchemy.GetEnhancementProcName(additionalData.AlchemyProcType)} proc · {additionalData.AlchemyProcValue}";
+
+            return item.ProcSpellID != 0 ? "Alchemy proc" : string.Empty;
         }
 
         private static EnhancementData BuildEnhancementData(DbInventoryItem item, DbItemData itemData, eCraftingSkill skill, string enhancedBy)
@@ -338,11 +310,11 @@ namespace DOL.GS
                 enhancedBy = enhancedBy,
                 enhancementType = (int)skill,
                 completed = QualityAssessmentService.IsSharedQualityAssessmentCompleted(itemData),
-                progress = $"{QualityAssessmentService.GetSharedQualityAssessmentXP(itemData) / 100.0:F1}/{QualityAssessmentService.GetPointsNeededForCompletion(item.Level)}"
+                progress = $"{QualityAssessmentService.GetSharedQualityAssessmentXP(itemData) / 100.0:F1}/{QualityAssessmentService.GetPointsNeededForCompletion(itemData.ItemLevelPreEnhancement)}"
             };
         }
     }
-    
+
     public class EnhancementData
     {
         public string crafterName { get; set; }
@@ -350,6 +322,16 @@ namespace DOL.GS
         public int enhancementType { get; set; }
         public bool completed { get; set; }
         public string progress { get; set; }
+        /// <summary>What the enhancement grants at full strength, e.g. "Cold Blast proc · 74".</summary>
+        public string result { get; set; }
+    }
+
+    public class AwakeningData
+    {
+        public int step { get; set; }
+        public int steps { get; set; }
+        public int points { get; set; }
+        public int pointsNeeded { get; set; }
     }
 
     public class EnhancePlayer
@@ -378,6 +360,7 @@ namespace DOL.GS
         public eCraftingSkill craftSkillValue { get; set; }
         public string targetName { get; set; }
         public int secondsRemaining { get; set; }
+        public string resultText { get; set; }
 
         public static List<EnhancementRequestDto> ForTarget(BTPlayer player)
         {
@@ -400,7 +383,8 @@ namespace DOL.GS
                 itemName = request.ItemName,
                 itemSlot = request.ItemSlot,
                 craftSkillValue = request.CraftSkill,
-                secondsRemaining = request.SecondsRemaining
+                secondsRemaining = request.SecondsRemaining,
+                resultText = request.ResultText
             };
         }
     }

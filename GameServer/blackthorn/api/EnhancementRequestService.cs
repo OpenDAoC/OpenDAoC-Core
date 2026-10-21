@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using BlackthornLauncher;
+using Newtonsoft.Json;
 
 namespace DOL.GS
 {
@@ -18,7 +20,8 @@ namespace DOL.GS
             BTPlayer targetPlayer,
             DbInventoryItem item,
             eCraftingSkill craftSkill,
-            bool useDarknessFallsSeals = true)
+            bool useDarknessFallsSeals = true,
+            string resultText = null)
         {
             if (enhancerPlayer == null || targetPlayer == null || item == null)
                 return null;
@@ -42,6 +45,8 @@ namespace DOL.GS
                     existing.ItemName = item.Name;
                     existing.ItemSlot = item.SlotPosition;
                     existing.UseDarknessFallsSeals = useDarknessFallsSeals;
+                    existing.ResultText = resultText ?? existing.ResultText;
+                    NotifyChanged(enhancerPlayer, targetPlayer);
                     return existing;
                 }
 
@@ -57,9 +62,11 @@ namespace DOL.GS
                     UseDarknessFallsSeals = useDarknessFallsSeals,
                     CreatedAtUtc = DateTime.UtcNow,
                     ExpiresAtUtc = DateTime.UtcNow.AddSeconds(RequestTimeoutSeconds),
+                    ResultText = resultText ?? string.Empty,
                 };
 
                 Requests[request.Id] = request;
+                NotifyChanged(enhancerPlayer, targetPlayer);
                 return request;
             }
         }
@@ -124,6 +131,7 @@ namespace DOL.GS
                     return null;
 
                 Requests.Remove(requestId);
+                NotifyChanged(request.EnhancerPlayer, targetPlayer);
                 return request;
             }
         }
@@ -137,9 +145,12 @@ namespace DOL.GS
         private static void PruneExpiredLocked()
         {
             DateTime now = DateTime.UtcNow;
+            List<BTPlayer> affected = new();
             foreach (KeyValuePair<string, EnhancementRequest> pair in Requests.ToList())
             {
                 EnhancementRequest request = pair.Value;
+                affected.Add(request.EnhancerPlayer);
+                affected.Add(request.TargetPlayer);
                 bool enhancerOnline = IsOnline(request.EnhancerPlayer);
 
                 if (request.ExpiresAtUtc <= now)
@@ -167,7 +178,40 @@ namespace DOL.GS
                         eChatType.CT_System,
                         eChatLoc.CL_SystemWindow);
                     Requests.Remove(pair.Key);
+                    continue;
                 }
+
+                // Still valid: nobody needs telling about this one.
+                affected.RemoveRange(affected.Count - 2, 2);
+            }
+
+            // Launchers showing a dropped request would otherwise keep offering Accept for it.
+            if (affected.Count > 0)
+                NotifyChanged(affected.ToArray());
+        }
+
+        /// <summary>
+        /// Tells each player's launcher that their enhancement requests changed, so an open Enhance window
+        /// can show (or drop) the Accept/Decline prompt without polling.
+        /// </summary>
+        private static void NotifyChanged(params BTPlayer[] players)
+        {
+            foreach (BTPlayer player in players.Where(player => player != null).Distinct())
+            {
+                string token = BlackthornWebSocket.GetPlayerToken(player);
+                if (string.IsNullOrWhiteSpace(token))
+                    continue;
+
+                string payload = JsonConvert.SerializeObject(new
+                {
+                    Type = BTWebSocketMessageType.EnhanceRequestUpdate,
+                    Data = new
+                    {
+                        pendingRequests = EnhancementRequestDto.ForTarget(player),
+                        outgoingRequests = EnhancementRequestDto.ForEnhancer(player)
+                    }
+                });
+                _ = BlackthornWebSocket.SendToLauncherAsync(token, payload);
             }
         }
 
@@ -189,6 +233,8 @@ namespace DOL.GS
         public int ItemSlot { get; set; }
         public eCraftingSkill CraftSkill { get; set; }
         public bool UseDarknessFallsSeals { get; set; } = true;
+        /// <summary>What the enhancement will grant, shown to the owner before they accept.</summary>
+        public string ResultText { get; set; } = string.Empty;
         public DateTime CreatedAtUtc { get; set; }
         public DateTime ExpiresAtUtc { get; set; }
 

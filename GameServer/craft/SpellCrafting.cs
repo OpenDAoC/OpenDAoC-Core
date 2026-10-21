@@ -227,10 +227,99 @@ namespace DOL.GS
 			if (spec == null)
 				return spells;
 
+			int? awakeningStep = item.ItemData?.GetMetadata()?.AdditionalData?.SpellcraftStepsApplied;
+			if (awakeningStep != null)
+			{
+				spec = ScaleForAwakening(spec, awakeningStep.Value);
+				if (spec == null)
+					return spells;
+			}
+
 			DbSpell dbSpell = CreateSpellcraftEnhancementSpell(item, tier, spec);
 			spells.Add(new Spell(dbSpell, item.Level));
 
 			return spells;
+		}
+
+		/// <summary>
+		/// The passive at the strength an awakening step unlocks: a third per step. Speed scales its bonus
+		/// over normal speed, and the +1 regeneration passives cannot be split, so they unlock at the last step.
+		/// Returns null while nothing is unlocked yet.
+		/// </summary>
+		private static SpellcraftEnhancementSpellSpec ScaleForAwakening(SpellcraftEnhancementSpellSpec spec, int step)
+		{
+			if (step <= 0)
+				return null;
+
+			if (step >= QualityAssessmentService.AwakeningSteps)
+				return spec;
+
+			double value = spec.SpellType switch
+			{
+				eSpellType.SpeedEnhancement => 100 + QualityAssessmentService.GetAwakenedValue(spec.Value - 100, step),
+				eSpellType.PowerRegenBuff or eSpellType.EnduranceRegenBuff => 0,
+				_ => Math.Round(QualityAssessmentService.GetAwakenedValue(spec.Value, step)),
+			};
+			double damage = QualityAssessmentService.GetAwakenedValue(spec.Damage, step);
+
+			if (value <= 0 && damage <= 0)
+				return null;
+
+			return new SpellcraftEnhancementSpellSpec
+			{
+				Slot = spec.Slot,
+				PassiveKey = spec.PassiveKey,
+				SpellType = spec.SpellType,
+				Name = spec.Name,
+				Value = value,
+				Damage = damage,
+				Frequency = spec.Frequency,
+				DamageType = spec.DamageType,
+				ClientEffect = spec.ClientEffect,
+				Icon = spec.Icon,
+			};
+		}
+
+		/// <summary>
+		/// What the item's spellcraft enhancement grants at full strength, e.g. "Health Regeneration · up to +30
+		/// to your weakest main stat". Older enhancements name the stat written into the item instead.
+		/// </summary>
+		public static string DescribeInfusion(DbInventoryItem item)
+		{
+			if (!TryGetSpellcraftEnhancementTier(item, out int tier))
+				return string.Empty;
+
+			string passive = GetSpellcraftEnhancementSpellName(GetSelectedSpellSpec(item, tier));
+			ItemMetadataAdditionalData additionalData = item.ItemData?.GetMetadata()?.AdditionalData;
+			if (additionalData?.SpellcraftStepsApplied != null)
+			{
+				int itemLevel = item.ItemData.ItemLevelPreEnhancement > 0 ? item.ItemData.ItemLevelPreEnhancement : item.Level;
+				return DescribeAdaptiveResult(passive, SpellcraftAdaptiveStat.GetFullValue(itemLevel));
+			}
+
+			int statProperty = additionalData?.SpellcraftEnhancementStatProperty ?? 0;
+			int statValue = additionalData?.SpellcraftEnhancementStatValue ?? 0;
+			if (statProperty <= 0 || statValue <= 0)
+				return passive;
+
+			return $"{passive} · +{statValue} {SkillBase.GetPropertyName((eProperty)statProperty)}";
+		}
+
+		public static string DescribeAdaptiveResult(string passive, int statValue)
+		{
+			return $"{passive} · up to +{statValue} to your weakest main stat";
+		}
+
+		/// <summary>
+		/// Infusions take their tier from the item's level before any enhancement.
+		/// </summary>
+		public static int GetInfusionTier(DbInventoryItem item)
+		{
+			if (item == null)
+				return 1;
+
+			int itemLevel = item.ItemData?.ItemLevelPreEnhancement > 0 ? item.ItemData.ItemLevelPreEnhancement : item.Level;
+			return GetEnhancementTierForLevel(itemLevel);
 		}
 
 		public static bool AppendSpellcraftEnhancementDelveInfo(List<string> output, GamePlayer player, DbInventoryItem item)
@@ -301,7 +390,7 @@ namespace DOL.GS
 		}
 
 		// Weapon-slot items only count while they are part of the active weapon set (e.g. a shield is unused while a two-hander is drawn).
-		private static bool IsSpellcraftEnhancementItemInUse(GamePlayer player, DbInventoryItem item)
+		internal static bool IsSpellcraftEnhancementItemInUse(GamePlayer player, DbInventoryItem item)
 		{
 			int mask = player.VisibleActiveWeaponSlots;
 
@@ -408,6 +497,11 @@ namespace DOL.GS
 
 			if (wasRvR == isRvR)
 				return;
+
+			// The adaptive stat is off in RvR too: take it off on the way in, put it back on the way out.
+			SpellcraftAdaptiveStat.Refresh(player);
+			player.Out.SendCharStatsUpdate();
+			player.Out.SendUpdatePlayer();
 
 			if (isRvR)
 			{
@@ -592,7 +686,7 @@ namespace DOL.GS
 			}
 		}
 
-		private static bool IsPlayerInRvR(GamePlayer player)
+		internal static bool IsPlayerInRvR(GamePlayer player)
 		{
 			return player?.CurrentZone?.IsRvR == true || player?.CurrentRegion?.IsRvR == true;
 		}
@@ -1005,6 +1099,10 @@ namespace DOL.GS
 		{
 			if (item == null)
 				return string.Empty;
+
+			string seed = item.ItemData?.GetMetadata()?.AdditionalData?.InfusionSeed;
+			if (!string.IsNullOrEmpty(seed))
+				return seed;
 
 			return item.ItemData?.ObjectId
 				?? item.ObjectId
@@ -1857,9 +1955,12 @@ namespace DOL.GS
 			if (!string.IsNullOrEmpty(response.Error) && response.Preview == null) return response;
 			if (response.Preview != null)
 			{
-                PopulateSpellcraftStatPreview(player, targetPlayer, weapon, response.Preview);
+				// The stat adapts to the wearer, so the preview gives its size rather than naming one.
+				int itemLevel = weapon.ItemData?.ItemLevelPreEnhancement > 0 ? weapon.ItemData.ItemLevelPreEnhancement : weapon.Level;
+				response.Preview.statToAdd = "weakest main stat";
+				response.Preview.statToAddValue = SpellcraftAdaptiveStat.GetFullValue(itemLevel);
 
-				SpellcraftEnhancementSpellSpec selectedSpell = GetSelectedSpellSpec(weapon, response.Preview.Tier > 0 ? response.Preview.Tier : GetEnhancementTierForLevel(weapon.Level));
+				SpellcraftEnhancementSpellSpec selectedSpell = GetSelectedSpellSpec(weapon, GetInfusionTier(weapon));
 				if (selectedSpell != null)
 				{
 					response.Preview.spellcraftSpellName = GetSpellcraftEnhancementSpellName(selectedSpell);
@@ -1872,158 +1973,6 @@ namespace DOL.GS
             return response;
 		}
 
-
-        // Crafter skill/material checks stay in the base preview; bonus selection belongs to the recipient.
-        internal static void PopulateSpellcraftStatPreview(GamePlayer enhancer, GamePlayer targetPlayer, GameInventoryItem weapon, EnhancementPreview preview)
-        {
-            GamePlayer player = targetPlayer ?? enhancer;
-            string cacheKey = $"SC_ENHANCE_PREVIEW_{weapon.ObjectId ?? weapon.Id_nb}_t:{preview.Tier}_difference:{preview.EffectiveTierDifference}_class:{player.CharacterClass.ID}";
-            var cached = player.TempProperties.GetProperty<(eProperty property, int value)>(cacheKey);
-            if (cached.property != eProperty.Undefined)
-            {
-                preview.statToAdd = SkillBase.GetPropertyName(cached.property);
-                preview.statToAddValue = cached.value;
-                return;
-            }
-
-            List<eProperty> validStatsToPick = new List<eProperty>() {
-
-                eProperty.MaxHealth,
-                eProperty.Resist_Body,
-                eProperty.Resist_Cold,
-                eProperty.Resist_Crush,
-                eProperty.Resist_Energy,
-                eProperty.Resist_Heat,
-                eProperty.Resist_Matter,
-                eProperty.Resist_Slash,
-                eProperty.Resist_Spirit,
-                eProperty.Resist_Thrust,
-            };
-            for (int skill = (int)eProperty.Skill_First; skill <= (int)eProperty.Skill_Last; skill++)
-            {
-                if (skill >= (int)eProperty.Skill_Dementia) continue;
-                eProperty prop = (eProperty)skill;
-                if (prop.SkillIsValidForMagical((eCharacterClass)player.CharacterClass.ID))
-                {
-                    validStatsToPick.Add((eProperty)skill);
-                }
-            }
-
-            eProperty propertyToAdd = eProperty.Undefined;
-            double div = preview.EffectiveTierDifference;
-            if (div > 16)
-                div = 16;
-
-            if (div < 1)
-                div = 1;
-
-            double wepUtil = weapon.GetTotalUtility();
-            if (weapon.IsCrafted || wepUtil == 0)
-            {
-                wepUtil = weapon.Level * 1;
-            }
-
-            double addedStatUtilityValue = wepUtil / div;
-
-            if (addedStatUtilityValue < 2)
-                addedStatUtilityValue = 2;
-
-            GameInventoryItem ginv = new GameInventoryItem(weapon);
-            double itemUtility = ginv.GetTotalUtility();
-
-            //cap total util after enhancement to 55
-            if (itemUtility + addedStatUtilityValue > 55)
-            {
-                addedStatUtilityValue = 55 - itemUtility;
-            }
-
-            player.Debug($"{preview.Name} eeaddedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {preview.EffectiveTierDifference} div {div}, wepUtil {wepUtil} level {weapon.Level}   afterutil: {itemUtility + addedStatUtilityValue}");
-
-            int addedStatValue = 0;
-            for (int i = 1; i < 100; i++)
-            {
-                if (propertyToAdd != eProperty.Undefined) break;
-                if (Util.Chance(60))
-                {
-                    List<eProperty> playerMainProperties = new List<eProperty>()
-                    {
-                        player.CharacterClass.PrimaryStat.StatToProperty(),
-                        player.CharacterClass.SecondaryStat.StatToProperty(),
-                        player.CharacterClass.TertiaryStat.StatToProperty(),
-                        player.CharacterClass.ManaStat.StatToProperty(),
-                        eProperty.Constitution
-                    };
-                    int maxStatForLevel = (int)((double)weapon.Level * 1.5d);
-
-                    foreach (eProperty mainProperty in playerMainProperties)
-                    {
-                        if (player.ItemBonus[mainProperty] < maxStatForLevel)
-                        {
-                            propertyToAdd = mainProperty;
-                            break;
-                        }
-                    }
-                    if (propertyToAdd != eProperty.Undefined)
-                    {
-                        player.Debug($"Set stat to one of the main stats as it's below {maxStatForLevel}");
-                        addedStatValue = (int)(addedStatUtilityValue / 0.6667d);
-                        break;
-                    }
-                }
-                else
-                {
-                    validStatsToPick.Shuffle();
-                    foreach (var valid in validStatsToPick)
-                    {
-
-                        int maxForLevel = 0;
-                        if (valid >= eProperty.Resist_First && valid <= eProperty.Resist_Last)
-                        {
-                            maxForLevel = (int)((double)weapon.Level);
-                            addedStatValue = (int)(addedStatUtilityValue / 2);
-                            int maxAddedStatValue = (int)((double)weapon.Level * 0.35);
-                            addedStatValue = Math.Min(maxAddedStatValue, addedStatValue);
-                        }
-                        else if (valid == eProperty.MaxHealth)
-                        {
-                            maxForLevel = (int)((double)weapon.Level * 1.5);
-                            addedStatValue = (int)(addedStatUtilityValue / 0.25);
-                            int maxAddedStatValue = (int)((double)weapon.Level);
-                            addedStatValue = Math.Min(maxAddedStatValue, addedStatValue);
-                        }
-                        else if (valid >= eProperty.Skill_First && valid <= eProperty.Skill_Last)
-                        {
-                            maxForLevel = (int)((double)weapon.Level * 1.1);
-                            addedStatValue = (int)(addedStatUtilityValue / 2);
-
-                            int maxAddedStatValue = (int)((double)weapon.Level * 0.3);
-                            addedStatValue = Math.Min(maxAddedStatValue, addedStatValue);
-
-                        }
-                        else
-                        {
-                            player.Debug($"Invalid stat found {valid.ToString()}");
-                        }
-
-                        if (player.ItemBonus[valid] < maxForLevel)
-                        {
-                            propertyToAdd = valid;
-
-                            player.Debug($"Set stat to random property ({propertyToAdd} as its below {maxForLevel} addedStatUtilityValue: {addedStatUtilityValue}");
-
-                            break;
-                        }
-                    }
-
-                }
-            }
-            if (addedStatValue <= 0) addedStatValue = 1;
-
-            player.TempProperties.SetProperty(cacheKey, (propertyToAdd, addedStatValue));
-            preview.statToAdd = SkillBase.GetPropertyName(propertyToAdd);
-            preview.statToAddValue = addedStatValue;
-
-        }
 
         public static (eProperty property, string propertyName, int value) GetLackingStatForPlayer(BTPlayer player, DbInventoryItem item)
 		{
@@ -2272,7 +2221,7 @@ namespace DOL.GS
         {
 			if (originalItem?.ItemData != null)
 			{
-				int tier = preview?.Tier > 0 ? preview.Tier : GetEnhancementTierForLevel(originalItem.Level);
+				int tier = GetInfusionTier(originalItem);
 				SetSpellcraftEnhancementTier(originalItem.ItemData, tier);
 
 				SpellcraftEnhancementSpellSpec selectedSpell = GetSelectedSpellSpec(originalItem, tier);
@@ -2293,10 +2242,11 @@ namespace DOL.GS
             return new EnhancementResult();
 
         }
+
         public override List<string> EnhancementCompletionMessages(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
         {
             List<string> msgs = new List<string>();
-			int tier = preview?.Tier > 0 ? preview.Tier : GetEnhancementTierForLevel(unique.Level);
+			int tier = GetEnhancementTierForLevel(unique.Level);
 			SpellcraftEnhancementSpellSpec selectedSpell = GetSelectedSpellSpec(unique.Id_nb ?? unique.Name ?? string.Empty, tier);
 			msgs.Add($"{unique.Name} now carries Spellcraft Enhancement tier {tier}.");
 			msgs.Add(selectedSpell != null

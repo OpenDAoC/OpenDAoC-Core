@@ -1648,6 +1648,78 @@ export function BTSectionLabel({
   );
 }
 
+export interface BTSegmentedOption<T extends string> {
+  value: T;
+  label: ReactNode;
+  disabled?: boolean;
+  /** Overrides the active label colour, e.g. to tint an option by kind. */
+  activeClassName?: string;
+}
+
+export interface BTSegmentedProps<T extends string> {
+  value: T;
+  options: BTSegmentedOption<T>[];
+  onValueChange: (value: T) => void;
+  /** Stretch the options to fill the row. */
+  fill?: boolean;
+  size?: "default" | "compact";
+  className?: string;
+  "aria-label"?: string;
+}
+
+/**
+ * A small pill switcher for choosing one of a few views or options in place —
+ * the group planner's "Find a group / Find players / My plans" look. Use
+ * `BTTabsN` for top-level window tabs instead.
+ */
+export function BTSegmented<T extends string>({
+  value,
+  options,
+  onValueChange,
+  fill = false,
+  size = "default",
+  className,
+  "aria-label": ariaLabel,
+}: BTSegmentedProps<T>) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={ariaLabel}
+      className={cx(
+        "flex gap-1 rounded-md border border-neutral-700 bg-neutral-950 p-1",
+        fill ? "w-full" : "w-fit",
+        className,
+      )}
+    >
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            disabled={option.disabled}
+            onClick={() => onValueChange(option.value)}
+            className={cx(
+              "truncate rounded transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+              size === "compact"
+                ? "px-2.5 py-1 text-[13px]"
+                : "px-3 py-1.5 text-[14px]",
+              fill && "min-w-0 flex-1",
+              active
+                ? cx("bg-neutral-700 text-white", option.activeClassName)
+                : "text-neutral-400 hover:text-neutral-200",
+            )}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export interface BTMenuButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement>,
     BTTooltipTargetProps {

@@ -142,10 +142,9 @@ namespace DOL.GS
             {
 				int qualLevelBuff = QualityAssessmentService.GetItemThresholds(weapon.Level).levelAndQuality;
 
-                response.Preview.QualityIncrease = Math.Min(qualLevelBuff, 99);
-                response.Preview.LevelIncrease = Math.Min(qualLevelBuff, Properties.ENHANCE_ITEM_LEVEL_MAX);
+                response.Preview.QualityIncrease = Math.Clamp(99 - weapon.Quality, 0, qualLevelBuff);
+                response.Preview.LevelIncrease = Math.Clamp(Properties.ENHANCE_ITEM_LEVEL_MAX - weapon.Level, 0, qualLevelBuff);
             }
-			response.EnhancementMobsRequired = QualityAssessmentService.GetPointsNeededForCompletion(weapon.Level + response.Preview.LevelIncrease);
             return response;
         }
     }

@@ -509,15 +509,20 @@ namespace DOL.GS
             DarknessFallsMerchantDropService.AppendRecoveredDelveInfo(delve, this);
             if (ItemData != null)
             {
+                string enhancerDisplay = QualityAssessmentService.GetEnhancerDisplayText(ItemData);
                 if (IsCrafted && !string.IsNullOrEmpty(ItemData.CraftedInTown) && !string.IsNullOrEmpty(ItemData.CraftedBy))
                 {
                     string msg = $"Crafted by {ItemData.CraftedBy ?? ""} in {ItemData.CraftedInTown}";
-                    string enhancerDisplay = QualityAssessmentService.GetEnhancerDisplayText(ItemData);
                     if (!string.IsNullOrEmpty(enhancerDisplay))
                     {
                         msg += $", Enhanced by {enhancerDisplay}";
                     }
                     delve.Add(msg);
+                }
+                else if (!string.IsNullOrEmpty(enhancerDisplay))
+                {
+                    // Dropped items have no crafter line to carry it, so say who enhanced them on its own.
+                    delve.Add($"Enhanced by {enhancerDisplay}");
                 }
 
                 // Enhance delve top:
@@ -526,7 +531,10 @@ namespace DOL.GS
                     || !string.IsNullOrEmpty(ItemData.SpellcraftEnhancedBy))
                 {
                     double percent = ((double)QualityAssessmentService.GetSharedQualityAssessmentXP(ItemData) / 100) / QualityAssessmentService.GetPointsNeededForCompletion(ItemData.ItemLevelPreEnhancement);
-                    delve.Add($"Enhancement Completion: {Math.Floor(percent * 100)}%");
+                    int stage = QualityAssessmentService.GetAwakeningStep(ItemData);
+                    delve.Add(stage >= QualityAssessmentService.AwakeningSteps
+                        ? "Enhancement stages: all complete"
+                        : $"Enhancement stage {stage}/{QualityAssessmentService.AwakeningSteps} ({Math.Min(100, Math.Floor(percent * 100))}%)");
                 }
 
                 // Priming runs on its own track from the enhancement above, so an item under both
@@ -546,12 +554,8 @@ namespace DOL.GS
                 && Level < ServerProperties.Properties.ENHANCE_ITEM_LEVEL_MAX
                 && (Description == null || !Description.Contains("Cannot Be Upgraded")))
             {
-                var salvageCalc = new SalvageCalculator();
-                SalvageReturn salvage = salvageCalc.GetSalvage(player, this, true);
-                string salvageFamily = salvage?.Material ?? "matching salvage materials";
                 string baseCraft = CraftingMgr.GetSkillFriendlyName(CraftingMgr.GetCraftingSkill(this));
-                delve.Add($"Eligible for enhancement: {baseCraft} base refinement. Salvage family: {salvageFamily}.");
-                delve.Add("Special enhancement routes: Alchemy or Spellcrafting may also be applied when eligible.");
+                delve.Add($"Can be enhanced: {baseCraft}, Spellcrafting and Alchemy, one of each, by crafters who specialize in them.");
             }
 
             if ((Object_Type >= (int)eObjectType.GenericWeapon) && (Object_Type <= (int)eObjectType._LastWeapon) ||
@@ -592,19 +596,8 @@ namespace DOL.GS
             {
                 delve.Add(" ");
                 var thresholds = QualityAssessmentService.GetItemThresholds(ItemData.ItemLevelPreEnhancement);
-                delve.Add($"Kill monsters or players to fully enhance this item!");
-                double rewardPercent = 100 / thresholds.totalTicks;
-                bool hasOnlySpecialEnhancements = ItemData.BaseEnhancementType <= 0 &&
-                    (ItemData.HasAlchemyEnhancement || ItemData.HasSpellcraftEnhancement);
-
-                if (hasOnlySpecialEnhancements)
-                {
-                    delve.Add($"Your item will receive extra quality and its magical enhancement will grow stronger every {rewardPercent}%.");
-                }
-                else
-                {
-                    delve.Add($"Your item will receive extra quality and an extra level every {rewardPercent}%.");
-                }
+                delve.Add("Wear this item and defeat green or harder foes, or players, to complete its stages!");
+                delve.Add($"Each of its {thresholds.totalTicks} stages unlocks a share of every enhancement bonus.");
 
                 // Build list of unique players who will receive rewards
                 var rewardPlayers = new List<string>();
@@ -647,14 +640,7 @@ namespace DOL.GS
                         int lastComma = playersText.LastIndexOf(", ");
                         playersText = playersText.Substring(0, lastComma) + " and " + playersText.Substring(lastComma + 2);
                     }
-                    string skillText = ItemData.BaseEnhancementType > 0
-                        ? CraftingMgr.GetSkillFriendlyName((eCraftingSkill)ItemData.BaseEnhancementType)
-                        : string.Join("/", Array.FindAll(new[]
-                        {
-                            ItemData.HasAlchemyEnhancement ? CraftingMgr.GetSkillFriendlyName(eCraftingSkill.Alchemy) : null,
-                            ItemData.HasSpellcraftEnhancement ? CraftingMgr.GetSkillFriendlyName(eCraftingSkill.SpellCrafting) : null
-                        }, name => !string.IsNullOrEmpty(name)));
-                    delve.Add($"{playersText} will also gain a {skillText} point every {rewardPercent}%.");
+                    delve.Add($"{playersText} will also earn skill points in the enhancing crafts at each stage.");
                 }
 
                 // Show experience rewards
@@ -666,7 +652,7 @@ namespace DOL.GS
                         int lastComma = expPlayersText.LastIndexOf(", ");
                         expPlayersText = expPlayersText.Substring(0, lastComma) + " and " + expPlayersText.Substring(lastComma + 2);
                     }
-                    delve.Add($"At 100% enhancement, {expPlayersText} will gain Experience.");
+                    delve.Add($"When all stages are complete, {expPlayersText} will gain experience.");
                 }
             }
 

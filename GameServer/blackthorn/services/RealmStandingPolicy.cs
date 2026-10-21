@@ -768,7 +768,7 @@ namespace DOL.GS
                 EStandingSource.NewContact => "meeting someone new",
                 EStandingSource.Admin => "a staff grant",
                 EStandingSource.EnhanceForOther => "enhancing an item for another player",
-                EStandingSource.CraftedItemAssessed => "an item you crafted finishing its quality assessment",
+                EStandingSource.CraftedItemAssessed => "an item you crafted finishing its enhancement stages",
                 EStandingSource.CraftOrderForOther => "completing a craft order",
                 EStandingSource.ReforgeContribution => "contributing to another player's reforge",
                 EStandingSource.ZoneExploration => "exploring every point in a zone",
