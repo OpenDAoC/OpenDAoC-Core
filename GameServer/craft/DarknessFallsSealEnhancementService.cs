@@ -9,8 +9,6 @@ namespace DOL.GS
     public static class DarknessFallsSealEnhancementService
     {
         public const int DarknessFallsRegionId = 249;
-        public const string RewardMultiplierMetadataKey = "darknessFallsSealRewardMultiplier";
-        public const string BonusRewardsClaimedMetadataKey = "darknessFallsSealBonusRewardsClaimed";
 
         public static bool IsAvailable(GamePlayer enhancer, DbInventoryItem item, eCraftingSkill skill, out string error)
         {
@@ -40,6 +38,13 @@ namespace DOL.GS
                 return false;
             }
 
+            // Seal enhancement levels the item through its base craft's stages, which Spellcraft and Alchemy lack.
+            if (skill == eCraftingSkill.SpellCrafting || skill == eCraftingSkill.Alchemy)
+            {
+                error = $"Seal enhancement needs a crafter who specializes in {CraftingMgr.GetSkillFriendlyName(CraftingMgr.GetCraftingSkill(item))}.";
+                return false;
+            }
+
             if (!TryGetSealCost(item, out _, out _, out error))
                 return false;
 
@@ -49,36 +54,6 @@ namespace DOL.GS
         public static bool IsAvailable(GamePlayer enhancer, DbInventoryItem item, eCraftingSkill skill)
         {
             return IsAvailable(enhancer, item, skill, out _);
-        }
-
-        public static bool CanClaimBonusRewards(DbInventoryItem item)
-        {
-            if (item?.ItemData == null || !item.ItemData.QualityAssessmentCompleted)
-                return false;
-
-            ItemMetadata metadata = QualityAssessmentService.GetItemMetadata(item);
-            return !HasMetadataFlag(metadata, BonusRewardsClaimedMetadataKey);
-        }
-
-        public static bool CanApplyToCompletedMasterpiece(DbInventoryItem item)
-        {
-            return item?.ItemData?.QualityAssessmentCompleted == true && item.Quality >= 100 && CanClaimBonusRewards(item);
-        }
-
-        public static bool CanApplySealRewards(DbInventoryItem item)
-        {
-            if (!DarknessFallsMerchantDropService.IsRecoveredDrop(item)
-                || item?.ItemData == null
-                || !QualityAssessmentService.HasAnyEnhancement(item.ItemData))
-                return false;
-
-            if (GetRewardMultiplier(item) > 1)
-                return false;
-
-            if (item.ItemData.QualityAssessmentCompleted)
-                return item.Quality >= 100 && CanClaimBonusRewards(item);
-
-            return true;
         }
 
         public static bool TryConsumeSeals(GamePlayer player, DbInventoryItem item, out string error)
@@ -185,24 +160,14 @@ namespace DOL.GS
             return seals;
         }
 
-        public static void MarkForDoubleRewards(DbInventoryItem item)
+        /// <summary>
+        /// Marks a recovered item as awakened with seals, so it levels as it awakens.
+        /// </summary>
+        public static void MarkActivated(DbInventoryItem item)
         {
             ItemMetadata metadata = QualityAssessmentService.GetItemMetadata(item);
             metadata.AdditionalData.DarknessFallsMerchantDropActivated = true;
             QualityAssessmentService.UpdateItemMetadata(item, metadata);
-        }
-
-        public static void MarkBonusRewardsClaimed(DbInventoryItem item)
-        {
-            ItemMetadata metadata = QualityAssessmentService.GetItemMetadata(item);
-            metadata.AdditionalData.DarknessFallsSealBonusRewardsClaimed = true;
-            QualityAssessmentService.UpdateItemMetadata(item, metadata);
-        }
-
-        public static int GetRewardMultiplier(DbInventoryItem item)
-        {
-            ItemMetadata metadata = QualityAssessmentService.GetItemMetadata(item);
-            return Math.Max(1, metadata?.AdditionalData?.DarknessFallsSealRewardMultiplier ?? 1);
         }
 
         public static bool TryApplyMerchantAutoEnhancement(GamePlayer player, DbInventoryItem item)
@@ -249,19 +214,6 @@ namespace DOL.GS
             }
 
             return false;
-        }
-
-        private static bool HasMetadataFlag(ItemMetadata metadata, string key)
-        {
-            if (metadata?.AdditionalData == null)
-                return false;
-
-            return key switch
-            {
-                BonusRewardsClaimedMetadataKey => metadata.AdditionalData.DarknessFallsSealBonusRewardsClaimed,
-                RewardMultiplierMetadataKey => metadata.AdditionalData.DarknessFallsSealRewardMultiplier > 1,
-                _ => false
-            };
         }
 
         public static string GetSealDisplayName(string sealId)

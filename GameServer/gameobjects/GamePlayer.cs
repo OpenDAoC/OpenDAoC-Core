@@ -10706,6 +10706,7 @@ namespace DOL.GS
                 bolsterEffect?.RecalculateBonuses();
             }
 
+            SpellcraftAdaptiveStat.Refresh(this);
             _statsSenderOnEquipmentChange.Start(0);
             _statsSenderOnEquipmentChange.BroadcastEquipment |= GameLivingInventory.VisibleSlots.Contains((eInventorySlot) item.Template.Item_Type);
         }
@@ -11112,6 +11113,7 @@ namespace DOL.GS
                 bolsterEffect?.RecalculateBonuses();
             }
 
+            SpellcraftAdaptiveStat.Refresh(this);
             _statsSenderOnEquipmentChange.Start(0);
             _statsSenderOnEquipmentChange.BroadcastEquipment |= GameLivingInventory.VisibleSlots.Contains((eInventorySlot) item.Template.Item_Type);
         }
@@ -11394,6 +11396,8 @@ namespace DOL.GS
                     }
                 }
             }
+
+            SpellcraftAdaptiveStat.Reapply(this);
         }
 
         /// <summary>

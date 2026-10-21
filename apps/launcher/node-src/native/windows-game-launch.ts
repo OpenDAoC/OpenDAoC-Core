@@ -15,6 +15,7 @@ import { applyNameplatePatch } from "./nameplate-patch.ts";
 import { applyNameplateTablePatch } from "./nameplate-table-patch.ts";
 import { applyDrawDistanceStartupPatch } from "./draw-distance-patch.ts";
 import { applyInstrumentScaleStartupPatch } from "./instrument-scale-patch.ts";
+import { applyStatsPanelStartupPatch } from "./stats-panel-patch.ts";
 import { applyMinimapZoneTitlePatch } from "./minimap-zone-title-patch.ts";
 import { applyRealmWarRelicMapPatch } from "./realmwar-relic-patch.ts";
 import { applySiegeVehiclePatch } from "./siege-vehicle-patch.ts";
@@ -37,6 +38,8 @@ export interface NativeGameLaunchRequest {
   btuiRegistryPath?: string;
   launcherConfigPath?: string;
   clipboardPasteEnabled?: boolean;
+  /** btui_stats_panel.dll to load at startup: the resizable Stats panel. */
+  statsPanelDllPath?: string;
   /** Lift the client's two-copies limit (tooling that runs many clients). */
   allowManyInstances?: boolean;
 }
@@ -163,6 +166,17 @@ export async function launchWindowsGameSuspended(
     if (globalThis.process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH !== "1")
       applyDrawDistanceStartupPatch(api, process.processId);
     applyInstrumentScaleStartupPatch(api, process.processId);
+    if (request.statsPanelDllPath)
+      try {
+        applyStatsPanelStartupPatch(
+          api,
+          process.processId,
+          request.statsPanelDllPath,
+        );
+      } catch (error) {
+        // Optional: without it the game simply keeps its stock Stats panel.
+        console.warn("DAoC stats panel patch failed", error);
+      }
     try {
       applyEncryptionPatch(api, process.processId);
     } catch (error) {

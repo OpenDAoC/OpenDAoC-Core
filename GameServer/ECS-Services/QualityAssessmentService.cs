@@ -172,6 +172,66 @@ namespace DOL.GS
             return GetItemThresholds(itemLevel).pointsNeeded;
         }
 
+        /// <summary>
+        /// Every enhancement awakens in this many equal steps.
+        /// </summary>
+        public const int AwakeningSteps = 3;
+
+        /// <summary>
+        /// The part of a full-strength value an enhancement has reached after the given number of awakening steps.
+        /// </summary>
+        public static int GetAwakenedValue(int fullValue, int step)
+        {
+            if (step <= 0 || fullValue <= 0)
+                return 0;
+
+            if (step >= AwakeningSteps)
+                return fullValue;
+
+            return (int)Math.Round(fullValue * step / (double)AwakeningSteps, MidpointRounding.AwayFromZero);
+        }
+
+        public static double GetAwakenedValue(double fullValue, int step)
+        {
+            if (step <= 0 || fullValue <= 0)
+                return 0;
+
+            if (step >= AwakeningSteps)
+                return fullValue;
+
+            return Math.Round(fullValue * step / AwakeningSteps, 1, MidpointRounding.AwayFromZero);
+        }
+
+        /// <summary>
+        /// The awakening step an item's shared progress has reached, from 0 to AwakeningSteps.
+        /// </summary>
+        public static int GetAwakeningStep(DbItemData itemData)
+        {
+            if (itemData == null || !HasAnyEnhancement(itemData))
+                return 0;
+
+            if (itemData.QualityAssessmentCompleted)
+                return AwakeningSteps;
+
+            int rewardEvery = GetItemThresholds(itemData.ItemLevelPreEnhancement).rewardEvery;
+            if (rewardEvery <= 0)
+                return 0;
+
+            return Math.Clamp((int)(itemData.QualityAssessmentXP / 100.0 / rewardEvery), 0, AwakeningSteps);
+        }
+
+        public static (int step, int points, int pointsNeeded) GetAwakeningProgress(DbItemData itemData)
+        {
+            if (itemData == null || !HasAnyEnhancement(itemData))
+                return (0, 0, 0);
+
+            int pointsNeeded = GetPointsNeededForCompletion(itemData.ItemLevelPreEnhancement);
+            int points = itemData.QualityAssessmentCompleted
+                ? pointsNeeded
+                : (int)Math.Min(pointsNeeded, itemData.QualityAssessmentXP / 100);
+            return (GetAwakeningStep(itemData), points, pointsNeeded);
+        }
+
         public static int GetCrafterSkillPointsOnCompletion(GamePlayer enhancingPlayer, GameInventoryItem item, eCraftingSkill enhancementType)
         {
             var itemData = item?.ItemData;
@@ -453,9 +513,139 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Applies gradual enhancement effects at each reward threshold
+        /// Brings every enhancement on the item up to the awakening step the item's progress has reached,
+        /// granting each one's skill points and effects for the steps it has not had yet. An enhancement added
+        /// after awakening began starts at step 0 and is caught up here at once, so it joins the item's progress
+        /// instead of restarting it. Safe to call repeatedly: each enhancement remembers its applied steps.
         /// </summary>
-        private static void ApplyGradualEnhancementEffects(GamePlayer player, DbInventoryItem item, DbItemData itemData, int rewardsToGive, bool isPrimary)
+        /// <param name="legacyForgeStepsApplied">Steps a Forge enhanced before step tracking has already had.</param>
+        private static void ApplyAwakeningSteps(GamePlayer player, DbInventoryItem item, DbItemData itemData, int legacyForgeStepsApplied)
+        {
+            if (player == null || item == null || itemData == null)
+                return;
+
+            int step = GetAwakeningStep(itemData);
+            bool awardAtThreshold = !DarknessFallsMerchantDropService.IsRecoveredDrop(item);
+            bool changed = false;
+
+            if (itemData.BaseEnhancementType > 0)
+            {
+                int applied = GetItemMetadata(item).AdditionalData.ForgeStepsApplied ?? Math.Clamp(legacyForgeStepsApplied, 0, AwakeningSteps);
+                int stepsToGive = step - applied;
+                if (stepsToGive > 0)
+                {
+                    eCraftingSkill forgeSkill = (eCraftingSkill)itemData.BaseEnhancementType;
+                    if (awardAtThreshold)
+                        AwardSkillPoints(player, item, stepsToGive, forgeSkill, true);
+
+                    ApplyForgeSteps(player, item, itemData, stepsToGive, step >= AwakeningSteps);
+
+                    ItemMetadata metadata = GetItemMetadata(item);
+                    metadata.AdditionalData.ForgeStepsApplied = step;
+                    UpdateItemMetadata(item, metadata);
+                    changed = true;
+                }
+            }
+
+            changed |= ApplySpecialEnhancementSteps(player, item, itemData, eCraftingSkill.Alchemy, step, legacyForgeStepsApplied, awardAtThreshold);
+            changed |= ApplySpecialEnhancementSteps(player, item, itemData, eCraftingSkill.SpellCrafting, step, legacyForgeStepsApplied, awardAtThreshold);
+
+            if (changed)
+            {
+                API.AppInventoryItemDtoCache.Invalidate(item.Template);
+                player.Out.SendInventoryItemsUpdate([item]);
+            }
+        }
+
+        /// <summary>
+        /// Catches a newly added enhancement up with the item's awakening: on an item part-way through it gets
+        /// the steps already reached, and on a fully awakened item it applies in full straight away.
+        /// </summary>
+        public static void CatchUpAwakening(GamePlayer player, DbInventoryItem item, DbItemData itemData)
+        {
+            ApplyAwakeningSteps(player, item, itemData, GetAwakeningStep(itemData));
+        }
+
+        /// <summary>
+        /// Applies a Spellcraft or Alchemy enhancement's steps. Returns whether anything changed.
+        /// </summary>
+        private static bool ApplySpecialEnhancementSteps(GamePlayer player, DbInventoryItem item, DbItemData itemData, eCraftingSkill skill, int step, int legacyForgeStepsApplied, bool awardAtThreshold)
+        {
+            bool isAlchemy = skill == eCraftingSkill.Alchemy;
+            if (isAlchemy ? !itemData.HasAlchemyEnhancement : !itemData.HasSpellcraftEnhancement)
+                return false;
+
+            ItemMetadataAdditionalData additionalData = GetItemMetadata(item).AdditionalData;
+            int? applied = isAlchemy ? additionalData.AlchemyStepsApplied : additionalData.SpellcraftStepsApplied;
+            if (applied == null)
+            {
+                // Enhanced before awakening steps existed: the effect is already at full strength, and skill
+                // points kept their old timing (per step only when the item had no Forge).
+                int oldSteps = Math.Clamp(legacyForgeStepsApplied, 0, AwakeningSteps);
+                if (awardAtThreshold && itemData.BaseEnhancementType == 0 && step > oldSteps)
+                    AwardSkillPoints(player, item, step - oldSteps, skill, false);
+                return false;
+            }
+
+            if (step <= applied.Value)
+                return false;
+
+            if (awardAtThreshold)
+                AwardSkillPoints(player, item, step - applied.Value, skill, false);
+
+            // Record the step first: the spellcraft passive and stat read it when they are refreshed.
+            ItemMetadata metadata = GetItemMetadata(item);
+            if (isAlchemy)
+                metadata.AdditionalData.AlchemyStepsApplied = step;
+            else
+                metadata.AdditionalData.SpellcraftStepsApplied = step;
+            UpdateItemMetadata(item, metadata);
+
+            if (isAlchemy)
+            {
+                if (!string.IsNullOrEmpty(additionalData.AlchemyProcType)
+                    && Alchemy.ApplyEnhancementProcStep(item, additionalData.AlchemyProcType, additionalData.AlchemyProcValue, step, GetOriginalItemLevel(item)))
+                {
+                    int value = GetAwakenedValue(additionalData.AlchemyProcValue, step);
+                    player.Out.SendMessage($"Your {item.Name}'s {Alchemy.GetEnhancementProcName(additionalData.AlchemyProcType)} proc reaches stage {step}/{AwakeningSteps}: {value} of {additionalData.AlchemyProcValue}.",
+                        eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                }
+            }
+            else
+            {
+                player.Out.SendMessage($"Your {item.Name}'s spellcraft enhancement reaches stage {step}/{AwakeningSteps}: up to +{SpellcraftAdaptiveStat.GetCurrentValue(item)} to your weakest main stat.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                SpellCrafting.RefreshEquippedSpellcraftEnhancementBuffs(player);
+                SpellcraftAdaptiveStat.Refresh(player);
+                player.Out.SendCharStatsUpdate();
+                player.Out.SendUpdatePlayer();
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Changes an item's bonuses while keeping its wearer's totals right: an equipped item's bonuses
+        /// are taken off before the change and put back after it.
+        /// </summary>
+        private static void ChangeEquippedItemBonuses(GamePlayer player, DbInventoryItem item, Action change)
+        {
+            bool equipped = player?.Inventory?.EquippedItems?.Contains(item) == true;
+            eInventorySlot slot = (eInventorySlot)item.SlotPosition;
+
+            if (equipped)
+                player.OnItemUnequipped(item, slot);
+
+            change();
+
+            if (equipped)
+                player.OnItemEquipped(item, slot);
+        }
+
+        /// <summary>
+        /// Applies the Forge's level and quality gains for the given number of awakening steps.
+        /// </summary>
+        private static void ApplyForgeSteps(GamePlayer player, DbInventoryItem item, DbItemData itemData, int rewardsToGive, bool isFinalStep)
         {
             // Use metadata to get the original item level for consistent calculations
             int preEnhancementLevel = GetOriginalItemLevel(item);
@@ -464,7 +654,7 @@ namespace DOL.GS
 
             var metadata = GetItemMetadata(item);
 
-			if (isPrimary && itemData.BaseEnhancementType > 0 && UsesLevelBasedPrimaryEnhancement((eCraftingSkill)itemData.BaseEnhancementType))
+			if (itemData.BaseEnhancementType > 0 && UsesLevelBasedPrimaryEnhancement((eCraftingSkill)itemData.BaseEnhancementType))
             {
                 eCraftingSkill enhancementType = (eCraftingSkill)itemData.BaseEnhancementType;
                 // Apply gradual level increases for primary enhancements
@@ -504,7 +694,7 @@ namespace DOL.GS
                 }
 
                 // Apply gradual quality increases
-                ApplyGradualQualityIncrease(enhancementType, player, item, rewardsToGive, totalRewards, itemThresholds);
+                ApplyGradualQualityIncrease(enhancementType, player, item, rewardsToGive, totalRewards, itemThresholds, isFinalStep);
 
                 // Apply staff focus bonuses gradually for appropriate skills
                 if (IsStaff(item) && ShouldApplyFocusBonus(enhancementType))
@@ -512,35 +702,25 @@ namespace DOL.GS
                     ApplyGradualStaffFocusBonus(player, item, rewardsToGive, totalRewards, preEnhancementLevel, enhancementType, itemThresholds);
                 }
             }
-            else if (!isPrimary && HasSpecialEffectEnhancement(itemData))
-            {
-                if (itemData.HasAlchemyEnhancement)
-                    ApplyGradualSecondaryEnhancementEffects(player, item, eCraftingSkill.Alchemy, rewardsToGive, totalRewards, preEnhancementLevel);
-
-                if (itemData.HasSpellcraftEnhancement)
-                    ApplyGradualSecondaryEnhancementEffects(player, item, eCraftingSkill.SpellCrafting, rewardsToGive, totalRewards, preEnhancementLevel);
-            }
-
-            // Update the item in the player's inventory
-            player.Out.SendInventoryItemsUpdate([item]);
         }
 
 
         /// <summary>
         /// Applies gradual quality increases during quality assessment
         /// </summary>
-        private static void ApplyGradualQualityIncrease(eCraftingSkill enhancementType, GamePlayer player, DbInventoryItem item, int rewardsToGive, int totalRewards, (int pointsNeeded, int rewardEvery, int levelQualityIncrease, int totalTicks) itemThresholds)
+        private static void ApplyGradualQualityIncrease(eCraftingSkill enhancementType, GamePlayer player, DbInventoryItem item, int rewardsToGive, int totalRewards, (int pointsNeeded, int rewardEvery, int levelQualityIncrease, int totalTicks) itemThresholds, bool isFinalStep)
         {
             // Get original quality from metadata
             int originalQuality = GetOriginalItemQuality(item);
             if (originalQuality == 100)
                 return;
-             
+
             int targetQuality = originalQuality + itemThresholds.levelQualityIncrease;
             if (targetQuality > 99)
             {
                 targetQuality = 99;
-                if (originalQuality == 99)
+                // A 99% item gets one masterpiece roll, when the Forge finishes awakening.
+                if (originalQuality == 99 && isFinalStep)
                 {
                     // Pick a number from 1 to 100. If it's less than our MP chance (i.e. 1 or 2 with a 2% chance), then allow it to become MP.
                     if (Util.Random(1, 100) <= Properties.ENHANCE_CHANCE_FOR_MP)
@@ -640,69 +820,6 @@ namespace DOL.GS
             }
         }
 
-        /// <summary>
-        /// Applies gradual secondary enhancement effects
-        /// </summary>
-        private static void ApplyGradualSecondaryEnhancementEffects(GamePlayer player, DbInventoryItem item, eCraftingSkill enhancementType, int rewardsToGive, int totalRewards, int preEnhancementLevel)
-        {
-            if (enhancementType == eCraftingSkill.SpellCrafting)
-            {
-                // Apply gradual spellcrafting stat bonus
-                ApplyGradualSpellcraftingStatBonus(player, item, rewardsToGive, totalRewards, preEnhancementLevel);
-            }
-            else if (enhancementType == eCraftingSkill.Alchemy)
-            {
-                // Apply gradual alchemy proc effects
-                ApplyGradualAlchemyProcEffects(player, item, rewardsToGive, totalRewards, preEnhancementLevel);
-            }
-        }
-
-        /// <summary>
-        /// Applies gradual spellcrafting stat bonuses
-        /// </summary>
-        private static void ApplyGradualSpellcraftingStatBonus(GamePlayer player, DbInventoryItem item, int rewardsToGive, int totalRewards, int preEnhancementLevel)
-        {
-            /*
-            // Find a beneficial stat to add or enhance existing one
-            var lackingStatData = SpellCrafting.GetLackingStatForPlayer(player, item);
-            if (lackingStatData.property != eProperty.Undefined)
-            {
-                // Calculate total utility based on original enhancement level
-                double totalUtility = preEnhancementLevel;
-                double utilityPerReward = totalUtility / totalRewards;
-                double utilityToAddNow = rewardsToGive * utilityPerReward;
-                
-                // Try to add to existing stat or create new one
-                AddOrEnhanceStatToItem(item, lackingStat, statValueToAdd);
-                    
-                player.Out.SendMessage($"Your {item.Name} has gained +{statValueToAdd} {GetPropertyDisplayName(lackingStat)} from spellcrafting!", 
-                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                
-            }*/
-        }
-
-        /// <summary>
-        /// Applies gradual alchemy proc effects
-        /// </summary>
-        private static void ApplyGradualAlchemyProcEffects(GamePlayer player, DbInventoryItem item, int rewardsToGive, int totalRewards, int preEnhancementLevel)
-        {
-            // This could be expanded to gradually improve proc chance/damage
-            player.Out.SendMessage($"Your {item.Name} alchemy enhancement is strengthening...", 
-                eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-        }
-         
-
-        /// <summary>
-        /// Applies the actual enhancement effects to the item during quality assessment completion
-        /// </summary>
-        private static void ApplyEnhancementEffects(BTPlayer player, DbInventoryItem item, DbItemData itemData, bool isPrimary)
-        {
-            // Most effects are now applied gradually, so this method handles final completion effects only
-            // This can be used for any effects that should only happen at completion rather than gradually
-            
-            // Update the item in the player's inventory
-            player.Out.SendInventoryItemsUpdate([item]);
-        }
 
         /*
 
@@ -787,43 +904,42 @@ namespace DOL.GS
             // Mark as completed
             SetSharedQualityAssessmentCompleted(itemData, true);
 
-            // Apply enhancement effects (this is when the actual enhancement happens!)
-            ApplyEnhancementEffects(player, item, itemData, isPrimary);
+            // Progress can jump straight to the end (e.g. items at the level cap), so grant any steps not yet applied.
+            ApplyAwakeningSteps(player, item, itemData, AwakeningSteps);
+
+            ItemMetadataAdditionalData additionalData = GetItemMetadata(item).AdditionalData;
             if (itemData.BaseEnhancementType > 0)
                 MarkEnhancementTypeCompleted(itemData, (eCraftingSkill)itemData.BaseEnhancementType);
             if (itemData.HasAlchemyEnhancement)
                 MarkEnhancementTypeCompleted(itemData, eCraftingSkill.Alchemy);
             if (itemData.HasSpellcraftEnhancement)
                 MarkEnhancementTypeCompleted(itemData, eCraftingSkill.SpellCrafting);
-            if (isPrimary)
-            {
+
+            // Slots that awakened step by step have had their skill points already.
+            if (itemData.BaseEnhancementType > 0 && (isPrimary || additionalData.ForgeStepsApplied != null))
                 MarkEnhancementSkillPointsAwarded(itemData, (eCraftingSkill)itemData.BaseEnhancementType);
-            }
-            else
-            {
-                if (itemData.HasAlchemyEnhancement)
-                    MarkEnhancementSkillPointsAwarded(itemData, eCraftingSkill.Alchemy);
-                if (itemData.HasSpellcraftEnhancement)
-                    MarkEnhancementSkillPointsAwarded(itemData, eCraftingSkill.SpellCrafting);
-            }
+            if (itemData.HasAlchemyEnhancement && (!isPrimary || additionalData.AlchemyStepsApplied != null))
+                MarkEnhancementSkillPointsAwarded(itemData, eCraftingSkill.Alchemy);
+            if (itemData.HasSpellcraftEnhancement && (!isPrimary || additionalData.SpellcraftStepsApplied != null))
+                MarkEnhancementSkillPointsAwarded(itemData, eCraftingSkill.SpellCrafting);
             AwardMissingCompletedEnhancementSkillPoints(player, item, itemData);
 
             // Award completion rewards
             if (!DarknessFallsMerchantDropService.IsRecoveredDrop(item))
                 AwardCompletionXP(player, item, itemData);
-            AwardDarknessFallsSealBonusRewards(player, item, itemData);
             RepairItemCondition(player, item);
             ApplyWeaponColor(player, item);
-            AddPlayerLackingStat(player, item, itemData);
+            // Spellcraft from before the adaptive stat still gets its stat written into the item.
+            if (additionalData.SpellcraftStepsApplied == null)
+                AddPlayerLackingStat(player, item, itemData);
 
             // Notify player
-            string enhancementType = isPrimary ? "Primary" : "Secondary";
-            player.Out.SendMessage($"{enhancementType} quality assessment of {item.Name} completed! Enhancement effects have been applied and you have received various rewards.", 
+            player.Out.SendMessage($"{item.Name} has finished all its stages! All of its enhancement bonuses are now active and you have received your rewards.",
                 eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-            player.Out.SendMessage($"{enhancementType} quality assessment of {item.Name} completed! Enhancement effects have been applied and you have received various rewards.",
+            player.Out.SendMessage($"{item.Name} has finished all its stages!",
                 eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-            log.Info($"Player {player.Name} completed {enhancementType.ToLower()} quality assessment for {item.Name}");
+            log.Info($"Player {player.Name} completed awakening for {item.Name}");
 
             AwardCrafterStanding(player, itemData);
         }
@@ -1007,37 +1123,6 @@ namespace DOL.GS
             }
         }
 
-        public static void AwardDarknessFallsSealBonusRewards(BTPlayer player, DbInventoryItem item, DbItemData itemData)
-        {
-            if (player == null || item == null || itemData == null)
-                return;
-
-            int multiplier = DarknessFallsSealEnhancementService.GetRewardMultiplier(item);
-            if (multiplier <= 1 || !itemData.QualityAssessmentCompleted)
-                return;
-
-            if (!DarknessFallsSealEnhancementService.CanClaimBonusRewards(item))
-                return;
-
-            int bonusPasses = multiplier - 1;
-            int totalTicks = GetItemThresholds(GetOriginalItemLevel(item)).totalTicks;
-            for (int i = 0; i < bonusPasses; i++)
-            {
-                if (itemData.BaseEnhancementType > 0)
-                    AwardSkillPoints(player, item, totalTicks, (eCraftingSkill)itemData.BaseEnhancementType, true);
-                if (itemData.HasAlchemyEnhancement)
-                    AwardSkillPoints(player, item, totalTicks, eCraftingSkill.Alchemy, false);
-                if (itemData.HasSpellcraftEnhancement)
-                    AwardSkillPoints(player, item, totalTicks, eCraftingSkill.SpellCrafting, false);
-
-                AwardCompletionXP(player, item, itemData);
-            }
-
-            DarknessFallsSealEnhancementService.MarkBonusRewardsClaimed(item);
-            player.Out.SendMessage($"{item.Name} drinks in the power of Darkness Falls. Its quality assessment rewards have been doubled.",
-                eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-        }
-
         /// <summary>
         /// Gets the completion message for a player based on their involvement with the item
         /// </summary>
@@ -1125,53 +1210,38 @@ namespace DOL.GS
         /// <summary>
         /// Adds a stat to an item
         /// </summary>
-        private static int AddStatToItem(DbInventoryItem item, eProperty property, int value, BTPlayer player)
+        private static int AddStatToItem(DbInventoryItem item, eProperty property, int value, GamePlayer player)
         {
-            bool added = false;
+            // Crafted items keep their spellcraft in slots 1-4; drops may use any of 1-10.
+            int lastSlot = item.IsCrafted ? 4 : 10;
             int addedSlot = 0;
-            if (item.IsCrafted)
+            for (int i = 1; i <= lastSlot; i++)
             {
-                // Find first empty bonus slot, if it's crafted the valid slots are 1-4
-                for (int i = 1; i <= 4; i++)
+                if (GetBonusType(item, i) == 0)
                 {
-                    if (GetBonusType(item, i) == 0)
-                    {
-                        SetBonusType(item, i, (int)property);
-                        SetBonus(item, i, value);
-                        added = true;
-                        addedSlot = i;
-                        break;
-                    }
-                }
-            }
-            else
-            {
-                // Find first empty bonus slot, if it's a drop the valid slots are 1-10
-                for (int i = 1; i <= 10; i++)
-                {
-                    if (GetBonusType(item, i) == 0)
-                    {
-                        SetBonusType(item, i, (int)property);
-                        SetBonus(item, i, value);
-                        added = true;
-                        addedSlot = i;
-                        break;
-                    }
+                    addedSlot = i;
+                    break;
                 }
             }
 
-            if (added)
+            if (addedSlot > 0)
             {
-                // triggers stat update to client
-                player.OnItemEquipped(item, (eInventorySlot)item.SlotPosition);
+                ChangeEquippedItemBonuses(player, item, () =>
+                {
+                    SetBonusType(item, addedSlot, (int)property);
+                    SetBonus(item, addedSlot, value);
+                });
             }
 
             return addedSlot;
         }
 
-        private static bool HasEmptyBonusSlotForEnhancement(DbInventoryItem item)
+        /// <summary>
+        /// Whether a spellcraft infusion has room to add its stat to this item.
+        /// </summary>
+        public static bool HasEmptyBonusSlotForEnhancement(DbInventoryItem item)
         {
-            if (item.ItemData.IsCrafted)
+            if (item.ItemData?.IsCrafted ?? item.IsCrafted)
             {
                 // Crafted items will use the first 4 bonus slots
                 // Must have all slots empty of SC to add a stat
@@ -1310,28 +1380,14 @@ namespace DOL.GS
             
             // Calculate how many additional rewards to give
             int rewardsToGive = newRewards - oldRewards;
-            
+
             if (rewardsToGive > 0)
             {
-                bool awardAtThreshold = !DarknessFallsMerchantDropService.IsRecoveredDrop(item);
-                if (isPrimary && awardAtThreshold)
-                {
-                    AwardSkillPoints(player, item, rewardsToGive, (eCraftingSkill)itemData.BaseEnhancementType, true);
-                }
-                else if (!isPrimary && awardAtThreshold)
-                {
-                    if (itemData.HasAlchemyEnhancement)
-                        AwardSkillPoints(player, item, rewardsToGive, eCraftingSkill.Alchemy, false);
-
-                    if (itemData.HasSpellcraftEnhancement)
-                        AwardSkillPoints(player, item, rewardsToGive, eCraftingSkill.SpellCrafting, false);
-                }
-                
                 // Award town reputation at craft skill tick rate (same rate as skill points)
                 AwardTownReputation(player as BTPlayer, item, itemData);
-                
-                // Apply gradual enhancement effects
-                ApplyGradualEnhancementEffects(player, item, itemData, rewardsToGive, isPrimary);
+
+                // Each slot gets its skill points and effects for the steps it has not had yet.
+                ApplyAwakeningSteps(player, item, itemData, oldRewards);
             }
         }
 
@@ -1348,9 +1404,11 @@ namespace DOL.GS
                 return;
 
             int totalTicks = GetItemThresholds(GetOriginalItemLevel(item)).totalTicks;
-            ApplyGradualEnhancementEffects(player, item, itemData, totalTicks, true);
+            ApplyForgeSteps(player, item, itemData, totalTicks, true);
+            player.Out.SendInventoryItemsUpdate([item]);
             metadata = GetItemMetadata(item);
             metadata.AdditionalData.BaseEnhancementRewardsApplied = true;
+            metadata.AdditionalData.ForgeStepsApplied = AwakeningSteps;
             UpdateItemMetadata(item, metadata);
         }
 
@@ -1377,7 +1435,7 @@ namespace DOL.GS
         /// </summary>
         private static void AwardSkillPoints(GamePlayer currentPlayer, DbInventoryItem item, int skillPoints, eCraftingSkill enhancementType, bool isPrimary)
         {
-            if (!AwardsSkillPoints(item))
+            if (!AwardsSkillPoints(item, enhancementType))
                 return;
 
             var itemData =  item.ItemData;
@@ -1431,20 +1489,20 @@ namespace DOL.GS
 
                         // Send message to enhancer
                         enhancer.Out.SendMessage(
-                            $"Your {roleText} item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
+                            $"Your {roleText} item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from its enhancement stages!",
                             eChatType.CT_Important,
                             eChatLoc.CL_SystemWindow);
 
                         enhancer.Out.SendMessage(
-                            $"Your {roleText} item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
+                            $"Your {roleText} item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from its enhancement stages!",
                             eChatType.CT_ScreenCenter,
                             eChatLoc.CL_SystemWindow);
-                        log.Info($"Player {enhancer.Name} awarded {skillPoints} crafting skill points from quality assessment of {enhancementStage} item {item.Name} (Enhancement: {enhancementType})");
+                        log.Info($"Player {enhancer.Name} awarded {skillPoints} crafting skill points from its enhancement stages of {enhancementStage} item {item.Name} (Enhancement: {enhancementType})");
                     }
                     else
                     {
                         enhancer.Out.SendMessage(
-                            $"Your {roleText} item {item.Name} did not earn you any skill points from quality assessment because your skill is too high relative to the item level.",
+                            $"Your {roleText} item {item.Name} did not earn you any skill points from its enhancement stages because your skill is too high relative to the item level.",
                             eChatType.CT_Important,
                             eChatLoc.CL_SystemWindow);
                     }
@@ -1464,7 +1522,7 @@ namespace DOL.GS
                             {
                                 Character_ID = character.ObjectId,
                                 Type = "crafting_skill_points",
-                                Message = $"Your {roleText} item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
+                                Message = $"Your {roleText} item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from its enhancement stages!",
                                 Data = System.Text.Json.JsonSerializer.Serialize(new
                                 {
                                     enhancementType = (int)enhancementType,
@@ -1522,20 +1580,20 @@ namespace DOL.GS
 
                         // Send message to crafter
                         crafter.Out.SendMessage(
-                            $"Your crafted item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
+                            $"Your crafted item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from its enhancement stages!",
                             eChatType.CT_Important,
                             eChatLoc.CL_SystemWindow);
                         crafter.Out.SendMessage(
-                            $"Your crafted item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
+                            $"Your crafted item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from its enhancement stages!",
                             eChatType.CT_ScreenCenter,
                             eChatLoc.CL_SystemWindow);
 
-                        log.Info($"Player {crafter.Name} awarded {skillPoints} crafting skill points from quality assessment of crafted item {item.Name} (Enhancement: {enhancementType})");
+                        log.Info($"Player {crafter.Name} awarded {skillPoints} crafting skill points from its enhancement stages of crafted item {item.Name} (Enhancement: {enhancementType})");
                     }
                     else
                     {
                         crafter.Out.SendMessage(
-                            $"The {item.Name} you crafted did not earn you any skill points from quality assessment because your skill is too high relative to the item level.",
+                            $"The {item.Name} you crafted did not earn you any skill points from its enhancement stages because your skill is too high relative to the item level.",
                             eChatType.CT_Important,
                             eChatLoc.CL_SystemWindow);
                     }
@@ -1554,7 +1612,7 @@ namespace DOL.GS
                             {
                                 Character_ID = character.ObjectId,
                                 Type = "crafting_skill_points",
-                                Message = $"Your crafted item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from quality assessment!",
+                                Message = $"Your crafted item {item.Name} has earned you {skillPoints} {enhancementTypeName} skill points from its enhancement stages!",
                                 Data = System.Text.Json.JsonSerializer.Serialize(new
                                 {
                                     enhancementType = (int)enhancementType,
@@ -1597,9 +1655,8 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(recipients))
             {
                 int totalAwarded = samePerson ? skillPoints : (!string.IsNullOrEmpty(itemData.CraftedBy) && !string.IsNullOrEmpty(playerTargetEnhancer) ? skillPoints * 2 : skillPoints);
-                string qaStage = isPrimary ? "Primary" : "Secondary";
                 currentPlayer.Out.SendMessage(
-                    $"{qaStage} quality assessment of {item.Name} awarded {totalAwarded} {enhancementTypeName} skill points to {recipients}!", 
+                    $"A new stage on {item.Name} awarded {totalAwarded} {enhancementTypeName} skill points to {recipients}!", 
                     eChatType.CT_System, 
                     eChatLoc.CL_SystemWindow);
             }
@@ -1619,7 +1676,7 @@ namespace DOL.GS
             return (itemData.AccountEnhancedBy, itemData.EnhancedBy);
         }
 
-        private static bool AwardsSkillPoints(DbInventoryItem item)
+        private static bool AwardsSkillPoints(DbInventoryItem item, eCraftingSkill enhancementType)
         {
             return GetItemMetadata(item)?.AdditionalData?.EnhancementAwardsSkillPoints ?? true;
         }
@@ -1696,14 +1753,14 @@ namespace DOL.GS
             var itemData = item.ItemData;
             if (itemData == null || !HasAnyEnhancement(itemData))
             {
-                player.Out.SendMessage("This item has no quality assessment progress.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("This item has no enhancement stages.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
             // Get metadata for additional information
             var metadata = GetItemMetadata(item);
 
-            player.Out.SendMessage($"Quality Assessment Progress for {item.Name}:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Stage progress for {item.Name}:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             
             // Show original vs current level and quality from metadata
             int originalLevel = GetOriginalItemLevel(item);
@@ -1728,7 +1785,7 @@ namespace DOL.GS
             {
                 if (itemData.QualityAssessmentCompleted)
                 {
-                    player.Out.SendMessage($"Primary quality assessment is completed!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"All stages complete!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
                 else
                 {

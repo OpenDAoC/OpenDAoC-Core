@@ -1,0 +1,138 @@
+// btui_stats_panel.dll: the resizable Stats panel, as a launcher runtime patch.
+//
+// The launcher ships this DLL in its in-game UI runtime and, while the game is
+// still suspended, hooks the client's entry point to load it and call
+// BtuiStartStatsPanel (node-src/native/stats-panel-patch.ts and
+// stats_panel_patch_win.h). No client file is modified. The panel itself lives
+// in stats_window_scale_win.cpp and the text in stats_window_{text,fonts}_win.cpp.
+#include "stats_window_scale_win.h"
+
+#include <windows.h>
+
+#include <d3d9.h>
+#include <MinHook.h>
+
+#include <array>
+#include <atomic>
+#include <filesystem>
+#include <fstream>
+#include <string>
+
+namespace
+{
+constexpr wchar_t kGameModuleName[] = L"game1127.dll";
+constexpr wchar_t kDummyWindowClass[] = L"BlackthornStatsPanelD3d9DummyWindow";
+constexpr std::size_t kSetTextureVtableIndex = 65;
+constexpr std::size_t kSetSamplerStateVtableIndex = 69;
+constexpr std::size_t kSetPixelShaderVtableIndex = 107;
+
+HMODULE g_module{};
+std::atomic_bool g_started{};
+
+void Log(const wchar_t* message)
+{
+    OutputDebugStringW(L"[btui-stats-panel] ");
+    OutputDebugStringW(message);
+    OutputDebugStringW(L"\n");
+    wchar_t game_path[MAX_PATH]{};
+    if (GetModuleFileNameW(GetModuleHandleW(kGameModuleName), game_path, MAX_PATH) == 0) return;
+    std::wofstream log(std::filesystem::path(game_path).parent_path() / L"btui-stats-panel.log",
+        std::ios::app);
+    if (log) log << L"pid=" << GetCurrentProcessId() << L" " << message << L'\n';
+}
+
+// The device methods the panel hooks, read from a throwaway device's vtable:
+// every device of the process shares it.
+bool FindDeviceMethods(btui::stats_window::DeviceMethods* methods)
+{
+    const HMODULE d3d9 = GetModuleHandleW(L"d3d9.dll");
+    const auto create = d3d9 != nullptr
+        ? reinterpret_cast<decltype(&Direct3DCreate9)>(GetProcAddress(d3d9, "Direct3DCreate9"))
+        : nullptr;
+    if (create == nullptr) return false;
+
+    WNDCLASSW window_class{};
+    window_class.lpfnWndProc = DefWindowProcW;
+    window_class.hInstance = g_module;
+    window_class.lpszClassName = kDummyWindowClass;
+    RegisterClassW(&window_class);
+    const HWND window = CreateWindowExW(0, kDummyWindowClass, L"", WS_OVERLAPPED, 0, 0, 1, 1,
+        nullptr, nullptr, g_module, nullptr);
+    IDirect3D9* direct3d = window != nullptr ? create(D3D_SDK_VERSION) : nullptr;
+    IDirect3DDevice9* device{};
+    if (direct3d != nullptr)
+    {
+        D3DPRESENT_PARAMETERS parameters{};
+        parameters.BackBufferWidth = 1;
+        parameters.BackBufferHeight = 1;
+        parameters.BackBufferFormat = D3DFMT_UNKNOWN;
+        parameters.BackBufferCount = 1;
+        parameters.SwapEffect = D3DSWAPEFFECT_DISCARD;
+        parameters.hDeviceWindow = window;
+        parameters.Windowed = TRUE;
+        for (const D3DDEVTYPE type : {D3DDEVTYPE_HAL, D3DDEVTYPE_REF, D3DDEVTYPE_NULLREF})
+        {
+            if (SUCCEEDED(direct3d->CreateDevice(D3DADAPTER_DEFAULT, type, window,
+                    D3DCREATE_SOFTWARE_VERTEXPROCESSING, &parameters, &device)))
+                break;
+        }
+    }
+    bool found = false;
+    if (device != nullptr)
+    {
+        void** vtable = *reinterpret_cast<void***>(device);
+        *methods = {vtable[kSetSamplerStateVtableIndex], vtable[kSetTextureVtableIndex],
+            vtable[kSetPixelShaderVtableIndex]};
+        found = true;
+        device->Release();
+    }
+    if (direct3d != nullptr) direct3d->Release();
+    if (window != nullptr) DestroyWindow(window);
+    UnregisterClassW(kDummyWindowClass, g_module);
+    return found;
+}
+
+DWORD WINAPI Initialize(void*)
+{
+    // The entry hook runs before DAoC creates its renderer.
+    for (int attempt = 0; attempt < 1200; ++attempt)
+    {
+        if (GetModuleHandleW(kGameModuleName) != nullptr && GetModuleHandleW(L"d3d9.dll") != nullptr)
+        {
+            const MH_STATUS status = MH_Initialize();
+            btui::stats_window::DeviceMethods methods;
+            if ((status != MH_OK && status != MH_ERROR_ALREADY_INITIALIZED) ||
+                !FindDeviceMethods(&methods))
+            {
+                Log(L"Stats window scale: could not prepare its hooks.");
+                return 1U;
+            }
+            btui::stats_window::Install(&Log, methods);
+            return 0U;
+        }
+        Sleep(100);
+    }
+    Log(L"Stats window scale: timed out waiting for game1127.dll and d3d9.dll.");
+    return 2U;
+}
+}  // namespace
+
+// Called once by the launcher's entry hook, on the game's main thread before
+// its own startup code runs; the work happens on a thread of its own.
+extern "C" __declspec(dllexport) void WINAPI BtuiStartStatsPanel()
+{
+    if (g_started.exchange(true)) return;
+    const HANDLE thread = CreateThread(nullptr, 0, Initialize, nullptr, 0, nullptr);
+    if (thread != nullptr) CloseHandle(thread);
+    else g_started.store(false);
+}
+
+BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID)
+{
+    if (reason == DLL_PROCESS_ATTACH)
+    {
+        g_module = module;
+        DisableThreadLibraryCalls(module);
+    }
+    return TRUE;
+}

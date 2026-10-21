@@ -38,6 +38,7 @@ export class WebSocketService {
         monsterRange: 1200,
       },
       clipboardPasteEnabled: true,
+      statsPanelScaleEnabled: true,
     },
     keyBindings: {},
   };

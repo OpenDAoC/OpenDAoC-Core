@@ -84,7 +84,9 @@ export default function RecruitModal({ onClose }: { onClose: () => void }) {
     };
   }, []);
 
-  const inviteUrl = status ? `${getWebsiteOrigin()}/join?ref=${encodeURIComponent(status.code)}` : "";
+  const inviteUrl = status
+    ? `${getWebsiteOrigin()}/join?ref=${encodeURIComponent(status.code)}`
+    : "";
 
   const copy = async () => {
     try {
@@ -96,12 +98,17 @@ export default function RecruitModal({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const total = status?.tiers.length ? status.tiers[status.tiers.length - 1].count : 0;
+  const total = status?.tiers.length
+    ? status.tiers[status.tiers.length - 1].count
+    : 0;
   const marks = new Set(status?.tiers.map((t) => t.count) ?? []);
   const bonusDays = status ? daysLeft(status.bonusExpiresAt) : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75"
+      onClick={onClose}
+    >
       <div
         role="dialog"
         aria-labelledby="recruit-title"
@@ -129,8 +136,19 @@ export default function RecruitModal({ onClose }: { onClose: () => void }) {
           }}
         >
           <div>
-            <span style={{ ...eyebrow, display: "block" }}>Recruit a friend</span>
-            <h2 id="recruit-title" style={{ margin: "6px 0 0", fontFamily: DISPLAY, fontWeight: 400, fontSize: 24, color: TEXT }}>
+            <span style={{ ...eyebrow, display: "block" }}>
+              Recruit a friend
+            </span>
+            <h2
+              id="recruit-title"
+              style={{
+                margin: "6px 0 0",
+                fontFamily: DISPLAY,
+                fontWeight: 400,
+                fontSize: 24,
+                color: TEXT,
+              }}
+            >
               Roll of recruits
             </h2>
           </div>
@@ -149,15 +167,34 @@ export default function RecruitModal({ onClose }: { onClose: () => void }) {
               justifyContent: "center",
             }}
           >
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 14 14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              aria-hidden="true"
+            >
               <path d="M2 2l10 10M12 2L2 12" />
             </svg>
           </button>
         </div>
 
-        <div style={{ padding: "22px 24px", display: "flex", flexDirection: "column", gap: 22 }}>
-          {error && <div style={{ fontSize: 14, color: "#e07a6a" }}>{error}</div>}
-          {!status && !error && <div style={{ fontSize: 14, color: MUTED }}>Loading...</div>}
+        <div
+          style={{
+            padding: "22px 24px",
+            display: "flex",
+            flexDirection: "column",
+            gap: 22,
+          }}
+        >
+          {error && (
+            <div style={{ fontSize: 14, color: "#e07a6a" }}>{error}</div>
+          )}
+          {!status && !error && (
+            <div style={{ fontSize: 14, color: MUTED }}>Loading...</div>
+          )}
 
           {status && (
             <>
@@ -200,24 +237,65 @@ export default function RecruitModal({ onClose }: { onClose: () => void }) {
                 </button>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", border: `1px solid ${HAIRLINE}` }}>
-                <div style={{ padding: "16px 18px", borderRight: `1px solid ${HAIRLINE}` }}>
-                  <div style={{ fontFamily: DISPLAY, fontSize: 38, lineHeight: 1, color: GOLD_BRIGHT }}>{status.qualifiedCount}</div>
-                  <div style={{ marginTop: 6, fontSize: 12, color: MUTED }}>friends reached level {status.qualifyingLevel}</div>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                  border: `1px solid ${HAIRLINE}`,
+                }}
+              >
+                <div
+                  style={{
+                    padding: "16px 18px",
+                    borderRight: `1px solid ${HAIRLINE}`,
+                  }}
+                >
+                  <div
+                    style={{
+                      fontFamily: DISPLAY,
+                      fontSize: 38,
+                      lineHeight: 1,
+                      color: GOLD_BRIGHT,
+                    }}
+                  >
+                    {status.qualifiedCount}
+                  </div>
+                  <div style={{ marginTop: 6, fontSize: 12, color: MUTED }}>
+                    friends reached level {status.qualifyingLevel}
+                  </div>
                 </div>
                 <div style={{ padding: "16px 18px" }}>
-                  <div style={{ fontFamily: DISPLAY, fontSize: 38, lineHeight: 1, color: bonusDays > 0 ? TEXT : MUTED }}>
+                  <div
+                    style={{
+                      fontFamily: DISPLAY,
+                      fontSize: 38,
+                      lineHeight: 1,
+                      color: bonusDays > 0 ? TEXT : MUTED,
+                    }}
+                  >
                     {bonusDays}
-                    <span style={{ fontSize: 16, color: MUTED }}> {bonusDays === 1 ? "day" : "days"}</span>
+                    <span style={{ fontSize: 16, color: MUTED }}>
+                      {" "}
+                      {bonusDays === 1 ? "day" : "days"}
+                    </span>
                   </div>
-                  <div style={{ marginTop: 6, fontSize: 12, color: MUTED }}>double rested experience left</div>
+                  <div style={{ marginTop: 6, fontSize: 12, color: MUTED }}>
+                    double rested experience left
+                  </div>
                 </div>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <div
+                style={{ display: "flex", flexDirection: "column", gap: 10 }}
+              >
                 <div
                   aria-hidden="true"
-                  style={{ display: "grid", gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))`, gap: 3, alignItems: "end" }}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))`,
+                    gap: 3,
+                    alignItems: "end",
+                  }}
                 >
                   {Array.from({ length: total }, (_, i) => {
                     const filled = i < status.qualifiedCount;
@@ -248,11 +326,24 @@ export default function RecruitModal({ onClose }: { onClose: () => void }) {
                         borderBottom: "1px solid rgba(255,255,255,0.06)",
                       }}
                     >
-                      <span style={{ fontFamily: DISPLAY, fontSize: 16, color: earned ? TEXT : "rgba(232,226,216,0.5)" }}>
+                      <span
+                        style={{
+                          fontFamily: DISPLAY,
+                          fontSize: 16,
+                          color: earned ? TEXT : "rgba(232,226,216,0.5)",
+                        }}
+                      >
                         {tier.title}
                       </span>
-                      <span style={{ fontSize: 12, color: earned ? GOLD_BRIGHT : MUTED }}>
-                        {earned ? "Earned" : `${tier.count - status.qualifiedCount} more`}
+                      <span
+                        style={{
+                          fontSize: 12,
+                          color: earned ? GOLD_BRIGHT : MUTED,
+                        }}
+                      >
+                        {earned
+                          ? "Earned"
+                          : `${tier.count - status.qualifiedCount} more`}
                       </span>
                     </div>
                   );
@@ -260,7 +351,14 @@ export default function RecruitModal({ onClose }: { onClose: () => void }) {
               </div>
 
               {status.recruits.length > 0 && (
-                <div style={{ display: "flex", flexDirection: "column", maxHeight: 160, overflowY: "auto" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    maxHeight: 160,
+                    overflowY: "auto",
+                  }}
+                >
                   {status.recruits.map((r, i) => (
                     <div
                       key={i}
@@ -273,7 +371,14 @@ export default function RecruitModal({ onClose }: { onClose: () => void }) {
                         fontSize: 14,
                       }}
                     >
-                      <span style={{ display: "flex", alignItems: "center", gap: 10, color: TEXT }}>
+                      <span
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                          color: TEXT,
+                        }}
+                      >
                         <span
                           aria-hidden="true"
                           style={{
@@ -281,13 +386,26 @@ export default function RecruitModal({ onClose }: { onClose: () => void }) {
                             width: 7,
                             height: 7,
                             transform: "rotate(45deg)",
-                            background: REALM_COLORS[r.realm] || "rgba(255,255,255,0.2)",
+                            background:
+                              REALM_COLORS[r.realm] || "rgba(255,255,255,0.2)",
                           }}
                         />
-                        {r.level > 0 ? `${r.name} · ${r.level}` : "Awaiting character"}
+                        {r.level > 0
+                          ? `${r.name} · ${r.level}`
+                          : "Awaiting character"}
                       </span>
-                      <span style={{ fontSize: 12, color: r.qualified && !r.pending ? GOLD_BRIGHT : MUTED }}>
-                        {r.pending ? "Under review" : r.qualified ? "Counted" : "Levelling"}
+                      <span
+                        style={{
+                          fontSize: 12,
+                          color:
+                            r.qualified && !r.pending ? GOLD_BRIGHT : MUTED,
+                        }}
+                      >
+                        {r.pending
+                          ? "Under review"
+                          : r.qualified
+                            ? "Counted"
+                            : "Levelling"}
                       </span>
                     </div>
                   ))}

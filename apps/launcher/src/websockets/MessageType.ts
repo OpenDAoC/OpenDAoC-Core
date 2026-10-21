@@ -43,6 +43,7 @@ export enum MessageType {
   PlayerMoneyWeight = 25,
   ScoutReportUpdate = 26,
   GroupJoinRequest = 50,
+  EnhanceRequestUpdate = 51,
 
   /**
    * Outbound only, and only to be ignored: the legacy client protocol's

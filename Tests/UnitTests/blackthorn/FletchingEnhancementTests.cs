@@ -18,7 +18,7 @@ public sealed class FletchingEnhancementTests
     public void CanEnhanceItem_AllowsWeaponcraftAfterItemIsSpellcraftEnhanced()
     {
         WeaponCrafting weaponCrafting = new();
-        TestCraftingPlayer player = CreateTestPlayer();
+        TestCraftingPlayer player = CreateTestPlayer(eCraftingSkill.WeaponCrafting);
         DbInventoryItem item = CreateTestHammer(new DbItemData
         {
             HasSpellcraftEnhancement = true,
@@ -35,7 +35,7 @@ public sealed class FletchingEnhancementTests
     public void CanEnhanceItem_AllowsWeaponcraftAfterCompletedSpellcraftEnhancement()
     {
         WeaponCrafting weaponCrafting = new();
-        TestCraftingPlayer player = CreateTestPlayer();
+        TestCraftingPlayer player = CreateTestPlayer(eCraftingSkill.WeaponCrafting);
         ItemMetadata metadata = new();
         metadata.AdditionalData.CompletedEnhancementTypes.Add((int)eCraftingSkill.SpellCrafting);
         DbItemData itemData = new()
@@ -56,7 +56,7 @@ public sealed class FletchingEnhancementTests
     public void CanEnhanceItem_BlocksSecondWeaponcraftEnhancement()
     {
         WeaponCrafting weaponCrafting = new();
-        TestCraftingPlayer player = CreateTestPlayer();
+        TestCraftingPlayer player = CreateTestPlayer(eCraftingSkill.WeaponCrafting);
         DbInventoryItem item = CreateTestHammer(new DbItemData
         {
             BaseEnhancementType = (int)eCraftingSkill.WeaponCrafting
@@ -73,7 +73,7 @@ public sealed class FletchingEnhancementTests
     public void CanEnhanceItem_AllowsSpellcraftAfterFletchingEnhancement()
     {
         SpellCrafting spellCrafting = new();
-        TestCraftingPlayer player = CreateTestPlayer();
+        TestCraftingPlayer player = CreateTestPlayer(eCraftingSkill.SpellCrafting);
         DbInventoryItem item = CreateTestBow(new DbItemData
         {
             BaseEnhancementType = (int)eCraftingSkill.Fletching,
@@ -94,7 +94,7 @@ public sealed class FletchingEnhancementTests
     public void CanEnhanceItem_AllowsFletchingAfterCompletedAlchemyEnhancement()
     {
         Fletching fletching = new();
-        TestCraftingPlayer player = CreateTestPlayer();
+        TestCraftingPlayer player = CreateTestPlayer(eCraftingSkill.Fletching);
         DbInventoryItem item = CreateTestBow(new DbItemData
         {
             HasAlchemyEnhancement = true,
@@ -190,9 +190,11 @@ public sealed class FletchingEnhancementTests
         return (bool)method.Invoke(null, new object[] { item })!;
     }
 
-    private static TestCraftingPlayer CreateTestPlayer()
+    private static TestCraftingPlayer CreateTestPlayer(eCraftingSkill mainCraft)
     {
-        return (TestCraftingPlayer)RuntimeHelpers.GetUninitializedObject(typeof(TestCraftingPlayer));
+        TestCraftingPlayer player = (TestCraftingPlayer)RuntimeHelpers.GetUninitializedObject(typeof(TestCraftingPlayer));
+        typeof(GamePlayer).GetField("m_craftingPrimarySkill", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(player, mainCraft);
+        return player;
     }
 
     private sealed class TestCraftingPlayer : GamePlayer

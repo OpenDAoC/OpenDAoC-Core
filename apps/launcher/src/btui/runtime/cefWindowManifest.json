@@ -152,8 +152,8 @@
     {
       "key": "guildfinder",
       "path": "/btui/guildfinder",
-      "width": 850,
-      "height": 580,
+      "width": 1040,
+      "height": 680,
       "x": 400,
       "y": 160,
       "aliases": [{ "windowName": "GuildFinder", "toggle": true }]
@@ -161,8 +161,8 @@
     {
       "key": "guild",
       "path": "/btui/guild",
-      "width": 943,
-      "height": 620,
+      "width": 1040,
+      "height": 680,
       "x": 440,
       "y": 200,
       "aliases": [{ "windowName": "Guild", "toggle": true }]

@@ -8,8 +8,8 @@ namespace DOL.GS.Commands
     [CmdAttribute(
         "&quality",
         ePrivLevel.Player,
-        "Checks the quality assessment progress for an enhanced item.",
-        "Usage: /quality [slot] - Check quality assessment progress for item in specified slot",
+        "Checks the enhancement stage progress for an enhanced item.",
+        "Usage: /quality [slot] - Check enhancement stage progress for item in specified slot",
         "Valid slots: righthand, lefthand, helm, hands, feet, arms, legs, chest, cloak, neck, jewel, belt, ring, bracer, myth")]
     public class QualityAssessmentCommandHandler : AbstractCommandHandler, ICommandHandler
     {
@@ -17,7 +17,7 @@ namespace DOL.GS.Commands
         {
             if (args.Length < 2)
             {
-                client.Out.SendMessage("Usage: /quality [slot] - Check quality assessment progress for item in specified slot", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                client.Out.SendMessage("Usage: /quality [slot] - Check enhancement stage progress for item in specified slot", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 client.Out.SendMessage("Valid slots: righthand, lefthand, helm, hands, feet, arms, legs, chest, cloak, neck, jewel, belt, ring, bracer, myth", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }

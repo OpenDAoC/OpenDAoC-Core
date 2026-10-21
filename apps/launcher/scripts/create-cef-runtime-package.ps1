@@ -50,12 +50,14 @@ $registryVersion = Get-ProtocolConstant "kRegistryVersion"
 $requiredFiles = @(
     "btui_cef_host.exe",
     "btui_game_launcher.exe",
+    "btui_stats_panel.dll",
     "btui_window_control.exe",
     "libcef.dll"
 )
 $blackthornBinaries = @(
     "btui_cef_host.exe",
     "btui_game_launcher.exe",
+    "btui_stats_panel.dll",
     "btui_window_control.exe"
 )
 
@@ -76,7 +78,7 @@ Remove-Item -LiteralPath $archivePath -Force -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath $stagingPath -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $stagingPath | Out-Null
 
-# Include the four Blackthorn native files and CEF runtime files only. Build
+# Include the Blackthorn native files and CEF runtime files only. Build
 # directories often contain stale .surface/.registry files and experimental
 # binaries; those must never become part of the player download.
 foreach ($file in $requiredFiles) {

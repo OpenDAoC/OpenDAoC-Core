@@ -1,6 +1,7 @@
 import path from "node:path";
 import type { ChildProcess, SpawnOptions } from "node:child_process";
 import { resolveLinuxGameRunner } from "./platform-runtime.ts";
+import { statsPanelScaleAllowed } from "./stats-panel-scale.ts";
 import { LinuxGamePatcher } from "./linux-game-patcher.ts";
 import { waitForDaocProcess } from "./processes.ts";
 import type {
@@ -27,6 +28,7 @@ export interface DaocLaunchRequest {
   btuiRegistryPath?: string | null;
   launcherConfigPath?: string | null;
   clipboardPasteEnabled?: boolean;
+  statsPanelScaleEnabled?: boolean;
   charPatch?: readonly string[];
   buttonPatch?: readonly string[];
   monsterRange?: number;
@@ -188,6 +190,12 @@ export class GameLauncher {
               ? ""
               : String(request.monsterRange),
           BT_LAUNCHER_CHAR_PATCHES: (request.charPatch ?? []).join(","),
+          // The helper loads btui_stats_panel.dll from its own directory.
+          BT_LAUNCHER_STATS_PANEL: statsPanelScaleAllowed(
+            request.statsPanelScaleEnabled,
+          )
+            ? "1"
+            : "",
           BT_LAUNCHER_BUTTON_PATCHES: (request.buttonPatch ?? []).join(","),
         },
       };

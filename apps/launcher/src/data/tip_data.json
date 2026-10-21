@@ -27,7 +27,7 @@
   },
   {
     "Title": "Enhancing",
-    "Description": "Enhance items with the /enhance window. It's a good way to push your equipment beyond its base quality. Enhancing other players gear will get your experience and skill ups!",
+    "Description": "Enhance items with the /enhance window, using your main craft. It is always free, and the window shows exactly what you get before you commit. An item can take one base craft, one Spellcrafting and one Alchemy enhancement, so enhance your group members' gear too: you earn skill ups as it passes each stage and completion experience when it finishes.",
     "ClassID": [0],
     "PlayerMinLevel": 15,
     "PlayerMaxLevel": 0,

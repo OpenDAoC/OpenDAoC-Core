@@ -4199,6 +4199,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     return (
       <SelectClassView
         isBrowseMode={isBrowseMode}
+        playerRealm={playerRealm}
         onClassSelect={handleClassSelect}
         tabBar={renderTabBar()}
       />
@@ -7842,7 +7843,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                             {!canCraftPiece && (
                               <div className="text-[13px] text-amber-400">
                                 Requires {craftPieceRecipe.skill} skill; you
-                                have {getCraftSkill(
+                                have{" "}
+                                {getCraftSkill(
                                   playerInfo,
                                   craftPieceRecipe.skillType as eCraftingSkill,
                                 )}
@@ -7979,7 +7981,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                                 {gemRec?.skill != null && !canCraftGem && (
                                   <div className="text-[13px] text-amber-400">
                                     Requires {gemRec.skill} Spellcrafting; you
-                                    have {getCraftSkill(
+                                    have{" "}
+                                    {getCraftSkill(
                                       playerInfo,
                                       eCraftingSkill.SpellCrafting,
                                     )}

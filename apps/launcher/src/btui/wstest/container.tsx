@@ -14,7 +14,6 @@ import { useClientStore } from "../../store/clientStore";
 import { useEffect, useState } from "react";
 import Salvage from "../salvage";
 import { useListen } from "../../hooks/useListen";
-import Enhance from "../enhance";
 import { useLocalStorage } from "@uidotdev/usehooks";
 import { websocketService } from "../../services/websocketService";
 import { isCompanionWindow, isTauri } from "../../http/http";

@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { httpGet } from "../../http/http";
+import { httpGet, httpPost } from "../../http/http";
+import { getBTRealtimeEventName } from "../../services/cefRealtimeBridge";
 import { eCraftingSkill } from "../../util";
+import { MessageType } from "../../websockets/MessageType";
 import Enhance from "./index";
 
 vi.mock("../../http/http", () => ({
@@ -30,29 +32,87 @@ vi.mock("../hooks/useEquippedGear", () => ({
 }));
 
 const mockedHttpGet = vi.mocked(httpGet);
+const mockedHttpPost = vi.mocked(httpPost);
 
-const materialPreview = (skill: eCraftingSkill) => ({
-  skill,
-  crafterName: "Test crafter",
-  preview: {
-    barsNeeded: 4,
-    barsCount: 10,
-    name: "heartwood wooden boards",
-    levelIncrease: 3,
-    qualityIncrease: 3,
+const materials = (barsNeeded: number, barsCount = 8) => ({
+  barsNeeded,
+  barsCount,
+  name: "arcanium bars",
+  levelIncrease: 3,
+  qualityIncrease: 3,
+});
+
+const falchion = {
+  objectId: "falchion",
+  name: "Bloodied Falchion",
+  model: 1,
+  level: 42,
+  quality: 94,
+  slot: 10,
+  baseEnhancementPreview: {
+    skill: eCraftingSkill.WeaponCrafting,
+    resultText: "+3 levels · +3% quality",
+    preview: materials(0),
   },
+  spellcraftEnhancementPreview: {
+    skill: eCraftingSkill.SpellCrafting,
+    error:
+      "Only a crafter whose main craft is Spellcrafting can add this enhancement.",
+  },
+  alchemyEnhancementPreview: {
+    skill: eCraftingSkill.Alchemy,
+    error:
+      "Only a crafter whose main craft is Alchemy can add this enhancement.",
+  },
+  awakening: { step: 0, steps: 3, points: 0, pointsNeeded: 120 },
+};
+
+const gauntlets = {
+  objectId: "gauntlets",
+  name: "Ironbound Gauntlets",
+  model: 2,
+  level: 36,
+  quality: 99,
+  slot: 22,
+  baseEnhancement: {
+    enhancementType: eCraftingSkill.ArmorCrafting,
+    enhancedBy: "Archer",
+  },
+  spellcraftEnhancement: {
+    enhancementType: eCraftingSkill.SpellCrafting,
+    enhancedBy: "Oskar",
+    result: "Traveler's Speed",
+  },
+  awakening: { step: 3, steps: 3, points: 90, pointsNeeded: 90 },
+};
+
+const playersResponse = (extra: object = {}) => ({
+  success: true,
+  primaryCraftSkill: eCraftingSkill.WeaponCrafting,
+  pendingRequests: [],
+  outgoingRequests: [],
+  players: [
+    { name: "Archer", items: [falchion, gauntlets] },
+    {
+      name: "Brynn",
+      items: [
+        { ...falchion, objectId: "brynn-axe", name: "Rimefang Hand Axe" },
+      ],
+    },
+  ],
+  ...extra,
 });
 
 const renderEnhance = () =>
   render(
     <Enhance
-      chosenCraftSkill={eCraftingSkill.SpellCrafting}
+      chosenCraftSkill={eCraftingSkill.WeaponCrafting}
       inventoryItems={[]}
       playerInfo={
         {
           name: "Archer",
           level: 50,
-          craftSkillValue: eCraftingSkill.SpellCrafting,
+          craftSkillValue: eCraftingSkill.WeaponCrafting,
         } as never
       }
       refetchInventory={vi.fn()}
@@ -61,95 +121,183 @@ const renderEnhance = () =>
     />,
   );
 
-describe("Enhance server response integration", () => {
+const slotRow = (name: RegExp) => screen.getByRole("region", { name });
+
+describe("Enhance window", () => {
   beforeEach(() => {
     mockedHttpGet.mockReset();
+    mockedHttpPost.mockReset();
+    mockedHttpGet.mockResolvedValue(playersResponse());
+    mockedHttpPost.mockResolvedValue({ success: true });
   });
 
-  it("shows only remaining material routes for an ordinary base-enhanced bow", async () => {
-    mockedHttpGet.mockResolvedValue({
-      success: true,
-      pendingRequests: [],
-      players: [
-        {
-          name: "Archer",
-          items: [
-            {
-              objectId: "ordinary-bow",
-              id_nb: "ordinary_bow",
-              name: "Ordinary Fletched Bow",
-              model: 471,
-              level: 40,
-              slot: 13,
-              baseEnhancement: {
-                enhancementType: eCraftingSkill.Fletching,
-                enhancedBy: "Fletcher",
-              },
-              spellcraftEnhancementPreview: materialPreview(
-                eCraftingSkill.SpellCrafting,
-              ),
-              alchemyEnhancementPreview: materialPreview(
-                eCraftingSkill.Alchemy,
-              ),
-            },
-          ],
-        },
-      ],
-    });
-
+  it("shows your craft's enhancement and who can add the others", async () => {
     renderEnhance();
 
+    const base = await screen.findByRole("region", {
+      name: /^Weaponcrafting:/,
+    });
+    expect(
+      within(base).getByText("+3 levels · +3% quality"),
+    ).toBeInTheDocument();
+    expect(
+      within(base).getByText("Level 42 → 45 · Quality 94% → 97%"),
+    ).toBeInTheDocument();
+    expect(
+      within(base).getByRole("button", { name: "Enhance" }),
+    ).toBeInTheDocument();
+
+    const spellcraft = slotRow(/^Spellcrafting:/);
+    expect(
+      within(spellcraft).getByText(
+        "A crafter who specializes in Spellcrafting can add this.",
+      ),
+    ).toBeInTheDocument();
+    expect(within(spellcraft).queryByRole("button")).not.toBeInTheDocument();
+    expect(
+      within(slotRow(/^Alchemy:/)).getByText(
+        "A crafter who specializes in Alchemy can add this.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("lets an Alchemist add Alchemy on top of a base craft enhancement", async () => {
+    mockedHttpGet.mockResolvedValue(
+      playersResponse({
+        primaryCraftSkill: eCraftingSkill.Alchemy,
+        players: [
+          {
+            name: "Archer",
+            items: [
+              {
+                ...falchion,
+                baseEnhancementPreview: undefined,
+                baseEnhancement: {
+                  enhancementType: eCraftingSkill.WeaponCrafting,
+                  enhancedBy: "Kara",
+                },
+                alchemyEnhancementPreview: {
+                  skill: eCraftingSkill.Alchemy,
+                  resultText: "Cold Blast proc · 60",
+                  preview: materials(0),
+                },
+                awakening: { step: 2, steps: 3, points: 80, pointsNeeded: 120 },
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    renderEnhance();
+
+    const alchemy = await screen.findByRole("region", { name: /^Alchemy:/ });
+    expect(
+      within(alchemy).getByText("Cold Blast proc · 60"),
+    ).toBeInTheDocument();
+    fireEvent.click(within(alchemy).getByRole("button", { name: "Enhance" }));
+
+    expect(mockedHttpPost).toHaveBeenCalledWith("enhance/complete", {
+      player: "Archer",
+      itemId: "falchion",
+      craftSkillValue: eCraftingSkill.Alchemy,
+    });
+  });
+
+  it("enhances your own item with your main craft", async () => {
+    renderEnhance();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Enhance" }));
+
+    expect(mockedHttpPost).toHaveBeenCalledWith("enhance/complete", {
+      player: "Archer",
+      itemId: "falchion",
+      craftSkillValue: eCraftingSkill.WeaponCrafting,
+    });
+  });
+
+  it("asks another player before enhancing their item", async () => {
+    mockedHttpPost.mockResolvedValue({
+      success: true,
+      pendingApproval: true,
+      message: "Brynn must approve this enhancement in /enhance.",
+    });
+    renderEnhance();
+
+    fireEvent.click(await screen.findByRole("radio", { name: /Brynn/ }));
     fireEvent.click(
-      await screen.findByRole("button", {
-        name: /Ordinary Fletched Bow/i,
+      within(slotRow(/^Weaponcrafting:/)).getByRole("button", {
+        name: "Ask Brynn",
       }),
     );
 
     expect(
-      screen.getByRole("button", { name: /Spellcraft enhancement/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Alchemy enhancement/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /Fletching enhancement/i }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(/DF ·/i)).not.toBeInTheDocument();
-  });
-
-  it("does not keep a fully enhanced item in the target list", async () => {
-    mockedHttpGet.mockResolvedValue({
-      success: true,
-      pendingRequests: [],
-      players: [
-        {
-          name: "Archer",
-          items: [
-            {
-              objectId: "complete-bow",
-              id_nb: "complete_bow",
-              name: "Fully Enhanced Bow",
-              baseEnhancement: {
-                enhancementType: eCraftingSkill.Fletching,
-                enhancedBy: "Fletcher",
-              },
-              spellcraftEnhancement: {
-                enhancementType: eCraftingSkill.SpellCrafting,
-                enhancedBy: "Spellcrafter",
-              },
-            },
-          ],
-        },
-      ],
-    });
-
-    renderEnhance();
-
-    expect(
       await screen.findByText(
-        "No nearby targets have items ready for enhancement.",
+        "Brynn must approve this enhancement in /enhance.",
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Fully Enhanced Bow")).not.toBeInTheDocument();
+  });
+
+  it("shows a fully enhanced item with all stages complete", async () => {
+    renderEnhance();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Ironbound Gauntlets/ }),
+    );
+
+    expect(
+      within(slotRow(/^Armorcrafting:/)).getByText("by Archer"),
+    ).toBeInTheDocument();
+    expect(
+      within(slotRow(/^Spellcrafting:/)).getByText("by Oskar"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "3 of 3 stages complete" }),
+    ).toBeInTheDocument();
+  });
+
+  it("prompts the owner when a pushed request arrives, and accepts it", async () => {
+    renderEnhance();
+    await screen.findByRole("region", { name: /^Weaponcrafting:/ });
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(
+          getBTRealtimeEventName(MessageType.EnhanceRequestUpdate),
+          {
+            detail: {
+              Type: MessageType.EnhanceRequestUpdate,
+              Data: {
+                pendingRequests: [
+                  {
+                    requestId: "req-1",
+                    enhancerName: "Kara",
+                    itemId: "falchion",
+                    itemName: "Bloodied Falchion",
+                    itemSlot: 10,
+                    craftSkillValue: eCraftingSkill.WeaponCrafting,
+                    secondsRemaining: 30,
+                    resultText: "+3 levels · +3% quality",
+                  },
+                ],
+                outgoingRequests: [],
+              },
+            },
+          },
+        ),
+      );
+    });
+
+    const prompt = await screen.findByRole("alertdialog", {
+      name: "Enhancement request from Kara",
+    });
+    expect(
+      within(prompt).getByText(/\+3 levels · \+3% quality/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(within(prompt).getByRole("button", { name: "Accept" }));
+
+    expect(mockedHttpPost).toHaveBeenCalledWith("enhance/request/accept", {
+      requestId: "req-1",
+    });
   });
 });

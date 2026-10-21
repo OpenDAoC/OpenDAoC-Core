@@ -91,7 +91,7 @@ type StandingPanel = typeof HOW_TO_TAB | typeof OBJECTIVES_TAB;
 const STANDING_ACTIVITIES = [
   "Group with new players",
   "Enhance another player's item",
-  "Another player completes the quality assessment of items you crafted",
+  "Another player finishes the enhancement stages of an item you crafted",
   "Fulfill craft orders for another player",
   "Slay Green Knight, Glacier Giant, or Evern",
   "Slay your realm's Dragon",
@@ -760,7 +760,7 @@ function HowToPanel({ qualifyDays }: { qualifyDays: number }) {
             Nothing is applied until you have earned points for the same realm
             over {qualifyDays} days in a row. They doesn't need to be
             consecutive days. Earning points for a different realm resets the
-            streak and discards the bank (points from Quality Assessment won't
+            streak and discards the bank (points from enhancement stages won't
             break the streak). Finishing the streak releases what you banked,
             and after that every day you earn points they will be applied at the
             end of the day.

@@ -60,11 +60,33 @@ namespace DOL.Database
         [JsonPropertyName("spellcraftEnhancementStatValue")]
         public int SpellcraftEnhancementStatValue { get; set; }
 
-        [JsonPropertyName("darknessFallsSealRewardMultiplier")]
-        public int DarknessFallsSealRewardMultiplier { get; set; } = 1;
+        /// <summary>
+        /// Awakening steps (0-3) each enhancement has already applied. Null on enhancements made before
+        /// awakening steps were tracked: a Forge is seeded from its assessment progress on first use, and
+        /// Spellcraft and Alchemy kept their effects at full strength from the start.
+        /// </summary>
+        [JsonPropertyName("forgeStepsApplied")]
+        public int? ForgeStepsApplied { get; set; }
 
-        [JsonPropertyName("darknessFallsSealBonusRewardsClaimed")]
-        public bool DarknessFallsSealBonusRewardsClaimed { get; set; }
+        [JsonPropertyName("spellcraftStepsApplied")]
+        public int? SpellcraftStepsApplied { get; set; }
+
+        [JsonPropertyName("alchemyStepsApplied")]
+        public int? AlchemyStepsApplied { get; set; }
+
+        /// <summary>The alchemy proc chosen when the item was enhanced, and its full-strength value.</summary>
+        [JsonPropertyName("alchemyProcType")]
+        public string AlchemyProcType { get; set; } = string.Empty;
+
+        [JsonPropertyName("alchemyProcValue")]
+        public int AlchemyProcValue { get; set; }
+
+        /// <summary>
+        /// The item's identity before its first enhancement. Every enhancement replaces the item with a new
+        /// object, so the Spellcraft and Alchemy picks key on this instead, and stay the same after a Forge.
+        /// </summary>
+        [JsonPropertyName("infusionSeed")]
+        public string InfusionSeed { get; set; } = string.Empty;
 
         [JsonPropertyName("darknessFallsMerchantDrop")]
         public bool DarknessFallsMerchantDrop { get; set; }
@@ -584,8 +606,12 @@ namespace DOL.Database
                 SpellcraftEnhancementStatSlot = additionalData.SpellcraftEnhancementStatSlot,
                 SpellcraftEnhancementStatProperty = additionalData.SpellcraftEnhancementStatProperty,
                 SpellcraftEnhancementStatValue = additionalData.SpellcraftEnhancementStatValue,
-                DarknessFallsSealRewardMultiplier = additionalData.DarknessFallsSealRewardMultiplier,
-                DarknessFallsSealBonusRewardsClaimed = additionalData.DarknessFallsSealBonusRewardsClaimed,
+                ForgeStepsApplied = additionalData.ForgeStepsApplied,
+                SpellcraftStepsApplied = additionalData.SpellcraftStepsApplied,
+                AlchemyStepsApplied = additionalData.AlchemyStepsApplied,
+                AlchemyProcType = additionalData.AlchemyProcType ?? string.Empty,
+                AlchemyProcValue = additionalData.AlchemyProcValue,
+                InfusionSeed = additionalData.InfusionSeed ?? string.Empty,
                 DarknessFallsMerchantDrop = additionalData.DarknessFallsMerchantDrop,
                 DarknessFallsMerchantLevelCap = additionalData.DarknessFallsMerchantLevelCap,
                 DarknessFallsMerchantDropActivated = additionalData.DarknessFallsMerchantDropActivated,

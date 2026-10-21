@@ -311,51 +311,33 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(response.Error) && response.Preview == null) return response;
             if (response.Preview != null)
             {
-                if (response.Preview.EffectiveTierDifference < -4)
-                {
-                    response.Preview.EffectiveTierDifference = -4;
-                }
+                // The proc is picked from the item itself, so the preview always names the proc the item will get.
+                string procType = ChooseEnhancementProcType(weapon.Object_Type, SpellCrafting.GetSpellcraftEnhancementSourceKey(weapon));
+                // Sized from the item's level before any enhancement, so the offer does not grow as a Forge awakens.
+                int itemLevel = weapon.ItemData?.ItemLevelPreEnhancement > 0 ? weapon.ItemData.ItemLevelPreEnhancement : weapon.Level;
+                int procValue = GetEnhancementProcValue(weapon.Object_Type, itemLevel, procType, response.Preview.EffectiveTierDifference);
 
+                response.Preview.procType = procType;
+                response.Preview.procName = GetEnhancementProcName(procType);
+                response.Preview.procValue = procValue;
                 response.Preview.procValues = new Dictionary<string, int>();
-                if (weapon.Object_Type >= (int)eObjectType._FirstArmor && weapon.Object_Type <= (int)eObjectType._LastArmor)
-                {
-                    response.Preview.procValues.Add("Melee Health Buffer", (int)((double)weapon.Level * 1.5));
-                    response.Preview.procValues.Add("Heal", (int)((double)weapon.Level * 1.25));
-                    response.Preview.procValues.Add("DoT", (int)((double)weapon.Level * 1.1));
-                    response.Preview.procValues.Add("Lifedrain", (int)((double)weapon.Level * 1.1));
-                }
-                else if ((weapon.Object_Type >= (int)eObjectType._FirstWeapon && weapon.Object_Type <= (int)eObjectType._LastWeapon) || weapon.Object_Type == (int)eObjectType.Shield)
-                {
-
-                    response.Preview.procValues.Add("Cold DD", (int)((double)weapon.Level * 1.5));
-                    response.Preview.procValues.Add("Heat DD", (int)((double)weapon.Level * 1.5));
-                    response.Preview.procValues.Add("Spirit DD", (int)((double)weapon.Level * 1.5));
-                    response.Preview.procValues.Add("Energy DD", (int)((double)weapon.Level * 1.5));
-                    response.Preview.procValues.Add("DoT", (int)((double)weapon.Level * 1.1));
-                    response.Preview.procValues.Add("Lifedrain", (int)((double)weapon.Level * 1.1));
-                }
-                foreach (var kvp in response.Preview.procValues.ToList())
-                {
-                    int newValue = (int)((double)kvp.Value * (Math.Pow(0.85d, response.Preview.EffectiveTierDifference)));
-                    response.Preview.procValues.Remove(kvp.Key);
-                    response.Preview.procValues.Add(kvp.Key, newValue);
-
-                }
-
-
-
-
-
+                if (procValue > 0)
+                    response.Preview.procValues.Add(procType, procValue);
             }
             return response;
         }
 
+        /// <summary>
+        /// Checks the previewed proc can be granted. The proc itself is recorded on the item by
+        /// RecordInfusion and only reaches the item as it awakens.
+        /// </summary>
         public override EnhancementResult EnhanceItem(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, EnhancementPreview preview, DbItemUnique weapon, GameInventoryItem originalItem)
         {
-            string procType = ApplyRandomEnhancementProc(weapon, weapon.Level, preview);
-            if (string.IsNullOrEmpty(procType))
+            string procType = preview?.procType;
+            int procValue = preview?.procValue ?? 0;
+            if (string.IsNullOrEmpty(procType) || procValue <= 0 || FindEnhancementProcSpell(procType, procValue) == null)
             {
-                string msg = $"No valid alchemy proc was available for {weapon.Name}";
+                string msg = $"No valid alchemy proc was available for {weapon.Name} ({procType} {procValue})";
                 log.Error($"EnhancementManager - Alchemy - {msg}");
                 playerWithItemBeingEnhanced.Debug(msg);
                 return new EnhancementResult
@@ -368,151 +350,140 @@ namespace DOL.GS
             {
                 procType = procType
             };
-
         }
 
-        public static string ApplyRandomEnhancementProc(DbItemTemplate weapon, int itemLevel, EnhancementPreview preview = null)
+        protected override void RecordInfusion(ItemMetadataAdditionalData additionalData, EnhancementPreview preview)
         {
-            if (weapon == null)
-                return string.Empty;
-
-            return ApplyRandomEnhancementProc(
-                weapon.Object_Type,
-                weapon.Level,
-                itemLevel,
-                preview,
-                (spellId, levelRequirement) =>
-                {
-                    weapon.ProcSpellID = spellId;
-                    weapon.LevelRequirement = levelRequirement;
-                });
+            additionalData.AlchemyProcType = preview?.procType ?? string.Empty;
+            additionalData.AlchemyProcValue = preview?.procValue ?? 0;
         }
 
-        public static string ApplyRandomEnhancementProc(DbInventoryItem weapon, int itemLevel, EnhancementPreview preview = null)
+        public const int MaxEnhancementProcValue = 124;
+
+        public static string ChooseEnhancementProcType(int objectType, string sourceKey)
         {
-            if (weapon == null)
-                return string.Empty;
+            int roll = StableRoll($"{sourceKey}:alchemy");
+            if (objectType >= (int)eObjectType._FirstArmor && objectType <= (int)eObjectType._LastArmor)
+            {
+                if (roll < 45)
+                    return "Melee Health Buffer";
+                if (roll < 70)
+                    return "Heal";
+                if (roll < 90)
+                    return "DoT";
+                return "Lifedrain";
+            }
 
-            return ApplyRandomEnhancementProc(
-                weapon.Object_Type,
-                weapon.Level,
-                itemLevel,
-                preview,
-                (spellId, levelRequirement) =>
-                {
-                    weapon.ProcSpellID = spellId;
-                    weapon.LevelRequirement = levelRequirement;
-                });
+            if ((objectType >= (int)eObjectType._FirstWeapon && objectType <= (int)eObjectType._LastWeapon) || objectType == (int)eObjectType.Shield)
+            {
+                if (roll <= 15)
+                    return "Cold DD";
+                if (roll <= 30)
+                    return "Heat DD";
+                if (roll <= 45)
+                    return "Spirit DD";
+                if (roll <= 60)
+                    return "Energy DD";
+                if (roll <= 80)
+                    return "DoT";
+                return "Lifedrain";
+            }
+
+            return string.Empty;
         }
 
-        private static string ApplyRandomEnhancementProc(int objectType, int level, int itemLevel, EnhancementPreview preview, Action<int, int> applyProc)
+        /// <summary>
+        /// Full-strength proc value. Enhancers below the item's tier lose 15% per tier; enhancers at or
+        /// above it get the item's full value.
+        /// </summary>
+        public static int GetEnhancementProcValue(int objectType, int itemLevel, string procType, int effectiveTierDifference)
+        {
+            if (string.IsNullOrEmpty(procType))
+                return 0;
+
+            Dictionary<string, int> procValues = BuildEnhancementProcValues(objectType, itemLevel);
+            if (!procValues.TryGetValue(procType, out int baseValue))
+                return 0;
+
+            double value = baseValue * Math.Pow(0.85d, Math.Max(0, effectiveTierDifference));
+            return Math.Clamp((int)value, 1, MaxEnhancementProcValue);
+        }
+
+        public static string GetEnhancementProcName(string procType)
+        {
+            return procType switch
+            {
+                "Melee Health Buffer" => "Ablative",
+                "DoT" => "Damage over Time",
+                "Cold DD" => "Cold Blast",
+                "Heat DD" => "Heat Blast",
+                "Spirit DD" => "Spirit Blast",
+                "Energy DD" => "Energy Blast",
+                _ => procType ?? string.Empty
+            };
+        }
+
+        public static DbSpell FindEnhancementProcSpell(string procType, int procValue)
         {
             if (EnhancementSpells.Count == 0)
             {
                 EnhancementSpells = GameServer.Database.SelectObjects<DbSpell>(DB.Column("PackageID").IsEqualTo("ENHANCEMENT_PROCS")).ToList();
             }
 
-            int procValue = -1;
-            string procType = "";
-            int rnd = Util.Random(1, 100);
-            if (objectType >= (int)eObjectType._FirstArmor && objectType <= (int)eObjectType._LastArmor)
+            return procType switch
             {
-                if (rnd < 45)
-                {
-                    procType = "Melee Health Buffer";
-                }
-                else if (rnd < 70)
-                {
-                    procType = "Heal";
-                }
-                else if (rnd < 90)
-                {
-                    procType = "DoT";
-                }
-                else
-                {
-                    procType = "Lifedrain";
-                }
-            }
-            else if ((objectType >= (int)eObjectType._FirstWeapon && objectType <= (int)eObjectType._LastWeapon) || objectType == (int)eObjectType.Shield)
+                "Melee Health Buffer" => EnhancementSpells.FirstOrDefault(A => A.Type == "AblativeArmor" && A.Value == procValue),
+                "Heal" => EnhancementSpells.FirstOrDefault(A => A.Type == "Heal" && A.Value == procValue),
+                "DoT" => EnhancementSpells.FirstOrDefault(A => A.Type == "DamageOverTime" && A.Damage == procValue),
+                "Lifedrain" => EnhancementSpells.FirstOrDefault(A => A.Type == "Lifedrain" && A.Damage == procValue),
+                "Cold DD" => EnhancementSpells.FirstOrDefault(A => A.Type == "DirectDamage" && A.DamageType == (int)eDamageType.Cold && A.Damage == procValue),
+                "Heat DD" => EnhancementSpells.FirstOrDefault(A => A.Type == "DirectDamage" && A.DamageType == (int)eDamageType.Heat && A.Damage == procValue),
+                "Spirit DD" => EnhancementSpells.FirstOrDefault(A => A.Type == "DirectDamage" && A.DamageType == (int)eDamageType.Spirit && A.Damage == procValue),
+                "Energy DD" => EnhancementSpells.FirstOrDefault(A => A.Type == "DirectDamage" && A.DamageType == (int)eDamageType.Energy && A.Damage == procValue),
+                _ => null
+            };
+        }
+
+        /// <summary>
+        /// Sets the item's proc to the strength it has reached after the given number of awakening steps.
+        /// </summary>
+        public static bool ApplyEnhancementProcStep(DbInventoryItem item, string procType, int fullValue, int step, int itemLevel)
+        {
+            if (item == null || string.IsNullOrEmpty(procType))
+                return false;
+
+            int value = QualityAssessmentService.GetAwakenedValue(fullValue, step);
+            if (value <= 0)
             {
-                if (rnd <= 15)
-                {
-                    procType = "Cold DD";
-                }
-                else if (rnd <= 30)
-                {
-                    procType = "Heat DD";
-                }
-                else if (rnd <= 45)
-                {
-                    procType = "Spirit DD";
-                }
-                else if (rnd <= 60)
-                {
-                    procType = "Energy DD";
-                }
-                else if (rnd <= 80)
-                {
-                    procType = "DoT";
-                }
-                else
-                {
-                    procType = "Lifedrain";
-                }
+                item.ProcSpellID = 0;
+                return true;
             }
 
-            Dictionary<string, int> procValues = preview?.procValues ?? BuildEnhancementProcValues(objectType, itemLevel);
-            if (procValues == null || !procValues.ContainsKey(procType))
-            {
-                string msg = $"Unable to resolve enhancement proc values for {procType}. itemLevel - {itemLevel}";
-                log.Error($"EnhancementManager - Alchemy - {msg}");
-                return string.Empty;
-            }
-            procValue = procValues[procType];
-            if (preview != null && preview.EffectiveTierDifference < 0)
-            {
-                procValue = (int)((double)procValue * (Math.Pow(0.85d, Math.Abs((double)preview.EffectiveTierDifference))));
-            }
-
-
-            DbSpell procSpell = null;
-            switch (procType)
-            {
-                case "Melee Health Buffer":
-                    procSpell = EnhancementSpells.Where(A => A.Type == "AblativeArmor" && A.Value == procValue).FirstOrDefault();
-                    break;
-                case "Heal":
-                    procSpell = EnhancementSpells.Where(A => A.Type == "Heal" && A.Value == procValue).FirstOrDefault();
-                    break;
-                case "DoT":
-                    procSpell = EnhancementSpells.Where(A => A.Type == "DamageOverTime" && A.Damage == procValue).FirstOrDefault();
-                    break;
-                case "Lifedrain":
-                    procSpell = EnhancementSpells.Where(A => A.Type == "Lifedrain" && A.Damage == procValue).FirstOrDefault();
-                    break;
-                case "Cold DD":
-                    procSpell = EnhancementSpells.Where(A => A.Type == "DirectDamage" && A.DamageType == (int)eDamageType.Cold && A.Damage == procValue).FirstOrDefault();
-                    break;
-                case "Heat DD":
-                    procSpell = EnhancementSpells.Where(A => A.Type == "DirectDamage" && A.DamageType == (int)eDamageType.Heat && A.Damage == procValue).FirstOrDefault();
-                    break;
-                case "Spirit DD":
-                    procSpell = EnhancementSpells.Where(A => A.Type == "DirectDamage" && A.DamageType == (int)eDamageType.Spirit && A.Damage == procValue).FirstOrDefault();
-                    break;
-                case "Energy DD":
-                    procSpell = EnhancementSpells.Where(A => A.Type == "DirectDamage" && A.DamageType == (int)eDamageType.Energy && A.Damage == procValue).FirstOrDefault();
-                    break;
-            }
+            DbSpell procSpell = FindEnhancementProcSpell(procType, value);
             if (procSpell == null)
             {
-                string msg = $"Can't find proc spell for value {procValue} procType {procType} EnhancementSpells {EnhancementSpells.Count}";
-                log.Error($"EnhancementManager - Alchemy - {msg}");
-                return string.Empty;
+                log.Error($"EnhancementManager - Alchemy - Can't find proc spell for value {value} procType {procType} EnhancementSpells {EnhancementSpells.Count}");
+                return false;
             }
-            applyProc(procSpell.SpellID, level - 4);
 
-            return procType;
+            item.ProcSpellID = procSpell.SpellID;
+            item.LevelRequirement = Math.Max(0, itemLevel - 4);
+            return true;
+        }
+
+        private static int StableRoll(string key)
+        {
+            unchecked
+            {
+                uint hash = 2166136261;
+                foreach (char c in key ?? string.Empty)
+                {
+                    hash ^= c;
+                    hash *= 16777619;
+                }
+
+                return (int)(hash % 100) + 1;
+            }
         }
 
         private static Dictionary<string, int> BuildEnhancementProcValues(int objectType, int itemLevel)

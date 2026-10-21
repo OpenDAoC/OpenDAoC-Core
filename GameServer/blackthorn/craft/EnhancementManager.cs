@@ -299,9 +299,43 @@ namespace DOL.GS
             set;
         }
         public int EnhancementMobsRequired { get;  set; }
+
+        /// <summary>
+        /// What this enhancement grants at full strength, in a line a player can read.
+        /// </summary>
+        public string ResultText
+        {
+            get
+            {
+                if (Preview == null)
+                    return string.Empty;
+
+                if (DarknessFallsSealEnhancement)
+                    return "Grows in level through its stages";
+
+                return Skill switch
+                {
+                    eCraftingSkill.Alchemy => Preview.procValue > 0 ? $"{Preview.procName} proc · {Preview.procValue}" : string.Empty,
+                    eCraftingSkill.SpellCrafting => Preview.statToAddValue <= 0
+                        ? Preview.spellcraftSpellName ?? string.Empty
+                        : SpellCrafting.DescribeAdaptiveResult(Preview.spellcraftSpellName, Preview.statToAddValue),
+                    _ => DescribeBaseGain(Preview.LevelIncrease, Preview.QualityIncrease),
+                };
+            }
+        }
+
+        /// <summary>The base craft's gain, already capped at the level and quality limits.</summary>
+        private static string DescribeBaseGain(int levels, int quality)
+        {
+            List<string> parts = new();
+            if (levels > 0)
+                parts.Add(levels == 1 ? "+1 level" : $"+{levels} levels");
+            if (quality > 0)
+                parts.Add($"+{quality}% quality");
+            return parts.Count > 0 ? string.Join(" · ", parts) : "Already at the level and quality limits";
+        }
+
         public bool DarknessFallsSealEnhancement { get; set; }
-        public bool CompletedMasterpieceBonus { get; set; }
-        public int RewardMultiplier { get; set; }
         public string SealCostId { get; set; }
         public string SealCostName { get; set; }
         public int SealCostCount { get; set; }
@@ -348,6 +382,10 @@ namespace DOL.GS
         public string statToAdd { get; set; }
         public int statToAddValue { get; set; }
         public Dictionary<string, int> procValues { get; set; }
+        /// <summary>The single alchemy proc this enhancement grants, at full strength.</summary>
+        public string procType { get; set; }
+        public string procName { get; set; }
+        public int procValue { get; set; }
         public string spellcraftSpellName { get; set; }
         public string spellcraftSpellDescription { get; set; }
         public int spellcraftSpellIcon { get; set; }

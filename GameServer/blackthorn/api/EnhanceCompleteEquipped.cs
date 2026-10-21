@@ -149,6 +149,9 @@ namespace DOL.GS
                     }
 
                     bool itemUsesDarknessFallsSeals = EnhanceGetPlayers.UsesDarknessFallsSeals(dbItem);
+                    // Seal items spend seals, so they are only enhanced one at a time, never in bulk.
+                    if (itemUsesDarknessFallsSeals)
+                        continue;
 
                     EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedCraftSkill, itemUsesDarknessFallsSeals);
                     bool usesDarknessFallsSeals = itemUsesDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, dbItem, selectedSkill);
@@ -156,7 +159,7 @@ namespace DOL.GS
                         continue;
 
                     requestedItems.Add(dbItem.Name);
-                    EnhancementRequestService.CreateOrRefresh(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedSkill, itemUsesDarknessFallsSeals);
+                    EnhancementRequestService.CreateOrRefresh(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedSkill, itemUsesDarknessFallsSeals, choice.Preview?.ResultText);
                 }
 
                 if (inFlightCount > 0)
@@ -235,6 +238,8 @@ namespace DOL.GS
                         }
 
                         bool itemUsesDarknessFallsSeals = EnhanceGetPlayers.UsesDarknessFallsSeals(dbItem);
+                        if (itemUsesDarknessFallsSeals)
+                            continue;
 
                         EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, targetPlayer, dbItem, selectedCraftSkill, itemUsesDarknessFallsSeals);
                         if (choice == null)
@@ -332,11 +337,12 @@ namespace DOL.GS
 
             int queuedCount = preparation.QueuedEnhancements.Count;
             int failureCount = results.Count(result => !result.success);
+            string forWhom = playerWithItemBeingEnhanced == enhancerPlayer ? string.Empty : $" for {playerWithItemBeingEnhanced.Name}";
             string message = interrupted
                 ? EnhanceComplete.EnhancementInterruptedError
                 : successCount > 0
-                ? $"Enhanced {successCount} item{(successCount == 1 ? string.Empty : "s")} for {playerWithItemBeingEnhanced.Name}."
-                : $"No items were enhanced for {playerWithItemBeingEnhanced.Name}.";
+                ? $"Enhanced {successCount} item{(successCount == 1 ? string.Empty : "s")}{forWhom}."
+                : $"No items were enhanced{forWhom}.";
 
             await c.Response.WriteAsJsonAsync(new
             {
@@ -384,18 +390,6 @@ namespace DOL.GS
                 return null;
 
             GameInventoryItem previewItem = new GameInventoryItem(item);
-            if (useDarknessFallsSeals
-                && DarknessFallsSealEnhancementService.CanApplySealRewards(previewItem)
-                && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, previewItem, selectedCraftSkill.eSkill))
-            {
-                return new EnhancementChoice(selectedCraftSkill, new EnhancementPreviewResponse
-                {
-                    Skill = selectedCraftSkill.eSkill,
-                    CrafterName = EnhancementManager.GetCrafterName(selectedCraftSkill.eSkill),
-                    Preview = new EnhancementPreview()
-                });
-            }
-
             EnhancementPreviewResponse preview = selectedCraftSkill.PreviewEnhancement(enhancerPlayer, previewItem, false, true, targetPlayer, useDarknessFallsSeals);
             if (preview != null)
                 return new EnhancementChoice(selectedCraftSkill, preview);

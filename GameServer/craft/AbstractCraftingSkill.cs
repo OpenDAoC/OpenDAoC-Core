@@ -1224,8 +1224,6 @@ namespace DOL.GS
 
 			int sealCount = DarknessFallsSealEnhancementService.CountSeals(player, sealId);
 
-			response.CompletedMasterpieceBonus = DarknessFallsSealEnhancementService.CanApplyToCompletedMasterpiece(item);
-			response.RewardMultiplier = 2;
 			response.SealCostId = sealId;
 			response.SealCostName = DarknessFallsSealEnhancementService.GetSealDisplayName(sealId);
 			response.SealCostCount = sealCost;
@@ -1350,9 +1348,13 @@ namespace DOL.GS
 				return new EnhancementError(eEnhancementError.AlreadyHasProc);
 			}
 
-			if (HasEnhancementConflictForSkill(item.ItemData, eSkill)
-				&& !(DarknessFallsSealEnhancementService.CanApplySealRewards(item)
-					&& DarknessFallsSealEnhancementService.IsAvailable(player, item, eSkill)))
+			// Each crafter adds the enhancement of their main craft, and only that one.
+			if (player != null && player.CraftingPrimarySkill != eSkill)
+			{
+				return new EnhancementError_NotMainCraft(eSkill);
+			}
+
+			if (HasEnhancementConflictForSkill(item.ItemData, eSkill))
             {
 				return new EnhancementError(eEnhancementError.AlreadyEnhanced);
             }
@@ -1409,7 +1411,7 @@ namespace DOL.GS
             {
                 if (!silent)
                 {
-                    player.Out.SendMessage($"Your {CraftingMgr.GetSkillFriendlyName(itemCraftSkill)} skill is too low to enhance this item! You need at least {itemCraftSkillLevel - Properties.ENHANCE_SKILL_GAP} skill.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"Your {CraftingMgr.GetSkillFriendlyName(eSkill)} skill is too low to enhance this item! You need at least {itemCraftSkillLevel - Properties.ENHANCE_SKILL_GAP} skill.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
 				return new EnhancementError_SkillTooLow(itemCraftSkillLevel - Properties.ENHANCE_SKILL_GAP, eSkill);
             }
@@ -1693,12 +1695,12 @@ namespace DOL.GS
 
 
                 // Set up item data for the enhanced item
-				DbItemData newItemData = CreateEnhancedItemData(unique, enhancerPlayer, playerWithItemBeingEnhanced, itemData, newItem, originalItem);
+				DbItemData newItemData = CreateEnhancedItemData(unique, enhancerPlayer, playerWithItemBeingEnhanced, itemData, newItem, originalItem, preview);
                 newItemData.Dirty = true; // Mark for periodic save
 				newItem.ItemData = newItemData;
 				if (usesDarknessFallsSeals)
 				{
-					DarknessFallsSealEnhancementService.MarkForDoubleRewards(newItem);
+					DarknessFallsSealEnhancementService.MarkActivated(newItem);
 				}
 
 				// Delay seal payment until the replacement is completely prepared. If
@@ -1725,13 +1727,10 @@ namespace DOL.GS
                 }
 				replacementDelivered = true;
 
-				// Persist and award only after the paid replacement has been delivered.
+				// Persist only after the paid replacement has been delivered. Rewards come as the item awakens.
 				GameServer.Database.AddObject(newItemData);
-				QualityAssessmentService.ApplyCompletedEnhancementSkillPointsIfNeeded(playerWithItemBeingEnhanced, newItem, newItemData, eSkill);
-				if (UsesItemCraftEnhancementSlot(eSkill))
-				{
-					QualityAssessmentService.ApplyCompletedBaseEnhancementIfNeeded(playerWithItemBeingEnhanced, newItem, newItemData);
-				}
+				// The new enhancement joins the item's awakening where it already is.
+				QualityAssessmentService.CatchUpAwakening(playerWithItemBeingEnhanced, newItem, newItemData);
                 //ItemDataCache.Update(newItemData); // Update cache
 
 				enhancerPlayer.OnDoAction(EPlayerAction.EnhanceItem, new EnhanceEventArgs(newItem, enhancerPlayer, playerWithItemBeingEnhanced, eSkill));
@@ -1764,6 +1763,11 @@ namespace DOL.GS
 				});
 
                 enhancerPlayer.Out.SendMessage($"You have successfully enhanced {originalItem.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                playerWithItemBeingEnhanced.Out.SendMessage(
+                    QualityAssessmentService.IsSharedQualityAssessmentCompleted(newItem.ItemData)
+                        ? $"{originalItem.Name} has already finished all its stages, so this enhancement works in full now."
+                        : $"Wear {originalItem.Name} and defeat green or harder foes: its bonuses unlock in three stages.",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 enhanceResult.Success = true;
                 return enhanceResult;
             }
@@ -1855,10 +1859,11 @@ namespace DOL.GS
 			return true;
 		}
 
-		private DbItemData CreateEnhancedItemData(DbItemUnique originalItem, GamePlayer enhancer, GamePlayer targetPlayer, DbItemData itemDataToCopy, GameInventoryItem inventoryItem, GameInventoryItem preEnhancementItem)
+		private DbItemData CreateEnhancedItemData(DbItemUnique originalItem, GamePlayer enhancer, GamePlayer targetPlayer, DbItemData itemDataToCopy, GameInventoryItem inventoryItem, GameInventoryItem preEnhancementItem, EnhancementPreview preview)
         {
             // Determine if this is primary or secondary enhancement
 			bool isPrimarySkill = IsPrimaryEnhancementSkill(eSkill);
+			// The item keeps its awakening progress: a new enhancement joins it rather than restarting it.
 			long sharedQualityAssessmentXP = QualityAssessmentService.GetSharedQualityAssessmentXP(itemDataToCopy);
 			bool sharedQualityAssessmentCompleted = QualityAssessmentService.IsSharedQualityAssessmentCompleted(itemDataToCopy);
 
@@ -1939,6 +1944,10 @@ namespace DOL.GS
 				md.AdditionalData.SpellcraftEnhancementStatValue = 0;
 			}
 
+			// Infusion picks key on the item's first identity, so later enhancements keep offering the same results.
+			if (string.IsNullOrEmpty(md.AdditionalData.InfusionSeed))
+				md.AdditionalData.InfusionSeed = SpellCrafting.GetSpellcraftEnhancementSourceKey(preEnhancementItem);
+
 			// The replacement item gets a new ObjectId, and an unpinned spellcraft enhancement is resolved by
 			// hashing that ObjectId. Pin it against the pre-enhancement identity so the buff cannot change here.
 			if (itemData.HasSpellcraftEnhancement || md.AdditionalData.SpellcraftEnhancementTier > 0)
@@ -1950,13 +1959,24 @@ namespace DOL.GS
 				SpellCrafting.PinSpellcraftEnhancementSelection(md, spellcraftSourceKey);
 			}
 
-			md.OriginalLevel = originalItem.Level;
-			md.OriginalQuality = originalItem.Quality;
+			bool hadEnhancement = QualityAssessmentService.HasAnyEnhancement(itemDataToCopy);
+
+			// Later enhancements keep the level and quality the item had before its first one, so stage gains
+			// and the masterpiece roll stay based on the item as it really started.
+			if (!hadEnhancement || md.OriginalLevel <= 0)
+			{
+				md.OriginalLevel = originalItem.Level;
+				md.OriginalQuality = originalItem.Quality;
+			}
 			md.CurrentLevel = originalItem.Level;
+
+			bool grantsSkillRewards = GrantsEnhancementSkillRewards(enhancer as BTPlayer, eSkill);
+			bool grantsCompletionXp = GrantsEnhancementCompletionXp(enhancer as BTPlayer, targetPlayer as BTPlayer, eSkill);
 			QualityAssessmentService.SetEnhancementRewardPolicy(
 				md,
-				GrantsEnhancementSkillRewards(enhancer as BTPlayer, eSkill),
-				GrantsEnhancementCompletionXp(enhancer as BTPlayer, targetPlayer as BTPlayer, eSkill));
+				grantsSkillRewards,
+				grantsCompletionXp || (hadEnhancement && md.AdditionalData.EnhancementAwardsCompletionXp));
+			RecordAwakening(md.AdditionalData, itemDataToCopy, preview);
 			itemData.SetMetadata(md);
 
 			itemData.IsPersisted = true;
@@ -1964,6 +1984,40 @@ namespace DOL.GS
 
             return itemData;
         }
+
+		/// <summary>
+		/// Starts the new enhancement at awakening step 0; QualityAssessmentService.CatchUpAwakening then gives it
+		/// the steps the item has already reached. A Forge from before step tracking is pinned at the steps it
+		/// has already had, so they are not granted again.
+		/// </summary>
+		private void RecordAwakening(ItemMetadataAdditionalData additionalData, DbItemData previousItemData, EnhancementPreview preview)
+		{
+			if (previousItemData?.BaseEnhancementType > 0)
+				additionalData.ForgeStepsApplied ??= QualityAssessmentService.GetAwakeningStep(previousItemData);
+
+			switch (eSkill)
+			{
+				case eCraftingSkill.Alchemy:
+					additionalData.AlchemyStepsApplied = 0;
+					RecordInfusion(additionalData, preview);
+					break;
+				case eCraftingSkill.SpellCrafting:
+					additionalData.SpellcraftStepsApplied = 0;
+					RecordInfusion(additionalData, preview);
+					break;
+				default:
+					if (UsesItemCraftEnhancementSlot(eSkill))
+						additionalData.ForgeStepsApplied = 0;
+					break;
+			}
+		}
+
+		/// <summary>
+		/// Stores exactly what an infusion grants, as previewed, so it can awaken step by step.
+		/// </summary>
+		protected virtual void RecordInfusion(ItemMetadataAdditionalData additionalData, EnhancementPreview preview)
+		{
+		}
 
 		private static void AddCompletedEnhancementTypeToMetadata(ItemMetadata metadata, eCraftingSkill skill)
 		{
@@ -1989,8 +2043,8 @@ namespace DOL.GS
             // No immediate enhancement effects message
             string crafterName = EnhancementManager.GetCrafterName(eSkill);
             messages.Add($"Item has been marked for enhancement by {crafterName}!");
-            messages.Add("Enhancement effects will be applied after completing Quality Assessment through combat.");
-            messages.Add("Equip this item and fight green+ level mobs to progress Quality Assessment.");
+            messages.Add("Enhancement bonuses unlock in three stages as you fight.");
+            messages.Add("Equip this item and fight green+ level mobs to progress its stages.");
             
             return messages;
         }
@@ -2014,28 +2068,6 @@ namespace DOL.GS
         protected virtual bool IsSecondaryEnhancementSkill(eCraftingSkill skill)
         {
 			return false;
-        }
-
-        /// <summary>
-        /// Determines how many levels to add based on the crafting skill type and item level
-        /// </summary>
-        protected virtual int GetLevelsToAdd(int itemLevel)
-        {
-            switch (eSkill)
-            {
-                case eCraftingSkill.ArmorCrafting:
-                case eCraftingSkill.Tailoring:
-                case eCraftingSkill.Fletching:
-                case eCraftingSkill.WeaponCrafting:
-                    if (itemLevel < 10)
-                        return 3;
-                    else if (itemLevel < 20)
-                        return 4;
-                    else
-                        return 5;
-                default:
-                    return 0; // Other crafting skills don't add levels
-            }
         }
 
         /// <summary>
@@ -2252,7 +2284,7 @@ namespace DOL.GS
 
             // Notify the player - no immediate enhancement effects
             player.Out.SendMessage($"Your crafted {newItem.Name} has been marked for enhancement by {crafterName}! " +
-                                  "Enhancement effects will be applied after completing Quality Assessment through combat.", 
+                                  "Enhancement bonuses unlock in three stages as you fight.", 
                 eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 

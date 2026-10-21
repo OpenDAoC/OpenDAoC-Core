@@ -713,9 +713,7 @@ function Craft({
     }
 
     const cd = craftRecipes.recipes
-      ?.filter((a) =>
-        isCraftRecipeUnlocked(playerInfo, chosenCraftSkill, a),
-      )
+      ?.filter((a) => isCraftRecipeUnlocked(playerInfo, chosenCraftSkill, a))
       .sort((a, b) => a.skill - b.skill || a.name.localeCompare(b.name));
     if (!selectedItem && !hasAutoSelectedInitialItemRef.current) {
       hasAutoSelectedInitialItemRef.current = true;

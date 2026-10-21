@@ -54,6 +54,13 @@ if (-not (Test-Path -LiteralPath (Join-Path $runtimePath "locales") -PathType Co
 Copy-Item -LiteralPath (Join-Path $runtimePath "btui_cef_host") -Destination $stagingPath
 Copy-Item -LiteralPath (Join-Path $runtimePath "btui_window_control") -Destination $stagingPath
 Copy-Item -LiteralPath $helperPath -Destination (Join-Path $stagingPath "btui_game_launcher.exe")
+# The helper loads the resizable Stats panel from its own directory.
+$statsPanelPath = Join-Path (Split-Path -Parent $helperPath) "btui_stats_panel.dll"
+if (Test-Path -LiteralPath $statsPanelPath -PathType Leaf) {
+    Copy-Item -LiteralPath $statsPanelPath -Destination $stagingPath
+} else {
+    Write-Warning "btui_stats_panel.dll was not found beside the helper; the Stats panel scale will be unavailable."
+}
 Get-ChildItem -LiteralPath $runtimePath -File | Where-Object {
     $_.Name -notmatch '^btui[-_]' -and $_.Extension -notin '.a', '.o'
 } | Copy-Item -Destination $stagingPath

@@ -342,6 +342,27 @@ function GameplayPanel({ config, onConfigChange }: ConfigPanelProps) {
       <SettingsSectionLabel>Rumors</SettingsSectionLabel>
       <QuestRumorsSetting />
 
+      <SettingsSectionLabel>Inventory window</SettingsSectionLabel>
+      <SettingRow
+        title="Resizable inventory window"
+        description="Drag the grip at the top-right of the inventory window to enlarge it, with sharp text at any size. Double-click the grip to reset. Applies the next time the game starts."
+        control={
+          <SettingToggle
+            checked={config.uiOptions.statsPanelScaleEnabled ?? true}
+            ariaLabel="Resizable inventory window"
+            onChange={(next) =>
+              onConfigChange({
+                ...config,
+                uiOptions: {
+                  ...config.uiOptions,
+                  statsPanelScaleEnabled: next,
+                },
+              })
+            }
+          />
+        }
+      />
+
       <SettingsSectionLabel>Keyboard</SettingsSectionLabel>
       <SettingRow
         title="Ctrl+V clipboard paste"

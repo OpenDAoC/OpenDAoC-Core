@@ -70,6 +70,7 @@ export interface LauncherConfig {
       monsterRange: number;
     };
     clipboardPasteEnabled: boolean;
+    statsPanelScaleEnabled: boolean;
   };
 }
 
@@ -93,6 +94,7 @@ export const defaultLauncherConfig: LauncherConfig = {
       monsterRange: 1200,
     },
     clipboardPasteEnabled: true,
+    statsPanelScaleEnabled: true,
   },
 };
 
@@ -253,6 +255,10 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
       clipboardPasteEnabled:
         typeof ui.clipboardPasteEnabled === "boolean"
           ? ui.clipboardPasteEnabled
+          : true,
+      statsPanelScaleEnabled:
+        typeof ui.statsPanelScaleEnabled === "boolean"
+          ? ui.statsPanelScaleEnabled
           : true,
     },
   };

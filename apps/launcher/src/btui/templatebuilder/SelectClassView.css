@@ -1,0 +1,198 @@
+.bt-class-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.bt-realm {
+  --realm: 220, 60, 60;
+  --realm-text: #f87171;
+}
+.bt-realm--midgard {
+  --realm: 59, 130, 246;
+  --realm-text: #60a5fa;
+}
+.bt-realm--hibernia {
+  --realm: 34, 197, 94;
+  --realm-text: #4ade80;
+}
+
+.bt-realm__header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.bt-realm__rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(var(--realm), 0.7) 70%,
+    rgba(var(--realm), 0.9)
+  );
+}
+.bt-realm__rule:last-child {
+  transform: scaleX(-1);
+}
+
+.bt-realm__title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+.bt-realm__title h2 {
+  font-size: 1.35rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--realm-text);
+  text-shadow:
+    0 0 12px rgba(var(--realm), 0.55),
+    0 1px 2px #000;
+}
+.bt-realm__title span {
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #a3a3a3;
+}
+
+.bt-realm__grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.bt-class-card {
+  position: relative;
+  width: 124px;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 3px;
+  border: 1px solid rgba(var(--realm), 0.35);
+  background: #111;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 2px 6px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    filter 200ms ease,
+    opacity 200ms ease;
+}
+
+.bt-class-card__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 350ms ease;
+}
+
+.bt-class-card__shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.45) 0%,
+      transparent 22%,
+      transparent 48%,
+      rgba(0, 0, 0, 0.75) 76%,
+      rgba(0, 0, 0, 0.95) 100%
+    ),
+    radial-gradient(
+      ellipse at 50% 120%,
+      rgba(var(--realm), 0.35),
+      transparent 65%
+    );
+  transition: opacity 160ms ease;
+}
+
+.bt-class-card__emblem {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 26px;
+  height: 26px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
+  opacity: 0.9;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.bt-class-card__label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.bt-class-card__name {
+  font-size: 0.95rem;
+  color: #f5f5f5;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 6px #000;
+}
+
+.bt-class-card__name::after {
+  content: "";
+  display: block;
+  width: 28px;
+  height: 1px;
+  margin: 3px auto 2px;
+  background: rgba(var(--realm), 0.9);
+  transition: width 200ms ease;
+}
+
+.bt-class-card__armor {
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #a3a3a3;
+}
+
+.bt-class-card:not(:disabled):hover,
+.bt-class-card:not(:disabled):focus-visible {
+  outline: none;
+  transform: translateY(-3px);
+  border-color: rgba(var(--realm), 0.95);
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--realm), 0.4),
+    0 0 14px rgba(var(--realm), 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.7);
+}
+.bt-class-card:not(:disabled):hover .bt-class-card__art,
+.bt-class-card:not(:disabled):focus-visible .bt-class-card__art {
+  transform: scale(1.08);
+}
+.bt-class-card:not(:disabled):hover .bt-class-card__emblem {
+  opacity: 1;
+  transform: scale(1.12);
+}
+.bt-class-card:not(:disabled):hover .bt-class-card__name::after {
+  width: 56px;
+}
+.bt-class-card:not(:disabled):active {
+  transform: translateY(-1px);
+}
+
+.bt-class-picker--locked .bt-class-card {
+  cursor: not-allowed;
+  filter: grayscale(0.75) brightness(0.7);
+  opacity: 0.8;
+}
