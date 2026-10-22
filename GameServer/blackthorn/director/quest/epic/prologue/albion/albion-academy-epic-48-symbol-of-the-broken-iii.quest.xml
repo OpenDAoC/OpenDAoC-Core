@@ -236,8 +236,6 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="1335048960"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0" />
+        <rewards experience="1335048960" money="120000" realmPoints="0" bountyPoints="0">
+    </rewards>
 </quest>
