@@ -31,8 +31,6 @@ namespace DOL.GS
 	public class Enchanter : GameNPC
 	{
 		private const string ENCHANT_ITEM_WEAK = "enchanting item";
-		private const string REMOVE_SPELLCRAFT_ITEM_WEAK = "removing spellcraft item";
-		private const int REMOVE_SPELLCRAFT_COST_GOLD = 300;
 		private int[] BONUS_TABLE = new int[] {5, 5, 10, 15, 20, 25, 30, 30};
 
 		#region Examine Messages
@@ -54,7 +52,6 @@ namespace DOL.GS
             // Message: [Give {0} an item to be magically enhanced]
             list.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.Enchanter.GetExamineMessages.GiveItem",
 	            GetPronoun(0, false, player.Client.Account.Language)));
-            list.Add($"Give {GetPronoun(0, false, player.Client.Account.Language)} a spellcrafted crafted item to remove its imbued stats for {Money.GetString(CalculRemoveSpellcraftPrice())}.");
             return list;
 		}
 		#endregion Examine Messages
@@ -87,7 +84,6 @@ namespace DOL.GS
 				if (triggers == null || triggers.Length == 0)
 					// Message: {0} says, "For a small fee, I can infuse your weapons or armor with an enchantment that will improve their quality. Just hand me the item. It must be of a material I can work with."
 					ChatUtil.SendSayMessage(player, "GameNPC.Enchanter.Interact.Message", GetName(0, true));
-				player.Out.SendMessage($"{GetName(0, true)} says, \"I can also remove spellcrafted imbued stats from crafted items for {Money.GetString(CalculRemoveSpellcraftPrice())}. Just hand me the item.\"", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
                 return true;
 			}
 			return false;
@@ -121,12 +117,7 @@ namespace DOL.GS
 			{
 				if (item.Object_Type != (int) eObjectType.Magical && item.Object_Type != (int) eObjectType.Bolt && item.Object_Type != (int) eObjectType.Poison)
 				{
-					if (HasSpellcraftedBonuses(item))
-					{
-						player.TempProperties.SetProperty(REMOVE_SPELLCRAFT_ITEM_WEAK, new WeakRef(item));
-						player.Client.Out.SendCustomDialog($"It will cost {Money.GetString(CalculRemoveSpellcraftPrice())} to remove the spellcrafted stats from that item. Do you accept?", new CustomDialogResponse(RemoveSpellcraftDialogResponse));
-					}
-					else if (item.Bonus == 0)
+					if (item.Bonus == 0)
 					{
 						player.TempProperties.SetProperty(ENCHANT_ITEM_WEAK, new WeakRef(item));
 						// Message: It will cost {0} to enchant that. Do you accept?
@@ -221,98 +212,10 @@ namespace DOL.GS
 		}
 		#endregion Repair Responses
 
-		#region Remove Spellcraft Responses
-		/// <summary>
-		/// Responses that occur when an NPC attempts to remove normal spellcrafted stats from an item.
-		/// </summary>
-		/// <param name="player">The entity that originally gave the item to the NPC.</param>
-		/// <param name="response">The player's response when prompted to remove spellcrafted stats (ACCEPT/DECLINE).</param>
-		protected void RemoveSpellcraftDialogResponse(GamePlayer player, byte response)
-		{
-			WeakReference itemWeak = player.TempProperties.GetProperty<WeakReference>(REMOVE_SPELLCRAFT_ITEM_WEAK, new WeakRef(null));
-			player.TempProperties.RemoveProperty(REMOVE_SPELLCRAFT_ITEM_WEAK);
-
-			DbInventoryItem item = (DbInventoryItem) itemWeak.Target;
-
-			if (item == null)
-				return;
-
-			if (response != 0x01 || !this.IsWithinRadius(player, WorldMgr.INTERACT_DISTANCE))
-			{
-				player.Out.SendMessage($"You decline to have the spellcrafted stats removed from your {item.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			if (item.SlotPosition == (int) eInventorySlot.Ground
-			    || item.OwnerID == null || item.OwnerID != player.InternalID
-			    || !item.IsCrafted)
-			{
-				ChatUtil.SendSayMessage(player, "GameNPC.Enchanter.Response.CantEnchant", GetName(0, true));
-				return;
-			}
-
-			if (!HasSpellcraftedBonuses(item))
-			{
-				player.Out.SendMessage($"{GetName(0, true)} says, \"That item has no spellcrafted stats for me to remove.\"", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-				return;
-			}
-
-			long fee = CalculRemoveSpellcraftPrice();
-
-			if (player.GetCurrentMoney() < fee)
-			{
-				player.Out.SendMessage($"{GetName(0, true)} says, \"It costs {Money.GetString(fee)} to remove the spellcrafted stats from {item.GetName(0, false)}. You don't have that much.\"", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-				return;
-			}
-
-			ClearSpellcraftedBonuses(item);
-
-			eInventorySlot slot = (eInventorySlot) item.SlotPosition;
-			if (slot >= eInventorySlot.MinEquipable && slot <= eInventorySlot.MaxEquipable)
-				player.OnItemEquipped(item, slot);
-
-			player.Out.SendInventoryItemsUpdate([item]);
-			GameServer.Database.SaveObject(item);
-
-			ChatUtil.SendSayMessage(player, "GameNPC.Enchanter.Response.YouGive",
-				GetName(0, true),
-				Money.GetString(fee));
-			player.RemoveMoney(fee, null);
-			InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, fee);
-			player.Out.SendMessage($"{GetName(0, true)} says, \"The spellcrafted stats have been removed from {item.GetName(0, false)}.\"", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-		}
-		#endregion Remove Spellcraft Responses
-
 		public long CalculEnchantPrice(DbInventoryItem item)
 		{
 			return (item.Price/5);
 		}
 
-		public static long CalculRemoveSpellcraftPrice()
-		{
-			return Money.GetMoney(0, 0, REMOVE_SPELLCRAFT_COST_GOLD, 0, 0);
-		}
-
-		private static bool HasSpellcraftedBonuses(DbInventoryItem item)
-		{
-			return item != null
-			       && item.IsCrafted
-			       && (item.Bonus1Type != 0
-			           || item.Bonus2Type != 0
-			           || item.Bonus3Type != 0
-			           || item.Bonus4Type != 0);
-		}
-
-		private static void ClearSpellcraftedBonuses(DbInventoryItem item)
-		{
-			item.Bonus1Type = 0;
-			item.Bonus1 = 0;
-			item.Bonus2Type = 0;
-			item.Bonus2 = 0;
-			item.Bonus3Type = 0;
-			item.Bonus3 = 0;
-			item.Bonus4Type = 0;
-			item.Bonus4 = 0;
-		}
 	}
 }

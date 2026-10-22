@@ -1011,6 +1011,12 @@ namespace DOL.GS
                 return false;
             }
 
+            if (item.IsCrafted)
+            {
+                error = "Crafted items cannot be reforged";
+                return false;
+            }
+
             return IsEligible(
                 objectType: item.Object_Type,
                 stacked: IsStacked(item: item),
@@ -1061,8 +1067,8 @@ namespace DOL.GS
 
         public static KeepReforgeValidationResult ValidateStats(DbInventoryItem item, IEnumerable<KeepReforgeStatLine> requestedStats)
         {
-            if (item == null)
-                return Error(error: "No item selected");
+            if (!IsEligibleItem(item, out string error))
+                return Error(error: error);
 
             return ValidateStats(
                 objectType: item.Object_Type,
