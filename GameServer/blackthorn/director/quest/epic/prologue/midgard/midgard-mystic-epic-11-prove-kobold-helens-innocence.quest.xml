@@ -32,8 +32,7 @@
                      count="1" />
     </on-abandon>
     <steps>
-        <step id="speak-with-dyre"
-              optional="true">
+        <step id="speak-with-dyre">
             <title>Dyre's Commission</title>
             <description>Dyre, your Spiritmaster trainer in Jordheim, sends you to Fort Atla after hearing that Sarry's niece has been condemned for a crime she denies.</description>
             <goal>Speak with Dyre, your Spiritmaster trainer, in Jordheim.</goal>
