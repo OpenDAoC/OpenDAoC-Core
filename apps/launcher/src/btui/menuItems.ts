@@ -1,6 +1,5 @@
 import { openExternal as openShell } from "../runtime";
 
-import { LINK_URLS } from "../websockets/handlers/OpenLinkHandler";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 
 export type MenuItem = {
@@ -99,7 +98,7 @@ export const MENU_ITEMS: MenuItem[] = [
     label: "Wiki",
     icon: "/btui-menu/wiki.png",
     btIcon: "/btui-menu/bt/wiki.webp",
-    link: LINK_URLS.wiki,
+    windowName: "Wiki",
     defaultEnabled: true,
   },
 ];

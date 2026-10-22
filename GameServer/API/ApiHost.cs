@@ -175,6 +175,7 @@ namespace DOL.GS.API
                 options.EndpointLimits["/craft"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/craft/order/place"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/quests"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+                options.EndpointLimits["/wiki"] = new EndpointRateLimit(180, 60); // Debounced cached search, article navigation and indexing progress
                 options.EndpointLimits["/map"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
                 options.EndpointLimits["/mail"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/login"] = new EndpointRateLimit(20, 60); // 20 requests per minute
