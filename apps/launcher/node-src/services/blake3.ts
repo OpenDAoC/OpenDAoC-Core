@@ -32,7 +32,8 @@ export async function blake3File(file: string): Promise<string> {
     }
     return hash.digest("hex");
   } finally {
-    if (idleFileHashers.length < MAX_IDLE_FILE_HASHERS) idleFileHashers.push(hash);
+    if (idleFileHashers.length < MAX_IDLE_FILE_HASHERS)
+      idleFileHashers.push(hash);
   }
 }
 

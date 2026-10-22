@@ -44,7 +44,8 @@
     "publish:launcher": "node ./scripts/publish-launcher-to-prod.mjs",
     "prepare": "node scripts/prepare.mjs",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "test:electron:hash": "node ./scripts/test-electron-hash.mjs"
   },
   "dependencies": {
     "@sentry/react": "^10.70.0",

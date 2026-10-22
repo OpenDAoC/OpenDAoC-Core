@@ -1,3 +1,4 @@
+import { runHashSmokeFixture } from "./hash-smoke.js";
 import {
   app,
   BrowserWindow,
@@ -2294,6 +2295,20 @@ function hasActiveClientOperation(): boolean {
 void app
   .whenReady()
   .then(async () => {
+    if (
+      !app.isPackaged &&
+      process.env.BLACKTHORN_SMOKE_TEST === "1" &&
+      process.env.BLACKTHORN_HASH_SMOKE_FIXTURE
+    ) {
+      try {
+        await runHashSmokeFixture(process.env.BLACKTHORN_HASH_SMOKE_FIXTURE);
+        app.exit(0);
+      } catch (error) {
+        console.error("Bundled Electron hash smoke failed", error);
+        app.exit(1);
+      }
+      return;
+    }
     if (isElevatedClientWorker) {
       if (!elevatedClientWorkerPath)
         throw new Error("Elevated client worker job path is missing.");

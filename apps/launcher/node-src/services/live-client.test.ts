@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -303,17 +311,23 @@ test("Blackthorn preflight checks leaves and rechecks parent links on each scan"
   await writeFile(path.join(assets, "a.bin"), "a");
   await writeFile(path.join(assets, "b.bin"), "b");
   await mkdir(path.join(assets, "directory.bin"));
-  const fetcher = (async () => new Response(
-    '<MythicMFT><product><manifestrepos><repo url="http://example.test/" /></manifestrepos><filerepos><repo url="http://example.test/" /></filerepos></product></MythicMFT>',
-  )) as typeof fetch;
+  const fetcher = (async () =>
+    new Response(
+      '<MythicMFT><product><manifestrepos><repo url="http://example.test/" /></manifestrepos><filerepos><repo url="http://example.test/" /></filerepos></product></MythicMFT>',
+    )) as typeof fetch;
   const updater = new LiveClientUpdater(fetcher);
   const options = {
     gamePath: root,
-    blackthornManifest: ["a.bin", "b.bin", "missing.bin", "directory.bin"].map(name => ({
-      path: `assets/${name}`, size: 1, hash: sha256(name[0]),
-    })),
+    blackthornManifest: ["a.bin", "b.bin", "missing.bin", "directory.bin"].map(
+      (name) => ({
+        path: `assets/${name}`,
+        size: 1,
+        hash: sha256(name[0]),
+      }),
+    ),
     deleteManifest: { files: [], folders: [] },
-    blackthornHashFile: async (file: string) => sha256(await readFile(file, "utf8")),
+    blackthornHashFile: async (file: string) =>
+      sha256(await readFile(file, "utf8")),
   };
   try {
     assert.equal((await updater.prepare(options)).blackthornMissingFiles, 2);
@@ -321,6 +335,48 @@ test("Blackthorn preflight checks leaves and rechecks parent links on each scan"
     await symlink(path.join(root, "original"), assets, "junction");
     await assert.rejects(updater.prepare(options), /symbolic link/);
   } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("Blackthorn preflight rejects a parent replaced by a junction during the scan", async () => {
+  const root = await mkdtemp(
+    path.join(os.tmpdir(), "bt-preflight-in-scan-link-"),
+  );
+  const assets = path.join(root, "assets");
+  await mkdir(assets);
+  const names = Array.from({ length: 96 }, (_, i) => `file-${i}.bin`);
+  await Promise.all(
+    names.map((name) => writeFile(path.join(assets, name), "x")),
+  );
+  let replacement: Promise<void> | undefined;
+  const fetcher = (async () =>
+    new Response(
+      '<MythicMFT><product><manifestrepos><repo url="http://example.test/" /></manifestrepos><filerepos><repo url="http://example.test/" /></filerepos></product></MythicMFT>',
+    )) as typeof fetch;
+  try {
+    await assert.rejects(
+      new LiveClientUpdater(fetcher).prepare({
+        gamePath: root,
+        blackthornManifest: names.map((name) => ({
+          path: `assets/${name}`,
+          size: 1,
+          hash: sha256("x"),
+        })),
+        deleteManifest: { files: [], folders: [] },
+        blackthornHashFile: async () => {
+          replacement ??= (async () => {
+            await rename(assets, path.join(root, "original"));
+            await symlink(path.join(root, "original"), assets, "junction");
+          })();
+          await replacement;
+          return sha256("x");
+        },
+      }),
+      /symbolic link/,
+    );
+  } finally {
+    await replacement;
     await rm(root, { recursive: true, force: true });
   }
 });

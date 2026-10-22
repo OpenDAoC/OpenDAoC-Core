@@ -916,7 +916,6 @@ function sameHashCacheEntry(
 async function assertNoSymlinkPath(
   root: string,
   relative: string,
-  verifiedDirectories?: Set<string>,
 ): Promise<Stats | undefined> {
   const safe = safeManifestPath(relative);
   let current = root;
@@ -924,7 +923,6 @@ async function assertNoSymlinkPath(
   for (let index = 0; index < parts.length; index++) {
     current = path.join(current, parts[index]);
     const isLeaf = index === parts.length - 1;
-    if (!isLeaf && verifiedDirectories?.has(current)) continue;
     try {
       const metadata = await lstat(current);
       if (metadata.isSymbolicLink())
@@ -932,7 +930,6 @@ async function assertNoSymlinkPath(
           `Manifest path '${relative}' traverses a symbolic link.`,
         );
       if (isLeaf) return metadata;
-      if (metadata.isDirectory()) verifiedDirectories?.add(current);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       return undefined;
@@ -1227,14 +1224,9 @@ async function verifyBlackthornFile(options: {
   entry: ClientFileManifestEntry;
   hashFile: (file: string) => Promise<string>;
   signal?: AbortSignal;
-  verifiedDirectories?: Set<string>;
 }): Promise<BlackthornVerificationResult> {
   options.signal?.throwIfAborted();
-  const local = await assertNoSymlinkPath(
-    options.gamePath,
-    options.entry.path,
-    options.verifiedDirectories,
-  );
+  const local = await assertNoSymlinkPath(options.gamePath, options.entry.path);
   const destination = targetPath(options.gamePath, options.entry.path);
   if (!local?.isFile() || local.size !== options.entry.size)
     return { missing: true };
@@ -1353,9 +1345,6 @@ export class LiveClientUpdater {
     const blackthornHashFile = options.blackthornHashFile
       ? createConcurrencyLimiter(LIVE_BLACKTHORN_HASH_CONCURRENCY)
       : undefined;
-    // Parent checks are shared only within this scan. Always lstat each leaf,
-    // including cached files, so linked files are never trusted by hash cache.
-    const verifiedDirectories = new Set<string>();
     let changedEntries = 0;
     let persistedChangedEntries = 0;
     let lastCheckpointAt = Date.now();
@@ -1429,7 +1418,6 @@ export class LiveClientUpdater {
                 gamePath: options.gamePath,
                 oldCache: oldHashCache ?? {},
                 entry,
-                verifiedDirectories,
                 hashFile: (filePath) =>
                   blackthornHashFile!(() =>
                     options.blackthornHashFile!(filePath),
