@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { createReadStream, createWriteStream } from "node:fs";
+import { createReadStream, createWriteStream, type Stats } from "node:fs";
 import { lstat, mkdir, rename, rm, stat, utimes } from "node:fs/promises";
 import path from "node:path";
 import { Transform } from "node:stream";
@@ -930,18 +930,23 @@ function sameHashCacheEntry(
 async function assertNoSymlinkPath(
   root: string,
   relative: string,
-): Promise<void> {
+): Promise<Stats | undefined> {
   const safe = safeManifestPath(relative);
   let current = root;
-  for (const part of safe.split("/")) {
-    current = path.join(current, part);
+  const parts = safe.split("/");
+  for (let index = 0; index < parts.length; index++) {
+    current = path.join(current, parts[index]);
+    const isLeaf = index === parts.length - 1;
     try {
-      if ((await lstat(current)).isSymbolicLink())
+      const metadata = await lstat(current);
+      if (metadata.isSymbolicLink())
         throw new Error(
           `Manifest path '${relative}' traverses a symbolic link.`,
         );
+      if (isLeaf) return metadata;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      return undefined;
     }
   }
 }
@@ -1240,10 +1245,10 @@ async function verifyBlackthornFile(options: {
   signal?: AbortSignal;
 }): Promise<BlackthornVerificationResult> {
   options.signal?.throwIfAborted();
-  await assertNoSymlinkPath(options.gamePath, options.entry.path);
+  const local = await assertNoSymlinkPath(options.gamePath, options.entry.path);
   const destination = targetPath(options.gamePath, options.entry.path);
-  const local = await localFileStat(destination);
-  if (!local || local.size !== options.entry.size) return { missing: true };
+  if (!local?.isFile() || local.size !== options.entry.size)
+    return { missing: true };
 
   const cached =
     options.oldCache[options.entry.path] ??

@@ -1,5 +1,11 @@
 import { blake3 } from "@noble/hashes/blake3.js";
 import { createReadStream } from "node:fs";
+import { createBLAKE3, type IHasher } from "hash-wasm";
+
+// Each in-flight file owns its state. Reuse instances across files without
+// retaining an unbounded number after unusually large concurrent batches.
+const idleFileHashers: IHasher[] = [];
+const MAX_IDLE_FILE_HASHERS = 4;
 
 function hex(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString("hex");
@@ -16,11 +22,19 @@ export function keyedBlake3Text(key: Uint8Array, text: string): string {
 }
 
 export async function blake3File(file: string): Promise<string> {
-  const hash = blake3.create();
-  for await (const chunk of createReadStream(file)) {
-    hash.update(chunk as Buffer);
+  const hash = idleFileHashers.pop() ?? (await createBLAKE3());
+  try {
+    hash.init();
+    for await (const chunk of createReadStream(file, {
+      highWaterMark: 256 * 1024,
+    })) {
+      hash.update(chunk as Buffer);
+    }
+    return hash.digest("hex");
+  } finally {
+    if (idleFileHashers.length < MAX_IDLE_FILE_HASHERS)
+      idleFileHashers.push(hash);
   }
-  return hex(hash.digest());
 }
 
 export const blake3HwidHashes = {
