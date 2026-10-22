@@ -109,21 +109,11 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="2263839294"
-             money="120000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_878650"
-              count="1"
-              class="40" />
-        <item itemId="dbe_664506"
-              count="1"
-              class="44" />
-        <item itemId="dbe_747674"
-              count="1"
-              class="50" />
-        <item itemId="focus43ring"
-              count="1"
-              class="46" />
+        <rewards experience="2263839294" money="120000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_878650" count="1" class="40" />
+        <item itemId="dbe_664506" count="1" class="44" />
+        <item itemId="dbe_747674" count="1" class="50" choice="true" />
+        <item itemId="focus43ring" count="1" class="46" />
+        <item itemId="dbe_385270" count="1" class="50" choice="true" />
     </rewards>
 </quest>
