@@ -341,8 +341,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="367680"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0" />
+        <rewards experience="367680" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="hibernia_focus_epic_15_ore_ring" count="1" class="50" />
+        <item itemId="hibernia_focus_epic_15_stolen_ore_i_usable_44" count="1" class="44" />
+        <item itemId="hibernia_focus_epic_15_ore_necklace" count="1" class="40" />
+        <item itemId="hibernia_focus_epic_15_silver_threaded_forest_cloak" count="1" class="46" />
+    </rewards>
 </quest>
