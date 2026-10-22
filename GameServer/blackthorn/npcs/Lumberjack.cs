@@ -1,73 +1,41 @@
-using DOL.AI.Brain;
 using DOL.GS;
 
 namespace Blackthorn.GS;
 
-public class Lumberjack : GameNPC
+public class Lumberjack : GatheringWorker
 {
-    private const int AxeModel = 317, MinChopDelay = 1600, MaxChopDelay = 1900;
-    private const int ChopStyle = 575;
-    private const byte UnstyledHit = 0x0A;
+    private const ushort AxeModel = 2985;
     private const ushort AlbionModel = 32, MidgardModel = 153, HiberniaModel = 302;
 
-    public Lumberjack() : base(new LumberjackBrain()) { }
+    protected override string WorkerName => "Lumberjack";
+    protected override ushort ToolModel => AxeModel;
+    protected override int AnimationStyle => 575;
 
-    public override bool AddToWorld()
+    protected override ushort GetWorkerModel(eRealm realm)
     {
-        if (Brain is not LumberjackBrain)
-            SetOwnBrain(new LumberjackBrain());
-
-        if (attackComponent.AttackState)
-            attackComponent.StopAttack();
-        Configure();
-
-        if (!base.AddToWorld())
-            return false;
-
-        SwitchWeapon(eActiveWeaponSlot.TwoHanded);
-        UpdateNPCEquipmentAppearance();
-        TargetObject = null;
-        attackComponent.AttackState = true;
-        return true;
-    }
-
-    public override bool RemoveFromWorld()
-    {
-        if (attackComponent.AttackState)
-            attackComponent.StopAttack();
-        return base.RemoveFromWorld();
-    }
-
-    // This NPC performs its work independently of player visibility.
-    public override bool IsVisibleToPlayers => true;
-
-    public override bool IsAggressive => false;
-
-    public override void StartAttack(GameObject target)
-    {
-        TargetObject = null;
-        if (ObjectState == eObjectState.Active)
-            attackComponent.AttackState = true;
-    }
-
-    private void Configure()
-    {
-        Name = "Lumberjack";
-        Model = Realm switch
+        return realm switch
         {
             eRealm.Midgard => MidgardModel,
             eRealm.Hibernia => HiberniaModel,
             _ => AlbionModel
         };
+    }
 
-        Flags |= eFlags.PEACE;
-        MaxSpeedBase = 0;
-        RoamingRange = 0;
-        StopMoving();
+    protected override GameNpcInventoryTemplate GetEquipment(eRealm realm)
+    {
+        return realm switch
+        {
+            eRealm.Midgard => EquipmentTemplates.Midgard,
+            eRealm.Hibernia => EquipmentTemplates.Hibernia,
+            _ => EquipmentTemplates.Albion
+        };
+    }
 
+    private static GameNpcInventoryTemplate CreateEquipment(eRealm realm)
+    {
         GameNpcInventoryTemplate equipment = new();
 
-        switch (Realm)
+        switch (realm)
         {
             case eRealm.Midgard:
                 equipment.AddNPCEquipment(eInventorySlot.HeadArmor, 335);
@@ -94,32 +62,13 @@ public class Lumberjack : GameNPC
         }
 
         equipment.AddNPCEquipment(eInventorySlot.TwoHandWeapon, AxeModel);
-        Inventory = equipment.CloseTemplate();
+        return equipment.CloseTemplate();
     }
 
-    private void Chop()
+    private static class EquipmentTemplates
     {
-        if (ObjectState != eObjectState.Active || !IsAlive || IsMoving)
-            return;
-
-        TargetObject = null;
-        attackComponent.AttackState = true;
-
-        foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-            player.Out.SendCombatAnimation(this, null, AxeModel, 0, ChopStyle, 0, UnstyledHit, 0);
-    }
-
-    private sealed class LumberjackBrain : BlankBrain
-    {
-        public LumberjackBrain() => ThinkInterval = NextDelay();
-
-        public override void Think()
-        {
-            if (Body is Lumberjack lumberjack)
-                lumberjack.Chop();
-            ThinkInterval = NextDelay();
-        }
-
-        private static int NextDelay() => Util.Random(MinChopDelay, MaxChopDelay);
+        internal static readonly GameNpcInventoryTemplate Albion = CreateEquipment(eRealm.Albion);
+        internal static readonly GameNpcInventoryTemplate Midgard = CreateEquipment(eRealm.Midgard);
+        internal static readonly GameNpcInventoryTemplate Hibernia = CreateEquipment(eRealm.Hibernia);
     }
 }

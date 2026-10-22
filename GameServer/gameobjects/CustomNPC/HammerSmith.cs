@@ -28,8 +28,8 @@ public sealed class HammerSmith : Blacksmith
     // TUT_H_Hammer.kfa is 27 frames at 15 FPS. Leave a short reset gap before
     // starting the next one-shot combat animation packet.
     private const int HammerAnimationIntervalMs = 1800;
-
-    public HammerSmith() : base() { }
+    private ClientAnimationTarget _hammerTarget;
+    private bool _movingWithHammerTarget;
 
     public override bool AddToWorld()
     {
@@ -38,13 +38,55 @@ public sealed class HammerSmith : Blacksmith
 
         Name = "Smith";
         Model = GetDefaultSmithModel(Realm);
+        EnsureSmithEquipment();
 
         if (!base.AddToWorld())
             return false;
 
-        EnsureSmithEquipment();
-        BroadcastLivingEquipmentUpdate();
+        if (!EnsureHammerTarget())
+        {
+            RemoveHammerTarget();
+            base.RemoveFromWorld();
+            return false;
+        }
+
         return true;
+    }
+
+    public override bool RemoveFromWorld()
+    {
+        // GameObject.MoveTo() internally calls RemoveFromWorld(). Keep the
+        // companion alive during that transient remove/re-add sequence; it is
+        // repositioned immediately after the owner has been added again.
+        if (!_movingWithHammerTarget)
+            RemoveHammerTarget();
+
+        return base.RemoveFromWorld();
+    }
+
+    public override bool MoveTo(ushort regionID, int x, int y, int z, ushort heading)
+    {
+        _movingWithHammerTarget = true;
+
+        try
+        {
+            return base.MoveTo(regionID, x, y, z, heading);
+        }
+        finally
+        {
+            _movingWithHammerTarget = false;
+
+            if (ObjectState != eObjectState.Active)
+                RemoveHammerTarget();
+        }
+    }
+
+    public override bool MoveInRegion(ushort regionID, int x, int y, int z, ushort heading)
+    {
+        if (!base.MoveInRegion(regionID, x, y, z, heading))
+            return false;
+
+        return EnsureHammerTarget();
     }
 
     private void PlayHammerAnimation()
@@ -52,11 +94,14 @@ public sealed class HammerSmith : Blacksmith
         if (!IsAlive)
             return;
 
+        if (!EnsureHammerTarget())
+            return;
+
         foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
         {
             player.Out.SendCombatAnimation(
                 this,
-                null,
+                _hammerTarget,
                 TutorialHammerModel,
                 0,
                 HammerAnimationStyle,
@@ -66,17 +111,75 @@ public sealed class HammerSmith : Blacksmith
         }
     }
 
+    private bool EnsureHammerTarget()
+    {
+        if (ObjectState != eObjectState.Active)
+            return false;
+
+        if (_hammerTarget == null || _hammerTarget.ObjectState == eObjectState.Deleted)
+        {
+            _hammerTarget = new ClientAnimationTarget();
+        }
+
+        if (_hammerTarget.ObjectState != eObjectState.Active)
+        {
+            if (!_hammerTarget.Create(CurrentRegionID, X, Y, Z, Heading))
+            {
+                RemoveHammerTarget();
+                return false;
+            }
+        }
+        else if (_hammerTarget.CurrentRegionID != CurrentRegionID
+                 || _hammerTarget.X != X
+                 || _hammerTarget.Y != Y
+                 || _hammerTarget.Z != Z
+                 || _hammerTarget.Heading != Heading)
+        {
+            if (_hammerTarget.CurrentRegionID == CurrentRegionID)
+            {
+                if (!_hammerTarget.MoveInRegion(CurrentRegionID, X, Y, Z, Heading))
+                {
+                    RemoveHammerTarget();
+                    return false;
+                }
+            }
+            else if (!_hammerTarget.MoveTo(CurrentRegionID, X, Y, Z, Heading))
+            {
+                RemoveHammerTarget();
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void RemoveHammerTarget()
+    {
+        if (_hammerTarget == null)
+            return;
+
+        _hammerTarget.Delete();
+        _hammerTarget = null;
+    }
+
     private void EnsureSmithEquipment()
     {
-        GameNpcInventoryTemplate template = Inventory is GameNpcInventoryTemplate existingTemplate
-            ? existingTemplate.CloneTemplate()
-            : new GameNpcInventoryTemplate();
+        IGameInventory inventory = Inventory;
 
-        if (Inventory is not GameNpcInventoryTemplate && Inventory != null)
+        if (inventory?.GetItem(eInventorySlot.RightHandWeapon)?.Model == TutorialHammerModel
+            && inventory.GetItem(eInventorySlot.LeftHandWeapon)?.Model == HotMetalBarModel
+            && inventory.GetItem(eInventorySlot.TwoHandWeapon) == null)
         {
-            foreach (DbInventoryItem item in Inventory.AllItems)
+            SwitchWeapon(eActiveWeaponSlot.Standard);
+            return;
+        }
+
+        GameNpcInventoryTemplate template = new();
+
+        if (inventory != null)
+        {
+            foreach (eInventorySlot slot in GameLivingInventory.VisibleSlots)
             {
-                eInventorySlot slot = (eInventorySlot)item.SlotPosition;
                 if (slot is eInventorySlot.RightHandWeapon
                     or eInventorySlot.LeftHandWeapon
                     or eInventorySlot.TwoHandWeapon)
@@ -84,17 +187,17 @@ public sealed class HammerSmith : Blacksmith
                     continue;
                 }
 
-                template.AddNPCEquipment(slot, item.Model, item.Color, item.Effect, item.Extension, item.Emblem);
+                DbInventoryItem item = inventory.GetItem(slot);
+
+                if (item != null)
+                    template.AddNPCEquipment(slot, item.Model, item.Color, item.Effect, item.Extension, item.Emblem);
             }
         }
 
-        template.RemoveNPCEquipment(eInventorySlot.RightHandWeapon);
-        template.RemoveNPCEquipment(eInventorySlot.LeftHandWeapon);
-        template.RemoveNPCEquipment(eInventorySlot.TwoHandWeapon);
         template.AddNPCEquipment(eInventorySlot.RightHandWeapon, TutorialHammerModel);
         template.AddNPCEquipment(eInventorySlot.LeftHandWeapon, HotMetalBarModel);
         Inventory = template.CloseTemplate();
-        InitializeActiveWeaponFromInventory();
+        SwitchWeapon(eActiveWeaponSlot.Standard);
     }
 
     private static ushort GetDefaultSmithModel(eRealm realm)
@@ -116,8 +219,7 @@ public sealed class HammerSmith : Blacksmith
         {
             if (Body is HammerSmith hammerSmith)
                 hammerSmith.PlayHammerAnimation();
-
-            ThinkInterval = HammerAnimationIntervalMs;
         }
     }
+
 }
