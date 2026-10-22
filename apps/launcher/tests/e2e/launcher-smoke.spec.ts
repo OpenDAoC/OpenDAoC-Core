@@ -1,6 +1,32 @@
 import { expect, test } from "@playwright/test";
 import { installLauncherMocks } from "./support";
 
+test("login decorations finish and respect reduced motion", async ({
+  page,
+}) => {
+  await installLauncherMocks(page);
+  await page.goto("/");
+  const leaves = page.locator(".login-autumn-leaf");
+  await expect(leaves).toHaveCount(12, { timeout: 20_000 });
+  const animationState = await leaves.evaluateAll((elements) =>
+    elements.map((element) => {
+      const animation = element.getAnimations()[0];
+      const iterations = animation?.effect?.getTiming().iterations;
+      animation?.finish();
+      return { iterations, opacity: getComputedStyle(element).opacity };
+    }),
+  );
+  expect(
+    animationState.every(
+      (state) => state.iterations === 1 && state.opacity === "0",
+    ),
+  ).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(leaves).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(leaves).toHaveCount(12);
+});
+
 test("launcher renders at desktop and compact sizes", async ({ page }) => {
   await installLauncherMocks(page);
   await page.goto("/");

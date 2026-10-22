@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
-const LEAF_COUNT = 38;
+// A short entrance effect, rather than a permanent full-window render loop.
+const LEAF_COUNT = 12;
 const LEAF_COLORS = [
   // A restrained autumn mix: maple red, burnt orange, amber, russet, and
   // the last moss-green leaves before winter.
