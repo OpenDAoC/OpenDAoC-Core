@@ -68,30 +68,30 @@
             </on-complete>
         </step>
     </steps>
-                <rewards experience="2906652672" money="110000" realmPoints="0" bountyPoints="0">
-            <item itemId="EldritchEpicBoots" count="1" class="40" />
-            <item itemId="EldritchEpicGloves" count="1" class="40" />
-            <item itemId="EldritchEpicHelm" count="1" class="40" />
-            <item itemId="EldritchEpicVest" count="1" class="40" />
-            <item itemId="EldritchEpicLegs" count="1" class="40" />
-            <item itemId="EldritchEpicArms" count="1" class="40" />
-            <item itemId="HeroEpicBoots" count="1" class="44" />
-            <item itemId="HeroEpicHelm" count="1" class="44" />
-            <item itemId="HeroEpicGloves" count="1" class="44" />
-            <item itemId="HeroEpicVest" count="1" class="44" />
-            <item itemId="HeroEpicLegs" count="1" class="44" />
-            <item itemId="HeroEpicArms" count="1" class="44" />
-            <item itemId="RangerEpicBoots" count="1" class="50" />
-            <item itemId="RangerEpicGloves" count="1" class="50" />
-            <item itemId="RangerEpicVest" count="1" class="50" />
-            <item itemId="RangerEpicHelm" count="1" class="50" />
-            <item itemId="RangerEpicLegs" count="1" class="50" />
-            <item itemId="RangerEpicArms" count="1" class="50" />
-            <item itemId="WardenEpicArms" count="1" class="46" />
-            <item itemId="WardenEpicBoots" count="1" class="46" />
-            <item itemId="WardenEpicHelm" count="1" class="46" />
-            <item itemId="WardenEpicGloves" count="1" class="46" />
-            <item itemId="WardenEpicVest" count="1" class="46" />
-            <item itemId="WardenEpicLegs" count="1" class="46" />
-        </rewards>
+                                <rewards experience="2906652672" money="110000" realmPoints="0" bountyPoints="0">
+                    <item itemId="EldritchEpicBoots" count="1" class="40" />
+                    <item itemId="EldritchEpicGloves" count="1" class="40" />
+                    <item itemId="EldritchEpicHelm" count="1" class="40" />
+                    <item itemId="EldritchEpicVest" count="1" class="40" />
+                    <item itemId="EldritchEpicLegs" count="1" class="40" />
+                    <item itemId="EldritchEpicArms" count="1" class="40" />
+                    <item itemId="HeroEpicBoots" count="1" class="44" />
+                    <item itemId="HeroEpicHelm" count="1" class="44" />
+                    <item itemId="HeroEpicGloves" count="1" class="44" />
+                    <item itemId="HeroEpicVest" count="1" class="44" />
+                    <item itemId="HeroEpicLegs" count="1" class="44" />
+                    <item itemId="HeroEpicArms" count="1" class="44" />
+                    <item itemId="RangerEpicBoots" count="1" class="50" />
+                    <item itemId="RangerEpicGloves" count="1" class="50" />
+                    <item itemId="RangerEpicVest" count="1" class="50" />
+                    <item itemId="RangerEpicHelm" count="1" class="50" />
+                    <item itemId="RangerEpicLegs" count="1" class="50" />
+                    <item itemId="RangerEpicArms" count="1" class="50" />
+                    <item itemId="WardenEpicArms" count="1" class="46" />
+                    <item itemId="WardenEpicBoots" count="1" class="46" />
+                    <item itemId="WardenEpicHelm" count="1" class="46" />
+                    <item itemId="WardenEpicGloves" count="1" class="46" />
+                    <item itemId="WardenEpicVest" count="1" class="46" />
+                    <item itemId="WardenEpicLegs" count="1" class="46" />
+                </rewards>
 </quest>
