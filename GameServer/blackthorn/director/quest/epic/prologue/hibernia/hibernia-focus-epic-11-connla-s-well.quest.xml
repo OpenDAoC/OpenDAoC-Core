@@ -477,41 +477,14 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="76000"
-             money="1500"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="hibernia_focus_epic_11_eldritch_charm"
-              count="1"
-              choice="true"
-              class="40" />
-        <item itemId="hibernia_focus_epic_11_eldritch_staff_of_inner_power"
-              count="1"
-              choice="true"
-              class="40" />
-        <item itemId="hibernia_focus_epic_11_hero_charm"
-              count="1"
-              choice="true"
-              class="44" />
-        <item itemId="Protector's_Cloak"
-              count="1"
-              choice="true"
-              class="44" />
-        <item itemId="hibernia_focus_epic_11_ranger_charm"
-              count="1"
-              choice="true"
-              class="50" />
-        <item itemId="hibernia_focus_epic_11_ranger_jewel_of_speed"
-              count="1"
-              choice="true"
-              class="50" />
-        <item itemId="hibernia_focus_epic_11_warden_charm"
-              count="1"
-              choice="true"
-              class="46" />
-        <item itemId="hibernia_focus_epic_11_warden_gloves_of_agility"
-              count="1"
-              choice="true"
-              class="46" />
+        <rewards experience="76000" money="1500" realmPoints="0" bountyPoints="0">
+        <item itemId="hibernia_focus_epic_11_eldritch_charm" count="1" class="40" choice="true" />
+        <item itemId="hibernia_focus_epic_11_eldritch_staff_of_inner_power" count="1" class="40" choice="true" />
+        <item itemId="hibernia_focus_epic_11_hero_charm" count="1" class="44" choice="true" />
+        <item itemId="hibernia_focus_epic_11_ranger_charm" count="1" class="50" choice="true" />
+        <item itemId="hibernia_focus_epic_11_ranger_jewel_of_speed" count="1" class="50" choice="true" />
+        <item itemId="hibernia_focus_epic_11_warden_charm" count="1" class="46" choice="true" />
+        <item itemId="hibernia_focus_epic_11_warden_gloves_of_agility" count="1" class="46" choice="true" />
+        <item itemId="dbe_361433" count="1" class="44" />
     </rewards>
 </quest>
