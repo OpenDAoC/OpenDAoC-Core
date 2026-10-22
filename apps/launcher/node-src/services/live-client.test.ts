@@ -161,6 +161,10 @@ test("live preflight excludes Blackthorn-owned overlapping paths", async () => {
   assert.equal(plan.blackthornMissingFiles, 1);
   assert.equal(plan.presentFiles, 0);
   assert.deepEqual(
+    plan.blackthornMissingEntries?.map((entry) => entry.path),
+    ["BLACKTHORN.DLL"],
+  );
+  assert.deepEqual(
     plan.downloads.map((file) => file.path),
     ["live.dll"],
   );

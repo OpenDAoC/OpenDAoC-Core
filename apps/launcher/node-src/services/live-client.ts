@@ -10,6 +10,7 @@ import {
   filterClientManifest,
   filterDeleteManifest,
   loadHashCaches,
+  parseClientManifest,
   saveHashCacheSnapshot,
   saveHashCaches,
   safeManifestPath,
@@ -109,6 +110,8 @@ export interface LiveClientUpdatePlan {
   totalFiles: number;
   presentFiles: number;
   blackthornMissingFiles: number;
+  /** Blackthorn entries already verified missing by the preflight scan. */
+  blackthornMissingEntries?: ClientFileManifestEntry[];
   deletePendingFiles: number;
   newHashCache?: HashCache;
   newCache: SecondaryHashCache;
@@ -132,6 +135,7 @@ export function serializeLiveClientUpdatePlan(
     totalFiles: plan.totalFiles,
     presentFiles: plan.presentFiles,
     blackthornMissingFiles: plan.blackthornMissingFiles,
+    blackthornMissingEntries: plan.blackthornMissingEntries,
     deletePendingFiles: plan.deletePendingFiles,
     newHashCache: plan.newHashCache,
     newCache: plan.newCache,
@@ -197,12 +201,15 @@ export function deserializeLiveClientUpdatePlan(
   const candidate = record(value);
   const fileRepoValue = candidate.fileRepo;
   const downloadsValue = candidate.downloads;
+  const blackthornMissingEntriesValue = candidate.blackthornMissingEntries;
   if (
     typeof fileRepoValue !== "string" ||
     !Array.isArray(downloadsValue) ||
     typeof candidate.totalFiles !== "number" ||
     typeof candidate.presentFiles !== "number" ||
     typeof candidate.blackthornMissingFiles !== "number" ||
+    (blackthornMissingEntriesValue !== undefined &&
+      !Array.isArray(blackthornMissingEntriesValue)) ||
     typeof candidate.deletePendingFiles !== "number" ||
     typeof candidate.cacheChanged !== "boolean" ||
     !candidate.newCache ||
@@ -218,6 +225,13 @@ export function deserializeLiveClientUpdatePlan(
     totalFiles: candidate.totalFiles,
     presentFiles: candidate.presentFiles,
     blackthornMissingFiles: candidate.blackthornMissingFiles,
+    ...(blackthornMissingEntriesValue === undefined
+      ? {}
+      : {
+          blackthornMissingEntries: parseClientManifest(
+            blackthornMissingEntriesValue,
+          ),
+        }),
     deletePendingFiles: candidate.deletePendingFiles,
     newHashCache: candidate.newHashCache as HashCache | undefined,
     newCache: candidate.newCache as SecondaryHashCache,
@@ -1487,12 +1501,17 @@ export class LiveClientUpdater {
       if (result.present) presentFiles++;
       if (result.download) downloads.push(result.download);
     }
-    const blackthornMissingFiles = blackthornPresence.filter(Boolean).length;
+    const blackthornMissingEntries: ClientFileManifestEntry[] = [];
+    for (let index = 0; index < blackthornPresence.length; index++) {
+      if (blackthornPresence[index])
+        blackthornMissingEntries.push(blackthornEntries[index]!);
+    }
 
     return {
       totalFiles: liveFiles.length,
       presentFiles,
-      blackthornMissingFiles,
+      blackthornMissingFiles: blackthornMissingEntries.length,
+      blackthornMissingEntries,
       deletePendingFiles,
       newHashCache,
       newCache,

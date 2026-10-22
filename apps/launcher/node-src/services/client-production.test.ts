@@ -141,6 +141,7 @@ test("client operations compose bootstrap install, patch launch, update progress
         onProgress?: (progress: unknown) => void;
         cachePath?: string;
         manifest?: Array<{ path: string }>;
+        prevalidatedMissingEntries?: ReadonlyArray<{ path: string }>;
         disableMapPatching?: boolean;
       }
     | undefined;
@@ -263,6 +264,10 @@ test("client operations compose bootstrap install, patch launch, update progress
   assert.equal(patchOptions?.disableMapPatching, true);
   assert.deepEqual(
     patchOptions?.manifest?.map((entry) => entry.path),
+    ["data/normal.dat"],
+  );
+  assert.deepEqual(
+    patchOptions?.prevalidatedMissingEntries?.map((entry) => entry.path),
     ["data/normal.dat"],
   );
   assert.equal(

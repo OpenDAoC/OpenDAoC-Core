@@ -173,6 +173,45 @@ test("client patcher verifies downloads, retries corruption, caches stat/hash, a
   ]);
 });
 
+test("client patcher reuses preflight missing entries without rescanning", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-patch-prevalidated-"));
+  const existing = "same";
+  const missing = "fresh";
+  await writeFile(path.join(root, "same.dat"), existing);
+  let hashCalls = 0;
+  const downloaded: string[] = [];
+  const manifest = parseClientManifest([
+    { path: "same.dat", hash: sha256Text(existing), size: existing.length },
+    { path: "missing.dat", hash: sha256Text(missing), size: missing.length },
+  ]);
+  const patcher = new ClientPatcher({
+    hashFile: async (file) => {
+      hashCalls++;
+      return sha256File(file);
+    },
+    source: {
+      async download({ entry, destination }) {
+        downloaded.push(entry.path);
+        await writeFile(destination, missing);
+      },
+    },
+  });
+  const scanEvents: string[] = [];
+
+  const result = await patcher.update({
+    gamePath: root,
+    manifest,
+    prevalidatedMissingEntries: [manifest[1]!],
+    onProgress: (progress) => scanEvents.push(progress.event),
+  });
+
+  assert.deepEqual(downloaded, ["missing.dat"]);
+  assert.deepEqual(result.downloaded, ["missing.dat"]);
+  assert.deepEqual(result.unchanged, ["same.dat"]);
+  assert.equal(hashCalls, 1, "only the downloaded file is verified");
+  assert.equal(scanEvents.includes("scanning"), false);
+});
+
 test("client patch cancellation stops before network or mutation", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "bt-cancel-"));
   const controller = new AbortController();

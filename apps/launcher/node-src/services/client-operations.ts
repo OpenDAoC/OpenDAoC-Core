@@ -532,6 +532,7 @@ export class ClientOperations {
       cachePath,
       manifest: patchManifest,
       deleteManifest,
+      prevalidatedMissingEntries: livePlan.blackthornMissingEntries,
       disableMapPatching,
       signal: options.signal,
       onProgress: (progress) => options.onProgress?.(progress),
