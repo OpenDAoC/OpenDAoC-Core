@@ -266,7 +266,10 @@
         <remove-item itemId="focus45gift"
                      count="1" />
     </on-abandon>
-        <rewards experience="0" money="120000" realmPoints="0" bountyPoints="0">
-        <item itemId="dbe_385270" count="1" class="50" />
-    </rewards>
+                <rewards experience="0" money="120000" realmPoints="0" bountyPoints="0">
+            <item itemId="dbe_385270" count="1" class="50" />
+            <item itemId="dbe_406940" count="1" class="46" />
+            <item itemId="dbe_789942" count="1" class="44" />
+            <item itemId="dbe_927454" count="1" class="40" />
+        </rewards>
 </quest>
