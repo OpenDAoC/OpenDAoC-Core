@@ -407,45 +407,16 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="451855030"
-             money="30000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="hibernia_focus_epic_40_balors_gift"
-              count="1"
-              choice="true"
-              class="40" />
-        <item itemId="hibernia_focus_epic_40_manganese_dagger"
-              count="1"
-              choice="true"
-              class="44,50" />
-        <item itemId="hibernia_focus_epic_40_druidic_oaken_recurve_bow"
-              count="1"
-              choice="true"
-              class="50" />
-        <item itemId="hibernia_focus_epic_40_druidic_oaken_spear"
-              count="1"
-              choice="true"
-              class="44" />
-        <item itemId="hibernia_focus_epic_40_blade_ward"
-              count="1"
-              choice="true"
-              class="44,46" />
-        <item itemId="hibernia_focus_epic_40_sol_protector"
-              count="1"
-              choice="true"
-              class="44" />
-        <item itemId="hibernia_focus_epic_40_chieftains_blade"
-              count="1"
-              choice="true"
-              class="44,46,50" />
-        <item itemId="Lustrous_Fomorians_Betrayal"
-              count="1"
-              choice="true"
-              class="44,46" />
-        <item itemId="hibernia_focus_epic_40_boned_greatsword"
-              count="1"
-              choice="true"
-              class="44" />
+        <rewards experience="451855030" money="30000" realmPoints="0" bountyPoints="0">
+        <item itemId="hibernia_focus_epic_40_balors_gift" count="1" class="40" choice="true" />
+        <item itemId="hibernia_focus_epic_40_manganese_dagger" count="1" class="44" choice="true" />
+        <item itemId="hibernia_focus_epic_40_druidic_oaken_recurve_bow" count="1" class="50" choice="true" />
+        <item itemId="hibernia_focus_epic_40_druidic_oaken_spear" count="1" class="44" choice="true" />
+        <item itemId="hibernia_focus_epic_40_blade_ward" count="1" class="44,46" choice="true" />
+        <item itemId="hibernia_focus_epic_40_sol_protector" count="1" class="44" choice="true" />
+        <item itemId="hibernia_focus_epic_40_chieftains_blade" count="1" class="44,46,50" choice="true" />
+        <item itemId="Lustrous_Fomorians_Betrayal" count="1" class="44,46" choice="true" />
+        <item itemId="hibernia_focus_epic_40_boned_greatsword" count="1" class="44" choice="true" />
+        <item itemId="hibernia_focus_epic_40_manganese_dagger" count="1" class="50" choice="true" />
     </rewards>
 </quest>
