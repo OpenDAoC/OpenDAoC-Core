@@ -41,6 +41,7 @@ import { open } from "./runtime/dialog";
 import { useServerStatus } from "./hooks/useServerStatus";
 import { errorReportingService } from "./services/errorReportingService";
 import { AutumnLeaves } from "./components/login/AutumnLeaves";
+import { useLoginAmbientMotion } from "./hooks/useLoginAmbientMotion";
 import { usePlayerInfo } from "./btui/components/PlayerInfoProvider";
 
 const isdev = true;
@@ -82,6 +83,7 @@ function Login() {
     percent: number;
   } | null>(null);
   const [isGameRunning, setIsGameRunning] = useState(false);
+  const ambientMotion = useLoginAmbientMotion(isGameRunning);
   const [showWinePrefixPrompt, setShowWinePrefixPrompt] = useState(false);
   const [winePrefixDraft, setWinePrefixDraft] = useState("");
   // null until the launcher config has loaded; login stays blocked until true.
@@ -133,7 +135,10 @@ function Login() {
   }, []);
 
   useEffect(() => {
-    if (!backgroundsReady || isGameRunning) return;
+    if (!backgroundsReady || !ambientMotion) {
+      setBgFading(false);
+      return;
+    }
     let fade: ReturnType<typeof setTimeout> | undefined;
     const hold = setTimeout(() => {
       setBgFading(true);
@@ -147,7 +152,7 @@ function Login() {
       clearTimeout(hold);
       if (fade) clearTimeout(fade);
     };
-  }, [backgroundsReady, bgCurrent, bgNext, isGameRunning]);
+  }, [backgroundsReady, bgCurrent, bgNext, ambientMotion]);
 
   // --- Config hook ---
   const {
@@ -1049,7 +1054,7 @@ function Login() {
         alt=""
       />
       <div className="login-bg-gradient" />
-      <AutumnLeaves />
+      {ambientMotion && <AutumnLeaves />}
 
       {RenderState(state)}
       {scriptingPolicyAccepted === false && (
