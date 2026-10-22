@@ -351,21 +351,10 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="3229620"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_30639"
-              count="1"
-              class="40" />
-        <item itemId="dbe_214285"
-              count="1"
-              class="50" />
-        <item itemId="dbe_574076"
-              count="1"
-              class="44" />
-        <item itemId="dbe_381899"
-              count="1"
-              class="46" />
+        <rewards experience="3229620" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_30639" count="1" class="40" />
+        <item itemId="dbe_214285" count="1" class="50" />
+        <item itemId="dbe_574076" count="1" class="44" />
+        <item itemId="dbe_381899" count="1" class="46" />
     </rewards>
 </quest>
