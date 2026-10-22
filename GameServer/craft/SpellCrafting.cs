@@ -1037,16 +1037,16 @@ namespace DOL.GS
 
 			if (TryGetSpellcraftEnhancementPassiveKey(item, out string storedPassiveKey))
 			{
-				SpellcraftEnhancementSpellSpec storedSpec = specs.FirstOrDefault(spec => string.Equals(spec.PassiveKey, storedPassiveKey, StringComparison.OrdinalIgnoreCase));
-				if (storedSpec != null)
-					return storedSpec;
+				for (int i = 0; i < specs.Count; i++)
+					if (string.Equals(specs[i].PassiveKey, storedPassiveKey, StringComparison.OrdinalIgnoreCase))
+						return specs[i];
 			}
 
 			if (TryGetSpellcraftEnhancementSpellSlot(item, out int storedSlot))
 			{
-				SpellcraftEnhancementSpellSpec storedSpec = specs.FirstOrDefault(spec => spec.Slot == storedSlot);
-				if (storedSpec != null)
-					return storedSpec;
+				for (int i = 0; i < specs.Count; i++)
+					if (specs[i].Slot == storedSlot)
+						return specs[i];
 			}
 
 			return SelectSpellSpecForSource(specs, GetSpellcraftEnhancementSourceKey(item), tier);

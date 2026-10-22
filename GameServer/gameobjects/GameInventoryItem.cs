@@ -800,6 +800,41 @@ namespace DOL.GS
         }
 
 
+        /// <summary>Native hover stats use the same property, focus and enhancement semantics
+        /// as delve, without executing the full delve/proc/charged-spell paths.</summary>
+        internal void WriteNativeTooltipStats(List<string> output, GameClient client)
+        {
+            Add(Bonus1Type, Bonus1);
+            Add(Bonus2Type, Bonus2);
+            Add(Bonus3Type, Bonus3);
+            Add(Bonus4Type, Bonus4);
+            Add(Bonus5Type, Bonus5);
+            Add(Bonus6Type, Bonus6);
+            Add(Bonus7Type, Bonus7);
+            Add(Bonus8Type, Bonus8);
+            Add(Bonus9Type, Bonus9);
+            Add(Bonus10Type, Bonus10);
+            Add(ExtraBonusType, ExtraBonus);
+            SpellCrafting.AppendSpellcraftEnhancementDelveInfo(output, client.Player, this);
+
+            void Add(int type, int value)
+            {
+                if (type == 0 || value == 0)
+                    return;
+                int start = output.Count;
+                WriteBonusLine(output, client, type, value);
+                WriteFocusLine(output, type, value);
+                // The delve writer prefixes ordinary stats with their utility contribution.
+                // Keep its authoritative name/value/unit while omitting that extra column.
+                for (int i = start; i < output.Count; i++)
+                {
+                    int separator = output[i].IndexOf(" | ", StringComparison.Ordinal);
+                    if (separator >= 0)
+                        output[i] = output[i].Substring(separator + 3);
+                }
+            }
+        }
+
         protected virtual void WriteMagicalBonuses(List<string> output, GameClient client, bool shortInfo)
         {
             int oldCount = output.Count;

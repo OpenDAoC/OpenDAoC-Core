@@ -17,6 +17,7 @@ import { applyDrawDistanceStartupPatch } from "./draw-distance-patch.ts";
 import { applyInstrumentScaleStartupPatch } from "./instrument-scale-patch.ts";
 import { applyStatsPanelStartupPatch } from "./stats-panel-patch.ts";
 import { applyMinimapZoneTitlePatch } from "./minimap-zone-title-patch.ts";
+import { applyTooltipStartupPatch } from "./tooltip-patch.ts";
 import { applyRealmWarRelicMapPatch } from "./realmwar-relic-patch.ts";
 import { applySiegeVehiclePatch } from "./siege-vehicle-patch.ts";
 import type { Win32Api } from "./win32-types.ts";
@@ -163,6 +164,9 @@ export async function launchWindowsGameSuspended(
   );
   let resumed = false;
   try {
+    // Reserve the tooltip's fixed address before relocatable draw-distance
+    // allocations can occupy it.
+    applyTooltipStartupPatch(api, process.processId);
     if (globalThis.process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH !== "1")
       applyDrawDistanceStartupPatch(api, process.processId);
     applyInstrumentScaleStartupPatch(api, process.processId);
