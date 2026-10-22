@@ -24,6 +24,8 @@ export interface ClientFileManifestEntry {
   path: string;
   hash: string;
   size: number;
+  /** SHA-256 of the effective source bytes, used to match official live files. */
+  sha256?: string;
   /** Local destination stays stable while runtime-owned files may download
    * from an immutable, versioned source path. */
   sourcePath?: string;
@@ -244,6 +246,8 @@ export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
     const downloadPath = entry.downloadPath;
     const downloadHash = entry.downloadHash;
     const downloadSize = entry.downloadSize;
+    const manifestSha256 = entry.sha256;
+    const downloadSha256 = entry.downloadSha256;
     const normalizedSourcePath = entry.sourcePath;
     if (
       typeof entry.path !== "string" ||
@@ -254,6 +258,18 @@ export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
       !/^[a-f\d]{64}$/i.test(entry.hash)
     ) {
       throw new Error(`Client manifest entry ${index} is invalid.`);
+    }
+    if (
+      (manifestSha256 !== undefined &&
+        (typeof manifestSha256 !== "string" ||
+          !/^[a-f\d]{64}$/i.test(manifestSha256))) ||
+      (downloadSha256 !== undefined &&
+        (typeof downloadSha256 !== "string" ||
+          !/^[a-f\d]{64}$/i.test(downloadSha256)))
+    ) {
+      throw new Error(
+        `Client manifest entry ${index} has invalid SHA-256 metadata.`,
+      );
     }
     const safePath = safeManifestPath(entry.path);
     const hasVersionedSource =
@@ -285,6 +301,9 @@ export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
       sourcePathValue === undefined
         ? undefined
         : safeManifestPath(sourcePathValue);
+    const effectiveSha256 = hasVersionedSource
+      ? downloadSha256
+      : manifestSha256;
     const key = safePath.toLowerCase();
     if (seen.has(key))
       throw new Error(`Client manifest contains duplicate path '${safePath}'.`);
@@ -293,6 +312,9 @@ export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
       path: safePath,
       hash: (downloadHash ?? (entry.hash as string)).toLowerCase(),
       size: (downloadSize ?? entry.size) as number,
+      ...(effectiveSha256 === undefined
+        ? {}
+        : { sha256: effectiveSha256.toLowerCase() }),
       ...(sourcePath ? { sourcePath } : {}),
     };
   });

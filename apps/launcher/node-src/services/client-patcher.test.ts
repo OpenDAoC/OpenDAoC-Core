@@ -34,15 +34,18 @@ test("client and delete manifests validate paths, hashes, sizes, and duplicates"
         path: "btui_game_bridge.dll",
         hash: "a".repeat(64),
         size: 10,
+        sha256: "c".repeat(64),
         downloadPath: "btui_game_bridge-b.dll",
         downloadHash: "b".repeat(64),
         downloadSize: 20,
+        downloadSha256: "d".repeat(64),
       },
     ])[0],
     {
       path: "btui_game_bridge.dll",
       hash: "b".repeat(64),
       size: 20,
+      sha256: "d".repeat(64),
       sourcePath: "btui_game_bridge-b.dll",
     },
   );

@@ -1083,7 +1083,10 @@ async function downloadLiveFile(
     }
 
     const digest = transformer.digest();
-    if (file.package.verifyUnpacked) {
+    // expectedSha256 is also populated for an unchanged Blackthorn path
+    // routed to the live CDN. Verify that path even when the live package
+    // itself is marked verifyunpacked=0.
+    if (file.expectedSha256 || file.package.verifyUnpacked) {
       await yieldToEventLoop();
       const expectedSha256 =
         file.expectedSha256 ?? (file.expectedSha256 = recoverLiveDigest(file));
@@ -1160,13 +1163,15 @@ async function verifyLiveFile(
 
   // The metadata check above is only a fast cache lookup gate. If there is no
   // matching cache entry, the file bytes must still be hashed and compared
-  // with the digest recovered from the signed Mythic manifest.
-  // For verifyunpacked=0, the Mythic signature digest does not describe the
-  // unpacked local bytes. Hash those bytes for the cache, but only compare
-  // against the signed digest for stages whose manifest says to verify them.
-  const expectedSha256 = file.package.verifyUnpacked
-    ? (file.expectedSha256 ?? (file.expectedSha256 = expectedDigest(file)))
-    : undefined;
+  // with the digest recovered from the signed Mythic manifest. For overlapping
+  // Blackthorn paths, expectedSha256 is populated from client.json even when
+  // the production package has verifyunpacked=0, so those paths still get an
+  // integrity check before being treated as live-owned.
+  const expectedSha256 =
+    file.expectedSha256 ??
+    (file.package.verifyUnpacked
+      ? (file.expectedSha256 = expectedDigest(file))
+      : undefined);
   const cacheKey = normalizedPath(file.path);
   const cached = cacheEntryDigest(
     oldCache[cacheKey] ?? oldCache[file.path],
@@ -1298,8 +1303,8 @@ export class LiveClientUpdater {
       options.deleteManifest,
       options.disableMapPatching,
     );
-    const blackthornPaths = new Set(
-      blackthornManifest.map((entry) => normalizedPath(entry.path)),
+    const blackthornEntriesByPath = new Map(
+      blackthornManifest.map((entry) => [normalizedPath(entry.path), entry]),
     );
     const deleteFilter = normalizeDeleteManifest(deleteManifest);
     const deletePendingFiles = await countPendingDeleteEntries(
@@ -1307,14 +1312,47 @@ export class LiveClientUpdater {
       deleteManifest,
       options.signal,
     );
-    const liveFiles = [...allFiles.values()].filter(
-      (file) =>
-        (!options.disableMapPatching || !isMapPath(file.path)) &&
-        !blackthornPaths.has(normalizedPath(file.path)) &&
-        !isDeletedPath(file.path, deleteFilter),
+    const liveFiles = [...allFiles.values()].filter((file) => {
+      if (
+        (options.disableMapPatching && isMapPath(file.path)) ||
+        isDeletedPath(file.path, deleteFilter)
+      )
+        return false;
+
+      const blackthornEntry = blackthornEntriesByPath.get(
+        normalizedPath(file.path),
+      );
+      if (!blackthornEntry) return true;
+
+      // Blackthorn hashes are BLAKE3, while the signed Mythic manifest
+      // recovers SHA-256. Only route an overlapping path through the live CDN
+      // when the pipeline supplied the matching SHA-256 for the same bytes.
+      // The production live manifest sets verifyunpacked=0 for its main
+      // package even though the recovered digest matches the unpacked CDN
+      // payload. The explicit client.json SHA-256 is the authority for this
+      // overlap, so do not reject it solely because of that package flag.
+      if (!blackthornEntry.sha256) return false;
+      try {
+        file.expectedSha256 ??= this.expectedDigest(file);
+      } catch {
+        return false;
+      }
+      return (
+        file.expectedSha256.toLowerCase() ===
+        blackthornEntry.sha256.toLowerCase()
+      );
+    });
+    const liveOwnedPaths = new Set(
+      liveFiles
+        .filter((file) =>
+          blackthornEntriesByPath.has(normalizedPath(file.path)),
+        )
+        .map((file) => normalizedPath(file.path)),
     );
     const blackthornEntries = options.blackthornHashFile
-      ? blackthornManifest
+      ? blackthornManifest.filter(
+          (entry) => !liveOwnedPaths.has(normalizedPath(entry.path)),
+        )
       : [];
     const totalVerificationFiles = liveFiles.length + blackthornEntries.length;
     let checkedFiles = 0;
@@ -1497,7 +1535,11 @@ export class LiveClientUpdater {
           const file = plan.downloads[index];
           if (!file) return;
           options.signal?.throwIfAborted();
-          file.expectedSha256 ??= this.expectedDigest(file);
+          // verifyunpacked=0 files are intentionally not checked against the
+          // live signature unless prepare() marked an overlapping
+          // Blackthorn path with an explicit matching SHA-256.
+          if (file.package.verifyUnpacked)
+            file.expectedSha256 ??= this.expectedDigest(file);
           const digest = await downloadLiveFile(
             this.fetcher,
             plan.fileRepo,

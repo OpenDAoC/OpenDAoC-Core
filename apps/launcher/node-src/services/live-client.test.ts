@@ -146,16 +146,77 @@ test("live preflight excludes Blackthorn-owned overlapping paths", async () => {
   const plan = await new LiveClientUpdater(fetcher).prepare({
     gamePath: root,
     blackthornManifest: [
-      { path: "BLACKTHORN.DLL", hash: "0".repeat(64), size: 10 },
+      {
+        path: "BLACKTHORN.DLL",
+        hash: "0".repeat(64),
+        sha256: "f".repeat(64),
+        size: 10,
+      },
+    ],
+    deleteManifest: { files: [], folders: [] },
+    blackthornHashFile: async () => "0".repeat(64),
+  });
+
+  assert.equal(plan.totalFiles, 1);
+  assert.equal(plan.blackthornMissingFiles, 1);
+  assert.equal(plan.presentFiles, 0);
+  assert.deepEqual(
+    plan.downloads.map((file) => file.path),
+    ["live.dll"],
+  );
+});
+
+test("live preflight uses the live CDN for an unchanged Blackthorn path", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-shared-"));
+  const liveContent = "live";
+  const signature = Buffer.concat([
+    Buffer.from([0, 127]),
+    Buffer.alloc(127),
+  ]).toString("base64");
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("daoc-live.prod"))
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="official" verifyunpacked="0"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
+      );
+    if (url.endsWith("/base/pkg.mft"))
+      return new Response('<MythicMFT><manifest n="files.mft" /></MythicMFT>');
+    if (url.endsWith("/base/files.mft"))
+      return new Response(
+        `<MythicMFT><f n="blackthorn.dll" ul="${liveContent.length.toString(16)}"><sig id="30" v="${signature}" /></f></MythicMFT>`,
+      );
+    if (url.includes("/base/unpacked/")) return new Response(liveContent);
+    throw new Error(`Unexpected request ${url}`);
+  };
+
+  const plan = await new LiveClientUpdater(fetcher, () =>
+    sha256(liveContent),
+  ).prepare({
+    gamePath: root,
+    blackthornManifest: [
+      {
+        path: "BLACKTHORN.DLL",
+        hash: "0".repeat(64),
+        sha256: sha256(liveContent),
+        size: liveContent.length,
+      },
     ],
     deleteManifest: { files: [], folders: [] },
   });
 
   assert.equal(plan.totalFiles, 1);
-  assert.equal(plan.presentFiles, 0);
+  assert.equal(plan.blackthornMissingFiles, 0);
   assert.deepEqual(
     plan.downloads.map((file) => file.path),
-    ["live.dll"],
+    ["blackthorn.dll"],
+  );
+
+  await new LiveClientUpdater(fetcher, () => sha256(liveContent)).update(plan, {
+    gamePath: root,
+  });
+  assert.equal(
+    await readFile(path.join(root, "blackthorn.dll"), "utf8"),
+    liveContent,
   );
 });
 
