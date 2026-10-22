@@ -34,15 +34,18 @@ test("client and delete manifests validate paths, hashes, sizes, and duplicates"
         path: "btui_game_bridge.dll",
         hash: "a".repeat(64),
         size: 10,
+        sha256: "c".repeat(64),
         downloadPath: "btui_game_bridge-b.dll",
         downloadHash: "b".repeat(64),
         downloadSize: 20,
+        downloadSha256: "d".repeat(64),
       },
     ])[0],
     {
       path: "btui_game_bridge.dll",
       hash: "b".repeat(64),
       size: 20,
+      sha256: "d".repeat(64),
       sourcePath: "btui_game_bridge-b.dll",
     },
   );
@@ -168,6 +171,45 @@ test("client patcher verifies downloads, retries corruption, caches stat/hash, a
     "data/fresh.dat",
     "data/same.dat",
   ]);
+});
+
+test("client patcher reuses preflight missing entries without rescanning", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-patch-prevalidated-"));
+  const existing = "same";
+  const missing = "fresh";
+  await writeFile(path.join(root, "same.dat"), existing);
+  let hashCalls = 0;
+  const downloaded: string[] = [];
+  const manifest = parseClientManifest([
+    { path: "same.dat", hash: sha256Text(existing), size: existing.length },
+    { path: "missing.dat", hash: sha256Text(missing), size: missing.length },
+  ]);
+  const patcher = new ClientPatcher({
+    hashFile: async (file) => {
+      hashCalls++;
+      return sha256File(file);
+    },
+    source: {
+      async download({ entry, destination }) {
+        downloaded.push(entry.path);
+        await writeFile(destination, missing);
+      },
+    },
+  });
+  const scanEvents: string[] = [];
+
+  const result = await patcher.update({
+    gamePath: root,
+    manifest,
+    prevalidatedMissingEntries: [manifest[1]!],
+    onProgress: (progress) => scanEvents.push(progress.event),
+  });
+
+  assert.deepEqual(downloaded, ["missing.dat"]);
+  assert.deepEqual(result.downloaded, ["missing.dat"]);
+  assert.deepEqual(result.unchanged, ["same.dat"]);
+  assert.equal(hashCalls, 1, "only the downloaded file is verified");
+  assert.equal(scanEvents.includes("scanning"), false);
 });
 
 test("client patch cancellation stops before network or mutation", async () => {

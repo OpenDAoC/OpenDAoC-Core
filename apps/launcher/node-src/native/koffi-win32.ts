@@ -182,6 +182,12 @@ export function createKoffiWin32Api(): Win32Api {
       koffi.out(koffi.pointer("uintptr_t")),
     ],
   );
+  const FlushInstructionCache = kernel32.func(
+    "__stdcall",
+    "FlushInstructionCache",
+    "int32_t",
+    [HANDLE, "uintptr_t", "uintptr_t"],
+  );
   const VirtualProtectEx = kernel32.func(
     "__stdcall",
     "VirtualProtectEx",
@@ -462,6 +468,8 @@ export function createKoffiWin32Api(): Win32Api {
         throw new Error(
           `WriteProcessMemory short write at 0x${address.toString(16)}: ${bytesWritten[0]}/${bytes.length}.`,
         );
+      if (!FlushInstructionCache(handle, address, bytes.length))
+        throw failure("FlushInstructionCache");
     },
     withWritableMemory(handle, address, length, action) {
       const oldProtection: number[] = [0];
@@ -563,11 +571,16 @@ export function createKoffiWin32Api(): Win32Api {
         protection: info.Protect,
       };
     },
-    allocateProcessMemory(handle, length) {
+    protectProcessMemory(handle, address, length, protection) {
+      const old: number[] = [0];
+      if (!VirtualProtectEx(handle, address, length, protection, old))
+        throw failure("VirtualProtectEx payload");
+    },
+    allocateProcessMemory(handle, length, preferredAddress = 0n) {
       const address = asBigInt(
         VirtualAllocEx(
           handle,
-          0,
+          preferredAddress,
           length,
           MEM_COMMIT | MEM_RESERVE,
           PAGE_READWRITE,

@@ -68,7 +68,17 @@ export interface Win32Api {
     handle: NativeHandle,
     address: bigint,
   ): VirtualMemoryRegion | null;
-  allocateProcessMemory(handle: NativeHandle, length: number): bigint;
+  allocateProcessMemory(
+    handle: NativeHandle,
+    length: number,
+    address?: bigint,
+  ): bigint;
+  protectProcessMemory(
+    handle: NativeHandle,
+    address: bigint,
+    length: number,
+    protection: number,
+  ): void;
   allocateExecutableProcessMemory(handle: NativeHandle, length: number): bigint;
   createSuspendedProcess(
     executable: string,

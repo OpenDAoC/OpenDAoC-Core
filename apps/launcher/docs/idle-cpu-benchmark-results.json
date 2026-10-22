@@ -1,0 +1,147 @@
+[
+  {
+    "name": "before-gpu-60",
+    "measuredAt": "2026-10-22T09:43:07.913Z",
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor             ",
+    "logicalCpus": 12,
+    "electron": "22.3.27",
+    "chromium": "108.0.5359.215",
+    "warmupSeconds": 30,
+    "visibleSampleSeconds": 60,
+    "hiddenSampleSeconds": 20,
+    "visibleCpuOneCorePercent": 16.035955611672485,
+    "hiddenCpuOneCorePercent": 0.01929606692239003,
+    "visibleTwentySecondBlockMeans": [
+      16.28386636502469, 15.927498634521442, 15.896501835471307
+    ]
+  },
+  {
+    "name": "after-gpu-60",
+    "measuredAt": "2026-10-22T09:54:20.745Z",
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor             ",
+    "logicalCpus": 12,
+    "electron": "22.3.27",
+    "chromium": "108.0.5359.215",
+    "warmupSeconds": 30,
+    "visibleSampleSeconds": 60,
+    "hiddenSampleSeconds": 20,
+    "visibleCpuOneCorePercent": 0.7074572820421775,
+    "hiddenCpuOneCorePercent": 0.019374855200578387,
+    "visibleTwentySecondBlockMeans": [
+      0.8735473281502848, 0.6988610613988029, 0.5499634565774443
+    ]
+  },
+  {
+    "name": "before-software-60",
+    "measuredAt": "2026-10-22T09:45:18.072Z",
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor             ",
+    "logicalCpus": 12,
+    "electron": "22.3.27",
+    "chromium": "108.0.5359.215",
+    "warmupSeconds": 30,
+    "visibleSampleSeconds": 60,
+    "hiddenSampleSeconds": 20,
+    "visibleCpuOneCorePercent": 9.020360516699373,
+    "hiddenCpuOneCorePercent": 0.025768185592249814,
+    "visibleTwentySecondBlockMeans": [
+      8.960337208113334, 8.995198247207975, 9.10554609477681
+    ]
+  },
+  {
+    "name": "after-software-60",
+    "measuredAt": "2026-10-22T09:56:16.615Z",
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor             ",
+    "logicalCpus": 12,
+    "electron": "22.3.27",
+    "chromium": "108.0.5359.215",
+    "warmupSeconds": 30,
+    "visibleSampleSeconds": 60,
+    "hiddenSampleSeconds": 20,
+    "visibleCpuOneCorePercent": 1.4479251501538095,
+    "hiddenCpuOneCorePercent": 0.006442276705947857,
+    "visibleTwentySecondBlockMeans": [
+      1.6771737441119192, 1.5825763448671821, 1.0840253614823272
+    ]
+  },
+  {
+    "name": "intro-before-gpu-20",
+    "measuredAt": "2026-10-22T10:43:08.873Z",
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor             ",
+    "logicalCpus": 12,
+    "electron": "22.3.27",
+    "chromium": "108.0.5359.215",
+    "warmupSeconds": 0,
+    "visibleSampleSeconds": 20,
+    "introAnimationStartMs": 122.72500000062037,
+    "visibleCpuOneCorePercent": 14.242333840554252,
+    "oneSecondCpuSamples": [
+      14.2528770847933, 16.16246132757328, 15.521811771913487,
+      15.438975489515387, 15.635979723773563, 14.856925294386444,
+      15.028350968020458, 13.414357785115635, 12.268000963394302,
+      12.296672931448377, 13.466295809023562, 13.366447923043149,
+      13.992178034232898, 13.461195639508365, 12.6898570474696,
+      15.092236957403365, 12.832383090895329, 14.674819882130238,
+      14.026173771319865, 16.368675316124428
+    ]
+  },
+  {
+    "name": "intro-after-gpu-20",
+    "measuredAt": "2026-10-22T10:43:30.476Z",
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor             ",
+    "logicalCpus": 12,
+    "electron": "22.3.27",
+    "chromium": "108.0.5359.215",
+    "warmupSeconds": 0,
+    "visibleSampleSeconds": 20,
+    "introAnimationStartMs": 0,
+    "visibleCpuOneCorePercent": 4.528520157664646,
+    "oneSecondCpuSamples": [
+      10.195668998337013, 7.8992600723255615, 7.506384852102728,
+      6.852028204720579, 5.961634929767327, 6.076046844408079,
+      6.605646289686597, 6.3370862720194205, 4.528620838784821,
+      4.13924006201575, 3.5926098449422037, 3.763411657145287,
+      3.775168431166291, 4.018055767548272, 3.4992375521382133,
+      3.2193486525803108, 2.472515685517161, 0.12843819808729426, 0, 0
+    ]
+  },
+  {
+    "name": "intro-before-software-20",
+    "measuredAt": "2026-10-22T10:43:51.6Z",
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor             ",
+    "logicalCpus": 12,
+    "electron": "22.3.27",
+    "chromium": "108.0.5359.215",
+    "warmupSeconds": 0,
+    "visibleSampleSeconds": 20,
+    "introAnimationStartMs": 122.73500000132142,
+    "visibleCpuOneCorePercent": 9.018726321833082,
+    "oneSecondCpuSamples": [
+      8.193586754628985, 8.592648050802415, 8.545229410702872,
+      10.113176038601402, 9.329140278695311, 9.194122598056145,
+      8.733469603027899, 9.507386697065163, 8.962227514165658,
+      8.956255861328106, 8.967324088976461, 8.166188036132903,
+      8.699671706584144, 9.92296206565756, 9.413493057423816, 8.617235416093996,
+      9.443463090889338, 9.302349426382587, 9.097995218600186, 8.616601522846683
+    ]
+  },
+  {
+    "name": "intro-after-software-20",
+    "measuredAt": "2026-10-22T10:44:12.703Z",
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor             ",
+    "logicalCpus": 12,
+    "electron": "22.3.27",
+    "chromium": "108.0.5359.215",
+    "warmupSeconds": 0,
+    "visibleSampleSeconds": 20,
+    "introAnimationStartMs": 127.29199999975438,
+    "visibleCpuOneCorePercent": 7.29560009913141,
+    "oneSecondCpuSamples": [
+      8.931187321533187, 8.661268589400873, 8.406085169419196,
+      8.778926105900817, 8.823469815255425, 8.95435002623435, 8.394879943607897,
+      9.012650004436477, 7.809601856759466, 8.336263973077484,
+      8.009512461726029, 8.20866184463365, 9.089234499929361, 9.061543015993147,
+      8.958263997852438, 8.938445124569187, 6.890972265972763,
+      0.38688204517775926, 0, 0.2598039211486988
+    ]
+  }
+]

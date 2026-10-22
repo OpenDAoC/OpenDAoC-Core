@@ -249,6 +249,7 @@ const descriptors: Record<string, WindowDescriptor> = {
     height: 572,
   },
   Tips: { route: "/btui/tips", label: "tips", width: 563, height: 203 },
+  Wiki: { route: "/btui/wiki", label: "wiki", width: 820, height: 650 },
   ScoutReport: {
     route: "/btui/scoutreport",
     label: "scoutreport",
@@ -373,6 +374,7 @@ const toggleNames = new Set([
   "Loyalty",
   "Standing",
   "Tips",
+  "Wiki",
   "FloatingUI",
 ]);
 const mouseEnabled = new Map<number, boolean>();

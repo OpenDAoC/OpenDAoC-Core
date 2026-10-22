@@ -8,6 +8,37 @@ namespace Blackthorn.UnitTests;
 
 public sealed class KeepReforgeUtilityBudgetTests
 {
+    [Theory]
+    [InlineData(eObjectType.Scale, true)]
+    [InlineData(eObjectType.Scale, false)]
+    [InlineData(eObjectType.TwoHandedWeapon, true)]
+    [InlineData(eObjectType.TwoHandedWeapon, false)]
+    [Trait("Category", "Unit")]
+    public void CraftedItems_AreRejectedByEligibilityAndStatValidation(eObjectType objectType, bool crafted)
+    {
+        var item = new DbInventoryItem
+        {
+            IsCrafted = crafted,
+            Object_Type = (int)objectType,
+            Level = 50,
+            Bonus1Type = (int)eProperty.Strength,
+            Bonus1 = 10,
+            Utility = 20,
+        };
+
+        bool eligible = KeepReforgeService.IsEligibleItem(item, out string error);
+        KeepReforgeValidationResult validation = KeepReforgeService.ValidateStats(
+            item, [new KeepReforgeStatLine { property = (int)eProperty.Strength, value = 10 }]);
+
+        Assert.Equal(!crafted, eligible);
+        Assert.Equal(!crafted, validation.success);
+        if (crafted)
+        {
+            Assert.Equal("Crafted items cannot be reforged", error);
+            Assert.Equal(error, validation.error);
+        }
+    }
+
     [Fact]
     [Trait("Category", "Unit")]
     public void GetUpgradedReforgeProcChance_TreatsZeroAsDefaultTenPercent()

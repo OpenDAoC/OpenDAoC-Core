@@ -34,6 +34,16 @@ namespace DOL.GS.PacketHandler.Client.v168
 			uint extraId = packet.ReadInt();
 			ushort objectId = packet.ReadShort();
 
+            // Private, request-only protocol: never send extension subjects to stock clients.
+            // Handle before building spell/skill snapshots for an inventory hover.
+            if (objectType == NativeItemTooltipPrice.RequestType || objectType == NativeItemTooltipPrice.InfoRequestType
+                || objectType == NativeItemTooltipPrice.StatsRequestType)
+            {
+                NativeItemTooltipPrice.HandleRequest(client, extraId, objectId, objectType == NativeItemTooltipPrice.InfoRequestType,
+                    objectType == NativeItemTooltipPrice.StatsRequestType);
+                return;
+            }
+
 			string caption = string.Empty;
 			var objectInfo = new List<string>();
 

@@ -1,0 +1,166 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { tooltipPayload as payload } from "./tooltip-payload.ts";
+import { drawDistancePayload } from "./draw-distance-payload.ts";
+import { applyTooltipStartupPatch } from "./tooltip-patch.ts";
+import { launchWindowsGameSuspended } from "./windows-game-launch.ts";
+import type { Win32Api } from "./win32-types.ts";
+
+function fixture() {
+  const memory = new Map(
+    payload.hooks.map((h) => [
+      BigInt(h.address),
+      Buffer.from(h.expected, "hex"),
+    ]),
+  );
+  const writes: bigint[] = [],
+    protections: number[] = [];
+  let allocated = 0,
+    closed = 0;
+  const api = {
+    openProcess: () => 1,
+    closeHandle: () => {
+      closed++;
+    },
+    readProcessMemory: (_h: unknown, a: bigint, n: number) => {
+      assert.equal(memory.get(a)?.length, n);
+      return Buffer.from(memory.get(a)!);
+    },
+    writeProcessMemory: (_h: unknown, a: bigint, b: Buffer) => {
+      writes.push(a);
+      memory.set(a, Buffer.from(b));
+    },
+    withWritableMemory: (_h: unknown, _a: bigint, _n: number, f: () => void) =>
+      f(),
+    allocateProcessMemory: (_h: unknown, n: number, a: bigint) => {
+      assert.equal(n, payload.size);
+      assert.equal(a, BigInt(payload.base));
+      allocated++;
+      return a;
+    },
+    protectProcessMemory: (_h: unknown, _a: bigint, _n: number, p: number) => {
+      protections.push(p);
+    },
+  } as unknown as Win32Api;
+  return {
+    api,
+    memory,
+    writes,
+    protections,
+    allocated: () => allocated,
+    closed: () => closed,
+  };
+}
+test("startup reserves tooltip memory before relocatable draw-distance allocations", async () => {
+  const f = fixture();
+  for (const write of drawDistancePayload.writes)
+    f.memory.set(BigInt(write.address), Buffer.from(write.expected, "hex"));
+  let drawDistanceReached = false;
+  f.api.createSuspendedProcess = () => ({
+    processId: 42,
+    processHandle: 2,
+    threadHandle: 3,
+  });
+  f.api.terminateProcess = () => {};
+  f.api.allocateExecutableProcessMemory = () => {
+    drawDistanceReached = true;
+    assert.equal(f.allocated(), 1, "tooltip address must already be reserved");
+    throw new Error("stop after allocation ordering check");
+  };
+  const old = process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH;
+  delete process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH;
+  try {
+    await assert.rejects(
+      launchWindowsGameSuspended(f.api, {
+        gamePath: "C:\\game1127.dll",
+        ip: "127.0.0.1",
+        port: 10300,
+        account: "test",
+        password: "test",
+        iconPath: "",
+      }),
+      /stop after allocation ordering check/,
+    );
+    assert.equal(drawDistanceReached, true);
+  } finally {
+    if (old === undefined)
+      delete process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH;
+    else process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH = old;
+  }
+});
+test("tooltip sections precede hooks and use final non-RWX protections", () => {
+  const f = fixture();
+  applyTooltipStartupPatch(f.api, 42);
+  assert.deepEqual(
+    f.writes.slice(-payload.hooks.length),
+    payload.hooks.map((h) => BigInt(h.address)),
+  );
+  assert.deepEqual(
+    f.protections,
+    payload.sections.map((s) => s.protection),
+  );
+  assert.ok(f.protections.every((p) => Number(p) !== 0x40));
+  assert.equal(f.closed(), 1);
+  assert.throws(() => applyTooltipStartupPatch(f.api, 42), /old on-disk/);
+  assert.equal(f.allocated(), 1);
+});
+test("tooltip mismatch fails before allocation and writes", () => {
+  const f = fixture();
+  f.memory.set(BigInt(payload.hooks[0].address), Buffer.alloc(5));
+  assert.throws(() => applyTooltipStartupPatch(f.api, 42), /old on-disk/);
+  assert.equal(f.allocated(), 0);
+  assert.equal(f.writes.length, 0);
+  assert.equal(f.closed(), 1);
+});
+test("tooltip allocation mismatch and failed verification never install hooks", () => {
+  for (const corrupt of [false, true]) {
+    const f = fixture();
+    if (corrupt) f.api.writeProcessMemory = () => {};
+    else f.api.allocateProcessMemory = () => 0x3000000n;
+    assert.throws(() => applyTooltipStartupPatch(f.api, 42));
+    for (const h of payload.hooks)
+      assert.equal(
+        f.memory.get(BigInt(h.address))!.toString("hex"),
+        h.expected,
+      );
+    assert.equal(f.closed(), 1);
+  }
+});
+test("tooltip startup failure terminates child without resuming", async () => {
+  const f = fixture();
+  let resumed = false,
+    terminated = false;
+  f.memory.set(BigInt(payload.hooks[0].address), Buffer.alloc(5));
+  f.api.createSuspendedProcess = () => ({
+    processId: 42,
+    processHandle: 2,
+    threadHandle: 3,
+  });
+  f.api.resumeThread = () => {
+    resumed = true;
+  };
+  f.api.terminateProcess = () => {
+    terminated = true;
+  };
+  const old = process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH;
+  process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH = "1";
+  try {
+    await assert.rejects(
+      launchWindowsGameSuspended(f.api, {
+        gamePath: "C:\\game1127.dll",
+        ip: "127.0.0.1",
+        port: 10300,
+        account: "test",
+        password: "test",
+        iconPath: "",
+      }),
+      /old on-disk/,
+    );
+  } finally {
+    if (old === undefined)
+      delete process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH;
+    else process.env.BT_LAUNCHER_DISABLE_DRAW_DISTANCE_PATCH = old;
+  }
+  assert.equal(resumed, false);
+  assert.equal(terminated, true);
+});

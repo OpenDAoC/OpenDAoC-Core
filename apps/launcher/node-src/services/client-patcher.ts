@@ -20,10 +20,17 @@ export const HASH_CACHE_PATH = ".bt_hash_cache.json";
 export const LEGACY_SECONDARY_HASH_CACHE_PATH = ".bt_live_hash_cache.json";
 export const MAPS_DIRECTORY = "ui/maps";
 
+// Keep metadata checks responsive without allowing a full client hash pass to
+// overwhelm slower disks or antivirus scanners.
+const CLIENT_SCAN_CONCURRENCY = 16;
+const CLIENT_HASH_CONCURRENCY = 4;
+
 export interface ClientFileManifestEntry {
   path: string;
   hash: string;
   size: number;
+  /** SHA-256 of the effective source bytes, used to match official live files. */
+  sha256?: string;
   /** Local destination stays stable while runtime-owned files may download
    * from an immutable, versioned source path. */
   sourcePath?: string;
@@ -244,6 +251,8 @@ export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
     const downloadPath = entry.downloadPath;
     const downloadHash = entry.downloadHash;
     const downloadSize = entry.downloadSize;
+    const manifestSha256 = entry.sha256;
+    const downloadSha256 = entry.downloadSha256;
     const normalizedSourcePath = entry.sourcePath;
     if (
       typeof entry.path !== "string" ||
@@ -254,6 +263,18 @@ export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
       !/^[a-f\d]{64}$/i.test(entry.hash)
     ) {
       throw new Error(`Client manifest entry ${index} is invalid.`);
+    }
+    if (
+      (manifestSha256 !== undefined &&
+        (typeof manifestSha256 !== "string" ||
+          !/^[a-f\d]{64}$/i.test(manifestSha256))) ||
+      (downloadSha256 !== undefined &&
+        (typeof downloadSha256 !== "string" ||
+          !/^[a-f\d]{64}$/i.test(downloadSha256)))
+    ) {
+      throw new Error(
+        `Client manifest entry ${index} has invalid SHA-256 metadata.`,
+      );
     }
     const safePath = safeManifestPath(entry.path);
     const hasVersionedSource =
@@ -285,6 +306,9 @@ export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
       sourcePathValue === undefined
         ? undefined
         : safeManifestPath(sourcePathValue);
+    const effectiveSha256 = hasVersionedSource
+      ? downloadSha256
+      : manifestSha256;
     const key = safePath.toLowerCase();
     if (seen.has(key))
       throw new Error(`Client manifest contains duplicate path '${safePath}'.`);
@@ -293,6 +317,9 @@ export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
       path: safePath,
       hash: (downloadHash ?? (entry.hash as string)).toLowerCase(),
       size: (downloadSize ?? entry.size) as number,
+      ...(effectiveSha256 === undefined
+        ? {}
+        : { sha256: effectiveSha256.toLowerCase() }),
       ...(sourcePath ? { sourcePath } : {}),
     };
   });
@@ -311,6 +338,90 @@ export function parseDeleteManifest(value: unknown): DeleteManifest {
 
 function targetPath(root: string, relative: string): string {
   return path.join(root, ...safeManifestPath(relative).split("/"));
+}
+
+function manifestPathKey(value: string): string {
+  return safeManifestPath(value).toLowerCase();
+}
+
+function validatePrevalidatedMissingEntries(
+  entries: readonly ClientFileManifestEntry[],
+  missingEntries: readonly ClientFileManifestEntry[],
+): Set<string> | undefined {
+  const currentEntries = new Map(
+    entries.map((entry) => [manifestPathKey(entry.path), entry]),
+  );
+  const missingPaths = new Set<string>();
+  for (const missing of missingEntries) {
+    const key = manifestPathKey(missing.path);
+    if (missingPaths.has(key)) return undefined;
+    const current = currentEntries.get(key);
+    if (
+      !current ||
+      current.hash.toLowerCase() !== missing.hash.toLowerCase() ||
+      current.size !== missing.size ||
+      (current.sourcePath ?? "") !== (missing.sourcePath ?? "")
+    )
+      return undefined;
+    missingPaths.add(key);
+  }
+  return missingPaths;
+}
+
+async function mapWithConcurrency<T, R>(
+  values: readonly T[],
+  concurrency: number,
+  mapper: (value: T, index: number) => Promise<R>,
+  signal?: AbortSignal,
+): Promise<R[]> {
+  const results = new Array<R>(values.length);
+  let nextIndex = 0;
+  const workerCount = Math.min(Math.max(1, concurrency), values.length);
+
+  const worker = async () => {
+    while (true) {
+      signal?.throwIfAborted();
+      const index = nextIndex++;
+      if (index >= values.length) return;
+      results[index] = await mapper(values[index]!, index);
+    }
+  };
+
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  return results;
+}
+
+function createConcurrencyLimiter(limit: number) {
+  const queue: Array<{
+    task: () => Promise<unknown>;
+    resolve: (value: unknown) => void;
+    reject: (reason?: unknown) => void;
+  }> = [];
+  let active = 0;
+
+  const drain = () => {
+    while (active < limit && queue.length > 0) {
+      const next = queue.shift()!;
+      active++;
+      void next
+        .task()
+        .then(next.resolve, next.reject)
+        .finally(() => {
+          active--;
+          drain();
+        });
+    }
+  };
+
+  return <T>(task: () => Promise<T>): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      queue.push({
+        task: task as () => Promise<unknown>,
+        resolve: resolve as (value: unknown) => void,
+        reject,
+      });
+      drain();
+    });
 }
 
 async function assertNoSymlinkPath(
@@ -557,6 +668,8 @@ export class ClientPatcher {
     cachePath?: string;
     manifest: ClientFileManifestEntry[];
     deleteManifest?: DeleteManifest;
+    /** Entries already verified missing by the current launcher preflight. */
+    prevalidatedMissingEntries?: readonly ClientFileManifestEntry[];
     disableMapPatching?: boolean;
     signal?: AbortSignal;
     onProgress?: (progress: ClientPatchProgress) => void;
@@ -585,58 +698,152 @@ export class ClientPatcher {
     let filesHashed = 0;
     const verifiedDirectories = new Set<string>();
 
-    for (const [index, entry] of entries.entries()) {
-      signal?.throwIfAborted();
-      if (
-        entry.path === CLIENT_MANIFEST_PATH ||
-        entry.path === DELETE_MANIFEST_PATH
-      )
-        continue;
-      onProgress({
-        event: "scanning",
-        file: entry.path,
-        fileNumber: index + 1,
-        total: entries.length,
-      });
-      await assertNoSymlinkPath(
-        options.gamePath,
-        entry.path,
-        true,
-        verifiedDirectories,
-      );
-      const local = targetPath(options.gamePath, entry.path);
-      let metadata;
-      try {
-        metadata = await stat(local);
-      } catch {
-        needed.push(entry);
-        continue;
-      }
-      if (!metadata.isFile() || metadata.size !== entry.size) {
-        needed.push(entry);
-        continue;
-      }
-      const cached = oldCache[entry.path];
-      let hash: string;
-      if (
-        cached &&
-        cached.size === metadata.size &&
-        cached.mtimeMs === metadata.mtimeMs
-      ) {
-        cacheHits++;
-        hash = cached.hash;
-      } else {
-        filesHashed++;
-        hash = await this.dependencies.hashFile(local);
-      }
-      if (hash.toLowerCase() === entry.hash) {
+    const prevalidatedMissingPaths =
+      options.prevalidatedMissingEntries === undefined
+        ? undefined
+        : validatePrevalidatedMissingEntries(
+            entries,
+            options.prevalidatedMissingEntries,
+          );
+
+    if (prevalidatedMissingPaths !== undefined) {
+      // The preflight already verified every Blackthorn entry. Reuse that
+      // result and only validate the paths that will actually be written.
+      for (const entry of entries) {
+        signal?.throwIfAborted();
+        if (
+          entry.path === CLIENT_MANIFEST_PATH ||
+          entry.path === DELETE_MANIFEST_PATH
+        )
+          continue;
+        if (prevalidatedMissingPaths.has(manifestPathKey(entry.path))) {
+          await assertNoSymlinkPath(options.gamePath, entry.path);
+          needed.push(entry);
+          continue;
+        }
         unchanged.push(entry.path);
-        newCache[entry.path] = {
-          size: metadata.size,
-          mtimeMs: metadata.mtimeMs,
-          hash: entry.hash,
-        };
-      } else needed.push(entry);
+        const cached = oldCache[entry.path];
+        if (
+          cached &&
+          cached.size === entry.size &&
+          cached.hash.toLowerCase() === entry.hash.toLowerCase()
+        ) {
+          cacheHits++;
+          newCache[entry.path] = cached;
+        }
+      }
+    } else {
+      type ScanResult = {
+        entry: ClientFileManifestEntry;
+        skipped: boolean;
+        needed: boolean;
+        cacheHit: boolean;
+        hashed: boolean;
+        cache?: HashCacheEntry;
+      };
+      const hashFile = createConcurrencyLimiter(CLIENT_HASH_CONCURRENCY);
+      const scanResults = await mapWithConcurrency(
+        entries,
+        CLIENT_SCAN_CONCURRENCY,
+        async (entry, index): Promise<ScanResult> => {
+          signal?.throwIfAborted();
+          if (
+            entry.path === CLIENT_MANIFEST_PATH ||
+            entry.path === DELETE_MANIFEST_PATH
+          )
+            return {
+              entry,
+              skipped: true,
+              needed: false,
+              cacheHit: false,
+              hashed: false,
+            };
+
+          onProgress({
+            event: "scanning",
+            file: entry.path,
+            fileNumber: index + 1,
+            total: entries.length,
+          });
+          await assertNoSymlinkPath(
+            options.gamePath,
+            entry.path,
+            true,
+            verifiedDirectories,
+          );
+          const local = targetPath(options.gamePath, entry.path);
+          let metadata;
+          try {
+            metadata = await stat(local);
+          } catch {
+            return {
+              entry,
+              skipped: false,
+              needed: true,
+              cacheHit: false,
+              hashed: false,
+            };
+          }
+          if (!metadata.isFile() || metadata.size !== entry.size) {
+            return {
+              entry,
+              skipped: false,
+              needed: true,
+              cacheHit: false,
+              hashed: false,
+            };
+          }
+
+          const cached = oldCache[entry.path];
+          let hash: string;
+          let cacheHit = false;
+          let hashed = false;
+          if (
+            cached &&
+            cached.size === metadata.size &&
+            cached.mtimeMs === metadata.mtimeMs
+          ) {
+            cacheHit = true;
+            hash = cached.hash;
+          } else {
+            hashed = true;
+            hash = await hashFile(() => this.dependencies.hashFile(local));
+          }
+
+          const matches = hash.toLowerCase() === entry.hash;
+          return {
+            entry,
+            skipped: false,
+            needed: !matches,
+            cacheHit,
+            hashed,
+            ...(matches
+              ? {
+                  cache: {
+                    size: metadata.size,
+                    mtimeMs: metadata.mtimeMs,
+                    hash: entry.hash,
+                  },
+                }
+              : {}),
+          };
+        },
+        signal,
+      );
+
+      // Aggregate in manifest order so download order, unchanged-file order,
+      // and cache contents remain identical to the original sequential scan.
+      for (const result of scanResults) {
+        if (result.skipped) continue;
+        if (result.cacheHit) cacheHits++;
+        if (result.hashed) filesHashed++;
+        if (result.needed) {
+          needed.push(result.entry);
+          continue;
+        }
+        unchanged.push(result.entry.path);
+        newCache[result.entry.path] = result.cache!;
+      }
     }
     await saveHashCache(cachePath, newCache);
 

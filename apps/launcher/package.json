@@ -1,7 +1,7 @@
 {
   "name": "bt-launcher",
   "private": true,
-  "version": "0.30.43",
+  "version": "0.30.44",
   "description": "Blackthorn Launcher",
   "homepage": "https://blackthorn-daoc.com",
   "author": "Blackthorn",
@@ -44,12 +44,14 @@
     "publish:launcher": "node ./scripts/publish-launcher-to-prod.mjs",
     "prepare": "node scripts/prepare.mjs",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "test:electron:hash": "node ./scripts/test-electron-hash.mjs"
   },
   "dependencies": {
     "@sentry/react": "^10.70.0",
     "@xhayper/discord-rpc": "^1.3.4",
     "electron-updater": "^6.8.9",
+    "hash-wasm": "4.12.0",
     "immer": "^10.2.0",
     "koffi": "^3.1.2",
     "unzipper": "^0.12.5"

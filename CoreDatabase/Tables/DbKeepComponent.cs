@@ -9,6 +9,7 @@ namespace DOL.Database
 	public class DbKeepComponent : DataObject
 	{
 		private int m_skin;//todo eskin
+		private bool m_allowClimbing;
 		private int m_x;
 		private int m_y;
 		private int m_heading;
@@ -132,6 +133,21 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_skin = value;
+			}
+		}
+
+		/// <summary>
+		/// Enables climbing on this component without changing its wall model.
+		/// False preserves the normal skin-based climbing rules.
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public bool AllowClimbing
+		{
+			get => m_allowClimbing;
+			set
+			{
+				Dirty = true;
+				m_allowClimbing = value;
 			}
 		}
 

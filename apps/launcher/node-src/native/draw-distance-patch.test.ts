@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { drawDistancePayload as payload } from "./draw-distance-payload.ts";
+import { tooltipPayload } from "./tooltip-payload.ts";
 import {
   applyDrawDistanceStartupPatch,
   relocateDrawDistanceBytes,
@@ -166,6 +167,13 @@ test("draw distance relocation preserves bytes at original assembly bases", () =
 
 test("a failed draw distance startup terminates the suspended child without resuming", async () => {
   const f = fixture();
+  for (const hook of tooltipPayload.hooks)
+    f.memory.set(BigInt(hook.address), Buffer.from(hook.expected, "hex"));
+  f.api.allocateProcessMemory = (_handle, _size, address) => {
+    assert.equal(address, BigInt(tooltipPayload.base));
+    return address!;
+  };
+  f.api.protectProcessMemory = () => 0x04;
   const first = payload.writes[0];
   f.memory.set(
     BigInt(first.address),

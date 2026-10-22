@@ -102,6 +102,7 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   Loyalty: { path: "/btui/loyalty" },
   RealmLoyalty: { path: "/btui/loyalty" },
   Tips: { path: "/btui/tips" },
+  Wiki: { path: "/btui/wiki" },
   PositiveEffects: { path: "/btui/positiveeffects" },
   NegativeEffects: { path: "/btui/negativeeffects" },
   EzCompass: { path: "/btui/ezcompass" },

@@ -1,5 +1,6 @@
 #include <windows.h>
 #include "draw_distance_patch_win.h"
+#include "tooltip_patch_win.h"
 #include "instrument_scale_patch_win.h"
 #include "stats_panel_patch_win.h"
 
@@ -812,6 +813,10 @@ void patch_stats_panel(HANDLE process) {
 }
 
 bool patch_runtime(HANDLE process) {
+    if (!bt_tooltips::apply_startup(process)) {
+        std::wcerr << L"Native item tooltip runtime patch failed. Restore a compatible game1127.dll without the old on-disk tooltip patch.\n";
+        return false;
+    }
     if (!bt_instrument_scale::apply_startup(process)) {
         std::wcerr << L"Instrument-scale runtime patch failed. Restore a compatible unmodified client.\n";
         return false;

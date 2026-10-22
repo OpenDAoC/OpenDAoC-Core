@@ -80,6 +80,8 @@ namespace DOL.GS.Keeps
 
 		public int Skin { get; set; }
 
+		public bool AllowClimbing { get; set; }
+
 		public override int Health
 		{
 			get => base.Health;
@@ -115,6 +117,9 @@ namespace DOL.GS.Keeps
 		{
 			get
 			{
+				if (AllowClimbing && !Keep.IsPortalKeep)
+					return true;
+
 				if (Properties.ALLOW_TOWER_CLIMB)
 				{
 					if (Skin == (int)eComponentSkin.Wall || Skin == (int)eComponentSkin.NewSkinClimbingWall || Skin == (int)eComponentSkin.Tower || Skin == (int)eComponentSkin.NewSkinTower && !Keep.IsPortalKeep) return true;
@@ -231,6 +236,7 @@ namespace DOL.GS.Keeps
 			Name = keep.Name;
 			Model = INVISIBLE_MODEL;
 			Skin = component.Skin;
+			AllowClimbing = component.AllowClimbing;
 			m_oldMaxHealth = MaxHealth;
 			Health = MaxHealth;
 			//			this.Health = component.Health;
@@ -513,6 +519,7 @@ namespace DOL.GS.Keeps
 			obj.Y = ComponentY;
 			obj.ID = ID;
 			obj.Skin = Skin;
+			obj.AllowClimbing = AllowClimbing;
 			obj.CreateInfo = m_CreateInfo;
 
 			if (New)

@@ -129,6 +129,7 @@ class FakeWin32 implements Win32Api {
   ): VirtualMemoryRegion | null {
     return null;
   }
+  protectProcessMemory(): void {}
   allocateProcessMemory(): bigint {
     return this.allocatedAddress;
   }

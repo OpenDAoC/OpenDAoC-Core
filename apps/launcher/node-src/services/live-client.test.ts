@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -146,16 +154,81 @@ test("live preflight excludes Blackthorn-owned overlapping paths", async () => {
   const plan = await new LiveClientUpdater(fetcher).prepare({
     gamePath: root,
     blackthornManifest: [
-      { path: "BLACKTHORN.DLL", hash: "0".repeat(64), size: 10 },
+      {
+        path: "BLACKTHORN.DLL",
+        hash: "0".repeat(64),
+        sha256: "f".repeat(64),
+        size: 10,
+      },
+    ],
+    deleteManifest: { files: [], folders: [] },
+    blackthornHashFile: async () => "0".repeat(64),
+  });
+
+  assert.equal(plan.totalFiles, 1);
+  assert.equal(plan.blackthornMissingFiles, 1);
+  assert.equal(plan.presentFiles, 0);
+  assert.deepEqual(
+    plan.blackthornMissingEntries?.map((entry) => entry.path),
+    ["BLACKTHORN.DLL"],
+  );
+  assert.deepEqual(
+    plan.downloads.map((file) => file.path),
+    ["live.dll"],
+  );
+});
+
+test("live preflight uses the live CDN for an unchanged Blackthorn path", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-shared-"));
+  const liveContent = "live";
+  const signature = Buffer.concat([
+    Buffer.from([0, 127]),
+    Buffer.alloc(127),
+  ]).toString("base64");
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("daoc-live.prod"))
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="official" verifyunpacked="0"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
+      );
+    if (url.endsWith("/base/pkg.mft"))
+      return new Response('<MythicMFT><manifest n="files.mft" /></MythicMFT>');
+    if (url.endsWith("/base/files.mft"))
+      return new Response(
+        `<MythicMFT><f n="blackthorn.dll" ul="${liveContent.length.toString(16)}"><sig id="30" v="${signature}" /></f></MythicMFT>`,
+      );
+    if (url.includes("/base/unpacked/")) return new Response(liveContent);
+    throw new Error(`Unexpected request ${url}`);
+  };
+
+  const plan = await new LiveClientUpdater(fetcher, () =>
+    sha256(liveContent),
+  ).prepare({
+    gamePath: root,
+    blackthornManifest: [
+      {
+        path: "BLACKTHORN.DLL",
+        hash: "0".repeat(64),
+        sha256: sha256(liveContent),
+        size: liveContent.length,
+      },
     ],
     deleteManifest: { files: [], folders: [] },
   });
 
   assert.equal(plan.totalFiles, 1);
-  assert.equal(plan.presentFiles, 0);
+  assert.equal(plan.blackthornMissingFiles, 0);
   assert.deepEqual(
     plan.downloads.map((file) => file.path),
-    ["live.dll"],
+    ["blackthorn.dll"],
+  );
+
+  await new LiveClientUpdater(fetcher, () => sha256(liveContent)).update(plan, {
+    gamePath: root,
+  });
+  assert.equal(
+    await readFile(path.join(root, "blackthorn.dll"), "utf8"),
+    liveContent,
   );
 });
 
@@ -294,6 +367,83 @@ test("live preflight does not trust the cache after an official file is deleted"
     second.downloads.map((file) => file.path),
     ["live.dll"],
   );
+});
+
+test("Blackthorn preflight checks leaves and rechecks parent links on each scan", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-preflight-links-"));
+  const assets = path.join(root, "assets");
+  await mkdir(assets);
+  await writeFile(path.join(assets, "a.bin"), "a");
+  await writeFile(path.join(assets, "b.bin"), "b");
+  await mkdir(path.join(assets, "directory.bin"));
+  const fetcher = (async () =>
+    new Response(
+      '<MythicMFT><product><manifestrepos><repo url="http://example.test/" /></manifestrepos><filerepos><repo url="http://example.test/" /></filerepos></product></MythicMFT>',
+    )) as typeof fetch;
+  const updater = new LiveClientUpdater(fetcher);
+  const options = {
+    gamePath: root,
+    blackthornManifest: ["a.bin", "b.bin", "missing.bin", "directory.bin"].map(
+      (name) => ({
+        path: `assets/${name}`,
+        size: 1,
+        hash: sha256(name[0]),
+      }),
+    ),
+    deleteManifest: { files: [], folders: [] },
+    blackthornHashFile: async (file: string) =>
+      sha256(await readFile(file, "utf8")),
+  };
+  try {
+    assert.equal((await updater.prepare(options)).blackthornMissingFiles, 2);
+    await rename(assets, path.join(root, "original"));
+    await symlink(path.join(root, "original"), assets, "junction");
+    await assert.rejects(updater.prepare(options), /symbolic link/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("Blackthorn preflight rejects a parent replaced by a junction during the scan", async () => {
+  const root = await mkdtemp(
+    path.join(os.tmpdir(), "bt-preflight-in-scan-link-"),
+  );
+  const assets = path.join(root, "assets");
+  await mkdir(assets);
+  const names = Array.from({ length: 96 }, (_, i) => `file-${i}.bin`);
+  await Promise.all(
+    names.map((name) => writeFile(path.join(assets, name), "x")),
+  );
+  let replacement: Promise<void> | undefined;
+  const fetcher = (async () =>
+    new Response(
+      '<MythicMFT><product><manifestrepos><repo url="http://example.test/" /></manifestrepos><filerepos><repo url="http://example.test/" /></filerepos></product></MythicMFT>',
+    )) as typeof fetch;
+  try {
+    await assert.rejects(
+      new LiveClientUpdater(fetcher).prepare({
+        gamePath: root,
+        blackthornManifest: names.map((name) => ({
+          path: `assets/${name}`,
+          size: 1,
+          hash: sha256("x"),
+        })),
+        deleteManifest: { files: [], folders: [] },
+        blackthornHashFile: async () => {
+          replacement ??= (async () => {
+            await rename(assets, path.join(root, "original"));
+            await symlink(path.join(root, "original"), assets, "junction");
+          })();
+          await replacement;
+          return sha256("x");
+        },
+      }),
+      /symbolic link/,
+    );
+  } finally {
+    await replacement;
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("live preflight populates and reuses the primary client hash cache", async () => {
