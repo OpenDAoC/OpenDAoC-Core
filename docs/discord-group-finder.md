@@ -69,3 +69,21 @@ The screenshots below show actual rendered pages using browser-test fixtures, no
 ![Mobile application](screenshots/group-planner/website-mobile-group.png)
 ![In-game btgrp planner](screenshots/group-planner/btgrp-planner.png)
 ![In-game application](screenshots/group-planner/btgrp-application.png)
+
+
+## Markjacobs HTTP interaction routing
+
+When Markjacobs uses its Eve HTTP Interactions Endpoint, deploy the companion
+discordagent planner-routing change as well as core. Leave Discord's existing
+Interactions Endpoint URL unchanged. Gateway registration still publishes both
+commands; HTTP delivery now reaches the same planner and private sessions.
+
+The agent uses its existing BLACKTHORN_API_BASE_URL, BLACKTHORN_BTAPI_KEY and
+DISCORD_PUBLIC_KEY settings. It verifies Discord's signed request and forwards
+only /btgrp, /grp and btplan: buttons/select menus to
+POST /discord/planner-interaction. Core requires BTAPI_KEY, validates the
+forwarded signature and timestamp, then uses the shared planner for follow-ups.
+The agent acknowledges Discord directly before forwarding to core and returns
+HTTP 202 after the callback acknowledgement. The public key header is
+trusted only from that authenticated relay. No browser credentials are involved.
+Deploy core first, then the agent. Older planner controls still expire normally.
