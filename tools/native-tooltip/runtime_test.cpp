@@ -2,6 +2,7 @@
 #include "../../apps/launcher/native/btui-ingame/src/tooltip_patch_win.h"
 #include <iostream>
 #include <string>
+#include <sstream>
 
 struct Child {
     PROCESS_INFORMATION process{};
@@ -23,6 +24,14 @@ int wmain(int argc,wchar_t** argv) {
     try {
         {
             Child child(argv[1]);auto process=child.process.hProcess;
+            // Reproduce Wine win64's occupied page just after the game image
+            // on Windows too. Never free or change an existing Wine mapping.
+            constexpr std::uintptr_t old_base=0x2480000;
+            MEMORY_BASIC_INFORMATION boundary{};
+            require(VirtualQueryEx(process,reinterpret_cast<void*>(old_base),&boundary,sizeof(boundary))!=0);
+            if(boundary.State==MEM_FREE)
+                require(VirtualAllocEx(process,reinterpret_cast<void*>(old_base),0x1000,
+                    MEM_RESERVE|MEM_COMMIT,PAGE_NOACCESS)!=nullptr);
             require(bt_tooltips::apply_startup(process));
             for(const auto& hook:bt_tooltips::hooks)
                 require(bt_tooltips::matches(process,hook.address,bt_tooltips::decode(hook.replacement)));
@@ -32,13 +41,21 @@ int wmain(int argc,wchar_t** argv) {
                 require(VirtualQueryEx(process,reinterpret_cast<void*>(bt_tooltips::base+section.rva),&info,sizeof(info))!=0);
                 require(info.Protect==section.protection);
             }
-            require(!bt_tooltips::apply_startup(process));
+            std::wostringstream log;
+            require(!bt_tooltips::apply_startup(process, log));
+            require(log.str().find(L"stage=validate-hook")!=std::wstring::npos);
+            require(log.str().find(L"expected=")!=std::wstring::npos);
         }
         {
             Child child(argv[1]);auto process=child.process.hProcess;
             require(VirtualAllocEx(process,reinterpret_cast<void*>(bt_tooltips::base),bt_tooltips::image_size,
                 MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE)!=nullptr);
-            require(!bt_tooltips::apply_startup(process));
+            std::wostringstream log;
+            require(!bt_tooltips::apply_startup(process, log));
+            require(log.str().find(L"stage=VirtualAllocEx-fixed-base")!=std::wstring::npos);
+            std::wostringstream expected;
+            expected << L"allocation_base=0x" << std::hex << bt_tooltips::base;
+            require(log.str().find(expected.str())!=std::wstring::npos);
             for(const auto& hook:bt_tooltips::hooks)
                 require(bt_tooltips::matches(process,hook.address,bt_tooltips::decode(hook.expected)));
         }
@@ -47,7 +64,9 @@ int wmain(int argc,wchar_t** argv) {
             const auto& hook=bt_tooltips::hooks[0];DWORD old{};
             require(VirtualProtectEx(process,reinterpret_cast<void*>(hook.address),1,PAGE_EXECUTE_READWRITE,&old)!=0);
             require(bt_tooltips::write(process,hook.address,{0xcc}));
-            require(!bt_tooltips::apply_startup(process));
+            std::wostringstream log;
+            require(!bt_tooltips::apply_startup(process, log));
+            require(log.str().find(L"actual=cc")!=std::wstring::npos);
             MEMORY_BASIC_INFORMATION info{};
             require(VirtualQueryEx(process,reinterpret_cast<void*>(bt_tooltips::base),&info,sizeof(info))!=0);
             require(info.State==MEM_FREE);

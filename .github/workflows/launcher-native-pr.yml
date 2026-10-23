@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "apps/launcher/native/btui-ingame/**"
+      - "tools/native-tooltip/**"
       - ".github/workflows/launcher-native-pr.yml"
   workflow_dispatch:
 permissions:
@@ -22,3 +23,67 @@ jobs:
         run: cmake --build build/native-pr --config Release --parallel
       - name: Test
         run: ctest --test-dir build/native-pr -C Release --output-on-failure
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+      - name: Build suspended tooltip test and synthetic client
+        working-directory: .
+        shell: cmd
+        run: |
+          mkdir tooltip-test
+          cl /nologo /std:c++20 /EHsc /O2 /MT /W4 /WX /DWIN32_LEAN_AND_MEAN /DNOMINMAX tools\native-tooltip\runtime_test.cpp /Fetooltip-test\runtime_test.exe /Fotooltip-test\runtime_test.obj
+          if errorlevel 1 exit /b 1
+          cl /nologo /std:c++20 /EHsc /O2 /MT /W4 /WX /DWIN32_LEAN_AND_MEAN /DNOMINMAX tools\native-tooltip\diagnostics_test.cpp /Fetooltip-test\diagnostics_test.exe /Fotooltip-test\diagnostics_test.obj
+          if errorlevel 1 exit /b 1
+          tooltip-test\diagnostics_test.exe
+          if errorlevel 1 exit /b 1
+          python tools/native-tooltip/startup_fixture.py tooltip-test/client.exe
+          if errorlevel 1 exit /b 1
+          tooltip-test\runtime_test.exe "%CD%\tooltip-test\client.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tooltip-wine-test
+          path: tooltip-test/*.exe
+  wine-tooltip:
+    needs: native
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        prefix: [win32, win64]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tooltip-wine-test
+          path: tooltip-test
+      - name: Install Wine with 32-bit support
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends wine wine64 wine32:i386 xvfb xauth > /tmp/wine-install.log 2>&1 || { tail -60 /tmp/wine-install.log; exit 1; }
+      - name: Test suspended tooltip installation under Wine
+        env:
+          WINEDEBUG: "-all"
+          WINEARCH: ${{ matrix.prefix }}
+        run: |
+          wine --version
+          xvfb-run -a wine tooltip-test/diagnostics_test.exe
+          xvfb-run -a wine tooltip-test/runtime_test.exe "Z:$(pwd | sed 's,/,\\,g')\\tooltip-test\\client.exe"
+      - name: Check currently distributed client without running game code
+        env:
+          WINEDEBUG: "-all"
+          WINEARCH: ${{ matrix.prefix }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, urllib.request
+          base = "https://client.blackthorn-daoc.com/"
+          manifest = json.load(urllib.request.urlopen(base + "client.json", timeout=30))
+          entry = next(e for e in manifest if e["path"] == "game1127.dll")
+          data = urllib.request.urlopen(base + entry.get("sourcePath", entry["path"]), timeout=60).read()
+          digest = hashlib.sha256(data).hexdigest()
+          assert digest == entry["sha256"], "Production client hash mismatch"
+          pathlib.Path("tooltip-test/production-client.dll").write_bytes(data)
+          print("Production client SHA256:", digest)
+          PY
+          xvfb-run -a wine tooltip-test/runtime_test.exe "Z:$(pwd | sed 's,/,\\,g')\\tooltip-test\\production-client.dll"

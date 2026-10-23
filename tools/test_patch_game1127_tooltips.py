@@ -13,7 +13,7 @@ from unicorn.x86_const import *
 from patch_game1127_tooltips import build, BASE
 CLIENT = Path(r'C:\games\btnew\game1127.pre-native-tooltips.3dd78dbb8be0.dll')
 PAYLOAD = Path(__file__).resolve().parent.parent / '_tmp/native-tooltip-build/payload.exe'
-HEAP, STACK, STOP = 0x3000000, 0x301f000, 0x4000000
+HEAP, STACK, STOP = 0x5000000, 0x501f000, 0x6000000
 DESTROY, POSITION, WIDTH, HEIGHT, KEY = [HEAP + x for x in (0x100, 0x110, 0x120, 0x130, 0x140)]
 TICK = HEAP + 0x150
 REGS = (UC_X86_REG_EBX, UC_X86_REG_ESI, UC_X86_REG_EDI, UC_X86_REG_EBP)
