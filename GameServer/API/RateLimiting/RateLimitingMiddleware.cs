@@ -26,6 +26,14 @@ namespace DOL.GS.API.RateLimiting
 
         public async Task InvokeAsync(HttpContext context)
         {
+            // Tailscale clients in the requested 100.64.* range are trusted
+            // team members and are not subject to API rate limiting.
+            if (IsTailscaleUnlimitedClient(context))
+            {
+                await _next(context);
+                return;
+            }
+
             // Skip rate limiting for excluded paths
             string path = context.Request.Path.Value.ToLowerInvariant();
             if (ShouldSkipRateLimiting(path))
@@ -130,38 +138,49 @@ namespace DOL.GS.API.RateLimiting
 
         private static string GetClientIpAddress(HttpContext context)
         {
-            string clientIp;
+            string clientIp = ResolveClientIpAddress(context);
+            LogClientIpDiagnostics(context, clientIp);
+            return clientIp;
+        }
 
+        private static string ResolveClientIpAddress(HttpContext context)
+        {
             if (HasValidApiKey(context))
             {
                 string privateForwardedIp = GetFirstValidIp(context.Request.Headers["X-Blackthorn-Client-IP"].ToString());
                 if (!string.IsNullOrEmpty(privateForwardedIp))
                 {
-                    clientIp = privateForwardedIp;
-                    LogClientIpDiagnostics(context, clientIp);
-                    return clientIp;
+                    return privateForwardedIp;
                 }
 
                 string forwardedIp = GetFirstValidIp(context.Request.Headers["X-Forwarded-For"].ToString());
                 if (!string.IsNullOrEmpty(forwardedIp))
                 {
-                    clientIp = forwardedIp;
-                    LogClientIpDiagnostics(context, clientIp);
-                    return clientIp;
+                    return forwardedIp;
                 }
 
                 string realIp = GetFirstValidIp(context.Request.Headers["X-Real-IP"].ToString());
                 if (!string.IsNullOrEmpty(realIp))
                 {
-                    clientIp = realIp;
-                    LogClientIpDiagnostics(context, clientIp);
-                    return clientIp;
+                    return realIp;
                 }
             }
 
-            clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-            LogClientIpDiagnostics(context, clientIp);
-            return clientIp;
+            return context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        }
+
+        private static bool IsTailscaleUnlimitedClient(HttpContext context)
+        {
+            string clientIp = ResolveClientIpAddress(context);
+            if (!IPAddress.TryParse(clientIp, out IPAddress address))
+            {
+                return false;
+            }
+
+            byte[] addressBytes = address.MapToIPv4().GetAddressBytes();
+            return addressBytes.Length == 4
+                && addressBytes[0] == 100
+                && addressBytes[1] == 64;
         }
 
         private static void LogClientIpDiagnostics(HttpContext context, string resolvedIp)

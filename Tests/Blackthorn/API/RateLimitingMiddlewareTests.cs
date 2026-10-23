@@ -102,6 +102,56 @@ namespace DOL.GS.Blackthorn.API
             }
         }
 
+        [TestCase("/login")]
+        [TestCase("/market")]
+        [TestCase("/internal/login")]
+        public async Task TailscaleClientsBypassRateLimitingForEveryApiPath(string path)
+        {
+            var store = new DenyingRateLimitStore();
+            bool nextCalled = false;
+            var middleware = new RateLimitingMiddleware(
+                _ =>
+                {
+                    nextCalled = true;
+                    return Task.CompletedTask;
+                },
+                store,
+                new RateLimitOptions());
+            var context = new DefaultHttpContext();
+            context.Request.Path = path;
+            context.Connection.RemoteIpAddress = IPAddress.Parse("100.64.12.34");
+
+            await middleware.InvokeAsync(context);
+
+            Assert.That(store.CallCount, Is.EqualTo(0));
+            Assert.That(nextCalled, Is.True);
+            Assert.That(context.Response.StatusCode, Is.EqualTo(200));
+        }
+
+        [Test]
+        public async Task NearbyNonTailscaleClientRemainsRateLimited()
+        {
+            var store = new DenyingRateLimitStore();
+            bool nextCalled = false;
+            var middleware = new RateLimitingMiddleware(
+                _ =>
+                {
+                    nextCalled = true;
+                    return Task.CompletedTask;
+                },
+                store,
+                new RateLimitOptions());
+            var context = new DefaultHttpContext();
+            context.Request.Path = "/login";
+            context.Connection.RemoteIpAddress = IPAddress.Parse("100.65.12.34");
+
+            await middleware.InvokeAsync(context);
+
+            Assert.That(store.CallCount, Is.EqualTo(1));
+            Assert.That(nextCalled, Is.False);
+            Assert.That(context.Response.StatusCode, Is.EqualTo(429));
+        }
+
         private sealed class RecordingRateLimitStore : IRateLimitStore
         {
             public string ClientId { get; private set; }
@@ -113,6 +163,17 @@ namespace DOL.GS.Blackthorn.API
                 ClientId = clientId;
                 Path = path;
                 return Task.FromResult(true);
+            }
+        }
+
+        private sealed class DenyingRateLimitStore : IRateLimitStore
+        {
+            public int CallCount { get; private set; }
+
+            public Task<bool> IsAllowedAsync(string clientId, string path)
+            {
+                CallCount++;
+                return Task.FromResult(false);
             }
         }
     }
