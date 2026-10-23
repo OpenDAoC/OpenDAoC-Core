@@ -139,29 +139,11 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="18578295"
-             money="10000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="hibernia_harmony_epic_25_scarred_vest"
-              count="1"
-              class="43"
-              choice="true" />
-        <item itemId="hibernia_harmony_epic_25_earthen_scale_gloves"
-              count="1"
-              class="47"
-              choice="true" />
-        <item itemId="hibernia_harmony_epic_25_staff_mental_domination"
-              count="1"
-              class="42"
-              choice="true" />
-        <item itemId="hibernia_harmony_epic_25_staff_natural_tendencies"
-              count="1"
-              class="55"
-              choice="true" />
-        <item itemId="hibernia_harmony_epic_25_master_valewalkers_necklace"
-              count="1"
-              class="56"
-              choice="true" />
+        <rewards experience="18578295" money="10000" realmPoints="0" bountyPoints="0">
+        <item itemId="hibernia_harmony_epic_25_scarred_vest" count="1" class="43" />
+        <item itemId="hibernia_harmony_epic_25_earthen_scale_gloves" count="1" class="47" />
+        <item itemId="hibernia_harmony_epic_25_staff_mental_domination" count="1" class="42" />
+        <item itemId="hibernia_harmony_epic_25_staff_natural_tendencies" count="1" class="55" />
+        <item itemId="hibernia_harmony_epic_25_master_valewalkers_necklace" count="1" class="56" />
     </rewards>
 </quest>
