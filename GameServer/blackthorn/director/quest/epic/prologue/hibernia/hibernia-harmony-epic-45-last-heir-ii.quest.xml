@@ -62,24 +62,11 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="4706009088"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_595872"
-              count="1"
-              class="43" />
-        <item itemId="dbe_964634"
-              count="1"
-              class="47" />
-        <item itemId="dbe_296891"
-              count="1"
-              class="42" />
-        <item itemId="harm45animist"
-              count="1"
-              class="55" />
-        <item itemId="harm45vale"
-              count="1"
-              class="56" />
+        <rewards experience="4706009088" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_595872" count="1" class="43" />
+        <item itemId="dbe_964634" count="1" class="47" />
+        <item itemId="dbe_296891" count="1" class="42" />
+        <item itemId="harm45animist" count="1" class="55" />
+        <item itemId="harm45vale" count="1" class="56" />
     </rewards>
 </quest>
