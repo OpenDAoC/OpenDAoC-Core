@@ -149,24 +149,11 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="6242307"
-             money="5000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="hibernia_harmony_epic_20_cad_goddeau_ii_usable_43"
-              count="1"
-              class="43" />
-        <item itemId="hibernia_harmony_epic_20_green_vine_necklace"
-              count="1"
-              class="47" />
-        <item itemId="hibernia_harmony_epic_20_cad_goddeau_ii_usable_42"
-              count="1"
-              class="42" />
-        <item itemId="hibernia_harmony_epic_20_light_gorse_robe"
-              count="1"
-              class="55" />
-        <item itemId="hibernia_harmony_epic_20_light_heather_robe"
-              count="1"
-              class="56" />
+        <rewards experience="6242307" money="5000" realmPoints="0" bountyPoints="0">
+        <item itemId="hibernia_harmony_epic_20_cad_goddeau_ii_usable_43" count="1" class="43" />
+        <item itemId="hibernia_harmony_epic_20_green_vine_necklace" count="1" class="47" />
+        <item itemId="hibernia_harmony_epic_20_cad_goddeau_ii_usable_42" count="1" class="42" />
+        <item itemId="hibernia_harmony_epic_20_light_gorse_robe" count="1" class="55" />
+        <item itemId="hibernia_harmony_epic_20_light_heather_robe" count="1" class="56" />
     </rewards>
 </quest>
