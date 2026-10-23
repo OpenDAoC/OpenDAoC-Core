@@ -228,29 +228,12 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="15000"
-             money="500"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="hibernia_harmony_epic_07_swordsmans_belt"
-              count="1"
-              class="43" />
-        <item itemId="hibernia_harmony_epic_07_jewel_of_the_forest"
-              count="1"
-              choice="true"
-              class="47" />
-        <item itemId="hibernia_harmony_epic_07_nature_totem"
-              count="1"
-              choice="true"
-              class="47" />
-        <item itemId="hibernia_harmony_epic_07_stone_loop_mentalist"
-              count="1"
-              class="42" />
-        <item itemId="hibernia_harmony_epic_07_pretty_pebble_ring"
-              count="1"
-              class="55" />
-        <item itemId="dbe_477050"
-              count="1"
-              class="56" />
+        <rewards experience="15000" money="500" realmPoints="0" bountyPoints="0">
+        <item itemId="hibernia_harmony_epic_07_swordsmans_belt" count="1" class="43" />
+        <item itemId="hibernia_harmony_epic_07_jewel_of_the_forest" count="1" class="47" choice="true" />
+        <item itemId="hibernia_harmony_epic_07_nature_totem" count="1" class="47" choice="true" />
+        <item itemId="hibernia_harmony_epic_07_stone_loop_mentalist" count="1" class="42" />
+        <item itemId="hibernia_harmony_epic_07_pretty_pebble_ring" count="1" class="55" />
+        <item itemId="dbe_477050" count="1" class="56" />
     </rewards>
 </quest>
