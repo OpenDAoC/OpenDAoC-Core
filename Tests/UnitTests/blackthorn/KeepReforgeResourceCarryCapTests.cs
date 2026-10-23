@@ -18,7 +18,8 @@ public sealed class KeepReforgeResourceCarryCapTests
             new[] { outgoing },
             new[] { incoming },
             out EFrontierResource resource,
-            out int finalCount);
+            out int finalCount,
+            carryCap: 5);
 
         Assert.False(exceeds);
         Assert.Equal(EFrontierResource.None, resource);
@@ -37,7 +38,8 @@ public sealed class KeepReforgeResourceCarryCapTests
             Enumerable.Empty<DbInventoryItem>(),
             new[] { incoming },
             out EFrontierResource resource,
-            out int finalCount);
+            out int finalCount,
+            carryCap: 5);
 
         Assert.True(exceeds);
         Assert.Equal(EFrontierResource.RunicOre, resource);
@@ -56,7 +58,8 @@ public sealed class KeepReforgeResourceCarryCapTests
             Enumerable.Empty<DbInventoryItem>(),
             new[] { incomingLootBagStack },
             out EFrontierResource resource,
-            out int finalCount);
+            out int finalCount,
+            carryCap: 5);
 
         Assert.True(exceeds);
         Assert.Equal(EFrontierResource.AvalonHerbs, resource);
@@ -75,7 +78,8 @@ public sealed class KeepReforgeResourceCarryCapTests
             Enumerable.Empty<DbInventoryItem>(),
             new[] { incomingHibernia },
             out EFrontierResource resource,
-            out int finalCount);
+            out int finalCount,
+            carryCap: 5);
 
         Assert.False(exceeds);
     }
@@ -92,7 +96,8 @@ public sealed class KeepReforgeResourceCarryCapTests
             Enumerable.Empty<DbInventoryItem>(),
             new[] { incoming },
             out EFrontierResource resource,
-            out int finalCount);
+            out int finalCount,
+            carryCap: 5);
 
         Assert.False(exceeds);
         Assert.Equal(EFrontierResource.None, resource);
@@ -109,6 +114,33 @@ public sealed class KeepReforgeResourceCarryCapTests
         Assert.Equal(EFrontierResource.None, KeepReforgeService.GetFrontierResourceKind("frontier_celtic_lumber_x"));
         Assert.Equal(eRealm.None, KeepReforgeService.GetFrontierResourceRealm(CreateResource(EFrontierResource.VeilDust, 1)));
         Assert.Equal(eRealm.Hibernia, KeepReforgeService.GetFrontierResourceRealm(CreateResource(eRealm.Hibernia, 1)));
+    }
+
+    [Theory]
+    [InlineData("ancient_lich_tooth", 1, false)]
+    [InlineData("frontier_celtic_lumber", 10, false)]
+    [InlineData("frontier_celtic_lumber", 11, true)]
+    [InlineData("frontier_runic_ore", 1, true)]
+    public void ReducedCap_OnlyChecksIncomingResourceKinds(string incomingId, int count, bool expected)
+    {
+        bool exceeds = KeepReforgeService.WouldExceedFrontierResourceCarryCap(
+            new[] { CreateResource(eRealm.Midgard, 20) },
+            Array.Empty<DbInventoryItem>(),
+            new[] { new DbInventoryItem { Id_nb = incomingId, Count = count } },
+            out EFrontierResource resource, out int finalCount, carryCap: 10);
+
+        Assert.Equal(expected, exceeds);
+        Assert.Equal(expected ? KeepReforgeService.GetFrontierResourceKind(incomingId) : EFrontierResource.None, resource);
+        Assert.Equal(expected ? (incomingId == "frontier_runic_ore" ? 20 + count : count) : 0, finalCount);
+    }
+
+    [Fact]
+    public void ReducedCap_AllowsGivingAwayResourcesWhileStillAboveCap()
+    {
+        var outgoing = CreateResource(eRealm.Midgard, 1);
+        Assert.False(KeepReforgeService.WouldExceedFrontierResourceCarryCap(
+            new[] { CreateResource(eRealm.Midgard, 19), outgoing }, new[] { outgoing },
+            Array.Empty<DbInventoryItem>(), out _, out _, carryCap: 10));
     }
 
     private static DbInventoryItem CreateResource(eRealm realm, int count)

@@ -540,14 +540,17 @@ namespace DOL.GS
             FrontierResourceCounts counts = new();
             ApplyResourceDelta(counts, carriedItems, 1);
             ApplyResourceDelta(counts, outgoingItems, -1);
-            ApplyResourceDelta(counts, incomingItems, 1);
+            FrontierResourceCounts incomingCounts = new();
+            ApplyResourceDelta(incomingCounts, incomingItems, 1);
 
             foreach (EFrontierResource kind in AllFrontierResources)
             {
-                if (!IsCarryCapped(kind))
+                // A reduced cap must not block trades that receive no resource of this kind.
+                int incomingCount = incomingCounts.Get(kind);
+                if (!IsCarryCapped(kind) || incomingCount == 0)
                     continue;
 
-                int count = counts.Get(kind);
+                int count = counts.Get(kind) + incomingCount;
                 if (count > carryCap)
                 {
                     resource = kind;
