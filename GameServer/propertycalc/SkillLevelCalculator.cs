@@ -32,7 +32,7 @@ namespace DOL.GS.PropertyCalc
             if (living is not GamePlayer player)
                 return 0;
 
-            int itemCap = player.Level / 5 + 1;
+            int itemCap = player.LevelToUse / 5 + 1;
             int itemBonus = player.ItemBonus[property];
 
             if (SkillBase.CheckPropertyType(property, ePropertyType.SkillMeleeWeapon))

@@ -40,13 +40,13 @@ namespace DOL.GS.PropertyCalc
                 if ((eCharacterClass) player.CharacterClass.ID is eCharacterClass.Vampiir)
                     manaStat = eStat.STR;
                 else if (player.Champion && player.ChampionLevel > 0)
-                    return player.CalculateMaxMana(player.Level, 0);
+                    return player.CalculateMaxMana(player.LevelToUse, 0);
                 else
                     return 0;
             }
 
-            int flatItemBonusCap = player.Level / 2 + 1;
-            int poolItemBonusCap = player.Level / 2 + Math.Min(player.ItemBonus[eProperty.PowerPoolCapBonus], player.Level);
+            int flatItemBonusCap = player.LevelToUse / 2 + 1;
+            int poolItemBonusCap = player.LevelToUse / 2 + Math.Min(player.ItemBonus[eProperty.PowerPoolCapBonus], player.LevelToUse);
 
             int manaBase = player.CalculateMaxMana(player.LevelToUse, player.GetModified((eProperty) manaStat));
             int flatItemBonus = Math.Min(flatItemBonusCap, living.ItemBonus[property]); // Pre-ToA flat bonus.

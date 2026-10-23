@@ -1,5 +1,6 @@
 ﻿using DOL.GS.PacketHandler;
 using DOL.Language;
+using DOL.GS.PropertyCalc;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -127,13 +128,15 @@ namespace DOL.GS
         /// </summary>
         private void ApplyGearFillStatBonuses(List<eProperty> classStats)
         {
+            var calculator = new StatCalculator();
             foreach (eProperty property in statProperties)
             {
                 double levelCap = OwnerPlayer.Level * 1.5;
                 double bolsterCap = OwnerPlayer.BolsterLevel * 1.5;
                 int maxItemBonus = (int)Math.Floor(bolsterCap);
 
-                int currentItemBonus = OwnerPlayer.ItemBonus[property];
+                // Include acuity on the class's casting stat, just as the stat calculator does.
+                int currentItemBonus = calculator.CalcValueFromItems(OwnerPlayer, property);
                 int clampedItemBonus = currentItemBonus >= levelCap
                     ? (int)Math.Floor(levelCap)
                     : currentItemBonus;
@@ -183,16 +186,15 @@ namespace DOL.GS
         /// </summary>
         private void ApplyResistBonuses()
         {
-            // Current level's resist cap (what items are capped at)
-            int currentResistCap = OwnerPlayer.Level / 2 + 1;
+            var calculator = new ResistCalculator();
             // Bolster level's resist cap (what we want to scale up to)
             int bolsterResistCap = OwnerPlayer.LevelToUse / 2 + 1;
 
             for (eProperty resist = eProperty.Resist_First; resist <= eProperty.Resist_Last; resist++)
             {
-                // Get raw item bonus and clamp to current level's cap
-                int rawItemBonus = OwnerPlayer.ItemBonus[resist];
-                int clampedItemBonus = Math.Min(rawItemBonus, currentResistCap);
+                // Items already use the effective-level cap. Subtract their actual contribution
+                // so equipment above the real-level cap cannot stack with excess free resists.
+                int clampedItemBonus = calculator.CalcValueFromItems(OwnerPlayer, resist);
 
                 // Calculate how much to give to reach bolster cap
                 int toGive = bolsterResistCap - clampedItemBonus;
@@ -288,7 +290,7 @@ namespace DOL.GS
                 List<Spell> currentSpells = allSpells.Where(a => a.Level <= spellLine.Level).ToList();
 
                 // Preserve cast geometry: a PBAoE must never be substituted with a targeted AoE.
-                var availableSpellGrps = availableSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.IsAoE, item.IsPBAoE, item.IsInstantCast, item.HasSubSpell });
+                var availableSpellGrps = availableSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.DamageType, item.IsAoE, item.IsPBAoE, item.IsInstantCast, item.HasSubSpell });
 
                 foreach (var grp in availableSpellGrps)
                 {
@@ -297,10 +299,13 @@ namespace DOL.GS
                         a.SpellType == grp.Key.SpellType &&
                         a.Target == grp.Key.Target &&
                         a.Group == grp.Key.Group &&
+                        a.DamageType == grp.Key.DamageType &&
                         a.IsAoE == grp.Key.IsAoE &&
                         a.IsPBAoE == grp.Key.IsPBAoE &&
                         a.IsInstantCast == grp.Key.IsInstantCast &&
                         a.HasSubSpell == grp.Key.HasSubSpell).ToList();
+
+                    grpCurrentSpells.Sort(static (left, right) => left.Level.CompareTo(right.Level));
 
                     for (int i = 0; i < grpCurrentSpells.Count; i++)
                     {

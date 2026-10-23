@@ -78,7 +78,7 @@ namespace DOL.GS.Spells
             // We need a fake weapon skill for the target's armor to have something to be compared with.
             // Since 'damage' is already modified by intelligence, power relics, spell variance, and everything else; we can use a constant only modified by the caster's level.
             // [BT] Lowered from 2.5 to 1.75.
-            double weaponSkill = Caster.Level * 1.75;
+            double weaponSkill = Caster.LevelToUse * 1.75;
             double targetArmor = AttackComponent.CalculateTargetArmor(ad.Target, ad.ArmorHitLocation, out _, out _);
             damage += weaponSkill / targetArmor * halfBaseDamage;
             return damage;

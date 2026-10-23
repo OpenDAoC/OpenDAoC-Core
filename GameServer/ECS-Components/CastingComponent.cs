@@ -191,10 +191,9 @@ namespace DOL.GS
             // [BT] Stuff
             if (Owner is GamePlayer player)
             {
-                if (player.Bolstered && player.BolsterSpellMap != null && player.BolsterSpellMap.ContainsKey(spell.ID))
+                var spellMap = player.BolsterSpellMap;
+                if (player.Bolstered && spellMap != null && spellMap.TryGetValue(spell.ID, out Spell bolsteredSpell))
                 {
-                    Spell bolsteredSpell = null;
-                    player.BolsterSpellMap.TryGetValue(spell.ID, out bolsteredSpell);
                     Spell spellToCast = new Spell(bolsteredSpell, bolsteredSpell.SpellType);
                     spellToCast.Name = spell.Name;
                     spellToCast.ID = spell.ID;
