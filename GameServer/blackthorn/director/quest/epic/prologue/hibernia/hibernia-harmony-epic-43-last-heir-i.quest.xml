@@ -115,24 +115,11 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="3395758941"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_405212"
-              count="1"
-              class="43" />
-        <item itemId="harm43druid"
-              count="1"
-              class="47" />
-        <item itemId="dbe_794817"
-              count="1"
-              class="42" />
-        <item itemId="dbe_625783"
-              count="1"
-              class="55" />
-        <item itemId="dbe_146945"
-              count="1"
-              class="56" />
+        <rewards experience="3395758941" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_405212" count="1" class="43" />
+        <item itemId="harm43druid" count="1" class="47" />
+        <item itemId="dbe_794817" count="1" class="42" />
+        <item itemId="dbe_625783" count="1" class="55" />
+        <item itemId="dbe_146945" count="1" class="56" />
     </rewards>
 </quest>
