@@ -1763,7 +1763,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// The level keeps start at when claimed - please note only levels 4 and 5 are supported correctly at this time
 		/// </summary>
-		[ServerProperty("keeps", "starting_keep_claim_level", "The level a claimed keep starts at.", 5)]
+		[ServerProperty("keeps", "starting_keep_claim_level", "The level a claimed keep starts at.", 1)]
 		public static int STARTING_KEEP_CLAIM_LEVEL;
 
 		/// <summary>
