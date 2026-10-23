@@ -364,24 +364,11 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="459600"
-             money="3000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="hibernia_harmony_epic_15_boots_deft_strider"
-              count="1"
-              class="43" />
-        <item itemId="hibernia_harmony_epic_15_ring_nature_affinity"
-              count="1"
-              class="47" />
-        <item itemId="hibernia_harmony_epic_15_necklace_energy_moon"
-              count="1"
-              class="42" />
-        <item itemId="hibernia_harmony_epic_15_band_woven_grass"
-              count="1"
-              class="55" />
-        <item itemId="hibernia_harmony_epic_15_cad_goddeau_i_usable_56"
-              count="1"
-              class="56" />
+        <rewards experience="459600" money="3000" realmPoints="0" bountyPoints="0">
+        <item itemId="hibernia_harmony_epic_15_boots_deft_strider" count="1" class="43" />
+        <item itemId="hibernia_harmony_epic_15_ring_nature_affinity" count="1" class="47" />
+        <item itemId="hibernia_harmony_epic_15_necklace_energy_moon" count="1" class="42" />
+        <item itemId="hibernia_harmony_epic_15_band_woven_grass" count="1" class="55" />
+        <item itemId="hibernia_harmony_epic_15_cad_goddeau_i_usable_56" count="1" class="56" />
     </rewards>
 </quest>
