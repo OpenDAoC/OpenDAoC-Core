@@ -4,6 +4,7 @@ import { craftSkills, eCraftingSkill, WindowType } from "../../util";
 import IconVersionPicker from "../components/IconVersionPicker";
 import { useIconVersion } from "../hooks/useIconVersion";
 import { useCraftOrderBadges } from "../hooks/useCraftOrderBadges";
+import { useIncomingEnhancementRequests } from "../hooks/useIncomingEnhancementRequests";
 
 import "react-toastify/dist/ReactToastify.css";
 import { ToastContainer } from "react-toastify";
@@ -144,6 +145,7 @@ const readWindowExtraData = (): CraftWindowExtraData | null => {
 
 function CraftContainer() {
   const [selectedTab, setSelectedTab] = useState<CraftTab>(readSelectedTab);
+  useIncomingEnhancementRequests(() => setSelectedTab("Enhance"));
   const [windowExtraData, setWindowExtraData] =
     useState<CraftWindowExtraData | null>(readWindowExtraData);
   const [loadedTabs, setLoadedTabs] = useState<Record<CraftPane, boolean>>(
