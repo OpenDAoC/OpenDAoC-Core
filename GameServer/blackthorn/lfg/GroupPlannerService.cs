@@ -11,12 +11,12 @@ namespace DOL.GS;
 public static partial class GroupPlannerService
 {
     private static readonly object Sync = new();
-    public static PlannerResult ExecuteForDiscord(ulong discordUserId, string accountName, PlannerCommand command)
+    public static PlannerResult ExecuteForDiscord(ulong discordUserId, string accountName, PlannerCommand command, string discordName = null)
     {
-        if (string.IsNullOrWhiteSpace(accountName)) return PlannerResult.Fail("Choose a linked game account.");
+        if (string.IsNullOrWhiteSpace(accountName)) return ExecuteDiscordParticipant(discordUserId, discordName, command);
         var settings = GameServer.Database.FindObjectByKey<DBAccountSettings>(accountName);
         if (settings?.DiscordID != discordUserId.ToString()) return PlannerResult.Fail("This game account is no longer linked to your Discord user.");
-        return Execute(accountName, command);
+        lock (Sync) return ExecuteCore(accountName, command, discordUserId);
     }
 
     public static PlannerResult Execute(string accountName, PlannerCommand command)
@@ -25,14 +25,14 @@ public static partial class GroupPlannerService
         lock (Sync) return ExecuteCore(accountName, command);
     }
 
-    private static PlannerResult ExecuteCore(string accountName, PlannerCommand command)
+    private static PlannerResult ExecuteCore(string accountName, PlannerCommand command, ulong discordUserId = 0)
     {
         if (string.IsNullOrWhiteSpace(accountName)) return PlannerResult.Fail("Sign in to a game account first.");
         if (command == null) return PlannerResult.Fail("Missing request.");
         var characters = GameServer.Database.SelectObjects<DbCoreCharacter>(DB.Column("AccountName").IsEqualTo(accountName));
         var owned = new Dictionary<string, DbCoreCharacter>(StringComparer.OrdinalIgnoreCase);
         foreach (var character in characters) owned[character.ObjectId] = character;
-        if (command.action == "list") return List(owned, accountName);
+        if (command.action == "list") return List(owned, accountName, discordUserId: discordUserId);
         if (command.action == "create") return Create(owned, command);
         if (command.action is "set-availability" or "cancel-availability" or "offer" or "accept-offer" or "decline-offer")
             return ExecuteAvailability(accountName, owned, command);
@@ -49,7 +49,7 @@ public static partial class GroupPlannerService
                 return PlannerResult.Fail("Your character is outside the group's level range.");
             foreach (var role in posting.Roles)
                 foreach (var request in role.JoinRequests)
-                    if (SameAccount(request.AccountName, accountName) && !request.IsRejected)
+                    if ((SameAccount(request.AccountName, accountName) || discordUserId != 0 && request.DiscordUserId == discordUserId.ToString()) && !request.IsRejected)
                         return PlannerResult.Fail("You already have an application or reservation in this group.");
             var targetRole = FindRole(posting, command.roleId);
             if (targetRole == null) return PlannerResult.Fail("Choose an available role.");
@@ -78,7 +78,7 @@ public static partial class GroupPlannerService
             LFGPostingService.Instance.RebuildPostingSnapshots();
             foreach (var role in posting.Roles)
                 foreach (var request in role.JoinRequests)
-                    if (!request.IsRejected) NotifyCharacter(request.CharacterId, $"[LFG] {posting.DBPosting.Objective} was cancelled by its leader.");
+                    if (!request.IsRejected) NotifyRequest(request, $"[LFG] {posting.DBPosting.Objective} was cancelled by its leader.");
             return PlannerResult.Ok("Group plan cancelled.");
         }
 
@@ -89,7 +89,7 @@ public static partial class GroupPlannerService
                 if (request.ObjectId != command.requestId || request.IsRejected) continue;
                 if (command.action == "withdraw")
                 {
-                    if (!SameAccount(request.AccountName, accountName)) return PlannerResult.Fail("You can only withdraw your own application.");
+                    if (!(SameAccount(request.AccountName, accountName) || discordUserId != 0 && request.DiscordUserId == discordUserId.ToString())) return PlannerResult.Fail("You can only withdraw your own application.");
                 }
                 else if (!isOwner) return PlannerResult.Fail("Only the group leader can manage applications.");
 
@@ -100,11 +100,13 @@ public static partial class GroupPlannerService
                     if (AcceptedCount(role) >= role.DBRole.CountNeeded) return PlannerResult.Fail("There are no places left for this application. Remove a reservation first.");
                     foreach (var otherRole in posting.Roles)
                         foreach (var other in otherRole.JoinRequests)
-                            if (!other.IsRejected && other.IsAccepted && SameAccount(other.AccountName, request.AccountName))
+                            if (!other.IsRejected && other.IsAccepted && (string.IsNullOrEmpty(request.DiscordUserId)
+                                ? SameAccount(other.AccountName, request.AccountName)
+                                : other.DiscordUserId == request.DiscordUserId))
                                 return PlannerResult.Fail("This account already has a reserved place.");
-                    var character = BTUtils.GetPlayer(request.CharacterId);
-                    if (character == null || !SameAccount(character.AccountName, request.AccountName) || character.Realm != posting.DBPosting.Realm ||
-                        character.Level < posting.DBPosting.MinLevel || (posting.DBPosting.MaxLevel > 0 && character.Level > posting.DBPosting.MaxLevel))
+                    var character = string.IsNullOrEmpty(request.CharacterId) ? null : BTUtils.GetPlayer(request.CharacterId);
+                    if (string.IsNullOrEmpty(request.DiscordUserId) && (character == null || !SameAccount(character.AccountName, request.AccountName) || character.Realm != posting.DBPosting.Realm ||
+                        character.Level < posting.DBPosting.MinLevel || (posting.DBPosting.MaxLevel > 0 && character.Level > posting.DBPosting.MaxLevel)))
                         return PlannerResult.Fail("This character is no longer eligible for the group.");
                     request.AcceptedAt = DateTime.UtcNow;
                 }
@@ -116,11 +118,11 @@ public static partial class GroupPlannerService
                 else return PlannerResult.Fail("Unknown planner action.");
                 GameServer.Database.SaveObject(request);
                 LFGPostingService.Instance.RebuildPostingSnapshots();
-                NotifyCharacter(request.CharacterId, $"[LFG] Your place in {posting.DBPosting.Objective}: {(request.IsAccepted ? "reserved" : "withdrawn or declined")}.");
+                NotifyRequest(request, $"[LFG] Your place in {posting.DBPosting.Objective}: {(request.IsAccepted ? "reserved" : "withdrawn or declined")}.");
                 if (command.action == "withdraw") NotifyCharacter(posting.DBPosting.CreatorCharacterId, $"[LFG] {request.CharacterName} withdrew from {posting.DBPosting.Objective}.");
                 if (request.IsAccepted && posting.DBPosting.StartTime <= DateTime.UtcNow.AddMinutes(10))
                     Invite(posting, request);
-                return PlannerResult.Ok(request.IsAccepted ? "Place reserved. Invite the player when you are both in game." : "Application removed.");
+                return PlannerResult.Ok(request.IsAccepted ? (string.IsNullOrEmpty(request.DiscordUserId) ? "Place reserved. Invite the player when you are both in game." : "Place reserved for the Discord member. Arrange a suitable character with them.") : "Application removed.");
             }
         }
         return PlannerResult.Fail("Application not found. Refresh the planner.");
@@ -161,7 +163,14 @@ public static partial class GroupPlannerService
         return new PlannerResult { success = true, message = "Group planned. Players can now apply in game, on the website or through Discord.", postingId = posting.DBPosting.ObjectId };
     }
 
-    private static PlannerResult List(Dictionary<string, DbCoreCharacter> owned, string accountName)
+    // Guest browsing exposes only public group details and capacity, never player
+    // availability, invitations, applications, character IDs or roster entries.
+    public static PlannerResult BrowseForDiscord(ulong discordUserId = 0)
+    {
+        lock (Sync) return List(new Dictionary<string, DbCoreCharacter>(), null, browseOnly: true, discordUserId: discordUserId);
+    }
+
+    private static PlannerResult List(Dictionary<string, DbCoreCharacter> owned, string accountName, bool browseOnly = false, ulong discordUserId = 0)
     {
         var result = new PlannerResult { success = true, characters = new(), postings = new() };
         var characterDetails = new Dictionary<string, DbCoreCharacter>(owned, StringComparer.OrdinalIgnoreCase);
@@ -173,7 +182,7 @@ public static partial class GroupPlannerService
         }
         foreach (var posting in LFGPostingService.Instance.GetAllPostings())
         {
-            if (posting.IsExpired() || !realms.Contains(posting.DBPosting.Realm)) continue;
+            if (posting.IsExpired() || (!browseOnly && !realms.Contains(posting.DBPosting.Realm))) continue;
             bool isOwner = owned.ContainsKey(posting.DBPosting.CreatorCharacterId);
             var item = new PlannerPosting
             {
@@ -188,10 +197,14 @@ public static partial class GroupPlannerService
                 foreach (var request in role.JoinRequests)
                 {
                     if (request.IsRejected) continue;
-                    bool isMine = SameAccount(request.AccountName, accountName);
+                    bool discordOnly = !string.IsNullOrEmpty(request.DiscordUserId);
+                    bool isMine = discordOnly ? discordUserId != 0 && request.DiscordUserId == discordUserId.ToString() :
+                        !string.IsNullOrEmpty(accountName) && SameAccount(request.AccountName, accountName);
+                    if (browseOnly && !isMine) continue;
                     // Pending applicants are private to themselves and the leader.
                     if (!isOwner && !isMine && !request.IsAccepted) continue;
-                    if (!characterDetails.TryGetValue(request.CharacterId, out var character))
+                    DbCoreCharacter character = null;
+                    if (!discordOnly && !characterDetails.TryGetValue(request.CharacterId, out character))
                     {
                         character = BTUtils.GetPlayer(request.CharacterId);
                         characterDetails[request.CharacterId] = character;
@@ -200,7 +213,8 @@ public static partial class GroupPlannerService
                     {
                         id = request.ObjectId, characterName = request.CharacterName, role = role.DBRole.Role,
                         classId = character?.Class ?? 0, level = character?.Level ?? 0,
-                        className = character == null ? "Character unavailable" : ClassName(character.Class),
+                        className = discordOnly ? "Discord member" : character == null ? "Character unavailable" : ClassName(character.Class),
+                        discordOnly = discordOnly,
                         accepted = request.IsAccepted, isMine = isMine, online = request.GetRequestor()?.Client?.IsPlaying == true
                     });
                 }
@@ -208,7 +222,7 @@ public static partial class GroupPlannerService
             result.postings.Add(item);
         }
         result.postings.Sort((a, b) => a.startTime.CompareTo(b.startTime));
-        AddAvailabilityToBoard(result, owned, accountName, realms);
+        if (!browseOnly) AddAvailabilityToBoard(result, owned, accountName, realms);
         return result;
     }
 
@@ -236,6 +250,7 @@ public static partial class GroupPlannerService
     };
     private static void NotifyCharacter(string characterId, string message)
     {
+        if (string.IsNullOrEmpty(characterId)) return;
         try
         {
             var player = ClientService.Instance.GetPlayerByID(characterId);
@@ -330,6 +345,7 @@ public sealed class PlannerRequest
     public string className { get; set; }
     public int level { get; set; }
     public string role { get; set; }
+    public bool discordOnly { get; set; }
     public bool accepted { get; set; }
     public bool isMine { get; set; }
     public bool online { get; set; }

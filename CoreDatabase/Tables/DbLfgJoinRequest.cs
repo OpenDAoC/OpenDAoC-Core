@@ -102,7 +102,17 @@ namespace DOL.Database
 		}
 
 
-		public bool IsAccepted => AcceptedAt != default(DateTime);
+        private string m_discordUserId;
+
+        // Discord-only requests do not claim a game account or character.
+        [DataElement(AllowDbNull = true, Varchar = 20, Index = true)]
+        public string DiscordUserId
+        {
+            get => m_discordUserId;
+            set { Dirty = true; m_discordUserId = value; }
+        }
+
+        public bool IsAccepted => AcceptedAt != default(DateTime);
         public bool IsRejected => RejectedAt != default(DateTime);
 		public bool IsPending => !IsAccepted && !IsRejected;
 

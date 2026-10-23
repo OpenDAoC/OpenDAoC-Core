@@ -45,6 +45,78 @@ public sealed class GroupPlannerEndpointTests
     }
 
     [Test]
+    public async Task DiscordGuestBrowse_ShowsGroupsWithoutAccounts_AndHidesPrivateData()
+    {
+        await using var host = await ApiEndpointTestHost.StartAsync();
+        string leader = AddPlayer(host, "leader");
+        string applicant = AddPlayer(host, "applicant");
+        string midLeader = AddPlayer(host, "midleader", realm: 2);
+        var created = await Send(host, leader, Plan(capacity: 2, role: 0));
+        await Send(host, midLeader, Plan(character: "midleader-char", role: 0));
+        var posting = await GetPlan(host, leader);
+        await Send(host, applicant, new { action = "apply", postingId = (string)posting["id"],
+            roleId = (string)posting["roles"][0]["id"], characterId = "applicant-char" });
+        posting = await GetPlan(host, leader);
+        await Send(host, leader, new { action = "accept", postingId = (string)posting["id"],
+            requestId = (string)posting["requests"][0]["id"] });
+        await Available(host, applicant, DateTimeOffset.UtcNow.AddDays(1), "applicant-char");
+
+        var board = GroupPlannerService.BrowseForDiscord();
+        Assert.That(board.success, Is.True);
+        Assert.That(board.postings.Count, Is.EqualTo(2), "Guests can browse without owned characters in either realm");
+        Assert.That(board.characters, Is.Empty);
+        Assert.That(board.availability, Is.Empty);
+        Assert.That(board.invitations, Is.Empty);
+        foreach (var plan in board.postings)
+        {
+            Assert.That(plan.isOwner, Is.False);
+            Assert.That(plan.requests, Is.Empty, "Guest views must not reveal applications or roster details");
+        }
+        var albion = board.postings.Find(plan => plan.realm == 1);
+        Assert.That(albion.roles[0].accepted, Is.EqualTo(1), "Public capacity remains accurate");
+        Assert.That(GroupPlannerService.ExecuteForDiscord(123, null,
+            new PlannerCommand { action = "apply", postingId = albion.id }).success, Is.False);
+
+        await Send(host, leader, new { action = "cancel", postingId = (string)created["postingId"] });
+        Assert.That(GroupPlannerService.BrowseForDiscord().postings.Count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task DiscordParticipants_ApplyReserveAndWithdrawWithoutGameAccounts()
+    {
+        await using var host = await ApiEndpointTestHost.StartAsync();
+        string leader = AddPlayer(host, "leader");
+        await Send(host, leader, Plan(capacity: 1, role: 0));
+        var posting = await GetPlan(host, leader);
+        string id = (string)posting["id"], roleId = (string)posting["roles"][0]["id"];
+        var apply = new PlannerCommand { action = "apply", postingId = id, roleId = roleId, characterId = "leader-char" };
+        Assert.That(GroupPlannerService.ExecuteForDiscord(123, null, apply, "Discord Alice").success, Is.True);
+        Assert.That(GroupPlannerService.ExecuteForDiscord(123, null, apply, "Discord Alice").success, Is.False);
+        var mine = GroupPlannerService.BrowseForDiscord(123).postings[0].requests[0];
+        Assert.That(mine.isMine, Is.True);
+        Assert.That(mine.discordOnly, Is.True);
+        Assert.That(mine.accepted, Is.False);
+        Assert.That(mine.characterName, Is.EqualTo("Discord Alice"));
+        Assert.That(GroupPlannerService.BrowseForDiscord(456).postings[0].requests, Is.Empty);
+        var stored = host.Database.FindObjectByKey<DbLfgJoinRequest>(mine.id);
+        Assert.That(stored.DiscordUserId, Is.EqualTo("123"));
+        Assert.That(stored.AccountName, Is.Empty);
+        Assert.That(stored.CharacterId, Is.Empty, "A submitted character ID must never impersonate a game character");
+        var withdraw = new PlannerCommand { action = "withdraw", postingId = id, requestId = mine.id };
+        Assert.That(GroupPlannerService.ExecuteForDiscord(456, null, withdraw).success, Is.False);
+        Assert.That(GroupPlannerService.ExecuteForDiscord(123, null,
+            new PlannerCommand { action = "accept", postingId = id, requestId = mine.id }).success, Is.False);
+        var approved = await Send(host, leader, new { action = "accept", postingId = id, requestId = mine.id });
+        Assert.That((bool)approved["success"], Is.True, approved.ToString());
+        Assert.That(GroupPlannerService.BrowseForDiscord(123).postings[0].roles[0].accepted, Is.EqualTo(1));
+        Assert.That(GroupPlannerService.ExecuteForDiscord(456, null, apply, "Bob").success, Is.False, "Discord participants share capacity");
+        Assert.That(GroupPlannerService.ExecuteForDiscord(123, null, withdraw).success, Is.True);
+        Assert.That(GroupPlannerService.BrowseForDiscord(123).postings[0].roles[0].accepted, Is.Zero);
+        Assert.That(GroupPlannerService.ExecuteForDiscord(456, null, apply, "Bob").success, Is.True);
+        Assert.That(GroupPlannerService.ExecuteForDiscord(0, null, apply).success, Is.False);
+    }
+
+    [Test]
     public async Task OpenPlaces_ShowCurrentClassAndLevel_AndAllowDifferentClassesToShareCapacity()
     {
         await using var host = await ApiEndpointTestHost.StartAsync();

@@ -38,7 +38,7 @@ The planner is disabled by default. The bot needs the `applications.commands` sc
 
 `/grp` and `/btgrp` both open the same private planner. Users choose a linked game account, browse simple level/activity/space listings, select a role and eligible character, apply, withdraw, and review applications without entering the game. Leaders can accept/decline or send an in-game invitation. Recipients can review availability invitations and accept with a character or decline directly in Discord. **Plan on website**, **Find players / post availability** and **My plans** open the corresponding website views. Discord displays native localized timestamps and relative countdowns.
 
-Every interaction checks the invoking Discord user against the current `account_settings.DiscordID` link. The same ownership, level, realm and capacity checks then run in core. Unlinking the account revokes access. Private interaction sessions expire after 15 minutes; use `/btgrp` again after a restart or expiry. Older controls cannot silently act on a more recently selected group. Lists page through 25 plans; large legacy rosters/applicant lists can be managed on the website.
+Each interaction authenticates the invoking Discord user. When using game characters, it also checks the current `account_settings.DiscordID` link. Discord-only applications use their stored Discord user ID without an account link. The same ownership, level, realm and capacity checks then run in core. Unlinking the account revokes access. Private interaction sessions expire after 15 minutes; use `/btgrp` again after a restart or expiry. Older controls cannot silently act on a more recently selected group. Lists page through 25 plans; large legacy rosters/applicant lists can be managed on the website.
 
 Applications, decisions, withdrawals and cancellations notify affected characters in game or through the existing offline-message queue. Linked users also receive the existing Discord direct-message notification when the gateway is available. Delivery failures do not undo a saved reservation.
 
@@ -87,3 +87,25 @@ The agent acknowledges Discord directly before forwarding to core and returns
 HTTP 202 after the callback acknowledgement. The public key header is
 trusted only from that authenticated relay. No browser credentials are involved.
 Deploy core first, then the agent. Older planner controls still expire normally.
+
+
+### Discord participation without account linking
+
+/btgrp and /grp work without a game-account link. Unlinked users browse active
+groups in all realms, view details, choose a place and apply using their Discord
+identity. They can review and withdraw their own application or reservation.
+Leaders approve or decline Discord applications against the same shared capacity.
+Discord-only applications always require approval, including open-join groups.
+They show as Discord members; no character, class, level or ownership is claimed.
+Participants arrange suitable characters with the leader. Direct in-game invites
+remain available for verified character reservations only.
+
+The optional existing account link selects owned characters for the integrated
+character workflow. Website/game leaders can manage Discord applications without
+linking their own Discord identity. Guest browsing does not expose other users'
+applications, roster details, character IDs, availability or invitations.
+
+Discord-only requests persist DiscordUserId in lfg_join_request; normal database
+startup adds that nullable column and index. Their game AccountName and CharacterId
+remain empty. Discord actor IDs always come from signed interactions. A submitted
+character ID cannot claim an owned character for an unlinked participant.

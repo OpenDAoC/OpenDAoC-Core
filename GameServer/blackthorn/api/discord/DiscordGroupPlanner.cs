@@ -76,7 +76,7 @@ public static class DiscordGroupPlanner
             var accounts = await OnGameLoop(() => LinkedAccounts(interaction.User.Id));
             if (accounts.Count == 0)
             {
-                await Reply(interaction, "Link Discord to your game account on the website, then use /btgrp again.", WebsiteButton());
+                await ShowBoard(interaction, id, session);
                 return;
             }
             if (accounts.Count == 1) { session.Account = accounts[0]; await ShowBoard(interaction, id, session); return; }
@@ -106,7 +106,8 @@ public static class DiscordGroupPlanner
             if (parts[2] == "account") session.Account = value;
             // Revalidate the current link on every action, including after unlinking Discord.
             var accounts = await OnGameLoop(() => LinkedAccounts(interaction.User.Id));
-            if (!accounts.Contains(session.Account)) { await Reply(interaction, "This game account is no longer linked. Use /btgrp again."); return; }
+            if (session.Account != null && !accounts.Contains(session.Account))
+            { await Reply(interaction, "This game account is no longer linked. Use /btgrp again."); return; }
             if (parts[2] == "posting") { session.PostingId = value; session.RoleId = null; session.RequestId = null; }
             if (parts[2] == "back") { session.PostingId = null; session.RoleId = null; session.RequestId = null; session.InvitationId = null; }
             if (parts[2] == "invitation") { session.InvitationId = value; session.PostingId = null; }
@@ -120,7 +121,7 @@ public static class DiscordGroupPlanner
                 {
                     action = parts[2], postingId = session.PostingId, roleId = session.RoleId,
                     characterId = value, requestId = session.RequestId, invitationId = session.InvitationId
-                }));
+                }, interaction.User.Username));
                 await Reply(interaction, result.success ? result.message : result.error);
                 session.RoleId = null;
                 session.RequestId = null;
@@ -136,7 +137,9 @@ public static class DiscordGroupPlanner
         Sessions.TryRemove(id, out _);
         id = Guid.NewGuid().ToString("N");
         Sessions[id] = session;
-        var board = await OnGameLoop(() => GroupPlannerService.ExecuteForDiscord(interaction.User.Id, session.Account, new PlannerCommand()));
+        bool guest = session.Account == null;
+        var board = await OnGameLoop(() => guest ? GroupPlannerService.BrowseForDiscord(interaction.User.Id) :
+            GroupPlannerService.ExecuteForDiscord(interaction.User.Id, session.Account, new PlannerCommand()));
         if (!board.success) { await Reply(interaction, board.error); return; }
         var components = new ComponentBuilder().WithButton("Plan on website", style: ButtonStyle.Link, url: WebsiteUrl);
         if (session.InvitationId != null)
@@ -180,7 +183,7 @@ public static class DiscordGroupPlanner
                     if (plan.id == invitation.postingId) invitations.AddOption(Clip($"{plan.leader} · {plan.objective}", 100), invitation.id, invitation.role == "Any" ? null : invitation.role);
             }
             if (invitations.Options.Count > 0) components.WithSelectMenu(invitations, row: 2);
-            if (board.postings.Count == 0) { await Reply(interaction, "No active groups in your characters' realms yet. Be the first to plan one.", components.Build()); return; }
+            if (board.postings.Count == 0) { await Reply(interaction, guest ? "No active groups yet. Check back soon." : "No active groups in your characters' realms yet. Be the first to plan one.", components.Build()); return; }
             session.Page = Math.Min(session.Page, (board.postings.Count - 1) / 25);
             var select = new SelectMenuBuilder().WithCustomId($"btplan:{id}:posting").WithPlaceholder("Choose a group to view or apply");
             int start = session.Page * 25;
@@ -189,7 +192,7 @@ public static class DiscordGroupPlanner
                 var item = board.postings[i];
                 int spaces = 0;
                 foreach (var role in item.roles) spaces += Math.Max(0, role.capacity - role.accepted);
-                select.AddOption($"Levels {item.minLevel}–{item.maxLevel} · {item.activityCategory} · {spaces} spaces left", item.id);
+                select.AddOption($"{(guest ? ((eRealm)item.realm).ToString() + " / " : "")}Levels {item.minLevel}–{item.maxLevel} · {item.activityCategory} · {spaces} spaces left", item.id);
             }
             components.WithSelectMenu(select, row: 1)
                 .WithButton("Previous", $"btplan:{id}:previous", disabled: session.Page == 0)
@@ -205,7 +208,7 @@ public static class DiscordGroupPlanner
         foreach (var role in posting.roles) embed.AddField(openPlaces ? "Places" : role.name, $"{role.capacity - role.accepted} left · {role.accepted}/{role.capacity} reserved", true);
         var roster = new System.Text.StringBuilder();
         foreach (var request in posting.requests)
-            roster.AppendLine($"{Escape(request.characterName)} · L{request.level} {request.className} · {(request.accepted ? "Reserved" : "Pending")}");
+            roster.AppendLine($"{Escape(request.characterName)} · {(request.discordOnly ? "Discord member" : $"L{request.level} {request.className}")} · {(request.accepted ? "Reserved" : "Pending")}");
         if (roster.Length > 0) embed.AddField("Roster & applications", Clip(roster.ToString(), 1024));
 
         bool hasApplication = false;
@@ -213,7 +216,12 @@ public static class DiscordGroupPlanner
         if (openPlaces && !posting.isOwner && !hasApplication && session.RequestId == null && posting.roles[0].accepted < posting.roles[0].capacity)
             session.RoleId = posting.roles[0].id;
 
-        if (session.RoleId != null)
+        if (session.RoleId != null && guest)
+        {
+            components.WithButton("Apply with Discord", $"btplan:{id}:apply", ButtonStyle.Success);
+            embed.AddField("Discord application", "Apply with your Discord identity. Arrange a suitable character with the leader; no account linking is needed.");
+        }
+        else if (session.RoleId != null)
         {
             var characters = new SelectMenuBuilder().WithCustomId($"btplan:{id}:apply").WithPlaceholder("Apply with a character");
             int count = 0;
@@ -235,7 +243,7 @@ public static class DiscordGroupPlanner
                 {
                     if (!request.accepted) components.WithButton("Accept", $"btplan:{id}:accept", ButtonStyle.Success);
                     components.WithButton(request.accepted ? "Remove reservation" : "Decline", $"btplan:{id}:reject", ButtonStyle.Danger);
-                    if (request.accepted) components.WithButton("Invite in game", $"btplan:{id}:invite");
+                    if (request.accepted && !request.discordOnly) components.WithButton("Invite in game", $"btplan:{id}:invite");
                 }
                 if (request.isMine) components.WithButton("Withdraw", $"btplan:{id}:withdraw", ButtonStyle.Danger);
             }
@@ -251,7 +259,7 @@ public static class DiscordGroupPlanner
             var requests = new SelectMenuBuilder().WithCustomId($"btplan:{id}:request").WithPlaceholder("Manage an application or reservation");
             foreach (var request in posting.requests)
                 if ((posting.isOwner || request.isMine) && requests.Options.Count < 25)
-                    requests.AddOption(Clip($"{request.characterName} · L{request.level} {request.className} · {(request.accepted ? "Reserved" : "Pending")}", 100), request.id);
+                    requests.AddOption(Clip($"{request.characterName} · {(request.discordOnly ? "Discord member" : $"L{request.level} {request.className}")} · {(request.accepted ? "Reserved" : "Pending")}", 100), request.id);
             if (requests.Options.Count > 0) components.WithSelectMenu(requests, row: 2);
         }
         await interaction.FollowupAsync(embed: embed.Build(), components: components.Build(), ephemeral: true, allowedMentions: AllowedMentions.None);
