@@ -189,6 +189,26 @@ function PatchNoteLink({ url, children }: { url: string; children: string }) {
   );
 }
 
+function PatchNoteVideo({ url }: { url: string }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return <PatchNoteLink url={url}>Open video</PatchNoteLink>;
+  }
+
+  return (
+    <video
+      src={url}
+      controls
+      playsInline
+      preload="none"
+      aria-label="Patch note video"
+      className="my-2 block max-h-[360px] w-full rounded border border-white/20 bg-black"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 function renderPatchNoteText(
   text: string,
   channels: Record<string, PatchNoteChannel>,
@@ -226,9 +246,15 @@ function renderPatchNoteText(
 
     if (/^https?:\/\//.test(part)) {
       const url = part.replace(/[.,!?;:]+$/, "");
+      // Match the path extension without discarding Discord's signed query string.
+      const isMp4 = /\.mp4$/i.test(url.split(/[?#]/, 1)[0]);
       return (
         <span key={index}>
-          <PatchNoteLink url={url}>{url}</PatchNoteLink>
+          {isMp4 ? (
+            <PatchNoteVideo key={url} url={url} />
+          ) : (
+            <PatchNoteLink url={url}>{url}</PatchNoteLink>
+          )}
           {part.slice(url.length)}
         </span>
       );
