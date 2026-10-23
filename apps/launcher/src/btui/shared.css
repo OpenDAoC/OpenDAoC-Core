@@ -681,6 +681,134 @@ input[type="number"] {
     0 2px 4px rgba(0, 0, 0, 0.8);
 }
 
+/* Patch-note media uses a YouTube-like player surface rather than Chromium's
+   native video chrome. Keep the controls deliberately compact and icon-led so
+   they remain legible at both normal and fullscreen sizes. */
+.patch-notes-youtube-player:fullscreen {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: #000;
+}
+
+.youtube-player-control {
+  display: flex;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 15px;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.youtube-player-control:hover,
+.youtube-player-control:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  outline: none;
+}
+
+.patch-notes-youtube-scrubber {
+  position: relative;
+  height: 16px;
+  margin-bottom: 3px;
+  cursor: pointer;
+  outline: none;
+}
+
+.patch-notes-youtube-scrubber-track,
+.patch-notes-youtube-scrubber-progress {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  height: 4px;
+  border-radius: 9999px;
+}
+
+.patch-notes-youtube-scrubber-track {
+  right: 0;
+  background: rgba(255, 255, 255, 0.38);
+}
+
+.patch-notes-youtube-scrubber-progress {
+  right: auto;
+  background: #d9b770;
+  will-change: width;
+}
+
+.patch-notes-youtube-scrubber-thumb {
+  position: absolute;
+  top: 2px;
+  width: 12px;
+  height: 12px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: #d9b770;
+  will-change: left, transform;
+  opacity: 0;
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease;
+}
+
+.patch-notes-youtube-scrubber:hover .patch-notes-youtube-scrubber-track,
+.patch-notes-youtube-scrubber:hover .patch-notes-youtube-scrubber-progress,
+.patch-notes-youtube-scrubber:focus-visible .patch-notes-youtube-scrubber-track,
+.patch-notes-youtube-scrubber:focus-visible
+  .patch-notes-youtube-scrubber-progress,
+.patch-notes-youtube-scrubber.is-seeking .patch-notes-youtube-scrubber-track,
+.patch-notes-youtube-scrubber.is-seeking
+  .patch-notes-youtube-scrubber-progress {
+  top: 5px;
+  height: 6px;
+}
+
+.patch-notes-youtube-scrubber:hover .patch-notes-youtube-scrubber-thumb,
+.patch-notes-youtube-scrubber:focus-visible .patch-notes-youtube-scrubber-thumb,
+.patch-notes-youtube-scrubber.is-seeking .patch-notes-youtube-scrubber-thumb {
+  transform: translateX(-50%) scale(1.15);
+  opacity: 1;
+}
+
+.patch-notes-youtube-volume::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  appearance: none;
+  border: 0;
+  border-radius: 9999px;
+  background: #d9b770;
+}
+
+.patch-notes-youtube-volume::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 9999px;
+  background: #d9b770;
+}
+
+.patch-notes-youtube-volume {
+  height: 4px;
+  appearance: none;
+  cursor: pointer;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.45);
+  outline: none;
+}
+
 .bg2 {
   background: url(/client/bg2.jpg);
   background-size: cover;
