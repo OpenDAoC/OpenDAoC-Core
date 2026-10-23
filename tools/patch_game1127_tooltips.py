@@ -26,7 +26,9 @@ PREVIOUS_RELEASES = {
     '0676bca95eba50c4fb5a324a88efd82f8f037ffd295ad1bbd13d9b1879b6177d',
 }
 BASE = 0x400000
-PAYLOAD_BASE = 0x2480000
+# Wine's 64-bit prefix commits a no-access page immediately after the client
+# image at 0x02480000. Keep the fixed payload away from that image boundary.
+PAYLOAD_BASE = 0x4000000
 HOOKS = {
     'InitHook': (0x4d3eed, 'b84e107900'),
     'BuildHook': (0x4d7784, 'b881557900'),

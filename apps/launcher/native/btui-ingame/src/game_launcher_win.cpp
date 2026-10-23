@@ -814,7 +814,7 @@ void patch_stats_panel(HANDLE process) {
 
 bool patch_runtime(HANDLE process) {
     if (!bt_tooltips::apply_startup(process)) {
-        std::wcerr << L"Native item tooltip runtime patch failed. Restore a compatible game1127.dll without the old on-disk tooltip patch.\n";
+        std::wcerr << L"Native item tooltip runtime patch failed. See the preceding Native tooltip patch diagnostics in launcher.log.\n";
         return false;
     }
     if (!bt_instrument_scale::apply_startup(process)) {
