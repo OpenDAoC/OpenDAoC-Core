@@ -141,29 +141,11 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="157286400"
-             money="20000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_342211"
-              count="1"
-              class="43"
-              choice="true" />
-        <item itemId="dbe_731313"
-              count="1"
-              class="47"
-              choice="true" />
-        <item itemId="dbe_206280"
-              count="1"
-              class="42"
-              choice="true" />
-        <item itemId="dbe_599792"
-              count="1"
-              class="55"
-              choice="true" />
-        <item itemId="dbe_164933"
-              count="1"
-              class="56"
-              choice="true" />
+        <rewards experience="157286400" money="20000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_342211" count="1" class="43" />
+        <item itemId="dbe_731313" count="1" class="47" />
+        <item itemId="dbe_206280" count="1" class="42" />
+        <item itemId="dbe_599792" count="1" class="55" />
+        <item itemId="dbe_164933" count="1" class="56" />
     </rewards>
 </quest>
