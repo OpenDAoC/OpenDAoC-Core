@@ -15,7 +15,7 @@ internal sealed class ClientAnimationTarget : GameNPC
         LootListID = Name;
         Model = InvisibleNpcModel;
         Realm = eRealm.None;
-        Flags = eFlags.PEACE | eFlags.CANTTARGET | eFlags.DONTSHOWNAME | eFlags.FLYING;
+        Flags = eFlags.PEACE | eFlags.CANTTARGET | eFlags.DONTSHOWNAME | eFlags.FLYING | eFlags.INVISIBLETOPLAYERS;
         MaxSpeedBase = 0;
         SaveInDB = false;
     }
