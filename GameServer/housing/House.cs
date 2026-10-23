@@ -1030,8 +1030,10 @@ namespace DOL.GS.Housing
                 .And(DB.Column("SlotPosition").IsGreaterOrEqualTo((int) eInventorySlot.Consignment_First))
                 .And(DB.Column("SlotPosition").IsLessOrEqualTo((int) eInventorySlot.Consignment_Last));
 
+            // Delist the items while keeping them in the cache.  The next merchant placed for
+            // this owner uses the cache to restore the items to its inventory.
             foreach (DbInventoryItem cachedItem in MarketCache.SearchItems(new ItemQuery(Owner: OwnerID)))
-                MarketCache.RemoveItem(cachedItem);
+                MarketCache.UpdateItem(cachedItem, static (item, _) => item.OwnerLot = 0, 0);
 
             foreach (DbInventoryItem item in DOLDB<DbInventoryItem>.SelectObjects(consignmentItems))
             {
