@@ -43,7 +43,7 @@ namespace DOL.GS.Keeps
 		protected readonly int CLAIM_CALLBACK_INTERVAL = 60 * 60 * 1000;
 
 		/// <summary>
-		/// Timer to remove bounty point and add realm point to guild which own keep
+		/// Timer to remove guild bounty points for claimed keep upkeep
 		/// </summary>
 		protected ECSGameTimer m_claimTimer;
 
@@ -860,7 +860,7 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		public void StartDeductionTimer()
 		{
-			//m_claimTimer.Start(1);
+			m_claimTimer.Start(CLAIM_CALLBACK_INTERVAL);
 		}
 
 		/// <summary>
@@ -868,31 +868,31 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		public void StopDeductionTimer()
 		{
-			//m_claimTimer.Stop();
+			m_claimTimer.Stop();
 		}
 
 		protected void InitialiseTimers()
 		{
+			m_claimTimer = new ECSGameTimer(new GameNPC());
+			m_claimTimer.Callback = new ECSGameTimer.ECSTimerCallback(ClaimCallBack);
+			m_claimTimer.Interval = CLAIM_CALLBACK_INTERVAL;
+
 			m_changeLevelTimer = new ECSGameTimer(new GameNPC());
 			m_changeLevelTimer.Callback = new ECSGameTimer.ECSTimerCallback(ChangeLevelTimerCallback);
-
-			//Commenting out claimTimer as we dont give RPs to guilds for holding onto claimed keeps currently.
-			// m_claimTimer = new ECSGameTimer(new GameNPC());
-			// m_claimTimer.Callback = new ECSGameTimer.ECSTimerCallback(ClaimCallBack);
-			// m_claimTimer.Interval = CLAIM_CALLBACK_INTERVAL;
 		}
 
 		protected void UnloadTimers()
 		{
+			m_claimTimer.Stop();
+			m_claimTimer = null;
+
 			m_changeLevelTimer.Stop();
 			m_changeLevelTimer = null;
 			StopMapMarkerCombatClearUpdate();
-			// m_claimTimer.Stop();
-			// m_claimTimer = null;
 		}
 
 		/// <summary>
-		/// Callback method for the claim timer, it deducts bounty points and gains realm points for a guild
+		/// Callback method for the claim timer. It deducts guild bounty points for keep upkeep.
 		/// </summary>
 		/// <param name="timer"></param>
 		/// <returns></returns>
@@ -901,9 +901,12 @@ namespace DOL.GS.Keeps
 			if (Guild == null)
 				return 0;
 
-			var amount = CalculRP();
-			this.Guild.RealmPoints     += amount;
-			this.Guild.CurrentWeekRps  += amount;
+			long amount = Level * 50L;
+			if (!Guild.RemoveBountyPoints(amount))
+			{
+				Release();
+				return 0;
+			}
 
 			return timer.Interval;
 		}
