@@ -635,6 +635,7 @@ extern "C" void RefreshPrimary() {
     // inside the viewport.
     if(screen) {
       int x=Word(bg+0x28),y=Word(bg+0x2c),w=Word(bg+0xc),h=Word(bg+0x10);
+      int pointerX=int(Word(0x99dfe8));
       // Native placement starts beside the inventory row and can grow downward
       // as server stats arrive. In the lower half, anchor the full tooltip
       // above the pointer instead of extending below the hovered row.
@@ -642,6 +643,16 @@ extern "C" void RefreshPrimary() {
       if(pointerY>=sh/2&&pointerY<sh) y=pointerY-h-12;
       if(x+w>sw-4)x=sw-w-4;if(x<4)x=4;
       if(y+h>sh-4)y=sh-h-4;if(y<4)y=4;
+      // Stats can widen a tooltip after native placement has chosen its side.
+      // Keep the hovered inventory icon (32 pixels around the pointer) clear.
+      // Prefer horizontal separation so tall tooltips cannot cover the row.
+      const int gap=32;
+      if(pointerX>0&&pointerX<sw&&pointerY>0&&pointerY<sh) {
+        if(pointerX-w-gap>=4) x=pointerX-w-gap;
+        else if(pointerX+gap+w<=sw-4) x=pointerX+gap;
+        else if(pointerY-h-gap>=4) y=pointerY-h-gap;
+        else if(pointerY+gap+h<=sh-4) y=pointerY+gap;
+      }
       Position(bg,x,y);Position(text,x+Word(0xf6c690),y+Word(0xf6c688));
     }
 }

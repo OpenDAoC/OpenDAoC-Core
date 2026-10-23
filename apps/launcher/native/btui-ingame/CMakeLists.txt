@@ -79,6 +79,10 @@ if(BUILD_TESTING)
     add_test(NAME btui_clipboard_paste_policy_tests
         COMMAND btui_clipboard_paste_policy_tests)
 
+    add_executable(btui_tooltip_placement_tests tests/tooltip_placement_tests.cpp)
+    target_include_directories(btui_tooltip_placement_tests PRIVATE include)
+    add_test(NAME btui_tooltip_placement_tests COMMAND btui_tooltip_placement_tests)
+
     # Some Windows packaging jobs build the protocol test target explicitly
     # instead of building ALL_BUILD, then run CTest over the configured test
     # list. Keep that existing entry point responsible for every native unit
@@ -86,7 +90,8 @@ if(BUILD_TESTING)
     add_dependencies(btui_protocol_tests
         btui_keyboard_capture_policy_tests
         btui_input_repair_policy_tests
-        btui_clipboard_paste_policy_tests)
+        btui_clipboard_paste_policy_tests
+        btui_tooltip_placement_tests)
 endif()
 
 if(WIN32 AND BTUI_BUILD_BRIDGE)
@@ -122,6 +127,7 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
         src/stats_window_text_win.cpp
         src/stats_window_fonts_win.cpp
     )
+    target_include_directories(btui_stats_panel PRIVATE include)
     target_compile_definitions(btui_stats_panel PRIVATE
         WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
     )

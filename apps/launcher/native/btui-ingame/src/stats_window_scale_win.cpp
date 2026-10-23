@@ -1,6 +1,7 @@
 #include "stats_window_scale_win.h"
 
 #include "stats_window_text_win.h"
+#include "btui/tooltip_placement.h"
 
 #include <d3d9.h>
 #include <d3dcompiler.h>
@@ -671,8 +672,10 @@ TooltipTransform MakeTooltipTransform(const RECT& tooltip, const Layout& layout)
     const float scale = layout.scale;
     float anchor_x = static_cast<float>(tooltip.left);
     const float anchor_y = static_cast<float>(tooltip.top);
-    float target_x = anchor_x + static_cast<float>(g_cursor_offset.x);
-    float target_y = anchor_y + static_cast<float>(g_cursor_offset.y);
+    float target_x = TooltipCursorAnchor(anchor_x, static_cast<float>(g_cursor_native.x),
+        static_cast<float>(g_cursor_real.x), scale);
+    float target_y = TooltipCursorAnchor(anchor_y, static_cast<float>(g_cursor_native.y),
+        static_cast<float>(g_cursor_real.y), scale);
     if (tooltip.right <= layout.native.left)
     {
         anchor_x = static_cast<float>(tooltip.right);
@@ -702,6 +705,18 @@ TooltipTransform MakeTooltipTransform(const RECT& tooltip, const Layout& layout)
     if (ui.cy > 0 && bottom > ui.cy) transform.offset_y -= bottom - ui.cy;
     const float top = transform.offset_y + tooltip.top * scale;
     if (top < 0.0f) transform.offset_y -= top;
+    // Screen-edge clamping can move a scaled equipment tooltip back over the
+    // hovered slot. Apply the exclusion in final UI coordinates, after scaling.
+    const TooltipBounds drawn{
+        transform.offset_x + tooltip.left * scale,
+        transform.offset_y + tooltip.top * scale,
+        transform.offset_x + tooltip.right * scale,
+        transform.offset_y + tooltip.bottom * scale};
+    const TooltipBounds clear = KeepTooltipOffPointer(drawn,
+        static_cast<float>(g_cursor_real.x), static_cast<float>(g_cursor_real.y),
+        static_cast<float>(ui.cx), static_cast<float>(ui.cy), 32.0f * scale);
+    transform.offset_x += clear.left - drawn.left;
+    transform.offset_y += clear.top - drawn.top;
     return transform;
 }
 

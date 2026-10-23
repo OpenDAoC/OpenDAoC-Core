@@ -598,6 +598,31 @@ class TooltipTests(unittest.TestCase):
         # Subsequent cached draws must retain the same placement.
         y=m.get(bg+0x2c);m.call(0x4d4262)
         self.assertEqual(m.get(bg+0x2c),y)
+
+    def test_long_tooltip_keeps_hovered_inventory_icon_clear(self):
+        for screen,pointer in (((1024,768),(720,320)),
+                               ((1024,768),(25,320)),
+                               ((1024,768),(990,720)),
+                               ((400,768),(200,650))):
+            with self.subTest(screen=screen,pointer=pointer):
+                m=self.machine();m.actual_measure=True;m.screen=screen
+                m.call(0x4d3eed,1,2);m.item(40);m.hover()
+                px,py=pointer;m.put(0x99dfe8,px);m.put(0x99dfec,py)
+                m.call(0x4d4262)
+                bg=m.get(0xf6c69c)
+                # A native position chosen for the old, narrow text now covers
+                # the icon after a longer staff bonus list arrives.
+                m.put(bg+0x28,max(4,px-24));m.put(bg+0x2c,max(4,py-10))
+                m.info3(stats='Intelligence: 24 pts\nMana Magic Focus: 32 lvls\nVoid Magic Focus: 32 lvls\nPower: 4 pts\nLight Magic Focus: 32 lvls\nAll Magic Skills: 3 pts')
+                for _ in range(2):
+                    m.call(0x4d4262)
+                    x,y,w,h=(m.get(bg+o) for o in (0x28,0x2c,0xc,0x10))
+                    self.assertTrue(x+w<=px-32 or x>=px+32 or
+                                    y+h<=py-32 or y>=py+32)
+                    self.assertGreaterEqual(x,4);self.assertGreaterEqual(y,4)
+                    self.assertLessEqual(x+w,screen[0]-4)
+                    self.assertLessEqual(y+h,screen[1]-4)
+                self.assertIn('All Magic Skills: 3 pts',m.primary())
     def test_v3_stats_unicode_sanitized_description_and_stale_invalidation(self):
         m=self.priced_machine()
         m.info3('Ancient relic', 'Strength: +12\r\nRésistance 🐉: 7%\n{{!color=1,2,3,4}}\tend')
