@@ -120,36 +120,36 @@
             </on-complete>
         </step>
     </steps>
-        <rewards experience="5882511360" money="120000" realmPoints="0" bountyPoints="0">
-        <item itemId="BlademasterEpicBoots" count="1" class="43" />
-        <item itemId="BlademasterEpicGloves" count="1" class="43" />
-        <item itemId="BlademasterEpicVest" count="1" class="43" />
-        <item itemId="BlademasterEpicHelm" count="1" class="43" />
-        <item itemId="BlademasterEpicLegs" count="1" class="43" />
-        <item itemId="BlademasterEpicArms" count="1" class="43" />
-        <item itemId="DruidEpicBoots" count="1" class="47" />
-        <item itemId="DruidEpicVest" count="1" class="47" />
-        <item itemId="DruidEpicHelm" count="1" class="47" />
-        <item itemId="DruidEpicGloves" count="1" class="47" />
-        <item itemId="DruidEpicLegs" count="1" class="47" />
-        <item itemId="DruidEpicArms" count="1" class="47" />
-        <item itemId="MentalistEpicBoots" count="1" class="42" />
-        <item itemId="MentalistEpicHelm" count="1" class="42" />
-        <item itemId="MentalistEpicGloves" count="1" class="42" />
-        <item itemId="MentalistEpicLegs" count="1" class="42" />
-        <item itemId="MentalistEpicArms" count="1" class="42" />
-        <item itemId="MentalistEpicVest" count="1" class="42" />
-        <item itemId="AnimistEpicBoots" count="1" class="55" />
-        <item itemId="AnimistEpicHelm" count="1" class="55" />
-        <item itemId="AnimistEpicGloves" count="1" class="55" />
-        <item itemId="AnimistEpicLegs" count="1" class="55" />
-        <item itemId="AnimistEpicVest" count="1" class="55" />
-        <item itemId="AnimistEpicArms" count="1" class="55" />
-        <item itemId="ValewalkerEpicBoots" count="1" class="56" />
-        <item itemId="ValewalkerEpicHelm" count="1" class="56" />
-        <item itemId="ValewalkerEpicGloves" count="1" class="56" />
-        <item itemId="ValewalkerEpicLegs" count="1" class="56" />
-        <item itemId="ValewalkerEpicVest" count="1" class="56" />
-        <item itemId="ValewalkerEpicArms" count="1" class="56" />
-    </rewards>
+                <rewards experience="5882511360" money="120000" realmPoints="0" bountyPoints="0">
+            <item itemId="BlademasterEpicBoots" count="1" class="43" />
+            <item itemId="BlademasterEpicGloves" count="1" class="43" />
+            <item itemId="BlademasterEpicVest" count="1" class="43" />
+            <item itemId="BlademasterEpicHelm" count="1" class="43" />
+            <item itemId="BlademasterEpicLegs" count="1" class="43" />
+            <item itemId="BlademasterEpicArms" count="1" class="43" />
+            <item itemId="DruidEpicBoots" count="1" class="47" />
+            <item itemId="DruidEpicVest" count="1" class="47" />
+            <item itemId="DruidEpicHelm" count="1" class="47" />
+            <item itemId="DruidEpicGloves" count="1" class="47" />
+            <item itemId="DruidEpicLegs" count="1" class="47" />
+            <item itemId="DruidEpicArms" count="1" class="47" />
+            <item itemId="MentalistEpicBoots" count="1" class="42" />
+            <item itemId="MentalistEpicHelm" count="1" class="42" />
+            <item itemId="MentalistEpicGloves" count="1" class="42" />
+            <item itemId="MentalistEpicLegs" count="1" class="42" />
+            <item itemId="MentalistEpicArms" count="1" class="42" />
+            <item itemId="MentalistEpicVest" count="1" class="42" />
+            <item itemId="AnimistEpicBoots" count="1" class="55" />
+            <item itemId="AnimistEpicHelm" count="1" class="55" />
+            <item itemId="AnimistEpicGloves" count="1" class="55" />
+            <item itemId="AnimistEpicLegs" count="1" class="55" />
+            <item itemId="AnimistEpicVest" count="1" class="55" />
+            <item itemId="AnimistEpicArms" count="1" class="55" />
+            <item itemId="ValewalkerEpicBoots" count="1" class="56" />
+            <item itemId="ValewalkerEpicHelm" count="1" class="56" />
+            <item itemId="ValewalkerEpicGloves" count="1" class="56" />
+            <item itemId="ValewalkerEpicLegs" count="1" class="56" />
+            <item itemId="ValewalkerEpicVest" count="1" class="56" />
+            <item itemId="ValewalkerEpicArms" count="1" class="56" />
+        </rewards>
 </quest>
