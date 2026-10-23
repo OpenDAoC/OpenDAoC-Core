@@ -52,10 +52,18 @@ public static class DiscordGroupPlanner
         await OpenAsync(command);
     }
 
-    private static bool IsAllowed(SocketInteraction interaction) => Properties.DISCORD_GROUP_PLANNER_ENABLED &&
+    public static async Task HandleHttpAsync(IDiscordInteraction interaction)
+    {
+        if (interaction is ISlashCommandInteraction slash && (slash.Data.Name == "btgrp" || slash.Data.Name == "grp"))
+            await OpenAsync(interaction);
+        else if (interaction is IComponentInteraction component)
+            await HandleComponentAsync(component);
+    }
+
+    private static bool IsAllowed(IDiscordInteraction interaction) => Properties.DISCORD_GROUP_PLANNER_ENABLED &&
         ulong.TryParse(Properties.DISCORD_GUILD_ID, out var guildId) && interaction.GuildId == guildId;
 
-    private static async Task OpenAsync(SocketInteraction interaction)
+    private static async Task OpenAsync(IDiscordInteraction interaction)
     {
         if (!IsAllowed(interaction)) { await Reply(interaction, "The group planner is unavailable in this server."); return; }
         foreach (var entry in Sessions) if (entry.Value.ExpiresAt <= DateTime.UtcNow) Sessions.TryRemove(entry.Key, out _);
@@ -79,10 +87,10 @@ public static class DiscordGroupPlanner
         catch (Exception exception) { Log.Error("Discord planner failed", exception); await Reply(interaction, "The planner is unavailable. Please try again."); }
     }
 
-    public static async Task HandleComponentAsync(SocketMessageComponent interaction)
+    public static async Task HandleComponentAsync(IComponentInteraction interaction)
     {
         if (!interaction.Data.CustomId.StartsWith("btplan:", StringComparison.Ordinal)) return;
-        await interaction.DeferAsync(ephemeral: true);
+        if (!interaction.HasResponded) await interaction.DeferAsync(ephemeral: true);
         if (!IsAllowed(interaction)) { await Reply(interaction, "The group planner is unavailable in this server."); return; }
         var parts = interaction.Data.CustomId.Split(':');
         if (parts.Length != 3 || !Sessions.TryGetValue(parts[1], out var session) || session.UserId != interaction.User.Id || session.ExpiresAt <= DateTime.UtcNow)
@@ -123,7 +131,7 @@ public static class DiscordGroupPlanner
         catch (Exception exception) { Log.Error("Discord planner action failed", exception); await Reply(interaction, "The planner is unavailable. Please try again."); }
     }
 
-    private static async Task ShowBoard(SocketInteraction interaction, string id, Session session)
+    private static async Task ShowBoard(IDiscordInteraction interaction, string id, Session session)
     {
         Sessions.TryRemove(id, out _);
         id = Guid.NewGuid().ToString("N");
@@ -267,7 +275,7 @@ public static class DiscordGroupPlanner
         return completion.Task;
     }
     private static MessageComponent WebsiteButton() => new ComponentBuilder().WithButton("Open website planner", style: ButtonStyle.Link, url: WebsiteUrl).Build();
-    private static Task Reply(SocketInteraction interaction, string text, MessageComponent components = null) =>
+    private static Task Reply(IDiscordInteraction interaction, string text, MessageComponent components = null) =>
         interaction.FollowupAsync(text: text, components: components, ephemeral: true, allowedMentions: AllowedMentions.None);
     private static string Clip(string text, int length) => string.IsNullOrWhiteSpace(text) ? "Group plan" : text.Length <= length ? text : text[..(length - 1)] + "…";
     private static string Escape(string text) => Format.Sanitize(text ?? "");

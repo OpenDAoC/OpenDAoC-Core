@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -13,13 +14,18 @@ namespace DOL.GS.Commands
         ePrivLevel.Player,
         "Saves and loads weapon set configurations",
         "/wepset <1-10> - Save current weapons to set or load saved set.",
-        "/wepset clear <1-10> - Clear the specified weapon set.")]
+        "/wepset clear <1-10> - Clear the specified weapon set.",
+        "/wepset 2h - Toggle whether sets manage the two-handed slot.",
+        "/wepset ranged - Toggle whether sets manage the ranged slot.",
+        "Slots left empty when saving a set are left unchanged when loading it.")]
     public class WeaponSetCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private const int MAX_WEAPON_SETS = 10;
         private const int WEAPON_SWITCH_DELAY = 100;
         private const int ENDURANCE_COST = 5;
         private const string WEAPON_SETS_PROPERTY = "CachedWeaponSets";
+        private const string TWO_HAND_ENABLED_PROPERTY = "WeaponSets.TwoHandEnabled";
+        private const string RANGED_ENABLED_PROPERTY = "WeaponSets.RangedEnabled";
 
         public void OnCommand(GameClient client, string[] args)
         {
@@ -32,6 +38,18 @@ namespace DOL.GS.Commands
             {
                 DisplaySyntax(client);
                 ShowWeaponSets(player);
+                return;
+            }
+
+            if (args.Length == 2 && args[1].Equals("2h", StringComparison.OrdinalIgnoreCase))
+            {
+                ToggleSlot(player, TWO_HAND_ENABLED_PROPERTY, "two-handed");
+                return;
+            }
+
+            if (args.Length == 2 && args[1].Equals("ranged", StringComparison.OrdinalIgnoreCase))
+            {
+                ToggleSlot(player, RANGED_ENABLED_PROPERTY, "ranged");
                 return;
             }
 
@@ -108,8 +126,8 @@ namespace DOL.GS.Commands
             // Get current equipped weapons
             var rightHand = player.Inventory.GetItem(eInventorySlot.RightHandWeapon);
             var leftHand = player.Inventory.GetItem(eInventorySlot.LeftHandWeapon);
-            var twoHand = player.Inventory.GetItem(eInventorySlot.TwoHandWeapon);
-            var ranged = player.Inventory.GetItem(eInventorySlot.DistanceWeapon);
+            var twoHand = IsSlotEnabled(player, TWO_HAND_ENABLED_PROPERTY) ? player.Inventory.GetItem(eInventorySlot.TwoHandWeapon) : null;
+            var ranged = IsSlotEnabled(player, RANGED_ENABLED_PROPERTY) ? player.Inventory.GetItem(eInventorySlot.DistanceWeapon) : null;
 
             // Check if any weapons equipped
             if (rightHand == null && leftHand == null && twoHand == null && ranged == null)
@@ -152,6 +170,9 @@ namespace DOL.GS.Commands
 
         private void LoadWeaponSet(GamePlayer player, WeaponSetData setData, int setNumber)
         {
+            // Apply preferences without changing the cached set, so it can be re-enabled later.
+            setData = ApplySlotPreferences(player, setData);
+
             if (IsWeaponSetAlreadyActive(player, setData))
             {
                 player.Out.SendMessage($"Weapon set {setNumber} is already active.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -187,7 +208,7 @@ namespace DOL.GS.Commands
             player.Out.SendMessage($"Weapon set {setNumber} loaded: {GetWeaponSetDescription(savedItems.rightHand, savedItems.leftHand, savedItems.twoHand, savedItems.ranged)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
-        private bool IsWeaponSetAlreadyActive(GamePlayer player, WeaponSetData setData)
+        internal static bool IsWeaponSetAlreadyActive(GamePlayer player, WeaponSetData setData)
         {
             return ItemMatches(player.Inventory.GetItem(eInventorySlot.RightHandWeapon), setData.RightHandItemId)
                 && ItemMatches(player.Inventory.GetItem(eInventorySlot.LeftHandWeapon), setData.LeftHandItemId)
@@ -199,17 +220,23 @@ namespace DOL.GS.Commands
         private static bool ItemMatches(DbInventoryItem currentItem, string expectedObjectId)
         {
             return string.IsNullOrEmpty(expectedObjectId)
-                ? currentItem == null
-                : currentItem != null && currentItem.ObjectId == expectedObjectId;
+                || (currentItem != null && currentItem.ObjectId == expectedObjectId);
         }
 
-        private (DbInventoryItem rightHand, DbInventoryItem leftHand, DbInventoryItem twoHand, DbInventoryItem ranged) FindSavedItems(GamePlayer player, WeaponSetData setData)
+        internal static (DbInventoryItem rightHand, DbInventoryItem leftHand, DbInventoryItem twoHand, DbInventoryItem ranged) FindSavedItems(GamePlayer player, WeaponSetData setData)
         {
             DbInventoryItem rightHand = null, leftHand = null, twoHand = null, ranged = null;
+            bool twoHandEnabled = IsSlotEnabled(player, TWO_HAND_ENABLED_PROPERTY);
+            bool rangedEnabled = IsSlotEnabled(player, RANGED_ENABLED_PROPERTY);
 
             foreach (var item in player.Inventory.AllItems)
             {
                 if (item == null) continue;
+
+                // Ignored slots must also be protected as move sources (e.g. a saved 1H in 2H).
+                if ((!twoHandEnabled && item.SlotPosition == (int)eInventorySlot.TwoHandWeapon)
+                    || (!rangedEnabled && item.SlotPosition == (int)eInventorySlot.DistanceWeapon))
+                    continue;
                 
                 if (!string.IsNullOrEmpty(setData.RightHandItemId) && item.ObjectId == setData.RightHandItemId)
                     rightHand = item;
@@ -247,7 +274,7 @@ namespace DOL.GS.Commands
             return missing;
         }
 
-        private bool SwapWeapons(GamePlayer player, (DbInventoryItem rightHand, DbInventoryItem leftHand, DbInventoryItem twoHand, DbInventoryItem ranged) targetItems)
+        internal static bool SwapWeapons(GamePlayer player, (DbInventoryItem rightHand, DbInventoryItem leftHand, DbInventoryItem twoHand, DbInventoryItem ranged) targetItems)
         {
             var slotItems = new Dictionary<eInventorySlot, DbInventoryItem>();
             var itemSlots = new Dictionary<DbInventoryItem, eInventorySlot>();
@@ -281,25 +308,15 @@ namespace DOL.GS.Commands
             if (!PlaceItem(targetItems.ranged, eInventorySlot.DistanceWeapon))
                 return false;
 
-            if (!ClearSlotIfNeeded(eInventorySlot.RightHandWeapon, targetItems.rightHand))
-                return false;
-
-            if (!ClearSlotIfNeeded(eInventorySlot.LeftHandWeapon, targetItems.leftHand))
-                return false;
-
-            if (!ClearSlotIfNeeded(eInventorySlot.TwoHandWeapon, targetItems.twoHand))
-                return false;
-
-            if (!ClearSlotIfNeeded(eInventorySlot.DistanceWeapon, targetItems.ranged))
-                return false;
-
             player.Inventory.BeginChanges();
 
             try
             {
                 foreach (var move in plannedMoves)
                 {
-                    if (!player.Inventory.MoveItem(move.fromSlot, move.toSlot, 1))
+                    // Zero means the entire stack. Splitting would invalidate the simulated moves
+                    // and change the identity of saved throwing-weapon stacks.
+                    if (!player.Inventory.MoveItem(move.fromSlot, move.toSlot, 0))
                         return false;
                 }
             }
@@ -330,7 +347,10 @@ namespace DOL.GS.Commands
                     var fromSlot = itemSlots[desiredItem];
                     slotItems.TryGetValue(targetSlot, out DbInventoryItem displacedItem);
 
-                    if (displacedItem != null && !CanItemOccupySlot(player, displacedItem, fromSlot))
+                    // Move a compatible stack aside too: MoveItem would merge it instead of swapping,
+                    // potentially destroying the saved item's identity or leaving a partial stack.
+                    if (displacedItem != null && (!CanItemOccupySlot(player, displacedItem, fromSlot)
+                        || (displacedItem.IsStackable && displacedItem.Name.Equals(desiredItem.Name))))
                     {
                         if (!TryGetEmptyBackpackSlot(out eInventorySlot tempSlot))
                             return false;
@@ -341,21 +361,6 @@ namespace DOL.GS.Commands
                     SimulateMove(fromSlot, targetSlot);
                 }
 
-                return true;
-            }
-
-            bool ClearSlotIfNeeded(eInventorySlot slot, DbInventoryItem expectedItem)
-            {
-                if (expectedItem != null)
-                    return true;
-
-                if (!slotItems.TryGetValue(slot, out DbInventoryItem currentItem) || currentItem == null)
-                    return true;
-
-                if (!TryGetEmptyBackpackSlot(out eInventorySlot emptyBackpackSlot))
-                    return false;
-
-                SimulateMove(slot, emptyBackpackSlot);
                 return true;
             }
 
@@ -453,6 +458,8 @@ namespace DOL.GS.Commands
         private void ShowWeaponSets(GamePlayer player)
         {
             var cachedSets = GetCachedWeaponSets(player);
+
+            player.Out.SendMessage($"Weapon set slots: 2H {(IsSlotEnabled(player, TWO_HAND_ENABLED_PROPERTY) ? "enabled" : "ignored")}, ranged {(IsSlotEnabled(player, RANGED_ENABLED_PROPERTY) ? "enabled" : "ignored")}. Empty saved slots are left unchanged.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             
             if (cachedSets.Count == 0)
             {
@@ -464,7 +471,7 @@ namespace DOL.GS.Commands
             
             foreach (var kvp in cachedSets.OrderBy(x => x.Key))
             {
-                var items = FindSavedItems(player, kvp.Value);
+                var items = FindSavedItems(player, ApplySlotPreferences(player, kvp.Value));
                 player.Out.SendMessage($"  Set {kvp.Key}: {GetWeaponSetDescription(items.rightHand, items.leftHand, items.twoHand, items.ranged)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
@@ -516,7 +523,73 @@ namespace DOL.GS.Commands
             return int.TryParse(args[setIndex], out weaponSet) && weaponSet >= 1 && weaponSet <= MAX_WEAPON_SETS;
         }
 
-        private class WeaponSetData
+        private static bool IsSlotEnabled(GamePlayer player, string key)
+        {
+            // These relations are loaded with the character; swapping sets needs no extra DB read.
+            foreach (var param in player.DBCharacter.CustomParams ?? [])
+            {
+                if (param.KeyName == key)
+                    return param.Value != "false";
+            }
+
+            return true;
+        }
+
+        private static void ToggleSlot(GamePlayer player, string key, string slotName)
+        {
+            bool enabled = !IsSlotEnabled(player, key);
+            string value = enabled ? "true" : "false";
+            var customParams = player.DBCharacter.CustomParams ?? [];
+            DbCoreCharacterXCustomParam setting = null;
+            foreach (var param in customParams)
+            {
+                if (param.KeyName == key)
+                {
+                    setting = param;
+                    break;
+                }
+            }
+
+            if (setting == null)
+            {
+                setting = new DbCoreCharacterXCustomParam(player.ObjectId, key, value);
+                GameServer.Database.AddObject(setting);
+                Array.Resize(ref customParams, customParams.Length + 1);
+                customParams[^1] = setting;
+                player.DBCharacter.CustomParams = customParams;
+            }
+            else
+            {
+                setting.Value = value;
+                GameServer.Database.SaveObject(setting);
+            }
+
+            player.Out.SendMessage($"Weapon sets now {(enabled ? "manage" : "ignore")} the {slotName} slot. This preference is saved for your character.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        internal static WeaponSetData ApplySlotPreferences(GamePlayer player, WeaponSetData setData)
+        {
+            bool twoHandEnabled = IsSlotEnabled(player, TWO_HAND_ENABLED_PROPERTY);
+            bool rangedEnabled = IsSlotEnabled(player, RANGED_ENABLED_PROPERTY);
+            if (twoHandEnabled && rangedEnabled)
+                return setData;
+
+            var activeSlot = setData.ActiveSlot;
+            if ((!twoHandEnabled && activeSlot == eActiveWeaponSlot.TwoHanded)
+                || (!rangedEnabled && activeSlot == eActiveWeaponSlot.Distance))
+                activeSlot = player.ActiveWeaponSlot;
+
+            return new WeaponSetData
+            {
+                RightHandItemId = setData.RightHandItemId,
+                LeftHandItemId = setData.LeftHandItemId,
+                TwoHandItemId = twoHandEnabled ? setData.TwoHandItemId : null,
+                RangedItemId = rangedEnabled ? setData.RangedItemId : null,
+                ActiveSlot = activeSlot
+            };
+        }
+
+        internal class WeaponSetData
         {
             public string RightHandItemId { get; set; }
             public string LeftHandItemId { get; set; }
