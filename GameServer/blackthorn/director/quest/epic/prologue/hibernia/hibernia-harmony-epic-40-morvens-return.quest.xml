@@ -281,27 +281,13 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="650428677"
-             money="10000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_412643"
-              count="1"
-              choice="true" />
-        <item itemId="dbe_183962"
-              count="1"
-              choice="true" />
-        <item itemId="dbe_695203"
-              count="1"
-              choice="true" />
-        <item itemId="dbe_344274"
-              count="1"
-              choice="true" />
-        <item itemId="dbe_431573"
-              count="1"
-              choice="true" />
-        <item itemId="dbe_896870"
-              count="1"
-              choice="true" />
+        <rewards experience="650428677" money="10000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_412643" count="1" class="43" choice="true" />
+        <item itemId="dbe_183962" count="1" class="43" choice="true" />
+        <item itemId="dbe_695203" count="1" class="43" choice="true" />
+        <item itemId="dbe_344274" count="1" class="42" />
+        <item itemId="dbe_431573" count="1" class="55" />
+        <item itemId="dbe_896870" count="1" class="56" />
+        <item itemId="dbe_587230" count="1" class="47" />
     </rewards>
 </quest>
