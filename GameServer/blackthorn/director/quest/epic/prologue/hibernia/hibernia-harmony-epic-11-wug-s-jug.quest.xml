@@ -262,24 +262,14 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="76000"
-             money="1500"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="hibernia_harmony_epic_11_gloves_sure_grip"
-              count="1"
-              class="43" />
-        <item itemId="hibernia_harmony_epic_11_idol_nature"
-              count="1"
-              class="47" />
-        <item itemId="hibernia_harmony_epic_11_mentalist_charm"
-              count="1"
-              class="42" />
-        <item itemId="hibernia_harmony_epic_11_cap_summer_brilliance"
-              count="1"
-              class="55" />
-        <item itemId="hibernia_harmony_epic_11_cap_winter_solitude"
-              count="1"
-              class="56" />
+        <rewards experience="76000" money="1500" realmPoints="0" bountyPoints="0">
+        <item itemId="hibernia_harmony_epic_11_gloves_sure_grip" count="1" class="43" choice="true" />
+        <item itemId="hibernia_harmony_epic_11_idol_nature" count="1" class="47" choice="true" />
+        <item itemId="hibernia_harmony_epic_11_mentalist_charm" count="1" class="42" choice="true" />
+        <item itemId="hibernia_harmony_epic_11_cap_summer_brilliance" count="1" class="55" />
+        <item itemId="hibernia_harmony_epic_11_cap_winter_solitude" count="1" class="56" />
+        <item itemId="dbe_844371" count="1" class="43" choice="true" />
+        <item itemId="dbe_963254" count="1" class="42" choice="true" />
+        <item itemId="dbe_930688" count="1" class="47" choice="true" />
     </rewards>
 </quest>
