@@ -190,8 +190,8 @@ namespace DOL.GS.Keeps
 				ushort mask = 0;
 				if (AreAllDoorsOpen(ALB_STRENGTH_DOORS)) mask |= 1 << 1; // Castle Excalibur
 				if (AreAllDoorsOpen(ALB_POWER_DOORS))    mask |= 1 << 3; // Castle Myrddin
-				if (AreAllDoorsOpen(MID_POWER_DOORS))    mask |= 1 << 5; // Mjollner Faste
-				if (AreAllDoorsOpen(MID_STRENGTH_DOORS)) mask |= 1 << 7; // Grallarhorn Faste
+				if (AreAllDoorsOpen(MID_STRENGTH_DOORS))    mask |= 1 << 5; // Mjollner Faste
+				if (AreAllDoorsOpen(MID_POWER_DOORS))    mask |= 1 << 7; // Grallarhorn Faste
 				if (AreAllDoorsOpen(HIB_STRENGTH_DOORS)) mask |= 1 << 9; // Dun Lamfhota
 				if (AreAllDoorsOpen(HIB_POWER_DOORS))    mask |= 1 << 11; // Dun Dagda
 				return mask;
