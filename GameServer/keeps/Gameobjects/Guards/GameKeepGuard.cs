@@ -992,7 +992,10 @@ namespace DOL.GS.Keeps
         {
             m_templateID = pos.TemplateID;
             m_component = component;
-            component.Keep.Guards.Add(m_templateID + component.ID, this);
+            string guardKey = this is GuardLord
+                ? GameKeepComponent.GuardLordKey
+                : m_templateID + component.ID;
+            component.Keep.Guards.Add(guardKey, this);
             PositionMgr.LoadGuardPosition(pos, this);
             RefreshTemplate();
             this.AddToWorld();
@@ -1004,6 +1007,7 @@ namespace DOL.GS.Keeps
         /// <param name="position">The new position for the guard</param>
         public void MoveToPosition(DbKeepPosition position)
         {
+            m_templateID = position.TemplateID;
             PositionMgr.LoadGuardPosition(position, this);
             if (!InCombat)
                 MoveTo(CurrentRegionID, X, Y, Z, Heading);

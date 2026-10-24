@@ -30,6 +30,7 @@ namespace DOL.GS.Keeps
 	public class GameKeepComponent : GameLiving, IComparable, IGameKeepComponent, IPooledList<GameKeepComponent>
 	{
 		private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+		internal const string GuardLordKey = "DOL.GS.Keeps.GuardLord";
 
 		protected readonly ushort INVISIBLE_MODEL = 150;
 
@@ -323,11 +324,14 @@ namespace DOL.GS.Keeps
 				if (position.KeepType != (int)AbstractGameKeep.eKeepType.Any
 					&& position.KeepType != (int)Keep.KeepType)
 					continue;
-				DbKeepPosition[] list = this.Positions[position.TemplateID] as DbKeepPosition[];
+				string positionGroupKey = position.ClassType == GuardLordKey
+					? GuardLordKey
+					: position.TemplateID;
+				DbKeepPosition[] list = this.Positions[positionGroupKey] as DbKeepPosition[];
 				if (list == null)
 				{
 					list = new DbKeepPosition[4];
-					this.Positions[position.TemplateID] = list;
+					this.Positions[positionGroupKey] = list;
 				}
 
 				list[position.Height] = position;
@@ -346,7 +350,8 @@ namespace DOL.GS.Keeps
 					if (positionGroup[i] is DbKeepPosition position)
 					{
 						bool create = false;
-						string sKey = position.TemplateID + ID;
+						bool isLordPosition = position.ClassType == GuardLordKey;
+						string sKey = isLordPosition ? GuardLordKey : position.TemplateID + ID;
 						if (position.ClassType == typeof(GameKeepDoor).FullName)
 						{
 							sKey = position.TemplateID;
@@ -402,10 +407,7 @@ namespace DOL.GS.Keeps
 									create = true;
 								}
 								break;
-							case "DOL.GS.Keeps.GuardLord":
-								if (Keep.HasLord && log.IsWarnEnabled)
-									log.Warn($"FillPositions(): KeepComponent_ID {InternalID}, KeepPosition_ID {position.ObjectId}: There is already a {position.ClassType} on Keep {Keep.KeepID}");
-
+							case GuardLordKey:
 								if (Keep.Guards.ContainsKey(sKey) == false)
 								{
 									Keep.HasLord = true;
@@ -460,7 +462,12 @@ namespace DOL.GS.Keeps
 										guard.MoveToPosition(position);
 									break;
 							}*/
-							if (log.IsWarnEnabled)
+							if (isLordPosition && Keep.Guards.TryGetValue(sKey, out GameKeepGuard lord))
+							{
+								if (!ReferenceEquals(lord.Position, position))
+									lord.MoveToPosition(position);
+							}
+							else if (log.IsWarnEnabled)
 								log.Warn($"FillPositions(): Keep {Keep.KeepID} already has a {position.ClassType} assigned to Position {position.ObjectId} on Component {InternalID}");
 					}
 						break; // We found the highest item for that position, move onto the next one
