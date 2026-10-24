@@ -42,6 +42,12 @@ Each interaction authenticates the invoking Discord user. When using game charac
 
 Applications, decisions, withdrawals and cancellations notify affected characters in game or through the existing offline-message queue. Linked users also receive the existing Discord direct-message notification when the gateway is available. Delivery failures do not undo a saved reservation.
 
+Optional in-game code linking uses only the existing channel configured by
+`discord_link_channel_id`. Leave it empty to disable that channel-based flow.
+The server never creates a `discord-link` channel or posts setup instructions on
+startup, and never replaces the configured channel ID. If you use this optional
+flow, configure an existing channel and its permissions in Discord yourself.
+
 ## Website deployment
 
 Deploy the core changes and companion `blackthorn-website` change together (core first). The website uses its existing `BLACKTHORN_API_URL` and HttpOnly account cookie. Its fixed `/api/groups/planner` proxy forwards the account token as `BT` to `/lfg/planner`; core validates current-token status and derives account identity. No bot token or internal API key is sent to the browser, and browser-supplied account names are never authentication.
