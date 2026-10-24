@@ -973,6 +973,7 @@ namespace DOL.GS.Keeps
 		public virtual void ChangeLevel(byte targetLevel)
 		{
 			this.Level = targetLevel;
+			bool appearanceUpdated = PathfindingProvider.Instance.UpdateKeepAppearance(this);
 
 			foreach (GameKeepComponent comp in this.KeepComponents)
 			{
@@ -982,6 +983,8 @@ namespace DOL.GS.Keeps
 					player.Out.SendKeepComponentDetailUpdate(comp);
 
 				comp.FillPositions();
+				if (appearanceUpdated)
+					comp.ForceNearbyNpcReplots();
 			}
 
 			foreach (GameKeepGuard guard in this.Guards.Values)

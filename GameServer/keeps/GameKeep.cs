@@ -33,9 +33,9 @@ namespace DOL.GS.Keeps
 		}
 
 		/// <summary>
-		/// Regular keeps always use the level 5 structure layout.
+		/// The client structure and navigation appearance follow the live keep level.
 		/// </summary>
-		public override int Height => DefaultKeepManager.Instance.GetHeightFromLevel(5);
+		public override int Height => DefaultKeepManager.Instance.GetHeightFromLevel(Level);
 
 		/// <summary>
 		/// time to upgrade from one level to another

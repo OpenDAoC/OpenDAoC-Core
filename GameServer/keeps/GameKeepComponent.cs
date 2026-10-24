@@ -272,7 +272,7 @@ namespace DOL.GS.Keeps
 
         }
 
-		private void ForceNearbyNpcReplots()
+		internal void ForceNearbyNpcReplots()
 		{
 			if (CurrentRegion == null)
 				return;
