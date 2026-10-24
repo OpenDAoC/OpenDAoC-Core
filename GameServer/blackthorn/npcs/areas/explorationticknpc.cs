@@ -458,7 +458,6 @@ public class ExplorationAreaControllerNPC : NPCArea
                 if (player.TryQueueExplorationForSave(this.InternalID, "area"))
                 {
                     newlyDiscovered = true;
-                    player.OnExplorationChanged();
                     player.Out.SendMessage($"You have discovered {this.Name}", PacketHandler.eChatType.CT_ScreenCenter, PacketHandler.eChatLoc.CL_SystemWindow);
                 }
             }

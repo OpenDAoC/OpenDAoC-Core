@@ -2310,26 +2310,6 @@ namespace DOL.GS
             AuditLogService.Record(this, AuditLogService.PlayerProgression,
                 AuditLogService.SnapshotPlayerProgression(this));
 
-            ConcurrentDictionary<string, string> explorationsPendingSave = Volatile.Read(ref _explorationsPendingSave);
-            if (explorationsPendingSave != null && !explorationsPendingSave.IsEmpty)
-            {
-                lock (explorationsPendingSave)
-                {
-                    foreach (KeyValuePair<string, string> exploration in explorationsPendingSave)
-                    {
-                        if (ExplorationStorageService.PersistDiscovery(
-                            this,
-                            exploration.Key,
-                            exploration.Value,
-                            accountWide: false,
-                            discoveredAtUtc: DateTime.UtcNow))
-                        {
-                            explorationsPendingSave.TryRemove(exploration);
-                        }
-                    }
-                }
-            }
-
             // Logout and linkdeath save here; retry any discoveries still queued for the background writer.
             ExplorationStorageService.RequestFlush();
 
@@ -3791,31 +3771,11 @@ namespace DOL.GS
         }
         public HashSet<string> ExploreList { get; set; }
 
-        private ConcurrentDictionary<string, string> _explorationsPendingSave;
-
         public bool TryQueueExplorationForSave(string entityId, string type)
         {
-            lock (ExploreList)
-            {
-                if (ExploreList.Contains(entityId))
-                {
-                    return false;
-                }
-
-                ConcurrentDictionary<string, string> explorationsPendingSave = Volatile.Read(ref _explorationsPendingSave);
-                if (explorationsPendingSave == null)
-                {
-                    var newPendingSave = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
-                    explorationsPendingSave = Interlocked.CompareExchange(
-                        ref _explorationsPendingSave,
-                        newPendingSave,
-                        null) ?? newPendingSave;
-                }
-
-                explorationsPendingSave.TryAdd(entityId, type);
-                ExploreList.Add(entityId);
-                return true;
-            }
+            // Use the shared writer so areas persist without waiting for a character save,
+            // and a relog also sees discoveries whose database writes are still pending.
+            return ExplorationProgressService.MarkExplored(this, entityId, type);
         }
         public List<string> TeleportUnlockList { get;   set; }
         public List<string> TeleportUnlockListID { get;   set; }
