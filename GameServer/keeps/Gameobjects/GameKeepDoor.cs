@@ -72,15 +72,33 @@ namespace DOL.GS.Keeps
 
         public void UpdateLevel()
         {
-            if (MaxHealth != _oldMaxHealth)
+            int oldHealth = Health;
+            int newMaxHealth = MaxHealth;
+            if (newMaxHealth != _oldMaxHealth)
             {
-                if (_oldMaxHealth > 0)
-                    Health = (int)Math.Ceiling(Health * MaxHealth / (double)_oldMaxHealth);
+                Health = ScaleHealthForNewMax(Health, _oldMaxHealth, newMaxHealth);
 
-                _oldMaxHealth = MaxHealth;
+                _oldMaxHealth = newMaxHealth;
             }
 
+            if (Health != oldHealth)
+                BroadcastDoorStatus();
+
             SaveIntoDatabase();
+        }
+
+        internal static int ScaleHealthForNewMax(int health, int oldMaxHealth, int newMaxHealth)
+        {
+            if (newMaxHealth <= 0)
+                return 0;
+
+            // A door loaded without a previous baseline is assumed to be fully repaired.
+            // Without this branch, the first keep upgrade only raises MaxHealth and leaves
+            // the door at its old absolute HP, making a healthy door look besieged.
+            if (oldMaxHealth <= 0 || health >= oldMaxHealth)
+                return newMaxHealth;
+
+            return Math.Clamp((int)Math.Ceiling(Math.Max(0, health) * newMaxHealth / (double)oldMaxHealth), 0, newMaxHealth);
         }
 
         public override bool IsAttackableDoor
@@ -493,6 +511,10 @@ namespace DOL.GS.Keeps
                 if (DbDoor.Health != health)
                     DbDoor.Health = health;
 
+                byte level = Level;
+                if (DbDoor.Level != level)
+                    DbDoor.Level = level;
+
                 int state = (int)State;
                 if (DbDoor.State != state)
                     DbDoor.State = state;
@@ -537,6 +559,12 @@ namespace DOL.GS.Keeps
                 m_health = 0;
                 UpdateCachedHealthPercent(MaxHealth);
             }
+
+            _oldMaxHealth = MaxHealth;
+            if (IsAttackableDoor && m_health > _oldMaxHealth)
+                m_health = _oldMaxHealth;
+            UpdateCachedHealthPercent(_oldMaxHealth);
+            _oldHealthPercent = HealthPercent;
 
             // HealthPercent relies on MaxHealth, which returns 0 if used before adding the door to the world and setting Component.Keep
             // Keep doors are always closed if they have more than DOOR_CLOSE_THRESHOLD% health. Otherwise the value is retrieved from the DB.
