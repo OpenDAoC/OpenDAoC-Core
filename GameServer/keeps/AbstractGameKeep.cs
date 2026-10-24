@@ -263,8 +263,8 @@ namespace DOL.GS.Keeps
 			Bolg_Hlidskialf_Erasleigh = 3,
 			nGed_Glenlock_Boldiam = 4,
 			DaBehnn_Blendrake_Sursbrooke = 5,
-			Scathaig_Fensalir_Renaris = 6,
-			Ailinne_Arvakr_Hurbury = 7,
+			Ailinne_Fensalir_Renaris = 6,
+			Scathaig_Arvakr_Hurbury = 7,
 		}
 
 		#region Properties
