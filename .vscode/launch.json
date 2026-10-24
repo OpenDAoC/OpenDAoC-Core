@@ -8,7 +8,7 @@
       "name": ".NET Core Launch Server",
       "type": "coreclr",
       "request": "launch",
-      "preLaunchTask": "build",
+      "preLaunchTask": "build-server",
       "program": "dotnet",
       "args": ["run", "--project", "${workspaceFolder}/CoreServer/CoreServer.csproj"],
       "cwd": "${workspaceFolder}/CoreServer",
