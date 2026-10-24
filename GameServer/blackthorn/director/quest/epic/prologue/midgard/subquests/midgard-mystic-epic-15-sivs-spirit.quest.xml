@@ -115,18 +115,9 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="91920"
-             money="300"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_751592"
-              count="1"
-              class="29" />
-        <item itemId="dbe_296707"
-              count="1"
-              class="27" />
-        <item itemId="dbe_356518"
-              count="1"
-              class="30" />
+        <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_751592" count="1" class="29" />
+        <item itemId="dbe_296707" count="1" class="27" />
+        <item itemId="dbe_356518" count="1" class="30" />
     </rewards>
 </quest>
