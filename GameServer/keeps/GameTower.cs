@@ -73,7 +73,7 @@ namespace DOL.GS.Keeps
 			if (player.Client.Account.PrivLevel > 1)
 				return true;
 
-			if (player.Group == null)
+			if (player.Group == null  || ServerProperties.Properties.CLAIM_NUM <= 1)
 			{
 				player.Out.SendMessage("You must be in a group to claim.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
