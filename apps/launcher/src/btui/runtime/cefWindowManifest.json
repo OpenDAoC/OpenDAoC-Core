@@ -107,8 +107,8 @@
     {
       "key": "patchnotes",
       "path": "/btui/patchnotes",
-      "width": 600,
-      "height": 700,
+      "width": 720,
+      "height": 760,
       "x": 200,
       "y": 200,
       "aliases": [{ "windowName": "PatchNotes", "toggle": true }]

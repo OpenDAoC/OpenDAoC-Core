@@ -72,11 +72,8 @@ constexpr std::uintptr_t kGameWindowVa = 0x00aa5a70U;
 constexpr std::uintptr_t kUiWidthVa = 0x0167be74U;
 constexpr std::uintptr_t kUiHeightVa = 0x0167be78U;
 
-// NiAVObject world transform; NiTriShape +0xd4 is its data: vertex count
-// (u16) at +0xc and positions at +0x20.
-constexpr std::uintptr_t kGeometryDataOffset = 0xd4U;
-constexpr std::uintptr_t kDataVertexCountOffset = 0x0cU;
-constexpr std::uintptr_t kDataVerticesOffset = 0x20U;
+// NiAVObject world transform and the native tooltip background control.
+constexpr std::uintptr_t kTooltipBackgroundVa = 0x00f6c69cU;
 constexpr std::uintptr_t kWorldTranslateOffset = 0x90U;
 constexpr std::uintptr_t kWorldScaleOffset = 0x9cU;
 // Every UI quad lies on this z plane; the transform keeps it there.
@@ -622,101 +619,33 @@ void CompileSharpShader()
     if (errors != nullptr) errors->Release();
 }
 
-bool GeometryBounds(void* geometry, RECT* bounds)
+bool TooltipControlBounds(RECT* bounds)
 {
-    __try
-    {
-        const auto data = *reinterpret_cast<const std::uintptr_t*>(
-            reinterpret_cast<std::uintptr_t>(geometry) + kGeometryDataOffset);
-        if (data == 0U) return false;
-        const std::uint16_t count =
-            *reinterpret_cast<const std::uint16_t*>(data + kDataVertexCountOffset);
-        const auto* vertices =
-            *reinterpret_cast<const float* const*>(data + kDataVerticesOffset);
-        if (count == 0U || vertices == nullptr) return false;
-        // A batch is allocated whole and its unused quads sit flat at the
-        // origin: only quads with an area are part of what is drawn.
-        bool found = false;
-        float left = 0.0f, right = 0.0f, top = 0.0f, bottom = 0.0f;
-        for (std::uint16_t quad = 0; quad + 3U < count; quad += 4U)
-        {
-            const float* v = vertices + static_cast<std::size_t>(quad) * 3U;
-            const float quad_left = std::min({v[0], v[3], v[6], v[9]});
-            const float quad_right = std::max({v[0], v[3], v[6], v[9]});
-            const float quad_top = std::min({v[1], v[4], v[7], v[10]});
-            const float quad_bottom = std::max({v[1], v[4], v[7], v[10]});
-            if (quad_right - quad_left < 1.0f || quad_bottom - quad_top < 1.0f) continue;
-            left = found ? std::min(left, quad_left) : quad_left;
-            right = found ? std::max(right, quad_right) : quad_right;
-            top = found ? std::min(top, quad_top) : quad_top;
-            bottom = found ? std::max(bottom, quad_bottom) : quad_bottom;
-            found = true;
-        }
-        if (!found) return false;
-        *bounds = {static_cast<LONG>(left), static_cast<LONG>(top),
-            static_cast<LONG>(right), static_cast<LONG>(bottom)};
-        return true;
-    }
-    __except (EXCEPTION_EXECUTE_HANDLER)
-    {
+    std::uint32_t control{};
+    if (!ReadU32(GameAddress(kTooltipBackgroundVa), &control) || control == 0U)
         return false;
-    }
+    TooltipBounds<int> actual{};
+    if (!ReadNativeTooltipBounds(control, ReadU32, &actual))
+        return false;
+    *bounds = {actual.left, actual.top, actual.right, actual.bottom};
+    return true;
 }
 
-// Where a tooltip shown for the panel belongs, at the panel's scale. DAoC put
-// it beside the panel's unscaled rectangle or at the remapped cursor: one beside
-// the panel keeps its gap to the panel's edge and moves down to the hovered row,
-// one at the cursor moves with it. Either way it stays on screen.
+// Position the final scaled rectangle next to the real cursor. Reusing the
+// native panel-edge gap here scales an already-positioned tooltip twice.
 TooltipTransform MakeTooltipTransform(const RECT& tooltip, const Layout& layout)
 {
     const float scale = layout.scale;
-    float anchor_x = static_cast<float>(tooltip.left);
-    const float anchor_y = static_cast<float>(tooltip.top);
-    float target_x = TooltipCursorAnchor(anchor_x, static_cast<float>(g_cursor_native.x),
-        static_cast<float>(g_cursor_real.x), scale);
-    float target_y = TooltipCursorAnchor(anchor_y, static_cast<float>(g_cursor_native.y),
-        static_cast<float>(g_cursor_real.y), scale);
-    if (tooltip.right <= layout.native.left)
-    {
-        anchor_x = static_cast<float>(tooltip.right);
-        target_x = static_cast<float>(layout.drawn.left) -
-            static_cast<float>(layout.native.left - tooltip.right) * scale;
-        target_y = static_cast<float>(layout.drawn.top) +
-            static_cast<float>(tooltip.top - layout.native.top) * scale;
-    }
-    else if (tooltip.left >= layout.native.right)
-    {
-        target_x = static_cast<float>(layout.drawn.right) +
-            static_cast<float>(tooltip.left - layout.native.right) * scale;
-        target_y = static_cast<float>(layout.drawn.top) +
-            static_cast<float>(tooltip.top - layout.native.top) * scale;
-    }
+    const SIZE ui = UiSize();
+    const auto placed = PlaceTooltipNearPointer(
+        static_cast<float>(tooltip.right - tooltip.left) * scale,
+        static_cast<float>(tooltip.bottom - tooltip.top) * scale,
+        static_cast<float>(g_cursor_real.x), static_cast<float>(g_cursor_real.y),
+        static_cast<float>(ui.cx), static_cast<float>(ui.cy), 12.0f);
     TooltipTransform transform;
     transform.scale = scale;
-    transform.offset_x = target_x - anchor_x * scale;
-    transform.offset_y = target_y - anchor_y * scale;
-    // Keep the scaled rectangle on screen.
-    const SIZE ui = UiSize();
-    const float right = transform.offset_x + tooltip.right * scale;
-    if (ui.cx > 0 && right > ui.cx) transform.offset_x -= right - ui.cx;
-    const float left = transform.offset_x + tooltip.left * scale;
-    if (left < 0.0f) transform.offset_x -= left;
-    const float bottom = transform.offset_y + tooltip.bottom * scale;
-    if (ui.cy > 0 && bottom > ui.cy) transform.offset_y -= bottom - ui.cy;
-    const float top = transform.offset_y + tooltip.top * scale;
-    if (top < 0.0f) transform.offset_y -= top;
-    // Screen-edge clamping can move a scaled equipment tooltip back over the
-    // hovered slot. Apply the exclusion in final UI coordinates, after scaling.
-    const TooltipBounds drawn{
-        transform.offset_x + tooltip.left * scale,
-        transform.offset_y + tooltip.top * scale,
-        transform.offset_x + tooltip.right * scale,
-        transform.offset_y + tooltip.bottom * scale};
-    const TooltipBounds clear = KeepTooltipOffPointer(drawn,
-        static_cast<float>(g_cursor_real.x), static_cast<float>(g_cursor_real.y),
-        static_cast<float>(ui.cx), static_cast<float>(ui.cy), 32.0f * scale);
-    transform.offset_x += clear.left - drawn.left;
-    transform.offset_y += clear.top - drawn.top;
+    transform.offset_x = placed.left - tooltip.left * scale;
+    transform.offset_y = placed.top - tooltip.top * scale;
     return transform;
 }
 
@@ -745,7 +674,7 @@ void __stdcall RenderGeometryHook(void* geometry)
             RECT bounds{};
             const bool measured = !g_tooltip_transform && geometry != nullptr &&
                 g_cursor_mapped && g_last_layout && g_last_layout->scale != 1.0f &&
-                GeometryBounds(geometry, &bounds);
+                TooltipControlBounds(&bounds);
             if (measured) g_tooltip_transform = MakeTooltipTransform(bounds, *g_last_layout);
             if (g_tooltip_transform)
             {
