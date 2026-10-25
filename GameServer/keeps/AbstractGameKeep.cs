@@ -46,6 +46,7 @@ namespace DOL.GS.Keeps
 		/// often guild bounty points should be removed
 		/// </summary>
 		protected readonly int CLAIM_CALLBACK_INTERVAL = 60 * 60 * 1000;
+		protected const int KEEP_DOWNGRADE_SPEED_MULTIPLIER = 4;
 
 		/// <summary>
 		/// Timer to remove guild bounty points for claimed keep upkeep
@@ -716,7 +717,7 @@ namespace DOL.GS.Keeps
 					StartChangeLevel(targetLevel);
 			}
 			else if (Level <= ServerProperties.Properties.MAX_KEEP_LEVEL && Level > ServerProperties.Properties.STARTING_KEEP_LEVEL && Guild == null)
-				StartChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_LEVEL);
+				StartUnclaimedKeepDowngrade();
 		}
 
 		/// <summary>
@@ -856,12 +857,14 @@ namespace DOL.GS.Keeps
 		public virtual void Claim(GamePlayer player)
 		{
 			Guild = player.Guild;
+			// A keep may be in the middle of its unclaimed decay cycle.  Claiming it
+			// must preserve the live level instead of resetting it to the claimed
+			// starting level; the claimed target logic below will continue from here.
+			StopChangeLevelTimer();
 			TargetLevel = 0;
 			
 			if (ServerProperties.Properties.GUILDS_CLAIM_LIMIT > 1)
 				player.Guild.SendMessageToGuildMembers("Your guild has currently claimed " + player.Guild.ClaimedKeeps.Count + " keeps of a maximum of " + ServerProperties.Properties.GUILDS_CLAIM_LIMIT, eChatType.CT_Guild, eChatLoc.CL_ChatWindow);
-
-			ChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_CLAIM_LEVEL);
 
 			PlayerMgr.BroadcastClaim(this);
 
@@ -971,8 +974,7 @@ namespace DOL.GS.Keeps
 			FrontierResourceStore.SetReforgeAccess(this, ReforgeAccessLevel.Nobody);
 			StopDeductionTimer();
 			StopChangeLevelTimer();
-			TargetLevel = 0;
-			ChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_LEVEL);
+			StartUnclaimedKeepDowngrade();
 
 			foreach (GameKeepGuard guard in Guards.Values)
 			{
@@ -1112,7 +1114,12 @@ namespace DOL.GS.Keeps
 		/// <param name="targetLevel">The target level</param>
 		public void StartChangeLevel(byte targetLevel)
 		{
-			if (ServerProperties.Properties.ENABLE_KEEP_UPGRADE_TIMER)
+			StartChangeLevel(targetLevel, false);
+		}
+
+		private void StartChangeLevel(byte targetLevel, bool ignoreUpgradeTimerSetting)
+		{
+			if (ServerProperties.Properties.ENABLE_KEEP_UPGRADE_TIMER || ignoreUpgradeTimerSetting)
 			{
 				if (TargetLevel != targetLevel)
 				{
@@ -1128,6 +1135,27 @@ namespace DOL.GS.Keeps
 				if (this.Guild != null)
 					KeepGuildMgr.SendChangeLevelTimeMessage(this);
 			}
+		}
+
+		/// <summary>
+		/// Returns an unclaimed keep to its configured base level without immediately
+		/// discarding levels earned by its former guild.
+		/// </summary>
+		private void StartUnclaimedKeepDowngrade()
+		{
+			byte startingLevel = (byte)ServerProperties.Properties.STARTING_KEEP_LEVEL;
+			if (Level > startingLevel)
+			{
+				// Unclaimed decay is independent of the guild upgrade timer setting.
+				StartChangeLevel(startingLevel, true);
+				return;
+			}
+
+			TargetLevel = 0;
+			if (Level < startingLevel)
+				ChangeLevel(startingLevel);
+			else
+				GameServer.Database.SaveObject(DBKeep);
 		}
 
 		/// <summary>
@@ -1161,7 +1189,7 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		public void StartChangeLevelTimer()
 		{
-			var newinterval = CalculateTimeToUpgrade();
+			var newinterval = CalculateTimeToChangeLevel();
 
 			if (m_changeLevelTimer.IsAlive)
 			{
@@ -1227,7 +1255,7 @@ namespace DOL.GS.Keeps
 
 			if (this.Level != TargetLevel)
 			{
-				return CalculateTimeToUpgrade();
+				return CalculateTimeToChangeLevel();
 			}
 			else
 			{
@@ -1254,6 +1282,20 @@ namespace DOL.GS.Keeps
 			6 Relics owned - Upgrade time from level 5 to level 10 is 64 hours
 			*/
 			return 0;
+		}
+
+		/// <summary>
+		/// Calculate the time to lose the current keep level. Downgrading takes one
+		/// third of the time of the corresponding upgrade by default.
+		/// </summary>
+		public virtual int CalculateTimeToDowngrade()
+		{
+			return Math.Max(1, CalculateTimeToUpgrade() / KEEP_DOWNGRADE_SPEED_MULTIPLIER);
+		}
+
+		private int CalculateTimeToChangeLevel()
+		{
+			return TargetLevel < Level ? CalculateTimeToDowngrade() : CalculateTimeToUpgrade();
 		}
 		#endregion
 

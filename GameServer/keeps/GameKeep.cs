@@ -91,6 +91,15 @@ namespace DOL.GS.Keeps
 		}
 
 		/// <summary>
+		/// The time to downgrade a keep is one third of the time that was needed to upgrade
+		/// into its current level.
+		/// </summary>
+		public override int CalculateTimeToDowngrade()
+		{
+			return UpgradeTime[this.Level] / KEEP_DOWNGRADE_SPEED_MULTIPLIER;
+		}
+
+		/// <summary>
 		/// The checks we need to run before allowing claim
 		/// </summary>
 		/// <param name="player"></param>

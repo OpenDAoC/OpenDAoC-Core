@@ -57,6 +57,11 @@ namespace DOL.GS.Keeps
 			return 12 * 60 * 1000;
 		}
 
+		public override int CalculateTimeToDowngrade()
+		{
+			return (12 * 60 * 1000) / KEEP_DOWNGRADE_SPEED_MULTIPLIER;
+		}
+
 		/// <summary>
 		/// The checks we need to run before we allow a player to claim
 		/// </summary>
