@@ -1,47 +1,57 @@
 #pragma once
 
+#include <cstdint>
+
 namespace btui
 {
-inline float TooltipCursorAnchor(float anchor, float native_cursor, float real_cursor, float scale)
+template <typename Number> struct TooltipBounds
 {
-    return real_cursor + (anchor - native_cursor) * scale;
-}
-
-struct TooltipBounds
-{
-    float left, top, right, bottom;
+    Number left, top, right, bottom;
 };
 
-// Called after the rendered tooltip has been scaled and clamped to the viewport.
-inline TooltipBounds KeepTooltipOffPointer(TooltipBounds bounds, float x, float y,
-    float viewport_width, float viewport_height, float gap)
+// The native control owns its actual visible rectangle. Render-batch vertex
+// buffers include capacity for stale quads and are not tooltip measurements.
+template <typename ReadWord>
+inline bool ReadNativeTooltipBounds(std::uintptr_t control, ReadWord read,
+    TooltipBounds<int>* bounds)
 {
-    if (bounds.right <= x - gap || bounds.left >= x + gap ||
-        bounds.bottom <= y - gap || bounds.top >= y + gap)
-        return bounds;
+    std::uint32_t width{}, height{}, left{}, top{};
+    if (control == 0 || !read(control + 0x0cU, &width) ||
+        !read(control + 0x10U, &height) || !read(control + 0x28U, &left) ||
+        !read(control + 0x2cU, &top) || width == 0 || height == 0 ||
+        width > 32768 || height > 32768)
+        return false;
+    *bounds = {static_cast<int>(left), static_cast<int>(top),
+        static_cast<int>(left) + static_cast<int>(width),
+        static_cast<int>(top) + static_cast<int>(height)};
+    return true;
+}
 
-    const float width = bounds.right - bounds.left;
-    const float height = bounds.bottom - bounds.top;
-    if (x - gap - width >= 0.0f)
+// Use the final rendered size and cursor in the same coordinate space. Never
+// carry a native inventory-panel offset through a second scaling transform.
+template <typename Number>
+inline TooltipBounds<Number> PlaceTooltipNearPointer(Number width, Number height,
+    Number x, Number y, Number viewport_width, Number viewport_height, Number gap)
+{
+    const Number margin = 4;
+    Number left = x - width - gap;
+    Number top = y - gap;
+    if (left < margin)
     {
-        bounds.right = x - gap;
-        bounds.left = bounds.right - width;
+        if (x + gap + width <= viewport_width - margin)
+            left = x + gap;
+        else
+        {
+            // Neither side fits: keep it close above or below the item.
+            left = x - width / 2;
+            top = y - height - gap;
+            if (top < margin) top = y + gap;
+        }
     }
-    else if (x + gap + width <= viewport_width)
-    {
-        bounds.left = x + gap;
-        bounds.right = bounds.left + width;
-    }
-    else if (y - gap - height >= 0.0f)
-    {
-        bounds.bottom = y - gap;
-        bounds.top = bounds.bottom - height;
-    }
-    else if (y + gap + height <= viewport_height)
-    {
-        bounds.top = y + gap;
-        bounds.bottom = bounds.top + height;
-    }
-    return bounds;
+    if (left + width > viewport_width - margin) left = viewport_width - width - margin;
+    if (left < margin) left = margin;
+    if (top + height > viewport_height - margin) top = viewport_height - height - margin;
+    if (top < margin) top = margin;
+    return {left, top, left + width, top + height};
 }
 } // namespace btui
