@@ -31,6 +31,7 @@ namespace DOL.GS.Keeps
 	{
 		private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 		internal const string GuardLordKey = "DOL.GS.Keeps.GuardLord";
+		internal const string RelicPadKey = "DOL.GS.GameRelicPad";
 
 		protected readonly ushort INVISIBLE_MODEL = 150;
 
@@ -324,8 +325,8 @@ namespace DOL.GS.Keeps
 				if (position.KeepType != (int)AbstractGameKeep.eKeepType.Any
 					&& position.KeepType != (int)Keep.KeepType)
 					continue;
-				string positionGroupKey = position.ClassType == GuardLordKey
-					? GuardLordKey
+				string positionGroupKey = position.ClassType == GuardLordKey || position.ClassType == RelicPadKey
+					? position.ClassType
 					: position.TemplateID;
 				DbKeepPosition[] list = this.Positions[positionGroupKey] as DbKeepPosition[];
 				if (list == null)
@@ -351,7 +352,10 @@ namespace DOL.GS.Keeps
 					{
 						bool create = false;
 						bool isLordPosition = position.ClassType == GuardLordKey;
-						string sKey = isLordPosition ? GuardLordKey : position.TemplateID + ID;
+						bool isRelicPadPosition = position.ClassType == RelicPadKey;
+						string sKey = isLordPosition || isRelicPadPosition
+							? position.ClassType
+							: position.TemplateID + ID;
 						if (position.ClassType == typeof(GameKeepDoor).FullName)
 						{
 							sKey = position.TemplateID;
@@ -414,6 +418,10 @@ namespace DOL.GS.Keeps
 									create = true;
 								}
 								break;
+							case RelicPadKey:
+								if (Keep.RelicPad == null)
+									create = true;
+								break;
 							default:
 								if (Keep.Guards.ContainsKey(sKey) == false)
 									create = true;
@@ -467,6 +475,14 @@ namespace DOL.GS.Keeps
 								if (!ReferenceEquals(lord.Position, position))
 									lord.MoveToPosition(position);
 							}
+							else if (isRelicPadPosition && Keep.RelicPad != null)
+							{
+								if (!ReferenceEquals(Keep.RelicPad.Position, position))
+								{
+									Keep.RelicPad.Component = this;
+									Keep.RelicPad.MoveToPosition(position);
+								}
+							}
 							else if (log.IsWarnEnabled)
 								log.Warn($"FillPositions(): Keep {Keep.KeepID} already has a {position.ClassType} assigned to Position {position.ObjectId} on Component {InternalID}");
 					}
@@ -502,6 +518,15 @@ namespace DOL.GS.Keeps
 						banner.ObjectState != GameObject.eObjectState.Active)
 						banner.AddToWorld();
 				}
+			}
+
+			DOL.GS.GameRelicPad relicPad = Keep.RelicPad;
+			if (relicPad != null && relicPad.Component == this && relicPad.Position != null)
+			{
+				if (relicPad.Position.Height > Height)
+					relicPad.RemoveFromWorld();
+				else if (relicPad.ObjectState != GameObject.eObjectState.Active)
+					relicPad.AddToWorld();
 			}
 		}
 

@@ -33,6 +33,11 @@ namespace DOL.GS.Keeps
 		}
 
 		public FrontiersPortalStone TeleportStone;
+		/// <summary>
+		/// The keep's single relic pad.  Keep pads are loaded from KeepPosition rows;
+		/// temple pads are separate world objects and are not stored here.
+		/// </summary>
+		public DOL.GS.GameRelicPad RelicPad;
 		public KeepArea Area;
 		private bool _pendingRelicDoorReset;
 
@@ -652,6 +657,12 @@ namespace DOL.GS.Keeps
 				d.Z = door.Z;
 				DoorMgr.RegisterDoor(door);
 				d.AddToWorld();
+			}
+
+			if (RelicPad != null)
+			{
+				RelicPad.Delete();
+				RelicPad = null;
 			}
 
 			UnloadTimers();

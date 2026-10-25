@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using DOL.Database;
 using DOL.Events;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
@@ -10,7 +11,7 @@ using JNogueira.Discord.WebhookClient;
 
 namespace DOL.GS
 {
-    public class GameRelicPad : GameStaticItem
+    public class GameRelicPad : GameStaticItem, IKeepItem
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -22,6 +23,23 @@ namespace DOL.GS
         private bool _controllingKeepResolved;
         private RelicTempleLord _templeLord;
         private bool _missingTempleLordWarned;
+
+        private GameKeepComponent _component;
+        private DbKeepPosition _position;
+
+        public GameKeepComponent Component
+        {
+            get => _component;
+            set => _component = value;
+        }
+
+        public DbKeepPosition Position
+        {
+            get => _position;
+            set => _position = value;
+        }
+
+        public string TemplateID => _position?.TemplateID ?? string.Empty;
 
         public override ushort Model
         {
@@ -65,6 +83,39 @@ namespace DOL.GS
 
         public GameRelicPad() : base() { }
 
+        public void LoadFromPosition(DbKeepPosition position, GameKeepComponent component)
+        {
+            Component = component;
+            LoadedFromScript = true;
+            PositionMgr.LoadKeepItemPosition(position, this);
+
+            Name = string.IsNullOrEmpty(component.Keep?.Name)
+                ? "Keep Relic Pad"
+                : component.Keep.Name;
+
+            component.Keep.RelicPad = this;
+            AddToWorld();
+        }
+
+        public void MoveToPosition(DbKeepPosition position)
+        {
+            if (position == null || Component == null)
+                return;
+
+            bool wasActive = ObjectState == eObjectState.Active;
+            if (wasActive)
+                RemoveFromWorld();
+
+            _controllingKeep = null;
+            _controllingKeepResolved = false;
+            PositionMgr.LoadKeepItemPosition(position, this);
+
+            if (wasActive)
+                AddToWorld();
+
+            UpdateRelicPositions(true);
+        }
+
         public override bool AddToWorld()
         {
             bool success = base.AddToWorld();
@@ -83,6 +134,16 @@ namespace DOL.GS
         {
             if (_controllingKeepResolved)
                 return _controllingKeep;
+
+            // KeepPosition pads already know their owner.  Use that explicit
+            // relationship instead of inferring it from proximity.  WorldObject
+            // pads (including temple pads) continue to use the legacy lookup.
+            if (Component?.Keep != null)
+            {
+                _controllingKeep = Component.Keep.IsRelic ? null : Component.Keep;
+                _controllingKeepResolved = true;
+                return _controllingKeep;
+            }
 
             if (GameServer.KeepManager == null)
                 return null;
@@ -127,10 +188,10 @@ namespace DOL.GS
 
         internal void UnbindTempleLord(RelicTempleLord lord)
         {
-            if (_templeLord != lord)
+            if (lord == null || _templeLord != lord)
                 return;
 
-            _templeLord.TemplePad = null;
+            lord.TemplePad = null;
             _templeLord = null;
         }
 
@@ -384,7 +445,7 @@ namespace DOL.GS
             MountedRelics.Clear();
         }
 
-        private void UpdateRelicPositions()
+        private void UpdateRelicPositions(bool persist = false)
         {
             int count = MountedRelics.Count;
 
@@ -395,10 +456,7 @@ namespace DOL.GS
             {
                 foreach (GameRelic singleRelic in MountedRelics)
                 {
-                    singleRelic.X = X;
-                    singleRelic.Y = Y;
-                    singleRelic.Z = Z;
-                    singleRelic.Heading = Heading;
+                    SetRelicPosition(singleRelic, X, Y, Z, Heading, persist);
                     break;
                 }
 
@@ -414,11 +472,30 @@ namespace DOL.GS
                 const int Radius = 50;
 
                 double angle = baseRotation + angleIncrement * i++;
-                relic.X = (int) (X + Radius * Math.Cos(angle));
-                relic.Y = (int) (Y + Radius * Math.Sin(angle));
-                relic.Z = Z;
-                relic.Heading = (ushort) (2048 * angle / Math.PI + 3072);
+                int relicX = (int) (X + Radius * Math.Cos(angle));
+                int relicY = (int) (Y + Radius * Math.Sin(angle));
+                int relicZ = Z;
+                ushort relicHeading = (ushort) (2048 * angle / Math.PI + 3072);
+                SetRelicPosition(relic, relicX, relicY, relicZ, relicHeading, persist);
             }
+        }
+
+        private void SetRelicPosition(GameRelic relic, int x, int y, int z, ushort heading, bool persist)
+        {
+            if (persist && relic.ObjectState == eObjectState.Active && relic.MoveTo(CurrentRegionID, x, y, z, heading))
+            {
+                relic.SaveIntoDatabase();
+                return;
+            }
+
+            relic.CurrentRegionID = CurrentRegionID;
+            relic.X = x;
+            relic.Y = y;
+            relic.Z = z;
+            relic.Heading = heading;
+
+            if (persist)
+                relic.SaveIntoDatabase();
         }
 
         public class PadArea : Area.Circle

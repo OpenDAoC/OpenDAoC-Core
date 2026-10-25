@@ -38,6 +38,7 @@ namespace DOL.GS.Commands
 		"GMCommands.KeepGuard.Information",
 		"GMCommands.KeepGuard.Usage.Create",
 		"GMCommands.KeepGuard.Usage.Position.Add",
+		"GMCommands.KeepGuard.Usage.Position.SetHeight",
 		"GMCommands.KeepGuard.Usage.Position.Remove",
 		"GMCommands.KeepGuard.Usage.Path.Create",
 		"GMCommands.KeepGuard.Usage.Path.Add",
@@ -429,6 +430,43 @@ namespace DOL.GS.Commands
 									break;
 								}
 							#endregion Add
+							#region SetHeight
+							case "setheight":
+							case "height":
+								{
+									if (client.Player.TargetObject is not GameKeepGuard guard)
+									{
+										DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.KeepGuard.Position.TargetGuard"));
+										return;
+									}
+
+									if (args.Length != 4 || !int.TryParse(args[3], out int height) || height < 0 || height > 3)
+									{
+										DisplaySyntax(client);
+										return;
+									}
+
+									DbKeepPosition position = guard.Position;
+									if (position == null)
+									{
+										DisplayMessage(client, "The targeted guard has no database keep position.");
+										return;
+									}
+
+									if (position.Height == height)
+									{
+										DisplayMessage(client, $"The guard position is already at height {height}.");
+										return;
+									}
+
+									position.Height = height;
+									GameServer.Database.SaveObject(position);
+
+									PositionMgr.FillPositions();
+									DisplayMessage(client, $"Guard database position height changed to {height}.");
+									break;
+								}
+							#endregion SetHeight
 							#region Remove
 							case "remove":
 								{
