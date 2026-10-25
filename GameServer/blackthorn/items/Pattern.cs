@@ -1143,7 +1143,8 @@ namespace DOL.GS
             {
                 if (this.Item_Type != (int)eInventorySlot.TwoHandWeapon
                     || (this.Object_Type != targetItem.Object_Type
-                        && this.Object_Type != (int)eObjectType.TwoHandedWeapon))
+                        && this.Object_Type != (int)eObjectType.TwoHandedWeapon
+                        && this.Object_Type != 0))
                 {
                     failureReason = "This skin pattern cannot be applied to two-handed weapons.";
                     return false;

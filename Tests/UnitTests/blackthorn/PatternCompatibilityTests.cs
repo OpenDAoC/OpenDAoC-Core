@@ -284,6 +284,29 @@ public sealed class PatternCompatibilityTests
         Assert.Contains("This skin pattern is for Leather and cannot be applied to", failureReason);
     }
 
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(eObjectType.Axe)]
+    [InlineData(eObjectType.Sword)]
+    [InlineData(eObjectType.Hammer)]
+    public void DroppedTwoHandedSkinPattern_AcceptsMidgardTwoHandedWeapons(eObjectType weaponType)
+    {
+        // Production drop templates use Object_Type 0 for generic two-handed skins.
+        var pattern = new BlackthornPattern_Skin
+        {
+            Item_Type = (int)eInventorySlot.TwoHandWeapon,
+            Object_Type = 0
+        };
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.TwoHandWeapon;
+        target.Object_Type = (int)weaponType;
+
+        Assert.True(pattern.CanApplyToItem(target, out string failureReason), failureReason);
+
+        target.Item_Type = (int)eInventorySlot.RightHandWeapon;
+        Assert.False(pattern.CanApplyToItem(target, out _));
+    }
+
     [Fact]
     [Trait("Category", "Unit")]
     public void SkinPattern_UsesConcreteOrGenericTwoHandedObjectType()
