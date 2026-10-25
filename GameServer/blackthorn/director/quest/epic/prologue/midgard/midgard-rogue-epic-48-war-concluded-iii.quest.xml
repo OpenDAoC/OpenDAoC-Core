@@ -71,8 +71,8 @@
             </on-complete>
         </step>
     </steps>
-                <rewards experience="1156317648" money="30000" realmPoints="0" bountyPoints="0">
-            <item itemId="Shadowwalker_Bracer" count="1" class="23" />
-            <item itemId="dbe_793460" count="1" class="25" />
-        </rewards>
+                                <rewards experience="1156317648" money="30000" realmPoints="0" bountyPoints="0">
+                    <item itemId="dbe_793460" count="1" class="25" />
+                    <item itemId="dbe_817655" count="1" class="23" />
+                </rewards>
 </quest>
