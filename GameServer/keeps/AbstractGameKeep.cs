@@ -1286,7 +1286,7 @@ namespace DOL.GS.Keeps
 
 		/// <summary>
 		/// Calculate the time to lose the current keep level. Downgrading takes one
-		/// third of the time of the corresponding upgrade by default.
+		/// fourth of the time of the corresponding upgrade by default.
 		/// </summary>
 		public virtual int CalculateTimeToDowngrade()
 		{

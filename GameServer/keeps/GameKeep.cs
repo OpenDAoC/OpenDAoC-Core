@@ -91,7 +91,7 @@ namespace DOL.GS.Keeps
 		}
 
 		/// <summary>
-		/// The time to downgrade a keep is one third of the time that was needed to upgrade
+		/// The time to downgrade a keep is one fourth of the time that was needed to upgrade
 		/// into its current level.
 		/// </summary>
 		public override int CalculateTimeToDowngrade()

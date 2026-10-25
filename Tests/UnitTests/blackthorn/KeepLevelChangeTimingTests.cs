@@ -16,25 +16,25 @@ public sealed class KeepLevelChangeTimingTests
     [InlineData(9)]
     [InlineData(10)]
     [Trait("Category", "Unit")]
-    public void CalculateTimeToDowngrade_IsOneThirdOfCorrespondingUpgrade(byte currentLevel)
+    public void CalculateTimeToDowngrade_IsOneFourthOfCorrespondingUpgrade(byte currentLevel)
     {
         GameKeep keep = CreateKeep(currentLevel);
 
         int downgradeTime = keep.CalculateTimeToDowngrade();
 
-        Assert.Equal(GameKeep.UpgradeTime[currentLevel], downgradeTime * 3);
+        Assert.Equal(GameKeep.UpgradeTime[currentLevel], downgradeTime * 4);
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void TowerDowngrade_IsThreeTimesAsFastAsUpgrade()
+    public void TowerDowngrade_IsFourTimesAsFastAsUpgrade()
     {
         GameKeepTower tower = new()
         {
             DBKeep = new DbKeep { Level = 5 }
         };
 
-        Assert.Equal(tower.CalculateTimeToUpgrade(), tower.CalculateTimeToDowngrade() * 3);
+        Assert.Equal(tower.CalculateTimeToUpgrade(), tower.CalculateTimeToDowngrade() * 4);
     }
 
     private static GameKeep CreateKeep(byte level)
