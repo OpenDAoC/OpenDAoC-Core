@@ -584,15 +584,17 @@ class TooltipTests(unittest.TestCase):
         self.assertLessEqual(m.get(bg+0x28)+m.get(bg+0xc),196)
         self.assertLessEqual(m.get(bg+0x2c)+m.get(bg+0x10),352)
 
-    def test_lower_screen_hover_anchors_complete_tooltip_above_pointer(self):
+    def test_lower_screen_hover_keeps_complete_tooltip_close_to_pointer(self):
         m=self.machine();m.actual_measure=True;m.screen=(3440,1440)
         m.call(0x4d3eed,1,2);m.item(40);m.hover()
-        m.put(0x99dfec,1184);m.call(0x4d4262)
+        m.put(0x99dfe8,2713);m.put(0x99dfec,1184);m.call(0x4d4262)
         bg=m.get(0xf6c69c)
         m.put(bg+0x28,2482);m.put(bg+0x2c,1170)
         m.info3(stats='Strength: 20 pts\nAcuity: 20 pts\nThrust Resist: 8 %\nCrush Resist: 8 %')
         m.call(0x4d4262)
-        self.assertEqual(m.get(bg+0x2c)+m.get(bg+0x10),1184-12)
+        self.assertEqual(m.get(bg+0x28)+m.get(bg+0xc),2713-12)
+        self.assertLessEqual(m.get(bg+0x2c),1184)
+        self.assertGreaterEqual(m.get(bg+0x2c)+m.get(bg+0x10),1184)
         self.assertIn('Strength: 20 pts',m.primary())
         self.assertIn('Merchant sell value',m.primary())
         # Subsequent cached draws must retain the same placement.
@@ -617,8 +619,8 @@ class TooltipTests(unittest.TestCase):
                 for _ in range(2):
                     m.call(0x4d4262)
                     x,y,w,h=(m.get(bg+o) for o in (0x28,0x2c,0xc,0x10))
-                    self.assertTrue(x+w<=px-32 or x>=px+32 or
-                                    y+h<=py-32 or y>=py+32)
+                    self.assertTrue(x+w==px-12 or x==px+12 or
+                                    y+h==py-12 or y==py+12)
                     self.assertGreaterEqual(x,4);self.assertGreaterEqual(y,4)
                     self.assertLessEqual(x+w,screen[0]-4)
                     self.assertLessEqual(y+h,screen[1]-4)

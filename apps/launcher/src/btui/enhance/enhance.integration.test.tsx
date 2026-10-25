@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { httpGet, httpPost } from "../../http/http";
@@ -129,6 +136,51 @@ describe("Enhance window", () => {
     mockedHttpPost.mockReset();
     mockedHttpGet.mockResolvedValue(playersResponse());
     mockedHttpPost.mockResolvedValue({ success: true });
+  });
+
+  it("manually reloads nearby gear while preserving the selected player and item", async () => {
+    renderEnhance();
+    fireEvent.click(await screen.findByRole("radio", { name: /Brynn/ }));
+    await screen.findByText("Rimefang Hand Axe", { selector: "div.truncate" });
+
+    let finishRefresh!: (response: ReturnType<typeof playersResponse>) => void;
+    mockedHttpGet.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishRefresh = resolve;
+        }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(screen.getByRole("button", { name: "Refreshing…" })).toBeDisabled();
+
+    const response = playersResponse();
+    response.players[1].items[0].quality = 96;
+    response.players.push({ name: "Kara", items: [falchion] });
+    await act(async () => finishRefresh(response));
+
+    expect(
+      screen.getByRole("button", { name: "Whose gear" }),
+    ).toHaveTextContent("Brynn");
+    expect(
+      screen.getByText("Rimefang Hand Axe", { selector: "div.truncate" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Quality 96% → 99%/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled();
+  });
+
+  it("allows a manual retry after a failed reload", async () => {
+    renderEnhance();
+    await screen.findByRole("region", { name: /^Weaponcrafting:/ });
+    mockedHttpGet.mockRejectedValueOnce(new Error("Network unavailable"));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await screen.findByText(
+      "Could not load your gear. Please try Refresh again.",
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await screen.findByRole("region", { name: /^Weaponcrafting:/ });
   });
 
   it("shows your craft's enhancement and who can add the others", async () => {

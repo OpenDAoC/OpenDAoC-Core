@@ -138,6 +138,27 @@ DLLEXPORT dtStatus PathStraight(dtNavMeshQuery *query, float start[], float end[
 			if (polys[npolys - 1] != endRef)
 				isPartialPath = true;
 
+			// Keep the endpoints of every off-mesh polygon in this corridor.
+			// findStraightPath's semantic flag only identifies the start of an
+			// off-mesh connection and can be lost when the same endpoint is
+			// emitted again as an ALL_CROSSINGS portal. The managed pathfinder
+			// needs both ends marked as Jump so a multi-stage ladder is treated
+			// as one continuous traversal.
+			struct OffMeshEndpoints { float start[3]; float end[3]; };
+			std::vector<OffMeshEndpoints> offMeshEndpoints;
+			const dtNavMesh* attachedMesh = query->getAttachedNavMesh();
+			for (int i = 0; i < npolys; ++i)
+			{
+				const dtOffMeshConnection* connection = attachedMesh->getOffMeshConnectionByRef(polys[i]);
+				if (!connection)
+					continue;
+
+				OffMeshEndpoints endpoints;
+				std::memcpy(endpoints.start, connection->pos, sizeof(endpoints.start));
+				std::memcpy(endpoints.end, connection->pos + 3, sizeof(endpoints.end));
+				offMeshEndpoints.push_back(endpoints);
+			}
+
 			dtPolyRef straightPathPolys[MAX_POLY];
 			unsigned char straightPathFlags[MAX_POLY];
 			status = query->findStraightPath(start, end, polys, npolys, pointBuffer, straightPathFlags, straightPathPolys, pointCount, MAX_POLY, pathOptions);
@@ -155,6 +176,35 @@ DLLEXPORT dtStatus PathStraight(dtNavMeshQuery *query, float start[], float end[
 					unsigned short flags = 0;
 					if (ref != 0)
 						query->getAttachedNavMesh()->getPolyFlags(ref, &flags);
+
+					// findStraightPath exposes off-mesh crossings separately from
+					// the polygon reference. The reference at an intermediate
+					// ladder endpoint is often the ground polygon, so looking only
+					// at its stored flags loses the Jump marker. Preserve the
+					// connection marker for the managed pathfinder.
+					if ((straightPathFlags[i] & DT_STRAIGHTPATH_OFFMESH_CONNECTION) != 0)
+						flags |= 0x08; // EDtPolyFlags.Jump
+
+					for (const OffMeshEndpoints& endpoints : offMeshEndpoints)
+					{
+						const float* point = &pointBuffer[i * 3];
+						auto nearEndpoint = [point](const float* endpoint)
+						{
+							const float dx = point[0] - endpoint[0];
+							const float dy = point[1] - endpoint[1];
+							const float dz = point[2] - endpoint[2];
+							// Recast may snap an off-mesh endpoint to the nearest
+							// walkable floor by up to walkableClimb (0.9 units in
+							// Recast space). Keep a small margin for that snap.
+							return dx * dx + dy * dy + dz * dz <= 1.25f * 1.25f;
+						};
+
+						if (nearEndpoint(endpoints.start) || nearEndpoint(endpoints.end))
+						{
+							flags |= 0x08; // EDtPolyFlags.Jump
+							break;
+						}
+					}
 
 					pointFlags[i] = (dtPolyFlags) flags;
 				}

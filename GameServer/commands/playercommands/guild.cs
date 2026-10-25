@@ -2052,9 +2052,6 @@ namespace DOL.GS.Commands
 					}
 					case "upgrade":
 					{
-						client.Out.SendMessage("Keep upgrading is currently disabled!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						return;
-						/* un-comment this to work on allowing keep upgrading
 						if (client.Player.Guild == null)
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NotMember"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -2065,21 +2062,21 @@ namespace DOL.GS.Commands
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoKeep"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
-						if (!client.Player.Guild.GotAccess(client.Player, Guild.eGuildRank.Upgrade))
+						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Upgrade))
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
 						if (args.Length != 3)
 						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.KeepNoLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.UpgradeNoLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
 						byte targetlevel = 0;
 						try
 						{
 							targetlevel = Convert.ToByte(args[2]);
-							if (targetlevel > 10 || targetlevel < 1)
+							if (targetlevel > ServerProperties.Properties.MAX_KEEP_LEVEL || targetlevel < 1)
 								return;
 						}
 						catch
@@ -2100,8 +2097,7 @@ namespace DOL.GS.Commands
 									((KeepArea)area).Keep.StartChangeLevel(targetlevel);
 							}
 						}
-						client.Player.Guild.UpdateGuildWindow();
-						break;*/
+						break;
 					}
 					case "type":
 					{

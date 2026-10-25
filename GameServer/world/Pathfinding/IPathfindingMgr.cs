@@ -13,6 +13,7 @@ namespace DOL.GS
         bool UpdateDoorFlags(GameDoorBase door);
         bool RegisterKeepWall(GameKeepComponent component);
         bool UpdateKeepWallFlags(GameKeepComponent component);
+        bool UpdateKeepAppearance(AbstractGameKeep keep);
         long GetNavigationRevision(Zone zone);
         PathfindingResult GetPathStraight(Zone zone, Vector3 start, Vector3 end, EDtPolyFlags[] filters, Span<WrappedPathfindingNode> nodes);
         Vector3? GetMoveAlongSurface(Zone zone, Vector3 start, Vector3 end, EDtPolyFlags[] filters);

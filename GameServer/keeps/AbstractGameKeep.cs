@@ -33,6 +33,11 @@ namespace DOL.GS.Keeps
 		}
 
 		public FrontiersPortalStone TeleportStone;
+		/// <summary>
+		/// The keep's single relic pad.  Keep pads are loaded from KeepPosition rows;
+		/// temple pads are separate world objects and are not stored here.
+		/// </summary>
+		public DOL.GS.GameRelicPad RelicPad;
 		public KeepArea Area;
 		private bool _pendingRelicDoorReset;
 
@@ -41,6 +46,7 @@ namespace DOL.GS.Keeps
 		/// often guild bounty points should be removed
 		/// </summary>
 		protected readonly int CLAIM_CALLBACK_INTERVAL = 60 * 60 * 1000;
+		protected const int KEEP_DOWNGRADE_SPEED_MULTIPLIER = 4;
 
 		/// <summary>
 		/// Timer to remove guild bounty points for claimed keep upkeep
@@ -263,8 +269,8 @@ namespace DOL.GS.Keeps
 			Bolg_Hlidskialf_Erasleigh = 3,
 			nGed_Glenlock_Boldiam = 4,
 			DaBehnn_Blendrake_Sursbrooke = 5,
-			Scathaig_Fensalir_Renaris = 6,
-			Ailinne_Arvakr_Hurbury = 7,
+			Ailinne_Fensalir_Renaris = 6,
+			Scathaig_Arvakr_Hurbury = 7,
 		}
 
 		#region Properties
@@ -337,6 +343,15 @@ namespace DOL.GS.Keeps
 			{
 				return m_difficultyLevel[(int)Realm - 1];
 			}
+		}
+
+		/// <summary>
+		/// The target level for upgrading or downgrading
+		/// </summary>
+		public byte TargetLevel
+		{
+			get { return DBKeep.TargetLevel; }
+			private set { DBKeep.TargetLevel = value; }
 		}
 
 		public virtual int RealmPointsValue()
@@ -654,6 +669,12 @@ namespace DOL.GS.Keeps
 				d.AddToWorld();
 			}
 
+			if (RelicPad != null)
+			{
+				RelicPad.Delete();
+				RelicPad = null;
+			}
+
 			UnloadTimers();
 			GameEventMgr.RemoveHandler(CurrentRegion, RegionEvent.PlayerEnter, new DOLEventHandler(SendKeepInit));
 			if (area != null)
@@ -686,10 +707,17 @@ namespace DOL.GS.Keeps
 					StartDeductionTimer();
 				}
 			}
-			if (Level < ServerProperties.Properties.MAX_KEEP_LEVEL && Guild != null)
-				StartChangeLevel((byte)ServerProperties.Properties.MAX_KEEP_LEVEL);
+			if (Guild != null)
+			{
+				byte targetLevel = DBKeep.TargetLevel;
+				if (targetLevel < 1 || targetLevel > ServerProperties.Properties.MAX_KEEP_LEVEL)
+					targetLevel = (byte)ServerProperties.Properties.MAX_KEEP_LEVEL;
+
+				if (Level != targetLevel || DBKeep.TargetLevel != targetLevel)
+					StartChangeLevel(targetLevel);
+			}
 			else if (Level <= ServerProperties.Properties.MAX_KEEP_LEVEL && Level > ServerProperties.Properties.STARTING_KEEP_LEVEL && Guild == null)
-				StartChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_LEVEL);
+				StartUnclaimedKeepDowngrade();
 		}
 
 		/// <summary>
@@ -829,11 +857,14 @@ namespace DOL.GS.Keeps
 		public virtual void Claim(GamePlayer player)
 		{
 			Guild = player.Guild;
+			// A keep may be in the middle of its unclaimed decay cycle.  Claiming it
+			// must preserve the live level instead of resetting it to the claimed
+			// starting level; the claimed target logic below will continue from here.
+			StopChangeLevelTimer();
+			TargetLevel = 0;
 			
 			if (ServerProperties.Properties.GUILDS_CLAIM_LIMIT > 1)
 				player.Guild.SendMessageToGuildMembers("Your guild has currently claimed " + player.Guild.ClaimedKeeps.Count + " keeps of a maximum of " + ServerProperties.Properties.GUILDS_CLAIM_LIMIT, eChatType.CT_Guild, eChatLoc.CL_ChatWindow);
-
-			ChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_CLAIM_LEVEL);
 
 			PlayerMgr.BroadcastClaim(this);
 
@@ -943,7 +974,7 @@ namespace DOL.GS.Keeps
 			FrontierResourceStore.SetReforgeAccess(this, ReforgeAccessLevel.Nobody);
 			StopDeductionTimer();
 			StopChangeLevelTimer();
-			ChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_LEVEL);
+			StartUnclaimedKeepDowngrade();
 
 			foreach (GameKeepGuard guard in Guards.Values)
 			{
@@ -972,7 +1003,10 @@ namespace DOL.GS.Keeps
 		/// <param name="targetLevel">the target level</param>
 		public virtual void ChangeLevel(byte targetLevel)
 		{
+			int previousHeight = Height;
 			this.Level = targetLevel;
+			int newHeight = Height;
+			bool appearanceUpdated = PathfindingProvider.Instance.UpdateKeepAppearance(this);
 
 			foreach (GameKeepComponent comp in this.KeepComponents)
 			{
@@ -982,6 +1016,8 @@ namespace DOL.GS.Keeps
 					player.Out.SendKeepComponentDetailUpdate(comp);
 
 				comp.FillPositions();
+				if (appearanceUpdated)
+					comp.ForceNearbyNpcReplots();
 			}
 
 			foreach (GameKeepGuard guard in this.Guards.Values)
@@ -1000,7 +1036,8 @@ namespace DOL.GS.Keeps
 			}
 
 			KeepGuildMgr.SendLevelChangeMessage(this);
-			ResetPlayersOfKeep();
+			if (newHeight < previousHeight)
+				ResetPlayersOfKeep();
 
 			this.SaveIntoDatabase();
 		}
@@ -1077,15 +1114,48 @@ namespace DOL.GS.Keeps
 		/// <param name="targetLevel">The target level</param>
 		public void StartChangeLevel(byte targetLevel)
 		{
-			if (ServerProperties.Properties.ENABLE_KEEP_UPGRADE_TIMER)
+			StartChangeLevel(targetLevel, false);
+		}
+
+		private void StartChangeLevel(byte targetLevel, bool ignoreUpgradeTimerSetting)
+		{
+			if (ServerProperties.Properties.ENABLE_KEEP_UPGRADE_TIMER || ignoreUpgradeTimerSetting)
 			{
+				if (TargetLevel != targetLevel)
+				{
+					TargetLevel = targetLevel;
+					GameServer.Database.SaveObject(DBKeep);
+				}
 				if (this.Level == targetLevel)
+				{
+					StopChangeLevelTimer();
 					return;
-				//this.TargetLevel = targetLevel;
+				}
 				StartChangeLevelTimer();
 				if (this.Guild != null)
 					KeepGuildMgr.SendChangeLevelTimeMessage(this);
 			}
+		}
+
+		/// <summary>
+		/// Returns an unclaimed keep to its configured base level without immediately
+		/// discarding levels earned by its former guild.
+		/// </summary>
+		private void StartUnclaimedKeepDowngrade()
+		{
+			byte startingLevel = (byte)ServerProperties.Properties.STARTING_KEEP_LEVEL;
+			if (Level > startingLevel)
+			{
+				// Unclaimed decay is independent of the guild upgrade timer setting.
+				StartChangeLevel(startingLevel, true);
+				return;
+			}
+
+			TargetLevel = 0;
+			if (Level < startingLevel)
+				ChangeLevel(startingLevel);
+			else
+				GameServer.Database.SaveObject(DBKeep);
 		}
 
 		/// <summary>
@@ -1119,7 +1189,7 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		public void StartChangeLevelTimer()
 		{
-			var newinterval = CalculateTimeToUpgrade();
+			var newinterval = CalculateTimeToChangeLevel();
 
 			if (m_changeLevelTimer.IsAlive)
 			{
@@ -1178,26 +1248,19 @@ namespace DOL.GS.Keeps
 						return 5 * 60 * 1000;
 				}
 			}
-            byte maxlevel = 0;
-            if (Guild != null)
-                maxlevel = (byte)ServerProperties.Properties.MAX_KEEP_LEVEL;
-            else
-                maxlevel = (byte)ServerProperties.Properties.STARTING_KEEP_LEVEL;
+			if (TargetLevel > Level)
+				ChangeLevel((byte)(this.Level + 1));
+			else if (TargetLevel < Level)
+				ChangeLevel((byte)(this.Level - 1));
 
-
-            if (Level < maxlevel && Guild != null)
-            {
-                ChangeLevel((byte)(this.Level + 1));
-            }
-            else if (Level > maxlevel && Guild == null)
-                ChangeLevel((byte)(this.Level - 1));
-
-			if (this.Level != 10 && this.Level != 1)
+			if (this.Level != TargetLevel)
 			{
-				return CalculateTimeToUpgrade();
+				return CalculateTimeToChangeLevel();
 			}
 			else
 			{
+				if (Guild == null)
+					TargetLevel = 0;
 				this.SaveIntoDatabase();
 				return 0;
 			}
@@ -1219,6 +1282,20 @@ namespace DOL.GS.Keeps
 			6 Relics owned - Upgrade time from level 5 to level 10 is 64 hours
 			*/
 			return 0;
+		}
+
+		/// <summary>
+		/// Calculate the time to lose the current keep level. Downgrading takes one
+		/// fourth of the time of the corresponding upgrade by default.
+		/// </summary>
+		public virtual int CalculateTimeToDowngrade()
+		{
+			return Math.Max(1, CalculateTimeToUpgrade() / KEEP_DOWNGRADE_SPEED_MULTIPLIER);
+		}
+
+		private int CalculateTimeToChangeLevel()
+		{
+			return TargetLevel < Level ? CalculateTimeToDowngrade() : CalculateTimeToUpgrade();
 		}
 		#endregion
 
@@ -1257,13 +1334,14 @@ namespace DOL.GS.Keeps
 			PlayerMgr.BroadcastCapture(this);
 			_pendingRelicDoorReset = HasRelicInsideKeepArea();
 
-            Level = (byte)ServerProperties.Properties.STARTING_KEEP_LEVEL;
-
-			//if a guild holds the keep, we release it
+			// Run the same level-update pipeline used by a normal level change.
+			// Reset used to assign Level directly, which left height-dependent
+			// positions (lords and relic pads) at the old keep height.
+			// Release() already calls ChangeLevel() for claimed keeps.
 			if (Guild != null)
-			{
 				Release();
-			}
+			else
+				ChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_LEVEL);
 
 			// A captured keep starts with fully repaired walls and towers.
 			// Clear the raised state first so destroyed tower components return to
@@ -1306,9 +1384,6 @@ namespace DOL.GS.Keeps
 			// We reset all doors immediately unless a relic is still inside the keep area.
 			if (!_pendingRelicDoorReset)
 				ResetDoors(realm);
-
-			//we make sure all players are not in the air
-			ResetPlayersOfKeep();
 
 			//we reset the guards
 			foreach (GameKeepGuard guard in Guards.Values)
@@ -1366,7 +1441,6 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		protected void ResetPlayersOfKeep()
 		{
-			return;
 			ushort distance = 0;
 			int id = 0;
 			if (this is GameKeepTower)

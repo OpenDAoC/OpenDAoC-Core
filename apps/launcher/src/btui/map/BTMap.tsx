@@ -12,6 +12,7 @@ import { PlayerInfo } from "../api/player";
 import RealmOverviewMap from "./RealmOverviewMap";
 import { useMapPanZoom } from "./useMapPanZoom";
 import { useMapWebsocket } from "./useMapWebsocket";
+import LinkInChatButton from "../chat-links/LinkInChatButton";
 import { signalRService } from "../../services/signalRService";
 import { usePlayerPosition } from "../../hooks/usePlayerPosition";
 import { applyLivePlayerCoordinates } from "./livePlayerMarker";
@@ -216,6 +217,15 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
           onClick={(event) => event.stopPropagation()}
           onContextMenu={(event) => event.preventDefault()}
         >
+          <LinkInChatButton
+            request={{
+              kind: "location",
+              zoneId: mapPingContextMenu.zoneId,
+              x: mapPingContextMenu.x,
+              y: mapPingContextMenu.y,
+              z: mapPingContextMenu.z,
+            }}
+          />
           <button
             className="flex h-[30px] w-full items-center justify-start gap-2 px-2 text-left text-[14px] leading-[18px] hover:bg-white/10"
             onClick={() => void sendMapPingToGroup()}

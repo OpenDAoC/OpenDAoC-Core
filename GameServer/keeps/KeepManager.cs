@@ -189,6 +189,15 @@ namespace DOL.GS.Keeps
 				});*/
 			}
 
+			// The navmesh is initialized before keeps are loaded and starts on the
+			// baked default appearance. Apply the live database level now that all
+			// keep components have registered their wall claims.
+			foreach (AbstractGameKeep keep in m_keepList.Values)
+			{
+				if (keep.KeepComponents.Count != 0)
+					PathfindingProvider.Instance.UpdateKeepAppearance(keep);
+			}
+
 			/*if (missingKeeps && log.IsWarnEnabled)
 			{
 				log.WarnFormat("Some keeps not found while loading components, possibly old/new keeptypes.");

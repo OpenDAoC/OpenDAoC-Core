@@ -82,8 +82,14 @@ const cargoFiles = ["Cargo.toml", "Cargo.lock"]
   )
   .sort();
 
+// This documented Kiki seed runs inside the game server to profile chat. It
+// does not implement a launcher host; keep every other C# source audited.
+const gameServerProfilingSeed = path.join(
+  repositoryRoot,
+  "docs/profiling/chat-heavy-profile.cs",
+);
 const dotnetSources = walk(repositoryRoot)
-  .filter((file) => file.endsWith(".cs"))
+  .filter((file) => file.endsWith(".cs") && file !== gameServerProfilingSeed)
   .map((file) => path.relative(repositoryRoot, file));
 const dotnetManifests = walk(repositoryRoot)
   .filter((file) => file.endsWith(".csproj"))

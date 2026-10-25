@@ -58,7 +58,7 @@ namespace DOL.GS
             return keep is GameKeep
                 && !keep.IsPortalKeep
                 && !KeepSiegeService.IsBattlegroundKeep(keep)
-                && keep.KeepType is >= AbstractGameKeep.eKeepType.Crauchon_Bledmeer_Benowyc and <= AbstractGameKeep.eKeepType.Ailinne_Arvakr_Hurbury
+                && keep.KeepType is >= AbstractGameKeep.eKeepType.Crauchon_Bledmeer_Benowyc and <= AbstractGameKeep.eKeepType.Scathaig_Arvakr_Hurbury
                 && keep.OriginalRealm is not eRealm.None
                 && FrontierMobilityPolicy.GetFrontierRealm(keep.Region) == keep.OriginalRealm;
         }

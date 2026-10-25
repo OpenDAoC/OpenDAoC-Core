@@ -12,6 +12,7 @@ if(MSVC)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 
+option(BTUI_CHAT_PROFILE "Enable local chat allocation/frame profiling (never ship)" OFF)
 option(BTUI_BUILD_BRIDGE "Build the x86 D3D9 bridge and Windows support tools" ON)
 option(BTUI_BUILD_CEF_HOST "Build the CEF off-screen host" OFF)
 set(BTUI_CEF_ROOT "" CACHE PATH "Path to a matching CEF binary distribution")
@@ -57,6 +58,9 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(btui_fixed_pointer_map_tests tests/fixed_pointer_map_tests.cpp)
+    target_include_directories(btui_fixed_pointer_map_tests PRIVATE include)
+    add_test(NAME btui_fixed_pointer_map_tests COMMAND btui_fixed_pointer_map_tests)
     add_executable(btui_protocol_tests tests/protocol_tests.cpp)
     target_link_libraries(btui_protocol_tests PRIVATE btui_shared_surface)
     add_test(NAME btui_protocol_tests COMMAND btui_protocol_tests)
@@ -88,6 +92,7 @@ if(BUILD_TESTING)
     # list. Keep that existing entry point responsible for every native unit
     # test so a newly added test cannot be registered but left unbuilt.
     add_dependencies(btui_protocol_tests
+        btui_fixed_pointer_map_tests
         btui_keyboard_capture_policy_tests
         btui_input_repair_policy_tests
         btui_clipboard_paste_policy_tests
@@ -112,6 +117,10 @@ if(WIN32 AND BTUI_BUILD_BRIDGE)
     FetchContent_MakeAvailable(minhook)
 
     add_library(btui_game_bridge SHARED src/bridge_win.cpp)
+    if(BTUI_CHAT_PROFILE)
+        target_sources(btui_game_bridge PRIVATE src/chat_profile_win.cpp)
+        target_compile_definitions(btui_game_bridge PRIVATE BTUI_CHAT_PROFILE)
+    endif()
     target_compile_definitions(btui_game_bridge PRIVATE
         WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
     )
@@ -178,10 +187,16 @@ if(BTUI_BUILD_CEF_HOST)
     set_target_properties(btui_cef_host PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     )
+    # An existing CEF process can hold runtime DLLs open. Do not attempt to
+    # overwrite identical files on every development build.
+    set(BTUI_CEF_COPY_COMMAND copy_directory)
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.26")
+        set(BTUI_CEF_COPY_COMMAND copy_directory_if_different)
+    endif()
     add_custom_command(TARGET btui_cef_host POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        COMMAND ${CMAKE_COMMAND} -E ${BTUI_CEF_COPY_COMMAND}
             "${CEF_ROOT}/Release" "$<TARGET_FILE_DIR:btui_cef_host>"
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        COMMAND ${CMAKE_COMMAND} -E ${BTUI_CEF_COPY_COMMAND}
             "${CEF_ROOT}/Resources" "$<TARGET_FILE_DIR:btui_cef_host>"
         COMMENT "Copying CEF runtime binaries and resources"
     )

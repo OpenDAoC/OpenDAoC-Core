@@ -93,6 +93,7 @@ function Enhance({ playerInfo, inventoryItems, refetchInventory }: Props) {
   >([]);
   const [loadError, setLoadError] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [selectedGroupName, setSelectedGroupName] = useState("");
   const [selectedItemId, setSelectedItemId] = useState("");
   const [busyKey, setBusyKey] = useState("");
@@ -122,18 +123,23 @@ function Enhance({ playerInfo, inventoryItems, refetchInventory }: Props) {
   );
 
   const load = useCallback(() => {
-    return httpGet("enhance/get-players").then((response) => {
-      setLoaded(true);
-      if (!response || response.error) {
-        setLoadError(response?.error || "Could not load your gear.");
-        return;
-      }
+    return httpGet("enhance/get-players")
+      .then((response) => {
+        setLoaded(true);
+        if (!response || response.error) {
+          setLoadError(response?.error || "Could not load your gear.");
+          return;
+        }
 
-      setLoadError("");
-      setGroups(response.players || []);
-      setPrimaryCraftSkill(response.primaryCraftSkill);
-      applyRequests(response, () => undefined);
-    });
+        setLoadError("");
+        setGroups(response.players || []);
+        setPrimaryCraftSkill(response.primaryCraftSkill);
+        applyRequests(response, () => undefined);
+      })
+      .catch(() => {
+        setLoaded(true);
+        setLoadError("Could not load your gear. Please try Refresh again.");
+      });
   }, [applyRequests]);
 
   useEffect(() => {
@@ -451,7 +457,7 @@ function Enhance({ playerInfo, inventoryItems, refetchInventory }: Props) {
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <div
         data-tauri-drag-region
-        className="absolute top-0 left-[11px] right-[18px] flex h-[42px] items-center justify-end pt-3 pb-2"
+        className="absolute top-0 left-[11px] right-[18px] flex h-[42px] items-center justify-end gap-2 pt-3 pb-2"
       >
         <BTTextButton
           height={28}
@@ -459,6 +465,17 @@ function Enhance({ playerInfo, inventoryItems, refetchInventory }: Props) {
           onClick={() => setShowHowTo((value) => !value)}
         >
           {showHowTo ? "Back to gear" : "How it works"}
+        </BTTextButton>
+        <BTTextButton
+          height={28}
+          className="mt-[4px] min-w-[100px]"
+          disabled={refreshing || !!busyKey}
+          onClick={() => {
+            setRefreshing(true);
+            void load().finally(() => setRefreshing(false));
+          }}
+        >
+          {refreshing ? "Refreshing…" : "Refresh"}
         </BTTextButton>
       </div>
 

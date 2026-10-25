@@ -3122,7 +3122,7 @@ public sealed class QuestDirectorXmlLoaderTests
         IReadOnlyList<QuestDirectorObjective> travelerObjectives = travelersWay.Steps.SelectMany(step => step.Objectives).ToList();
         IReadOnlyList<QuestDirectorObjective> dorgaObjectives = dorga.Steps.SelectMany(step => step.Objectives).ToList();
         IReadOnlyList<QuestDirectorObjective> jewelObjectives = jewel.Steps.SelectMany(step => step.Objectives).ToList();
-        IReadOnlyList<QuestDirectorObjective> warriorObjectives = warrior.Steps.SelectMany(step => step.Objectives).ToList();
+        IReadOnlyList<QuestDirectorObjective> savageObjectives = savage.Steps.SelectMany(step => step.Objectives).ToList();
 
         Assert.Equal("midgard-rogue-epic-07-traveler-s-way", travelersWay.Id);
         Assert.Equal("ea745aa6-7576-454f-89ba-cefb1e34ecab", travelersWay.StartNpcId);
@@ -3140,8 +3140,8 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(dorga.Rewards.Items, reward => reward.ItemId == "dbe_106809");
         Assert.Contains(jewelObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "43a30238-993d-4b8d-9f6b-c9b541688cbe" && objective.Phrase == "Lalida is well");
         Assert.Contains(jewel.Rewards.Items, reward => reward.ItemId == "dbe_539753");
-        Assert.Contains(warriorObjectives, objective => objective.Type == "kill" && objective.Target == "hill cat" && objective.Count == 5);
-        Assert.Contains(warriorObjectives, objective => objective.Type == "kill" && objective.Target == "5d8e8093-5880-46ad-8476-3185ef1bbd35");
+        Assert.Contains(savageObjectives, objective => objective.Type == "kill" && objective.Target == "hill cat" && objective.Count == 5);
+        Assert.Contains(savageObjectives, objective => objective.Type == "kill" && objective.Target == "5d8e8093-5880-46ad-8476-3185ef1bbd35");
         Assert.Contains(savage.Rewards.Items, reward => reward.ItemId == "dbe_998637");
         Assert.Contains(thane.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "epic-midgard-arakane");
         Assert.Contains(rasczel.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "100005421");
