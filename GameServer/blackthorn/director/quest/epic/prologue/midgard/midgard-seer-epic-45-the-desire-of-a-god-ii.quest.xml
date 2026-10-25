@@ -97,13 +97,8 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="1000000000"
-             money="800000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="seer45healing-hand-pin"
-              class="26" />
-        <item itemId="seer45world-engraved-pin"
-              class="28" />
+        <rewards experience="1000000000" money="800000" realmPoints="0" bountyPoints="0">
+        <item itemId="seer45healing-hand-pin" count="1" class="26" />
+        <item itemId="seer45world-engraved-pin" count="1" class="28" />
     </rewards>
 </quest>
