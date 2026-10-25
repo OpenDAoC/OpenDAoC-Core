@@ -358,15 +358,8 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="95000"
-             money="1500"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_947780"
-              count="1"
-              class="22" />
-        <item itemId="dbe_998637"
-              count="1"
-              class="32" />
+        <rewards experience="95000" money="1500" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_947780" count="1" class="22" />
+        <item itemId="dbe_998637" count="1" class="32" />
     </rewards>
 </quest>
