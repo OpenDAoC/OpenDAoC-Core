@@ -187,69 +187,36 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="4795976908"
-             money="50000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="WarriorEpicArms"
-              class="22" />
-        <item itemId="WarriorEpicBoots"
-              class="22" />
-        <item itemId="WarriorEpicGloves"
-              class="22" />
-        <item itemId="WarriorEpicHelm"
-              class="22" />
-        <item itemId="WarriorEpicLegs"
-              class="22" />
-        <item itemId="WarriorEpicVest"
-              class="22" />
-        <item itemId="BerserkerEpicArms"
-              class="31" />
-        <item itemId="BerserkerEpicBoots"
-              class="31" />
-        <item itemId="BerserkerEpicGloves"
-              class="31" />
-        <item itemId="BerserkerEpicHelm"
-              class="31" />
-        <item itemId="BerserkerEpicLegs"
-              class="31" />
-        <item itemId="BerserkerEpicVest"
-              class="31" />
-        <item itemId="SkaldEpicArms"
-              class="24" />
-        <item itemId="SkaldEpicBoots"
-              class="24" />
-        <item itemId="SkaldEpicGloves"
-              class="24" />
-        <item itemId="SkaldEpicHelm"
-              class="24" />
-        <item itemId="SkaldEpicLegs"
-              class="24" />
-        <item itemId="SkaldEpicVest"
-              class="24" />
-        <item itemId="ThaneEpicArms"
-              class="21" />
-        <item itemId="ThaneEpicBoots"
-              class="21" />
-        <item itemId="ThaneEpicGloves"
-              class="21" />
-        <item itemId="ThaneEpicHelm"
-              class="21" />
-        <item itemId="ThaneEpicLegs"
-              class="21" />
-        <item itemId="ThaneEpicVest"
-              class="21" />
-        <item itemId="SavageEpicArms"
-              class="32" />
-        <item itemId="SavageEpicBoots"
-              class="32" />
-        <item itemId="SavageEpicGloves"
-              class="32" />
-        <item itemId="SavageEpicHelm"
-              class="32" />
-        <item itemId="SavageEpicLegs"
-              class="32" />
-        <item itemId="SavageEpicVest"
-              class="32" />
+        <rewards experience="4795976908" money="50000" realmPoints="0" bountyPoints="0">
+        <item itemId="WarriorEpicArms" count="1" class="22" />
+        <item itemId="WarriorEpicBoots" count="1" class="22" />
+        <item itemId="WarriorEpicGloves" count="1" class="22" />
+        <item itemId="WarriorEpicHelm" count="1" class="22" />
+        <item itemId="WarriorEpicLegs" count="1" class="22" />
+        <item itemId="WarriorEpicVest" count="1" class="22" />
+        <item itemId="BerserkerEpicArms" count="1" class="31" />
+        <item itemId="BerserkerEpicBoots" count="1" class="31" />
+        <item itemId="BerserkerEpicGloves" count="1" class="31" />
+        <item itemId="BerserkerEpicHelm" count="1" class="31" />
+        <item itemId="BerserkerEpicLegs" count="1" class="31" />
+        <item itemId="BerserkerEpicVest" count="1" class="31" />
+        <item itemId="SkaldEpicArms" count="1" class="24" />
+        <item itemId="SkaldEpicBoots" count="1" class="24" />
+        <item itemId="SkaldEpicGloves" count="1" class="24" />
+        <item itemId="SkaldEpicHelm" count="1" class="24" />
+        <item itemId="SkaldEpicLegs" count="1" class="24" />
+        <item itemId="SkaldEpicVest" count="1" class="24" />
+        <item itemId="ThaneEpicArms" count="1" class="21" />
+        <item itemId="ThaneEpicBoots" count="1" class="21" />
+        <item itemId="ThaneEpicGloves" count="1" class="21" />
+        <item itemId="ThaneEpicHelm" count="1" class="21" />
+        <item itemId="ThaneEpicLegs" count="1" class="21" />
+        <item itemId="ThaneEpicVest" count="1" class="21" />
+        <item itemId="SavageEpicArms" count="1" class="32" />
+        <item itemId="SavageEpicBoots" count="1" class="32" />
+        <item itemId="SavageEpicGloves" count="1" class="32" />
+        <item itemId="SavageEpicHelm" count="1" class="32" />
+        <item itemId="SavageEpicLegs" count="1" class="32" />
+        <item itemId="SavageEpicVest" count="1" class="32" />
     </rewards>
 </quest>
