@@ -219,8 +219,11 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="10597216"
-             money="10000"
-             realmPoints="0"
-             bountyPoints="0" />
+        <rewards experience="10597216" money="10000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_36149" count="1" class="21" />
+        <item itemId="dbe_561661" count="1" class="24" />
+        <item itemId="dbe_284662" count="1" class="22" />
+        <item itemId="dbe_467729" count="1" class="31" />
+        <item itemId="dbe_335856" count="1" class="32" />
+    </rewards>
 </quest>
