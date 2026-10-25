@@ -70,8 +70,6 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="0"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0" />
+        <rewards experience="600000000" money="0" realmPoints="0" bountyPoints="0">
+    </rewards>
 </quest>
