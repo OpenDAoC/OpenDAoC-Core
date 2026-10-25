@@ -71,15 +71,6 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="1156317648"
-             money="30000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="rog48dance"
-              count="1"
-              class="23" />
-        <item itemId="rog48snow"
-              count="1"
-              class="25" />
+        <rewards experience="1156317648" money="30000" realmPoints="0" bountyPoints="0">
     </rewards>
 </quest>
