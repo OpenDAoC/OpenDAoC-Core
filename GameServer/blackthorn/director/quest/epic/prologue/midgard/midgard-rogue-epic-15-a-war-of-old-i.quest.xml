@@ -162,15 +162,8 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="860160"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_101919"
-              count="1"
-              class="23" />
-        <item itemId="dbe_110288"
-              count="1"
-              class="25" />
+        <rewards experience="860160" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_101919" count="1" class="23" />
+        <item itemId="dbe_110288" count="1" class="25" />
     </rewards>
 </quest>
