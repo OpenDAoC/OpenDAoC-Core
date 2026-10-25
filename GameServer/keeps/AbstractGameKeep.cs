@@ -33,6 +33,11 @@ namespace DOL.GS.Keeps
 		}
 
 		public FrontiersPortalStone TeleportStone;
+		/// <summary>
+		/// The keep's single relic pad.  Keep pads are loaded from KeepPosition rows;
+		/// temple pads are separate world objects and are not stored here.
+		/// </summary>
+		public DOL.GS.GameRelicPad RelicPad;
 		public KeepArea Area;
 		private bool _pendingRelicDoorReset;
 
@@ -263,8 +268,8 @@ namespace DOL.GS.Keeps
 			Bolg_Hlidskialf_Erasleigh = 3,
 			nGed_Glenlock_Boldiam = 4,
 			DaBehnn_Blendrake_Sursbrooke = 5,
-			Scathaig_Fensalir_Renaris = 6,
-			Ailinne_Arvakr_Hurbury = 7,
+			Ailinne_Fensalir_Renaris = 6,
+			Scathaig_Arvakr_Hurbury = 7,
 		}
 
 		#region Properties
@@ -654,6 +659,12 @@ namespace DOL.GS.Keeps
 				d.AddToWorld();
 			}
 
+			if (RelicPad != null)
+			{
+				RelicPad.Delete();
+				RelicPad = null;
+			}
+
 			UnloadTimers();
 			GameEventMgr.RemoveHandler(CurrentRegion, RegionEvent.PlayerEnter, new DOLEventHandler(SendKeepInit));
 			if (area != null)
@@ -972,7 +983,10 @@ namespace DOL.GS.Keeps
 		/// <param name="targetLevel">the target level</param>
 		public virtual void ChangeLevel(byte targetLevel)
 		{
+			int previousHeight = Height;
 			this.Level = targetLevel;
+			int newHeight = Height;
+			bool appearanceUpdated = PathfindingProvider.Instance.UpdateKeepAppearance(this);
 
 			foreach (GameKeepComponent comp in this.KeepComponents)
 			{
@@ -982,6 +996,8 @@ namespace DOL.GS.Keeps
 					player.Out.SendKeepComponentDetailUpdate(comp);
 
 				comp.FillPositions();
+				if (appearanceUpdated)
+					comp.ForceNearbyNpcReplots();
 			}
 
 			foreach (GameKeepGuard guard in this.Guards.Values)
@@ -1000,7 +1016,8 @@ namespace DOL.GS.Keeps
 			}
 
 			KeepGuildMgr.SendLevelChangeMessage(this);
-			ResetPlayersOfKeep();
+			if (newHeight < previousHeight)
+				ResetPlayersOfKeep();
 
 			this.SaveIntoDatabase();
 		}
@@ -1257,13 +1274,14 @@ namespace DOL.GS.Keeps
 			PlayerMgr.BroadcastCapture(this);
 			_pendingRelicDoorReset = HasRelicInsideKeepArea();
 
-            Level = (byte)ServerProperties.Properties.STARTING_KEEP_LEVEL;
-
-			//if a guild holds the keep, we release it
+			// Run the same level-update pipeline used by a normal level change.
+			// Reset used to assign Level directly, which left height-dependent
+			// positions (lords and relic pads) at the old keep height.
+			// Release() already calls ChangeLevel() for claimed keeps.
 			if (Guild != null)
-			{
 				Release();
-			}
+			else
+				ChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_LEVEL);
 
 			// A captured keep starts with fully repaired walls and towers.
 			// Clear the raised state first so destroyed tower components return to
@@ -1306,9 +1324,6 @@ namespace DOL.GS.Keeps
 			// We reset all doors immediately unless a relic is still inside the keep area.
 			if (!_pendingRelicDoorReset)
 				ResetDoors(realm);
-
-			//we make sure all players are not in the air
-			ResetPlayersOfKeep();
 
 			//we reset the guards
 			foreach (GameKeepGuard guard in Guards.Values)
@@ -1366,7 +1381,6 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		protected void ResetPlayersOfKeep()
 		{
-			return;
 			ushort distance = 0;
 			int id = 0;
 			if (this is GameKeepTower)
