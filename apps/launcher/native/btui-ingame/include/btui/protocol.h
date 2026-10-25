@@ -313,6 +313,13 @@ enum class WindowCommandType : std::uint32_t
     // is pressed. The CEF host consumes this; the launcher never observes the
     // physical key or its modifiers.
     Toggle = 2,
+    // Native DAoC chat hover. url holds the bracketed item name; an empty name hides it.
+    NativeChatHover = 3,
+    NativeChatValidate = 4,
+    NativeChatResolved = 5,
+    ChatLinkItem = 6,
+    ChatLinkInsert = 7,
+    ChatLinkOpen = 8,
 };
 
 struct WindowCommand

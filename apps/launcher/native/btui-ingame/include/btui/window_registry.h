@@ -66,6 +66,7 @@ public:
     [[nodiscard]] std::vector<WindowDescriptor> ListWindows() const;
     [[nodiscard]] std::uint32_t FocusedWindowId() const;
     [[nodiscard]] AccessTokenState GetAccessToken() const;
+    [[nodiscard]] std::uint32_t GetAccessTokenGeneration() const;
     [[nodiscard]] std::uint32_t BridgeHeartbeat() const;
     [[nodiscard]] NameplateRequestState GetNameplateRequest() const;
     [[nodiscard]] ProfileIniRequestState GetProfileIniRequest() const;
@@ -97,7 +98,10 @@ public:
         const std::filesystem::path& surface_path,
         const std::filesystem::path& native_surface_path);
     bool PublishToggleWindow(std::string_view key);
-    bool ConsumeCommand(protocol::WindowCommand& command);
+    bool PublishNativeChatHover(std::string_view name, std::int32_t x, std::int32_t y,
+        std::uint32_t width, std::uint32_t height,
+        protocol::WindowCommandType type = protocol::WindowCommandType::NativeChatHover);
+    bool ConsumeCommand(protocol::WindowCommand& command, bool chat_resolutions = false);
 
 private:
     void Close();

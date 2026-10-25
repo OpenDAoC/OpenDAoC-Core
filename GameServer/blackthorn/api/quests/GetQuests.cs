@@ -187,6 +187,34 @@ namespace DOL.GS
             return BTCache.GetOrUpdate(cacheKey, () => BuildAvailableQuestMarkerSummaries(realm, playerLevel, capQuestXpToPlayerLevel), AvailableQuestCacheSeconds);
         }
 
+        internal static string GetChatLinkQuestName(BTPlayer player, int questId)
+        {
+            // Reuse the player's existing ID indexes; do not copy the journal
+            // or construct steps/rewards/markers just to read a single name.
+            var progress = player.FindRewardQuestProgress(questId, finished: false);
+            if (progress != null && progress.Category != "ingameonly") return progress.Name;
+            progress = player.FindRewardQuestProgress(questId, finished: true);
+            if (progress != null)
+            {
+                var hiddenIds = player.TempProperties.GetProperty<List<int>>("QUEST_IDS_TO_HIDE");
+                if (hiddenIds?.Contains(questId) == true || INTRODUCTION_QUEST_IDs.Contains(questId) ||
+                    string.Equals(progress.Category, "Introduction", StringComparison.OrdinalIgnoreCase)) return progress.Name;
+            }
+            // Build one ID index per existing catalog/version, not per share.
+            long version = Volatile.Read(ref _availableQuestCatalogVersion);
+            string key = $"CHAT_LINK_QUESTS_{version}_{(int)player.Realm}_{player.Level}";
+            var byId = BTCache.GetOrUpdate(key, () =>
+            {
+                var index = new Dictionary<int, AvailableQuestCatalogEntry>();
+                foreach (var entry in GetAvailableQuestCatalogEntries(player.Realm, player.Level, false)) index[entry.Quest.ID] = entry;
+                return index;
+            }, AvailableQuestCacheSeconds);
+            if (byId.TryGetValue(questId, out var available) &&
+                !IsDynamicTimedQuestExpired(available.QuestType, available.EndTime) &&
+                DailyQuestRotationManager.IsActiveForRealm(available.Template, player.Realm)) return available.Quest.Name;
+            return null;
+        }
+
         public static List<BTUIQuest> GetAvailableQuests(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel = false, BTPlayer player = null)
         {
             if (player != null)

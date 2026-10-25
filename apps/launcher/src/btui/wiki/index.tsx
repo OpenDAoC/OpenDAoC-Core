@@ -5,6 +5,7 @@ import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { WindowType } from "../../util";
 import { readWiki, searchWiki } from "./api";
 import Article from "./Article";
+import LinkInChatButton from "../chat-links/LinkInChatButton";
 import "../shared.css";
 
 export default function WikiWindow() {
@@ -31,6 +32,20 @@ export default function WikiWindow() {
     staleTime: 0,
   });
   const navigate = (id: string) => setHistory((current) => [...current, id]);
+  useEffect(() => {
+    const apply = (payload: unknown) => {
+      const id = (payload as { wikiPageId?: unknown })?.wikiPageId;
+      if (typeof id === "string" && /^[a-f0-9-]{32,36}$/i.test(id))
+        setHistory([id]);
+    };
+    const listener = (event: Event) => apply((event as CustomEvent).detail);
+    apply(
+      (window as unknown as { __btuiWindowExtraData?: unknown })
+        .__btuiWindowExtraData,
+    );
+    window.addEventListener("btui-window-extra-data", listener);
+    return () => window.removeEventListener("btui-window-extra-data", listener);
+  }, []);
   useEffect(() => {
     document.getElementById("wiki-article-scroll")?.scrollTo(0, 0);
   }, [selected]);
@@ -60,6 +75,11 @@ export default function WikiWindow() {
               Guides, classes and knowledge of the realms
             </p>
           </div>
+          {page.data && (
+            <LinkInChatButton
+              request={{ kind: "wiki", pageId: page.data.id }}
+            />
+          )}
           {selected && (
             <button
               className="rounded border border-neutral-600 px-3 py-1 text-sm hover:bg-neutral-800"

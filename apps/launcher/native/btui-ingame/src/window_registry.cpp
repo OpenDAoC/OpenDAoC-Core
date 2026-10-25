@@ -410,6 +410,14 @@ std::uint32_t SharedWindowRegistry::FocusedWindowId() const
     return LoadAcquire(static_cast<const WindowRegistryHeader*>(mapping_)->focused_window_id);
 }
 
+std::uint32_t SharedWindowRegistry::GetAccessTokenGeneration() const
+{
+    if (!IsOpen()) return 0;
+    const auto sequence = LoadAcquire(static_cast<const WindowRegistryHeader*>(mapping_)->access_token_sequence);
+    // While a writer is active, retain the last completed generation.
+    return sequence / 2U;
+}
+
 AccessTokenState SharedWindowRegistry::GetAccessToken() const
 {
     AccessTokenState result;
@@ -615,7 +623,46 @@ bool SharedWindowRegistry::PublishToggleWindow(std::string_view key)
     return false;
 }
 
-bool SharedWindowRegistry::ConsumeCommand(protocol::WindowCommand& command)
+bool SharedWindowRegistry::PublishNativeChatHover(std::string_view name,
+    std::int32_t x, std::int32_t y, std::uint32_t width, std::uint32_t height, protocol::WindowCommandType type)
+{
+    if (!IsOpen() || name.size() > 160) return false;
+    auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
+    // Coalesce pending pointer changes. Otherwise an older show in a higher
+    // queue slot can arrive after a newer hide in a reused lower slot.
+    for (std::uint32_t pending : {1U, 0U})
+    {
+        for (protocol::WindowCommand& command : header.commands)
+        {
+            std::uint32_t expected = pending;
+            if (!std::atomic_ref(command.active).compare_exchange_strong(
+                    expected, 2U, std::memory_order_acq_rel)) continue;
+            if (pending == 1U && (command.type != static_cast<std::uint32_t>(type) ||
+                (type != protocol::WindowCommandType::NativeChatHover && std::string_view(command.url) != name)))
+            {
+                StoreRelease(command.active, 1U);
+                continue;
+            }
+            command.type = static_cast<std::uint32_t>(type);
+            command.sequence += 1U;
+            command.x = x;
+            command.y = y;
+            command.width = width;
+            command.height = height;
+            std::memset(command.key, 0, sizeof(command.key));
+            std::memcpy(command.key, "overlay-tooltip", 15);
+            std::memset(command.url, 0, sizeof(command.url));
+            std::memcpy(command.url, name.data(), name.size());
+            std::memset(command.surface_path, 0, sizeof(command.surface_path));
+            std::memset(command.native_surface_path, 0, sizeof(command.native_surface_path));
+            StoreRelease(command.active, 1U);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool SharedWindowRegistry::ConsumeCommand(protocol::WindowCommand& command, bool chat_resolutions)
 {
     if (!IsOpen()) return false;
     auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
@@ -625,6 +672,12 @@ bool SharedWindowRegistry::ConsumeCommand(protocol::WindowCommand& command)
         if (!std::atomic_ref(candidate.active).compare_exchange_strong(
                 expected, 2U, std::memory_order_acq_rel))
         {
+            continue;
+        }
+        if ((candidate.type == static_cast<std::uint32_t>(protocol::WindowCommandType::NativeChatResolved) ||
+             candidate.type == static_cast<std::uint32_t>(protocol::WindowCommandType::ChatLinkInsert)) != chat_resolutions)
+        {
+            StoreRelease(candidate.active, 1U);
             continue;
         }
         command = candidate;

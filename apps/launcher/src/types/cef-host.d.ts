@@ -9,6 +9,16 @@ declare global {
       setWindowPosition(x: number, y: number): boolean;
       setKeyboardCapture(capture: boolean): boolean;
       setVisible(visible: boolean): boolean;
+      resolveChatLink?(
+        name: string,
+        requestId: number,
+        valid: boolean,
+      ): boolean;
+      insertChatLink?(
+        text: string,
+        openDraft: boolean,
+        requestId: number,
+      ): boolean;
       setWindowSize(width: number, height: number): boolean;
       resetWindowSize(): boolean;
       openExternal(url: string): boolean;
