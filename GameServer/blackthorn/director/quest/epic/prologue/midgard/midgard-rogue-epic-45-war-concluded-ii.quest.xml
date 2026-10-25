@@ -97,8 +97,8 @@
             </on-complete>
         </step>
     </steps>
-                                <rewards experience="608000000" money="40000" realmPoints="0" bountyPoints="0">
-                    <item itemId="rog48snow" count="1" class="25" />
-                    <item itemId="rog48dance" count="1" class="23" />
-                </rewards>
+                                                                <rewards experience="608000000" money="20000" realmPoints="0" bountyPoints="0">
+                                    <item itemId="rog48snow" count="1" class="25" />
+                                    <item itemId="rog48dance" count="1" class="23" />
+                                </rewards>
 </quest>
