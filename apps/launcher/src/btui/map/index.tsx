@@ -62,6 +62,7 @@ import { buildTownClusters, TownCluster } from "./townClustering";
 import { BTWindowShell, BTTooltip } from "../design-system";
 import { usePlayerPosition } from "../../hooks/usePlayerPosition";
 import { applyLivePlayerCoordinates } from "./livePlayerMarker";
+import LinkInChatButton from "../chat-links/LinkInChatButton";
 
 const MapRenderer = lazy(() => import("./MapRenderer"));
 const QuestPanel = lazy(() => import("./QuestPanel"));
@@ -759,6 +760,41 @@ function Map() {
     currentMapZoneId: currentMap?.ZoneID,
     setOverrideMapZone,
   });
+
+  const [sharedQuestRequest, setSharedQuestRequest] = useState<{
+    id: number;
+  }>();
+  const [sharedQuestError, setSharedQuestError] = useState("");
+  useEffect(() => {
+    const apply = (data: { sharedQuestId?: number } | undefined) => {
+      if (Number.isInteger(data?.sharedQuestId) && data!.sharedQuestId! > 0)
+        setSharedQuestRequest({ id: data!.sharedQuestId! });
+    };
+    const listener = (event: Event) => apply((event as CustomEvent).detail);
+    apply(
+      (
+        window as unknown as {
+          __btuiWindowExtraData?: { sharedQuestId?: number };
+        }
+      ).__btuiWindowExtraData,
+    );
+    window.addEventListener("btui-window-extra-data", listener);
+    return () => window.removeEventListener("btui-window-extra-data", listener);
+  }, []);
+  useEffect(() => {
+    if (!sharedQuestRequest || !isFetched || !quests) return;
+    const quest = quests.find((q) => q.id === sharedQuestRequest.id);
+    setSharedQuestRequest(undefined);
+    updateMapSettings({ showQuestsPanel: true });
+    if (!quest) {
+      setSharedQuestError(
+        "This quest is unavailable for your current character.",
+      );
+      return;
+    }
+    setSharedQuestError("");
+    onSelectQuest(quest);
+  }, [sharedQuestRequest, quests, isFetched, onSelectQuest, updateMapSettings]);
 
   // Use pan/zoom hook
   const innerTransformRef = useRef<HTMLDivElement>(null);
@@ -1509,6 +1545,17 @@ function Map() {
                     onClick={(event) => event.stopPropagation()}
                     onContextMenu={(event) => event.preventDefault()}
                   >
+                    <div className="p-2">
+                      <LinkInChatButton
+                        request={{
+                          kind: "location",
+                          zoneId: mapPingContextMenu.zoneId,
+                          x: mapPingContextMenu.x,
+                          y: mapPingContextMenu.y,
+                          z: mapPingContextMenu.z,
+                        }}
+                      />
+                    </div>
                     <button
                       className="flex h-[26px] w-full items-center gap-2 whitespace-nowrap px-3 text-left text-[13px] text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white"
                       onClick={() => void sendMapPingToGroup()}
@@ -1527,6 +1574,21 @@ function Map() {
             </div>
             {showQuestsPanel && (
               <div className="relative w-[372px]">
+                {sharedQuestError && (
+                  <p
+                    role="alert"
+                    className="bg-neutral-950 p-2 text-sm text-neutral-200"
+                  >
+                    {sharedQuestError}
+                  </p>
+                )}
+                {selectedQuest && (
+                  <div className="border-b border-neutral-700 bg-neutral-950 p-2">
+                    <LinkInChatButton
+                      request={{ kind: "quest", questId: selectedQuest.id }}
+                    />
+                  </div>
+                )}
                 {showNpcQuestList &&
                   (!selectedQuestId || selectedQuestId <= 0) &&
                   !customRightSide &&

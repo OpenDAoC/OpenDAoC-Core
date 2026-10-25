@@ -211,6 +211,21 @@ async function installDevelopmentBridgeOverride(
     () => true,
     () => false,
   );
+  if (destinationExists) {
+    const [sourceBytes, installedBytes] = await Promise.all([
+      readFile(source),
+      readFile(destination),
+    ]);
+    // Another test client can hold the DLL open. Identical bytes need no write;
+    // a different build still fails clearly until that client is closed.
+    if (sourceBytes.equals(installedBytes)) {
+      console.info("[CEF dev] Reusing matching bridge override", {
+        source,
+        destination,
+      });
+      return;
+    }
+  }
   const backupExists = await access(backup).then(
     () => true,
     () => false,

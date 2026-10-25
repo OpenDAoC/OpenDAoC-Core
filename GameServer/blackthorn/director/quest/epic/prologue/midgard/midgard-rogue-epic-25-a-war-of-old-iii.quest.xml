@@ -116,9 +116,8 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="10597216"
-             money="10000"
-             realmPoints="0"
-             bountyPoints="0">
+        <rewards experience="10597216" money="10000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_260890" count="1" class="25" />
+        <item itemId="dbe_128621" count="1" class="23" />
     </rewards>
 </quest>

@@ -14085,6 +14085,17 @@ namespace DOL.GS
             return false;
         }
 
+        internal PlayerRewardQuestProgress FindRewardQuestProgress(int id, bool finished)
+        {
+            if (finished)
+            {
+                lock (_questListFinishedLock)
+                    return _finishedRewardQuestsById.TryGetValue(id, out var quests) && quests.Count > 0 ? quests[0] : null;
+            }
+            lock (_questListLock)
+                return _activeRewardQuestsById.TryGetValue(id, out var quest) ? quest : null;
+        }
+
         public bool IsDoingDataQuest(int id)
         {
             lock (_questListLock)

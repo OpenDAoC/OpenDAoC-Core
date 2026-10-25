@@ -110,15 +110,8 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="76562168"
-             money="20000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_94594"
-              count="1"
-              class="23" />
-        <item itemId="midgard_rogue_epic_30_a_war_of_old_iv_reward_25"
-              count="1"
-              class="25" />
+        <rewards experience="76562168" money="20000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_94594" count="1" class="23" />
+        <item itemId="midgard_rogue_epic_30_a_war_of_old_iv_reward_25" count="1" class="25" />
     </rewards>
 </quest>

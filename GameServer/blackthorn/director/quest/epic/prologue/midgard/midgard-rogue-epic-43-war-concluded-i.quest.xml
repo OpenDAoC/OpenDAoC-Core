@@ -70,8 +70,8 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="0"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0" />
+                                                                <rewards experience="600000000" money="20000" realmPoints="0" bountyPoints="0">
+                                    <item itemId="dbe_483945" count="1" class="23" />
+                                    <item itemId="dbe_321030" count="1" class="25" />
+                                </rewards>
 </quest>
