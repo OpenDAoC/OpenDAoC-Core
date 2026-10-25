@@ -107,10 +107,10 @@ namespace DOL.GS.Keeps
             {
                 Albion_Archer.AddNPCEquipment(eInventorySlot.Cloak, 92);
                 Albion_Archer.AddNPCEquipment(eInventorySlot.TorsoArmor, 728);
-                Albion_Archer.AddNPCEquipment(eInventorySlot.LegsArmor, 663);
-                Albion_Archer.AddNPCEquipment(eInventorySlot.ArmsArmor, 664);
-                Albion_Archer.AddNPCEquipment(eInventorySlot.HandsArmor, 665);
-                Albion_Archer.AddNPCEquipment(eInventorySlot.FeetArmor, 666);
+                Albion_Archer.AddNPCEquipment(eInventorySlot.LegsArmor, 52);
+                Albion_Archer.AddNPCEquipment(eInventorySlot.ArmsArmor, 53);
+                Albion_Archer.AddNPCEquipment(eInventorySlot.HandsArmor, 80);
+                Albion_Archer.AddNPCEquipment(eInventorySlot.FeetArmor, 54);
                 Albion_Archer.AddNPCEquipment(eInventorySlot.DistanceWeapon, 849);
                 Albion_Archer.AddNPCEquipment(eInventorySlot.RightHandWeapon, 653);
                 Albion_Archer.AddNPCEquipment(eInventorySlot.LeftHandWeapon, 59);
@@ -279,12 +279,12 @@ namespace DOL.GS.Keeps
             if (!Midgard_Archer.LoadFromDatabase("midgard_archer"))
             {
                 Midgard_Archer.AddNPCEquipment(eInventorySlot.Cloak, 677);
-                Midgard_Archer.AddNPCEquipment(eInventorySlot.TorsoArmor, 668);
-                Midgard_Archer.AddNPCEquipment(eInventorySlot.LegsArmor, 2943);
-                Midgard_Archer.AddNPCEquipment(eInventorySlot.ArmsArmor, 2944);
-                Midgard_Archer.AddNPCEquipment(eInventorySlot.HandsArmor, 2945);
-                Midgard_Archer.AddNPCEquipment(eInventorySlot.FeetArmor, 2946);
-                Midgard_Archer.AddNPCEquipment(eInventorySlot.HeadArmor, 2874);
+                Midgard_Archer.AddNPCEquipment(eInventorySlot.TorsoArmor, 756);
+                Midgard_Archer.AddNPCEquipment(eInventorySlot.LegsArmor, 271);
+                Midgard_Archer.AddNPCEquipment(eInventorySlot.ArmsArmor, 252);
+                Midgard_Archer.AddNPCEquipment(eInventorySlot.HandsArmor, 253);
+                Midgard_Archer.AddNPCEquipment(eInventorySlot.FeetArmor, 254);
+                //Midgard_Archer.AddNPCEquipment(eInventorySlot.HeadArmor, 2874);
                 Midgard_Archer.AddNPCEquipment(eInventorySlot.DistanceWeapon, 1037);
                 Midgard_Archer.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 328);
                 Midgard_Archer.AddNPCEquipment(eInventorySlot.LeftHandWeapon, 59);
@@ -456,12 +456,12 @@ namespace DOL.GS.Keeps
             if (!Hibernia_Archer.LoadFromDatabase("hibernia_archer"))
             {
                 Hibernia_Archer.AddNPCEquipment(eInventorySlot.Cloak, 678);
-                Hibernia_Archer.AddNPCEquipment(eInventorySlot.TorsoArmor, 667);
-                Hibernia_Archer.AddNPCEquipment(eInventorySlot.LegsArmor, 989);
-                Hibernia_Archer.AddNPCEquipment(eInventorySlot.ArmsArmor, 990);
-                Hibernia_Archer.AddNPCEquipment(eInventorySlot.HandsArmor, 991);
-                Hibernia_Archer.AddNPCEquipment(eInventorySlot.FeetArmor, 992);
-                Hibernia_Archer.AddNPCEquipment(eInventorySlot.HeadArmor, 1207);
+                Hibernia_Archer.AddNPCEquipment(eInventorySlot.TorsoArmor, 815);
+                Hibernia_Archer.AddNPCEquipment(eInventorySlot.LegsArmor, 424);
+                Hibernia_Archer.AddNPCEquipment(eInventorySlot.ArmsArmor, 425);
+                Hibernia_Archer.AddNPCEquipment(eInventorySlot.HandsArmor, 426);
+                Hibernia_Archer.AddNPCEquipment(eInventorySlot.FeetArmor, 427);
+                // Hibernia_Archer.AddNPCEquipment(eInventorySlot.HeadArmor, 835);
                 Hibernia_Archer.AddNPCEquipment(eInventorySlot.DistanceWeapon, 919);
                 Hibernia_Archer.AddNPCEquipment(eInventorySlot.RightHandWeapon, 643);
                 Hibernia_Archer.AddNPCEquipment(eInventorySlot.LeftHandWeapon, 643);
