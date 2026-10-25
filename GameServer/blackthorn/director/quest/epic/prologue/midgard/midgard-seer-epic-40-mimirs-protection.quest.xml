@@ -221,33 +221,14 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="788945892"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="seer40large"
-              choice="true"
-              class="26" />
-        <item itemId="seer40staff"
-              choice="true"
-              class="26" />
-        <item itemId="seer40guard"
-              choice="true"
-              class="26" />
-        <item itemId="seer40hammer"
-              choice="true"
-              class="26" />
-        <item itemId="seer40large"
-              choice="true"
-              class="28" />
-        <item itemId="seer40staff"
-              choice="true"
-              class="28" />
-        <item itemId="seer40guard"
-              choice="true"
-              class="28" />
-        <item itemId="seer40hammer"
-              choice="true"
-              class="28" />
+        <rewards experience="788945892" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="seer40large" count="1" class="26" choice="true" />
+        <item itemId="seer40staff" count="1" class="26" choice="true" />
+        <item itemId="seer40guard" count="1" class="26" choice="true" />
+        <item itemId="seer40hammer" count="1" class="26" choice="true" />
+        <item itemId="seer40large" count="1" class="28" choice="true" />
+        <item itemId="seer40staff" count="1" class="28" choice="true" />
+        <item itemId="seer40guard" count="1" class="28" choice="true" />
+        <item itemId="seer40hammer" count="1" class="28" choice="true" />
     </rewards>
 </quest>
