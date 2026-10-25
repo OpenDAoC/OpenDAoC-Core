@@ -134,13 +134,8 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="1460541480"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_892704"
-              class="26" />
-        <item itemId="dbe_37866"
-              class="28" />
+        <rewards experience="1460541480" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_892704" count="1" class="26" />
+        <item itemId="dbe_37866" count="1" class="28" />
     </rewards>
 </quest>
