@@ -104,45 +104,18 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="0"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="HunterEpicArms"
-              count="1"
-              class="25" />
-        <item itemId="HunterEpicBoots"
-              count="1"
-              class="25" />
-        <item itemId="HunterEpicGloves"
-              count="1"
-              class="25" />
-        <item itemId="HunterEpicHelm"
-              count="1"
-              class="25" />
-        <item itemId="HunterEpicLegs"
-              count="1"
-              class="25" />
-        <item itemId="HunterEpicVest"
-              count="1"
-              class="25" />
-        <item itemId="ShadowbladeEpicArms"
-              count="1"
-              class="23" />
-        <item itemId="ShadowbladeEpicBoots"
-              count="1"
-              class="23" />
-        <item itemId="ShadowbladeEpicGloves"
-              count="1"
-              class="23" />
-        <item itemId="ShadowbladeEpicHelm"
-              count="1"
-              class="23" />
-        <item itemId="ShadowbladeEpicLegs"
-              count="1"
-              class="23" />
-        <item itemId="ShadowbladeEpicVest"
-              count="1"
-              class="23" />
+        <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="HunterEpicArms" count="1" class="25" />
+        <item itemId="HunterEpicBoots" count="1" class="25" />
+        <item itemId="HunterEpicGloves" count="1" class="25" />
+        <item itemId="HunterEpicHelm" count="1" class="25" />
+        <item itemId="HunterEpicLegs" count="1" class="25" />
+        <item itemId="HunterEpicVest" count="1" class="25" />
+        <item itemId="ShadowbladeEpicArms" count="1" class="23" />
+        <item itemId="ShadowbladeEpicBoots" count="1" class="23" />
+        <item itemId="ShadowbladeEpicGloves" count="1" class="23" />
+        <item itemId="ShadowbladeEpicHelm" count="1" class="23" />
+        <item itemId="ShadowbladeEpicLegs" count="1" class="23" />
+        <item itemId="ShadowbladeEpicVest" count="1" class="23" />
     </rewards>
 </quest>
