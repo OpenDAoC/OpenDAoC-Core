@@ -344,6 +344,15 @@ namespace DOL.GS.Keeps
 			}
 		}
 
+		/// <summary>
+		/// The target level for upgrading or downgrading
+		/// </summary>
+		public byte TargetLevel
+		{
+			get { return DBKeep.TargetLevel; }
+			private set { DBKeep.TargetLevel = value; }
+		}
+
 		public virtual int RealmPointsValue()
 		{
 			return GameServer.ServerRules.GetRealmPointsForKeep(this);
@@ -697,8 +706,15 @@ namespace DOL.GS.Keeps
 					StartDeductionTimer();
 				}
 			}
-			if (Level < ServerProperties.Properties.MAX_KEEP_LEVEL && Guild != null)
-				StartChangeLevel((byte)ServerProperties.Properties.MAX_KEEP_LEVEL);
+			if (Guild != null)
+			{
+				byte targetLevel = DBKeep.TargetLevel;
+				if (targetLevel < 1 || targetLevel > ServerProperties.Properties.MAX_KEEP_LEVEL)
+					targetLevel = (byte)ServerProperties.Properties.MAX_KEEP_LEVEL;
+
+				if (Level != targetLevel || DBKeep.TargetLevel != targetLevel)
+					StartChangeLevel(targetLevel);
+			}
 			else if (Level <= ServerProperties.Properties.MAX_KEEP_LEVEL && Level > ServerProperties.Properties.STARTING_KEEP_LEVEL && Guild == null)
 				StartChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_LEVEL);
 		}
@@ -840,6 +856,7 @@ namespace DOL.GS.Keeps
 		public virtual void Claim(GamePlayer player)
 		{
 			Guild = player.Guild;
+			TargetLevel = 0;
 			
 			if (ServerProperties.Properties.GUILDS_CLAIM_LIMIT > 1)
 				player.Guild.SendMessageToGuildMembers("Your guild has currently claimed " + player.Guild.ClaimedKeeps.Count + " keeps of a maximum of " + ServerProperties.Properties.GUILDS_CLAIM_LIMIT, eChatType.CT_Guild, eChatLoc.CL_ChatWindow);
@@ -954,6 +971,7 @@ namespace DOL.GS.Keeps
 			FrontierResourceStore.SetReforgeAccess(this, ReforgeAccessLevel.Nobody);
 			StopDeductionTimer();
 			StopChangeLevelTimer();
+			TargetLevel = 0;
 			ChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_LEVEL);
 
 			foreach (GameKeepGuard guard in Guards.Values)
@@ -1096,9 +1114,16 @@ namespace DOL.GS.Keeps
 		{
 			if (ServerProperties.Properties.ENABLE_KEEP_UPGRADE_TIMER)
 			{
+				if (TargetLevel != targetLevel)
+				{
+					TargetLevel = targetLevel;
+					GameServer.Database.SaveObject(DBKeep);
+				}
 				if (this.Level == targetLevel)
+				{
+					StopChangeLevelTimer();
 					return;
-				//this.TargetLevel = targetLevel;
+				}
 				StartChangeLevelTimer();
 				if (this.Guild != null)
 					KeepGuildMgr.SendChangeLevelTimeMessage(this);
@@ -1195,26 +1220,19 @@ namespace DOL.GS.Keeps
 						return 5 * 60 * 1000;
 				}
 			}
-            byte maxlevel = 0;
-            if (Guild != null)
-                maxlevel = (byte)ServerProperties.Properties.MAX_KEEP_LEVEL;
-            else
-                maxlevel = (byte)ServerProperties.Properties.STARTING_KEEP_LEVEL;
+			if (TargetLevel > Level)
+				ChangeLevel((byte)(this.Level + 1));
+			else if (TargetLevel < Level)
+				ChangeLevel((byte)(this.Level - 1));
 
-
-            if (Level < maxlevel && Guild != null)
-            {
-                ChangeLevel((byte)(this.Level + 1));
-            }
-            else if (Level > maxlevel && Guild == null)
-                ChangeLevel((byte)(this.Level - 1));
-
-			if (this.Level != 10 && this.Level != 1)
+			if (this.Level != TargetLevel)
 			{
 				return CalculateTimeToUpgrade();
 			}
 			else
 			{
+				if (Guild == null)
+					TargetLevel = 0;
 				this.SaveIntoDatabase();
 				return 0;
 			}
