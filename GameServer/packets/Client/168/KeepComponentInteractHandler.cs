@@ -26,7 +26,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				GameKeepComponent hp = keep.KeepComponents[wallId];
 				GameKeepHookPoint selectedHookPoint = hp?.HookPoints?[HPindex];
 
-				if (selectedHookPoint == null)
+				if (selectedHookPoint == null || !selectedHookPoint.IsAvailable)
 					return;
 
 				if (client.Account.PrivLevel == 1 && !client.Player.IsWithinRadius(selectedHookPoint, hp.InteractDistance))

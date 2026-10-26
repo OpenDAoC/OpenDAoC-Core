@@ -17,6 +17,7 @@
  *
  */
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 using DOL.Database;
@@ -32,6 +33,7 @@ namespace DOL.GS.Keeps
 		public GameKeepHookPoint(int id, GameKeepComponent component)
 		{
 			m_index = id;
+			m_requiredHeight = component.Height;
 			m_component = component;
 			m_hookpointTimer = new HookpointTimer(this, this.Component);
 			this.X = component.X;
@@ -42,6 +44,7 @@ namespace DOL.GS.Keeps
 
 		public GameKeepHookPoint(DbKeepHookPoint dbhookPoint, GameKeepComponent component)
 		{
+			m_requiredHeight = dbhookPoint.Height;
 			double angle = component.Keep.Heading * ((Math.PI * 2) / 360); // angle*2pi/360;
 			switch (component.ComponentHeading)
 			{
@@ -79,6 +82,8 @@ namespace DOL.GS.Keeps
 			set { m_index = value; }
 		}
 		private HookpointTimer m_hookpointTimer;
+		private readonly int m_requiredHeight;
+		private DbKeepHookPointItem m_persistedItem;
 		private GameKeepComponent m_component;
 		public GameKeepComponent Component
 		{
@@ -89,6 +94,22 @@ namespace DOL.GS.Keeps
 		public bool IsFree
 		{
 			get { return (m_object == null); }
+		}
+
+		public int RequiredHeight
+		{
+			get { return m_requiredHeight; }
+		}
+
+		public bool IsAvailable
+		{
+			get { return Component != null && Component.Height >= RequiredHeight; }
+		}
+
+		public DbKeepHookPointItem PersistedItem
+		{
+			get { return m_persistedItem; }
+			set { m_persistedItem = value; }
 		}
 
 		private ushort m_heading;
@@ -119,9 +140,54 @@ namespace DOL.GS.Keeps
 		{
 			m_hookpointTimer.Start(300000);//5*60*1000 = 5 min
 			GameEventMgr.RemoveHandler(m_object, GameLivingEvent.Dying, new DOLEventHandler(ObjectDie));
-			var item = DOLDB<DbKeepHookPointItem>.SelectObject(DB.Column("KeepID").IsEqualTo(Component.Keep.KeepID).And(DB.Column("ComponentID").IsEqualTo(Component.ID)).And(DB.Column("HookPointID").IsEqualTo(ID)));
+			DeletePersistedItem();
+		}
+
+		public void DeletePersistedItem()
+		{
+			DbKeepHookPointItem item = m_persistedItem;
+			m_persistedItem = null;
 			if (item != null)
 				GameServer.Database.DeleteObject(item);
+		}
+
+		public void RemoveObject()
+		{
+			GameLiving objectToRemove = m_object;
+			if (objectToRemove == null)
+				return;
+
+			if (objectToRemove is GameSiegeWeapon siegeWeapon)
+				siegeWeapon.ReleaseControl();
+
+			GameEventMgr.RemoveHandler(objectToRemove, GameLivingEvent.Dying, new DOLEventHandler(ObjectDie));
+
+			if (objectToRemove is GameKeepGuard guard)
+			{
+				if (Component?.Keep != null)
+				{
+					string guardKey = null;
+					foreach (KeyValuePair<string, GameKeepGuard> entry in Component.Keep.Guards)
+					{
+						if (ReferenceEquals(entry.Value, guard))
+						{
+							guardKey = entry.Key;
+							break;
+						}
+					}
+
+					if (guardKey != null)
+						Component.Keep.Guards.Remove(guardKey);
+				}
+
+				guard.HookPoint = null;
+			}
+
+			if (objectToRemove.ObjectState != GameObject.eObjectState.Deleted)
+				objectToRemove.Delete();
+
+			m_object = null;
+			DeletePersistedItem();
 		}
 	}
 
@@ -137,6 +203,9 @@ namespace DOL.GS.Keeps
 
 		protected override int OnTick(ECSGameTimer timer)
 		{
+			if (m_hookpoint.Object == null)
+				return 0;
+
 			if (m_hookpoint.Object is GameSiegeWeapon)
 				(m_hookpoint.Object as GameSiegeWeapon).ReleaseControl();
 			if (m_hookpoint.Object.ObjectState != GameObject.eObjectState.Deleted)

@@ -491,6 +491,15 @@ namespace DOL.GS.Keeps
 				}// for (int i = this.Height; i >= 0; i--)
 			}// foreach (DBKeepPosition[] positionGroup in this.Positions.Values)
 
+			foreach (GameKeepHookPoint hookPoint in HookPoints.Values)
+			{
+				if (!hookPoint.IsAvailable && !hookPoint.IsFree)
+					hookPoint.RemoveObject();
+			}
+
+			if (GameServer.KeepManager is DefaultKeepManager keepManager)
+				keepManager.RefreshHookPoints(this);
+
 			foreach (var guard in Keep.Guards.Values)
 			{
 				if (guard.PatrolGroup != null)

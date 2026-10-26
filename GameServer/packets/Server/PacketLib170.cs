@@ -200,7 +200,7 @@ namespace DOL.GS.PacketHandler
 				ArrayList freeHookpoints = new ArrayList();
 				foreach (GameKeepHookPoint hookPt in component.HookPoints.Values)
 				{
-					if (hookPt.IsFree) freeHookpoints.Add(hookPt);
+					if (hookPt.IsAvailable && hookPt.IsFree) freeHookpoints.Add(hookPt);
 				}
 				pak.WriteByte((byte)freeHookpoints.Count);
 				pak.WriteByte((byte)selectedHookPointIndex);
