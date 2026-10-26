@@ -779,7 +779,7 @@ namespace DOL.GS
                     GameInventoryItem key = GameInventoryItem.Create(chest.keyItem);
                     if (recipient.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, key))
                     {
-                        recipient.Out.SendMessage($"{mob.Name} was carrying a key for treasure chests in {chest.HiddenExploreKeyZoneName}.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                        recipient.Out.SendMessage($"You found {chest.keyItem.Name}. {chest.GetKeyDirections(recipient)} Use the key for directions again.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                     }
                     else
                     {
@@ -837,6 +837,95 @@ namespace DOL.GS
                    player.ExploreList.Contains(chest.HiddenExploreKeySourceAreaId) &&
                    !chest.HasBeenLootedBy(player) &&
                    !chest.HasKey(player);
+        }
+
+        public static bool IsTreasureKey(DbInventoryItem item)
+        {
+            return item != null &&
+                (string.Equals(item.PackageID, "Treasure_chest_keys", StringComparison.OrdinalIgnoreCase) ||
+                 (item.Id_nb?.StartsWith("treasure_", StringComparison.OrdinalIgnoreCase) == true &&
+                  item.Id_nb.EndsWith("_key", StringComparison.OrdinalIgnoreCase)));
+        }
+
+        public static string GetKeyDescription(DbInventoryItem item)
+        {
+            return GetKeyDescription(item.Id_nb, item.Name);
+        }
+
+        public static string GetKeyDescription(string itemId, string itemName)
+        {
+            const string suffix = " Treasure Chest Key";
+            string destination = itemName;
+            if (itemId?.StartsWith("treasure_zone_", StringComparison.OrdinalIgnoreCase) == true &&
+                destination?.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) == true)
+            {
+                destination = destination.Substring(0, destination.Length - suffix.Length);
+                return $"Opens one hidden treasure chest in {destination}. Consumed when you claim a reward. Use this key for directions to an active matching chest. If none is active, keep it for a future chest in this zone.";
+            }
+
+            return "Opens its matching treasure chest. Consumed when you claim a reward. Use this key for directions to an active matching chest.";
+        }
+
+        public string GetKeyDirections(GamePlayer player)
+        {
+            int distance = player.GetDistanceTo(this);
+            string place = IsHiddenExplorationChest
+                ? $"near {HiddenExploreKeySourceAreaName} in {HiddenExploreKeyZoneName}"
+                : $"in {CurrentZone?.Description ?? "this region"}";
+            if (distance <= 500)
+                return $"A matching chest is very near, {place}. Interact with the chest to claim your reward.";
+
+            // World Y increases southwards; compass bearings start at north.
+            double bearing = Math.Atan2((double)X - player.X, (double)player.Y - Y);
+            int sector = ((int)Math.Round(bearing / (Math.PI / 4)) + 8) % 8;
+            string direction = sector switch
+            {
+                0 => "north", 1 => "north-east", 2 => "east", 3 => "south-east",
+                4 => "south", 5 => "south-west", 6 => "west", _ => "north-west"
+            };
+            int approximateDistance = Math.Max(100, (int)(Math.Round(distance / 100.0) * 100));
+            return $"A matching chest lies {place}, to the {direction}, about {approximateDistance:N0} units away.";
+        }
+
+        public static bool TryGuideKeyHolder(GamePlayer player, DbInventoryItem key)
+        {
+            if (player is not BTPlayer holder || !IsTreasureKey(key))
+                return false;
+
+            LootChest nearest = null;
+            int nearestDistance = int.MaxValue;
+            // Hidden chests are registered in memory; key use never queries the database.
+            foreach (LootChest chest in GetHiddenChestSnapshot())
+            {
+                if (chest.ObjectState != eObjectState.Active || chest.CurrentRegionID != holder.CurrentRegionID ||
+                    !chest.IsMatchingKey(key) || chest.HasBeenLootedBy(holder))
+                    continue;
+                int distance = holder.GetDistanceTo(chest);
+                if (distance < nearestDistance)
+                {
+                    nearest = chest;
+                    nearestDistance = distance;
+                }
+            }
+            // Include nearby persistent chests used by older keys as well.
+            foreach (GameObject item in holder.GetItemsInRadius(ushort.MaxValue))
+            {
+                if (item is not LootChest chest || chest.ObjectState != eObjectState.Active ||
+                    !chest.IsMatchingKey(key) || chest.HasBeenLootedBy(holder))
+                    continue;
+                int distance = holder.GetDistanceTo(chest);
+                if (distance < nearestDistance)
+                {
+                    nearest = chest;
+                    nearestDistance = distance;
+                }
+            }
+            string message = nearest != null ? nearest.GetKeyDirections(holder)
+                : key.Id_nb?.StartsWith("treasure_zone_", StringComparison.OrdinalIgnoreCase) == true
+                    ? $"No matching chest is currently nearby. Keep {key.Name}; it can open a future hidden chest in its named zone."
+                    : "No unclaimed matching chest is currently nearby. This older key only opens its original matching chest.";
+            holder.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            return true;
         }
 
         public static LootChest FindNearestChest(GamePlayer player, ushort radius = 5000)
@@ -1004,9 +1093,8 @@ namespace DOL.GS
                     Id_nb = keyIdnb,
                     Model = 583,
                     Name = keyName,
-                    Description = IsHiddenExplorationChest
-                        ? $"Opens every hidden treasure chest in {HiddenExploreKeyZoneName}!"
-                        : $"Opens the {this.Name}!",
+                    Description = GetKeyDescription(keyIdnb, keyName),
+                    ClassType = typeof(TreasureChestKey).FullName,
                     PackageID = "Treasure_chest_keys",
                     Price = HiddenChestKeyPrice
 
@@ -1016,11 +1104,11 @@ namespace DOL.GS
             }
             else
             {
-                string keyDescription = IsHiddenExplorationChest
-                    ? $"Opens every hidden treasure chest in {HiddenExploreKeyZoneName}!"
-                    : $"Opens the {this.Name}!";
-                if (keyItem.Name != keyName || keyItem.Description != keyDescription || keyItem.Price != HiddenChestKeyPrice)
+                string keyDescription = GetKeyDescription(keyIdnb, keyName);
+                if (keyItem.Name != keyName || keyItem.Description != keyDescription || keyItem.Price != HiddenChestKeyPrice ||
+                    keyItem.ClassType != typeof(TreasureChestKey).FullName)
                 {
+                    keyItem.ClassType = typeof(TreasureChestKey).FullName;
                     keyItem.Name = keyName;
                     keyItem.Description = keyDescription;
                     keyItem.Price = HiddenChestKeyPrice;
