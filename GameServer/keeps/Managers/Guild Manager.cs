@@ -74,5 +74,11 @@ namespace DOL.GS.Keeps
 			message += " to reach the next level.";
 			SendMessageToGuild(message, keep.Guild);
 		}
+
+		public static void SendChangeLevelCancelledMessage(AbstractGameKeep keep)
+		{
+			string message = "Your guild's keep " + keep.Name + " will remain at level " + keep.Level + ". The pending level change has been cancelled.";
+			SendMessageToGuild(message, keep.Guild);
+		}
 	}
 }
