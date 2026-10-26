@@ -1,0 +1,97 @@
+// kiki-seed: Realm tome checklist
+// env: tome-list
+using System;
+using DOL.GS;
+using DOL.GS.Scripts;
+using Kiki;
+public class TomeListSeed : Seed
+{
+    public override void Run(SeedContext s)
+    {
+        Add(s, "Armsman", eRealm.Albion);
+        Add(s, "Warrior", eRealm.Midgard);
+        Add(s, "Hero", eRealm.Hibernia);
+    }
+    private static void Add(SeedContext s, string characterClass, eRealm realm)
+    {
+        ushort sample = 0;
+        int available = 0;
+        foreach (Zone zone in ZoneTomeCatalog.GetZones(realm))
+        {
+            if (!ExplorationProgressService.IsTomeZone(zone)
+                || string.IsNullOrEmpty(zone.Description) || zone.Description == "default"
+                || StartDbCache.GetItemTemplate("zonetome_" + zone.ID) == null)
+                continue;
+            if (zone.Realm == realm && !zone.IsRvR)
+            {
+                available++;
+                if (sample == 0) sample = zone.ID;
+            }
+        }
+        if (available == 0) throw new SeedException("No home-realm tomes found for " + realm);
+        var character = s.Character(characterClass, 50).At(Location.Capital(realm))
+            .Give("zonetome_" + sample)
+            .OnLogin(p => p.Say("Run /tome list, use the tome in your backpack, then run /tome list again. It should move from Missing to Unlocked. Enemy home zones should be absent; shared frontier zones should remain."));
+        s.Log(realm + ": verified " + available + " home-zone tome templates; provided zonetome_" + sample);
+        var player = character.Player;
+        var previousOut = player.Client.Out;
+        var capture = new TomeListCapture(player.Client);
+        player.Client.Out = capture;
+        try
+        {
+            var command = new DOL.GS.Commands.TomeCommandHandler();
+            command.OnCommand(player.Client, new[] { "&tome", "list" });
+            if (capture.Lines == null) throw new SeedException("Command did not open a window");
+            string heading = capture.Lines[0];
+            int pages = int.Parse(heading.Split('/')[1].Split(' ')[0]);
+            int entries = 0;
+            for (int page = 1; page <= pages; page++)
+            {
+                player.TempProperties.RemoveProperty("tomeNOSPAM");
+                capture.Lines = null;
+                command.OnCommand(player.Client, new[] { "&tome", "list", page.ToString() });
+                if (capture.Lines == null || capture.Lines.Count > 21)
+                    throw new SeedException("Invalid tome page " + page);
+                foreach (string line in capture.Lines)
+                {
+                    if (!line.StartsWith("Tome of ")) continue;
+                    entries++;
+                    int start = line.LastIndexOf("(zone ") + 6;
+                    ushort id = ushort.Parse(line.Substring(start, line.Length - start - 1));
+                    var zone = WorldMgr.GetZone(id);
+                    if (!zone.InGame || !BTUtils.IsRegionInGame(zone.ZoneRegion.ID) || zone.ZoneRegion.IsHousing || (!zone.IsRvR && zone.Realm != eRealm.None && zone.Realm != realm))
+                        throw new SeedException("Enemy home tome leaked: " + line);
+                }
+            }
+            if (entries == 0) throw new SeedException("No tome entries displayed");
+            s.Log("PASS: " + realm + " command rendered " + entries + " tomes across " + pages + " pages without enemy home zones.");
+            string key = ExplorationProgressService.GetZoneTomeKey(sample);
+            bool added = player.ExploreList.Add(key);
+            try
+            {
+                player.TempProperties.RemoveProperty("tomeNOSPAM");
+                command.OnCommand(player.Client, new[] { "&tome", "list" });
+                if (!capture.Lines.Exists(line => line.StartsWith("Unlocked: 1/")))
+                    throw new SeedException("Unlocked progress was not reflected in the checklist");
+                s.Log("PASS: unlocked sample is counted in account progress.");
+            }
+            finally { if (added) player.ExploreList.Remove(key); }
+        }
+        finally { player.Client.Out = previousOut; }
+        ExplorationProgressService.MarkExplored(player, ExplorationProgressService.GetZoneTomeKey(sample), ExplorationProgressService.ZoneTomeType, accountWide: true);
+    }
+    public override void Actions(SeedActions a)
+    {
+        a.Add("Show tome list", p => { p.Command("/tome list"); });
+    }
+}
+
+public class TomeListCapture : DOL.GS.PacketHandler.PacketLib168
+{
+    public System.Collections.Generic.List<string> Lines;
+    public TomeListCapture(GameClient client) : base(client) { }
+    public override void SendCustomTextWindow(string title, System.Collections.Generic.IList<string> text)
+    {
+        Lines = new System.Collections.Generic.List<string>(text);
+    }
+}
