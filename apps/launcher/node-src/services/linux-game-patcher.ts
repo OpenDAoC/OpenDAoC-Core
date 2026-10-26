@@ -570,6 +570,12 @@ export class LinuxGamePatcher {
     const minimapPlan = buildMinimapZoneTitlePatchPlan(imageBase);
     const patches: Array<LinuxRuntimeBytePatch & { address: number }> = [
       buildRuntimeBytePatch(region, {
+        virtualAddress: 0x00417e16,
+        expected: Uint8Array.of(0xba, 0x10, 0x27, 0x00, 0x00),
+        replacement: Uint8Array.of(0xba, 0x30, 0x75, 0x00, 0x00),
+        label: "NPC update timeout",
+      }),
+      buildRuntimeBytePatch(region, {
         virtualAddress: CAMERA_DISTANCE_VA,
         expected: CAMERA_DISTANCE_DEFAULT,
         replacement: CAMERA_DISTANCE_PATCHED,
