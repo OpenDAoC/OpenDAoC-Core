@@ -149,3 +149,52 @@ mouse positioning and visual appearance still require the interactive client che
 
 Measured native allocation/frame results and reproduction steps are in
 [the heavy-chat profile report](profiling/chat-links-2026-10-23.md).
+
+## Inventory gestures (25 October 2026)
+
+Inventory name-buffer indices are not server inventory slots. Weapon drag
+indices 0..3 map to protocol slots 10..13. Worn-item drag indices 10..18 and
+21..26 map to protocol slots 21..29 and 32..37. Equipment hit-control IDs are
+one-based instead; backpack IDs 40..79 already match protocol slots. Keep the
+local name lookup and the authenticated server slot conversion separate.
+Unused equipment positions, vaults and non-inventory controls are rejected.
+
+Shift-click can open a draft before requesting the immutable snapshot. It does
+not send a message and retains Enter/Escape/focus-loss cancellation of delayed
+responses. It reads the game's existing cursor-call target so the Stats panel's
+inverse scaling applies to the native inventory hit test too.
+
+Validation: all six native suites pass, including weapon/armor/jewelry/backpack
+slot conversions and invalid slots. Live authenticated API checks passed for
+11 occupied equipped slots (10,11,12,21,22,23,25,26,27,28,29). Mouse-based drag
+verification was interrupted by the user; those API checks are not a claim of
+completed mouse acceptance testing.
+
+REA observations for the same client SHA-256 recorded above: native chat-drop
+cursor extraction and conversion in `0x005279d8`:
+`ev_41f1835062b3a5ab3e107aa5d2b530a40a3c4f679492fd8ac56f1c8ca549e99e`,
+`ev_55db5c046630c4116651fe019ef1ace2b829a5d1fcd621e792a088700f1af901`;
+mouse cursor path `0x0042795b`:
+`ev_0567adb220334ebb3b5a8e0b44060bbf2b867da5544ca475e2a8495d7317ee43`;
+inventory hit-entry bytes `0x00543a18`:
+`ev_0dccc2d3403fe68e689bd652c2133160e3f99b5d46dd0878c01c7c030ac019f7`.
+Server slot values are defined in `GameServer/gameutils/IGameInventory.cs`.
+
+### Shift-click input correction (26 October 2026)
+
+Shift-click now queries the native window list at the mapped cursor position,
+requires the topmost adapter to be the inventory page, and calls that adapter's
+virtual item hit test (`vtable + 0x2c`). It no longer depends on cached selection
+at `ui + 0x371b4` or invokes the XML control hit test directly on the inventory
+data object. Client coordinates are converted to configured UI pixels after
+the existing Stats cursor mapping. A valid inventory click takes keyboard focus
+back from CEF before opening the chat draft. Clicks covered by a BTUI window
+still follow the BTUI input path. Gesture-only diagnostics distinguish a missed
+item hit from a draft/request failure; no per-frame logging was added.
+
+Static client evidence: `0x004cc490` selects the topmost adapter and dispatches
+through its virtual hit test before inspecting item type and slot
+(`ev_e061d4d83516d5b1f40e36a334dfb7d2a2191b6bc13545234554e9856acd074d`).
+`0x004cc3f3` walks the current window list and checks visibility and bounds
+(`ev_cbc7488d56e3f0bf01435a7faf91d6bf0d60adf82a9904be6324330d4cf91c6d`).
+These are static observations, not completed in-game Shift-click acceptance.
