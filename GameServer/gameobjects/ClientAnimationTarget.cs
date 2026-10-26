@@ -7,7 +7,7 @@ namespace DOL.GS;
 /// </summary>
 internal sealed class ClientAnimationTarget : GameNPC
 {
-    private const ushort InvisibleNpcModel = 1;
+    private const ushort InvisibleNpcModel = 667; // Invisible NPC model ID
 
     public ClientAnimationTarget() : base(new BlankBrain())
     {
