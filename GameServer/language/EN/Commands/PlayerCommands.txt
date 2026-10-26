@@ -361,6 +361,7 @@ Scripts.Player.Guild.Help.GuildBuff:			'/gc buff <crafting, rps, xp>' sets the g
 Scripts.Player.Guild.Help.GuildBuyBanner:		'/gc buybanner' - Spend points to buy a guild banner.	
 Scripts.Player.Guild.Help.GuildCancel:			'/gc cancel <option> [value]' to cancel all command done before	
 Scripts.Player.Guild.Help.GuildClaim:			'/gc claim' to claim a keep	
+Scripts.Player.Guild.Help.GuildUpgrade:		'/gc upgrade <level>' sets the maximum level of a keep claimed by the guild	
 Scripts.Player.Guild.Help.GuildDecline:			'/gc decline' to decline the enter in guild	
 Scripts.Player.Guild.Help.GuildDemote:			'/gc demote [name] <rank#>' to set the rank from 0 to 10 of the player to an inferior rank	
 Scripts.Player.Guild.Help.GuildDeposit:			'/gc deposit <copp|silv|gold|plat> <amount>' puts money into the guild bank account.
