@@ -33,6 +33,13 @@ namespace DOL.Database
             return permadeathActive || (hardcoreActive && !character.HCCompleted);
         }
 
+        /// <summary>The ghost model is presentation only; preserve the saved player model.</summary>
+        public static ushort GetCharacterSelectionModel(this DbCoreCharacter character)
+        {
+            const ushort spiritModel = 395;
+            return character.IsPermanentDeathLocked() ? spiritModel : (ushort)character.CurrentModel;
+        }
+
         public static string GetPermanentDeathLockLocation(this DbCoreCharacter character)
         {
             if (!character.IsPermanentDeathLocked())
