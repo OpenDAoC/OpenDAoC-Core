@@ -217,7 +217,7 @@ namespace DOL.GS.PacketHandler
 							pak.WriteByte(
 								(byte) ((((characters[j].Race & 0x10) << 2) + (characters[j].Race & 0x0F)) | (characters[j].Gender << 4)));
 							// race max value can be 0x1F
-							pak.WriteShortLowEndian((ushort) characters[j].CurrentModel);
+							pak.WriteShortLowEndian(characters[j].GetCharacterSelectionModel());
 							pak.WriteByte((byte) characters[j].Region);
 							if (reg == null || (int) m_gameClient.ClientType > reg.Expansion)
 								pak.WriteByte(0x00);

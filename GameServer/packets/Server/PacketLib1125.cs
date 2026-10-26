@@ -207,7 +207,7 @@ namespace DOL.GS.PacketHandler
 							string racename = m_gameClient.RaceToTranslatedName(c.Race, c.Gender);
 
 							pak.WritePascalStringIntLE(racename);
-							pak.WriteShortLowEndian((ushort)c.CurrentModel); // moved
+							pak.WriteShortLowEndian(c.GetCharacterSelectionModel()); // moved
 																			 // something here
 							pak.WriteByte((byte)c.Region);
 

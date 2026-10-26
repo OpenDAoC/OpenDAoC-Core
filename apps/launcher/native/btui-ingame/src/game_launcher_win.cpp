@@ -813,6 +813,12 @@ void patch_stats_panel(HANDLE process) {
 }
 
 bool patch_runtime(HANDLE process) {
+    // Normal NPC stale-update expiry: 10,000 -> 30,000 milliseconds.
+    // Match the complete mov edx instruction before changing its immediate.
+    if (!apply_checked_patch(process, 0x00417e16,
+                             {0xba, 0x10, 0x27, 0x00, 0x00},
+                             {0xba, 0x30, 0x75, 0x00, 0x00}))
+        return false;
     if (!bt_tooltips::apply_startup(process)) {
         std::wcerr << L"Native item tooltip runtime patch failed. See the preceding Native tooltip patch diagnostics in launcher.log.\n";
         return false;

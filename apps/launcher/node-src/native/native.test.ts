@@ -4,6 +4,7 @@ import { WindowsChatInput } from "./chat-input.ts";
 import { applyLiveGameBranding } from "./game-branding.ts";
 import {
   applyCameraDistancePatch,
+  applyNpcUpdateTimeoutPatch,
   applyCharacterSelectPatches,
   applySpellInputDebouncePatch,
   applySpellEffectsDisplayMessagePatch,
@@ -483,7 +484,7 @@ test("nameplate patch refreshes already-created monster entries", () => {
   );
   const tableBase = 0x100000;
   const entry = BigInt(tableBase + 0x334);
-  const rootObject = 0x200000n;
+  const rootObject = 0x300000n;
   const cacheChild = 0x300000n;
   const rangeArray = 0x400000n;
   const dword = (value: number) => {
@@ -706,4 +707,22 @@ test("WMI adapter parses single-object and array JSON without interpolating WQL"
   assert.deepEqual(rows, [{ ProcessorId: "cpu-1" }]);
   assert.equal(calls[0].file, "powershell.exe");
   assert.equal(calls[0].args.includes("Select * From Win32_processor"), false);
+});
+
+test("NPC update timeout accepts stock bytes, is idempotent, and rejects unknown code", () => {
+  const fake = new FakeWin32();
+  const address = 0x417e16n;
+  fake.memory.set(address, Buffer.from([0xba, 0x10, 0x27, 0, 0]));
+  applyNpcUpdateTimeoutPatch(fake, 42, 0x400000n);
+  assert.deepEqual(
+    fake.memory.get(address),
+    Buffer.from([0xba, 0x30, 0x75, 0, 0]),
+  );
+  applyNpcUpdateTimeoutPatch(fake, 42, 0x400000n);
+  assert.equal(fake.writes.length, 1);
+  fake.memory.set(address, Buffer.alloc(5));
+  assert.throws(
+    () => applyNpcUpdateTimeoutPatch(fake, 42, 0x400000n),
+    /supported 1.127/,
+  );
 });

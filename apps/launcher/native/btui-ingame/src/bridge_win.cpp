@@ -3184,11 +3184,12 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             return 0;
         }
         if ((w_param & MK_SHIFT) != 0 && (w_param & MK_CONTROL) == 0 &&
-            GetAsyncKeyState(VK_MENU) >= 0 && !KeyboardCaptureActive())
+            GetAsyncKeyState(VK_MENU) >= 0)
         {
             POINT point{GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param)};
             point = NormalizeGameClientPoint(point);
-            if (!HitTest(point).has_value() && TryLinkNativeInventoryItem(window, point))
+            if (!HitTest(point).has_value() && TryLinkNativeInventoryItem(window,
+                    POINT{GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param)}))
             {
                 item_link_click = true;
                 return 0;
@@ -4335,26 +4336,61 @@ bool ReadNativeInventoryLink(POINT point, wchar_t* name, int capacity, int& slot
 {
     __try
     {
-        if (!g_native_inventory_link_supported || !NativeChatInputIsOpen() || !GameIsForeground()) return false;
+        if (!g_native_inventory_link_supported || !GameIsForeground()) return false;
         auto* ui = *reinterpret_cast<void**>(GameAddress(0x0104c2bcU));
         if (!ui) return false;
-        auto* selected = NativeChatField<void*>(ui, 0x371b4);
-        bool inventory_selected = false;
-        for (std::size_t offset : {0x68U, 0xecU, 0xf0U, 0xf4U, 0x370c8U, 0x370ccU, 0x370d0U})
-            if (selected && selected == NativeChatField<void*>(ui, offset)) inventory_selected = true;
-        if (!inventory_selected) return false;
+        auto* adapter = NativeChatField<void*>(ui, 0x68);
+        if (!adapter) return false;
         auto* inventory = NativeChatField<void*>(ui, 0x104);
         if (!inventory) return false;
+        // Use the client's cursor call, including the Stats panel's installed
+        // inverse-scale mapping. The hit-test entry itself is not scale-aware.
+        const auto* cursor_call = reinterpret_cast<const std::uint8_t*>(GameAddress(0x00427975U));
+        if (cursor_call && cursor_call[0] == 0xff && cursor_call[1] == 0x15)
+        {
+            std::uint32_t cursor_slot{};
+            std::memcpy(&cursor_slot, cursor_call + 2, sizeof(cursor_slot));
+            using ReadCursor = BOOL(WINAPI*)(LPPOINT);
+            const auto read_cursor = *reinterpret_cast<ReadCursor*>(cursor_slot);
+            POINT native{};
+            if (read_cursor && read_cursor(&native) && ScreenToClient(g_game_window, &native))
+                point = native;
+        }
+        // Native adapters use configured UI pixels, which may differ from the
+        // Win32 client size even on Windows (for example a resized window).
+        RECT client{};
+        if (!GetClientRect(g_game_window, &client) || client.right <= 0 || client.bottom <= 0) return false;
+        const auto width = *reinterpret_cast<const std::uint32_t*>(GameAddress(0x0167be74U));
+        const auto height = *reinterpret_cast<const std::uint32_t*>(GameAddress(0x0167be78U));
+        if (!width || !height) return false;
+        point.x = ScaleCoordinate(point.x, width, client.right);
+        point.y = ScaleCoordinate(point.y, height, client.bottom);
+        // Query the native window list now. ui+0x371b4 is cached input state,
+        // and has not necessarily been updated when our WndProc receives a click.
+        const auto topmost = GameAddress(0x004cc3f3U);
+        void* under_pointer{};
+        const int x = point.x;
+        const int y = point.y;
+        __asm
+        {
+            push 0
+            push y
+            mov ebx, x
+            mov eax, ui
+            call topmost
+            mov under_pointer, eax
+        }
+        if (under_pointer != adapter) return false;
         using ItemHit = void*(__thiscall*)(void*, int, int);
-        // Call through the entry point so the inventory-scale hook transforms
-        // the coordinates when that feature is enabled.
-        auto* hit = reinterpret_cast<ItemHit>(GameAddress(0x00543a18U))(inventory, point.x, point.y);
+        const auto* vtable = *reinterpret_cast<void* const* const*>(adapter);
+        auto* hit = reinterpret_cast<ItemHit>(vtable[11])(adapter, point.x, point.y);
         if (!hit) return false;
         const int kind = NativeChatField<int>(hit, 0x10);
         if (kind != 0xbb9 && kind != 0xbba) return false;
-        slot = NativeChatField<int>(hit, 0x14);
-        const auto offset = btui::NativeInventoryNameOffset(slot);
-        if (!offset) return false;
+        const int control_slot = NativeChatField<int>(hit, 0x14);
+        slot = btui::NativeInventoryHitServerSlot(control_slot);
+        const auto offset = btui::NativeInventoryNameOffset(control_slot);
+        if (slot < 0 || !offset) return false;
         const auto* characters = static_cast<const char*>(inventory) + offset;
         const auto length = BoundedLength(characters, 64);
         if (!length || length >= 64) return false;
@@ -4381,8 +4417,22 @@ bool TryLinkNativeInventoryItem(HWND window, POINT point)
 {
     wchar_t name[161]{};
     int slot{};
-    return ReadNativeInventoryLink(point, name, static_cast<int>(std::size(name)), slot) &&
-        InsertNativeChatItemLink(window, name, slot);
+    if (!ReadNativeInventoryLink(point, name, static_cast<int>(std::size(name)), slot))
+    {
+        DebugMessage(L"Native inventory Shift-click: no visible item hit.");
+        return false;
+    }
+    if (g_registry) g_registry->SetFocusedWindow(0);
+    g_local_game_input.store(true, std::memory_order_release);
+    // Match drop-to-chat: Shift-click may start a draft, but never sends it.
+    // Open before issuing the asynchronous request so Enter/Escape cancellation
+    // still invalidates late replies through g_chat_link_request.
+    if (!NativeChatInputIsOpen() && g_original_window_proc)
+        CallWindowProcW(g_original_window_proc, window, WM_CHAR, L'\r', 1);
+    const bool inserted = NativeChatInputIsOpen() && InsertNativeChatItemLink(window, name, slot);
+    DebugMessage(inserted ? L"Native inventory Shift-click: exact item link requested." :
+        L"Native inventory Shift-click: draft or link request unavailable.");
+    return inserted;
 }
 
 bool TryOpenNativeChatLink(bool forward)
@@ -4413,10 +4463,10 @@ bool ReadNativeChatDrop(void* chat, void* control, wchar_t* name, int capacity, 
         auto* drag = NativeChatField<void*>(ui, 0x168);
         if (!drag || NativeChatField<int>(drag, 0x80) != 9) return false;
         const int drag_slot = NativeChatField<int>(drag, 0x84);
-        slot = drag_slot < 28 ? drag_slot + 1 : drag_slot;
+        slot = btui::NativeInventoryDragServerSlot(drag_slot);
         const auto offset = btui::NativeDraggedInventoryNameOffset(drag_slot);
         auto* inventory = NativeChatField<void*>(ui, 0x104);
-        if (!offset || !inventory) return false;
+        if (slot < 0 || !offset || !inventory) return false;
         const auto* characters = static_cast<const char*>(inventory) + offset;
         const auto length = BoundedLength(characters, 64);
         if (!length || length >= 64) return false;
@@ -5168,6 +5218,10 @@ bool InstallHooks()
     g_native_inventory_link_supported = inventory_hit != 0 &&
         std::memcmp(reinterpret_cast<void*>(inventory_hit), kInventoryHitSignature.data(),
             kInventoryHitSignature.size()) == 0;
+    constexpr std::array<std::uint8_t, 6> kWindowHitSignature{0x55, 0x8b, 0xec, 0x51, 0x51, 0x80};
+    const auto window_hit = GameAddress(0x004cc3f3U);
+    g_native_inventory_link_supported = g_native_inventory_link_supported && window_hit != 0 &&
+        std::memcmp(reinterpret_cast<void*>(window_hit), kWindowHitSignature.data(), kWindowHitSignature.size()) == 0;
     const auto set_chat_color = GameAddress(0x00517cf3U);
     constexpr std::array<std::uint8_t, 9> kChatColorSignature{
         0x8b, 0x43, 0x10, 0x8b, 0x80, 0xd4, 0x00, 0x00, 0x00};

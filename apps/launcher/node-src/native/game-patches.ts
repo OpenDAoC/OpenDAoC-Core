@@ -174,6 +174,25 @@ export function applySpellInputDebouncePatch(
   });
 }
 
+// The normal NPC expiry path uses elapsed milliseconds since entity +0x1724.
+// Keep the adjacent player and special short-timeout paths unchanged.
+export function applyNpcUpdateTimeoutPatch(
+  api: Win32Api,
+  pid: number,
+  knownModuleBase?: bigint,
+): void {
+  const memory = new WindowsProcessMemory(api);
+  const moduleBase = knownModuleBase ?? memory.findModule(pid, GAME_MODULE);
+  checked(
+    memory,
+    pid,
+    moduleBase + 0x17e16n,
+    [0xba, 0x10, 0x27, 0x00, 0x00],
+    [0xba, 0x30, 0x75, 0x00, 0x00],
+    "NPC update timeout",
+  );
+}
+
 export function applyCameraDistancePatch(
   api: Win32Api,
   pid: number,

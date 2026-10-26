@@ -113,6 +113,26 @@ inline bool DecodeChatMessage(std::string_view source, DecodedChatMessage& resul
     return result.count != 0;
 }
 
+// Native control IDs are one-based for equipment. The server inventory uses
+// protocol slots 10..13 (weapons), 21..29 and 32..37 (worn items).
+inline int NativeInventoryHitServerSlot(int control_slot)
+{
+    if (control_slot >= 1 && control_slot <= 4) return control_slot + 9;
+    if ((control_slot >= 11 && control_slot <= 19) ||
+        (control_slot >= 22 && control_slot <= 27)) return control_slot + 10;
+    if (control_slot >= 40 && control_slot <= 79) return control_slot;
+    return -1;
+}
+
+inline int NativeInventoryDragServerSlot(int cursor_slot)
+{
+    if (cursor_slot >= 0 && cursor_slot <= 3) return cursor_slot + 10;
+    if ((cursor_slot >= 10 && cursor_slot <= 18) ||
+        (cursor_slot >= 21 && cursor_slot <= 26)) return cursor_slot + 11;
+    if (cursor_slot >= 40 && cursor_slot <= 79) return cursor_slot;
+    return -1;
+}
+
 inline std::size_t NativeInventoryNameOffset(int slot)
 {
     if (slot >= 40 && slot <= 79) return 0x4e4c0 + (slot - 40) * 0xfc;
