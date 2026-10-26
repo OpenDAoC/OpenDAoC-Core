@@ -117,15 +117,21 @@ namespace DOL.GS
 
         public void OnStopAttack()
         {
-            // This method serves three purposes:
+            // This method serves four purposes:
             // * Ensure we're not buffering (NPCs) or delaying (players) ranged attacks. For this, we need to update `_nextRangedTick` so that it's never higher than `GameLoop.GameLoopTime`.
             // * Delay the next melee attack a little after aborting a ranged attack, or getting interrupted.
+            // * Preserve the current melee round if stopping is re-entrant during damage resolution.
             // * Clean up ranged attack type and state.
 
             _nextRangedTick = GameLoop.GameLoopTime;
 
             if (_owner.ActiveWeaponSlot is not eActiveWeaponSlot.Distance)
+            {
+                // Preserve a round interrupted re-entrantly by a weapon switch.
+                _nextMeleeTick = Math.Max(_nextMeleeTick, AttackComponent.weaponAction?.CurrentMeleeRoundEndTime ?? 0);
+
                 return;
+            }
 
             RangeAttackComponent rangeAttackComponent = _owner.rangeAttackComponent;
 

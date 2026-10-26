@@ -25,6 +25,7 @@ namespace DOL.GS
         private int _extraSwings;
 
         public long AttackRoundEndTime { get; private set; }
+        internal long CurrentMeleeRoundEndTime { get; private set; }
         public bool IsAttackRoundFinished => GameServiceUtils.ShouldTick(AttackRoundEndTime);
 
         public eActiveWeaponSlot ActiveWeaponSlot { get; }
@@ -453,6 +454,12 @@ namespace DOL.GS
                 _owner.attackComponent.SendInvalidAttackMessage(_target, precondition.Value);
                 return false;
             }
+
+            // Keep a private copy of the melee round end before damage callbacks run. A callback can
+            // switch weapons and stop the attack re-entrantly, before Execute() reaches its normal
+            // AttackRoundEndTime assignment.
+            if (ActiveWeaponSlot is not eActiveWeaponSlot.Distance)
+                CurrentMeleeRoundEndTime = GameLoop.GameLoopTime + _interval;
 
             _extraSwings = CalculateExtraSwings();
             bool isDualWieldAttack = DualWieldMechanic is not DualWieldMechanic.None;
