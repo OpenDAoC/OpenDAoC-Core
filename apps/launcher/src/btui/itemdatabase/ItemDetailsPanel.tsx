@@ -212,6 +212,23 @@ export default function ItemDetailsPanel({
           Delve
         </BTTextButton>
 
+        {!!item.questRewards?.length && (
+          <div>
+            <div className="text-neutral-300 text-sm mb-2 border-b border-neutral-700 pb-1">
+              Quest Rewards ({item.questRewards.length})
+            </div>
+            <div className="text-sm space-y-2 max-h-[150px] overflow-y-auto">
+              {item.questRewards.map((quest) => (
+                <div
+                  key={quest.questId}
+                  className="bg-neutral-800 bg-opacity-50 rounded p-2 text-neutral-200"
+                >
+                  {quest.questName}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {/* Dropped By Section */}
         {item.mobsThatDrop && item.mobsThatDrop.length > 0 && (
           <div>
@@ -235,16 +252,17 @@ export default function ItemDetailsPanel({
         )}
 
         {/* No drop info */}
-        {(!item.mobsThatDrop || item.mobsThatDrop.length === 0) && (
-          <div>
-            <div className="text-[#94EF7B] text-sm mb-2 border-b border-neutral-700 pb-1">
-              Dropped By
+        {(!item.mobsThatDrop || item.mobsThatDrop.length === 0) &&
+          !item.questRewards?.length && (
+            <div>
+              <div className="text-[#94EF7B] text-sm mb-2 border-b border-neutral-700 pb-1">
+                Dropped By
+              </div>
+              <div className="text-neutral-500 text-sm italic">
+                No drop information available
+              </div>
             </div>
-            <div className="text-neutral-500 text-sm italic">
-              No drop information available
-            </div>
-          </div>
-        )}
+          )}
       </div>
     </div>
   );

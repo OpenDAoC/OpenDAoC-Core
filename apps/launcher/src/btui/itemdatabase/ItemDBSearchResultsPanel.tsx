@@ -78,7 +78,7 @@ export default function ItemDBSearchResultsPanel({
               onClick={() => onSort("monster")}
               className="w-[160px] outlineText cursor-pointer hover:text-white select-none"
             >
-              Monster{" "}
+              Source{" "}
               {sortBy === "monster" && (sortDirection === "asc" ? "▲" : "▼")}
             </div>
           )}
@@ -211,7 +211,12 @@ export default function ItemDBSearchResultsPanel({
                   </div>
                   {!selectedItem && (
                     <div className="w-[160px] whitespace-nowrap overflow-hidden text-ellipsis">
-                      {item.level === -1 ? "-" : displayDrop?.name}
+                      {item.level === -1
+                        ? "-"
+                        : displayDrop?.name ||
+                          (item.questRewards?.length
+                            ? `Quest: ${item.questRewards[0].questName}`
+                            : "")}
                     </div>
                   )}
                 </button>
