@@ -1,5 +1,7 @@
-﻿using DOL.Database;
+﻿using Blackthorn.GS.QuestDirector;
+using DOL.Database;
 using DOL.Events;
+using DOL.GS.Scripts;
 using DOL.Logging;
 using System;
 using System.Collections.Generic;
@@ -13,6 +15,7 @@ namespace DOL.GS
         private static readonly Logger log = LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         private static ItemSearchEngine _searchEngine = new();
+        private static volatile bool _initialized;
 
         protected GamePlayer m_searchPlayer;
         protected bool m_searchHasError = false;
@@ -24,7 +27,28 @@ namespace DOL.GS
         public static void Initialize(List<DbItemTemplate> items)
         {
             _searchEngine.Initialize(items);
+            _initialized = true;
+            RefreshQuestRewards(QuestDirectorRegistry.Definitions);
         }
+        internal static void RefreshQuestRewards(IEnumerable<QuestDirectorDefinition> definitions)
+        {
+            if (!_initialized || StartDbCache.Items == null) return;
+            ItemSpellTypeCache.Initialize();
+            _searchEngine.UpdateQuestRewards(StartDbCache.Items, ItemDatabaseRewardSources.Build(definitions));
+            try
+            {
+                _searchEngine.PublishAbilityTypes();
+            }
+            catch (System.IO.IOException ex)
+            {
+                log.Warn("Item database updated, but proc/charge diagnostic files could not be written.", ex);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                log.Warn("Item database updated, but proc/charge diagnostic files could not be written.", ex);
+            }
+        }
+
         public virtual IEnumerable<ItemDatabaseItem> FindItems(BTPlayer player, MarketSearch.SearchData search)
         {
             m_searchHasError = false;
@@ -70,8 +94,7 @@ namespace DOL.GS
         {
             // Basic filters.
             candidates = candidates.Where(item =>
-                item != null //we shoould check its droppable here
-                && item.MobsThatDrop.Count > 0
+                item != null && item.HasKnownSource
             );
 
             // Name filter.
@@ -280,7 +303,7 @@ namespace DOL.GS
             if (search.unlockedItems)
             {
                 HashSet<ushort> unlockedZoneIds = ExplorationProgressService.GetUnlockedZoneTomeIds(player: player);
-                candidates = candidates.Where(item => ExplorationProgressService.HasUnlockedDrop(drops: item.MobsThatDrop, unlockedZoneIds: unlockedZoneIds));
+                candidates = candidates.Where(item => item.IsUnlocked(unlockedZoneIds));
             }
             return candidates;
         }

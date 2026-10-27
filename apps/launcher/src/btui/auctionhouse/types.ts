@@ -110,6 +110,7 @@ export class InventoryItem {
 
   enhancePointsNeeded?: number;
 
+  questRewards?: { questId: string; questName: string }[];
   mobsThatDrop?: {
     zoneName: string;
     zoneID: number;

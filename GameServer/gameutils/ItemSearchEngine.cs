@@ -39,6 +39,9 @@ namespace DOL.GS
 
         private readonly ReaderWriterLockSlim _lock = new();
         private readonly HashSet<ItemDatabaseItem> _allItems = new();
+        private readonly Dictionary<string, ItemDatabaseItem> _byId = new(StringComparer.OrdinalIgnoreCase);
+        private Dictionary<string, List<GameNPC>> _lootListIdXNPCs = new(StringComparer.OrdinalIgnoreCase);
+        private HashSet<string> _questRewardIds = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<eRealm, HashSet<ItemDatabaseItem>> _byRealm = new();
         private readonly Dictionary<int, HashSet<ItemDatabaseItem>> _bySlot = new();
         private readonly Dictionary<bool, HashSet<ItemDatabaseItem>> _byCrafted = new();
@@ -96,6 +99,7 @@ namespace DOL.GS
                         lootListIdXNPCs[npc.LootListID].Add(npc);
                     }
                 } 
+                _lootListIdXNPCs = lootListIdXNPCs;
                 foreach (var template in allTemplates)
                 {
                     AddItemInternal(template, lootListIdXNPCs);
@@ -189,16 +193,17 @@ namespace DOL.GS
                     addedMobDataCount += npcsWhichDrop.Count;
                 } 
             }
+            dbItem.ProcType = ItemSpellTypeCache.GetFriendlyNameBySpellId(item.ProcSpellID);
+            dbItem.ChargeType = ItemSpellTypeCache.GetFriendlyNameBySpellId(item.SpellID);
             if (dbItem.MobsThatDrop.Count > 0)
             {
-                dbItem.ProcType = ItemSpellTypeCache.GetFriendlyNameBySpellId(item.ProcSpellID);
                 TrackTypeForRealm(allProcTypes, (eRealm)item.Realm, dbItem.ProcType);
 
-                dbItem.ChargeType = ItemSpellTypeCache.GetFriendlyNameBySpellId(item.SpellID);
                 TrackTypeForRealm(allChargeTypes, (eRealm)item.Realm, dbItem.ChargeType);
             }
             if (!_allItems.Add(dbItem))
                 return false;
+            _byId[item.Id_nb] = dbItem;
 
 
             AddToIndex<eRealm>(_byRealm, (eRealm)item.Realm, dbItem);
@@ -227,6 +232,62 @@ namespace DOL.GS
 
             return true;
         } 
+
+        // Cold startup/reload operation. Replace snapshots rather than mutating items
+        // already returned to concurrent searches. Templates come from StartDbCache.
+        internal void UpdateQuestRewards(IReadOnlyList<DbItemTemplate> templates,
+            IReadOnlyDictionary<string, IReadOnlyList<ItemQuestRewardSource>> sources)
+        {
+            _lock.EnterWriteLock();
+            try
+            {
+                Dictionary<string, DbItemTemplate> affected = new(StringComparer.OrdinalIgnoreCase);
+                for (int i = 0; i < templates.Count; i++)
+                {
+                    DbItemTemplate template = templates[i];
+                    if (template != null && (_questRewardIds.Contains(template.Id_nb) || sources.ContainsKey(template.Id_nb)))
+                        affected[template.Id_nb] = template;
+                }
+                // Also remove old sources if a template disappeared from the cache.
+                foreach (string id in _questRewardIds)
+                    if (!affected.ContainsKey(id) && _byId.TryGetValue(id, out ItemDatabaseItem previous))
+                        affected[id] = previous;
+                foreach (var pair in affected)
+                {
+                    if (_byId.TryGetValue(pair.Key, out ItemDatabaseItem previous))
+                    {
+                        _allItems.Remove(previous);
+                        foreach (HashSet<ItemDatabaseItem> realmItems in _byRealm.Values)
+                            realmItems.Remove(previous);
+                    }
+                    DOL.GS.API.AppInventoryItemDtoCache.Invalidate(pair.Value);
+                    AddItemInternal(pair.Value, _lootListIdXNPCs);
+                    _byId[pair.Key].QuestRewards = sources.TryGetValue(pair.Key, out var rewards)
+                        ? rewards : Array.Empty<ItemQuestRewardSource>();
+                }
+                _questRewardIds = new HashSet<string>(sources.Keys, StringComparer.OrdinalIgnoreCase);
+            }
+            finally { _lock.ExitWriteLock(); }
+        }
+
+        internal void PublishAbilityTypes()
+        {
+            _lock.EnterWriteLock();
+            try
+            {
+                foreach (List<string> types in allProcTypes.Values) types.Clear();
+                foreach (List<string> types in allChargeTypes.Values) types.Clear();
+                foreach (ItemDatabaseItem item in _allItems)
+                {
+                    if (!item.HasKnownSource) continue;
+                    TrackTypeForRealm(allProcTypes, (eRealm)item.Realm, item.ProcType);
+                    TrackTypeForRealm(allChargeTypes, (eRealm)item.Realm, item.ChargeType);
+                }
+                System.IO.File.WriteAllText("charges.json", Newtonsoft.Json.JsonConvert.SerializeObject(allChargeTypes));
+                System.IO.File.WriteAllText("procs.json", Newtonsoft.Json.JsonConvert.SerializeObject(allProcTypes));
+            }
+            finally { _lock.ExitWriteLock(); }
+        }
 
         /// <summary>
         /// Search for item templates matching the query
@@ -370,6 +431,10 @@ namespace DOL.GS
             get;
             set;
         }
+        public IReadOnlyList<ItemQuestRewardSource> QuestRewards { get; set; } = Array.Empty<ItemQuestRewardSource>();
+        public bool HasKnownSource => MobsThatDrop.Count > 0 || QuestRewards.Count > 0;
+        public bool IsUnlocked(IReadOnlySet<ushort> unlockedZoneIds) => QuestRewards.Count > 0 ||
+            ExplorationProgressService.HasUnlockedDrop(MobsThatDrop, unlockedZoneIds);
         public string ProcType { get; set; }
         public string ChargeType { get; set; }
     }

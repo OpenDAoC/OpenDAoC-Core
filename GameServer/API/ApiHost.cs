@@ -1036,6 +1036,7 @@ namespace DOL.GS.API
             set;
         }
 
+        public IReadOnlyList<ItemQuestRewardSource> QuestRewards { get; set; }
         public List<MobThatDropItem> MobsThatDrop
         {
             get;
@@ -1234,7 +1235,7 @@ namespace DOL.GS.API
         public AppInventoryItem(ItemDatabaseItem template, IReadOnlySet<ushort> unlockedZoneIds) : this((DbItemTemplate)template)
         {
             List<MobThatDropItem> drops = template.MobsThatDrop ?? new List<MobThatDropItem>();
-            if (!ExplorationProgressService.HasUnlockedDrop(drops: drops, unlockedZoneIds: unlockedZoneIds))
+            if (!template.IsUnlocked(unlockedZoneIds))
             {
                 if (drops.Count == 0)
                 {
@@ -1281,6 +1282,7 @@ namespace DOL.GS.API
                     MobsThatDrop.Add(new MobThatDropItem(drop));
                 }
 
+                QuestRewards = template.QuestRewards;
                 this.procType = template.ProcType;
                 this.chargeType = template.ChargeType;
             }

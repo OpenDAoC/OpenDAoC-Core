@@ -362,6 +362,7 @@ public static class QuestDirectorRegistry
             }
             if (swap) QuestDirectorIssueService.Replace(issues);
             if (swap) GetQuests.InvalidateAvailableQuestCatalog();
+            if (swap) ItemDatabaseSearch.RefreshQuestRewards(loaded.Values);
             candidate = loaded; message = $"{(swap ? "Loaded" : "Validated")} {loaded.Count} Quest Director definition(s) from '{_directory}'.";
             if (errors.Count > 0) message += $" Skipped {errors.Count} invalid quest file(s). {string.Join(" | ", errors)}";
             if (swap) LastSuccessfulReload = DateTimeOffset.UtcNow;
