@@ -470,41 +470,19 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="1318401930"
-             money="10000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="vik40sword"
-              choice="true" />
-        <item itemId="vik40greatsword"
-              choice="true" />
-        <item itemId="vik40ice"
-              choice="true" />
-        <item itemId="vik40axe"
-              choice="true" />
-        <item itemId="vik40greataxe"
-              choice="true" />
-        <item itemId="vik40hammer"
-              choice="true" />
-        <item itemId="vik40greathammer"
-              choice="true" />
-        <item itemId="vik40barbed"
-              choice="true"
-              class="32" />
-        <item itemId="vik40greave"
-              choice="true"
-              class="32" />
-        <item itemId="vik40small"
-              choice="true"
-              class="24" />
-        <item itemId="vik40medium"
-              choice="true"
-              class="21" />
-        <item itemId="vik40large"
-              choice="true"
-              class="22" />
-        <item itemId="vik40large"
-              choice="true"
-              class="21" />
+        <rewards experience="1318401930" money="10000" realmPoints="0" bountyPoints="0">
+        <item itemId="vik40sword" count="1" choice="true" />
+        <item itemId="vik40greatsword" count="1" choice="true" />
+        <item itemId="vik40ice" count="1" choice="true" />
+        <item itemId="vik40axe" count="1" choice="true" />
+        <item itemId="vik40greataxe" count="1" choice="true" />
+        <item itemId="vik40hammer" count="1" choice="true" />
+        <item itemId="vik40greathammer" count="1" choice="true" />
+        <item itemId="vik40barbed" count="1" class="32" choice="true" />
+        <item itemId="vik40greave" count="1" class="32" choice="true" />
+        <item itemId="vik40small" count="1" class="24" choice="true" />
+        <item itemId="vik40medium" count="1" class="21" choice="true" />
+        <item itemId="vik40large" count="1" class="22" choice="true" />
+        <item itemId="vik40large" count="1" class="21" choice="true" />
     </rewards>
 </quest>

@@ -1003,6 +1003,9 @@ namespace DOL.GS.Keeps
 		/// <param name="targetLevel">the target level</param>
 		public virtual void ChangeLevel(byte targetLevel)
 		{
+			if (Region == 238 && targetLevel > 5)
+				targetLevel = 5;
+
 			int previousHeight = Height;
 			this.Level = targetLevel;
 			int newHeight = Height;
@@ -1119,9 +1122,13 @@ namespace DOL.GS.Keeps
 
 		private void StartChangeLevel(byte targetLevel, bool ignoreUpgradeTimerSetting)
 		{
+			if (Region == 238 && targetLevel > 5)
+				targetLevel = 5;
+
 			if (ServerProperties.Properties.ENABLE_KEEP_UPGRADE_TIMER || ignoreUpgradeTimerSetting)
 			{
-				if (TargetLevel != targetLevel)
+				bool targetChanged = TargetLevel != targetLevel;
+				if (targetChanged)
 				{
 					TargetLevel = targetLevel;
 					GameServer.Database.SaveObject(DBKeep);
@@ -1129,9 +1136,11 @@ namespace DOL.GS.Keeps
 				if (this.Level == targetLevel)
 				{
 					StopChangeLevelTimer();
+					if (this.Guild != null)
+						KeepGuildMgr.SendChangeLevelCancelledMessage(this);
 					return;
 				}
-				StartChangeLevelTimer();
+				StartChangeLevelTimer(targetChanged);
 				if (this.Guild != null)
 					KeepGuildMgr.SendChangeLevelTimeMessage(this);
 			}
@@ -1187,11 +1196,11 @@ namespace DOL.GS.Keeps
 		/// <summary>
 		/// Starts the Change Level Timer
 		/// </summary>
-		public void StartChangeLevelTimer()
+		public void StartChangeLevelTimer(bool resetElapsed = false)
 		{
 			var newinterval = CalculateTimeToChangeLevel();
 
-			if (m_changeLevelTimer.IsAlive)
+			if (m_changeLevelTimer.IsAlive && !resetElapsed)
 			{
 				var timeelapsed = m_changeLevelTimer.Interval - m_changeLevelTimer.TimeUntilElapsed;
 				//if timer has run for more then we need, run event instantly
@@ -1247,6 +1256,13 @@ namespace DOL.GS.Keeps
 					if (component.HealthPercent < 75)
 						return 5 * 60 * 1000;
 				}
+			}
+			if (TargetLevel < 1)
+			{
+				TargetLevel = Guild != null
+					? (byte)ServerProperties.Properties.MAX_KEEP_LEVEL
+					: (byte)Math.Max(1, ServerProperties.Properties.STARTING_KEEP_LEVEL);
+				GameServer.Database.SaveObject(DBKeep);
 			}
 			if (TargetLevel > Level)
 				ChangeLevel((byte)(this.Level + 1));
@@ -1334,14 +1350,14 @@ namespace DOL.GS.Keeps
 			PlayerMgr.BroadcastCapture(this);
 			_pendingRelicDoorReset = HasRelicInsideKeepArea();
 
-			// Run the same level-update pipeline used by a normal level change.
-			// Reset used to assign Level directly, which left height-dependent
-			// positions (lords and relic pads) at the old keep height.
-			// Release() already calls ChangeLevel() for claimed keeps.
+			// A captured keep starts at the configured claimed-keep level rather than
+			// retaining the previous realm's level or waiting for unclaimed decay.
+			byte capturedKeepLevel = (byte)Math.Max(1, ServerProperties.Properties.STARTING_KEEP_CLAIM_LEVEL);
 			if (Guild != null)
 				Release();
-			else
-				ChangeLevel((byte)ServerProperties.Properties.STARTING_KEEP_LEVEL);
+			StopChangeLevelTimer();
+			TargetLevel = 0;
+			ChangeLevel(capturedKeepLevel);
 
 			// A captured keep starts with fully repaired walls and towers.
 			// Clear the raised state first so destroyed tower components return to

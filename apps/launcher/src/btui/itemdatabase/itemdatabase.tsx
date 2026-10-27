@@ -60,6 +60,7 @@ import { BTSearchField, BTSelect, BTTextButton } from "../design-system";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
 import zoneCatalog from "../../data/zone_data.json";
+import TomesTab from "./TomesTab";
 
 const COMPARE_TOOLTIPS_KEY = "bt_itemdb_compare_tooltips";
 
@@ -1144,9 +1145,9 @@ function ItemDatabase({
     setSearchFilter((prev) => ({ ...prev, maxLevel: final }));
   };
 
-  const [toggledTab, setToggledTab] = useState<"browse" | "sell" | "sold">(
-    "browse",
-  );
+  const [toggledTab, setToggledTab] = useState<
+    "browse" | "tomes" | "sell" | "sold"
+  >("browse");
 
   const stat1Ref = useRef<HTMLInputElement>(null);
   const stat1TypeRef = useRef<{
@@ -1180,6 +1181,34 @@ function ItemDatabase({
 
   return (
     <div>
+      <div className="flex h-10 items-center justify-between border-b border-neutral-700 px-3">
+        <div data-tauri-drag-region className="ysabeauBold text-lg outlineText">
+          Item Database
+        </div>
+        <div
+          role="tablist"
+          aria-label="Item Database"
+          className="flex h-full gap-5"
+        >
+          {(
+            [
+              ["browse", "Items"],
+              ["tomes", "Tomes"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              role="tab"
+              aria-selected={toggledTab === value}
+              type="button"
+              onClick={() => setToggledTab(value)}
+              className={`border-b-2 px-2 text-sm ${toggledTab === value ? "border-neutral-200 text-white" : "border-transparent text-neutral-400 hover:text-neutral-200"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
       {showSaveFilterModal && (
         <SaveFilterModal
           filterName={filterName}
@@ -1194,13 +1223,6 @@ function ItemDatabase({
 
       {toggledTab === "browse" && (
         <div className="h-[620px] rounded-md rounded-bl-none">
-          <div
-            data-tauri-drag-region
-            className="ysabeauBold rounded-lg py-1 text-center text-lg outlineText"
-          >
-            Item Database
-          </div>
-
           {/* Search Header */}
           <div className="text-left flex justify-start items-center p-2 px-2 gap-8 border-b border-neutral-700">
             <div>
@@ -1410,6 +1432,7 @@ function ItemDatabase({
         </div>
       )}
 
+      {toggledTab === "tomes" && <TomesTab />}
       {toggledTab === "sell" && <SellItemsTab error={error} />}
       {toggledTab === "sold" && <SoldItemsTab error={error} />}
     </div>

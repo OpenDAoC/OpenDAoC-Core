@@ -50,8 +50,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 			else if (hookpointID > 0x20) inventory = HookPointInventory.BlueHPInventory; // npc
 			else inventory = HookPointInventory.RedHPInventory; // guard
 
+			if (!component.HookPoints.TryGetValue(hookpointID, out GameKeepHookPoint hookpoint) || !hookpoint.IsAvailable)
+				return;
+
 			HookPointItem item = inventory?.GetItem(itemslot);
-			item?.Invoke(client.Player, payType, component.HookPoints[hookpointID], component);
+			item?.Invoke(client.Player, payType, hookpoint, component);
 		}
 	}
 }

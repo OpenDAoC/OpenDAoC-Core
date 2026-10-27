@@ -1508,7 +1508,10 @@ namespace DOL.GS
 
             // Check for battleground caps.
             DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentRegionID);
-            if (battleground != null && (ePrivLevel) Client.Account.PrivLevel is ePrivLevel.Player)
+            // A logout override may have already persisted a safe destination (for example,
+            // an over-cap Thidranki player being sent to their bind point). Do not send a
+            // live region-change packet while the client is being disconnected.
+            if (battleground != null && DBCharacter.Region == CurrentRegionID && (ePrivLevel) Client.Account.PrivLevel is ePrivLevel.Player)
             {
                 if (Level > battleground.MaxLevel || RealmLevel > battleground.MaxRealmLevel)
                     GameServer.KeepManager.ExitBattleground(this);

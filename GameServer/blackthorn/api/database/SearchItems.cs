@@ -123,7 +123,7 @@ namespace DOL.GS
 
                 if (filterUnlockedItemsOffline)
                 {
-                    query = query.Where(item => ExplorationProgressService.HasUnlockedDrop(drops: item.MobsThatDrop, unlockedZoneIds: unlockedZoneIds));
+                    query = query.Where(item => item.IsUnlocked(unlockedZoneIds));
                 }
 
                 IEnumerable<ItemDatabaseItem> sortedQuery;
@@ -147,8 +147,8 @@ namespace DOL.GS
                         break;
                     case "monster":
                         sortedQuery = asc
-                            ? query.OrderBy(a => a.MobsThatDrop.FirstOrDefault()?.Name)
-                            : query.OrderByDescending(a => a.MobsThatDrop.FirstOrDefault()?.Name);
+                            ? query.OrderBy(a => a.MobsThatDrop.FirstOrDefault()?.Name ?? a.QuestRewards.FirstOrDefault()?.QuestName)
+                            : query.OrderByDescending(a => a.MobsThatDrop.FirstOrDefault()?.Name ?? a.QuestRewards.FirstOrDefault()?.QuestName);
                         break;
                     default:
                         sortedQuery = query.OrderByDescending(a => a.Level);

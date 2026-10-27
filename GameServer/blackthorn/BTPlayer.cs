@@ -3111,21 +3111,25 @@ namespace DOL.GS
         
         public override bool Quit(bool forced)
         {
-            // Stop the removal timer if it's running
-            _thidrankiRemovalTimer?.Stop();
-            _thidrankiRemovalTimer = null;
-
-            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+            if (forced)
             {
-                DbBattleground thidrankiBattleground = GetThidrankiBattleground();
-                if (IsOverThidrankiCap(thidrankiBattleground))
+                // Stop the removal timer only once the logout is actually completing. A
+                // canceled logout must leave the over-cap countdown active.
+                _thidrankiRemovalTimer?.Stop();
+                _thidrankiRemovalTimer = null;
+
+                if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
                 {
-                    log.Info($"Player {Name} (ID: {ObjectId}) quit in Thidranki over cap (Level={Level}, RR={RealmLevel}). Setting position to bind point.");
-                    DBCharacter.Xpos = BindXpos;
-                    DBCharacter.Ypos = BindYpos;
-                    DBCharacter.Zpos = BindZpos;
-                    DBCharacter.Region = BindRegion;
-                    DBCharacter.Direction = BindHeading;
+                    DbBattleground thidrankiBattleground = GetThidrankiBattleground();
+                    if (IsOverThidrankiCap(thidrankiBattleground))
+                    {
+                        log.Info($"Player {Name} (ID: {ObjectId}) quit in Thidranki over cap (Level={Level}, RR={RealmLevel}). Setting position to bind point.");
+                        DBCharacter.Xpos = BindXpos;
+                        DBCharacter.Ypos = BindYpos;
+                        DBCharacter.Zpos = BindZpos;
+                        DBCharacter.Region = BindRegion;
+                        DBCharacter.Direction = BindHeading;
+                    }
                 }
             }
 

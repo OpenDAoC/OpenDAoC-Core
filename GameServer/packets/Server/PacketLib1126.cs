@@ -128,7 +128,8 @@ namespace DOL.GS.PacketHandler
 						continue;
 					}
 
-					if (!itemsByOwnerId.TryGetValue(character.ObjectId, out Dictionary<eInventorySlot, DbInventoryItem> charItems))
+					Dictionary<eInventorySlot, DbInventoryItem> charItems;
+					if (character.IsPermanentDeathLocked() || !itemsByOwnerId.TryGetValue(character.ObjectId, out charItems))
 						charItems = new();
 
 					byte extensionTorso = 0;
@@ -246,7 +247,7 @@ namespace DOL.GS.PacketHandler
 					pak.WritePascalStringIntLE(locationDescription);
 					pak.WritePascalStringIntLE(className);
 					pak.WritePascalStringIntLE(raceName);
-					pak.WriteShortLowEndian((ushort) character.CurrentModel);
+					pak.WriteShortLowEndian(character.GetCharacterSelectionModel());
 					pak.WriteByte((byte) character.Region);
 
 					if (region == null || (int) m_gameClient.ClientType > region.Expansion)

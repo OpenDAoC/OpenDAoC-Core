@@ -361,6 +361,8 @@ Scripts.Player.Guild.Help.GuildBuff:			'/gc buff <crafting, rps, xp>' sets the g
 Scripts.Player.Guild.Help.GuildBuyBanner:		'/gc buybanner' - Spend points to buy a guild banner.	
 Scripts.Player.Guild.Help.GuildCancel:			'/gc cancel <option> [value]' to cancel all command done before	
 Scripts.Player.Guild.Help.GuildClaim:			'/gc claim' to claim a keep	
+Scripts.Player.Guild.Help.GuildRelease:		'/gc release' to release the guild's claim on a keep	
+Scripts.Player.Guild.Help.GuildUpgrade:		'/gc upgrade <level>' sets the maximum level of a keep claimed by the guild; use the current level to cancel a pending change	
 Scripts.Player.Guild.Help.GuildDecline:			'/gc decline' to decline the enter in guild	
 Scripts.Player.Guild.Help.GuildDemote:			'/gc demote [name] <rank#>' to set the rank from 0 to 10 of the player to an inferior rank	
 Scripts.Player.Guild.Help.GuildDeposit:			'/gc deposit <copp|silv|gold|plat> <amount>' puts money into the guild bank account.
@@ -507,7 +509,7 @@ Scripts.Player.Guild.SelfInviteGuildNotFound:		Could not find the guild for that
 Scripts.Player.Guild.SelfInviteNoPermission:		{0} does not have permission to bring alts into the guild.
 Scripts.Player.Guild.SelfInviteConfirm:			Do you want to join the guild '{0}' using your character {1}?
 Scripts.Player.Guild.SelfInviteNote:			Alt of {0}
-Scripts.Player.Guild.Keep:				Your Guild has currently Claimed {0}.	
+Scripts.Player.Guild.Keep:				Your Guild has currently Claimed {0}. Current level: {1}; maximum level: {2}.	
 Scripts.Player.Guild.LevelUp:				[Guild] Your guild has advanced to level {0}!	
 Scripts.Player.Guild.LoginsOff:				You will no longer be notified of guild members logging in, type /gc logins to start receiving notifications.	
 Scripts.Player.Guild.LoginsOn:				You will once again be notified of guild members logging in, type /gc logins to stop receiving notifications.	

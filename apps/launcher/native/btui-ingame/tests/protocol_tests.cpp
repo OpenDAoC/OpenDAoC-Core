@@ -45,6 +45,28 @@ int main()
             "ordinary text and damaged references retain their native display");
     }
     {
+        // Assert protocol slots, not just which local name buffer was read.
+        constexpr int worn[] = {21,22,23,24,25,26,27,28,29,32,33,34,35,36,37};
+        for (int weapon = 0; weapon < 4; ++weapon)
+            passed &= Check(btui::NativeInventoryDragServerSlot(weapon) == 10 + weapon &&
+                btui::NativeInventoryHitServerSlot(weapon + 1) == 10 + weapon,
+                "equipped weapon gestures request the correct server slot");
+        for (int slot : worn)
+            passed &= Check(btui::NativeInventoryDragServerSlot(slot - 11) == slot &&
+                btui::NativeInventoryHitServerSlot(slot - 10) == slot,
+                "armor and jewelry gestures request their real server slots");
+        for (int slot = 40; slot <= 79; ++slot)
+            passed &= Check(btui::NativeInventoryDragServerSlot(slot) == slot &&
+                btui::NativeInventoryHitServerSlot(slot) == slot,
+                "backpack slot identities remain unchanged");
+        for (int slot : {-1,4,9,19,20,27,28,39,80,1000})
+            passed &= Check(btui::NativeInventoryDragServerSlot(slot) == -1,
+                "unused equipment and non-inventory drag slots are rejected");
+        for (int slot : {0,5,10,20,21,28,39,80,1000})
+            passed &= Check(btui::NativeInventoryHitServerSlot(slot) == -1,
+                "unused equipment and non-inventory control slots are rejected");
+    }
+    {
         passed &= Check(btui::NativeDraggedInventoryNameOffset(0) == 0x4cc24 &&
             btui::NativeDraggedInventoryNameOffset(3) == 0x4cc24 + 3 * 0xfc &&
             btui::NativeDraggedInventoryNameOffset(10) == 0x4d308 &&

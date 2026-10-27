@@ -6,6 +6,7 @@ import {
 } from "./game-branding.ts";
 import {
   applyCameraDistancePatch,
+  applyNpcUpdateTimeoutPatch,
   applyCharacterSelectPatches,
   applyClassicIconsDefaultPatch,
   applyMultipleInstancesPatch,
@@ -194,6 +195,7 @@ export async function launchWindowsGameSuspended(
     if (request.allowManyInstances)
       applyMultipleInstancesPatch(api, process.processId);
     applyCameraDistancePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+    applyNpcUpdateTimeoutPatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
     applySpellEffectsDisplayMessagePatch(
       api,
       process.processId,

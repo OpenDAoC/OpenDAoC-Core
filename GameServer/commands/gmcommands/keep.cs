@@ -2480,6 +2480,11 @@ namespace DOL.GS.Commands
 							DisplaySyntax(client);
 							return;
 						}
+						if (keepLevel < 0 || keepLevel > ServerProperties.Properties.MAX_KEEP_LEVEL)
+						{
+							DisplayMessage(client, $"Keep level must be between 0 and {ServerProperties.Properties.MAX_KEEP_LEVEL}.");
+							return;
+						}
 						myKeep.ChangeLevel(keepLevel);
 						DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Keep.Level.YouChangeKeepLevel", keepLevel));
 						break;
