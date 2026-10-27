@@ -94,7 +94,7 @@ namespace DOL.GS.Spells
 			}
 			else
 			{
-				target.StartInterruptTimer(target.SpellInterruptDuration, ad.AttackType, Caster);
+				target.StartInterruptTimer(target.SpellInterruptDuration, ad.AttackType, GetSpellAttackSource(ad.Target));
 				if (Spell.Target.ToString().ToLower() == "area")
 					ECSGameEffectFactory.Create(new(target, 20000, 1, this), 0, static (in i, pulseFreq) => new GTAoEInterruptImmunityECSEffect(i, pulseFreq));
 			}

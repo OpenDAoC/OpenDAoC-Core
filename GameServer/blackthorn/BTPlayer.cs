@@ -1969,7 +1969,9 @@ namespace DOL.GS
                     double before = speed;
                     speed *= (1.0 + helperBonus);
                     TraceCraftingSpeed(step: $"Helped accounts ({accountsHelped})", before: before, after: speed);
-                    Out.SendMessage($"Your contribution to the strength of the realm grants you a {Math.Round(helperBonus * 100)}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    double helperBonusPercent = Math.Round(helperBonus * 100);
+                    if (helperBonusPercent > 0)
+                        Out.SendMessage($"Your contribution to the strength of the realm grants you a {helperBonusPercent}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
 
                 /*SpellCrafting.SpellcraftEnhancementBuff spellcraftBuff = SpellCrafting.GetEquippedSpellcraftEnhancementBuff(this);

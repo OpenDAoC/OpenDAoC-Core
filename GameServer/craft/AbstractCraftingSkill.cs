@@ -828,8 +828,9 @@ namespace DOL.GS
 			Trace(step: "Base", before: 0, factor: 1.0, after: craftingTime);
 
 			// Player does check for capital city bonus as well
-			craftingTime = (int)(craftingTime / player.CraftingSpeed);
-			Trace(step: "Player.CraftingSpeed (buffs/capital city)", before: previous, factor: player.CraftingSpeed, after: craftingTime);
+			double craftingSpeed = player.CraftingSpeed;
+			craftingTime = (int)(craftingTime / craftingSpeed);
+			Trace(step: "Player.CraftingSpeed (buffs/capital city)", before: previous, factor: craftingSpeed, after: craftingTime);
 			previous = craftingTime;
 
 			if (recipe != null && player.HasPrimaryCraftingBenefits(recipe.RequiredCraftingSkill) && Properties.PRIMARY_CRAFTING_SPEED_BONUS > 0)

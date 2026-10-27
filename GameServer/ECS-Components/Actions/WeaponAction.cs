@@ -7,6 +7,7 @@ using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.RealmAbilities;
+using DOL.GS.ServerProperties;
 using DOL.GS.Spells;
 using DOL.GS.Styles;
 using static DOL.GS.GameObject;
@@ -406,6 +407,13 @@ namespace DOL.GS
                 return eAttackResult.NoValidTarget;
 
             bool isRangedAttack = ActiveWeaponSlot is eActiveWeaponSlot.Distance;
+
+            if (isRangedAttack && _owner is GameNPC &&
+                Properties.CHECK_RANGE_AT_NPC_RANGED_ATTACK_END &&
+                !_owner.IsWithinRadius(livingTarget, _owner.attackComponent.AttackRange))
+            {
+                return eAttackResult.OutOfRange;
+            }
 
             if (!isRangedAttack &&
                 _owner is GamePlayer &&
