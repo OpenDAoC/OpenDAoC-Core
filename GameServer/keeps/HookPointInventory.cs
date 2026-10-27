@@ -352,7 +352,7 @@ namespace DOL.GS.Keeps
 			Database.DbKeepHookPointItem item = new Database.DbKeepHookPointItem(component.Keep.KeepID, component.ID, hookpoint.ID, GameObjectType);
 			GameServer.Database.AddObject(item);
 			hookpoint.PersistedItem = item;
-			player.Out.SendClearKeepComponentHookPoint(component, hookpoint.ID);
+			player.Out.SendClearKeepComponentHookPoint(component, 0);
 
 			if (cooldownSeconds > 0)
 				player.TempProperties.SetProperty(HookpointBuyNextAllowedTickProp, GameLoop.GameLoopTime + cooldownSeconds * 1000L);
