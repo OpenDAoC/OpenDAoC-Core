@@ -89,9 +89,17 @@ namespace DOL.GS.Commands
         /// <returns></returns>
         public void OnCommand(GameClient client, string[] args)
 		{
-			// Allow /gc info x to bypass the spam check.
-			// Ugly fix to allow the refresh button on the social window to work as intended, since it sends both /gc info and /gc who.
-			if (args.Length <= 2 || !args[1].Equals("info", StringComparison.OrdinalIgnoreCase))
+			// Keep social-window refreshes independent from guild commands, while still limiting refresh spam.
+			bool isSocialWindowRefresh = args.Length >= 3
+				&& args[1].Equals("who", StringComparison.OrdinalIgnoreCase)
+				&& args[2].Equals("window", StringComparison.OrdinalIgnoreCase);
+
+			if (isSocialWindowRefresh)
+			{
+				if (IsSpammingCommand(client.Player, "gcsocial", 500))
+					return;
+			}
+			else if (args.Length <= 2 || !args[1].Equals("info", StringComparison.OrdinalIgnoreCase))
 			{
 				if (IsSpammingCommand(client.Player, "gc", 500))
 					return;
