@@ -182,6 +182,7 @@ namespace DOL.GS.API
                 options.EndpointLimits["/map"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
                 options.EndpointLimits["/mail"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/login"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+                options.EndpointLimits["/account/quick-play"] = new EndpointRateLimit(30, 60); // 30 requests per minute (the browser client's server may relay many players)
                 options.EndpointLimits["/account/create"] = new EndpointRateLimit(10, 60); // 10 requests per minute
                 options.EndpointLimits["/internal/session/validate"] = new EndpointRateLimit(120, 60); // Homepage session checks are bounded, but not password-login traffic
                 options.EndpointLimits["/internal/account-info"] = new EndpointRateLimit(60, 60); // Internal enrichment is server-to-server
