@@ -26,8 +26,13 @@ namespace DOL.GS.PacketHandler.Client.v168
 				GameKeepComponent hp = keep.KeepComponents[wallId];
 				GameKeepHookPoint selectedHookPoint = hp?.HookPoints?[HPindex];
 
-				if (selectedHookPoint == null || !selectedHookPoint.IsAvailable)
+				if (selectedHookPoint == null || !selectedHookPoint.IsAvailable || !selectedHookPoint.IsFree)
+				{
+					// The client can have a stale hookpoint list if another action
+					// occupied the hookpoint after the list was sent.
+					client.Out.SendClearKeepComponentHookPoint(hp, HPindex);
 					return;
+				}
 
 				if (client.Account.PrivLevel == 1 && !client.Player.IsWithinRadius(selectedHookPoint, hp.InteractDistance))
 				{
