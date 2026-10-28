@@ -541,6 +541,7 @@ namespace DOL.GS
             }
 
             player.WebSocket?.SendPlayerInfo();
+            player.WebSocket?.SendRefetchExplorationPolygons(zoneId);
             return true;
         }
 
