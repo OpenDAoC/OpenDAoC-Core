@@ -124,15 +124,6 @@ inline int NativeInventoryHitServerSlot(int control_slot)
     return -1;
 }
 
-inline int NativeInventoryDragServerSlot(int cursor_slot)
-{
-    if (cursor_slot >= 0 && cursor_slot <= 3) return cursor_slot + 10;
-    if ((cursor_slot >= 10 && cursor_slot <= 18) ||
-        (cursor_slot >= 21 && cursor_slot <= 26)) return cursor_slot + 11;
-    if (cursor_slot >= 40 && cursor_slot <= 79) return cursor_slot;
-    return -1;
-}
-
 inline std::size_t NativeInventoryNameOffset(int slot)
 {
     if (slot >= 40 && slot <= 79) return 0x4e4c0 + (slot - 40) * 0xfc;
@@ -146,15 +137,6 @@ inline std::wstring MakeChatItemLink(std::wstring_view name)
     if (name.empty() || name.size() > 160) return {};
     for (wchar_t c : name) if (c < L' ' || c == L'[' || c == L']') return {};
     return L"[" + std::wstring(name) + L"]";
-}
-
-// The drag cursor uses zero-based equipment indices, unlike inventory hit records.
-inline std::size_t NativeDraggedInventoryNameOffset(int slot)
-{
-    if ((slot >= 0 && slot <= 3) || (slot >= 10 && slot <= 27))
-        return NativeInventoryNameOffset(slot + 1);
-    if (slot >= 40 && slot <= 79) return NativeInventoryNameOffset(slot);
-    return 0;
 }
 
 // Advance includes the spacing between glyphs; bitmap width does not.

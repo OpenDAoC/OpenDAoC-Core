@@ -4424,7 +4424,7 @@ bool TryLinkNativeInventoryItem(HWND window, POINT point)
     }
     if (g_registry) g_registry->SetFocusedWindow(0);
     g_local_game_input.store(true, std::memory_order_release);
-    // Match drop-to-chat: Shift-click may start a draft, but never sends it.
+    // Shift-click may start a draft, but never sends it.
     // Open before issuing the asynchronous request so Enter/Escape cancellation
     // still invalidates late replies through g_chat_link_request.
     if (!NativeChatInputIsOpen() && g_original_window_proc)
@@ -4445,70 +4445,6 @@ bool TryOpenNativeChatLink(bool forward)
     if (!PtInRect(&g_native_chat_hover.bounds, pointer) || HitTest(pointer).has_value()) return false;
     return g_registry->PublishNativeChatHover(g_native_chat_hover.name, forward ? 1 : 0, 0, 0, 0,
         btui::protocol::WindowCommandType::ChatLinkOpen);
-}
-
-using NativeChatAction = void(__thiscall*)(void*, void*);
-NativeChatAction g_native_chat_action_original{};
-
-bool ReadNativeChatDrop(void* chat, void* control, wchar_t* name, int capacity, int& slot)
-{
-    __try
-    {
-        if (!chat || !control || !GameIsForeground()) return false;
-        // These are the two targets accepted by ChatTab's native item-drop branch.
-        if (NativeChatField<int>(control, 0x38) != 0x3ed &&
-            control != NativeChatField<void*>(chat, 0x11c)) return false;
-        auto* ui = *reinterpret_cast<void**>(GameAddress(0x0104c2bcU));
-        if (!ui) return false;
-        auto* drag = NativeChatField<void*>(ui, 0x168);
-        if (!drag || NativeChatField<int>(drag, 0x80) != 9) return false;
-        const int drag_slot = NativeChatField<int>(drag, 0x84);
-        slot = btui::NativeInventoryDragServerSlot(drag_slot);
-        const auto offset = btui::NativeDraggedInventoryNameOffset(drag_slot);
-        auto* inventory = NativeChatField<void*>(ui, 0x104);
-        if (slot < 0 || !offset || !inventory) return false;
-        const auto* characters = static_cast<const char*>(inventory) + offset;
-        const auto length = BoundedLength(characters, 64);
-        if (!length || length >= 64) return false;
-        const int converted = MultiByteToWideChar(CP_ACP, 0, characters,
-            static_cast<int>(length), name, capacity - 1);
-        if (converted <= 0) return false;
-        name[converted] = L'\0';
-        return true;
-    }
-    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
-}
-
-void __fastcall NativeChatActionHook(void* chat, void*, void* control)
-{
-    wchar_t name[161]{};
-    int slot{};
-    if (g_original_window_proc && ReadNativeChatDrop(chat, control, name, static_cast<int>(std::size(name)), slot) &&
-        !btui::MakeChatItemLink(name).empty())
-    {
-        if (!NativeChatInputIsOpen())
-            CallWindowProcW(g_original_window_proc, g_game_window, WM_CHAR, L'\r', 1);
-        if (!NativeChatInputIsOpen())
-        {
-            DebugMessage(L"Native item drop: open chat with Enter before dropping the item.");
-            return; // Never fall through to the immediate item-info packet.
-        }
-        if (InsertNativeChatItemLink(g_game_window, name, slot))
-        {
-            // Use the same native cursor cleanup as the original successful drop.
-            const auto clear_drag = GameAddress(0x004c3453U);
-            auto* ui = *reinterpret_cast<void**>(GameAddress(0x0104c2bcU));
-            __asm
-            {
-                mov ecx, ui
-                mov eax, 20h
-                call clear_drag
-            }
-            DebugMessage(L"Native inventory drop converted to chat hotlink.");
-        }
-        return;
-    }
-    g_native_chat_action_original(chat, control);
 }
 
 const float* NativeChatColors(void* text, std::size_t length)
@@ -5167,28 +5103,8 @@ bool InstallHooks()
         return false;
     }
     const auto chat_draw = GameAddress(0x0050a83eU);
-    const auto chat_action = GameAddress(0x005279d8U);
-    const auto clear_drag = GameAddress(0x004c3453U);
-    std::array<std::uint8_t, 5> kChatActionSignature{0xb8};
-    const auto chat_action_seh = static_cast<std::uint32_t>(GameAddress(0x00796336U));
-    std::memcpy(kChatActionSignature.data() + 1, &chat_action_seh, sizeof(chat_action_seh));
-    constexpr std::array<std::uint8_t, 6> kClearDragSignature{0x83, 0xf8, 0x53, 0x53, 0x8b, 0xd9};
-    if (chat_action && clear_drag &&
-        std::memcmp(reinterpret_cast<void*>(chat_action), kChatActionSignature.data(), kChatActionSignature.size()) == 0 &&
-        std::memcmp(reinterpret_cast<void*>(clear_drag), kClearDragSignature.data(), kClearDragSignature.size()) == 0 &&
-        MH_CreateHook(reinterpret_cast<void*>(chat_action), reinterpret_cast<void*>(&NativeChatActionHook),
-            reinterpret_cast<void**>(&g_native_chat_action_original)) == MH_OK)
-    {
-        if (MH_EnableHook(reinterpret_cast<void*>(chat_action)) == MH_OK)
-            DebugMessage(L"Native DAoC inventory-to-chat hotlink drop enabled.");
-        else
-        {
-            MH_RemoveHook(reinterpret_cast<void*>(chat_action));
-            g_native_chat_action_original = nullptr;
-            DebugMessage(L"Could not enable native chat item-drop hook.");
-        }
-    }
-    else DebugMessage(L"Native chat item-drop hook unavailable: unsupported client instructions.");
+    // Leave ChatTab's action/drop handler untouched: it implements the game's
+    // normal item parsing into chat. Exact snapshot links use Shift-click.
     const auto split_chat = GameAddress(0x0050b03cU);
     const auto rebuild_chat = GameAddress(0x0050ade6U);
     const auto label_text = GameAddress(0x00513eccU);

@@ -7,8 +7,10 @@ against the viewer's inventory or the item-template cache.
 ## Player flow
 
 - Open a native chat draft (for example `/send Friend `), then Shift-click an
-  equipped/backpack item or drop it on the chat draft. The server snapshots that
+  equipped/backpack item. The server snapshots that
   slot's item. The link is inserted at the caret; Enter remains the send action.
+- Dragging an item onto native chat uses the game's original item parsing.
+  It does not depend on the tooltip overlay or the snapshot API.
 - On a Wiki article, use **Link in chat**.
 - Right-click a BTMap point and use **Link in chat**. The realm-war map also
   offers this action. Existing group pings remain independent.
@@ -92,7 +94,8 @@ native build under `apps/launcher/build/pr689-native/bin/Release`.
   shared database's server-property value. Repeat it after a server restart.
 - Sender seed actions whisper both item snapshots or its current location to
   the recipient. Check both tooltips on the recipient, then exercise the native
-  Shift-click/drop path and Wiki/map/quest **Link in chat** buttons.
+  Shift-click path and Wiki/map/quest **Link in chat** buttons. Separately verify
+  that bag and equipped item drops still produce the game's normal item parse.
 
 ## Native label ABI evidence
 
@@ -198,3 +201,24 @@ through its virtual hit test before inspecting item type and slot
 `0x004cc3f3` walks the current window list and checks visibility and bounds
 (`ev_cbc7488d56e3f0bf01435a7faf91d6bf0d60adf82a9904be6324330d4cf91c6d`).
 These are static observations, not completed in-game Shift-click acceptance.
+
+### Restore native item parsing (28 October 2026)
+
+The chat-drop hook replaced the game's original item action with an asynchronous
+snapshot request. Recognized item drops never reached the original handler,
+including when the draft could not open, the shared-memory queue rejected the
+request, or the frontend/API failed later. The frontend only logged failures,
+so a player could lose the normal item parse without any chat output.
+
+Remove the ChatTab action/drop detour entirely. The original client now owns
+all drag-to-chat handling and cursor cleanup; Shift-click remains the explicit
+exact-snapshot gesture. Link rendering and hover tooltips remain independent
+of the restored native drop path. The earlier dated drag-conversion notes above
+describe the superseded implementation.
+
+Manual acceptance: use the `chat-hotlinks` seed's bag swords and generated worn
+gear. Drop each onto chat with its draft both closed and open, compare the
+native parse with an unmodified client, and repeat while the snapshot API or
+tooltip overlay is unavailable. Separately Shift-click both same-name swords
+and check that their exact snapshots still differ. These in-game cases remain
+pending until exercised in the client.
