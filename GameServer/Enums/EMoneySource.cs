@@ -1,0 +1,20 @@
+namespace DOL.GS;
+
+public enum EMoneySource
+{
+    MobKill = 1,
+    PlayerKill = 2,
+    ConsignmentMerchant = 3,
+    TaskReward = 4,
+    QuestReward = 5,
+    Trade = 6,
+    SellItem = 7,
+    GuildBank = 8,
+    GMCommand = 9,
+    Participation = 10,
+    Mail = 11,
+    Exploration = 12,
+    SkullReward = 13,
+    RealmObjective = 14,
+    Unknown = 100
+}

@@ -5182,7 +5182,9 @@ namespace DOL.GS
                 expTotal = ExperienceForCurrentLevel - Experience;
             }
 
+            long experienceBefore = Experience;
             Experience += expTotal;
+            EconomyGuardService.RecordExperience(this, eXPSource.Quest, expTotal, experienceBefore, Experience);
 
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", expTotal.ToString("N0", System.Globalization.NumberFormatInfo.InvariantInfo)), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
@@ -5389,7 +5391,9 @@ namespace DOL.GS
 
             RecordExperienceForCurrentLevel(arguments.XPSource, finalXp, arguments);
 
+            long experienceBefore = Experience;
             Experience += finalXp;
+            EconomyGuardService.RecordExperience(this, arguments.XPSource, finalXp, experienceBefore, Experience, arguments.Source);
 
             if (finalXp >= 0)
             {
@@ -7662,9 +7666,8 @@ namespace DOL.GS
                     money += money * goldBonus / 100;
             }
 
-            // Gold event tracking is temporarily disabled. Do not retain transaction
-            // history (or the arbitrary object graph referenced by sourceData).
-            long newMoney = GetCurrentMoney() + money;
+            long moneyBefore = GetCurrentMoney();
+            long newMoney = moneyBefore + money;
 
             Copper = Money.GetCopper(newMoney);
             Silver = Money.GetSilver(newMoney);
@@ -7672,6 +7675,7 @@ namespace DOL.GS
             Platinum = Money.GetPlatinum(newMoney);
             Mithril = Money.GetMithril(newMoney);
 
+            EconomyGuardService.RecordMoney(this, source, money, moneyBefore, GetCurrentMoney(), sourceData);
             Out.SendUpdateMoney();
 
             if (messageFormat != null)
