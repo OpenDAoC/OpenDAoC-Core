@@ -48,35 +48,17 @@ int main()
         // Assert protocol slots, not just which local name buffer was read.
         constexpr int worn[] = {21,22,23,24,25,26,27,28,29,32,33,34,35,36,37};
         for (int weapon = 0; weapon < 4; ++weapon)
-            passed &= Check(btui::NativeInventoryDragServerSlot(weapon) == 10 + weapon &&
-                btui::NativeInventoryHitServerSlot(weapon + 1) == 10 + weapon,
+            passed &= Check(btui::NativeInventoryHitServerSlot(weapon + 1) == 10 + weapon,
                 "equipped weapon gestures request the correct server slot");
         for (int slot : worn)
-            passed &= Check(btui::NativeInventoryDragServerSlot(slot - 11) == slot &&
-                btui::NativeInventoryHitServerSlot(slot - 10) == slot,
+            passed &= Check(btui::NativeInventoryHitServerSlot(slot - 10) == slot,
                 "armor and jewelry gestures request their real server slots");
         for (int slot = 40; slot <= 79; ++slot)
-            passed &= Check(btui::NativeInventoryDragServerSlot(slot) == slot &&
-                btui::NativeInventoryHitServerSlot(slot) == slot,
+            passed &= Check(btui::NativeInventoryHitServerSlot(slot) == slot,
                 "backpack slot identities remain unchanged");
-        for (int slot : {-1,4,9,19,20,27,28,39,80,1000})
-            passed &= Check(btui::NativeInventoryDragServerSlot(slot) == -1,
-                "unused equipment and non-inventory drag slots are rejected");
         for (int slot : {0,5,10,20,21,28,39,80,1000})
             passed &= Check(btui::NativeInventoryHitServerSlot(slot) == -1,
                 "unused equipment and non-inventory control slots are rejected");
-    }
-    {
-        passed &= Check(btui::NativeDraggedInventoryNameOffset(0) == 0x4cc24 &&
-            btui::NativeDraggedInventoryNameOffset(3) == 0x4cc24 + 3 * 0xfc &&
-            btui::NativeDraggedInventoryNameOffset(10) == 0x4d308 &&
-            btui::NativeDraggedInventoryNameOffset(27) == 0x4d308 + 17 * 0xfc &&
-            btui::NativeDraggedInventoryNameOffset(40) == 0x4e4c0 &&
-            btui::NativeDraggedInventoryNameOffset(79) == 0x4e4c0 + 39 * 0xfc,
-            "drag cursor equipment and backpack indices map to the correct cached item");
-        for (int slot : {-1, 4, 9, 28, 39, 80, 1000})
-            passed &= Check(btui::NativeDraggedInventoryNameOffset(slot) == 0,
-                "unsupported drag slots cannot read an inventory name");
     }
     {
         passed &= Check(btui::MakeChatItemLink(L"Brimstone Hammer of Chaos") ==

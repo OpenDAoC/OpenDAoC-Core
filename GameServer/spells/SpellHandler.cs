@@ -2744,20 +2744,22 @@ namespace DOL.GS.Spells
 		/// <summary>
 		/// Send Spell Attack Data Notification to Target when Spell is Resisted
 		/// </summary>
+		protected virtual GameLiving GetSpellAttackSource(GameLiving target) => Caster;
+
 		public virtual void SendSpellNegatedNotification(GameLiving target, SpellNegatedReason reason = SpellNegatedReason.Resisted)
 		{
 			// Report resisted spell attack data to any type of living object, no need
 			// to decide here what to do. For example, NPCs will use their brain.
 			// "Just the facts, ma'am, just the facts."
 			AttackData ad = new AttackData();
-			ad.Attacker = Caster;
+			ad.Attacker = GetSpellAttackSource(target);
 			ad.Target = target;
 			ad.AttackType = AttackData.eAttackType.Spell;
 			ad.SpellHandler = this;
 			ad.AttackResult = eAttackResult.Missed;
 			ad.IsSpellResisted = true;
 			target.OnAttackedByEnemy(ad);
-			Caster.OnAttackEnemy(ad);
+			ad.Attacker.OnAttackEnemy(ad);
 
 			SendSpellNegatedFloatingUi(reason);
 		}
@@ -2780,7 +2782,7 @@ namespace DOL.GS.Spells
 		{
 			// Spells that would have caused damage or are not instant will still interrupt.
 			if (Spell.Damage > 0 || Spell.CastTime != 0)
-				target.StartInterruptTimer(target.SpellInterruptDuration, AttackData.eAttackType.Spell, Caster);
+				target.StartInterruptTimer(target.SpellInterruptDuration, AttackData.eAttackType.Spell, GetSpellAttackSource(target));
 		}
 
 		/// <summary>

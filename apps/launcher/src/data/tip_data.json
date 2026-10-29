@@ -547,7 +547,7 @@
   },
   {
     "Title": "Bounty Point Bonuses",
-    "Description": "Bounty points are a currency earned through RvR and killing mobs in frontier zones and battlegrounds. Visit a bounty point merchant in your capital to buy valuable items, from crafting ingredients and patterns items that increase movement speed.",
+    "Description": "Bounty points are a currency earned through RvR and killing mobs in frontier zones and battlegrounds. Visit a bounty point merchant in your capital to buy valuable items, from crafting ingredients and patterns to items that increase movement speed.",
     "ClassID": [0],
     "PlayerMinLevel": 15,
     "PlayerMaxLevel": 0,

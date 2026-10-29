@@ -1,4 +1,5 @@
-﻿using DOL.GS.PacketHandler;
+﻿using System.Collections.Generic;
+using DOL.GS.PacketHandler;
 using DOL.Language;
 
 namespace DOL.GS
@@ -8,6 +9,27 @@ namespace DOL.GS
         public override ushort Icon => 475;
         public override string Name => LanguageMgr.GetTranslation(Owner is GamePlayer playerOwner ? playerOwner.Client : null, "Effects.TripleWieldEffect.Name");
         public override bool HasPositiveEffect => true;
+
+        public override List<string> DelveInfo()
+        {
+            GamePlayer player = Owner as GamePlayer;
+            List<string> delveInfo = new(2)
+            {
+                LanguageMgr.GetTranslation(player?.Client, "Effects.TripleWieldEffect.InfoEffect")
+            };
+
+            int seconds = (int)(GetRemainingTimeForClient() / 1000);
+            if (seconds > 0)
+            {
+                delveInfo.Add(" ");
+                if (seconds > 60)
+                    delveInfo.Add(LanguageMgr.GetTranslation(player?.Client, "Effects.DelveInfo.MinutesRemaining", seconds / 60, (seconds % 60).ToString("00")));
+                else
+                    delveInfo.Add(LanguageMgr.GetTranslation(player?.Client, "Effects.DelveInfo.SecondsRemaining", seconds));
+            }
+
+            return delveInfo;
+        }
 
         public TripleWieldECSGameEffect(in ECSGameEffectInitParams initParams) : base(initParams)
         {

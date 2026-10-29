@@ -34,6 +34,7 @@ interface Props {
   regionName?: string;
   onTeleportToGuildKeep?: () => void | Promise<void>;
   isTeleportingToGuildKeep?: boolean;
+  onClearLocation?: (marker: MapMarker) => void;
 }
 
 const realmInfo = (realm?: number | string) => {
@@ -139,6 +140,7 @@ export default function SelectedMapMarker({
   regionName,
   onTeleportToGuildKeep,
   isTeleportingToGuildKeep = false,
+  onClearLocation,
 }: Props) {
   if (!mapMarker) {
     return null;
@@ -477,10 +479,22 @@ export default function SelectedMapMarker({
               <div className="text-xs uppercase text-neutral-500">
                 {mapMarker.type === MapMarkerType.Gravestone
                   ? "Death location"
-                  : "Shared chat location"}
+                  : mapMarker.metadata?.tomeZoneId != null
+                    ? "Tome reward NPC"
+                    : "Shared chat location"}
               </div>
             </div>
           </div>
+          {mapMarker.type === MapMarkerType.SharedLocation &&
+            onClearLocation && (
+              <button
+                type="button"
+                onClick={() => onClearLocation(mapMarker)}
+                className="mb-3 w-full border border-neutral-700 bg-neutral-900 px-3 py-2 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-800"
+              >
+                Clear location
+              </button>
+            )}
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="border border-neutral-800 bg-black/45 p-2">
               <div className="text-neutral-500">Zone</div>
