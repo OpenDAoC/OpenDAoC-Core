@@ -59,6 +59,8 @@ namespace DOL.GS.Spells
                 base.ApplyEffectOnTarget(target);
         }
 
+        protected override GameLiving GetSpellAttackSource(GameLiving target) => Target ?? Caster;
+
         public override void DamageTarget(AttackData ad, bool showEffectAnimation)
         {
             // Set the turret as the attacker so that aggro is split properly (damage should already be calculated at this point).

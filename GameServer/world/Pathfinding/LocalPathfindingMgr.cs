@@ -441,6 +441,54 @@ namespace DOL.GS
             return true;
         }
 
+        public override bool UpdateKeepAppearance(AbstractGameKeep keep)
+        {
+            Zone zone = null;
+            foreach (GameKeepComponent component in keep.KeepComponents)
+            {
+                if (component.CurrentZone != null)
+                {
+                    zone = component.CurrentZone;
+                    break;
+                }
+            }
+
+            if (zone == null || !TryGetMesh(zone, out DetourNavMesh mesh))
+                return false;
+
+            KeepWallTileStates states;
+            lock (_navMeshesLock)
+            {
+                if (!_keepWallStates.TryGetValue(zone.ID, out states) || !states.ContainsAppearance(keep.KeepID))
+                    return false;
+            }
+
+            // Levels 1..10 use the four client collision layouts. Higher levels
+            // keep the highest baked layout until a later catalog adds more.
+            int appearance = Math.Min(3, Math.Max(0, keep.Height));
+            bool changed;
+            lock (mesh.SyncRoot)
+            {
+                try
+                {
+                    changed = states.SetAppearance(keep.KeepID, appearance,
+                        () => RefreshDoorClaims(zone, mesh));
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"Keep appearance tile update failed (Zone: {zone.ID}, Keep: {keep.KeepID}, Appearance: {appearance})", ex);
+                    return false;
+                }
+            }
+
+            if (changed)
+            {
+                IncrementNavigationRevision(zone);
+                log.Info($"Keep navigation appearance changed (Zone: {zone.ID}, Keep: {keep.KeepID}, Appearance: {appearance})");
+            }
+            return true;
+        }
+
         public override long GetNavigationRevision(Zone zone)
         {
             if (zone == null || !Volatile.Read(ref _navMeshes).TryGetValue(zone.ID, out NavMeshEntry entry))
@@ -481,6 +529,31 @@ namespace DOL.GS
                     refreshed.Add((door, refs));
                 }
                 foreach (var (door, refs) in refreshed) _doorPolyRefs[door] = refs;
+            }
+
+            // Keep-wall polygon references are also invalidated by replacement.
+            // Refresh them before the new mesh is released to gameplay queries.
+            RefreshKeepWallClaims(zone, mesh);
+        }
+
+        private static void RefreshKeepWallClaims(Zone zone, DetourNavMesh mesh)
+        {
+            using DetourNavMeshQuery query = mesh.CreateQuery();
+            lock (_keepWallPolyRefsLock)
+            {
+                ulong[] buffer = new ulong[128];
+                foreach (GameKeepComponent component in _keepWallPolyRefs.Keys.ToArray())
+                {
+                    if (component.CurrentZone?.ID != zone.ID ||
+                        !_keepWallClaims.TryGetValue((zone.ID, component.Keep.KeepID, component.ID), out KeepWallClaim claim))
+                        continue;
+
+                    int count = query.GetPolysInBox(claim.Center, claim.HalfExtents,
+                        _keepWallClaimFilter, buffer);
+                    if (count == buffer.Length)
+                        throw new InvalidOperationException("Keep-wall claim truncated after tile replacement.");
+                    _keepWallPolyRefs[component] = buffer.AsSpan(0, count).ToArray();
+                }
             }
         }
 

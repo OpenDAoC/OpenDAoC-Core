@@ -112,19 +112,11 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="3451073331"
-             money="30000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_791180"
-              class="22" />
-        <item itemId="dbe_508530"
-              class="31" />
-        <item itemId="dbe_92487"
-              class="24" />
-        <item itemId="dbe_11114"
-              class="21" />
-        <item itemId="dbe_921974"
-              class="32" />
+        <rewards experience="3451073331" money="30000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_791180" count="1" class="22" />
+        <item itemId="dbe_508530" count="1" class="31" />
+        <item itemId="dbe_92487" count="1" class="24" />
+        <item itemId="dbe_11114" count="1" class="21" />
+        <item itemId="dbe_921974" count="1" class="32" />
     </rewards>
 </quest>

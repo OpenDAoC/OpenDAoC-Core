@@ -14,7 +14,7 @@ import { useGetQuests } from "../../hooks/useGetQuests";
 import { useCharacterChange } from "../hooks/useCharacterChange";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import { NO_ZONE_ID, WindowType } from "../../util";
-import { readWindowExtraData } from "../windowExtraData";
+import { clearWindowExtraData, readWindowExtraData } from "../windowExtraData";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
@@ -40,6 +40,7 @@ import {
 import { useMapWebsocket } from "./useMapWebsocket";
 import { useMapPanZoom } from "./useMapPanZoom";
 import { useMapMarkers } from "./useMapMarkers";
+import { useTomeRedeemerMarker } from "./useTomeRedeemerMarker";
 import { getNpcLocationKey } from "./questMarkerDiscovery";
 import { useQuestLogic } from "./useQuestLogic";
 import { useZoneData } from "./useZoneData";
@@ -62,6 +63,7 @@ import { buildTownClusters, TownCluster } from "./townClustering";
 import { BTWindowShell, BTTooltip } from "../design-system";
 import { usePlayerPosition } from "../../hooks/usePlayerPosition";
 import { applyLivePlayerCoordinates } from "./livePlayerMarker";
+import LinkInChatButton from "../chat-links/LinkInChatButton";
 
 const MapRenderer = lazy(() => import("./MapRenderer"));
 const QuestPanel = lazy(() => import("./QuestPanel"));
@@ -760,6 +762,41 @@ function Map() {
     setOverrideMapZone,
   });
 
+  const [sharedQuestRequest, setSharedQuestRequest] = useState<{
+    id: number;
+  }>();
+  const [sharedQuestError, setSharedQuestError] = useState("");
+  useEffect(() => {
+    const apply = (data: { sharedQuestId?: number } | undefined) => {
+      if (Number.isInteger(data?.sharedQuestId) && data!.sharedQuestId! > 0)
+        setSharedQuestRequest({ id: data!.sharedQuestId! });
+    };
+    const listener = (event: Event) => apply((event as CustomEvent).detail);
+    apply(
+      (
+        window as unknown as {
+          __btuiWindowExtraData?: { sharedQuestId?: number };
+        }
+      ).__btuiWindowExtraData,
+    );
+    window.addEventListener("btui-window-extra-data", listener);
+    return () => window.removeEventListener("btui-window-extra-data", listener);
+  }, []);
+  useEffect(() => {
+    if (!sharedQuestRequest || !isFetched || !quests) return;
+    const quest = quests.find((q) => q.id === sharedQuestRequest.id);
+    setSharedQuestRequest(undefined);
+    updateMapSettings({ showQuestsPanel: true });
+    if (!quest) {
+      setSharedQuestError(
+        "This quest is unavailable for your current character.",
+      );
+      return;
+    }
+    setSharedQuestError("");
+    onSelectQuest(quest);
+  }, [sharedQuestRequest, quests, isFetched, onSelectQuest, updateMapSettings]);
+
   // Use pan/zoom hook
   const innerTransformRef = useRef<HTMLDivElement>(null);
   const {
@@ -786,35 +823,17 @@ function Map() {
     initialTransform: persistedMapView.mapTransform,
     dragElementRef: innerTransformRef,
   });
-  const buildTomeRedeemerMarker = (
-    redeemer?: TomeRedeemerInfo | null,
-    tomeName?: string,
-  ): MapMarker | null => {
-    if (!redeemer) return null;
-
-    return {
-      id: `tome-redeemer-${namedTomeProgress.loadedZoneId ?? currentMap?.ZoneID ?? redeemer.zoneId}`,
-      name: `${redeemer.name} (${tomeName ?? "Zone Tome"})`,
-      type: MapMarkerType.SharedLocation,
-      x: redeemer.x,
-      y: redeemer.y,
-      z: redeemer.z,
-      zoneId: redeemer.zoneId,
-      objectId: redeemer.objectId,
-      metadata: {
-        zoneName: redeemer.zoneName,
-        label: tomeName,
-      },
-    };
-  };
+  const {
+    marker: tomeRedeemerMarker,
+    focus: focusTomeMarker,
+    focusMarker: retainTomeMarker,
+    dismiss: dismissTomeMarker,
+  } = useTomeRedeemerMarker(namedTomeProgress, activeCharacterName);
 
   const focusTomeRedeemer = (progress = namedTomeProgress) => {
     if (progress.status !== "ready" || !progress.redeemer) return false;
 
-    const marker = buildTomeRedeemerMarker(
-      progress.redeemer,
-      progress.tomeName,
-    );
+    const marker = focusTomeMarker(progress);
     if (!marker) return false;
 
     const zone = allZones.find((item) => item.ZoneID === marker.zoneId);
@@ -975,23 +994,6 @@ function Map() {
     playerLevel: playerInfo?.level,
     hideGreyNamed,
   });
-
-  const tomeRedeemerMarker = useMemo(
-    () =>
-      namedTomeProgress.status === "ready"
-        ? buildTomeRedeemerMarker(
-            namedTomeProgress.redeemer,
-            namedTomeProgress.tomeName,
-          )
-        : null,
-    [
-      namedTomeProgress.loadedZoneId,
-      namedTomeProgress.redeemer,
-      namedTomeProgress.status,
-      namedTomeProgress.tomeName,
-      currentMap?.ZoneID,
-    ],
-  );
 
   const visibleMapMarkers = useMemo(() => {
     const extraMarkers = [sharedLocationMarker, tomeRedeemerMarker].filter(
@@ -1157,6 +1159,7 @@ function Map() {
     if (selectQuestFromMarker(marker)) {
       return;
     }
+    retainTomeMarker(marker);
     setFocusedMarkerId(marker.id);
     setCustomRightSide("");
     setNpcQuestMarker(null);
@@ -1170,6 +1173,7 @@ function Map() {
     if (selectQuestFromMarker(marker)) {
       return;
     }
+    retainTomeMarker(marker);
     setFocusedMarkerId(marker.id);
     if (marker.zoneId != null) {
       const markerZone = allZones.find((zone) => zone.ZoneID === marker.zoneId);
@@ -1198,6 +1202,25 @@ function Map() {
     setNpcQuestMarker(null);
     setSelectedQuestId(-1);
   };
+
+  const clearLocationMarker = (marker: MapMarker) => {
+    if (marker.id === sharedLocationMarker?.id) {
+      setSharedLocationMarker(null);
+      clearWindowExtraData();
+    }
+    if (marker.metadata?.tomeZoneId != null) dismissTomeMarker(marker);
+    clearMarkerSelection();
+    setCustomRightSide("");
+  };
+
+  useEffect(() => {
+    if (
+      selectedMarker?.metadata?.tomeZoneId != null &&
+      selectedMarker.id !== tomeRedeemerMarker?.id
+    ) {
+      clearMarkerSelection();
+    }
+  }, [selectedMarker, tomeRedeemerMarker]);
 
   const npcOfferedQuests = useMemo(
     () =>
@@ -1509,6 +1532,17 @@ function Map() {
                     onClick={(event) => event.stopPropagation()}
                     onContextMenu={(event) => event.preventDefault()}
                   >
+                    <div className="p-2">
+                      <LinkInChatButton
+                        request={{
+                          kind: "location",
+                          zoneId: mapPingContextMenu.zoneId,
+                          x: mapPingContextMenu.x,
+                          y: mapPingContextMenu.y,
+                          z: mapPingContextMenu.z,
+                        }}
+                      />
+                    </div>
                     <button
                       className="flex h-[26px] w-full items-center gap-2 whitespace-nowrap px-3 text-left text-[13px] text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white"
                       onClick={() => void sendMapPingToGroup()}
@@ -1527,6 +1561,21 @@ function Map() {
             </div>
             {showQuestsPanel && (
               <div className="relative w-[372px]">
+                {sharedQuestError && (
+                  <p
+                    role="alert"
+                    className="bg-neutral-950 p-2 text-sm text-neutral-200"
+                  >
+                    {sharedQuestError}
+                  </p>
+                )}
+                {selectedQuest && (
+                  <div className="border-b border-neutral-700 bg-neutral-950 p-2">
+                    <LinkInChatButton
+                      request={{ kind: "quest", questId: selectedQuest.id }}
+                    />
+                  </div>
+                )}
                 {showNpcQuestList &&
                   (!selectedQuestId || selectedQuestId <= 0) &&
                   !customRightSide &&
@@ -1636,6 +1685,7 @@ function Map() {
                       setSelectedMarker={setSelectedMarkerAndFocus}
                       markerSearch={markerSearch}
                       onMarkerSearchChange={setMarkerSearch}
+                      onClearLocation={clearLocationMarker}
                     />
                   </Suspense>
                 )}

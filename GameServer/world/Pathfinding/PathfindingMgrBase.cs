@@ -34,6 +34,8 @@ namespace DOL.GS
 
         public virtual bool UpdateKeepWallFlags(GameKeepComponent component) => true;
 
+        public virtual bool UpdateKeepAppearance(AbstractGameKeep keep) => true;
+
         public virtual long GetNavigationRevision(Zone zone) => 0;
 
         public virtual PathfindingResult GetPathStraight(Zone zone, Vector3 start, Vector3 end, EDtPolyFlags[] filters, Span<WrappedPathfindingNode> nodes)

@@ -119,18 +119,9 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="2583696"
-             money="6000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_135415"
-              count="1"
-              class="29" />
-        <item itemId="dbe_74962"
-              count="1"
-              class="27" />
-        <item itemId="dbe_524615"
-              count="1"
-              class="30" />
+        <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_135415" count="1" class="29" />
+        <item itemId="dbe_74962" count="1" class="27" />
+        <item itemId="dbe_524615" count="1" class="30" />
     </rewards>
 </quest>

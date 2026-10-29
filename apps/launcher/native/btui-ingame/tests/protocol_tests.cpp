@@ -2,6 +2,7 @@
 #include "btui/hidden_browser_lifetime.h"
 #include "btui/shared_surface.h"
 #include "btui/window_registry.h"
+#include "btui/chat_item_links.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -32,6 +33,119 @@ int main()
     std::filesystem::remove(registry_path, ignored);
 
     bool passed = true;
+    {
+        btui::DecodedChatMessage message;
+        passed &= Check(btui::DecodeChatMessage("Two [Sword|0123456789abcdef01234567] [Sword|abcdef0123456789abcdef01]", message) &&
+            std::string(message.text.data(), message.length) == "Two [Sword] [Sword]" && message.count == 2 &&
+            message.links[0].begin == 4 && message.links[0].end == 11 && message.links[1].begin == 12 &&
+            std::string(message.links[0].token.data()) != std::string(message.links[1].token.data()),
+            "native layout hides reference bytes while preserving independent label spans");
+        passed &= Check(!btui::DecodeChatMessage("Keep [Sword] and [Sword|broken]", message) &&
+            std::string(message.text.data(), message.length) == "Keep [Sword] and [Sword|broken]",
+            "ordinary text and damaged references retain their native display");
+    }
+    {
+        // Assert protocol slots, not just which local name buffer was read.
+        constexpr int worn[] = {21,22,23,24,25,26,27,28,29,32,33,34,35,36,37};
+        for (int weapon = 0; weapon < 4; ++weapon)
+            passed &= Check(btui::NativeInventoryHitServerSlot(weapon + 1) == 10 + weapon,
+                "equipped weapon gestures request the correct server slot");
+        for (int slot : worn)
+            passed &= Check(btui::NativeInventoryHitServerSlot(slot - 10) == slot,
+                "armor and jewelry gestures request their real server slots");
+        for (int slot = 40; slot <= 79; ++slot)
+            passed &= Check(btui::NativeInventoryHitServerSlot(slot) == slot,
+                "backpack slot identities remain unchanged");
+        for (int slot : {0,5,10,20,21,28,39,80,1000})
+            passed &= Check(btui::NativeInventoryHitServerSlot(slot) == -1,
+                "unused equipment and non-inventory control slots are rejected");
+    }
+    {
+        passed &= Check(btui::MakeChatItemLink(L"Brimstone Hammer of Chaos") ==
+            L"[Brimstone Hammer of Chaos]", "inventory click creates the existing chat link format");
+        passed &= Check(btui::MakeChatItemLink(L"").empty() &&
+            btui::MakeChatItemLink(L"Sword\n/say unintended").empty() &&
+            btui::MakeChatItemLink(L"Sword] [Other").empty(),
+            "empty and malformed inventory names cannot inject commands or additional links");
+        passed &= Check(btui::NativeInventoryNameOffset(40) == 0x4e4c0 &&
+            btui::NativeInventoryNameOffset(79) == 0x4e4c0 + 39 * 0xfc &&
+            btui::NativeInventoryNameOffset(1) == 0x4cc24 &&
+            btui::NativeInventoryNameOffset(14) == 0x4d5fc,
+            "backpack and equipment slots resolve to the native name records");
+        passed &= Check(btui::NativeInventoryNameOffset(0) == 0 &&
+            btui::NativeInventoryNameOffset(39) == 0 &&
+            btui::NativeInventoryNameOffset(80) == 0 &&
+            btui::NativeInventoryNameOffset(1000) == 0,
+            "vault and non-item controls cannot become player-inventory chat links");
+    }
+    {
+        btui::ChatLinkValidationCache cache;
+        std::uint32_t request{};
+        int sent = 0;
+        const auto send = [&](std::uint32_t id) { request = id; ++sent; return true; };
+        passed &= Check(!cache.Check("Sword", 100, send), "unvalidated brackets have no tint");
+        passed &= Check(!cache.Check("Sword", 101, send) && sent == 1, "pending validation is deduplicated");
+        cache.Resolve("Sword", request + 1, true, 102);
+        passed &= Check(!cache.Check("Sword", 103, send), "stale validation cannot enable a link");
+        cache.Resolve("Sword", request, true, 104);
+        passed &= Check(cache.Check("Sword", 105, send), "successful item lookup enables tint");
+        const int successfulRequests = sent;
+        passed &= Check(cache.Check("Sword", 86400105, send) && sent == successfulRequests,
+            "immutable successful links do not revalidate even after a day");
+        cache.Resolve("Sword", request, false, 106);
+        passed &= Check(!cache.Check("Sword", 107, send), "invalid item result removes tint");
+        const int failedRequests = sent;
+        passed &= Check(!cache.Check("Sword", 60105, send) && sent == failedRequests,
+            "negative validation backs off for a minute");
+        passed &= Check(!cache.Check("Sword", 60106, send) && sent == failedRequests + 1,
+            "negative validation eventually retries");
+        const auto revision = cache.Revision();
+        cache.Reset();
+        passed &= Check(cache.Revision() != revision, "session reset invalidates cached tint state");
+        cache.Resolve("Sword", request, true, 108);
+        passed &= Check(!cache.Check("Sword", 109, send), "session reset rejects prior item results");
+    }
+    {
+        const std::wstring line = L"You say, look at [Brimstone Hammer of Chaos|0123456789abcdef01234567]";
+        std::vector<int> positions(line.size() + 1);
+        passed &= Check(btui::BuildChatGlyphPositions(line, 20, positions.data(),
+            [](wchar_t character) { return character == L' ' ? 4 : 9; }),
+            "chat positions accept native pen advances including glyph spacing");
+        btui::VisitChatItemRanges(line, [&](const btui::ChatItemRange& range) {
+            const auto chaos = line.find(L"Chaos");
+            passed &= Check(positions[range.end] > positions[chaos + 4] &&
+                positions[range.end] == positions.back(),
+                "hover covers Chaos and its closing bracket at the full rendered width");
+            passed &= Check(line.substr(range.begin + 1, range.end - range.begin - 2) ==
+                L"Brimstone Hammer of Chaos|0123456789abcdef01234567", "tint span excludes both brackets");
+        });
+    }
+    {
+        btui::ChatHoverLifetime hover;
+        hover.Confirm(1000);
+        passed &= Check(hover.Keep(1016, true, true) && hover.Keep(1032, true, true) &&
+            hover.Keep(1160, true, true), "extra render passes preserve the tooltip hover delay");
+        hover.Confirm(1200);
+        passed &= Check(hover.Keep(1400, true, true), "chat redraw renews the hover");
+        passed &= Check(!hover.Keep(1450, true, true), "hidden chat hover expires");
+        hover.Confirm(1500);
+        passed &= Check(!hover.Keep(1501, false, true), "leaving the link hides immediately");
+        hover.Confirm(1600);
+        passed &= Check(!hover.Keep(1601, true, false), "focus loss or overlay occlusion hides immediately");
+    }
+    {
+        std::vector<btui::ChatItemRange> links;
+        btui::VisitChatItemRanges(L"Look at [Sword|0123456789abcdef01234567] and [Sword|abcdef0123456789abcdef01]", [&](auto link) { links.push_back(link); });
+        passed &= Check(links.size() == 2 && links[0].name == L"0123456789abcdef01234567" &&
+            links[0].begin == 8 && links[0].end == 40 && links[1].name == L"abcdef0123456789abcdef01",
+            "identically named items retain separate snapshot identities");
+        links.clear();
+        btui::VisitChatItemRanges(L"Plain [Sword] [Sword|short] [Sword|0123456789abcdef0123456z] [] [unfinished", [&](auto link) { links.push_back(link); });
+        passed &= Check(links.empty(), "empty or incomplete names are not hover targets");
+        const std::wstring oversized = L"[" + std::wstring(161, L'x') + L"]";
+        btui::VisitChatItemRanges(oversized, [&](auto link) { links.push_back(link); });
+        passed &= Check(links.empty(), "oversized chat names are rejected");
+    }
     {
         passed &= Check(btui::DecodeSpecCharacterByte('T', 0) == 'T' &&
             btui::DecodeSpecCharacterByte(0x56, 1) == 'e',
@@ -302,11 +416,14 @@ int main()
         btui::SharedWindowRegistry reader =
             btui::SharedWindowRegistry::Open(registry_path, &error);
         passed &= Check(reader.IsOpen(), "window registry reader opens");
+        passed &= Check(reader.GetAccessTokenGeneration() == 0, "empty auth generation reads without a token copy");
         passed &= Check(writer.SetAccessToken("first-token"), "access token publishes");
+        passed &= Check(reader.GetAccessTokenGeneration() == 1, "scalar auth generation follows first publish");
         btui::AccessTokenState token = reader.GetAccessToken();
         passed &= Check(token.generation == 1 && token.token == "first-token",
             "access token round-trips");
         passed &= Check(writer.SetAccessToken("second-token"), "access token updates");
+        passed &= Check(reader.GetAccessTokenGeneration() == 2, "scalar auth generation follows token updates");
         token = reader.GetAccessToken();
         passed &= Check(token.generation == 2 && token.token == "second-token",
             "updated access token round-trips");
@@ -391,6 +508,39 @@ int main()
                 btui::protocol::WindowCommandType::Toggle) &&
             std::string(toggle.key) == "craft",
             "game bridge window toggle retains its semantic target");
+        passed &= Check(writer.PublishNativeChatHover("Sword", 30, 50, 44, 16), "native item hover publishes");
+        passed &= Check(reader.ConsumeCommand(toggle) &&
+            toggle.type == static_cast<std::uint32_t>(btui::protocol::WindowCommandType::NativeChatHover) &&
+            std::string(toggle.url) == "Sword" && toggle.x == 30 && toggle.y == 50 &&
+            toggle.width == 44 && toggle.height == 16, "native item and bounds round-trip");
+        passed &= Check(writer.PublishNativeChatHover("", 0, 0, 0, 0) &&
+            reader.ConsumeCommand(toggle) && toggle.url[0] == '\0', "leaving a native link clears the hover");
+        passed &= Check(!writer.PublishNativeChatHover(std::string(161, 'x'), 0, 0, 0, 0), "overlong hover is rejected");
+        passed &= Check(writer.PublishNativeChatHover("Sword", 1, 2, 30, 12) &&
+            writer.PublishNativeChatHover("Shield", 3, 4, 30, 12) &&
+            writer.PublishNativeChatHover("", 0, 0, 0, 0) &&
+            reader.ConsumeCommand(toggle) && toggle.url[0] == '\0' &&
+            !reader.ConsumeCommand(toggle), "queued pointer changes coalesce to the latest hide");
+        using CommandType = btui::protocol::WindowCommandType;
+        passed &= Check(writer.PublishNativeChatHover("Sword", 17, 0, 1, 0, CommandType::NativeChatResolved) &&
+            writer.PublishNativeChatHover("Shield", 18, 0, 0, 0, CommandType::NativeChatValidate),
+            "validation results and requests can coexist");
+        passed &= Check(reader.ConsumeCommand(toggle) && toggle.type == static_cast<unsigned>(CommandType::NativeChatValidate) &&
+            std::string(toggle.url) == "Shield" && !reader.ConsumeCommand(toggle),
+            "CEF consumes requests without stealing bridge validation results");
+        passed &= Check(reader.ConsumeCommand(toggle, true) && toggle.x == 17 && toggle.width == 1 &&
+            std::string(toggle.url) == "Sword" && !reader.ConsumeCommand(toggle, true),
+            "bridge consumes the matching validation result");
+        passed &= Check(writer.PublishNativeChatHover("Sword", 21, 0, 0, 0, CommandType::NativeChatValidate) &&
+            writer.PublishNativeChatHover("Shield", 22, 0, 0, 0, CommandType::NativeChatValidate) &&
+            reader.ConsumeCommand(toggle) && toggle.x == 21 && reader.ConsumeCommand(toggle) && toggle.x == 22,
+            "validation requests for different links are not coalesced away");
+        passed &= Check(writer.PublishNativeChatHover("[Sword|0123456789abcdef01234567]", 0, 123, 0, 0, CommandType::ChatLinkInsert) &&
+            writer.PublishNativeChatHover("Sword", 40, 123, 0, 0, CommandType::ChatLinkItem) &&
+            reader.ConsumeCommand(toggle) && toggle.type == static_cast<unsigned>(CommandType::ChatLinkItem) &&
+            !reader.ConsumeCommand(toggle) && reader.ConsumeCommand(toggle, true) &&
+            toggle.type == static_cast<unsigned>(CommandType::ChatLinkInsert) && toggle.y == 123,
+            "slot requests reach the host and draft insertions reach only the bridge");
         passed &= Check(writer.UnregisterWindow(craft_id), "window unregisters");
         passed &= Check(reader.ListWindows().size() == 2,
             "unregistered window disappears from discovery");

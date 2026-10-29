@@ -309,41 +309,15 @@
             </npc-behaviors>
         </step>
     </steps>
-    <rewards experience="455300073"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="myst40rune-darkness"
-              count="1"
-              choice="true"
-              class="29" />
-        <item itemId="myst40rune-suppression"
-              count="1"
-              choice="true"
-              class="29" />
-        <item itemId="myst40spirit-darkness"
-              count="1"
-              choice="true"
-              class="27" />
-        <item itemId="myst40spirit-suppression"
-              count="1"
-              choice="true"
-              class="27" />
-        <item itemId="myst40spirit-summoning-captured"
-              count="1"
-              choice="true"
-              class="27" />
-        <item itemId="myst40bone-darkness"
-              count="1"
-              choice="true"
-              class="30" />
-        <item itemId="myst40bone-army"
-              count="1"
-              choice="true"
-              class="30" />
-        <item itemId="myst40bone-suppression"
-              count="1"
-              choice="true"
-              class="30" />
+        <rewards experience="455300073" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="myst40rune-darkness" count="1" class="29" choice="true" />
+        <item itemId="myst40rune-suppression" count="1" class="29" choice="true" />
+        <item itemId="myst40rune-darkness" count="1" class="27" choice="true" />
+        <item itemId="myst40spirit-suppression" count="1" class="27" choice="true" />
+        <item itemId="myst40spirit-summoning-captured" count="1" class="27" choice="true" />
+        <item itemId="myst40bone-darkness" count="1" class="30" choice="true" />
+        <item itemId="myst40bone-army" count="1" class="30" choice="true" />
+        <item itemId="myst40bone-suppression" count="1" class="30" choice="true" />
+        <item itemId="myst40spirit-summoning" count="1" class="29" choice="true" />
     </rewards>
 </quest>

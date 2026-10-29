@@ -49,6 +49,8 @@ constexpr char kStartDraggingMessage[] = "btui.startDragging";
 constexpr char kCenterWindowXMessage[] = "btui.centerWindowX";
 constexpr char kWindowPositionMessage[] = "btui.windowPosition";
 constexpr char kWindowAnchorMessage[] = "btui.windowAnchor";
+constexpr char kChatValidationMessage[] = "btui.chatValidation";
+constexpr char kChatInsertMessage[] = "btui.chatInsert";
 constexpr char kWindowVisibilityMessage[] = "btui.windowVisibility";
 constexpr char kWindowResizeMessage[] = "btui.windowResize";
 constexpr char kWindowResetSizeMessage[] = "btui.resetWindowSize";
@@ -62,6 +64,13 @@ constexpr double kMaximumWindowScale = 1.5;
 // request above 60 also prevents a 120/144 Hz game from displaying the BTUI at
 // an unnecessarily low cadence.
 constexpr int kBtuiFrameRate = 120;
+
+std::string JavaScriptStringLiteral(const std::string& text)
+{
+    auto value = CefValue::Create();
+    value->SetString(text);
+    return CefWriteJSON(value, JSON_WRITER_DEFAULT).ToString();
+}
 
 struct WindowOptions
 {
@@ -935,6 +944,24 @@ public:
                 UrlPath(arguments->GetString(1).ToString()));
             return true;
         }
+        if (message->GetName() == kChatValidationMessage)
+        {
+            if (options_.key != "overlay-tooltip") return true;
+            const auto args = message->GetArgumentList();
+            registry_->PublishNativeChatHover(args->GetString(0).ToString(), args->GetInt(1), 0,
+                args->GetBool(2) ? 1U : 0U, 0, btui::protocol::WindowCommandType::NativeChatResolved);
+            return true;
+        }
+        if (message->GetName() == kChatInsertMessage)
+        {
+            const auto args = message->GetArgumentList();
+            const auto text = args->GetString(0).ToString();
+            if (text.size() > 160 || text.empty() || text.front() != '[' || text.back() != ']') return true;
+            for (unsigned char c : text) if (c < 32 || c > 126) return true;
+            registry_->PublishNativeChatHover(text, args->GetBool(1) ? 1 : 0, args->GetInt(2), 0, 0,
+                btui::protocol::WindowCommandType::ChatLinkInsert);
+            return true;
+        }
         if (message->GetName() == kKeyboardCaptureMessage)
         {
             const bool capture = message->GetArgumentList()->GetBool(0);
@@ -1175,6 +1202,18 @@ public:
         }
     }
 
+    void SendChatValidation(const std::string& json)
+    {
+        CEF_REQUIRE_UI_THREAD();
+        // Validation must not replace the retained hover while Chromium loads.
+        // Unready pages are retried by the bridge's bounded validation cache.
+        if (!load_complete_ || browser_ == nullptr) return;
+        const auto literal = JavaScriptStringLiteral(json);
+        browser_->GetMainFrame()->ExecuteJavaScript(
+            "window.dispatchEvent(new CustomEvent('btui-window-extra-data',{detail:JSON.parse(" +
+            literal + ")}))", browser_->GetMainFrame()->GetURL(), 0);
+    }
+
     void SetExtraData(std::string extra_data_json)
     {
         CEF_REQUIRE_UI_THREAD();
@@ -1248,10 +1287,10 @@ private:
     void ApplyExtraData()
     {
         if (browser_ == nullptr || pending_extra_data_json_.empty()) return;
-        const std::string encoded = CefURIEncode(pending_extra_data_json_, false).ToString();
+        const std::string literal = JavaScriptStringLiteral(pending_extra_data_json_);
         const std::string script =
-            "(()=>{const payload=JSON.parse(decodeURIComponent('" + encoded +
-            "'));window.__btuiWindowExtraData=payload;if(payload==null){localStorage.removeItem('WindowExtraData')}else{localStorage.setItem('WindowExtraData',JSON.stringify(payload))}window.dispatchEvent(new CustomEvent('btui-window-extra-data',{detail:payload}))})()";
+            "(()=>{const payload=JSON.parse(" + literal +
+            ");window.__btuiWindowExtraData=payload;if(payload==null){localStorage.removeItem('WindowExtraData')}else{localStorage.setItem('WindowExtraData',JSON.stringify(payload))}window.dispatchEvent(new CustomEvent('btui-window-extra-data',{detail:payload}))})()";
         browser_->GetMainFrame()->ExecuteJavaScript(
             script, browser_->GetMainFrame()->GetURL(), 0);
         pending_extra_data_json_.clear();
@@ -1913,6 +1952,60 @@ private:
     IMPLEMENT_REFCOUNTING(OpenExternalV8Handler);
 };
 
+class ChatValidationV8Handler final : public CefV8Handler
+{
+public:
+    bool Execute(const CefString&, CefRefPtr<CefV8Value>, const CefV8ValueList& arguments,
+        CefRefPtr<CefV8Value>& retval, CefString& exception) override
+    {
+        CEF_REQUIRE_RENDERER_THREAD();
+        if (arguments.size() != 3 || !arguments[0]->IsString() ||
+            !arguments[1]->IsInt() || !arguments[2]->IsBool())
+        {
+            exception = "resolveChatLink expects name, request ID, and validity";
+            return true;
+        }
+        auto context = CefV8Context::GetCurrentContext();
+        if (!context || !context->GetFrame()) return true;
+        auto message = CefProcessMessage::Create(kChatValidationMessage);
+        auto args = message->GetArgumentList();
+        args->SetString(0, arguments[0]->GetStringValue());
+        args->SetInt(1, arguments[1]->GetIntValue());
+        args->SetBool(2, arguments[2]->GetBoolValue());
+        context->GetFrame()->SendProcessMessage(PID_BROWSER, message);
+        retval = CefV8Value::CreateBool(true);
+        return true;
+    }
+private:
+    IMPLEMENT_REFCOUNTING(ChatValidationV8Handler);
+};
+
+class ChatInsertV8Handler final : public CefV8Handler
+{
+public:
+    bool Execute(const CefString&, CefRefPtr<CefV8Value>, const CefV8ValueList& arguments,
+        CefRefPtr<CefV8Value>& retval, CefString& exception) override
+    {
+        CEF_REQUIRE_RENDERER_THREAD();
+        if (arguments.size() != 3 || !arguments[0]->IsString() || !arguments[1]->IsBool() || !arguments[2]->IsInt())
+        {
+            exception = "insertChatLink expects link text and whether to open a draft";
+            return true;
+        }
+        auto context = CefV8Context::GetCurrentContext();
+        if (!context || !context->GetFrame()) return true;
+        auto message = CefProcessMessage::Create(kChatInsertMessage);
+        message->GetArgumentList()->SetString(0, arguments[0]->GetStringValue());
+        message->GetArgumentList()->SetBool(1, arguments[1]->GetBoolValue());
+        message->GetArgumentList()->SetInt(2, arguments[2]->GetIntValue());
+        context->GetFrame()->SendProcessMessage(PID_BROWSER, message);
+        retval = CefV8Value::CreateBool(true);
+        return true;
+    }
+private:
+    IMPLEMENT_REFCOUNTING(ChatInsertV8Handler);
+};
+
 class WindowVisibilityV8Handler final : public CefV8Handler
 {
 public:
@@ -2116,6 +2209,12 @@ public:
             "requestWindow",
             CefV8Value::CreateFunction("requestWindow", new WindowRequestV8Handler()),
             V8_PROPERTY_ATTRIBUTE_NONE);
+        host->SetValue("resolveChatLink",
+            CefV8Value::CreateFunction("resolveChatLink", new ChatValidationV8Handler()),
+            V8_PROPERTY_ATTRIBUTE_NONE);
+        host->SetValue("insertChatLink",
+            CefV8Value::CreateFunction("insertChatLink", new ChatInsertV8Handler()),
+            V8_PROPERTY_ATTRIBUTE_NONE);
         context->GetGlobal()->SetValue("btuiHost", host, V8_PROPERTY_ATTRIBUTE_READONLY);
     }
 
@@ -2198,6 +2297,56 @@ private:
         btui::protocol::WindowCommand command{};
         while (registry_->ConsumeCommand(command))
         {
+            if (command.type == static_cast<std::uint32_t>(
+                    btui::protocol::WindowCommandType::NativeChatHover) ||
+                command.type == static_cast<std::uint32_t>(btui::protocol::WindowCommandType::NativeChatValidate) ||
+                command.type == static_cast<std::uint32_t>(btui::protocol::WindowCommandType::ChatLinkItem) ||
+                command.type == static_cast<std::uint32_t>(btui::protocol::WindowCommandType::ChatLinkOpen))
+            {
+                auto target = std::find_if(clients_.begin(), clients_.end(),
+                    [](const auto& client) { return client->Key() == "overlay-tooltip"; });
+                if (target == clients_.end() && command.url[0] != '\0' && !known_windows_.empty())
+                {
+                    WindowOptions overlay = known_windows_.begin()->second;
+                    const auto route = overlay.url.find("/btui/");
+                    if (route == std::string::npos) continue;
+                    overlay.key = "overlay-tooltip";
+                    overlay.url = WithCefCapability(overlay.url.substr(0, route) + "/btui/tooltip-overlay");
+                    overlay.surface_path = registry_->Path().parent_path() / "overlay-tooltip.surface";
+                    overlay.bridge_surface_path = overlay.surface_path;
+                    const auto [width, height] = coordinator_->ObservedViewportSize();
+                    overlay.width = width ? width : 1920;
+                    overlay.height = height ? height : 1080;
+                    overlay.x = overlay.y = 0;
+                    overlay.visible_at_start = true;
+                    CreateDynamicWindow(std::move(overlay));
+                    target = std::find_if(clients_.begin(), clients_.end(),
+                        [](const auto& client) { return client->Key() == "overlay-tooltip"; });
+                }
+                if (target != clients_.end())
+                {
+                    auto value = CefValue::Create();
+                    auto payload = CefDictionaryValue::Create();
+                    payload->SetString("nativeChatItem", command.url);
+                    payload->SetString("action", command.type == static_cast<std::uint32_t>(btui::protocol::WindowCommandType::ChatLinkItem)
+                        ? "create-item" : command.type == static_cast<std::uint32_t>(btui::protocol::WindowCommandType::ChatLinkOpen) ? "open" : "hover");
+                    payload->SetBool("validateOnly", command.type == static_cast<std::uint32_t>(
+                        btui::protocol::WindowCommandType::NativeChatValidate));
+                    payload->SetInt("validationId", command.x);
+                    payload->SetInt("x", command.x);
+                    payload->SetInt("y", command.y);
+                    payload->SetInt("width", static_cast<int>(command.width));
+                    payload->SetInt("height", static_cast<int>(command.height));
+                    value->SetDictionary(payload);
+                    const auto json = CefWriteJSON(value, JSON_WRITER_DEFAULT).ToString();
+                    if (command.type == static_cast<std::uint32_t>(btui::protocol::WindowCommandType::NativeChatValidate))
+                        (*target)->SendChatValidation(json);
+                    else
+                        (*target)->SetExtraData(json);
+                    if (!(*target)->IsVisible()) (*target)->SetVisible(true);
+                }
+                continue;
+            }
             if (command.type == static_cast<std::uint32_t>(
                     btui::protocol::WindowCommandType::Toggle))
             {

@@ -177,45 +177,18 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="2600"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_164029"
-              count="1"
-              class="29" />
-        <item itemId="dbe_164029"
-              count="1"
-              class="27" />
-        <item itemId="dbe_164029"
-              count="1"
-              class="30" />
-        <item itemId="dbe_88835"
-              count="1"
-              class="25" />
-        <item itemId="midgard_epic_07_traveler_s_way_ring_of_health"
-              count="1"
-              class="26" />
-        <item itemId="midgard_epic_07_traveler_s_way_ring_of_health"
-              count="1"
-              class="28" />
-        <item itemId="dbe_140792"
-              count="1"
-              class="31" />
-        <item itemId="dbe_140792"
-              count="1"
-              class="21" />
-        <item itemId="dbe_140792"
-              count="1"
-              class="32" />
-        <item itemId="dbe_140792"
-              count="1"
-              class="24" />
-        <item itemId="dbe_140792"
-              count="1"
-              class="22" />
-        <item itemId="dbe_428866"
-              count="1"
-              class="23" />
+        <rewards experience="2600" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_164029" count="1" class="29" />
+        <item itemId="dbe_164029" count="1" class="27" />
+        <item itemId="dbe_164029" count="1" class="30" />
+        <item itemId="dbe_88835" count="1" class="25" />
+        <item itemId="midgard_epic_07_traveler_s_way_ring_of_health" count="1" class="26" />
+        <item itemId="midgard_epic_07_traveler_s_way_ring_of_health" count="1" class="28" />
+        <item itemId="dbe_140792" count="1" class="31" />
+        <item itemId="dbe_140792" count="1" class="21" />
+        <item itemId="dbe_140792" count="1" class="32" />
+        <item itemId="dbe_140792" count="1" class="24" />
+        <item itemId="dbe_140792" count="1" class="22" />
+        <item itemId="dbe_428866" count="1" class="23" />
     </rewards>
 </quest>

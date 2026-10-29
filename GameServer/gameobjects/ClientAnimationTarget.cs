@@ -7,7 +7,7 @@ namespace DOL.GS;
 /// </summary>
 internal sealed class ClientAnimationTarget : GameNPC
 {
-    private const ushort InvisibleNpcModel = 408;
+    private const ushort InvisibleNpcModel = 667; // Invisible NPC model ID
 
     public ClientAnimationTarget() : base(new BlankBrain())
     {
@@ -15,7 +15,7 @@ internal sealed class ClientAnimationTarget : GameNPC
         LootListID = Name;
         Model = InvisibleNpcModel;
         Realm = eRealm.None;
-        Flags = eFlags.PEACE | eFlags.CANTTARGET | eFlags.DONTSHOWNAME | eFlags.FLYING | eFlags.INVISIBLETOPLAYERS;
+        Flags = eFlags.PEACE | eFlags.CANTTARGET | eFlags.DONTSHOWNAME | eFlags.FLYING;
         MaxSpeedBase = 0;
         SaveInDB = false;
     }

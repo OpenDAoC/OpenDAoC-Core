@@ -252,6 +252,7 @@ namespace DOL.GS.Scripts
                     return;
 
                 Items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
+                TreasureChestKey.UpgradeTemplates(Items);
                 RebuildItemLookups();
             }
         }

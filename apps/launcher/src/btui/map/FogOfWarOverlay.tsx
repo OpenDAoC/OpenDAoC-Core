@@ -219,7 +219,8 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   const [hoveredPolygon, setHoveredPolygon] =
     useState<HoveredPolygonState | null>(null);
   const hoveredPolygonRef = useRef<ExplorationPolygon | null>(null);
-  const discoveringRef = useRef(false);
+  const discoveringRef = useRef<object | null>(null);
+  const discoveryRetryAfterRef = useRef<Map<string, number>>(new Map());
   const hideTooltipTimeoutRef = useRef<number | null>(null);
   // Tracks locally-confirmed discoveries keyed by zoneId so stale server
   // responses can't un-discover polygons even after switching zones and back.
@@ -252,6 +253,8 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   const polygonsRef = useRef<ExplorationPolygon[]>([]);
   useEffect(() => {
     localDiscoveredIds.current.clear();
+    discoveryRetryAfterRef.current.clear();
+    discoveringRef.current = null;
   }, [playerInfo?.name]);
 
   // Latest player position, tagged with the zone it belongs to, so polygon
@@ -343,31 +346,43 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     if (!position || position.zoneId !== zoneId) return;
 
     const entered = polygonsRef.current.find(
-      (p) => !p.discovered && pointInPolygon(position.x, position.y, p.points),
+      (p) =>
+        !p.discovered &&
+        (discoveryRetryAfterRef.current.get(p.npcId) ?? 0) <= Date.now() &&
+        pointInPolygon(position.x, position.y, p.points),
     );
     if (!entered) return;
 
-    discoveringRef.current = true;
-    addLocalId(zoneId, entered.npcId);
-    // Optimistically mark as discovered immediately.
-    setPolygons((prev) => {
-      const next = prev.map((p) =>
-        p.npcId === entered.npcId ? { ...p, discovered: true } : p,
-      );
-      polygonsRef.current = next;
-      return next;
-    });
-    discoverArea(entered.npcId).finally(() => {
-      // Re-fetch to sync server state, then release the lock so the player
-      // can discover the next polygon. Releasing AFTER the fetch prevents a
-      // stale server response from briefly un-discovering the polygon.
-      fetchPolygons(zoneId).finally(() => {
-        discoveringRef.current = false;
-        // Overlapping areas: the same position can sit in more than one
-        // undiscovered polygon, and only one is claimed per pass.
+    const request = {};
+    discoveringRef.current = request;
+    // A rejected request must remain fogged and must not immediately retry in a loop.
+    discoveryRetryAfterRef.current.set(
+      entered.npcId,
+      Date.now() + POLYGON_FETCH_RETRY_MS,
+    );
+    discoverArea(entered.npcId)
+      .then(async (result) => {
+        if (discoveringRef.current !== request || !result.success) return;
+        addLocalId(zoneId, entered.npcId);
+        setPolygons((prev) => {
+          const next = prev.map((p) =>
+            p.npcId === entered.npcId ? { ...p, discovered: true } : p,
+          );
+          polygonsRef.current = next;
+          return next;
+        });
+        await fetchPolygons(zoneId, { force: true });
+        if (discoveringRef.current !== request) return;
+        discoveringRef.current = null;
+        // Claim overlapping areas only after the previous claim was confirmed.
         runDiscoveryCheck(zoneId);
+      })
+      .catch((error) => {
+        console.error("[Map] Failed to discover exploration area", error);
+      })
+      .finally(() => {
+        if (discoveringRef.current === request) discoveringRef.current = null;
       });
-    });
   };
 
   // Showing the map is a catch-up point: the initial load may have failed, or
@@ -463,7 +478,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
 
     if (currentMap.ZoneType === "dungeon") {
       currentZoneRef.current = currentMap.ZoneID;
-      discoveringRef.current = false;
+      discoveringRef.current = null;
       polygonsZoneRef.current = currentMap.ZoneID;
       polygonFetchesRef.current.delete(currentMap.ZoneID);
       hideTooltip();
@@ -474,9 +489,9 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
 
     currentZoneRef.current = currentMap.ZoneID;
     // Do NOT reset localDiscoveredIds here - the per-zone Map persists across
-    // zone switches so coming back to a zone still has optimistic-discovery
+    // zone switches so coming back to a zone still has confirmed-discovery
     // protection against stale server responses.
-    discoveringRef.current = false; // cancel any in-flight discovery lock
+    discoveringRef.current = null; // cancel any in-flight discovery lock
     polygonsZoneRef.current = undefined; // mark polygons as stale until new zone loads
     hideTooltip();
     // Seed from cache immediately so there is no blank-fog flash on zone switch.
@@ -503,7 +518,8 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
 
   useEffect(() => {
     const handleCacheCleared = () => {
-      discoveringRef.current = false;
+      discoveringRef.current = null;
+      discoveryRetryAfterRef.current.clear();
       currentZoneRef.current = undefined;
       polygonsZoneRef.current = undefined;
       localDiscoveredIds.current.clear();
@@ -557,6 +573,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
 
   useEffect(() => {
     return () => {
+      discoveringRef.current = null;
       clearHideTooltipTimeout();
       if (retryTimeoutRef.current != null) {
         window.clearTimeout(retryTimeoutRef.current);

@@ -27,6 +27,7 @@ namespace DOL.GS.Keeps
 		public virtual Dictionary<int, AbstractGameKeep> Keeps => m_keepList;
 
 		protected List<DbBattleground> m_battlegrounds = new List<DbBattleground>();
+		private readonly Dictionary<string, List<DbKeepHookPoint>> m_hookPointDefinitions = new();
 
 		public const int DEFAULT_FRONTIERS_REGION = 163; // New Frontiers
 
@@ -189,6 +190,15 @@ namespace DOL.GS.Keeps
 				});*/
 			}
 
+			// The navmesh is initialized before keeps are loaded and starts on the
+			// baked default appearance. Apply the live database level now that all
+			// keep components have registered their wall claims.
+			foreach (AbstractGameKeep keep in m_keepList.Values)
+			{
+				if (keep.KeepComponents.Count != 0)
+					PathfindingProvider.Instance.UpdateKeepAppearance(keep);
+			}
+
 			/*if (missingKeeps && log.IsWarnEnabled)
 			{
 				log.WarnFormat("Some keeps not found while loading components, possibly old/new keeptypes.");
@@ -345,48 +355,64 @@ namespace DOL.GS.Keeps
 			return type <= 5 && index >= 1 && index <= 31;
 		}
 
+		private static string GetHookPointDefinitionKey(int skin, int height)
+		{
+			return skin + "H:" + height;
+		}
+
+		public virtual void RefreshHookPoints(GameKeepComponent component)
+		{
+			if (!ServerProperties.Properties.LOAD_KEEPS || !ServerProperties.Properties.LOAD_HOOKPOINTS)
+				return;
+
+			string key = GetHookPointDefinitionKey(component.Skin, component.Height);
+			m_hookPointDefinitions.TryGetValue(key, out List<DbKeepHookPoint> definitions);
+
+			List<int> hookpointsToRemove = new();
+			foreach (KeyValuePair<int, GameKeepHookPoint> entry in component.HookPoints)
+			{
+				if (entry.Value.IsFree && entry.Value.RequiredHeight != component.Height)
+					hookpointsToRemove.Add(entry.Key);
+			}
+
+			foreach (int hookpointId in hookpointsToRemove)
+				component.HookPoints.Remove(hookpointId);
+
+			if (definitions == null)
+				return;
+
+			foreach (DbKeepHookPoint definition in definitions)
+			{
+				if (!component.HookPoints.ContainsKey(definition.HookPointID))
+					component.HookPoints.Add(definition.HookPointID, new GameKeepHookPoint(definition, component));
+			}
+		}
+
 		protected virtual void LoadHookPoints()
 		{
 			if (!ServerProperties.Properties.LOAD_KEEPS || !ServerProperties.Properties.LOAD_HOOKPOINTS)
 				return;
 
-			Dictionary<string, List<DbKeepHookPoint>> hookPointList = new Dictionary<string, List<DbKeepHookPoint>>();
+			m_hookPointDefinitions.Clear();
 
 			var dbkeepHookPoints = GameServer.Database.SelectAllObjects<DbKeepHookPoint>();
 			foreach (DbKeepHookPoint dbhookPoint in dbkeepHookPoints)
 			{
-				List<DbKeepHookPoint> currentArray;
-				string key = dbhookPoint.KeepComponentSkinID + "H:" + dbhookPoint.Height;
+				string key = GetHookPointDefinitionKey(dbhookPoint.KeepComponentSkinID, dbhookPoint.Height);
 
-				if (!hookPointList.TryGetValue(key, out List<DbKeepHookPoint> hookPoints))
+				if (!m_hookPointDefinitions.TryGetValue(key, out List<DbKeepHookPoint> definitions))
 				{
-					currentArray = [];
-					hookPointList.Add(key, currentArray);
+					definitions = [];
+					m_hookPointDefinitions.Add(key, definitions);
 				}
-				else
-					currentArray = hookPoints;
 
-				currentArray.Add(dbhookPoint);
+				definitions.Add(dbhookPoint);
 			}
 			foreach (AbstractGameKeep keep in m_keepList.Values)
 			{
 				foreach (GameKeepComponent component in keep.KeepComponents)
 				{
-					string key = component.Skin + "H:" + component.Height;
-
-					if (hookPointList.TryGetValue(key, out List<DbKeepHookPoint> hookPoints))
-					{
-						if (hookPoints != null && hookPoints.Count != 0)
-						{
-							foreach (DbKeepHookPoint dbhookPoint in hookPoints)
-							{
-								GameKeepHookPoint myhookPoint = new GameKeepHookPoint(dbhookPoint, component);
-								component.HookPoints.Add(dbhookPoint.HookPointID, myhookPoint);
-							}
-
-							continue;
-						}
-					}
+					RefreshHookPoints(component);
 
 					//add this to keep hookpoint system until DB is not full
 					//for (int i = 0; i < 38; i++)

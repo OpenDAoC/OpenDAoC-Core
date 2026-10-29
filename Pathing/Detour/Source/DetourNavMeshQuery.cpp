@@ -1692,11 +1692,17 @@ dtStatus dtNavMeshQuery::appendVertex(const float* pos, const unsigned char flag
 {
 	if ((*straightPathCount) > 0 && dtVequal(&straightPath[((*straightPathCount)-1)*3], pos))
 	{
-		// The vertices are equal, update flags and poly.
+		// The vertices are equal. Keep all semantic markers that were
+		// discovered for this point. appendPortals() can revisit an
+		// off-mesh endpoint with a plain portal flag; replacing the flag
+		// here loses the ladder marker for intermediate connections.
 		if (straightPathFlags)
-			straightPathFlags[(*straightPathCount)-1] = flags;
+			straightPathFlags[(*straightPathCount)-1] |= flags;
 		if (straightPathRefs)
-			straightPathRefs[(*straightPathCount)-1] = ref;
+		{
+			if (ref)
+				straightPathRefs[(*straightPathCount)-1] = ref;
+		}
 	}
 	else
 	{

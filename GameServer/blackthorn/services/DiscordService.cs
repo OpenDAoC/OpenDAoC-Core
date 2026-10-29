@@ -34,102 +34,11 @@ namespace DOL.GS.Services
                 // Initialize the Discord Gateway service
                 await DiscordGatewayService.Initialize();
 
-                // Create the Discord link channel if it doesn't exist
-                await EnsureDiscordLinkChannelExists();
-
                 log.Info("Discord service initialized successfully");
             }
             catch (Exception ex)
             {
                 log.Error($"Error initializing Discord service: {ex.Message}", ex);
-            }
-        }
-
-        /// <summary>
-        /// Ensures that the Discord link channel exists
-        /// </summary>
-        private static async Task EnsureDiscordLinkChannelExists()
-        {
-            try
-            {
-                if (string.IsNullOrEmpty(ServerProperties.Properties.DISCORD_LINK_CHANNEL_ID) ||
-                    string.IsNullOrEmpty(ServerProperties.Properties.DISCORD_BOT_TOKEN))
-                {
-                    log.Error("Discord link channel ID or bot token not configured");
-                    return;
-                }
-
-                // Check if the channel exists
-                var getChannelUrl = $"{DiscordApiBaseUrl}/channels/{ServerProperties.Properties.DISCORD_LINK_CHANNEL_ID}";
-
-                httpClient.DefaultRequestHeaders.Clear();
-                httpClient.DefaultRequestHeaders.Add("Authorization", $"Bot {ServerProperties.Properties.DISCORD_BOT_TOKEN}");
-
-                var response = await httpClient.GetAsync(getChannelUrl);
-
-                // If channel doesn't exist and we have a guild ID, create it
-                if (!response.IsSuccessStatusCode && !string.IsNullOrEmpty(ServerProperties.Properties.DISCORD_GUILD_ID))
-                {
-                    log.Info("Discord link channel doesn't exist, creating it");
-
-                    // Create the channel
-                    var createChannelUrl = $"{DiscordApiBaseUrl}/guilds/{ServerProperties.Properties.DISCORD_GUILD_ID}/channels";
-
-                    var channelRequest = new
-                    {
-                        name = "discord-link",
-                        type = 0, // GUILD_TEXT
-                        topic = "Link your Discord account to your game account",
-                        permission_overwrites = new[]
-                        {
-                            new
-                            {
-                                id = ServerProperties.Properties.DISCORD_GUILD_ID, // @everyone role
-                                type = 0, // role
-                                allow = "0",
-                                deny = "2048" // Deny embed links permission to hide message content
-                            }
-                        }
-                    };
-
-                    var content = new StringContent(
-                        JsonConvert.SerializeObject(channelRequest),
-                        Encoding.UTF8,
-                        "application/json"
-                    );
-
-                    httpClient.DefaultRequestHeaders.Clear();
-                    httpClient.DefaultRequestHeaders.Add("Authorization", $"Bot {ServerProperties.Properties.DISCORD_BOT_TOKEN}");
-
-                    var createResponse = await httpClient.PostAsync(createChannelUrl, content);
-                    var responseBody = await createResponse.Content.ReadAsStringAsync();
-
-                    if (!createResponse.IsSuccessStatusCode)
-                    {
-                        log.Error($"Failed to create Discord link channel: {responseBody}");
-                        return;
-                    }
-
-                    // Parse the response to get the channel ID
-                    var channelResponse = JsonConvert.DeserializeObject<Dictionary<string, object>>(responseBody);
-                    var channelId = channelResponse["id"].ToString();
-
-                    // Update the server property
-                    ServerProperties.Properties.DISCORD_LINK_CHANNEL_ID = channelId;
-
-                    // Send initial message to the channel
-                    await SendMessageToChannel(channelId, "**Discord Account Linking**\n\nTo link your Discord account to your game account:\n\n1. Use the `/discord` command in-game to get a 6-digit code\n2. Enter the code in this channel\n3. Your accounts will be linked automatically\n\nNote: This channel will not show any messages to keep your code private.");
-
-                    log.Info($"Created Discord link channel with ID {channelId}");
-                }
-                else if (response.IsSuccessStatusCode)
-                {
-                    log.Info("Discord link channel already exists");
-                }
-            }
-            catch (Exception ex)
-            {
-                log.Error($"Error ensuring Discord link channel exists: {ex.Message}", ex);
             }
         }
 

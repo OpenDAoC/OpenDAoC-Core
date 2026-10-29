@@ -133,18 +133,9 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="1541981548"
-             money="30000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="myst45spiritpin"
-              count="1"
-              class="27" />
-        <item itemId="myst45runepin"
-              count="1"
-              class="29" />
-        <item itemId="myst45bonepin"
-              count="1"
-              class="30" />
+        <rewards experience="1541981548" money="30000" realmPoints="0" bountyPoints="0">
+        <item itemId="myst45spiritpin" count="1" class="27" />
+        <item itemId="myst45runepin" count="1" class="29" />
+        <item itemId="myst45bonepin" count="1" class="30" />
     </rewards>
 </quest>

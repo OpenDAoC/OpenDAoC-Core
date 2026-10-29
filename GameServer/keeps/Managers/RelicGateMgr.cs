@@ -44,8 +44,8 @@ namespace DOL.GS.Keeps
 			AbstractGameKeep.eKeepType.DaBehnn_Blendrake_Sursbrooke,
 		};
 
-		private const AbstractGameKeep.eKeepType POWER_FINAL_KEEP_TYPE = AbstractGameKeep.eKeepType.Ailinne_Arvakr_Hurbury;
-		private const AbstractGameKeep.eKeepType STRENGTH_FINAL_KEEP_TYPE = AbstractGameKeep.eKeepType.Scathaig_Fensalir_Renaris;
+		private const AbstractGameKeep.eKeepType POWER_FINAL_KEEP_TYPE = AbstractGameKeep.eKeepType.Scathaig_Arvakr_Hurbury;
+		private const AbstractGameKeep.eKeepType STRENGTH_FINAL_KEEP_TYPE = AbstractGameKeep.eKeepType.Ailinne_Fensalir_Renaris;
 
 		// -----------------------------------------------------------------------
 		// Door IDs per chain — edit these when you have the real DB IDs.

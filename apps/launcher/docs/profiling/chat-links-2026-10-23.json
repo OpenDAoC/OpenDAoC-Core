@@ -1,0 +1,316 @@
+{
+  "baselineCommit": "0c8c6cb20abc75b2afa60bea57975cd4df1bb1c0",
+  "frameSource": "primary D3D9 EndScene intervals, not GPU/display presentation time",
+  "allocationScope": "bridge/static support C++ new within draw/split/bind/publish hooks; excludes game CRT, Win32 malloc/heaps, CEF and .NET server",
+  "cpu": "AMD Ryzen 5 5600X",
+  "gpu": "NVIDIA GeForce RTX 5070",
+  "clientWindowPixels": [3438, 1440],
+  "traffic": "10 prebuilt incoming CT_Send packets every 100 ms; 512 references, 2 links/message; 45s maximum action; 30s captures",
+  "captures": {
+    "before-heavy-frames": {
+      "label": "before-heavy-frames",
+      "seconds": 30,
+      "bypass": 0,
+      "pid": 40584,
+      "frames": {
+        "calls": 4352,
+        "samples": 4352,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 6.89563,
+        "p50_ms": 6.7316,
+        "p95_ms": 17.4082,
+        "p99_ms": 20.5831,
+        "max_ms": 58.5234
+      },
+      "draw": {
+        "calls": 6530,
+        "samples": 6530,
+        "allocations": 2910,
+        "bytes": 93120,
+        "mean_ms": 0.010738,
+        "p50_ms": 0.0028,
+        "p95_ms": 0.0492,
+        "p99_ms": 0.0719,
+        "max_ms": 0.4201
+      },
+      "split": {
+        "calls": 21000,
+        "samples": 21000,
+        "allocations": 42010,
+        "bytes": 11344254,
+        "mean_ms": 0.013558,
+        "p50_ms": 0.0123,
+        "p95_ms": 0.0226,
+        "p99_ms": 0.0452,
+        "max_ms": 1.3896
+      },
+      "bind": {
+        "calls": 42908,
+        "samples": 42908,
+        "allocations": 7770,
+        "bytes": 3885000,
+        "mean_ms": 0.000515,
+        "p50_ms": 0.0002,
+        "p95_ms": 0.0018,
+        "p99_ms": 0.0026,
+        "max_ms": 0.1826
+      },
+      "publish": {
+        "calls": 4353,
+        "samples": 4353,
+        "allocations": 119,
+        "bytes": 68544,
+        "mean_ms": 0.002227,
+        "p50_ms": 0.0012,
+        "p95_ms": 0.0094,
+        "p99_ms": 0.0159,
+        "max_ms": 0.0686
+      }
+    },
+    "after-heavy-frames": {
+      "label": "after-heavy-frames",
+      "seconds": 30,
+      "bypass": 0,
+      "pid": 40804,
+      "frames": {
+        "calls": 4746,
+        "samples": 4746,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 6.31741,
+        "p50_ms": 6.0698,
+        "p95_ms": 16.1102,
+        "p99_ms": 19.5502,
+        "max_ms": 28.6127
+      },
+      "draw": {
+        "calls": 7121,
+        "samples": 7121,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 0.01508,
+        "p50_ms": 0.0051,
+        "p95_ms": 0.0685,
+        "p99_ms": 0.0984,
+        "max_ms": 5.5739
+      },
+      "split": {
+        "calls": 21000,
+        "samples": 21000,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 0.012347,
+        "p50_ms": 0.0117,
+        "p95_ms": 0.0207,
+        "p99_ms": 0.0386,
+        "max_ms": 0.2236
+      },
+      "bind": {
+        "calls": 40904,
+        "samples": 40904,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 0.000346,
+        "p50_ms": 0.0002,
+        "p95_ms": 0.0009,
+        "p99_ms": 0.0012,
+        "max_ms": 0.1443
+      },
+      "publish": {
+        "calls": 4747,
+        "samples": 4747,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 0.002476,
+        "p50_ms": 0.0011,
+        "p95_ms": 0.0121,
+        "p99_ms": 0.0306,
+        "max_ms": 0.0564
+      }
+    },
+    "after-heavy-repeat": {
+      "label": "after-heavy-repeat",
+      "seconds": 30,
+      "bypass": 0,
+      "pid": 40804,
+      "frames": {
+        "calls": 5144,
+        "samples": 5144,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 5.831484,
+        "p50_ms": 5.9685,
+        "p95_ms": 14.6688,
+        "p99_ms": 18.2887,
+        "max_ms": 23.4588
+      },
+      "draw": {
+        "calls": 7716,
+        "samples": 7716,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 0.010412,
+        "p50_ms": 0.0043,
+        "p95_ms": 0.0551,
+        "p99_ms": 0.0837,
+        "max_ms": 0.3583
+      },
+      "split": {
+        "calls": 20867,
+        "samples": 20867,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 0.01145,
+        "p50_ms": 0.0104,
+        "p95_ms": 0.0191,
+        "p99_ms": 0.0375,
+        "max_ms": 0.2873
+      },
+      "bind": {
+        "calls": 37467,
+        "samples": 37467,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 0.000349,
+        "p50_ms": 0.0002,
+        "p95_ms": 0.0009,
+        "p99_ms": 0.0012,
+        "max_ms": 0.1701
+      },
+      "publish": {
+        "calls": 5145,
+        "samples": 5145,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 0.002234,
+        "p50_ms": 0.001,
+        "p95_ms": 0.0112,
+        "p99_ms": 0.0261,
+        "max_ms": 0.1374
+      }
+    },
+    "after-idle": {
+      "label": "after-idle",
+      "seconds": 20,
+      "bypass": 0,
+      "pid": 40804,
+      "frames": {
+        "calls": 4269,
+        "samples": 4269,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 4.687352,
+        "p50_ms": 3.7526,
+        "p95_ms": 8.9273,
+        "p99_ms": 10.2775,
+        "max_ms": 22.2956
+      },
+      "draw": {
+        "calls": 6405,
+        "samples": 6405,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 0.004793,
+        "p50_ms": 0.0024,
+        "p95_ms": 0.0141,
+        "p99_ms": 0.0401,
+        "max_ms": 0.2677
+      },
+      "split": {
+        "calls": 0,
+        "samples": 0,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 0.0,
+        "p50_ms": 0.0,
+        "p95_ms": 0.0,
+        "p99_ms": 0.0,
+        "max_ms": 0.0
+      },
+      "bind": {
+        "calls": 4288,
+        "samples": 4288,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 7.6e-5,
+        "p50_ms": 0.0001,
+        "p95_ms": 0.0002,
+        "p99_ms": 0.0003,
+        "max_ms": 0.0005
+      },
+      "publish": {
+        "calls": 4270,
+        "samples": 4270,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 0.001024,
+        "p50_ms": 0.001,
+        "p95_ms": 0.0016,
+        "p99_ms": 0.0019,
+        "max_ms": 0.0052
+      }
+    },
+    "after-hover-confirm": {
+      "label": "after-hover-confirm",
+      "seconds": 15,
+      "bypass": 0,
+      "pid": 40804,
+      "frames": {
+        "calls": 2981,
+        "samples": 2981,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 5.02978,
+        "p50_ms": 3.6883,
+        "p95_ms": 9.2583,
+        "p99_ms": 10.4454,
+        "max_ms": 17.7516
+      },
+      "draw": {
+        "calls": 4473,
+        "samples": 4473,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 0.00693,
+        "p50_ms": 0.0049,
+        "p95_ms": 0.0174,
+        "p99_ms": 0.0476,
+        "max_ms": 0.2655
+      },
+      "split": {
+        "calls": 0,
+        "samples": 0,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 0.0,
+        "p50_ms": 0.0,
+        "p95_ms": 0.0,
+        "p99_ms": 0.0,
+        "max_ms": 0.0
+      },
+      "bind": {
+        "calls": 2997,
+        "samples": 2997,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 8.4e-5,
+        "p50_ms": 0.0001,
+        "p95_ms": 0.0002,
+        "p99_ms": 0.0003,
+        "max_ms": 0.0047
+      },
+      "publish": {
+        "calls": 2982,
+        "samples": 2982,
+        "allocations": 0,
+        "bytes": 0,
+        "mean_ms": 0.008575,
+        "p50_ms": 0.0064,
+        "p95_ms": 0.017,
+        "p99_ms": 0.0494,
+        "max_ms": 0.3011
+      }
+    }
+  }
+}

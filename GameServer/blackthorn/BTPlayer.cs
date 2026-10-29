@@ -1969,7 +1969,9 @@ namespace DOL.GS
                     double before = speed;
                     speed *= (1.0 + helperBonus);
                     TraceCraftingSpeed(step: $"Helped accounts ({accountsHelped})", before: before, after: speed);
-                    Out.SendMessage($"Your contribution to the strength of the realm grants you a {Math.Round(helperBonus * 100)}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    double helperBonusPercent = Math.Round(helperBonus * 100);
+                    if (helperBonusPercent > 0)
+                        Out.SendMessage($"Your contribution to the strength of the realm grants you a {helperBonusPercent}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
 
                 /*SpellCrafting.SpellcraftEnhancementBuff spellcraftBuff = SpellCrafting.GetEquippedSpellcraftEnhancementBuff(this);
@@ -2309,26 +2311,6 @@ namespace DOL.GS
 
             AuditLogService.Record(this, AuditLogService.PlayerProgression,
                 AuditLogService.SnapshotPlayerProgression(this));
-
-            ConcurrentDictionary<string, string> explorationsPendingSave = Volatile.Read(ref _explorationsPendingSave);
-            if (explorationsPendingSave != null && !explorationsPendingSave.IsEmpty)
-            {
-                lock (explorationsPendingSave)
-                {
-                    foreach (KeyValuePair<string, string> exploration in explorationsPendingSave)
-                    {
-                        if (ExplorationStorageService.PersistDiscovery(
-                            this,
-                            exploration.Key,
-                            exploration.Value,
-                            accountWide: false,
-                            discoveredAtUtc: DateTime.UtcNow))
-                        {
-                            explorationsPendingSave.TryRemove(exploration);
-                        }
-                    }
-                }
-            }
 
             // Logout and linkdeath save here; retry any discoveries still queued for the background writer.
             ExplorationStorageService.RequestFlush();
@@ -3131,21 +3113,25 @@ namespace DOL.GS
         
         public override bool Quit(bool forced)
         {
-            // Stop the removal timer if it's running
-            _thidrankiRemovalTimer?.Stop();
-            _thidrankiRemovalTimer = null;
-
-            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+            if (forced)
             {
-                DbBattleground thidrankiBattleground = GetThidrankiBattleground();
-                if (IsOverThidrankiCap(thidrankiBattleground))
+                // Stop the removal timer only once the logout is actually completing. A
+                // canceled logout must leave the over-cap countdown active.
+                _thidrankiRemovalTimer?.Stop();
+                _thidrankiRemovalTimer = null;
+
+                if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
                 {
-                    log.Info($"Player {Name} (ID: {ObjectId}) quit in Thidranki over cap (Level={Level}, RR={RealmLevel}). Setting position to bind point.");
-                    DBCharacter.Xpos = BindXpos;
-                    DBCharacter.Ypos = BindYpos;
-                    DBCharacter.Zpos = BindZpos;
-                    DBCharacter.Region = BindRegion;
-                    DBCharacter.Direction = BindHeading;
+                    DbBattleground thidrankiBattleground = GetThidrankiBattleground();
+                    if (IsOverThidrankiCap(thidrankiBattleground))
+                    {
+                        log.Info($"Player {Name} (ID: {ObjectId}) quit in Thidranki over cap (Level={Level}, RR={RealmLevel}). Setting position to bind point.");
+                        DBCharacter.Xpos = BindXpos;
+                        DBCharacter.Ypos = BindYpos;
+                        DBCharacter.Zpos = BindZpos;
+                        DBCharacter.Region = BindRegion;
+                        DBCharacter.Direction = BindHeading;
+                    }
                 }
             }
 
@@ -3791,31 +3777,11 @@ namespace DOL.GS
         }
         public HashSet<string> ExploreList { get; set; }
 
-        private ConcurrentDictionary<string, string> _explorationsPendingSave;
-
         public bool TryQueueExplorationForSave(string entityId, string type)
         {
-            lock (ExploreList)
-            {
-                if (ExploreList.Contains(entityId))
-                {
-                    return false;
-                }
-
-                ConcurrentDictionary<string, string> explorationsPendingSave = Volatile.Read(ref _explorationsPendingSave);
-                if (explorationsPendingSave == null)
-                {
-                    var newPendingSave = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
-                    explorationsPendingSave = Interlocked.CompareExchange(
-                        ref _explorationsPendingSave,
-                        newPendingSave,
-                        null) ?? newPendingSave;
-                }
-
-                explorationsPendingSave.TryAdd(entityId, type);
-                ExploreList.Add(entityId);
-                return true;
-            }
+            // Use the shared writer so areas persist without waiting for a character save,
+            // and a relog also sees discoveries whose database writes are still pending.
+            return ExplorationProgressService.MarkExplored(this, entityId, type);
         }
         public List<string> TeleportUnlockList { get;   set; }
         public List<string> TeleportUnlockListID { get;   set; }

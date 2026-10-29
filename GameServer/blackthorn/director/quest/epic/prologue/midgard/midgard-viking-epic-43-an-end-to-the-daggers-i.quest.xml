@@ -250,19 +250,11 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="3735334834"
-             money="30000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="vik43warriorbelt"
-              class="22" />
-        <item itemId="vik43berserkerbelt"
-              class="31" />
-        <item itemId="vik43skaldbelt"
-              class="24" />
-        <item itemId="vik43thanebelt"
-              class="21" />
-        <item itemId="vik43savagebelt"
-              class="32" />
+        <rewards experience="3735334834" money="30000" realmPoints="0" bountyPoints="0">
+        <item itemId="vik43warriorbelt" count="1" class="22" />
+        <item itemId="vik43berserkerbelt" count="1" class="31" />
+        <item itemId="vik43skaldbelt" count="1" class="24" />
+        <item itemId="vik43thanebelt" count="1" class="21" />
+        <item itemId="vik43savagebelt" count="1" class="32" />
     </rewards>
 </quest>

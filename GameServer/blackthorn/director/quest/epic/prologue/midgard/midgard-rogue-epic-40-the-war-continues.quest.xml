@@ -396,41 +396,14 @@
             </objectives>
         </step>
     </steps>
-    <rewards experience="824893743"
-             money="10000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="rog40mma"
-              count="1"
-              choice="true"
-              class="23" />
-        <item itemId="rog40mmga"
-              count="1"
-              choice="true"
-              class="23" />
-        <item itemId="rog40wb"
-              count="1"
-              choice="true"
-              class="23" />
-        <item itemId="rog40soi"
-              count="1"
-              choice="true"
-              class="23" />
-        <item itemId="rog40ws"
-              count="1"
-              choice="true"
-              class="25" />
-        <item itemId="rog40wb"
-              count="1"
-              choice="true"
-              class="25" />
-        <item itemId="rog40soi"
-              count="1"
-              choice="true"
-              class="25" />
-        <item itemId="rog40bon"
-              count="1"
-              choice="true"
-              class="25" />
+        <rewards experience="824893743" money="10000" realmPoints="0" bountyPoints="0">
+        <item itemId="rog40mma" count="1" class="23" choice="true" />
+        <item itemId="rog40mmga" count="1" class="23" choice="true" />
+        <item itemId="rog40wb" count="1" class="23" choice="true" />
+        <item itemId="rog40soi" count="1" class="23" choice="true" />
+        <item itemId="rog40ws" count="1" class="25" choice="true" />
+        <item itemId="rog40wb" count="1" class="25" choice="true" />
+        <item itemId="rog40soi" count="1" class="25" choice="true" />
+        <item itemId="rog40bon" count="1" class="25" choice="true" />
     </rewards>
 </quest>

@@ -97,23 +97,29 @@ namespace DOL.GS.Commands
             Send(client, $"Named: {namedCurrent}/{namedMax}");
             Send(client, $"Combined (what the launcher shows): {areaProgress.current + namedCurrent}/{areaProgress.max + namedMax}");
 
-            if (countedAreas != areas.Count)
-            {
-                Send(client, $"! Area counter disagrees with the indexed objects ({countedAreas} vs {areas.Count}).");
-            }
-
             int missingAreaIds = 0;
+            HashSet<string> uniqueAreaIds = new(StringComparer.Ordinal);
             for (int i = 0; i < areas.Count; i++)
             {
                 if (string.IsNullOrEmpty(areas[i].InternalID))
                 {
                     missingAreaIds++;
                 }
+                else
+                {
+                    uniqueAreaIds.Add(areas[i].InternalID);
+                }
             }
 
             if (missingAreaIds > 0)
             {
-                Send(client, $"! {missingAreaIds} area(s) have no InternalID: they raise max but can never be discovered.");
+                Send(client, $"! {missingAreaIds} area object(s) have no InternalID and are excluded from the completion total.");
+            }
+
+            int duplicateAreaIds = areas.Count - missingAreaIds - uniqueAreaIds.Count;
+            if (duplicateAreaIds > 0)
+            {
+                Send(client, $"! {duplicateAreaIds} area object(s) reuse an InternalID; each distinct ID counts once.");
             }
 
             int mismatchedNamed = 0;

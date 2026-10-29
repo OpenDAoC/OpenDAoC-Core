@@ -102,24 +102,24 @@ namespace DOL.GS.GameEvents
         {
             log.Info("Creating Relic Guards...");
             // pathId1 = near first relic keep (Excal/Gralla/Lamf), pathId2 = near second relic keep (Myrd/Mjol/Dagda)
-            AddGuard(eRealm.Albion, "Renaris Knight", "Chevalier.de.Caer.Renaris", 239, AbstractGameKeep.eKeepType.Scathaig_Fensalir_Renaris, (601210, 428824, 4536, 2012), null, "RKExcalRen", null);
-            AddGuard(eRealm.Albion, "Hurbury Knight", "Chevalier.de.Caer.Hurbury", 239, AbstractGameKeep.eKeepType.Ailinne_Arvakr_Hurbury, null, (507165, 310067, 6832, 3531), null, "RKMyrdHurb");
+            AddGuard(eRealm.Albion, "Renaris Knight", "Chevalier.de.Caer.Renaris", 239, AbstractGameKeep.eKeepType.Ailinne_Fensalir_Renaris, (601210, 428824, 4536, 2012), null, "RKExcalRen", null);
+            AddGuard(eRealm.Albion, "Hurbury Knight", "Chevalier.de.Caer.Hurbury", 239, AbstractGameKeep.eKeepType.Scathaig_Arvakr_Hurbury, null, (507165, 310067, 6832, 3531), null, "RKMyrdHurb");
             AddGuard(eRealm.Albion, "Berkstaed Knight", "Chevalier.de.Caer.Berkstead", 239, AbstractGameKeep.eKeepType.Crimthain_Nottmoor_Berkstead, (601768, 428823, 4536, 2012), (508254, 310833, 6832, 3505), "RKExcalBerk", "RKMyrdBerk");
             AddGuard(eRealm.Albion, "Sursbrooke Knight", "Chevalier.de.Caer.Sursbrooke", 239, AbstractGameKeep.eKeepType.DaBehnn_Blendrake_Sursbrooke, (601204, 428520, 4536, 2062), (508330, 310440, 6832, 3505), "RKExcalSurs", "RKMyrdSurs");
             AddGuard(eRealm.Albion, "Boldiam Knight", "Chevalier.de.Caer.Boldiam", 239, AbstractGameKeep.eKeepType.nGed_Glenlock_Boldiam, (601762, 428506, 4536, 2029), (508259, 311175, 6832, 3575), "RKExcalBold", "RKMyrdBold");
             AddGuard(eRealm.Albion, "Erasleigh Knight", "Chevalier.de.Caer.Erasleigh", 239, AbstractGameKeep.eKeepType.Bolg_Hlidskialf_Erasleigh, (601738, 428213, 4536, 2035), (508336, 311471, 6832, 3475), "RKExcalEras", "RKMyrdEras");
             AddGuard(eRealm.Albion, "Benowyc Knight", "Chevalier.de.Caer.Benowyc", 239, AbstractGameKeep.eKeepType.Crauchon_Bledmeer_Benowyc, (601204, 428235, 4536, 2029), (507418, 309765, 6832, 3551), "RKExcalBeno", "RKMyrdBeno");
 
-            AddGuard(eRealm.Midgard, "Fensalir Jarl", "Jarl.de.Fensalir.Faste", 240, AbstractGameKeep.eKeepType.Scathaig_Fensalir_Renaris, null, (771619, 628425, 5904, 328), null, "RKMjolFens");
-            AddGuard(eRealm.Midgard, "Arvakr Jarl", "Jarl.de.Arvakr.Faste", 240, AbstractGameKeep.eKeepType.Ailinne_Arvakr_Hurbury, (677911, 711652, 6496, 4093), null, "RKGrallaArv", null);
+            AddGuard(eRealm.Midgard, "Fensalir Jarl", "Jarl.de.Fensalir.Faste", 240, AbstractGameKeep.eKeepType.Ailinne_Fensalir_Renaris, null, (771619, 628425, 5904, 328), null, "RKMjolFens");
+            AddGuard(eRealm.Midgard, "Arvakr Jarl", "Jarl.de.Arvakr.Faste", 240, AbstractGameKeep.eKeepType.Scathaig_Arvakr_Hurbury, (677911, 711652, 6496, 4093), null, "RKGrallaArv", null);
             AddGuard(eRealm.Midgard, "Glenlock Jarl", "Jarl.de.Glenlock.Faste", 240, AbstractGameKeep.eKeepType.nGed_Glenlock_Boldiam, (678434, 711971, 6521, 3977), (772152, 628425, 5904, 283), "RKGrallaGlen", "RKMjolGlen");
             AddGuard(eRealm.Midgard, "Blendrake Jarl", "Jarl.de.Blendrake.Faste", 240, AbstractGameKeep.eKeepType.DaBehnn_Blendrake_Sursbrooke, (678169, 711810, 6520, 12), (772135, 629025, 5904, 160), "RKGrallaBlend", "RKMjolBlend");
             AddGuard(eRealm.Midgard, "Hlidskialf Jarl", "Jarl.de.Hlidskialf.Faste", 240, AbstractGameKeep.eKeepType.Bolg_Hlidskialf_Erasleigh, (678197, 711201, 6496, 40), (771617, 628731, 5904, 248), "RKGrallaHlid", "RKMjolHlid");
             AddGuard(eRealm.Midgard, "Nottmoor Jarl", "Jarl.de.Nottmoor.Faste", 240, AbstractGameKeep.eKeepType.Crimthain_Nottmoor_Berkstead, (678699, 711544, 6521, 3946), (772135, 629024, 5904, 230), "RKGrallaNott", "RKMjolNott");
             AddGuard(eRealm.Midgard, "Bledmeer Jarl", "Jarl.de.Bledmeer.Faste", 240, AbstractGameKeep.eKeepType.Crauchon_Bledmeer_Benowyc, (678450, 711371, 6496, 49), (771622, 629683, 5904, 227), "RKGrallaBled", "RKMjolBled");
 
-            AddGuard(eRealm.Hibernia, "Ailinne Sentinel", "Sentinelle.de.Dun.Ailinne", 241, AbstractGameKeep.eKeepType.Ailinne_Arvakr_Hurbury, (348166, 374744, 3592, 1809), null, "RKLamfAilinne", null);
-            AddGuard(eRealm.Hibernia, "Scathaig Sentinel", "Sentinelle.de.Dun.Scathaig", 241, AbstractGameKeep.eKeepType.Scathaig_Fensalir_Renaris, null, (402354, 464882, 1752, 2170), null, "RKDagdaScath");
+            AddGuard(eRealm.Hibernia, "Ailinne Sentinel", "Sentinelle.de.Dun.Ailinne", 241, AbstractGameKeep.eKeepType.Ailinne_Fensalir_Renaris, (348166, 374744, 3592, 1809), null, "RKLamfAilinne", null);
+            AddGuard(eRealm.Hibernia, "Scathaig Sentinel", "Sentinelle.de.Dun.Scathaig", 241, AbstractGameKeep.eKeepType.Scathaig_Arvakr_Hurbury, null, (402354, 464882, 1752, 2170), null, "RKDagdaScath");
             AddGuard(eRealm.Hibernia, "nGed Sentinel", "Sentinelle.de.Dun.nGed", 241, AbstractGameKeep.eKeepType.nGed_Glenlock_Boldiam, (348168, 375341, 3592, 1817), (402081, 464410, 1752, 2238), "RKLamfNged", "RKDagdaNged");
             AddGuard(eRealm.Hibernia, "Bolg Sentinel", "Sentinelle.de.Dun.Bolg", 241, AbstractGameKeep.eKeepType.Bolg_Hlidskialf_Erasleigh, (348703, 374741, 3592, 1829), (402620, 464763, 1752, 2180), "RKLamfBolg", "RKDagdaBolg");
             AddGuard(eRealm.Hibernia, "Behnn Sentinel", "Sentinelle.de.Dun.Behnn", 241, AbstractGameKeep.eKeepType.DaBehnn_Blendrake_Sursbrooke, (348180, 375044, 3592, 1779), (402341, 464270, 1752, 2182), "RKLamfBehnn", "RKDagdaBehnn");

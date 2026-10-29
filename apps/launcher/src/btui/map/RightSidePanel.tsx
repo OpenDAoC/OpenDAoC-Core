@@ -25,6 +25,7 @@ interface RightSidePanelProps {
   setSelectedMarker: (marker: MapMarker | undefined) => void;
   markerSearch: string;
   onMarkerSearchChange: (value: string) => void;
+  onClearLocation?: (marker: MapMarker) => void;
   onTeleportToGuildKeep?: () => void | Promise<void>;
   isTeleportingToGuildKeep?: boolean;
 }
@@ -44,6 +45,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
   setSelectedMarker,
   markerSearch,
   onMarkerSearchChange,
+  onClearLocation,
   onTeleportToGuildKeep,
   isTeleportingToGuildKeep,
 }) => {
@@ -453,6 +455,7 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
             regionName={getMarkerRegionName(selectedMarker)}
             onTeleportToGuildKeep={onTeleportToGuildKeep}
             isTeleportingToGuildKeep={isTeleportingToGuildKeep}
+            onClearLocation={onClearLocation}
           />
           {townMarkerGroups.length > 0 && (
             <div className="mt-2">

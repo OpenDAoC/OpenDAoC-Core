@@ -218,6 +218,9 @@ namespace DOL.GS.Keeps
 
 		public void Invoke(GamePlayer player, int payType, GameKeepHookPoint hookpoint, GameKeepComponent component)
 		{
+			if (!hookpoint.IsAvailable)
+				return;
+
 			int cooldownSeconds = ServerProperties.Properties.HOOKPOINT_BUY_COOLDOWN_SECONDS;
 
 			if (cooldownSeconds > 0 && player.Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
@@ -348,6 +351,8 @@ namespace DOL.GS.Keeps
 			//create the db entry
 			Database.DbKeepHookPointItem item = new Database.DbKeepHookPointItem(component.Keep.KeepID, component.ID, hookpoint.ID, GameObjectType);
 			GameServer.Database.AddObject(item);
+			hookpoint.PersistedItem = item;
+			player.Out.SendClearKeepComponentHookPoint(component, 0);
 
 			if (cooldownSeconds > 0)
 				player.TempProperties.SetProperty(HookpointBuyNextAllowedTickProp, GameLoop.GameLoopTime + cooldownSeconds * 1000L);
@@ -370,7 +375,7 @@ namespace DOL.GS.Keeps
 
 		public static void Invoke(GameKeepHookPoint hookpoint, string objectType)
 		{
-			if (!hookpoint.IsFree)
+			if (!hookpoint.IsAvailable || !hookpoint.IsFree)
 				return;
 
 			GameLiving hookPointObj = CreateHPInstance(objectType);

@@ -89,9 +89,17 @@ namespace DOL.GS.Commands
         /// <returns></returns>
         public void OnCommand(GameClient client, string[] args)
 		{
-			// Allow /gc info x to bypass the spam check.
-			// Ugly fix to allow the refresh button on the social window to work as intended, since it sends both /gc info and /gc who.
-			if (args.Length <= 2 || !args[1].Equals("info", StringComparison.OrdinalIgnoreCase))
+			// Keep social-window refreshes independent from guild commands, while still limiting refresh spam.
+			bool isSocialWindowRefresh = args.Length >= 3
+				&& args[1].Equals("who", StringComparison.OrdinalIgnoreCase)
+				&& args[2].Equals("window", StringComparison.OrdinalIgnoreCase);
+
+			if (isSocialWindowRefresh)
+			{
+				if (IsSpammingCommand(client.Player, "gcsocial", 500))
+					return;
+			}
+			else if (args.Length <= 2 || !args[1].Equals("info", StringComparison.OrdinalIgnoreCase))
 			{
 				if (IsSpammingCommand(client.Player, "gc", 500))
 					return;
@@ -564,7 +572,8 @@ namespace DOL.GS.Commands
 							{
 								foreach (AbstractGameKeep keep in client.Player.Guild.ClaimedKeeps)
 								{
-									client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Keep", keep.Name), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+									byte maximumLevel = keep.TargetLevel > 0 ? keep.TargetLevel : (byte)ServerProperties.Properties.MAX_KEEP_LEVEL;
+									client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Keep", keep.Name, keep.Level, maximumLevel), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 								}
 							}
 						}
@@ -2052,9 +2061,6 @@ namespace DOL.GS.Commands
 					}
 					case "upgrade":
 					{
-						client.Out.SendMessage("Keep upgrading is currently disabled!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						return;
-						/* un-comment this to work on allowing keep upgrading
 						if (client.Player.Guild == null)
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NotMember"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -2065,21 +2071,21 @@ namespace DOL.GS.Commands
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoKeep"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
-						if (!client.Player.Guild.GotAccess(client.Player, Guild.eGuildRank.Upgrade))
+						if (!client.Player.Guild.HasRank(client.Player, Guild.eRank.Upgrade))
 						{
 							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivileges"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
 						if (args.Length != 3)
 						{
-							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.KeepNoLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.UpgradeNoLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							return;
 						}
 						byte targetlevel = 0;
 						try
 						{
 							targetlevel = Convert.ToByte(args[2]);
-							if (targetlevel > 10 || targetlevel < 1)
+							if (targetlevel > ServerProperties.Properties.MAX_KEEP_LEVEL || targetlevel < 1)
 								return;
 						}
 						catch
@@ -2100,8 +2106,7 @@ namespace DOL.GS.Commands
 									((KeepArea)area).Keep.StartChangeLevel(targetlevel);
 							}
 						}
-						client.Player.Guild.UpdateGuildWindow();
-						break;*/
+						break;
 					}
 					case "type":
 					{
@@ -2576,6 +2581,8 @@ namespace DOL.GS.Commands
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildCancel"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDecline"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildClaim"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildRelease"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildUpgrade"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildQuit"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildMotd"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildAMotd"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);

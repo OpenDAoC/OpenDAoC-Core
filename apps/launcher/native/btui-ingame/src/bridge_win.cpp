@@ -4,6 +4,9 @@
 #include "btui/keyboard_capture_policy.h"
 #include "btui/input_repair_policy.h"
 #include "btui/window_registry.h"
+#include "btui/chat_item_links.h"
+#include "btui/chat_profile.h"
+#include "btui/fixed_pointer_map.h"
 
 #include <windows.h>
 #include <windowsx.h>
@@ -115,6 +118,12 @@ constexpr std::uintptr_t kChatTabNameOffset = 0x000000c4U;
 constexpr std::size_t kMaximumChatTabName = 63U;
 constexpr std::size_t kMaximumLiveChatTabs = 32U;
 constexpr UINT kProfileIniMessage = WM_APP + 0x42U;
+constexpr UINT kChatLinkInsertMessage = WM_APP + 0x43U;
+std::mutex g_chat_link_mutex;
+std::string g_chat_link_insert;
+bool g_chat_link_open_draft{};
+std::atomic<std::uint32_t> g_chat_link_request{};
+std::uint32_t g_chat_link_insert_request{};
 constexpr float kPlayerNameplateRange = 1550.0f;
 constexpr std::uint32_t kNameplateOldTableBase = 0x02090d30U;
 constexpr std::uint32_t kNameplateOldTableCount = 0x015eU;
@@ -2724,17 +2733,21 @@ std::optional<HitResult> RelativePoint(std::uint32_t window_id, POINT client)
 std::optional<HitResult> HitTest(POINT client)
 {
     std::scoped_lock lock(g_windows_mutex);
-    std::vector<WindowRenderState*> ordered;
-    ordered.reserve(g_windows.size());
+    std::array<WindowRenderState*, btui::protocol::kMaxWindows> ordered{};
+    std::size_t ordered_count = 0;
     for (auto& [_, window] : g_windows)
     {
         // An overlay draws over everything and answers for nothing: the mouse
         // passes through its opaque pixels to the window underneath, so a
         // tooltip lying across the item that summoned it cannot swallow the
         // click that dismisses it.
-        if (window->registered && !IsClickThroughWindow(*window)) ordered.push_back(window.get());
+        if (window->registered && !IsClickThroughWindow(*window))
+        {
+            if (ordered_count == ordered.size()) return std::nullopt;
+            ordered[ordered_count++] = window.get();
+        }
     }
-    std::sort(ordered.begin(), ordered.end(), [](const auto* left, const auto* right)
+    std::sort(ordered.begin(), ordered.begin() + ordered_count, [](const auto* left, const auto* right)
     {
         if (left->descriptor.z_order != right->descriptor.z_order)
         {
@@ -2743,8 +2756,9 @@ std::optional<HitResult> HitTest(POINT client)
         return left->descriptor.window_id > right->descriptor.window_id;
     });
 
-    for (WindowRenderState* window : ordered)
+    for (std::size_t i = 0; i < ordered_count; ++i)
     {
+        WindowRenderState* window = ordered[i];
         window->state = window->surface.GetState();
         const LONG x = client.x - window->state.x;
         const LONG y = client.y - window->state.y;
@@ -3125,8 +3139,63 @@ btui::protocol::MouseButton ButtonForMessage(UINT message)
     }
 }
 
+bool TryLinkNativeInventoryItem(HWND window, POINT point);
+bool TryOpenNativeChatLink(bool forward);
+
 LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARAM l_param)
 {
+    static bool item_link_click = false;
+    if ((message == WM_CHAR && (w_param == L'\r' || w_param == 27)) || message == WM_KILLFOCUS)
+        ++g_chat_link_request;
+    if (message == kChatLinkInsertMessage)
+    {
+        std::string text;
+        bool open_draft{};
+        std::uint32_t request{};
+        {
+            std::scoped_lock lock(g_chat_link_mutex);
+            text.swap(g_chat_link_insert);
+            open_draft = g_chat_link_open_draft;
+            request = g_chat_link_insert_request;
+        }
+        if (request != 0 && request != g_chat_link_request.load()) return 0;
+        if (text.empty() || !g_original_window_proc || !GameIsForeground()) return 0;
+        if (!NativeChatInputIsOpen() && !open_draft) return 0;
+        if (g_registry) g_registry->SetFocusedWindow(0);
+        g_local_game_input.store(true, std::memory_order_release);
+        if (!NativeChatInputIsOpen()) CallWindowProcW(g_original_window_proc, window, WM_CHAR, L'\r', 1);
+        if (!NativeChatInputIsOpen()) return 0;
+        for (unsigned char c : text) CallWindowProcW(g_original_window_proc, window, WM_CHAR, c, 1);
+        DebugMessage(L"Server-issued chat link inserted into native draft.");
+        return 0;
+    }
+    if (message == WM_LBUTTONUP && item_link_click)
+    {
+        item_link_click = false;
+        return 0;
+    }
+    if (message == WM_KILLFOCUS || message == WM_CANCELMODE) item_link_click = false;
+    if (message == WM_LBUTTONDOWN || message == WM_LBUTTONDBLCLK)
+    {
+        item_link_click = false;
+        if ((w_param & MK_CONTROL) == 0 && TryOpenNativeChatLink((w_param & MK_SHIFT) != 0))
+        {
+            item_link_click = true;
+            return 0;
+        }
+        if ((w_param & MK_SHIFT) != 0 && (w_param & MK_CONTROL) == 0 &&
+            GetAsyncKeyState(VK_MENU) >= 0)
+        {
+            POINT point{GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param)};
+            point = NormalizeGameClientPoint(point);
+            if (!HitTest(point).has_value() && TryLinkNativeInventoryItem(window,
+                    POINT{GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param)}))
+            {
+                item_link_click = true;
+                return 0;
+            }
+        }
+    }
     if (message == kProfileIniMessage)
     {
         std::optional<PendingProfileIniRequest> request;
@@ -4053,12 +4122,672 @@ void DrawSurfaces(IDirect3DDevice9* device)
     if (index_buffer != nullptr) index_buffer->Release();
 }
 
+struct NativeChatHover
+{
+    char name[161]{};
+    RECT bounds{};
+};
+NativeChatHover g_native_chat_hover;
+NativeChatHover g_native_chat_published;
+btui::ChatHoverLifetime g_native_chat_hover_lifetime;
+void* g_native_chat_hover_owner{};
+using NativeChatDraw = void(__thiscall*)(void*);
+NativeChatDraw g_native_chat_draw_original{};
+bool g_native_inventory_link_supported{};
+std::uintptr_t g_native_chat_set_color{};
+btui::ChatLinkValidationCache g_native_chat_validity;
+
+template<class T> T NativeChatField(void* object, std::size_t offset)
+{
+    return *reinterpret_cast<T*>(static_cast<std::uint8_t*>(object) + offset);
+}
+
+struct NativeLinkedSpan
+{
+    std::int32_t begin{}, end{};
+    std::array<wchar_t, 25> token{};
+};
+struct NativeLinkedRow
+{
+    const char* text{};
+    std::array<NativeLinkedSpan, 8> links{};
+    std::size_t count{};
+};
+std::mutex g_chat_history_mutex;
+btui::FixedPointerMap<void*, NativeLinkedRow, 8192> g_chat_history_links;
+btui::FixedPointerMap<const char*, void*, 8192> g_chat_history_text;
+btui::FixedPointerMap<void*, NativeLinkedRow, 8192> g_chat_label_links;
+thread_local bool g_chat_rebuilding{};
+// Only touched by native UI/render hooks. Rebuilds invalidate cached visible
+// text/ranges; ordinary draws never rescan text or lock history metadata.
+std::uint64_t g_chat_layout_revision{1};
+struct NativeChatLayout
+{
+    struct Row { void* label{}; const wchar_t* characters{}; std::size_t length{}, start{}; };
+    std::uint64_t revision{}, validation_revision{};
+    std::uint64_t next_validation{};
+    int count{};
+    std::size_t total{}, link_count{};
+    std::array<Row, 128> rows{};
+    std::array<wchar_t, 32768> joined{};
+    std::array<btui::ChatItemRange, 128> links{};
+    std::array<std::array<wchar_t, 25>, 128> tokens{};
+    std::array<std::array<float, 3>, 128> colors{};
+    std::array<bool, 128> color_available{};
+};
+btui::FixedPointerMap<void*, NativeChatLayout, 32> g_chat_layouts;
+void* g_native_chat_split_original{};
+void* g_native_chat_label_text_original{};
+using NativeChatRebuild = void(__stdcall*)(void*);
+NativeChatRebuild g_native_chat_rebuild_original{};
+
+void CallNativeChatSplit(void* chat, void* record, unsigned color, unsigned message_type, unsigned flags)
+{
+    const auto original = g_native_chat_split_original;
+    __asm
+    {
+        push ebx
+        mov ebx, chat
+        push flags
+        push message_type
+        push color
+        push record
+        call original
+        pop ebx
+    }
+}
+
+void __cdecl SplitNativeChat(void* chat, void* record, unsigned color, unsigned type, unsigned flags)
+{
+    btui::chat_profile::Scope profile(btui::chat_profile::Kind::Split);
+    const auto size = NativeChatField<unsigned>(record, 0x14);
+    const auto capacity = NativeChatField<unsigned>(record, 0x18);
+    const auto* source = capacity < 16 ? static_cast<char*>(record) + 4 : NativeChatField<const char*>(record, 4);
+    const int before_count = NativeChatField<int>(chat, 0x7d0);
+    const int before_head = NativeChatField<int>(chat, 0x7d4);
+    btui::DecodedChatMessage decoded;
+    const bool valid_ring = before_count >= 0 && before_count <= 2500 && before_head >= 0 && before_head < 2500;
+    const bool linked = valid_ring && source && size < 1024 && btui::DecodeChatMessage({source, size}, decoded);
+    if (linked)
+    {
+        // The client only reads this VC7 string record. It owns neither the
+        // stack record nor our bounded text, so no cross-runtime destructor runs.
+        std::array<unsigned, 7> display_record{};
+        std::memcpy(display_record.data(), record, 28);
+        display_record[1] = reinterpret_cast<unsigned>(decoded.text.data());
+        display_record[5] = static_cast<unsigned>(decoded.length);
+        display_record[6] = 1023;
+        CallNativeChatSplit(chat, display_record.data(), color, type, flags);
+    }
+    else CallNativeChatSplit(chat, record, color, type, flags);
+    if (!valid_ring) return;
+    const int after_count = NativeChatField<int>(chat, 0x7d0);
+    const int after_head = NativeChatField<int>(chat, 0x7d4);
+    const int added = after_count - before_count + (after_head - before_head + 2500) % 2500;
+    if (added < 0 || added > 1024) return;
+    auto* records = NativeChatField<std::uint8_t*>(chat, 0x7c4);
+    if (!records) return;
+    const int first = before_count < 2500 ? before_count : before_head;
+    std::size_t offset = 0;
+    std::scoped_lock lock(g_chat_history_mutex);
+    for (int i = 0; i < added; ++i)
+    {
+        void* row = records + ((first + i) % 2500) * 0x28;
+        if (const auto* old = g_chat_history_links.Find(row))
+        {
+            g_chat_history_text.Erase(old->text);
+            g_chat_history_links.Erase(row);
+        }
+        const auto row_size = NativeChatField<unsigned>(row, 0x14);
+        const char* row_text = NativeChatField<unsigned>(row, 0x18) < 16 ?
+            static_cast<char*>(row) + 4 : NativeChatField<const char*>(row, 4);
+        NativeLinkedRow metadata{};
+        metadata.text = row_text;
+        if (linked && offset + row_size <= decoded.length &&
+            std::memcmp(row_text, decoded.text.data() + offset, row_size) == 0)
+        {
+            for (std::size_t n = 0; n < decoded.count; ++n)
+            {
+                const auto& link = decoded.links[n];
+                if (link.end <= offset || link.begin >= offset + row_size) continue;
+                auto& span = metadata.links[metadata.count++];
+                span.begin = static_cast<std::int32_t>(link.begin) - static_cast<std::int32_t>(offset);
+                span.end = static_cast<std::int32_t>(link.end) - static_cast<std::int32_t>(offset);
+                for (std::size_t c = 0; c < 24; ++c) span.token[c] = link.token[c];
+            }
+        }
+        if (metadata.count)
+        {
+            if (g_chat_history_links.Full()) { g_chat_history_links.Clear(); g_chat_history_text.Clear(); }
+            g_chat_history_links.InsertOrAssign(row, metadata);
+            g_chat_history_text.InsertOrAssign(row_text, row);
+        }
+        offset += row_size;
+    }
+    ++g_chat_layout_revision;
+}
+
+__declspec(naked) void NativeChatSplitHook()
+{
+    __asm
+    {
+        push ebp
+        mov ebp, esp
+        push [ebp + 20]
+        push [ebp + 16]
+        push [ebp + 12]
+        push [ebp + 8]
+        push ebx
+        call SplitNativeChat
+        add esp, 20
+        mov eax, [ebp + 16]
+        pop ebp
+        ret 16
+    }
+}
+
+void __cdecl BindNativeChatLabel(void* label, const char* text)
+{
+    btui::chat_profile::Scope profile(btui::chat_profile::Kind::Bind);
+    if (!g_chat_rebuilding) return;
+    std::scoped_lock lock(g_chat_history_mutex);
+    g_chat_label_links.Erase(label);
+    const auto* source = g_chat_history_text.Find(text);
+    if (!source) return;
+    const auto* row = g_chat_history_links.Find(*source);
+    if (row)
+    {
+        if (g_chat_label_links.Full()) g_chat_label_links.Clear();
+        g_chat_label_links.InsertOrAssign(label, *row);
+    }
+}
+
+__declspec(naked) void NativeChatLabelTextHook()
+{
+    __asm
+    {
+        push ebp
+        mov ebp, esp
+        push ecx
+        push [ebp + 8]
+        call g_native_chat_label_text_original
+        push eax
+        push [ebp + 8]
+        push edi
+        call BindNativeChatLabel
+        add esp, 8
+        pop eax
+        pop ecx
+        pop ebp
+        ret 4
+    }
+}
+
+void __stdcall NativeChatRebuildHook(void* chat)
+{
+    const bool previous = g_chat_rebuilding;
+    g_chat_rebuilding = true;
+    g_native_chat_rebuild_original(chat);
+    ++g_chat_layout_revision;
+    g_chat_rebuilding = previous;
+}
+
+bool ReadNativeInventoryLink(POINT point, wchar_t* name, int capacity, int& slot)
+{
+    __try
+    {
+        if (!g_native_inventory_link_supported || !GameIsForeground()) return false;
+        auto* ui = *reinterpret_cast<void**>(GameAddress(0x0104c2bcU));
+        if (!ui) return false;
+        auto* adapter = NativeChatField<void*>(ui, 0x68);
+        if (!adapter) return false;
+        auto* inventory = NativeChatField<void*>(ui, 0x104);
+        if (!inventory) return false;
+        // Use the client's cursor call, including the Stats panel's installed
+        // inverse-scale mapping. The hit-test entry itself is not scale-aware.
+        const auto* cursor_call = reinterpret_cast<const std::uint8_t*>(GameAddress(0x00427975U));
+        if (cursor_call && cursor_call[0] == 0xff && cursor_call[1] == 0x15)
+        {
+            std::uint32_t cursor_slot{};
+            std::memcpy(&cursor_slot, cursor_call + 2, sizeof(cursor_slot));
+            using ReadCursor = BOOL(WINAPI*)(LPPOINT);
+            const auto read_cursor = *reinterpret_cast<ReadCursor*>(cursor_slot);
+            POINT native{};
+            if (read_cursor && read_cursor(&native) && ScreenToClient(g_game_window, &native))
+                point = native;
+        }
+        // Native adapters use configured UI pixels, which may differ from the
+        // Win32 client size even on Windows (for example a resized window).
+        RECT client{};
+        if (!GetClientRect(g_game_window, &client) || client.right <= 0 || client.bottom <= 0) return false;
+        const auto width = *reinterpret_cast<const std::uint32_t*>(GameAddress(0x0167be74U));
+        const auto height = *reinterpret_cast<const std::uint32_t*>(GameAddress(0x0167be78U));
+        if (!width || !height) return false;
+        point.x = ScaleCoordinate(point.x, width, client.right);
+        point.y = ScaleCoordinate(point.y, height, client.bottom);
+        // Query the native window list now. ui+0x371b4 is cached input state,
+        // and has not necessarily been updated when our WndProc receives a click.
+        const auto topmost = GameAddress(0x004cc3f3U);
+        void* under_pointer{};
+        const int x = point.x;
+        const int y = point.y;
+        __asm
+        {
+            push 0
+            push y
+            mov ebx, x
+            mov eax, ui
+            call topmost
+            mov under_pointer, eax
+        }
+        if (under_pointer != adapter) return false;
+        using ItemHit = void*(__thiscall*)(void*, int, int);
+        const auto* vtable = *reinterpret_cast<void* const* const*>(adapter);
+        auto* hit = reinterpret_cast<ItemHit>(vtable[11])(adapter, point.x, point.y);
+        if (!hit) return false;
+        const int kind = NativeChatField<int>(hit, 0x10);
+        if (kind != 0xbb9 && kind != 0xbba) return false;
+        const int control_slot = NativeChatField<int>(hit, 0x14);
+        slot = btui::NativeInventoryHitServerSlot(control_slot);
+        const auto offset = btui::NativeInventoryNameOffset(control_slot);
+        if (slot < 0 || !offset) return false;
+        const auto* characters = static_cast<const char*>(inventory) + offset;
+        const auto length = BoundedLength(characters, 64);
+        if (!length || length >= 64) return false;
+        const int converted = MultiByteToWideChar(CP_ACP, 0, characters,
+            static_cast<int>(length), name, capacity - 1);
+        if (converted <= 0) return false;
+        name[converted] = L'\0';
+        return true;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
+bool InsertNativeChatItemLink(HWND window, const wchar_t* name, int slot)
+{
+    if (btui::MakeChatItemLink(name).empty() || !g_registry) return false;
+    char utf8[161]{};
+    if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, name, -1, utf8, 160, nullptr, nullptr) <= 0) return false;
+    const auto request = ++g_chat_link_request;
+    return g_registry->PublishNativeChatHover(utf8, slot, static_cast<std::int32_t>(request), 0, 0,
+        btui::protocol::WindowCommandType::ChatLinkItem);
+}
+
+bool TryLinkNativeInventoryItem(HWND window, POINT point)
+{
+    wchar_t name[161]{};
+    int slot{};
+    if (!ReadNativeInventoryLink(point, name, static_cast<int>(std::size(name)), slot))
+    {
+        DebugMessage(L"Native inventory Shift-click: no visible item hit.");
+        return false;
+    }
+    if (g_registry) g_registry->SetFocusedWindow(0);
+    g_local_game_input.store(true, std::memory_order_release);
+    // Shift-click may start a draft, but never sends it.
+    // Open before issuing the asynchronous request so Enter/Escape cancellation
+    // still invalidates late replies through g_chat_link_request.
+    if (!NativeChatInputIsOpen() && g_original_window_proc)
+        CallWindowProcW(g_original_window_proc, window, WM_CHAR, L'\r', 1);
+    const bool inserted = NativeChatInputIsOpen() && InsertNativeChatItemLink(window, name, slot);
+    DebugMessage(inserted ? L"Native inventory Shift-click: exact item link requested." :
+        L"Native inventory Shift-click: draft or link request unavailable.");
+    return inserted;
+}
+
+bool TryOpenNativeChatLink(bool forward)
+{
+    if (!g_registry || !GameIsForeground() || !g_native_chat_hover_lifetime.active ||
+        g_native_chat_hover.name[0] == '\0') return false;
+    POINT pointer{};
+    if (!GetCursorPos(&pointer) || !ScreenToClient(g_game_window, &pointer)) return false;
+    pointer = NormalizeGameClientPoint(pointer);
+    if (!PtInRect(&g_native_chat_hover.bounds, pointer) || HitTest(pointer).has_value()) return false;
+    return g_registry->PublishNativeChatHover(g_native_chat_hover.name, forward ? 1 : 0, 0, 0, 0,
+        btui::protocol::WindowCommandType::ChatLinkOpen);
+}
+
+const float* NativeChatColors(void* text, std::size_t length)
+{
+    const auto first = NativeChatField<std::uintptr_t>(text, 0x80);
+    const auto last = NativeChatField<std::uintptr_t>(text, 0x84);
+    if (first == 0 || last < first || last - first != length * 16) return nullptr;
+    auto* mesh = NativeChatField<void*>(text, 0x74);
+    if (mesh == nullptr) return nullptr;
+    auto* geometry = NativeChatField<void*>(mesh, 0x10);
+    if (geometry == nullptr) return nullptr;
+    auto* data = NativeChatField<void*>(geometry, 0xd4);
+    if (data == nullptr) return nullptr;
+    return NativeChatField<const float*>(data, 0x28);
+}
+
+void TintNativeChatRange(void* text, std::size_t length, std::size_t begin, std::size_t end,
+    const std::array<float, 3>& rgb)
+{
+    if (g_native_chat_set_color == 0 || begin >= end || end > length) return;
+    const auto* colors = NativeChatColors(text, length);
+    if (colors == nullptr) return;
+    auto* mesh = NativeChatField<void*>(text, 0x74);
+    const float alpha = colors[begin * 16 + 3];
+    if (!std::isfinite(alpha) || alpha < 0 || alpha > 1) return;
+    const float color[4]{rgb[0], rgb[1], rgb[2], alpha};
+    if (colors[begin * 16] == color[0] && colors[begin * 16 + 1] == color[1] &&
+        colors[begin * 16 + 2] == color[2]) return;
+    const auto setter = g_native_chat_set_color;
+    const auto start_index = static_cast<unsigned int>(begin);
+    const auto end_index = static_cast<unsigned int>(end);
+    // Native SetQuadColors: EBX=mesh, ECX=exclusive end, RGBA and start on
+    // the stack. It also marks the color stream dirty for the native renderer.
+    __asm
+    {
+        push ebx
+        mov ebx, mesh
+        mov ecx, end_index
+        push start_index
+        lea eax, color
+        push [eax + 12]
+        push [eax + 8]
+        push [eax + 4]
+        push [eax]
+        call setter
+        pop ebx
+    }
+}
+
+void InspectNativeChat(void* chat)
+{
+    // Only the control that supplied the hit can invalidate it during redraw.
+    // Other chat windows also draw, and must not erase this window's result.
+    if (g_native_chat_hover_owner == chat) g_native_chat_hover = {};
+    POINT pointer{};
+    const bool pointer_available = g_game_window != nullptr &&
+        GetForegroundWindow() == g_game_window && GetCursorPos(&pointer) &&
+        ScreenToClient(g_game_window, &pointer);
+    pointer = NormalizeGameClientPoint(pointer);
+    const int chat_x = NativeChatField<int>(chat, 4) + NativeChatField<int>(chat, 0x28);
+    const int chat_y = NativeChatField<int>(chat, 8) + NativeChatField<int>(chat, 0x2c);
+    const bool pointer_in_chat = pointer_available && pointer.x >= chat_x && pointer.y >= chat_y &&
+        pointer.x < chat_x + NativeChatField<int>(chat, 0xc) &&
+        pointer.y < chat_y + NativeChatField<int>(chat, 0x10);
+    auto* cached_layout = g_chat_layouts.Find(chat);
+    if (!cached_layout)
+    {
+        if (g_chat_layouts.Full()) g_chat_layouts.Clear();
+        cached_layout = g_chat_layouts.GetOrInsert(chat);
+    }
+    auto& layout = *cached_layout;
+    auto& rows = layout.rows;
+    auto& count = layout.count;
+    auto& joined = layout.joined;
+    auto& total = layout.total;
+    auto& links = layout.links;
+    auto& link_tokens = layout.tokens;
+    auto& link_count = layout.link_count;
+    if (layout.revision != g_chat_layout_revision)
+    {
+        layout.revision = 0; // Failed/corrupt reads must not leave a reusable layout.
+        layout.link_count = 0;
+        auto* sentinel = NativeChatField<void*>(chat, 0x78);
+        if (sentinel == nullptr) return;
+        auto* node = NativeChatField<void*>(sentinel, 0);
+        const int visible = std::clamp(NativeChatField<int>(chat, 0x7b4), 0, 128);
+        count = 0;
+        for (int row = 0; row < visible && node != sentinel && node != nullptr; ++row)
+        {
+            auto* label = NativeChatField<void*>(node, 8);
+            node = NativeChatField<void*>(node, 0);
+            if (label == nullptr || !NativeChatField<bool>(label, 0x48)) continue;
+            const auto* characters = NativeChatField<const wchar_t*>(label, 0x78);
+            if (characters == nullptr) continue;
+            std::size_t length = 0;
+            while (length < 1024 && characters[length] != 0) ++length;
+            if (length == 1024) return;
+            rows[count++] = {label, characters, length, 0};
+        }
+        // The native list runs bottom to top. Its wrapped substrings retain the
+        // original whitespace; concatenate in reading order to recover split names.
+        total = 0;
+        for (int i = count - 1; i >= 0; --i)
+        {
+            auto& row = rows[i];
+            if (total + row.length > joined.size()) return;
+            row.start = total;
+            std::copy_n(row.characters, row.length, joined.data() + total);
+            total += row.length;
+        }
+        link_count = 0;
+        btui::VisitChatItemRanges(std::wstring_view(joined.data(), total),
+            [&](const btui::ChatItemRange& range) {
+                if (link_count < links.size()) links[link_count++] = range;
+            });
+        {
+            std::scoped_lock lock(g_chat_history_mutex);
+            for (int r = 0; r < count && link_count < links.size(); ++r)
+            {
+                const auto* found = g_chat_label_links.Find(rows[r].label);
+                if (!found) continue;
+                for (std::size_t n = 0; n < found->count && link_count < links.size(); ++n)
+                {
+                    const auto& span = found->links[n];
+                    const auto begin = static_cast<std::int64_t>(rows[r].start) + span.begin;
+                    const auto end = static_cast<std::int64_t>(rows[r].start) + span.end;
+                    if (begin < 0 || end > static_cast<std::int64_t>(total) || begin >= end) continue;
+                    bool duplicate = false;
+                    for (std::size_t prior = 0; prior < link_count; ++prior)
+                        if (links[prior].begin == begin && links[prior].end == end &&
+                            links[prior].name == std::wstring_view(span.token.data(), 24)) duplicate = true;
+                    if (duplicate) continue;
+                    link_tokens[link_count] = span.token;
+                    links[link_count] = {static_cast<std::size_t>(begin), static_cast<std::size_t>(end),
+                        std::wstring_view(link_tokens[link_count].data(), 24)};
+                    ++link_count;
+                }
+            }
+        }
+        layout.revision = g_chat_layout_revision;
+        layout.next_validation = 0;
+    }
+    if (link_count == 0) return;
+    auto& link_colors = layout.colors;
+    auto& color_available = layout.color_available;
+    const auto now = GetTickCount64();
+    const bool refresh = now >= layout.next_validation ||
+        layout.validation_revision != g_native_chat_validity.Revision();
+    if (!refresh && !pointer_in_chat) return;
+    if (refresh)
+    {
+        color_available.fill(false);
+        layout.next_validation = UINT64_MAX;
+        for (std::size_t link = 0; link < link_count; ++link)
+        {
+            const auto& range = links[link];
+            char name[161]{};
+            const int bytes = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS,
+                range.name.data(), static_cast<int>(range.name.size()), name, 160, nullptr, nullptr);
+            if (bytes <= 0) continue;
+            const bool valid = g_native_chat_validity.Check(name, GetTickCount64(),
+                [&](std::uint32_t id) {
+                    return g_registry && g_registry->PublishNativeChatHover(name,
+                        static_cast<std::int32_t>(id), 0, 0, 0,
+                        btui::protocol::WindowCommandType::NativeChatValidate);
+                });
+            if (!valid) layout.next_validation = now + 2000;
+            // Brackets are never tinted. Their current native color is the source
+            // for restoring an invalid/expired link, including wrapped continuations.
+            for (int r = 0; r < count; ++r)
+            {
+                const auto& opening = rows[r];
+                if (range.begin < opening.start || range.begin >= opening.start + opening.length) continue;
+                auto* renderer = NativeChatField<void*>(opening.label, 0x70);
+                if (!renderer) break;
+                const auto* colors = NativeChatColors(renderer, opening.length);
+                if (!colors) break;
+                const auto offset = (range.begin - opening.start) * 16;
+                link_colors[link] = valid ? std::array<float, 3>{0.72f, 0.86f, 1.0f} :
+                    std::array<float, 3>{colors[offset], colors[offset + 1], colors[offset + 2]};
+                color_available[link] = true;
+                break;
+            }
+        }
+
+        // Geometry can be built by the native draw after this probe. Retry
+        // tinting until it exists, without revalidating successful references.
+        for (std::size_t link = 0; link < link_count; ++link)
+            if (!color_available[link]) layout.next_validation = now + 100;
+        layout.validation_revision = g_native_chat_validity.Revision();
+    }
+    for (int i = 0; i < count; ++i)
+    {
+        const auto& row = rows[i];
+        auto* text = NativeChatField<void*>(row.label, 0x70);
+        if (text == nullptr) continue;
+        const int left = NativeChatField<int>(text, 4) + NativeChatField<int>(text, 0x28);
+        const int top = NativeChatField<int>(text, 8) + NativeChatField<int>(text, 0x2c);
+        const int height = NativeChatField<int>(row.label, 0x10);
+        const bool pointer_in_row = pointer_in_chat && pointer.y >= top && pointer.y < top + height;
+        if (!refresh && !pointer_in_row) continue;
+        std::array<int, 1025> positions{};
+        if (pointer_in_row)
+        {
+            auto* font = NativeChatField<void*>(text, 0x78);
+            if (font == nullptr) continue;
+            const float scale = NativeChatField<float>(text, 0xb4);
+            if (!std::isfinite(scale) || scale <= 0 || scale > 4) continue;
+            const auto* vtable = NativeChatField<std::uintptr_t*>(font, 0);
+            // DrawText at 0x51ac52 uses slot 4 for pen advance. Slot 3 gives the
+            // bitmap size, which omits spacing and undercounts long chat lines.
+            using GlyphAdvance = int(__thiscall*)(void*, unsigned int, float);
+            const auto advance = reinterpret_cast<GlyphAdvance>(vtable[4]);
+            if (!btui::BuildChatGlyphPositions(std::wstring_view(row.characters, row.length),
+                    left, positions.data(), [&](wchar_t character) { return advance(font, character, scale); })) return;
+        }
+        for (std::size_t link = 0; link < link_count; ++link)
+        {
+            const auto& range = links[link];
+            const auto begin = std::max(range.begin, row.start);
+            const auto end = std::min(range.end, row.start + row.length);
+            if (begin >= end) continue;
+            const auto color_begin = std::max(range.begin + 1, row.start);
+            const auto color_end = std::min(range.end - 1, row.start + row.length);
+            if (refresh && color_begin < color_end && color_available[link])
+                TintNativeChatRange(text, row.length, color_begin - row.start, color_end - row.start, link_colors[link]);
+            if (!pointer_in_row) continue;
+            const int x1 = positions[begin - row.start], x2 = positions[end - row.start];
+            if (pointer.x < x1 || pointer.x >= x2) continue;
+            NativeChatHover hovered{};
+            const int bytes = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS,
+                range.name.data(), static_cast<int>(range.name.size()),
+                hovered.name, 160, nullptr, nullptr);
+            if (bytes <= 0) continue;
+            hovered.bounds = {x1, top, x2, top + height};
+            g_native_chat_hover = hovered;
+            g_native_chat_hover_owner = chat;
+            g_native_chat_hover_lifetime.Confirm(GetTickCount64());
+        }
+    }
+}
+
+// Read native controls only on their own render thread. A stale/corrupt control
+// fails closed without propagating an access violation into the game.
+void ProbeNativeChat(void* chat)
+{
+    __try { InspectNativeChat(chat); }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        g_native_chat_hover = {};
+        static bool reported = false;
+        if (!reported)
+        {
+            reported = true;
+            DebugMessage(L"Native DAoC chat hover probe encountered invalid control data.");
+        }
+    }
+}
+
+void __fastcall NativeChatDrawHook(void* chat, void*)
+{
+    static bool reported = false;
+    if (!reported)
+    {
+        reported = true;
+        DebugMessage(L"Native DAoC chat render hook reached.");
+    }
+    {
+        btui::chat_profile::Scope profile(btui::chat_profile::Kind::Draw);
+        if (!btui::chat_profile::Bypass()) ProbeNativeChat(chat);
+    }
+    g_native_chat_draw_original(chat);
+}
+
+void PublishNativeChatHover()
+{
+    btui::chat_profile::Scope profile(btui::chat_profile::Kind::Publish);
+    if (g_registry && g_registry->IsOpen())
+    {
+        static std::uint64_t next_auth_check{};
+        static std::uint32_t auth_generation{};
+        const auto now = GetTickCount64();
+        if (now >= next_auth_check)
+        {
+            next_auth_check = now + 250;
+            const auto generation = g_registry->GetAccessTokenGeneration();
+            if (generation != auth_generation)
+            {
+                auth_generation = generation;
+                g_native_chat_validity.Reset();
+            }
+        }
+        btui::protocol::WindowCommand result{};
+        while (g_registry->ConsumeCommand(result, true))
+        {
+            if (result.type == static_cast<std::uint32_t>(btui::protocol::WindowCommandType::ChatLinkInsert))
+            {
+                {
+                    std::scoped_lock lock(g_chat_link_mutex);
+                    g_chat_link_insert = result.url;
+                    g_chat_link_open_draft = result.x != 0;
+                    g_chat_link_insert_request = static_cast<std::uint32_t>(result.y);
+                }
+                PostMessageW(g_game_window, kChatLinkInsertMessage, 0, 0);
+            }
+            else g_native_chat_validity.Resolve(result.url, static_cast<std::uint32_t>(result.x), result.width == 1, now);
+        }
+    }
+
+    if (g_native_chat_hover.name[0] != '\0')
+    {
+        POINT pointer{};
+        const bool available = g_game_window != nullptr &&
+            GetForegroundWindow() == g_game_window && GetCursorPos(&pointer) &&
+            ScreenToClient(g_game_window, &pointer);
+        pointer = NormalizeGameClientPoint(pointer);
+        if (!g_native_chat_hover_lifetime.Keep(GetTickCount64(),
+                available && PtInRect(&g_native_chat_hover.bounds, pointer),
+                available && !HitTest(pointer).has_value())) g_native_chat_hover = {};
+    }
+    if (std::memcmp(&g_native_chat_hover, &g_native_chat_published, sizeof(NativeChatHover)) != 0 &&
+        g_registry && g_registry->IsOpen())
+    {
+        const auto& rect = g_native_chat_hover.bounds;
+        if (g_registry->PublishNativeChatHover(g_native_chat_hover.name, rect.left, rect.top,
+                static_cast<std::uint32_t>(rect.right - rect.left),
+                static_cast<std::uint32_t>(rect.bottom - rect.top)))
+        {
+            g_native_chat_published = g_native_chat_hover;
+        }
+    }
+}
+
 HRESULT WINAPI EndSceneHook(IDirect3DDevice9* device)
 {
     EnsureWindowHook(device);
     if (IsPrimaryBackBuffer(device))
     {
+#ifdef BTUI_CHAT_PROFILE
+        btui::chat_profile::Frame();
+#endif
         DrawSurfaces(device);
+        PublishNativeChatHover();
     }
     return g_end_scene_original(device);
 }
@@ -4373,6 +5102,71 @@ bool InstallHooks()
         DebugMessage(L"MH_Initialize failed.");
         return false;
     }
+    const auto chat_draw = GameAddress(0x0050a83eU);
+    // Leave ChatTab's action/drop handler untouched: it implements the game's
+    // normal item parsing into chat. Exact snapshot links use Shift-click.
+    const auto split_chat = GameAddress(0x0050b03cU);
+    const auto rebuild_chat = GameAddress(0x0050ade6U);
+    const auto label_text = GameAddress(0x00513eccU);
+    constexpr std::array<std::uint8_t, 8> split_signature{0x55, 0x8b, 0xec, 0xb8, 0x08, 0x14, 0x00, 0x00};
+    constexpr std::array<std::uint8_t, 6> rebuild_signature{0x55, 0x8b, 0xec, 0x83, 0xec, 0x48};
+    constexpr std::array<std::uint8_t, 6> label_signature{0x83, 0xf9, 0xff, 0x8b, 0x47, 0x74};
+    if (split_chat && rebuild_chat && label_text &&
+        std::memcmp(reinterpret_cast<void*>(split_chat), split_signature.data(), split_signature.size()) == 0 &&
+        std::memcmp(reinterpret_cast<void*>(rebuild_chat), rebuild_signature.data(), rebuild_signature.size()) == 0 &&
+        std::memcmp(reinterpret_cast<void*>(label_text), label_signature.data(), label_signature.size()) == 0 &&
+        MH_CreateHook(reinterpret_cast<void*>(split_chat), &NativeChatSplitHook, &g_native_chat_split_original) == MH_OK &&
+        MH_CreateHook(reinterpret_cast<void*>(rebuild_chat), &NativeChatRebuildHook,
+            reinterpret_cast<void**>(&g_native_chat_rebuild_original)) == MH_OK &&
+        MH_CreateHook(reinterpret_cast<void*>(label_text), &NativeChatLabelTextHook, &g_native_chat_label_text_original) == MH_OK &&
+        MH_EnableHook(reinterpret_cast<void*>(label_text)) == MH_OK &&
+        MH_EnableHook(reinterpret_cast<void*>(rebuild_chat)) == MH_OK &&
+        MH_EnableHook(reinterpret_cast<void*>(split_chat)) == MH_OK)
+        DebugMessage(L"Native chat link labels enabled: references retained in history metadata.");
+    else
+    {
+        for (auto address : {split_chat, rebuild_chat, label_text})
+            if (address) MH_RemoveHook(reinterpret_cast<void*>(address));
+        DebugMessage(L"Native chat link layout unavailable; encoded references remain visible.");
+    }
+    const auto inventory_hit = GameAddress(0x00543a18U);
+    constexpr std::array<std::uint8_t, 6> kInventoryHitSignature{0x8b, 0x51, 0x30, 0x56, 0x57, 0xeb};
+    g_native_inventory_link_supported = inventory_hit != 0 &&
+        std::memcmp(reinterpret_cast<void*>(inventory_hit), kInventoryHitSignature.data(),
+            kInventoryHitSignature.size()) == 0;
+    constexpr std::array<std::uint8_t, 6> kWindowHitSignature{0x55, 0x8b, 0xec, 0x51, 0x51, 0x80};
+    const auto window_hit = GameAddress(0x004cc3f3U);
+    g_native_inventory_link_supported = g_native_inventory_link_supported && window_hit != 0 &&
+        std::memcmp(reinterpret_cast<void*>(window_hit), kWindowHitSignature.data(), kWindowHitSignature.size()) == 0;
+    const auto set_chat_color = GameAddress(0x00517cf3U);
+    constexpr std::array<std::uint8_t, 9> kChatColorSignature{
+        0x8b, 0x43, 0x10, 0x8b, 0x80, 0xd4, 0x00, 0x00, 0x00};
+    if (set_chat_color != 0 && std::memcmp(reinterpret_cast<void*>(set_chat_color),
+            kChatColorSignature.data(), kChatColorSignature.size()) == 0)
+        g_native_chat_set_color = set_chat_color;
+    constexpr std::array<std::uint8_t, 9> kChatDrawSignature{
+        0x56, 0x8b, 0xf1, 0x8b, 0x8e, 0xa8, 0x06, 0x00, 0x00};
+    const auto text_draw = GameAddress(0x00513c1cU);
+    constexpr std::array<std::uint8_t, 5> kTextDrawSignature{0x8b, 0x49, 0x70, 0x85, 0xc9};
+    if (chat_draw != 0 && text_draw != 0 &&
+        std::memcmp(reinterpret_cast<void*>(chat_draw), kChatDrawSignature.data(), kChatDrawSignature.size()) == 0 &&
+        std::memcmp(reinterpret_cast<void*>(text_draw), kTextDrawSignature.data(), kTextDrawSignature.size()) == 0 &&
+        MH_CreateHook(reinterpret_cast<void*>(chat_draw), reinterpret_cast<void*>(&NativeChatDrawHook),
+            reinterpret_cast<void**>(&g_native_chat_draw_original)) == MH_OK)
+    {
+        // Hooks are enabled individually below; creating a trampoline alone
+        // does not redirect the game's calls to NativeChatDrawHook.
+        if (MH_EnableHook(reinterpret_cast<void*>(chat_draw)) == MH_OK)
+            DebugMessage(L"Native DAoC chat item hover enabled.");
+        else
+        {
+            MH_RemoveHook(reinterpret_cast<void*>(chat_draw));
+            g_native_chat_draw_original = nullptr;
+            DebugMessage(L"Could not enable native DAoC chat item hover hook.");
+        }
+    }
+    else
+        DebugMessage(L"Native DAoC chat item hover unavailable: unsupported client instructions.");
     if (MH_CreateHook(
             g_reset_target,
             reinterpret_cast<void*>(&ResetHook),
@@ -4497,6 +5291,7 @@ bool InstallHooks()
 
 DWORD WINAPI InitializeBridge(void*)
 {
+    btui::chat_profile::Start(g_module);
     DebugMessage(L"Bridge initialization started.");
     for (DWORD attempt = 0; attempt < 600; ++attempt)
     {

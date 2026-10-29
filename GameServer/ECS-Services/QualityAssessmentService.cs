@@ -235,7 +235,7 @@ namespace DOL.GS
         public static int GetCrafterSkillPointsOnCompletion(GamePlayer enhancingPlayer, GameInventoryItem item, eCraftingSkill enhancementType)
         {
             var itemData = item?.ItemData;
-            if (string.IsNullOrEmpty(itemData?.CraftedBy))
+            if (!AwardsBaseCrafterSkillPoints(enhancementType) || string.IsNullOrEmpty(itemData?.CraftedBy))
             {
                 return 0;
             }
@@ -1447,8 +1447,10 @@ namespace DOL.GS
             (string accountTargetEnhancer, string playerTargetEnhancer) = GetEnhancerForSkill(itemData, enhancementType);
             string enhancementStage = isPrimary ? "enhanced" : $"{enhancementTypeName} enhanced";
 
-            // Check if crafter and enhancer are the same person
-            bool samePerson = !string.IsNullOrEmpty(accountTargetEnhancer) && !string.IsNullOrEmpty(itemData.AccountCraftedBy) && accountTargetEnhancer == itemData.AccountCraftedBy;
+            bool awardsCrafter = AwardsBaseCrafterSkillPoints(enhancementType);
+
+            // Deduplicate the base crafting reward when the crafter also forged the item.
+            bool samePerson = awardsCrafter && !string.IsNullOrEmpty(accountTargetEnhancer) && !string.IsNullOrEmpty(itemData.AccountCraftedBy) && accountTargetEnhancer == itemData.AccountCraftedBy;
             bool enhancerGotSkillpoints = false;
             bool crafterGotSkillpoints = false;
 
@@ -1547,7 +1549,7 @@ namespace DOL.GS
             }
 
             // Award skill points to the crafter (if exists and different from enhancer)
-            if (!string.IsNullOrEmpty(itemData.CraftedBy) && !samePerson)
+            if (awardsCrafter && !string.IsNullOrEmpty(itemData.CraftedBy) && !samePerson)
             {
                 var crafter = FindPlayerByName(itemData.CraftedBy);
                 // if they aren't online, see if they are on another character
@@ -1654,12 +1656,20 @@ namespace DOL.GS
             
             if (!string.IsNullOrEmpty(recipients))
             {
-                int totalAwarded = samePerson ? skillPoints : (!string.IsNullOrEmpty(itemData.CraftedBy) && !string.IsNullOrEmpty(playerTargetEnhancer) ? skillPoints * 2 : skillPoints);
+                int totalAwarded = skillPoints * ((enhancerGotSkillpoints ? 1 : 0) + (crafterGotSkillpoints ? 1 : 0));
                 currentPlayer.Out.SendMessage(
                     $"A new stage on {item.Name} awarded {totalAwarded} {enhancementTypeName} skill points to {recipients}!", 
                     eChatType.CT_System, 
                     eChatLoc.CL_SystemWindow);
             }
+        }
+
+        private static bool AwardsBaseCrafterSkillPoints(eCraftingSkill enhancementType)
+        {
+            return enhancementType == eCraftingSkill.ArmorCrafting
+                || enhancementType == eCraftingSkill.WeaponCrafting
+                || enhancementType == eCraftingSkill.Tailoring
+                || enhancementType == eCraftingSkill.Fletching;
         }
 
         private static (string accountName, string playerName) GetEnhancerForSkill(DbItemData itemData, eCraftingSkill enhancementType)

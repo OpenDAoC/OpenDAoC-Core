@@ -44,6 +44,11 @@ namespace DOL.GS.Keeps
 				return UpgradeTime[this.Level - 1];
 		}
 
+		public override int CalculateTimeToDowngrade()
+		{
+			return UpgradeTime[this.Level] / KEEP_DOWNGRADE_SPEED_MULTIPLIER;
+		}
+
 		/// <summary>
 		/// The checks we need to run before allowing claim
 		/// </summary>

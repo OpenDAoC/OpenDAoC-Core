@@ -79,18 +79,6 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="71886023"
-             money="20000"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_686887"
-              count="1"
-              class="29" />
-        <item itemId="dbe_389591"
-              count="1"
-              class="27" />
-        <item itemId="dbe_144471"
-              count="1"
-              class="30" />
+        <rewards experience="71886023" money="20000" realmPoints="0" bountyPoints="0">
     </rewards>
 </quest>

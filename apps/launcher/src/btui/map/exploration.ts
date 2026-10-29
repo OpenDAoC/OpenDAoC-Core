@@ -4,7 +4,9 @@ import {
   NamedTomeStatus,
 } from "../api/player";
 
-const DISC_STORAGE_PREFIX = "fog_disc_zone_";
+// Previous entries included optimistic discoveries rejected by the server (e.g. riding).
+// Rebuild this cache from confirmed discoveries rather than trusting those entries.
+const DISC_STORAGE_PREFIX = "fog_confirmed_v2_zone_";
 const EXPLORATION_POLYGONS_CACHE_MS = 5000;
 export const EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT =
   "bt:exploration-polygons-cache-cleared";

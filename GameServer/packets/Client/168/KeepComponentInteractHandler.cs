@@ -26,7 +26,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				GameKeepComponent hp = keep.KeepComponents[wallId];
 				GameKeepHookPoint selectedHookPoint = hp?.HookPoints?[HPindex];
 
-				if (selectedHookPoint == null)
+				if (selectedHookPoint == null || !selectedHookPoint.IsAvailable || !selectedHookPoint.IsFree)
 					return;
 
 				if (client.Account.PrivLevel == 1 && !client.Player.IsWithinRadius(selectedHookPoint, hp.InteractDistance))
@@ -38,7 +38,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 				if (client.Account.PrivLevel > 1)
 					client.Out.SendMessage("DEBUG : selected hookpoint id " + HPindex, eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 
-				client.Out.SendClearKeepComponentHookPoint(hp, HPindex);
 				client.Out.SendHookPointStore(selectedHookPoint);
 			}
 		}

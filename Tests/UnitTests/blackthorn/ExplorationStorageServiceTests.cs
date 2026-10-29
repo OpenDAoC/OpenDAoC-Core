@@ -106,6 +106,61 @@ public sealed class ExplorationStorageServiceTests : IDisposable
 
     private static string UniqueKey() => "mobexamine_test_" + Guid.NewGuid().ToString("N");
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AreaDiscovery_IsVisibleToRelogBeforeCharacterSave_AndWrittenInBackground()
+    {
+        BTPlayer player = CreatePlayer();
+        string key = Guid.NewGuid().ToString(); // Areas use their persistent DbMob ID.
+        _database.Gate.Reset();
+
+        Assert.True(player.TryQueueExplorationForSave(key, "area"));
+        Assert.False(player.TryQueueExplorationForSave(key, "area"));
+        Assert.Equal(0, _database.CallsOnThread(Environment.CurrentManagedThreadId, reset: false));
+
+        var reloaded = new HashSet<string>(StringComparer.Ordinal);
+        ExplorationStorageService.LoadForPlayer(CreatePlayer(player.DBCharacter), reloaded);
+        Assert.Contains(key, reloaded);
+
+        _database.Gate.Set();
+        Assert.True(ExplorationStorageService.FlushPendingWrites(FlushTimeout));
+        Assert.Equal(1, _database.LegacyRows(player.DBCharacter.ObjectId, key));
+        Assert.Equal(1, _database.CharacterRows(player.DBCharacter.ObjectId));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AreaDiscovery_WithoutWritableStore_DoesNotMarkExplored()
+    {
+        Properties.EXPLORATION_LEGACY_WRITE_ENABLED = false;
+        Properties.EXPLORATION_NORMALIZED_WRITE_ENABLED = false;
+        BTPlayer player = CreatePlayer();
+        string key = Guid.NewGuid().ToString();
+
+        Assert.False(player.TryQueueExplorationForSave(key, "area"));
+        Assert.DoesNotContain(key, player.ExploreList);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AreaDiscovery_ReloadsFromNormalizedStoreAfterWriterDrains_WithoutRepeatCredit()
+    {
+        Properties.EXPLORATION_LEGACY_WRITE_ENABLED = false;
+        Properties.EXPLORATION_NORMALIZED_READ_ENABLED = true;
+        BTPlayer player = CreatePlayer();
+        string key = Guid.NewGuid().ToString();
+        Assert.True(player.TryQueueExplorationForSave(key, "area"));
+        Assert.True(ExplorationStorageService.FlushPendingWrites(FlushTimeout));
+
+        // The pending queue is empty: only the persisted rows can restore this discovery.
+        BTPlayer relogged = CreatePlayer(player.DBCharacter);
+        ExplorationStorageService.LoadForPlayer(relogged, relogged.ExploreList);
+        Assert.Contains(key, relogged.ExploreList);
+        Assert.False(relogged.TryQueueExplorationForSave(key, "area"));
+        Assert.Equal(0, _database.LegacyRows(player.DBCharacter.ObjectId, key));
+        Assert.Equal(1, _database.CharacterRows(player.DBCharacter.ObjectId));
+    }
+
     private static BTPlayer CreatePlayer(DbCoreCharacter? character = null)
     {
         var player = (BTPlayer)RuntimeHelpers.GetUninitializedObject(typeof(BTPlayer));
@@ -123,6 +178,7 @@ public sealed class ExplorationStorageServiceTests : IDisposable
         private readonly ConcurrentDictionary<string, uint> _entities = new(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, int> _legacyRows = new(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, int> _characterRows = new(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, uint> _characterEntities = new(StringComparer.Ordinal);
         private int _nextEntityId;
 
         public int CallsOnThread(int threadId, bool reset)
@@ -167,6 +223,7 @@ public sealed class ExplorationStorageServiceTests : IDisposable
                 if (Interlocked.Decrement(ref FailCharacterInserts) >= 0)
                     return false; // simulated outage: no row, and the existence check finds none
                 _characterRows.AddOrUpdate(((string)Param(parameters, "@characterId")).Replace("-", ""), 1, (_, n) => n + 1);
+                _characterEntities.TryAdd((string)Param(parameters, "@characterId") + "|" + Param(parameters, "@entityId"), (uint)Param(parameters, "@entityId"));
                 return true;
             }
             return true;
@@ -176,6 +233,17 @@ public sealed class ExplorationStorageServiceTests : IDisposable
         {
             Call();
             var table = new DataTable();
+            if (rawQuery.Contains("INNER JOIN exploration_entity", StringComparison.Ordinal))
+            {
+                table.Columns.Add("entity_key", typeof(string));
+                string characterId = (string)Param(parameters!, "@characterId");
+                foreach (KeyValuePair<string, uint> entity in _entities)
+                    if (_characterEntities.ContainsKey(characterId + "|" + entity.Value))
+                        table.Rows.Add(entity.Key);
+                using IDataReader loaded = table.CreateDataReader();
+                read(loaded);
+                return;
+            }
             table.Columns.Add("entity_id", typeof(uint));
             table.Columns.Add("entity_key", typeof(string));
             if (rawQuery.Contains("SELECT entity_id, entity_key", StringComparison.Ordinal))

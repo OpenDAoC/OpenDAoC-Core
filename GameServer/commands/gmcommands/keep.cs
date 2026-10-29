@@ -28,6 +28,7 @@ namespace DOL.GS.Commands
 		//"GMCommands.Keep.Usage.AddComponent",
 		"GMCommands.Keep.Usage.Save",
 		"GMCommands.Keep.Usage.AddTeleporter",
+		"GMCommands.Keep.Usage.AddRelicPad",
 		"GMCommands.Keep.Usage.AddBanner",
 		"GMCommands.Keep.Usage.RegisterPostern",
 		"GMCommands.Keep.Usage.Realm",
@@ -2479,6 +2480,11 @@ namespace DOL.GS.Commands
 							DisplaySyntax(client);
 							return;
 						}
+						if (keepLevel < 0 || keepLevel > ServerProperties.Properties.MAX_KEEP_LEVEL)
+						{
+							DisplayMessage(client, $"Keep level must be between 0 and {ServerProperties.Properties.MAX_KEEP_LEVEL}.");
+							return;
+						}
 						myKeep.ChangeLevel(keepLevel);
 						DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Keep.Level.YouChangeKeepLevel", keepLevel));
 						break;
@@ -2683,6 +2689,36 @@ namespace DOL.GS.Commands
 						break;
 					}
 					#endregion AddTeleport
+				#region AddRelicPad
+				case "addrelicpad":
+					{
+						GameKeepComponent component = client.Player.TargetObject as GameKeepComponent;
+						if (component == null)
+						{
+							DisplayMessage(client, "Target a keep component to add a relic pad position.");
+							break;
+						}
+
+						int height = component.Height;
+						if (args.Length > 2 && (!int.TryParse(args[2], out height) || height < 0 || height > 3))
+						{
+							DisplayMessage(client, "Relic pad height must be between 0 and 3.");
+							break;
+						}
+
+						if (height < 0 || height > 3)
+						{
+							DisplayMessage(client, "The current keep height is outside the supported KeepPosition range. Supply a height between 0 and 3.");
+							break;
+						}
+
+						DbKeepPosition position = PositionMgr.CreatePosition(typeof(GameRelicPad), height, client.Player, Guid.NewGuid().ToString(), component);
+						PositionMgr.AddPosition(position);
+						PositionMgr.FillPositions();
+						DisplayMessage(client, $"Relic pad position added for keep height {height}; keep positions reloaded live.");
+						break;
+					}
+				#endregion AddRelicPad
 				#region AddBanner
 				case "addbanner":
 					{

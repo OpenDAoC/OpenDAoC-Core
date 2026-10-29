@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 using Blackthorn.GS;
 using BlackthornLauncher;
@@ -62,8 +61,15 @@ namespace DOL.GS
                 return new { success = false, error = "on horse" };
             }
 
-            var npc = ExplorationAreaControllerNPC.Areas
-                .FirstOrDefault(a => a.InternalID == npcId);
+            ExplorationAreaControllerNPC npc = null;
+            foreach (ExplorationAreaControllerNPC area in ExplorationAreaControllerNPC.Areas)
+            {
+                if (area.InternalID == npcId)
+                {
+                    npc = area;
+                    break;
+                }
+            }
 
             if (npc == null)
             {
@@ -86,7 +92,11 @@ namespace DOL.GS
 
             npc.OnEnterArea(player);
 
-            return new { success = true, alreadyDiscovered = false };
+            // Entry can refuse credit (for example below level 2 or with no writable store).
+            // Only confirm a discovery that actually reached the player's exploration state.
+            return player.ExploreList?.Contains(npc.InternalID) == true
+                ? new { success = true, alreadyDiscovered = false, error = (string)null }
+                : new { success = false, alreadyDiscovered = false, error = "discovery not granted" };
         }
     }
 

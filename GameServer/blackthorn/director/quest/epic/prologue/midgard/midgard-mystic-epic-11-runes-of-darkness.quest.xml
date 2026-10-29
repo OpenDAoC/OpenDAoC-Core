@@ -127,15 +127,8 @@
             </on-complete>
         </step>
     </steps>
-    <rewards experience="15928"
-             money="0"
-             realmPoints="0"
-             bountyPoints="0">
-        <item itemId="dbe_658683"
-              count="1"
-              class="29" />
-        <item itemId="dbe_845005"
-              count="1"
-              class="30" />
+        <rewards experience="15928" money="0" realmPoints="0" bountyPoints="0">
+        <item itemId="dbe_658683" count="1" class="29" />
+        <item itemId="dbe_845005" count="1" class="30" />
     </rewards>
 </quest>

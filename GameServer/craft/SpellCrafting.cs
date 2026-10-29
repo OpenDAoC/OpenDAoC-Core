@@ -385,8 +385,7 @@ namespace DOL.GS
 				ApplySpellcraftEnhancementSpellToPets(player, spell, spellLine);
 			}
 
-			if (player.Group != null)
-				StartSpellcraftEnhancementRangeMonitor(player);
+			StartSpellcraftEnhancementRangeMonitor(player);
 		}
 
 		// Weapon-slot items only count while they are part of the active weapon set (e.g. a shield is unused while a two-hander is drawn).
@@ -459,6 +458,7 @@ namespace DOL.GS
 				ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
 				spellHandler?.StartSpell(player, bestSpell.Item);
 			}
+			StartSpellcraftEnhancementRangeMonitor(player);
 		}
 
 		private static Dictionary<int, (DbInventoryItem Item, Spell Spell)> GetBestEquippedSpellcraftEnhancementSpells(GamePlayer player)
@@ -514,9 +514,14 @@ namespace DOL.GS
 
 		private static bool TryRefreshExistingSpellcraftEnhancement(GameLiving living, Spell spell)
 		{
-			ECSGameSpellEffect existingEffect = living.effectListComponent
-				.GetSpellEffects()
-				.FirstOrDefault(effect => IsSameSpellcraftEnhancementSlot(effect.SpellHandler?.Spell, spell));
+			ECSGameSpellEffect existingEffect = null;
+			foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects())
+			{
+				if (!IsSameSpellcraftEnhancementSlot(effect.SpellHandler?.Spell, spell))
+					continue;
+				existingEffect = effect;
+				break;
+			}
 
 			if (existingEffect == null || IsSpellcraftEnhancementSpellBetter(spell, existingEffect.SpellHandler?.Spell))
 				return false;
@@ -676,7 +681,7 @@ namespace DOL.GS
 
 			foreach (GameLiving living in GetPets(player).Prepend(player))
 			{
-				foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects().ToList())
+				foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects())
 				{
 					if (effect?.SpellHandler?.Spell?.ID < SpellcraftEnhancementBaseSpellId)
 						continue;
@@ -783,7 +788,7 @@ namespace DOL.GS
 
 			// The speed handler messages the target on rejection, so pre-check its conditions to avoid repeating them every monitor tick.
 			if (spellHandler is SpellcraftSpeedEnhancementSpellHandler && target is GamePlayer targetPlayer &&
-				(SpellcraftSpeedEnhancementSpellHandler.IsInRvRZone(targetPlayer) ||
+				(targetPlayer.InCombat || SpellcraftSpeedEnhancementSpellHandler.IsInRvRZone(targetPlayer) ||
 				SpellcraftSpeedEnhancementSpellHandler.HasNearbyMonsterWithAggroOn(targetPlayer) ||
 				SpellcraftSpeedEnhancementSpellHandler.HasActiveNonSpellcraftSpeedBuff(targetPlayer)))
 				return;
@@ -796,7 +801,7 @@ namespace DOL.GS
 			if (living?.effectListComponent == null)
 				return;
 
-			foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects().ToList())
+			foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects())
 			{
 				if (effect?.SpellHandler?.Spell == null || effect.SpellHandler.Spell.ID < SpellcraftEnhancementBaseSpellId)
 					continue;
@@ -810,7 +815,7 @@ namespace DOL.GS
 
 		private static void StartSpellcraftEnhancementRangeMonitor(GamePlayer player)
 		{
-			if (player == null || player.Group == null || SpellcraftEnhancementRangeMonitors.ContainsKey(player))
+			if (player == null || SpellcraftEnhancementRangeMonitors.ContainsKey(player))
 				return;
 
 			if (GetBestEquippedSpellcraftEnhancementSpells(player).Count == 0)
@@ -826,7 +831,7 @@ namespace DOL.GS
 		{
 			Group group = owner.Group;
 
-			if (group == null || owner.ObjectState != GameObject.eObjectState.Active)
+			if (owner.ObjectState != GameObject.eObjectState.Active)
 			{
 				SpellcraftEnhancementRangeMonitors.TryRemove(owner, out _);
 				return 0;
@@ -834,7 +839,7 @@ namespace DOL.GS
 
 			if (IsPlayerInRvR(owner))
 			{
-				foreach (GamePlayer rvrMember in new List<GamePlayer>(group.GetPlayersInTheGroup()))
+				foreach (GamePlayer rvrMember in group == null ? new List<GamePlayer>() : new List<GamePlayer>(group.GetPlayersInTheGroup()))
 				{
 					if (rvrMember == owner)
 						continue;
@@ -858,13 +863,13 @@ namespace DOL.GS
 					spellHandlers.Add(spellHandler);
 			}
 
-			if (spellHandlers.Count == 0)
-			{
-				SpellcraftEnhancementRangeMonitors.TryRemove(owner, out _);
-				return 0;
-			}
+			// Reconcile the owner too: the item spell may have been rejected while a
+			// group speed song was active, leaving no disabled effect to resume.
+			ReconcileSpellcraftEnhancementEffects(owner, owner, spellHandlers);
+			foreach (GameLiving pet in GetPets(owner))
+				ReconcileSpellcraftEnhancementEffects(owner, pet, spellHandlers);
 
-			foreach (GamePlayer member in new List<GamePlayer>(group.GetPlayersInTheGroup()))
+			foreach (GamePlayer member in group == null ? new List<GamePlayer>() : new List<GamePlayer>(group.GetPlayersInTheGroup()))
 			{
 				if (member == owner)
 					continue;
@@ -877,12 +882,35 @@ namespace DOL.GS
 						continue;
 					}
 
-					foreach (SpellHandler spellHandler in spellHandlers)
-						TryApplySpellcraftEnhancementSpell(spellHandler, owner, living);
+					ReconcileSpellcraftEnhancementEffects(owner, living, spellHandlers);
 				}
 			}
 
+			if (spellHandlers.Count == 0)
+			{
+				SpellcraftEnhancementRangeMonitors.TryRemove(owner, out _);
+				return 0;
+			}
+
 			return SpellcraftEnhancementRangeMonitorInterval;
+		}
+
+		private static void ReconcileSpellcraftEnhancementEffects(GamePlayer owner, GameLiving target, List<SpellHandler> handlers)
+		{
+			// Equipment can change without the target being present at the unequip
+			// event. Remove effects whose source no longer belongs to the active set.
+			EndSpellcraftEnhancementEffects(target, handler =>
+			{
+				if (handler.Caster != owner)
+					return false;
+				foreach (SpellHandler current in handlers)
+					if (current.Spell.ID == handler.Spell.ID)
+						return false;
+				return true;
+			});
+
+			foreach (SpellHandler handler in handlers)
+				TryApplySpellcraftEnhancementSpell(handler, owner, target);
 		}
 
 		private static bool HasActiveConflictingEffect(GameLiving living, ISpellHandler spellHandler)

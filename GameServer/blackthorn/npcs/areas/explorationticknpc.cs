@@ -20,7 +20,6 @@ public class ExplorationAreaControllerNPC : NPCArea
 {
     public static List<ExplorationAreaControllerNPC> Areas = new List<ExplorationAreaControllerNPC>();
     private static readonly object AreasLock = new();
-    private static readonly Dictionary<ushort, int> AreaCountByZoneId = new();
     private static readonly Dictionary<string, AreaIndexEntry> AreaIndexByInternalId = new(StringComparer.Ordinal);
     private static readonly Dictionary<ushort, HashSet<string>> AreaInternalIdsByZoneId = new();
     private static Dictionary<ushort, ExplorationAreaControllerNPC[]> AreaSnapshotsByRegionId = new();
@@ -74,9 +73,9 @@ public class ExplorationAreaControllerNPC : NPCArea
 
         lock (AreasLock)
         {
-            foreach (KeyValuePair<ushort, int> entry in AreaCountByZoneId)
+            foreach (KeyValuePair<ushort, HashSet<string>> entry in AreaInternalIdsByZoneId)
             {
-                progressByZone[entry.Key] = new ExploreZoneProgress { max = entry.Value };
+                progressByZone[entry.Key] = new ExploreZoneProgress { max = entry.Value.Count };
             }
 
             if (exploredKeys == null)
@@ -108,12 +107,12 @@ public class ExplorationAreaControllerNPC : NPCArea
 
         lock (AreasLock)
         {
-            if (AreaCountByZoneId.TryGetValue(zoneId, out int areaCount))
+            if (AreaInternalIdsByZoneId.TryGetValue(zoneId, out HashSet<string> areaInternalIds))
             {
-                progress.max = areaCount;
+                progress.max = areaInternalIds.Count;
             }
 
-            if (exploredKeys == null || !AreaInternalIdsByZoneId.TryGetValue(zoneId, out HashSet<string> areaInternalIds))
+            if (exploredKeys == null || !AreaInternalIdsByZoneId.TryGetValue(zoneId, out areaInternalIds))
             {
                 return progress;
             }
@@ -150,8 +149,9 @@ public class ExplorationAreaControllerNPC : NPCArea
     {
         lock (AreasLock)
         {
-            AreaCountByZoneId.TryGetValue(zoneId, out int count);
-            return count;
+            return AreaInternalIdsByZoneId.TryGetValue(zoneId, out HashSet<string> areaInternalIds)
+                ? areaInternalIds.Count
+                : 0;
         }
     }
 
@@ -300,9 +300,6 @@ public class ExplorationAreaControllerNPC : NPCArea
                 return;
             }
 
-            AreaCountByZoneId.TryGetValue(zoneId, out int count);
-            AreaCountByZoneId[zoneId] = count + 1;
-
             if (!string.IsNullOrEmpty(InternalID))
             {
                 AreaIndexByInternalId[InternalID] = new AreaIndexEntry { ZoneId = zoneId, Area = this };
@@ -331,18 +328,6 @@ public class ExplorationAreaControllerNPC : NPCArea
             }
 
             Areas.Remove(this);
-
-            if (_indexedZoneId.HasValue && AreaCountByZoneId.TryGetValue(_indexedZoneId.Value, out int count))
-            {
-                if (count <= 1)
-                {
-                    AreaCountByZoneId.Remove(_indexedZoneId.Value);
-                }
-                else
-                {
-                    AreaCountByZoneId[_indexedZoneId.Value] = count - 1;
-                }
-            }
 
             if (_indexedRegionId.HasValue)
             {
@@ -458,7 +443,6 @@ public class ExplorationAreaControllerNPC : NPCArea
                 if (player.TryQueueExplorationForSave(this.InternalID, "area"))
                 {
                     newlyDiscovered = true;
-                    player.OnExplorationChanged();
                     player.Out.SendMessage($"You have discovered {this.Name}", PacketHandler.eChatType.CT_ScreenCenter, PacketHandler.eChatLoc.CL_SystemWindow);
                 }
             }

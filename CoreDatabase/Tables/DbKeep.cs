@@ -17,6 +17,7 @@ namespace DOL.Database
 		private ushort m_heading;
 		private byte m_realm;
 		private byte m_level;
+		private byte m_targetLevel;
 		private int m_keepID;
 		private int m_KeepTemplateID;
 
@@ -205,6 +206,23 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_level = value;
+			}
+		}
+
+		/// <summary>
+		/// The level selected by the guild for this keep
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public byte TargetLevel
+		{
+			get
+			{
+				return m_targetLevel;
+			}
+			set
+			{
+				Dirty = true;
+				m_targetLevel = value;
 			}
 		}
 

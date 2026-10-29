@@ -401,23 +401,25 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
           />
         )}
 
-        {mapMarkersToDraw.map((marker) => (
-          <UIMapMarker
-            key={marker.id}
-            currentMap={currentMap}
-            marker={marker}
-            setSelectedMarker={() => onSelectMarker(marker)}
-            width={getMarkerWidth(marker)}
-            sizeScale={markerSizeScale}
-            isFocused={marker.id === focusedMarkerId}
-            showLabel={isMarkerNameVisible(marker.type, {
-              showTownNames,
-              showKeepNames,
-              showDungeonNames,
-            })}
-            labelBottomBound={MAP_RENDER_SIZE}
-          />
-        ))}
+        {mapMarkersToDraw
+          .filter((marker) => marker.zoneId === currentMap?.ZoneID)
+          .map((marker) => (
+            <UIMapMarker
+              key={marker.id}
+              currentMap={currentMap}
+              marker={marker}
+              setSelectedMarker={() => onSelectMarker(marker)}
+              width={getMarkerWidth(marker)}
+              sizeScale={markerSizeScale}
+              isFocused={marker.id === focusedMarkerId}
+              showLabel={isMarkerNameVisible(marker.type, {
+                showTownNames,
+                showKeepNames,
+                showDungeonNames,
+              })}
+              labelBottomBound={MAP_RENDER_SIZE}
+            />
+          ))}
         {townClusters.map((cluster) => (
           <TownClusterBadge
             key={`town-cluster-${cluster.town.id}`}
