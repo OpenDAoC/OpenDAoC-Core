@@ -187,6 +187,8 @@ namespace Blackthorn.GS
         }
         public bool IsAllowedToJump(NPCArea_ZonePoint_DF targetPoint, GamePlayer player)
         {
+            if (player.Client.Account.PrivLevel > (uint)ePrivLevel.Player)
+                return true;
             if (DOL.GS.ServerProperties.Properties.ALLOW_ALL_REALMS_DF)
                 return true;
             CheckDFOwner();
