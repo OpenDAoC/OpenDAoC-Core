@@ -464,8 +464,11 @@ namespace DOL.GS.ServerRules
                 return false;
 
             // Quest encounters can remain player-attackable while being protected
-            // from nearby realm NPCs stealing the kill.
+            // from nearby realm NPCs stealing the kill. A controlled pet has already
+            // been resolved to its player owner above, so it must keep the same
+            // attack permission as that player.
             if (npcAttacker != null && npcDefender != null &&
+                playerAttacker == null &&
                 NpcDirectorRegistry.IsProtectedFromNpcAttacks(npcDefender))
                 return false;
 
