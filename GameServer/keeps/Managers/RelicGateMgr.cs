@@ -78,20 +78,6 @@ namespace DOL.GS.Keeps
 		// -----------------------------------------------------------------------
 		// Messages
 		// -----------------------------------------------------------------------
-		private const string MSG_ALB_POWER_OPEN     = "The gates of Albion's Power Relic Temple have been opened!";
-		private const string MSG_ALB_STRENGTH_OPEN  = "The gates of Albion's Strength Relic Temple have been opened!";
-		private const string MSG_MID_POWER_OPEN     = "The gates of Midgard's Power Relic Temple have been opened!";
-		private const string MSG_MID_STRENGTH_OPEN  = "The gates of Midgard's Strength Relic Temple have been opened!";
-		private const string MSG_HIB_POWER_OPEN     = "The gates of Hibernia's Power Relic Temple have been opened!";
-		private const string MSG_HIB_STRENGTH_OPEN  = "The gates of Hibernia's Strength Relic Temple have been opened!";
-
-		private const string MSG_ALB_POWER_CLOSE    = "The gates of Albion's Power Relic Temple have been closed!";
-		private const string MSG_ALB_STRENGTH_CLOSE = "The gates of Albion's Strength Relic Temple have been closed!";
-		private const string MSG_MID_POWER_CLOSE    = "The gates of Midgard's Power Relic Temple have been closed!";
-		private const string MSG_MID_STRENGTH_CLOSE = "The gates of Midgard's Strength Relic Temple have been closed!";
-		private const string MSG_HIB_POWER_CLOSE    = "The gates of Hibernia's Power Relic Temple have been closed!";
-		private const string MSG_HIB_STRENGTH_CLOSE = "The gates of Hibernia's Strength Relic Temple have been closed!";
-
 		// -----------------------------------------------------------------------
 		// Startup
 		// -----------------------------------------------------------------------
@@ -127,18 +113,18 @@ namespace DOL.GS.Keeps
 
 				if (keepOriginalRealm == eRealm.Albion)
 				{
-					CheckKeepChain(eRealm.Albion, eRelicType.Magic, ALB_POWER_DOORS, MSG_ALB_POWER_OPEN, MSG_ALB_POWER_CLOSE, frontierKeeps);
-					CheckKeepChain(eRealm.Albion, eRelicType.Strength, ALB_STRENGTH_DOORS, MSG_ALB_STRENGTH_OPEN, MSG_ALB_STRENGTH_CLOSE, frontierKeeps);
+					CheckKeepChain(eRealm.Albion, eRelicType.Magic, ALB_POWER_DOORS, frontierKeeps);
+					CheckKeepChain(eRealm.Albion, eRelicType.Strength, ALB_STRENGTH_DOORS, frontierKeeps);
 				}
 				else if (keepOriginalRealm == eRealm.Midgard)
 				{
-					CheckKeepChain(eRealm.Midgard, eRelicType.Magic, MID_POWER_DOORS, MSG_MID_POWER_OPEN, MSG_MID_POWER_CLOSE, frontierKeeps);
-					CheckKeepChain(eRealm.Midgard, eRelicType.Strength, MID_STRENGTH_DOORS, MSG_MID_STRENGTH_OPEN, MSG_MID_STRENGTH_CLOSE, frontierKeeps);
+					CheckKeepChain(eRealm.Midgard, eRelicType.Magic, MID_POWER_DOORS, frontierKeeps);
+					CheckKeepChain(eRealm.Midgard, eRelicType.Strength, MID_STRENGTH_DOORS, frontierKeeps);
 				}
 				else if (keepOriginalRealm == eRealm.Hibernia)
 				{
-					CheckKeepChain(eRealm.Hibernia, eRelicType.Magic, HIB_POWER_DOORS, MSG_HIB_POWER_OPEN, MSG_HIB_POWER_CLOSE, frontierKeeps);
-					CheckKeepChain(eRealm.Hibernia, eRelicType.Strength, HIB_STRENGTH_DOORS, MSG_HIB_STRENGTH_OPEN, MSG_HIB_STRENGTH_CLOSE, frontierKeeps);
+					CheckKeepChain(eRealm.Hibernia, eRelicType.Magic, HIB_POWER_DOORS, frontierKeeps);
+					CheckKeepChain(eRealm.Hibernia, eRelicType.Strength, HIB_STRENGTH_DOORS, frontierKeeps);
 				}
 			}
 		}
@@ -155,8 +141,8 @@ namespace DOL.GS.Keeps
 
 			lock (GateStateLock)
 			{
-				if (TryGetTempleGateConfig(lord.TemplePad.StaticRealm, lord.TemplePad.PadType, out int[] doorIds, out string openMessage, out _))
-					OpenDoors(doorIds, openMessage);
+				if (TryGetTempleGateConfig(lord.TemplePad.StaticRealm, lord.TemplePad.PadType, out int[] doorIds))
+					OpenDoors(doorIds, GetGateMessage(lord.TemplePad.StaticRealm, lord.TemplePad.PadType, true));
 			}
 		}
 
@@ -167,14 +153,14 @@ namespace DOL.GS.Keeps
 
 			lock (GateStateLock)
 			{
-				if (!TryGetTempleGateConfig(lord.TemplePad.StaticRealm, lord.TemplePad.PadType, out int[] doorIds, out _, out string closeMessage))
+				if (!TryGetTempleGateConfig(lord.TemplePad.StaticRealm, lord.TemplePad.PadType, out int[] doorIds))
 					return;
 
 				if (IsTempleLordDead(lord.TemplePad.StaticRealm, lord.TemplePad.PadType))
 					return;
 
 				if (!AreAllKeepsTakenByEnemy(lord.TemplePad.StaticRealm, lord.TemplePad.PadType))
-					CloseDoors(doorIds, closeMessage);
+					CloseDoors(doorIds, GetGateMessage(lord.TemplePad.StaticRealm, lord.TemplePad.PadType, false));
 			}
 		}
 
@@ -299,11 +285,11 @@ namespace DOL.GS.Keeps
 			}
 		}
 
-		private static void CheckKeepChain(eRealm templeRealm, eRelicType relicType, int[] doorIds, string openMessage, string closeMessage, ICollection<AbstractGameKeep> frontierKeeps)
+		private static void CheckKeepChain(eRealm templeRealm, eRelicType relicType, int[] doorIds, ICollection<AbstractGameKeep> frontierKeeps)
 		{
 			if (IsTempleLordDead(templeRealm, relicType))
 			{
-				OpenDoors(doorIds, openMessage);
+				OpenDoors(doorIds, GetGateMessage(templeRealm, relicType, true));
 				return;
 			}
 
@@ -311,11 +297,11 @@ namespace DOL.GS.Keeps
 
 			if (allKeepsTakenByEnemy)
 			{
-				OpenDoors(doorIds, openMessage);
+				OpenDoors(doorIds, GetGateMessage(templeRealm, relicType, true));
 			}
 			else
 			{
-				CloseDoors(doorIds, closeMessage);
+				CloseDoors(doorIds, GetGateMessage(templeRealm, relicType, false));
 			}
 		}
 
@@ -327,11 +313,9 @@ namespace DOL.GS.Keeps
 			return templeLord != null && (!templeLord.IsAlive || templeLord.ObjectState != GameObject.eObjectState.Active);
 		}
 
-		private static bool TryGetTempleGateConfig(eRealm realm, eRelicType relicType, out int[] doorIds, out string openMessage, out string closeMessage)
+		private static bool TryGetTempleGateConfig(eRealm realm, eRelicType relicType, out int[] doorIds)
 		{
 			doorIds = null;
-			openMessage = null;
-			closeMessage = null;
 
 			switch (realm)
 			{
@@ -339,16 +323,12 @@ namespace DOL.GS.Keeps
 					if (relicType == eRelicType.Magic)
 					{
 						doorIds = ALB_POWER_DOORS;
-						openMessage = MSG_ALB_POWER_OPEN;
-						closeMessage = MSG_ALB_POWER_CLOSE;
 						return true;
 					}
 
 					if (relicType == eRelicType.Strength)
 					{
 						doorIds = ALB_STRENGTH_DOORS;
-						openMessage = MSG_ALB_STRENGTH_OPEN;
-						closeMessage = MSG_ALB_STRENGTH_CLOSE;
 						return true;
 					}
 					break;
@@ -356,16 +336,12 @@ namespace DOL.GS.Keeps
 					if (relicType == eRelicType.Magic)
 					{
 						doorIds = MID_POWER_DOORS;
-						openMessage = MSG_MID_POWER_OPEN;
-						closeMessage = MSG_MID_POWER_CLOSE;
 						return true;
 					}
 
 					if (relicType == eRelicType.Strength)
 					{
 						doorIds = MID_STRENGTH_DOORS;
-						openMessage = MSG_MID_STRENGTH_OPEN;
-						closeMessage = MSG_MID_STRENGTH_CLOSE;
 						return true;
 					}
 					break;
@@ -373,22 +349,33 @@ namespace DOL.GS.Keeps
 					if (relicType == eRelicType.Magic)
 					{
 						doorIds = HIB_POWER_DOORS;
-						openMessage = MSG_HIB_POWER_OPEN;
-						closeMessage = MSG_HIB_POWER_CLOSE;
 						return true;
 					}
 
 					if (relicType == eRelicType.Strength)
 					{
 						doorIds = HIB_STRENGTH_DOORS;
-						openMessage = MSG_HIB_STRENGTH_OPEN;
-						closeMessage = MSG_HIB_STRENGTH_CLOSE;
 						return true;
 					}
 					break;
 			}
 
 			return false;
+		}
+
+		private static string GetGateMessage(eRealm realm, eRelicType relicType, bool opened)
+		{
+			string realmName = realm switch
+			{
+				eRealm.Albion => "Albion",
+				eRealm.Midgard => "Midgard",
+				eRealm.Hibernia => "Hibernia",
+				_ => realm.ToString()
+			};
+
+			string relicName = relicType == eRelicType.Magic ? "Power" : "Strength";
+			string state = opened ? "opened" : "closed";
+			return $"The gates of {realmName}'s {relicName} Relic Temple have been {state}!";
 		}
 
 		private static void OpenDoors(int[] doorIds, string message)
