@@ -570,7 +570,13 @@ namespace DOL.GS
                         weaponTypes = GeneratedUniqueItem.GetHiberniaWeaponTypes(characterClass);
                         break;
                 }
-                if (!weaponTypes.Contains((eObjectType)item.Object_Type))
+                // Left axes use Axe proficiency when wielded in the main hand.
+                // The loot generator only rolls them for Left Axe classes, so its
+                // list alone is not an equipment entitlement check.
+                eObjectType weaponType = (eObjectType)item.Object_Type;
+                if (weaponType == eObjectType.LeftAxe)
+                    weaponType = eObjectType.Axe;
+                if (!weaponTypes.Contains(weaponType))
                     return false;
 
                 return item.Object_Type != (int)eObjectType.Shield ||

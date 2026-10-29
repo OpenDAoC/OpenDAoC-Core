@@ -107,6 +107,7 @@ namespace DOL.GS
 		/// Game server status variable
 		/// </summary>
 		protected EGameServerStatus m_status;
+		private int _stopRequested;
 
 		/// <summary>
 		/// World save timer
@@ -312,6 +313,9 @@ namespace DOL.GS
 
 			try
 			{
+				if (!EconomyGuardService.CanStart(Configuration.RootDirectory))
+					return false;
+
 				//Manually set ThreadPool min thread count.
 				ThreadPool.GetMinThreads(out int minWorkerThreads, out int minIOCThreads);
 				ThreadPool.GetMaxThreads(out int maxWorkerThreads, out int maxIOCThreads);
@@ -495,6 +499,9 @@ namespace DOL.GS
                     return false;
 
                 if (!InitComponent(AuditLogService.Init(), "Audit Log Service"))
+                    return false;
+
+                if (!InitComponent(EconomyGuardService.Init(), "Economy Exploit Guard"))
                     return false;
 
                 if (!InitComponent(CommandUsageStatsService.Init(), "Command Usage Stats Service"))
@@ -1371,6 +1378,10 @@ namespace DOL.GS
 		/// </summary>
 		public override void Stop()
 		{
+			// Emergency containment can race a scheduled or administrative shutdown.
+			if (Interlocked.Exchange(ref _stopRequested, 1) != 0)
+				return;
+
 			if (log.IsInfoEnabled)
 				log.Info("Stopping server...");
 
@@ -1421,6 +1432,7 @@ namespace DOL.GS
 			ExplorationStorageService.ShutdownWriter(TimeSpan.FromSeconds(30));
 
 			// Drain audit events after gameplay, disconnect, and save cleanup have completed.
+			EconomyGuardService.Shutdown();
 			AuditLogService.Shutdown();
 
 			// Stop the logger manager last, so that all logs are flushed.

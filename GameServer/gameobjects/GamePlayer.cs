@@ -5182,7 +5182,9 @@ namespace DOL.GS
                 expTotal = ExperienceForCurrentLevel - Experience;
             }
 
+            long experienceBefore = Experience;
             Experience += expTotal;
+            EconomyGuardService.RecordExperience(this, eXPSource.Quest, expTotal, experienceBefore, Experience);
 
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", expTotal.ToString("N0", System.Globalization.NumberFormatInfo.InvariantInfo)), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
@@ -5389,7 +5391,9 @@ namespace DOL.GS
 
             RecordExperienceForCurrentLevel(arguments.XPSource, finalXp, arguments);
 
+            long experienceBefore = Experience;
             Experience += finalXp;
+            EconomyGuardService.RecordExperience(this, arguments.XPSource, finalXp, experienceBefore, Experience, arguments.Source);
 
             if (finalXp >= 0)
             {
@@ -6961,9 +6965,12 @@ namespace DOL.GS
                     FrontierParticipationService.DiesToGuard(this as BTPlayer); //register participation
             }
 
+            bool frontierKillSpam = messageDistance == 0 && KillSpamSettingsService.IsFrontierKill(this, killer);
             List<GamePlayer> players;
 
-            if (messageDistance == 0)
+            if (frontierKillSpam)
+                players = ClientService.Instance.GetPlayers();
+            else if (messageDistance == 0)
             {
                 // Old Thidranki (region 238) is not included in GetPlayersInOldFrontiers, so handle it separately
                 if (CurrentRegionID == 238)
@@ -6976,6 +6983,10 @@ namespace DOL.GS
 
             foreach (GamePlayer player in players)
             {
+                // The killer's direct messages above and the victim's own death message are never muted.
+                if (frontierKillSpam && !KillSpamSettingsService.ShouldReceive(player, this))
+                    continue;
+
                 // on normal server type send messages only to the killer and dead players realm
                 // check for gameplayer is needed because killers realm don't see deaths by guards
                 if (
@@ -7655,9 +7666,8 @@ namespace DOL.GS
                     money += money * goldBonus / 100;
             }
 
-            // Gold event tracking is temporarily disabled. Do not retain transaction
-            // history (or the arbitrary object graph referenced by sourceData).
-            long newMoney = GetCurrentMoney() + money;
+            long moneyBefore = GetCurrentMoney();
+            long newMoney = moneyBefore + money;
 
             Copper = Money.GetCopper(newMoney);
             Silver = Money.GetSilver(newMoney);
@@ -7665,6 +7675,7 @@ namespace DOL.GS
             Platinum = Money.GetPlatinum(newMoney);
             Mithril = Money.GetMithril(newMoney);
 
+            EconomyGuardService.RecordMoney(this, source, money, moneyBefore, GetCurrentMoney(), sourceData);
             Out.SendUpdateMoney();
 
             if (messageFormat != null)
