@@ -136,12 +136,12 @@ namespace DOL.GS.Keeps
             if (!Albion_Fighter.LoadFromDatabase("albion_fighter"))
             {
                 Albion_Fighter.AddNPCEquipment(eInventorySlot.Cloak, 92); 
-                Albion_Fighter.AddNPCEquipment(eInventorySlot.TorsoArmor, 662);
-                Albion_Fighter.AddNPCEquipment(eInventorySlot.LegsArmor, 663);
-                Albion_Fighter.AddNPCEquipment(eInventorySlot.ArmsArmor, 664);
-                Albion_Fighter.AddNPCEquipment(eInventorySlot.HandsArmor, 665);
-                Albion_Fighter.AddNPCEquipment(eInventorySlot.FeetArmor, 666);
-                Albion_Fighter.AddNPCEquipment(eInventorySlot.HeadArmor, 95);
+                Albion_Fighter.AddNPCEquipment(eInventorySlot.TorsoArmor, 46);
+                Albion_Fighter.AddNPCEquipment(eInventorySlot.LegsArmor, 47);
+                Albion_Fighter.AddNPCEquipment(eInventorySlot.ArmsArmor, 48);
+                Albion_Fighter.AddNPCEquipment(eInventorySlot.HandsArmor, 49);
+                Albion_Fighter.AddNPCEquipment(eInventorySlot.FeetArmor, 50);
+                Albion_Fighter.AddNPCEquipment(eInventorySlot.HeadArmor, 93);
                 Albion_Fighter.AddNPCEquipment(eInventorySlot.LeftHandWeapon, 60);
                 Albion_Fighter.AddNPCEquipment(eInventorySlot.RightHandWeapon, 10);
                 Albion_Fighter.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 649);
@@ -311,12 +311,12 @@ namespace DOL.GS.Keeps
             if (!Midgard_Fighter.LoadFromDatabase("midgard_fighter"))
             {
                 Midgard_Fighter.AddNPCEquipment(eInventorySlot.Cloak, 677); 
-                Midgard_Fighter.AddNPCEquipment(eInventorySlot.TorsoArmor, 668);
-                Midgard_Fighter.AddNPCEquipment(eInventorySlot.LegsArmor, 2943);
-                Midgard_Fighter.AddNPCEquipment(eInventorySlot.ArmsArmor, 2944);
-                Midgard_Fighter.AddNPCEquipment(eInventorySlot.HandsArmor, 2945);
-                Midgard_Fighter.AddNPCEquipment(eInventorySlot.FeetArmor, 2946);
-                Midgard_Fighter.AddNPCEquipment(eInventorySlot.HeadArmor, 2874);
+                Midgard_Fighter.AddNPCEquipment(eInventorySlot.TorsoArmor, 1262);
+                Midgard_Fighter.AddNPCEquipment(eInventorySlot.LegsArmor, 1261);
+                Midgard_Fighter.AddNPCEquipment(eInventorySlot.ArmsArmor, 1265);
+                Midgard_Fighter.AddNPCEquipment(eInventorySlot.HandsArmor, 1263);
+                Midgard_Fighter.AddNPCEquipment(eInventorySlot.FeetArmor, 1264);
+                Midgard_Fighter.AddNPCEquipment(eInventorySlot.HeadArmor, 1216);
                 Midgard_Fighter.AddNPCEquipment(eInventorySlot.LeftHandWeapon, 60);
                 Midgard_Fighter.AddNPCEquipment(eInventorySlot.RightHandWeapon, 313);
                 Midgard_Fighter.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 572);
@@ -489,12 +489,12 @@ namespace DOL.GS.Keeps
             if (!Hibernia_Fighter.LoadFromDatabase("hibernia_fighter"))
             {
                 Hibernia_Fighter.AddNPCEquipment(eInventorySlot.Cloak, 678);
-                Hibernia_Fighter.AddNPCEquipment(eInventorySlot.TorsoArmor, 667);
-                Hibernia_Fighter.AddNPCEquipment(eInventorySlot.LegsArmor, 989);
-                Hibernia_Fighter.AddNPCEquipment(eInventorySlot.ArmsArmor, 990);
-                Hibernia_Fighter.AddNPCEquipment(eInventorySlot.HandsArmor, 991);
-                Hibernia_Fighter.AddNPCEquipment(eInventorySlot.FeetArmor, 992);
-                Hibernia_Fighter.AddNPCEquipment(eInventorySlot.HeadArmor, 1207);
+                Hibernia_Fighter.AddNPCEquipment(eInventorySlot.TorsoArmor, 428);
+                Hibernia_Fighter.AddNPCEquipment(eInventorySlot.LegsArmor, 429);
+                Hibernia_Fighter.AddNPCEquipment(eInventorySlot.ArmsArmor, 430);
+                Hibernia_Fighter.AddNPCEquipment(eInventorySlot.HandsArmor, 431);
+                Hibernia_Fighter.AddNPCEquipment(eInventorySlot.FeetArmor, 432);
+                Hibernia_Fighter.AddNPCEquipment(eInventorySlot.HeadArmor, 840);
                 Hibernia_Fighter.AddNPCEquipment(eInventorySlot.LeftHandWeapon, 79);
                 Hibernia_Fighter.AddNPCEquipment(eInventorySlot.RightHandWeapon, 897);
                 Hibernia_Fighter.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 476);
