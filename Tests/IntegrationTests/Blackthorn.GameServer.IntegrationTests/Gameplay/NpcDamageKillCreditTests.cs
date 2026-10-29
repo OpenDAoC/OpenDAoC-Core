@@ -1,4 +1,5 @@
 using Blackthorn.GameLab;
+using Blackthorn.GS.NpcDirector;
 using DOL.AI.Brain;
 using DOL.Events;
 using DOL.GS;
@@ -65,6 +66,29 @@ public sealed class NpcDamageKillCreditTests
 
         Assert.False(mob.WasDamagedByGuardian);
         Assert.Equal(GameNPC.RewardEligibility.Eligible, mob.RewardStatus);
+    }
+
+    [Fact]
+    public void Player_and_controlled_pet_can_attack_a_protected_quest_npc()
+    {
+        using GameLabWorld game = GameLabWorld.Start();
+        GameLabPlayer player = game.SpawnPlayer("Necromancer");
+        GameNPC assassin = game.SpawnNpc(() => new GameNPC(), "Arawnite Assassin", near: player).Value;
+        assassin.Realm = eRealm.None;
+        assassin.TempProperties.SetProperty(NpcDirectorRegistry.ProtectFromNpcAttacksProperty, true);
+
+        GameNPC pet = game.SpawnNpc(
+            () => new GameSummonedPet(new NpcTemplate()),
+            "Necromancer's pet",
+            near: player).Value;
+        pet.SetOwnBrain(new ControlledMobBrain(player.Value));
+
+        Assert.True(DOL.GS.GameServer.ServerRules.IsAllowedToAttack(player.Value, assassin, true));
+        Assert.True(DOL.GS.GameServer.ServerRules.IsAllowedToAttack(pet, assassin, true));
+
+        GameNPC unrelatedNpc = game.SpawnNpc(() => new GameNPC(), "Unrelated NPC", near: player).Value;
+        unrelatedNpc.Realm = eRealm.None;
+        Assert.False(DOL.GS.GameServer.ServerRules.IsAllowedToAttack(unrelatedNpc, assassin, true));
     }
 
     [Fact]
