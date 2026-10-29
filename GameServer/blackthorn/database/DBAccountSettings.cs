@@ -79,6 +79,16 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)]
         public bool QuestRumorsDisabled { get; set; }
 
+        private int m_killSpamMode;
+
+        // Zero is Global, including accounts created before this column existed.
+        [DataElement(AllowDbNull = false)]
+        public int KillSpamMode
+        {
+            get => m_killSpamMode;
+            set { m_killSpamMode = value; Dirty = true; }
+        }
+
         /// <summary>
         /// The character this account shares realm points with, as a character id, or null when
         /// nothing is set. Held per account rather than per character because the Realm Point

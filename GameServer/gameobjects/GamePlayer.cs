@@ -6961,9 +6961,12 @@ namespace DOL.GS
                     FrontierParticipationService.DiesToGuard(this as BTPlayer); //register participation
             }
 
+            bool frontierKillSpam = messageDistance == 0 && KillSpamSettingsService.IsFrontierKill(this, killer);
             List<GamePlayer> players;
 
-            if (messageDistance == 0)
+            if (frontierKillSpam)
+                players = ClientService.Instance.GetPlayers();
+            else if (messageDistance == 0)
             {
                 // Old Thidranki (region 238) is not included in GetPlayersInOldFrontiers, so handle it separately
                 if (CurrentRegionID == 238)
@@ -6976,6 +6979,10 @@ namespace DOL.GS
 
             foreach (GamePlayer player in players)
             {
+                // The killer's direct messages above and the victim's own death message are never muted.
+                if (frontierKillSpam && !KillSpamSettingsService.ShouldReceive(player, this))
+                    continue;
+
                 // on normal server type send messages only to the killer and dead players realm
                 // check for gameplayer is needed because killers realm don't see deaths by guards
                 if (

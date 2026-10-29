@@ -1272,6 +1272,8 @@ namespace DOL.GS
 
             if (e == GamePlayerEvent.GameEntered)
             {
+                // Resolve account preferences at login, never during a kill broadcast.
+                _ = AccountSettings;
                 // Not held here: saved effects are restored just after this, and a downlevel started
                 // first would meet the one restored. The objective sweep holds them moments later.
                 RealmPointSharingPolicy.PayPending(this);
@@ -1868,6 +1870,8 @@ namespace DOL.GS
         }
 
         DBAccountSettings m_accountSettings;
+        public KillSpamMode KillSpamMode => KillSpamSettingsService.Normalize(m_accountSettings?.KillSpamMode ?? 0);
+
         public DBAccountSettings AccountSettings
         {
             get
