@@ -59,8 +59,11 @@ public sealed partial class AutonomousBotWorldTests
         }
     }
 
+    // World cleanup ticks thread-static game-loop pools initialized by EnsureWorld.
+    // The writer only edits membership; keep the fixture and its cleanup on this thread.
+#pragma warning disable xUnit1031
     [Fact]
-    public async Task PartyLevelReadsOneMembershipArrayWhileMembershipChanges()
+    public void PartyLevelReadsOneMembershipArrayWhileMembershipChanges()
     {
         Region region = EnsureWorld();
         GamePlayer gm = TestWorld.CreatePlayer(region, 30_000, 40_000, privLevel: (uint)ePrivLevel.GM);
@@ -83,16 +86,17 @@ public sealed partial class AutonomousBotWorldTests
                 int level = party.Level;
                 if (level is not (0 or 10 or 11 or 12)) Assert.Fail($"Unexpected partial-membership average {level}");
             }
-            await writer;
+            writer.GetAwaiter().GetResult();
             Assert.Equal(11, party.Level);
         }
         finally
         {
-            if (writer != null) await writer;
+            if (writer != null) writer.GetAwaiter().GetResult();
             foreach (BotPlayer member in members) party.Remove(member);
             foreach (BotPlayer member in members) party.Add(member);
             AutoBotManager.Delete(party);
             TestWorld.RemovePlayer(gm);
         }
     }
+#pragma warning restore xUnit1031
 }
