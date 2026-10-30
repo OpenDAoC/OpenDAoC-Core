@@ -24,7 +24,7 @@ Learned-danger reads reuse a small per-thread key buffer and pooled storage for 
 
 Restoring a bot also validates that its saved coordinates belong to a loaded zone. Invalid positions and expired instances use the saved party home before constructing the player, so an invalid bind point cannot leave it permanently outside the world. The corrected character position is saved through normal persistence; identity, progression, inventory and money are retained.
 
-Each eligible member visits and accepts; members who already completed it can assist. Combat credit comes from the normal kill and group systems. Individual dialogue and turn-ins are performed for each member, so members can catch up when their progress differs. Every successful bot reward-quest completion sends a server-wide system announcement naming the bot and quest. Restoring history, polling and rejected repeat completions do not announce it again.
+Each eligible member visits and accepts; members who already completed it can assist. Combat credit comes from the normal kill and group systems. Individual dialogue and turn-ins are performed for each member, so members can catch up when their progress differs. Bot quest completions do not send server-wide announcements. Normal quest rewards, credit and messages to the completing character are unchanged.
 
 Supported actions are mapped kills/named kills, NPC interactions, visible bracketed whisper choices, item deliveries, area travel and `/search`, plus NPC and button reward turn-ins. Invisible area starters are approached and allowed to grant their quests normally. Bots use the existing travel, combat, rest, training and resurrection behavior. They never set goal counters or grant themselves completion. A stalled quest is retained in the journal and deferred for ten minutes after three minutes without progress; the party can hunt or try another quest in the meantime.
 
@@ -45,3 +45,15 @@ The API client follows a loopback `Kestrel__Endpoints__Http__Url` when configure
 ## Verification
 
 `Tests/Bots` includes planner tests, HTTP parsing/auth-header/error tests, and a local Kestrel world test using signed accounts and the real quest routes. The world test exercises solo and party acceptance, actual bot combat, and both native NPC and HTTP button turn-ins. Synthetic test-world NPCs and quests do not depend on production world anchors.
+
+## Global quest switch and level announcements
+
+`/autobot quests all off` sets the persisted `autobot_quests_enabled` server property to `false`. This overrides individual party settings for existing, newly spawned and restored bots. Current quest plans are deferred on their next quest update; journals are retained and ordinary hunting remains available. In-flight HTTP requests may finish. `/autobot quests all on` re-enables questing subject to each party's own setting; individually disabled parties stay disabled. The property defaults to `true`. `/autobot info <name>` reports when questing is disabled globally.
+
+Bot level-up announcements to the whole server occur only at levels 10, 20, 30, 40, 50 and subsequent multiples of ten. Local level-up speech and character saving still happen at every level.
+
+## Defensive player combat
+
+When an enemy player attacks any autonomous party member, every member prioritises that player over current monsters, chain pulls and quest combat. Missed, blocked and resisted attacks count; attacks by a controlled pet identify its player owner. Nearby players who have not attacked the party are not selected. The party keeps one shared focus if multiple players attack, then switches to another aggressor when that target dies or becomes invalid. Healing and cures still support the party, and normal server attack permissions apply. PvE flee plans do not interrupt retaliation.
+
+Retaliation also works while the party is paused or a member is passive. Aggressors must remain within 3,500 units of a living party member in the same region. They are forgotten after 30 seconds without another attack once out of combat, or when dead, removed, out of range or protected by attack rules. PvE casts are interrupted when retaliation starts; group-support casts continue. Registered player attackers also count when choosing area-damage spells.

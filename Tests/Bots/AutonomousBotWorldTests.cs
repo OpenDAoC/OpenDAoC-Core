@@ -45,6 +45,7 @@ public sealed partial class AutonomousBotWorldTests
         bot.Experience = bot.GetExperienceNeededForLevel(6) - 1;
         int specBefore = bot.GetSpecList().Where(spec => spec != null).Max(spec => spec.Level);
 
+        string announcementBeforeHunting = AutoBotManager.LastAnnouncement;
         bool hunted = false;
         int travelTicks = 0, travelTicksMoved = 0, travelTicksStopped = 0;
         int kills = 0;
@@ -93,7 +94,7 @@ public sealed partial class AutonomousBotWorldTests
         Assert.Equal(5, party.Spot.AverageLevel);
         Assert.True(bot.AutoBot.Kills >= 2, $"{bot.AutoBot.Kills} kills; {party.Describe()}; at ({bot.X},{bot.Y}) hp {bot.HealthPercent}%");
         Assert.True(bot.Level >= 6, "the kill should have levelled the bot");
-        Assert.Equal($"{bot.Name} the {bot.CharacterClass.Name} has reached level 6!", AutoBotManager.LastAnnouncement);
+        Assert.Equal(announcementBeforeHunting, AutoBotManager.LastAnnouncement);
 
         // A GM examining it sees its progress and what it is doing.
         List<string> examined = bot.GetExamineMessages(gm).Cast<string>().ToList();

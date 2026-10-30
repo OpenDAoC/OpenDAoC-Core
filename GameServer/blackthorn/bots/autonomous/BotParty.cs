@@ -778,7 +778,7 @@ namespace DOL.GS.Bots
                 AnyDead = _members.Any(member => !member.IsAlive),
                 InCombat = AnyFighting,
                 HasSpot = Spot != null,
-                HasQuest = _questId != 0,
+                HasQuest = CanQuest && _questId != 0,
                 SpotLevel = Spot?.AverageLevel ?? 0,
                 SpotOutlevelled = Spot != null && HuntingSpots.ConOf(Level, Spot.AverageLevel) < HuntingSpots.ConBand(_members.Length).Min - Spot.ConSlack,
                 // Fewer than this left to pull and the camp is spent: a few stragglers don't keep a party busy.
@@ -2720,7 +2720,8 @@ namespace DOL.GS.Bots
         internal void OnMemberLevelled(BotPlayer bot, int previousLevel)
         {
             bot.Brain.Say($"Level {bot.Level}!");
-            AutoBotManager.Announce($"{bot.Name} the {bot.CharacterClass.Name} has reached level {bot.Level}!");
+            if (bot.Level > previousLevel && bot.Level % 10 == 0)
+                AutoBotManager.Announce($"{bot.Name} the {bot.CharacterClass.Name} has reached level {bot.Level}!");
             AutoBotManager.SaveBot(bot);
         }
 
