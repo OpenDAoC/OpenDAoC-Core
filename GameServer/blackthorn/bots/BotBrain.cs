@@ -257,6 +257,9 @@ namespace DOL.GS.Bots
                 return;
             }
 
+            if (TryHealNearbyPlayer() || TryTravelSpeed(now))
+                return;
+
             if (owner == _bot)
             {
                 // An autonomous party's leader: its plan says where everyone goes.
@@ -319,6 +322,10 @@ namespace DOL.GS.Bots
                 return attacker;
             if (_bot.Stance == BotStance.Passive)
                 return null;
+
+            GameLiving nearbyThreat = FindNearbyPlayerThreat(owner);
+            if (nearbyThreat != null)
+                return nearbyThreat;
 
             // Chain pulling: while the group finishes off the last monster, the puller already fetches the
             // next one, as players do. Waiting for every fight to end before walking out was most of the
@@ -385,12 +392,12 @@ namespace DOL.GS.Bots
                 // is fetched (unless it comes for this bot); any other fight the group is in gets help
                 // wherever it is.
                 && (Party == null || Party.IsPlayerRetaliationTarget(target) || Party.IsDefensiveThreat(target) || !Party.HoldsCamp(_bot) || target.TargetObject == _bot || target == Party.CurrentSideTarget
-                    || (Party.IsFightingUs(target) && !Party.IsBeingBroughtBack(target)))
+                    || (Party.IsFightingUs(target) && !Party.IsBeingBroughtBack(target)) || IsDefendingNearbyPlayer(target))
                 && target.IsAlive
                 && target.ObjectState == GameObject.eObjectState.Active
                 && target.CurrentRegion == _bot.CurrentRegion
                 && (target is not GamePlayer player || (player.IsVisibleTo(_bot) && _bot.CanDetect(player)))
-                && (target.IsWithinRadius(owner, AssistRadius) || BotTrialMode.IsObjective(_bot, target) || (Party != null && (Party.IsObjective(target) || Party.IsPlayerRetaliationTarget(target) || Party.IsDefensiveThreat(target))))
+                && (target.IsWithinRadius(owner, AssistRadius) || IsDefendingNearbyPlayer(target) || BotTrialMode.IsObjective(_bot, target) || (Party != null && (Party.IsObjective(target) || Party.IsPlayerRetaliationTarget(target) || Party.IsDefensiveThreat(target))))
                 && GameServer.ServerRules.IsAllowedToAttack(_bot, target, true);
         }
 
@@ -465,7 +472,7 @@ namespace DOL.GS.Bots
 
             // Healers with damage spells, and casters only waiting on a cooldown or the interrupt lockout,
             // hold instead of meleeing: auto-attack draws more hits, which keeps resetting the lockout.
-            // Casters melee only once they're truly out of mana for every damage spell; healers with no
+            // Healers with no
             // damage spells at all (a low level cleric) melee between heals, as a player would, rather
             // than stand and watch.
             // A healer out of power for every damage spell fights with its weapon too, rather than stand
@@ -473,11 +480,9 @@ namespace DOL.GS.Bots
             // A healer with power left for a heal stays out of melee as well: every blow it takes stops
             // its next heal, and it ended up hitting monsters while the group died.
             bool healerWithSpells = _bot.Role == BotRole.Healer && (HasManaForAnyDamageSpell() || HasManaForAnyHeal());
-            // A caster out of power in a group leaves the melee to the fighters: a robe and a staff in
-            // melee only gets it killed. It fights with its weapon alone, when no fighter in its group is
-            // left standing, or when it knows no damage spell at all yet.
+            // Casters with damage spells keep their distance even while out of power.
             bool knowsDamageSpells = _nukes.Count > 0 || _pbaes.Count > 0;
-            bool casterHoldsBack = caster && _bot.Role != BotRole.Healer && (HasManaForAnyDamageSpell() || (knowsDamageSpells && HasFighterStanding()));
+            bool casterHoldsBack = _bot.Role == BotRole.Caster && knowsDamageSpells;
             if (healerWithSpells || casterHoldsBack)
             {
                 if (_bot.attackComponent.AttackState)
@@ -662,7 +667,7 @@ namespace DOL.GS.Bots
         /// aimed area spells count the monsters around the target; damage over time counts its whole duration
         /// and is skipped while already on the target. <paramref name="instantOnly"/> is for melee weaving.
         /// </summary>
-        internal (Spell Spell, SpellLine Line, bool PointBlank)? BestDamageSpell(GameLiving target, bool instantOnly)
+        internal (Spell Spell, SpellLine Line, bool PointBlank)? BestDamageSpell(GameLiving target, bool instantOnly, bool inRangeOnly = false)
         {
             (Spell, SpellLine, bool)? best = null;
             double bestScore = 0;
@@ -690,7 +695,8 @@ namespace DOL.GS.Bots
                 if (!CanAfford(spell) || (instantOnly && spell.CastTime > 0)
                     || (spell.SpellType == eSpellType.DamageOverTime && HasDamageOverTimeEffect(target, spell)))
                     continue;
-                if (instantOnly && !_bot.IsWithinRadius(target, Math.Max(200, spell.Range)))
+                if ((instantOnly && !_bot.IsWithinRadius(target, Math.Max(200, spell.Range)))
+                    || (inRangeOnly && !_bot.IsWithinRadius(target, Math.Max(1, spell.Range - 100))))
                     continue;
                 if (spell.Radius > 0 && MezzedNear(target, (int) spell.Radius))
                     continue;
@@ -791,7 +797,8 @@ namespace DOL.GS.Bots
         /// <summary>Casters: cast the best damage spell, walking into range first. False if none is castable.</summary>
         private bool TryDamageSpell(GameLiving target, long elapsed)
         {
-            (Spell Spell, SpellLine Line, bool PointBlank)? choice = BestDamageSpell(target, instantOnly: false);
+            (Spell Spell, SpellLine Line, bool PointBlank)? choice = BestDamageSpell(target, instantOnly: false, inRangeOnly: true)
+                ?? BestDamageSpell(target, instantOnly: false);
 
             // Locked out with only cast-time spells left: quickcast the best one if it's in range now.
             if (choice == null && TryQuickcast(() => CastBestInRange(target)))
@@ -799,6 +806,17 @@ namespace DOL.GS.Bots
 
             if (choice == null)
                 return false;
+
+            if (!choice.Value.PointBlank && !_bot.IsWithinRadius(target, Math.Max(1, choice.Value.Spell.Range - 100)))
+            {
+                foreach ((Spell spell, SpellLine line) in _nukes)
+                {
+                    if (spell.Range > choice.Value.Spell.Range && CanAfford(spell)
+                        && !(spell.SpellType == eSpellType.DamageOverTime && HasDamageOverTimeEffect(target, spell))
+                        && !(spell.Radius > 0 && MezzedNear(target, spell.Radius)))
+                        choice = (spell, line, false);
+                }
+            }
 
             if (!choice.Value.PointBlank)
             {
@@ -820,7 +838,7 @@ namespace DOL.GS.Bots
 
         private bool CastBestInRange(GameLiving target)
         {
-            (Spell Spell, SpellLine Line, bool PointBlank)? choice = BestDamageSpell(target, instantOnly: false);
+            (Spell Spell, SpellLine Line, bool PointBlank)? choice = BestDamageSpell(target, instantOnly: false, inRangeOnly: true);
             if (choice == null || (!choice.Value.PointBlank && !_bot.IsWithinRadius(target, Math.Max(300, choice.Value.Spell.Range - 50))))
                 return false;
 
@@ -1162,6 +1180,7 @@ namespace DOL.GS.Bots
             _pbaes.Clear();
             _shots.Clear();
             _buffs.Clear();
+            _travelSpeeds.Clear();
             _resurrect = null;
             ClearTactical();
 
@@ -1188,6 +1207,10 @@ namespace DOL.GS.Bots
 
                 switch (spell.SpellType)
                 {
+                    case eSpellType.SpeedEnhancement:
+                        if (spell.Target is eSpellTarget.SELF or eSpellTarget.GROUP or eSpellTarget.REALM)
+                            _travelSpeeds.Add((spell, line));
+                        break;
                     case eSpellType.Heal:
                     case eSpellType.CombatHeal:
                     case eSpellType.OmniHeal:
