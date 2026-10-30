@@ -244,7 +244,7 @@ namespace DOL.GS.Bots
                 return;
             }
 
-            if (_bot.Role is BotRole.Tank or BotRole.Melee or BotRole.Archer)
+            if ((_bot.Role is BotRole.Tank or BotRole.Melee or BotRole.Archer) && !HasInstrumentSpeedSong)
                 ChooseWeapon();
 
             if (TryResurrectGroupMember())

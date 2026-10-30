@@ -332,6 +332,7 @@ namespace DOL.GS.Bots
             if (armour.All(slot => Inventory.GetItem(slot) == null))
                 GenerateGear();
             EquipBestWeapons();
+            EnsureTravelInstrument();
 
             if (Inventory.GetItem(eInventorySlot.RightHandWeapon) != null)
                 SwitchWeapon(eActiveWeaponSlot.Standard);
@@ -359,6 +360,7 @@ namespace DOL.GS.Bots
             // dead!"), and a fresh body has no health yet; give it some before equipping.
             Health = MaxHealth;
             EquipBestWeapons();
+            EnsureTravelInstrument();
 
             if (Inventory.GetItem(eInventorySlot.RightHandWeapon) != null)
                 SwitchWeapon(eActiveWeaponSlot.Standard);

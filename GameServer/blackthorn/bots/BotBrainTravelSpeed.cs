@@ -7,6 +7,9 @@ namespace DOL.GS.Bots
         private readonly List<(Spell Spell, SpellLine Line)> _travelSpeeds = new();
         private long _nextTravelSpeedCheck;
 
+        private bool HasInstrumentSpeedSong => _bot.ActivePulseSpells.TryGetValue(eSpellType.SpeedEnhancement, out Spell song)
+            && song.InstrumentRequirement != 0;
+
         // Run before travel/following can consume the think. Songs and concentration speed
         // deliberately bypass the ordinary long-duration buff filter.
         private bool TryTravelSpeed(long now)
@@ -27,10 +30,7 @@ namespace DOL.GS.Bots
                 if (spell.Value <= 0 || !CanAfford(spell) || spell.IsFocus
                     || (best.HasValue && spell.Value <= best.Value.Spell.Value))
                     continue;
-                // Instrument songs still require the appropriate instrument to be wielded.
-                if (spell.InstrumentRequirement != 0
-                    && (_bot.ActiveWeapon is not { Object_Type: (int) eObjectType.Instrument } instrument
-                        || (instrument.DPS_AF != 4 && instrument.DPS_AF != spell.InstrumentRequirement)))
+                if (spell.InstrumentRequirement != 0 && _bot.FindInstrument(spell.InstrumentRequirement) == null)
                     continue;
                 best = (spell, line);
             }
@@ -49,9 +49,26 @@ namespace DOL.GS.Bots
             }
 
             StopMoving();
+            if (best.Value.Spell.InstrumentRequirement != 0 && !EquipInstrument(best.Value.Spell.InstrumentRequirement))
+                return false;
             Cast(best.Value.Spell, best.Value.Line, _bot);
             LastTactic = $"using {best.Value.Spell.Name} for travel speed";
             return true;
+        }
+
+        private bool EquipInstrument(int requirement)
+        {
+            DOL.Database.DbInventoryItem instrument = _bot.FindInstrument(requirement);
+            if (instrument == null)
+                return false;
+            if (instrument.SlotPosition != (int) eInventorySlot.DistanceWeapon
+                && !_bot.Inventory.MoveItem((eInventorySlot) instrument.SlotPosition, eInventorySlot.DistanceWeapon, 1))
+                return false;
+            if (_bot.ActiveWeaponSlot != eActiveWeaponSlot.Distance)
+                _bot.SwitchWeapon(eActiveWeaponSlot.Distance);
+            // Combat must be able to draw a weapon immediately, even after a recent idle switch.
+            _nextWeaponSwitch = 0;
+            return _bot.ActiveWeapon == instrument;
         }
     }
 }
