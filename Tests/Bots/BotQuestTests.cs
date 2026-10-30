@@ -89,7 +89,8 @@ public sealed class BotQuestTests
             {
                 Content = new StringContent("""
                     {"success":true,"quests":[{"ID":123,"Name":"Help the village","ActiveStepIds":[91],
-                     "Markers":[{"type":"QuestStepGoal","questStepId":91,"zoneId":1,"x":10,"y":20,"objectId":"rat"}]}]}
+                     "Markers":[{"type":"QuestStepGoal","questStepId":91,"zoneId":1,"x":10,"y":20,"objectId":"rat"},
+                     {"type":"QuestAccept","zoneId":1,"x":5,"y":6,"objectId":"giver"}]}]}
                     """)
             };
         }));
@@ -99,7 +100,8 @@ public sealed class BotQuestTests
         var quest = Assert.Single(response.Quests);
         Assert.Equal(123, quest.ID);
         Assert.Equal(91, Assert.Single(quest.ActiveStepIds));
-        Assert.Equal("rat", Assert.Single(quest.Markers).objectId);
+        Assert.Equal(route == "quests/catalog" ? 1 : 2, quest.Markers.Count);
+        Assert.Contains(quest.Markers, marker => marker.objectId == (route == "quests/catalog" ? "giver" : "rat"));
     }
 
     [Fact]

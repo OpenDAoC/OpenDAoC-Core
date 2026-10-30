@@ -159,7 +159,12 @@ namespace DOL.GS.Bots
                     LastFailedAction = _path + " unavailable";
                     End(now, "API unavailable; reconcile next visit");
                 }
-                _completed = null;
+                finally
+                {
+                    _bot?.QuestClient?.ReleaseAction(task);
+                    _completed = null;
+                    if (!_visiting) ClearVisitData();
+                }
             }
             if (!enabled || Role == BotEconomyRole.Off || !_bot.IsAlive || _bot.InCombat || now < _nextAction) return;
             if (_approval != null && now < _approvalUntil)
@@ -374,7 +379,28 @@ namespace DOL.GS.Bots
                 if (completed) VisitsCompleted++;
             }
             _visiting = false; _destination = null; Status = reason;
+            // An in-flight mutation must still be observed/reconciled. Its normal completion
+            // path clears this state once it has consumed the reply, including early returns.
+            if (_pending == null) ClearVisitData();
             _nextVisit = now + (Dedicated ? BotEconomyPolicy.DedicatedRetryDelay : BotEconomyPolicy.VisitInterval + Util.Random(0, 120_000));
+        }
+
+        private void ClearVisitData()
+        {
+            _orders = null;
+            _openOrders = null;
+            _assignment = null;
+            _recipe = null;
+            _missing = null;
+            _supplierItems = null;
+            _purchase = null;
+            _vaultItem = null;
+            _completed = null;
+            _recipes.Clear();
+            _recipes.TrimExcess();
+            _enhancementCandidates.Clear();
+            _enhancementCandidates.TrimExcess();
+            _ingredientIds.Clear();
         }
         internal void StopVisit(long now)
         {

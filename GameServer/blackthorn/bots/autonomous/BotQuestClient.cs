@@ -26,6 +26,7 @@ namespace DOL.GS.Bots
         private static readonly SemaphoreSlim RequestsInFlight = new(8);
         private static readonly System.Text.Json.JsonSerializerOptions RecipeJsonOptions = new(System.Text.Json.JsonSerializerDefaults.Web);
         private static readonly System.Text.Json.JsonSerializerOptions QuestJsonOptions = CreateQuestJsonOptions();
+        private static readonly System.Text.Json.JsonSerializerOptions CatalogJsonOptions = CreateCatalogJsonOptions();
         private static readonly BotQuestMarkerCache QuestMarkers = new();
         private static readonly Uri DefaultAddress = new("http://127.0.0.1:5000/");
         private readonly HttpClient _http;
@@ -109,6 +110,7 @@ namespace DOL.GS.Bots
             }
 
             if (_action is { IsCompleted: false }) return;
+            _action = null;
             if (now < _retryAt || bot.Client?.Account == null) return;
             if (_token == null)
             {
@@ -170,7 +172,13 @@ namespace DOL.GS.Bots
         }
 
         internal async Task<Response> SendAsync(string path, string token, object body, CancellationToken cancellation)
-            => await SendAndReadAsync(path, token, body, cancellation, ReadQuestResponse).ConfigureAwait(false);
+            => await SendAndReadAsync<Response>(path, token, body, cancellation,
+                path == "quests/catalog" ? ReadCatalogResponse : ReadQuestResponse).ConfigureAwait(false);
+
+        internal void ReleaseAction(Task<ActionResponse> action)
+        {
+            if (action.IsCompleted && ReferenceEquals(_action, action)) _action = null;
+        }
 
         internal async Task<ActionResponse> SendJsonAsync(string path, string token, object body, CancellationToken cancellation)
             => await SendAndReadAsync(path, token, body, cancellation,
@@ -201,10 +209,16 @@ namespace DOL.GS.Bots
         }
 
         internal static Response ReadQuestResponse(Stream stream)
+            => ReadQuestResponse(stream, QuestJsonOptions);
+
+        internal static Response ReadCatalogResponse(Stream stream)
+            => ReadQuestResponse(stream, CatalogJsonOptions);
+
+        private static Response ReadQuestResponse(Stream stream, System.Text.Json.JsonSerializerOptions options)
         {
             try
             {
-                Response response = System.Text.Json.JsonSerializer.Deserialize<Response>(stream, QuestJsonOptions)
+                Response response = System.Text.Json.JsonSerializer.Deserialize<Response>(stream, options)
                     ?? throw new JsonSerializationException("Missing quest response");
                 if (response.Quests != null)
                     foreach (BTUIQuest quest in response.Quests)
@@ -236,6 +250,13 @@ namespace DOL.GS.Bots
                 }
             });
             return new(System.Text.Json.JsonSerializerDefaults.Web) { TypeInfoResolver = resolver };
+        }
+
+        private static System.Text.Json.JsonSerializerOptions CreateCatalogJsonOptions()
+        {
+            var options = CreateQuestJsonOptions();
+            options.Converters.Add(new BotCatalogMarkerReader());
+            return options;
         }
 
         private sealed class JsonCharPool : IArrayPool<char>
