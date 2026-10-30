@@ -44,7 +44,7 @@ namespace DOL.GS
     /// <summary>
     /// This class represents a player inside the game
     /// </summary>
-    public class GamePlayer : GameLiving, IGameStaticItemOwner, IPooledList<GamePlayer>
+    public class GamePlayer : GameLiving, IGameStaticItemOwner, ITickPooledList<GamePlayer>
     {
         public const string SUPPRESS_NEWS_PROPERTY = "SUPPRESS_PLAYER_NEWS";
 

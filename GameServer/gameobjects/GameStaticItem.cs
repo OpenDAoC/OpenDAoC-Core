@@ -9,7 +9,7 @@ using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
-    public class GameStaticItem : GameObject, ITranslatableObject, IPooledList<GameStaticItem>
+    public class GameStaticItem : GameObject, ITranslatableObject, ITickPooledList<GameStaticItem>
     {
         private int _emblem;
         protected ECSGameTimer _respawnTimer = null;
