@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using DOL.GS.Bots;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
@@ -92,8 +93,7 @@ public static class EconomyGuardService
     {
         EconomyExploitDetector detector = Volatile.Read(ref _detector);
         if (detector == null || amount <= 0 || source == EMoneySource.GMCommand || !IsPlayer(player)) return;
-        EconomyGainKind kind = EconomyExploitDetector.IsGeneratedMoney(source)
-            ? EconomyGainKind.GeneratedMoney : EconomyGainKind.TransferredMoney;
+        EconomyGainKind kind = EconomyExploitDetector.ClassifyMoney(source);
         // Unknown enum values collapse to Unknown so source counters remain bounded.
         int sourceId = Enum.IsDefined(source) ? (int)source : (int)EMoneySource.Unknown;
         EconomyGain gain = Gain(player, kind, sourceId, amount, 0, before, after);
@@ -115,10 +115,18 @@ public static class EconomyGuardService
     }
 
     private static bool IsPlayer(GamePlayer player) => player?.Client?.Account?.PrivLevel == 1;
+    internal static bool IsBotPlayer(GamePlayer player) => player is BotPlayer || player?.IsSimulatedPlayer == true;
+
+    // Only the in-game warning broadcast is muted. All bot evidence and Discord
+    // notifications still use the normal pipeline; critical/test alerts remain visible.
+    internal static bool ShouldSendStaffChat(EconomyAlert alert) =>
+        !alert.Account.LastGain.IsBot || alert.Critical || alert.Test;
+
     private static EconomyGain Gain(GamePlayer player, EconomyGainKind kind, int source, long amount,
         double fractions, long before, long after) => new(player.Client.Account.Name,
             AuditLogService.GetPlayerId(player), player.Name, player.Level, (int)player.Realm,
-            player.CurrentRegionID, player.X, player.Y, player.Z, kind, source, amount, fractions, before, after, DateTime.UtcNow);
+            player.CurrentRegionID, player.X, player.Y, player.Z, kind, source, amount, fractions, before, after,
+            DateTime.UtcNow, IsBot: IsBotPlayer(player));
 
     private static void Publish(EconomyAlert alert)
     {
@@ -164,9 +172,12 @@ public static class EconomyGuardService
 
     private static async Task NotifyAlert(EconomyAlert alert)
     {
-        foreach (GamePlayer player in ClientService.Instance.GetPlayers())
-            if (player.Client?.Account?.PrivLevel > 1)
-                player.Out.SendMessage($"[Economy guard] {(alert.Test ? "TEST" : alert.Critical ? "CRITICAL" : "warning")} {alert.Account.LastGain.Character}: {alert.Reason}. Incident {alert.IncidentId}.", eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+        if (ShouldSendStaffChat(alert))
+        {
+            foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+                if (player.Client?.Account?.PrivLevel > 1)
+                    player.Out.SendMessage($"[Economy guard] {(alert.Test ? "TEST" : alert.Critical ? "CRITICAL" : "warning")} {alert.Account.LastGain.Character}: {alert.Reason}. Incident {alert.IncidentId}.", eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+        }
         // The emergency thread sends its own notification before stopping the process.
         if (!(alert.Critical && !alert.Test && _autoShutdown)) await SendDiscord(alert);
     }

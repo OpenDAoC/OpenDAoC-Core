@@ -358,7 +358,7 @@ namespace Blackthorn.GS
 
         private static void GrantI50Resources(GamePlayer player)
         {
-            player.AddMoney(EMoneySource.Unknown, I50Money);
+            player.AddMoney(EMoneySource.I50StarterGrant, I50Money);
 
             foreach (eCraftingSkill skill in Enum.GetValues(typeof(eCraftingSkill)).Cast<eCraftingSkill>().Distinct())
             {

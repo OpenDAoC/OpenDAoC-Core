@@ -16,5 +16,6 @@ public enum EMoneySource
     Exploration = 12,
     SkullReward = 13,
     RealmObjective = 14,
+    I50StarterGrant = 15,
     Unknown = 100
 }
