@@ -2652,7 +2652,10 @@ namespace DOL.GS
                     Settings.ExplorationExpThisLevel += arguments.ExpTotal;
                     break;
             }
-            if (arguments.Source != null && arguments.Source is GameNPC npc && arguments.XPSource == eXPSource.NPC)
+            if (Level < MAX_LEVEL &&
+                arguments.Source != null &&
+                arguments.Source is GameNPC npc &&
+                arguments.XPSource == eXPSource.NPC)
             {
                 string firstKillKey = npc.GetFirstKillTrackingKey(this);
                 if (!this.HasPlayerKilledMob(firstKillKey))

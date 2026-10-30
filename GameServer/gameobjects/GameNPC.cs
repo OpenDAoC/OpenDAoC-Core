@@ -2827,7 +2827,12 @@ namespace DOL.GS
 						GetAggroLevelString(player, false),
 						extra);
 
-						if (this is not GameSummonedPet && Brain is not IControlledBrain && !player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetConLevel(this) >= (int)ConColor.Green)
+						if (player.Level < GamePlayer.MAX_LEVEL &&
+							this is not GameSummonedPet &&
+							Brain is not IControlledBrain &&
+							!player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) &&
+							GameServer.ServerRules.IsAllowedToAttack(player, this, true) &&
+							player.GetConLevel(this) >= (int)ConColor.Green)
 						{
 							message += $" This monster will grant First Kill experience.";
 						}
