@@ -2548,6 +2548,13 @@ namespace DOL.GS
                 {
                     receivedEntryMessage = true;
 
+                    if (this is not Commands.FakePlayer)
+                    {
+                        Out.SendMessage("Over the next few days we'll be unleashing a lot of bots into the world, they'll play the game as normal; please note:", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage("these bots are ONLY for load testing purposes, we're using them to optimise the performance of the server; they will not exist on/after launch", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage("If they kill your mobs over the next few days; sorry, feel free to slap them in-game", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                    }
+
                     int accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
 
                     int latestLauncher = LauncherVersionTimer.LauncherVersion;

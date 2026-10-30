@@ -33,8 +33,6 @@ namespace DOL.GS.Bots
         private const int SprintBeyond = 3000;
         /// <summary>How much further the puller walks for a monster of the party's own con colours.</summary>
         private const float PreferredConBonus = 600;
-        private const int ProgressCheckMilliseconds = 10_000;
-        private const int ProgressNeeded = 150;
         private const int GatherRadius = 1500;
         private const int MaxGatherWaitMilliseconds = 10_000;
         // Ready to pull exactly when the planner would not send the party to rest, so they never wait on each other.
@@ -542,8 +540,7 @@ namespace DOL.GS.Bots
                 if (_joinTarget == null)
                     return false;
                 leader.Brain.Say($"Room for one more, {_joinTarget.Leader.Name}?");
-                _bestRemaining = float.MaxValue;
-                _progressCheckAt = now + ProgressCheckMilliseconds;
+                _travelProgress.Reset();
             }
 
             BotPlayer theirs = _joinTarget.Leader;
@@ -1159,7 +1156,7 @@ namespace DOL.GS.Bots
         /// </summary>
         public bool IsBeingBroughtBack(GameLiving target)
         {
-            if (target == null || target != _pullTarget || !target.IsAlive || IsAtCamp(target))
+            if (IsDefensiveThreat(target) || target == null || target != _pullTarget || !target.IsAlive || IsAtCamp(target))
                 return false;
 
             long now = GameLoop.GameLoopTime;
@@ -1174,7 +1171,7 @@ namespace DOL.GS.Bots
         internal bool ShouldBringBack(BotPlayer bot, GameLiving target, out Vector3 camp)
         {
             camp = Spot?.Center ?? default;
-            if (bot != Leader || target is not GameNPC || target.TargetObject != bot || IsAtCamp(target)
+            if (IsDefensiveThreat(target) || bot != Leader || target is not GameNPC || target.TargetObject != bot || IsAtCamp(target)
                 || Vector2.Distance(new(bot.X, bot.Y), new(camp.X, camp.Y)) <= 200)
                 return false;
 
@@ -1261,41 +1258,48 @@ namespace DOL.GS.Bots
         }
 
         /// <summary>A monster the party can take on is coming for it (ones too strong are run from instead).</summary>
-        private bool UnderAttack(BotPlayer leader)
-        {
-            foreach (GameNPC npc in Threats())
-            {
-                if (!IsOverpowering(npc))
-                    return true;
-            }
-            return false;
-        }
+        private bool UnderAttack(BotPlayer leader) => Threats().Count > 0;
 
         private readonly List<GameNPC> _threats = new();
-        private long _threatsAt = -1;
+        private readonly HashSet<GameNPC> _threatSet = new();
+        private long _threatsAt = -200;
         private const int ThreatsRadius = 2500;
         private const int ThreatsRefreshMilliseconds = 200;
 
-        /// <summary>
-        /// Monsters in a fight with anyone in the party (or a pet), found once per think-cycle around the
-        /// leader and shared, instead of every member searching around itself every think.
-        /// </summary>
+        internal void InvalidateThreats() => _threatsAt = -ThreatsRefreshMilliseconds;
+
+        internal bool IsDefensiveThreat(GameLiving target)
+        {
+            if (target is not GameNPC npc) return false;
+            Threats();
+            return _threatSet.Contains(npc);
+        }
+
+        // Each member can be attacked away from the leader. Share one bounded scan and deduplicate adds.
         internal List<GameNPC> Threats()
         {
             long now = GameLoop.GameLoopTime;
-            if (now - _threatsAt < ThreatsRefreshMilliseconds)
-                return _threats;
+            if (now - _threatsAt < ThreatsRefreshMilliseconds) return _threats;
             _threatsAt = now;
             _threats.Clear();
-
-            BotPlayer leader = Leader;
-            if (leader == null || leader.ObjectState != GameObject.eObjectState.Active)
-                return _threats;
-            foreach (GameNPC npc in leader.GetNPCsInRadius(ThreatsRadius))
+            _threatSet.Clear();
+            foreach (BotPlayer member in _members)
             {
-                // Charging counts as much as hitting: a monster that has just aggroed is running at us.
-                if (npc.IsAlive && (npc.InCombat || npc.attackComponent.AttackState) && npc.TargetObject is GameLiving && IsFightingUs(npc))
-                    _threats.Add(npc);
+                if (!member.IsAlive || member.ObjectState != GameObject.eObjectState.Active) continue;
+                foreach (GameLiving attacker in member.attackComponent.AttackerTracker.Attackers)
+                {
+                    if (attacker is GameNPC npc && npc.IsAlive && npc.ObjectState == GameObject.eObjectState.Active
+                        && npc.CurrentRegion == member.CurrentRegion && member.IsWithinRadius(npc, ThreatsRadius)
+                        && _threatSet.Add(npc)) _threats.Add(npc);
+                }
+                foreach (GameNPC npc in member.GetNPCsInRadius(ThreatsRadius))
+                {
+                    if (!npc.IsAlive || !(npc.InCombat || npc.attackComponent.AttackState)) continue;
+                    bool attacking = npc.TargetObject is BotPlayer { Party: var party } && party == this
+                        || npc.TargetObject is GameNPC { Brain: DOL.AI.Brain.IControlledBrain pet }
+                            && pet.Owner is BotPlayer { Party: var petParty } && petParty == this;
+                    if (attacking && _threatSet.Add(npc)) _threats.Add(npc);
+                }
             }
             return _threats;
         }
@@ -1688,8 +1692,7 @@ namespace DOL.GS.Bots
         private TravelPlan _route;
         private bool _routed;
         private bool _ported;
-        private float _bestRemaining;
-        private long _progressCheckAt;
+        private readonly BotTravelProgress _travelProgress = new();
         private long _gatherSince = -1;
 
         private void ResetTravel()
@@ -1697,6 +1700,7 @@ namespace DOL.GS.Bots
             _routed = false;
             _ported = false;
             _gatherSince = -1;
+            _travelProgress.Reset();
         }
 
         /// <summary>One step of the leader's journey. Sets <paramref name="arrived"/> on arrival.</summary>
@@ -1711,8 +1715,7 @@ namespace DOL.GS.Bots
                 _ported = false;
                 _travelGoal = goal;
                 _route = TravelRoute.Plan(here, goal, Teleporters(leader), Destinations(Realm));
-                _bestRemaining = float.MaxValue;
-                _progressCheckAt = now + ProgressCheckMilliseconds;
+                _travelProgress.Reset();
             }
 
             if (_route.Kind == TravelKind.Direct && here.Region != goal.Region)
@@ -1743,7 +1746,7 @@ namespace DOL.GS.Bots
                 MoveEveryone(_route.PortDestination);
                 _ported = true;
                 _route = new TravelPlan(TravelKind.Walk);
-                _bestRemaining = float.MaxValue;
+                _travelProgress.Reset();
                 return true;
             }
 
@@ -1790,29 +1793,19 @@ namespace DOL.GS.Bots
 
             RecordTrail(leader);
 
-            // No headway for a while (no path, a snag, a way round that leads nowhere): recall to the goal
-            // rather than force a way through. Checked before the detour, which used to skip it: groups
-            // stood for good going round something they could find no path past.
-            if (now >= _progressCheckAt)
+            // Judge actual movement, not shrinking straight-line distance: a valid detour may go sideways.
+            if (_travelProgress.Observe(here, now))
             {
-                _stalls = _bestRemaining - remaining < ProgressNeeded ? _stalls + 1 : 0;
-                _bestRemaining = Math.Min(_bestRemaining, remaining);
-                _progressCheckAt = now + ProgressCheckMilliseconds;
-                if (_stalls >= StallsBeforeRecall)
-                {
-                    _stalls = 0;
-                    _bestRemaining = float.MaxValue;
-                    _detour = null;
-                    _danger = null;
-                    leader.Brain.Say("Can't find a way through; recalling.");
-                    BotLearning.Record(IncidentKind.Stall, this, leader, _danger, $"{remaining:0} from {goal}; path: {leader.Brain.LastPathInfo}; {Context(leader)}");
-                    MoveEveryone(new WorldPoint(leader.CurrentRegionID, goal));
-                    // The recall can be refused too (a zone the party may not enter): find another camp
-                    // rather than try again for ever.
-                    if (Vector2.Distance(new(leader.X, leader.Y), new(goal.X, goal.Y)) > 500 && Planner.Activity == BotActivity.TravellingToSpot)
-                        SetActivity(BotActivity.ChoosingSpot, "camp out of reach");
-                    return true;
-                }
+                _travelProgress.Reset();
+                GameNPC blockedBy = _danger;
+                _detour = null;
+                _danger = null;
+                leader.Brain.Say("Been stuck in place for a minute; recalling.");
+                BotLearning.Record(IncidentKind.Stall, this, leader, blockedBy, $"{remaining:0} from {goal}; path: {leader.Brain.LastPathInfo}; {Context(leader)}");
+                MoveEveryone(new WorldPoint(leader.CurrentRegionID, goal));
+                if (Vector2.Distance(new(leader.X, leader.Y), new(goal.X, goal.Y)) > 500 && Planner.Activity == BotActivity.TravellingToSpot)
+                    SetActivity(BotActivity.ChoosingSpot, "camp out of reach");
+                return true;
             }
 
             // Never walk into the aggro range of something that would attack: go round it.
@@ -1836,12 +1829,11 @@ namespace DOL.GS.Bots
 
         private const int DangerScanRadius = 2500;
         /// <summary>The berth the route gives danger, on top of its aggro range.</summary>
-        private const int DangerBerth = 1000;
+        private const int DangerBerth = 250;
         private const int DangerLookAhead = 1200;
         private const int DangerMargin = 250;
         private const int DetourMargin = 450;
         private const int DangerCheckMilliseconds = 500;
-        private const int DestinationMargin = 900;
         private GameNPC _danger;
         private long _nextDangerCheck;
         private Vector3? _detour;
@@ -1918,8 +1910,13 @@ namespace DOL.GS.Bots
             if (now >= _nextDangerCheck)
             {
                 _nextDangerCheck = now + DangerCheckMilliseconds;
-                _danger = DangerOnRoute(leader, goal);
-                _detour = _danger != null ? DetourAround(leader, _danger, goal) : null;
+                GameNPC danger = DangerOnRoute(leader, goal);
+                // Finish an existing side step instead of choosing a different side every half second.
+                bool keepDetour = danger != null && danger == _danger && _detour.HasValue
+                    && Vector2.Distance(new(leader.X, leader.Y), new(_detour.Value.X, _detour.Value.Y)) > 80;
+                _danger = danger;
+                if (!keepDetour)
+                    _detour = danger != null ? DetourAround(leader, danger, goal) : null;
                 if (_danger != null && _detour == null)
                     PullInfo = $"no way round {_danger.Name}";
             }
@@ -1998,19 +1995,20 @@ namespace DOL.GS.Bots
                 return null;
             Vector2 end = from + (to - from) / length * Math.Min(length, DangerLookAhead);
 
-            // Any monster that would attack, not only strong ones: walking through a pack of yellows
-            // turns one fight into four. Ones already fighting the party are a fight, not an obstacle.
+            // Ordinary mobs are handled in combat, not by repeatedly diverting the whole route.
             _nearbyAggressive = AggressiveNear(leader, DangerScanRadius);
-            _nearbyAggressive.RemoveAll(IsFightingUs);
-            // Monsters at the destination are what the party is going to fight (a camp is chosen safe),
-            // unless they are too strong for it.
-            List<GameNPC> obstacles = _nearbyAggressive
-                .Where(npc => IsTooStrong(npc) || Vector2.Distance(new(npc.X, npc.Y), to) > AggroRangeOf(npc) + DestinationMargin)
-                .ToList();
-            // Danger first, with a wide berth; then anything else that would attack.
-            return Blocking(from, end, obstacles.Where(IsDangerFor).ToList(), DangerBerth) ?? Blocking(from, end, obstacles);
+            for (int index = _nearbyAggressive.Count - 1; index >= 0; index--)
+            {
+                GameNPC npc = _nearbyAggressive[index];
+                if (IsFightingUs(npc) || !IsTooStrong(npc)) _nearbyAggressive.RemoveAt(index);
+            }
+            _routeDanger.Clear();
+            foreach (GameNPC npc in _nearbyAggressive)
+                if (IsDangerFor(npc)) _routeDanger.Add(npc);
+            return Blocking(from, end, _routeDanger, DangerBerth) ?? Blocking(from, end, _nearbyAggressive);
         }
 
+        private readonly List<GameNPC> _routeDanger = new();
         private List<GameNPC> _nearbyAggressive = new();
 
         /// <summary>A point beside the monster, clear of every aggro range about, on the side away from the route.</summary>
@@ -2062,6 +2060,8 @@ namespace DOL.GS.Bots
         internal WorldPoint SafeSpotFor(BotPlayer fallen)
         {
             Vector3 fell = new(fallen.X, fallen.Y, fallen.Z);
+            if (BotFrontierRespawn.TryResolve(new WorldPoint(fallen.CurrentRegionID, fell), fallen.Realm, out WorldPoint keep))
+                return keep;
             return NearestSafeSpot(fallen, fallen.CurrentRegionID, fell)
                 ?? ClearSpotAround(fallen, fallen.CurrentRegionID, fell, HostileNear(fallen.CurrentRegion, fell))
                 ?? SafeTownSpot(fallen);
@@ -2317,8 +2317,6 @@ namespace DOL.GS.Bots
 
         #endregion
 
-        private const int StallsBeforeRecall = 2;
-        private int _stalls;
         private Zone _crossingZone;
         private Vector3 _crossingGoal;
         private Vector3 _crossingExit;
@@ -2696,7 +2694,8 @@ namespace DOL.GS.Bots
 
             // Everyone gets up together at the closest clear spot to where they fell; home only if there is none.
             Vector3 fell = new(bot.X, bot.Y, bot.Z);
-            WorldPoint town = NearestSafeSpot(bot, bot.CurrentRegionID, fell) ?? SafeTownSpot(bot);
+            WorldPoint town = BotFrontierRespawn.TryResolve(new WorldPoint(bot.CurrentRegionID, fell), bot.Realm, out WorldPoint keep)
+                ? keep : NearestSafeSpot(bot, bot.CurrentRegionID, fell) ?? SafeTownSpot(bot);
             // The camp that wiped them is off the list for a while: they would only walk back into it.
             if (Spot != null)
             {

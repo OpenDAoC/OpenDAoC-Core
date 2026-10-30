@@ -52,8 +52,22 @@ The API client follows a loopback `Kestrel__Endpoints__Http__Url` when configure
 
 Bot level-up announcements to the whole server occur only at levels 10, 20, 30, 40, 50 and subsequent multiples of ten. Local level-up speech and character saving still happen at every level.
 
-## Defensive player combat
+## Enemy player combat
 
-When an enemy player attacks any autonomous party member, every member prioritises that player over current monsters, chain pulls and quest combat. Missed, blocked and resisted attacks count; attacks by a controlled pet identify its player owner. Nearby players who have not attacked the party are not selected. The party keeps one shared focus if multiple players attack, then switches to another aggressor when that target dies or becomes invalid. Healing and cures still support the party, and normal server attack permissions apply. PvE flee plans do not interrupt retaliation.
+Autonomous parties proactively attack visible, detectable enemy players within 3,000 units of any living, non-passive member. Parties without a valid player target scan at most once per 500 milliseconds, sharing one scan schedule and target across the party. The nearest eligible enemy becomes the shared focus, ahead of current monsters, chain pulls and quest combat. Stealth detection, housing visibility and normal attack permissions still apply. Paused parties and parties whose members are all passive do not initiate proximity attacks.
 
-Retaliation also works while the party is paused or a member is passive. Aggressors must remain within 3,500 units of a living party member in the same region. They are forgotten after 30 seconds without another attack once out of combat, or when dead, removed, out of range or protected by attack rules. PvE casts are interrupted when retaliation starts; group-support casts continue. Registered player attackers also count when choosing area-damage spells.
+Attacks on any member still trigger group retaliation, including while paused or passive. Missed, blocked and resisted attacks count; attacks by a controlled pet identify its player owner. The party keeps its shared focus when other enemies approach, then selects a new enemy when that target dies or becomes invalid. Healing and cures still support the party. Parties stand and fight attackers instead of fleeing or trying to bring an engaged mob back to camp.
+
+Retaliation also works while the party is paused or a member is passive. Aggressors must remain within 3,500 units of a living party member in the same region. They are forgotten after 30 seconds without another attack once out of combat, or when dead, removed, out of range or protected by attack rules. Once acquired, nearby enemies use the existing 3,500-unit pursuit limit and combat memory. Targets that can no longer be seen or detected are dropped. PvE casts are interrupted when player combat starts; group-support casts continue. Registered player attackers also count when choosing area-damage spells.
+
+## Group defence, travel recovery and frontier respawns
+
+A mob attacking any member interrupts the party's pulls and travel. The shared threat scan covers every living member and their native recent-attacker lists, so a follower beyond the leader's scan still receives help. Overpowering mobs are fought once engaged; automatic fleeing is removed. Interrupted autonomous healers no longer repeatedly step away instead of fighting, and casters do not kite a mob attacking their party.
+
+Travel detours only avoid unengaged overpowering mobs, with a smaller safety margin. An existing side step is kept until reached, rather than recalculated every half second. Stuck recovery measures movement in any direction, allowing a legitimate detour to move away from the destination. It recalls only after a full minute of continuously stationary travel; combat, gathering and other interruptions reset the timer. This improves recovery logic but does not establish that every live navmesh or gate route is valid.
+
+Casters skip active DoTs that conflict under the native stacking rules: matching IDs, effect groups, or ungrouped DoTs of the same type and pulse frequency. This applies to targeted and point-blank DoTs. They choose another available damage spell and can use the DoT again after its effect ends. Distinct stacking families remain available.
+
+Guard player-aggro checks, including relic guards, use a nearby real client for bot line-of-sight checks when available, otherwise the existing bot-compatible direct-aggro fallback. Bots no longer need to answer a client-only check.
+
+Initial spawns, restores, individual respawns and party wipes in OF/frontier zones use the nearest loaded friendly keep in the same region that is not under siege. If none qualifies, they use the nearest loaded friendly border-keep teleport. Ownership and siege state come from the keep manager and border locations from the native teleport cache. PvE starter zones retain normal respawn behaviour even when their containing region is marked as frontier.

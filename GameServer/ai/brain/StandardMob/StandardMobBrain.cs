@@ -553,6 +553,16 @@ namespace DOL.AI.Brain
 
         protected void SendPlayerAggroLosCheck(GamePlayer losChecker, GamePlayer target)
         {
+            // Guard overrides also reach this path: fake clients cannot answer a LoS request.
+            if (losChecker is DOL.GS.Commands.FakePlayer)
+            {
+                losChecker = FindRealPlayerNear(target);
+                if (losChecker == null)
+                {
+                    AddToAggroList(target);
+                    return;
+                }
+            }
             SendAggroLosCheck(losChecker, target);
             _playerAggroLosChecksThisTick++;
         }

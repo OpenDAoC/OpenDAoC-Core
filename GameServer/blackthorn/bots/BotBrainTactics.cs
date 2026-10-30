@@ -11,16 +11,12 @@ namespace DOL.GS.Bots
     /// What a bot does beyond "hit it" and "nuke it": the tricks of its class a player would use.
     /// Casters open from range, snare or root what runs at them and step back out of melee; pet
     /// classes keep a pet and send it in; crowd controllers mezz adds; tanks taunt what goes for
-    /// others; melee move to the back or side for positional styles; a soloer losing a fight runs.
+    /// others; melee move to the back or side for positional styles; members under attack are helped where they stand.
     /// </summary>
     public sealed partial class BotBrain
     {
         private const int OnMeRange = 400;
         private const int KiteDistance = 900;
-        private const int FleeBelowHealthPercent = 25;
-        private const int FleeIfEnemyAbovePercent = 40;
-        private const int FleeMilliseconds = 8000;
-        private const int FleeAgainAfterMilliseconds = 30_000;
         private const int CrowdControlIntervalMilliseconds = 2500;
         private const int PositionalReach = 70;
 
@@ -41,9 +37,6 @@ namespace DOL.GS.Bots
         private long _positionSince;
         private const int PositioningGiveUpMilliseconds = 3000;
 
-        private long _fleeUntil;
-        private long _lastFleeAt = -FleeAgainAfterMilliseconds;
-        private GameLiving _fleeFrom;
         private long _nextCrowdControl;
 
         /// <summary>Combat pets a bot keeps out: summoned once, then sent at each target.</summary>
@@ -264,9 +257,6 @@ namespace DOL.GS.Bots
         {
             SendPet(target);
 
-            if (TryFlee(target, elapsed))
-                return true;
-
             if (TryCrowdControlAdd(target))
                 return true;
 
@@ -367,7 +357,8 @@ namespace DOL.GS.Bots
             }
 
             // Held in place or slowed: get out of melee and cast from range.
-            if (alone && (IsRooted(target) || target.IsCrowdControlled || IsSlowed(target)) && target.IsWithinRadius(_bot, OnMeRange))
+            if (alone && (IsRooted(target) || target.IsCrowdControlled || IsSlowed(target)) && target.IsWithinRadius(_bot, OnMeRange)
+                && (Party == null || !Party.IsDefensiveThreat(target)))
             {
                 if (MoveAway(target, KiteDistance, elapsed))
                 {
@@ -481,63 +472,6 @@ namespace DOL.GS.Bots
                 }
             }
             return false;
-        }
-
-        /// <summary>
-        /// A soloer about to die to a monster that is still healthy runs for it; monsters give up the
-        /// chase after a while. Groups fight on: someone heals or revives.
-        /// </summary>
-        private bool TryFlee(GameLiving target, long elapsed)
-        {
-            // A prior PvE retreat must not override the party's shared player retaliation.
-            if (Party != null && Party.IsPlayerRetaliationTarget(target))
-                return false;
-            long now = GameLoop.GameLoopTime;
-
-            // Something far too strong for the party is on us: everyone runs, whatever their health.
-            if (Party != null && target is GameNPC strong && strong.HealthPercent > 30 && strong.InCombat
-                && Party.IsFightingUs(strong) && Party.IsOverpowering(strong))
-                Party.Retreat(strong, now, FleeMilliseconds);
-
-            if (Party?.RetreatFrom is GameNPC danger && now < Party.RetreatUntil && danger.IsAlive
-                && danger.IsWithinRadius(_bot, 2000) && (danger.TargetObject == _bot || _bot.IsWithinRadius(danger, 900)))
-            {
-                if (_bot.attackComponent.AttackState)
-                    _bot.attackComponent.StopAttack();
-                MoveAway(danger, 1500, elapsed);
-                LastTactic = $"running from {danger.Name}";
-                return true;
-            }
-            if (now < _fleeUntil && _fleeFrom != null)
-            {
-                if (!_fleeFrom.IsAlive || _fleeFrom.TargetObject != _bot || !_fleeFrom.IsWithinRadius(_bot, 1500))
-                {
-                    _fleeUntil = 0;
-                    _fleeFrom = null;
-                    return false;
-                }
-                if (_bot.attackComponent.AttackState)
-                    _bot.attackComponent.StopAttack();
-                MoveAway(_fleeFrom, 1200, elapsed);
-                return true;
-            }
-
-            if (Party == null || Party.Members.Count > 2 || now - _lastFleeAt < FleeAgainAfterMilliseconds)
-                return false;
-            if (_bot.HealthPercent >= FleeBelowHealthPercent || target.HealthPercent <= FleeIfEnemyAbovePercent || target.TargetObject != _bot)
-                return false;
-            if (FirstCastable(_heals) != null)
-                return false;
-
-            _fleeFrom = target;
-            _fleeUntil = now + FleeMilliseconds;
-            _lastFleeAt = now;
-            LastTactic = $"fleeing from {target.Name}";
-            Say("I'm running!");
-            if (_bot.attackComponent.AttackState)
-                _bot.attackComponent.StopAttack();
-            MoveAway(target, 1200, elapsed);
-            return true;
         }
 
         #endregion

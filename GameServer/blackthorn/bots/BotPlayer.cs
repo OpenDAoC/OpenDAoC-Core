@@ -65,6 +65,7 @@ namespace DOL.GS.Bots
         public override void OnAttackedByEnemy(AttackData attack)
         {
             base.OnAttackedByEnemy(attack);
+            Party?.InvalidateThreats();
             Party?.RecordPlayerAttack(this, attack);
         }
 

@@ -264,10 +264,13 @@ namespace DOL.GS.Bots
 
         internal GameLiving PickTarget(GamePlayer owner)
         {
-            // An attack on any member is the whole party's priority, even while passive or paused.
+            // Enemy players spotted by the party or attacking any member take priority over PvE.
             if (Party?.PlayerRetaliationTarget(_bot) is GamePlayer aggressor)
                 return aggressor;
 
+            // Any member under attack is helped before pulls, travel or the previous mob target.
+            if (Party != null && FindGroupThreat(owner) is GameLiving attacker)
+                return attacker;
             if (_bot.Stance == BotStance.Passive)
                 return null;
 
@@ -328,20 +331,19 @@ namespace DOL.GS.Bots
         private bool IsValidTarget(GameLiving target, GamePlayer owner)
         {
             return target != null
-                // Autonomous bots only attack players who have attacked their party.
+                // Autonomous bots share nearby enemy players and attackers as their combat focus.
                 && (Party == null || target is GameNPC || Party.IsPlayerRetaliationTarget(target))
                 // Training dummies never die: a bot would hit one for ever.
                 && target is not GameTrainingDummy
-                && (Party == null || target != Party.RetreatFrom || GameLoop.GameLoopTime >= Party.RetreatUntil)
                 // Holding camp: never start a fight of its own, and leave the puller's pull alone while it
                 // is fetched (unless it comes for this bot); any other fight the group is in gets help
                 // wherever it is.
-                && (Party == null || Party.IsPlayerRetaliationTarget(target) || !Party.HoldsCamp(_bot) || target.TargetObject == _bot || target == Party.CurrentSideTarget
+                && (Party == null || Party.IsPlayerRetaliationTarget(target) || Party.IsDefensiveThreat(target) || !Party.HoldsCamp(_bot) || target.TargetObject == _bot || target == Party.CurrentSideTarget
                     || (Party.IsFightingUs(target) && !Party.IsBeingBroughtBack(target)))
                 && target.IsAlive
                 && target.ObjectState == GameObject.eObjectState.Active
                 && target.CurrentRegion == _bot.CurrentRegion
-                && (target.IsWithinRadius(owner, AssistRadius) || BotTrialMode.IsObjective(_bot, target) || (Party != null && (Party.IsObjective(target) || Party.IsPlayerRetaliationTarget(target))))
+                && (target.IsWithinRadius(owner, AssistRadius) || BotTrialMode.IsObjective(_bot, target) || (Party != null && (Party.IsObjective(target) || Party.IsPlayerRetaliationTarget(target) || Party.IsDefensiveThreat(target))))
                 && GameServer.ServerRules.IsAllowedToAttack(_bot, target, true);
         }
 
@@ -356,10 +358,12 @@ namespace DOL.GS.Bots
             foreach (GameNPC npc in around)
             {
                 // A monster charging at the group is a threat before its first blow lands, not after.
-                if (npc.TargetObject is not GameLiving victim || !(npc.InCombat || npc.attackComponent.AttackState) || npc.IsMezzed || !IsValidTarget(npc, owner))
+                GameLiving victim = npc.TargetObject as GameLiving;
+                if (npc.IsMezzed || !IsValidTarget(npc, owner)
+                    || (Party == null && (victim == null || !(npc.InCombat || npc.attackComponent.AttackState))))
                     continue;
                 // Pets count as the group: a monster on a pet is the group's fight too.
-                if (!members.Contains(victim) && !(victim is GameNPC { Brain: IControlledBrain petBrain } && members.Contains(petBrain.Owner)))
+                if (Party == null && !members.Contains(victim) && !(victim is GameNPC { Brain: IControlledBrain petBrain } && members.Contains(petBrain.Owner)))
                     continue;
                 // Only the puller's own pull is left to come to camp; anyone else under attack gets help.
                 if (Party != null && victim != _bot && Party.IsBeingBroughtBack(npc))
@@ -611,14 +615,15 @@ namespace DOL.GS.Bots
         /// aimed area spells count the monsters around the target; damage over time counts its whole duration
         /// and is skipped while already on the target. <paramref name="instantOnly"/> is for melee weaving.
         /// </summary>
-        private (Spell Spell, SpellLine Line, bool PointBlank)? BestDamageSpell(GameLiving target, bool instantOnly)
+        internal (Spell Spell, SpellLine Line, bool PointBlank)? BestDamageSpell(GameLiving target, bool instantOnly)
         {
             (Spell, SpellLine, bool)? best = null;
             double bestScore = 0;
 
             foreach ((Spell spell, SpellLine line) in _pbaes)
             {
-                if (!CanAfford(spell) || (instantOnly && spell.CastTime > 0))
+                if (!CanAfford(spell) || (instantOnly && spell.CastTime > 0)
+                    || (spell.SpellType == eSpellType.DamageOverTime && HasDamageOverTimeEffect(target, spell)))
                     continue;
                 if (EnemiesNear(_bot, (int) (spell.Radius * 0.7), countCenter: false) == 0)
                     continue;
@@ -635,11 +640,10 @@ namespace DOL.GS.Bots
 
             foreach ((Spell spell, SpellLine line) in _nukes)
             {
-                if (!CanAfford(spell) || (instantOnly && spell.CastTime > 0))
+                if (!CanAfford(spell) || (instantOnly && spell.CastTime > 0)
+                    || (spell.SpellType == eSpellType.DamageOverTime && HasDamageOverTimeEffect(target, spell)))
                     continue;
                 if (instantOnly && !_bot.IsWithinRadius(target, Math.Max(200, spell.Range)))
-                    continue;
-                if (spell.SpellType == eSpellType.DamageOverTime && HasEffectOf(target, spell))
                     continue;
                 if (spell.Radius > 0 && MezzedNear(target, (int) spell.Radius))
                     continue;
@@ -896,7 +900,7 @@ namespace DOL.GS.Bots
                 }))
                     return true;
             }
-            if (heal == null && _bot.Role == BotRole.Healer && HealBlockedByInterrupt())
+            if (heal == null && _bot.Role == BotRole.Healer && Party == null && HealBlockedByInterrupt())
             {
                 // Someone needs a heal and only the hits it is taking stop it: stop fighting, step away.
                 if (_bot.attackComponent.AttackState)
@@ -1058,6 +1062,24 @@ namespace DOL.GS.Bots
         {
             if (_bot.IsSitting)
                 _bot.Sit(false);
+        }
+
+        internal static bool HasDamageOverTimeEffect(GameLiving target, Spell spell)
+        {
+            foreach (ECSGameSpellEffect effect in target.effectListComponent.GetSpellEffects(eEffect.DamageOverTime))
+            {
+                Spell active = effect.SpellHandler?.Spell;
+                if (!effect.IsActive || active == null) continue;
+                if (active.ID == spell.ID) return true;
+                // Match native DoT stacking: effect groups first, otherwise type and pulse frequency.
+                if (spell.EffectGroup != 0 || active.EffectGroup != 0)
+                {
+                    if (spell.EffectGroup == active.EffectGroup) return true;
+                }
+                else if (active.SpellType == spell.SpellType && active.Frequency == spell.Frequency)
+                    return true;
+            }
+            return false;
         }
 
         private static bool HasEffectOf(GameLiving living, Spell spell)
@@ -1269,7 +1291,7 @@ namespace DOL.GS.Bots
             if (ownerLeft || settled)
             {
                 // An autonomous bot gets up somewhere safe, not in the camp that killed it.
-                if (Party != null && !ownerLeft)
+                if (Party != null && (!ownerLeft || BotFrontierRespawn.IsFrontier(_bot.CurrentZone)))
                 {
                     WorldPoint spot = Party.SafeSpotFor(_bot);
                     NoteGotUp(_bot, spot);

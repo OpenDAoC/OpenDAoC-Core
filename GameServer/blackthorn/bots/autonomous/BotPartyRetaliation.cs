@@ -5,6 +5,9 @@ namespace DOL.GS.Bots
 {
     public sealed partial class BotParty
     {
+        internal const int PlayerEnemyScanRange = 3000;
+        internal const int PlayerEnemyScanMilliseconds = 500;
+        private long _nextPlayerEnemyScan;
         internal const int PlayerRetaliationRange = 3500;
         internal const int PlayerRetaliationMemoryMilliseconds = 30_000;
         // AttackService can deliver attacks on different members concurrently.
@@ -30,10 +33,13 @@ namespace DOL.GS.Bots
             }
         }
 
-        // Only registered attackers qualify; there is no nearby-player scan or proactive PvP.
+        // Proximity targets and actual attackers share the party's stable combat focus.
         internal GamePlayer PlayerRetaliationTarget(BotPlayer member)
         {
-            if (_playerAggressors == null || member.Party != this || !member.IsAlive)
+            if (member.Party != this || !member.IsAlive)
+                return null;
+            SpotNearbyEnemyPlayer(GameLoop.GameLoopTime);
+            if (_playerAggressors == null)
                 return null;
             lock (_playerAggressionLock)
             {
@@ -60,6 +66,46 @@ namespace DOL.GS.Bots
                 GamePlayer target = _playerRetaliationTarget;
                 return target != null && target.CurrentRegion == member.CurrentRegion
                     && GameServer.ServerRules.IsAllowedToAttack(member, target, true) ? target : null;
+            }
+        }
+
+        private void SpotNearbyEnemyPlayer(long now)
+        {
+            if (Paused || now < _nextPlayerEnemyScan)
+                return;
+            _nextPlayerEnemyScan = now + PlayerEnemyScanMilliseconds;
+            // Keep fighting the shared target rather than rescanning or switching to passers-by.
+            GamePlayer focus = _playerRetaliationTarget;
+            if (focus != null && IsPlayerThreatNearby(focus, now, now))
+                return;
+
+            GamePlayer nearest = null;
+            int nearestDistance = int.MaxValue;
+            foreach (BotPlayer observer in _members)
+            {
+                if (!observer.IsAlive || observer.ObjectState != GameObject.eObjectState.Active
+                    || observer.CurrentRegion == null || observer.Stance == BotStance.Passive)
+                    continue;
+                foreach (GamePlayer player in observer.GetPlayersInRadius(PlayerEnemyScanRange))
+                {
+                    if (!player.IsAlive || player.Realm == eRealm.None || player.Realm == observer.Realm
+                        || !player.IsVisibleTo(observer) || !observer.IsWithinRadius(player, PlayerEnemyScanRange)
+                        || !observer.CanDetect(player) || !GameServer.ServerRules.IsAllowedToAttack(observer, player, true))
+                        continue;
+                    int distance = observer.GetDistanceTo(player);
+                    if (distance < nearestDistance)
+                    {
+                        nearest = player;
+                        nearestDistance = distance;
+                    }
+                }
+            }
+            if (nearest == null)
+                return;
+            lock (_playerAggressionLock)
+            {
+                _playerAggressors ??= new Dictionary<GamePlayer, long>();
+                _playerAggressors[nearest] = now;
             }
         }
 
@@ -92,6 +138,7 @@ namespace DOL.GS.Bots
             {
                 if (member.IsAlive && member.ObjectState == GameObject.eObjectState.Active
                     && member.CurrentRegion == player.CurrentRegion && member.IsWithinRadius(player, PlayerRetaliationRange)
+                    && player.IsVisibleTo(member) && member.CanDetect(player)
                     && GameServer.ServerRules.IsAllowedToAttack(member, player, true))
                     return true;
             }
