@@ -2636,15 +2636,20 @@ namespace DOL.GS.Quests
                     {
                         if (OptionalRewards.Count > 0)
                         {
+                            if (rewardArgs.ItemsChosen == null ||
+                                rewardArgs.CountChosen != NumOptionalRewardsChoice ||
+                                rewardArgs.CountChosen > rewardArgs.ItemsChosen.Length ||
+                                rewardArgs.CountChosen > OptionalRewards.Count)
+                            {
+                                QuestPlayer.Out.SendMessage(LanguageMgr.GetTranslation(QuestPlayer.Client, "RewardQuest.Notify"), eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                                if (giver != null)
+                                    QuestPlayer.Out.SendQuestRewardWindow(giver, QuestPlayer, (PlayerRewardQuestProgress)this);
+                                return;
+                            }
+
                             for (int reward = 0; reward < rewardArgs.CountChosen; ++reward)
                             {
                                 m_optionalRewardChoice.Add(OptionalRewards[rewardArgs.ItemsChosen[reward]]);
-                            }
-
-                            if (NumOptionalRewardsChoice > 0 && rewardArgs.CountChosen <= 0)
-                            {
-                                QuestPlayer.Out.SendMessage(LanguageMgr.GetTranslation(QuestPlayer.Client, "RewardQuest.Notify"), eChatType.CT_System, eChatLoc.CL_ChatWindow);
-                                return;
                             }
                         }
                         FinishQuest(null);
