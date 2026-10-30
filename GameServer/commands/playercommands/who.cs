@@ -31,7 +31,7 @@ namespace DOL.GS.Commands
 		private const int MAX_RESULT_SIZE = 20;
 		private const string MESSAGE_RESULT_TRUNCATED = "Too many results.";
 		private const string MESSAGE_NO_MATCHES = "No Matches.";
-		private const string MESSAGE_NO_ARGS = "Type /WHO HELP for variations on the WHO command.";
+		protected virtual bool AutobotsOnly => false;
 
 		public void OnCommand(GameClient client, string[] args)
 		{
@@ -45,6 +45,11 @@ namespace DOL.GS.Commands
 
 			foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())
 			{
+				if (AutobotsOnly
+					? otherPlayer is not DOL.GS.Bots.BotPlayer { IsAutonomous: true }
+					: otherPlayer is FakePlayer)
+					continue;
+
 				bool hidden = otherPlayer.IsAnonymousTo(client.Player);
 
 				if (otherPlayer.Client.Account.PrivLevel > (uint) ePrivLevel.Player && !hidden)
@@ -66,7 +71,8 @@ namespace DOL.GS.Commands
 			// no params
 			if (args.Length == 1)
 			{
-				DisplayMessage(client, MESSAGE_NO_ARGS);
+				string commandName = AutobotsOnly ? "WHOBOT" : "WHO";
+				DisplayMessage(client, $"Type /{commandName} HELP for variations on the {commandName} command.");
 				return;
 			}
 			
@@ -157,8 +163,7 @@ namespace DOL.GS.Commands
 			HashSet<string> activeLfgCharacterIds = BuildActiveLfgCharacterIds();
 			foreach (GameClient clients in clientsList)
 			{
-				// Autonomous bots play like anyone else and are listed; other fake players are not.
-				if (clients.Player != null && (clients.Player is not FakePlayer || clients.Player is DOL.GS.Bots.BotPlayer { IsAutonomous: true })
+				if (clients.Player != null
 					&& ApplyFilter(filters, clients.Player))
 				{
 					resultCount++;
