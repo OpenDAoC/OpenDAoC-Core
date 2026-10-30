@@ -451,7 +451,7 @@ namespace DOL.GS.Bots
                         SaveCharacter(bot);
 
                     UpdateRow(bot, row);
-                    BotWrites.Enqueue(() => Persist(row));
+                    BotWrites.EnqueueLatest($"autobot:{row.AutoBotId}", () => Persist(row));
                 }
                 SaveParty(party);
             }
@@ -465,7 +465,7 @@ namespace DOL.GS.Bots
         public static void SaveParty(BotParty party)
         {
             DBAutoBotParty row = party.Row;
-            BotWrites.Enqueue(() => Persist(row));
+            BotWrites.EnqueueLatest($"autobotparty:{row.PartyId}", () => Persist(row));
         }
 
         /// <summary>One bot's character and autobot row, e.g. after it levels.</summary>
@@ -475,7 +475,7 @@ namespace DOL.GS.Bots
             if (bot.AutoBot is DBAutoBot row)
             {
                 UpdateRow(bot, row);
-                BotWrites.Enqueue(() => Persist(row));
+                BotWrites.EnqueueLatest($"autobot:{row.AutoBotId}", () => Persist(row));
             }
         }
 
@@ -502,17 +502,30 @@ namespace DOL.GS.Bots
         {
             // Off the game loop, as the server's own periodic player save is.
             bot.NeedsFirstSave = false;
-            BotWrites.Enqueue(() =>
+            string key = $"character:{bot.AutoBot?.AutoBotId ?? bot.InternalID}";
+            string name = bot.Name;
+            WeakReference<BotPlayer> weakBot = new(bot);
+            BotWrites.EnqueueLatest(key, () =>
             {
+                if (!weakBot.TryGetTarget(out BotPlayer current))
+                    return;
                 try
                 {
-                    bot.SaveIntoDatabase();
+                    current.SaveIntoDatabase();
                 }
                 catch (Exception e)
                 {
-                    log.Error($"Saving autonomous bot {bot.Name}'s character failed", e);
+                    log.Error($"Saving autonomous bot {name}'s character failed", e);
                 }
             });
+        }
+
+        /// <summary>Preserves the last queued character save before an autonomous bot is disposed.</summary>
+        internal static void FlushCharacterSave(BotPlayer bot)
+        {
+            if (bot?.IsAutonomous != true)
+                return;
+            BotWrites.RunLatest($"character:{bot.AutoBot?.AutoBotId ?? bot.InternalID}");
         }
 
         /// <summary>Takes a party out of the world. Deactivated parties stay saved but don't return at startup.</summary>
@@ -538,7 +551,7 @@ namespace DOL.GS.Bots
             if (deactivate)
             {
                 party.Row.Active = false;
-                Persist(party.Row);
+                BotWrites.EnqueueLatest($"autobotparty:{party.Row.PartyId}", () => Persist(party.Row));
             }
         }
 
@@ -598,6 +611,7 @@ namespace DOL.GS.Bots
                         GameServer.Database.DeleteObject(bot);
                     }
                     GameServer.Database.DeleteObject(row);
+                    _deletedIds.TryRemove(row.PartyId, out _);
                 });
                 count++;
             }
@@ -659,7 +673,7 @@ namespace DOL.GS.Bots
             }
 
             party.Row.Active = true;
-            Persist(party.Row);
+            BotWrites.EnqueueLatest($"autobotparty:{party.Row.PartyId}", () => Persist(party.Row));
             message = $"Restored {party.Describe()}.";
             return true;
         }
@@ -741,7 +755,7 @@ namespace DOL.GS.Bots
                 row.PartyId = group.Id;
                 row.Wanderer = true;
                 UpdateRow(bot, row);
-                BotWrites.Enqueue(() => Persist(row));
+                BotWrites.EnqueueLatest($"autobot:{row.AutoBotId}", () => Persist(row));
             }
             BotWrites.Enqueue(() => GameServer.Database.DeleteObject(oldRow));
             SaveParty(group);
@@ -784,7 +798,7 @@ namespace DOL.GS.Bots
             _parties[wanderer.Id] = wanderer;
             BotWrites.Enqueue(() => GameServer.Database.AddObject(partyRow));
             if (row != null)
-                BotWrites.Enqueue(() => Persist(row));
+                BotWrites.EnqueueLatest($"autobot:{row.AutoBotId}", () => Persist(row));
             SaveParty(group);
             return true;
         }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -50,6 +51,8 @@ namespace DOL.GS.Bots
         // Thousands of bots walking re-plan paths often enough to cost real time; a little slower is fine.
         private const int PathReplotMilliseconds = 4000;
         private const int PathReplotGoalMoved = 160;
+        private static readonly SemaphoreSlim ReplotAdmission =
+            new(Math.Max(16, Environment.ProcessorCount * 2));
 
         private readonly BotPlayer _bot;
         private long _nextThink;
@@ -101,6 +104,14 @@ namespace DOL.GS.Bots
             _stuckCheckTime = 0;
         }
 
+        /// <summary>Stops background navigation from publishing results for a removed bot.</summary>
+        internal void Stop()
+        {
+            _stopped = true;
+            Interlocked.Increment(ref _pathGeneration);
+            Interlocked.Exchange(ref _replotted, null);
+        }
+
         public void OnDied()
         {
             _diedAt = GameLoop.GameLoopTime;
@@ -111,6 +122,9 @@ namespace DOL.GS.Bots
 
         public void Tick()
         {
+            if (_stopped)
+                return;
+
             long now = GameLoop.GameLoopTime;
 
             // The movement component treats a silent client as link dead after a few seconds.
@@ -1679,38 +1693,57 @@ namespace DOL.GS.Bots
         /// </summary>
         private void ReplotInBackground(IPathfindingMgr pathing, Zone zone, Vector3 start, Vector3 goal)
         {
-            if (_replotting)
+            if (_stopped || _replotting || !ReplotAdmission.Wait(0))
                 return;
             _replotting = true;
             int generation = ++_pathGeneration;
             _pathGoal = goal;
             _pathPlottedAt = GameLoop.GameLoopTime;
-            System.Threading.Tasks.Task.Run(() =>
+            try
             {
-                try
+                System.Threading.Tasks.Task.Run(() =>
                 {
-                    List<Vector3> found = FindPath(pathing, zone, start, goal, out PathInfo info);
-                    _replotted = new Replot(generation, found, info, null);
-                }
-                catch (Exception e)
-                {
-                    _replotted = new Replot(generation, null, default, $"replot failed: {e.Message}");
-                }
-                finally
-                {
-                    _replotting = false;
-                }
-            });
+                    try
+                    {
+                        if (_stopped)
+                            return;
+
+                        List<Vector3> found = FindPath(pathing, zone, start, goal, out PathInfo info);
+                        if (!_stopped)
+                            _replotted = new Replot(generation, found, info, null);
+                    }
+                    catch (Exception e)
+                    {
+                        if (!_stopped)
+                            _replotted = new Replot(generation, null, default, $"replot failed: {e.Message}");
+                    }
+                    finally
+                    {
+                        _replotting = false;
+                        ReplotAdmission.Release();
+                    }
+                });
+            }
+            catch
+            {
+                _replotting = false;
+                ReplotAdmission.Release();
+                throw;
+            }
         }
 
         private sealed record Replot(int Generation, List<Vector3> Path, PathInfo Info, string Failure);
         private volatile Replot _replotted;
         private volatile bool _replotting;
+        private volatile bool _stopped;
         // Bumped whenever the path is set or cleared here, so a late replot for an older goal is dropped.
         private int _pathGeneration;
 
         private void TakeReplot()
         {
+            if (_stopped)
+                return;
+
             Replot replot = System.Threading.Interlocked.Exchange(ref _replotted, null);
             if (replot == null || replot.Generation != _pathGeneration)
                 return;

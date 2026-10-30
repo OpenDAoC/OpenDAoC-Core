@@ -1195,6 +1195,7 @@ namespace DOL.GS.Bots
         private readonly Dictionary<GameNPC, long> _roadsideIgnored = new();
         private const int RoadsideGiveUpMilliseconds = 30_000;
         private const int RoadsideIgnoreMilliseconds = 120_000;
+        private const int MaxRoadsideIgnored = 128;
         private long _nextRoadsideSearch;
 
         /// <summary>
@@ -1210,13 +1211,20 @@ namespace DOL.GS.Bots
                 return null;
 
             long now = GameLoop.GameLoopTime;
+            // Removing while enumerating is supported by the server's .NET runtime for Dictionary.Remove.
+            // Do this before evaluating the current target; otherwise a dead/out-of-range target can
+            // prevent expired NPC references from ever being released.
+            foreach (KeyValuePair<GameNPC, long> entry in _roadsideIgnored)
+                if (now >= entry.Value)
+                    _roadsideIgnored.Remove(entry.Key);
+
             if (_roadside is { IsAlive: true } current && bot.IsWithinRadius(current, RoadsideRange + 500) && !IsTooStrong(current))
             {
                 // One it can't get to (up a cliff, no path): no fight within half a minute, leave it be.
                 if (now - _roadsideSince < RoadsideGiveUpMilliseconds || IsFightingUs(current))
                     return current;
-                foreach (GameNPC expired in _roadsideIgnored.Where(entry => now >= entry.Value).Select(entry => entry.Key).ToList())
-                    _roadsideIgnored.Remove(expired);
+                if (_roadsideIgnored.Count >= MaxRoadsideIgnored)
+                    _roadsideIgnored.Clear();
                 _roadsideIgnored[current] = now + RoadsideIgnoreMilliseconds;
             }
             _roadside = null;

@@ -138,6 +138,8 @@ namespace DOL.GS.Bots
         /// </summary>
         public override bool UsesMaxStats => true;
 
+        protected override bool UsesFakePlayerSpellQueue => false;
+
         /// <summary>A region change waits for the client to ask to be added again; bots have no client.</summary>
         internal bool PendingWorldAdd { get; set; }
 

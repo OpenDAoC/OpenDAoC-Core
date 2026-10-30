@@ -137,6 +137,9 @@ namespace DOL.GS.Commands
         /// <summary>Fake players live in memory only, unless a subclass keeps a real character row (autonomous bots).</summary>
         protected virtual bool PersistsToDatabase => false;
 
+        /// <summary>Autonomous bots drive their own spell selection and do not use the fake-player spell queue.</summary>
+        protected virtual bool UsesFakePlayerSpellQueue => true;
+
         public override void SaveIntoDatabase()
         {
             if (PersistsToDatabase)
@@ -144,6 +147,16 @@ namespace DOL.GS.Commands
         }
         public void OnRez(PerformanceMeasurer measure)
         {
+            if (!UsesFakePlayerSpellQueue)
+            {
+                // BotPlayer inherits this fake-player hook, but its BotBrain owns spell casting.
+                // Clear any entries left by an older world entry before returning so the inherited
+                // queue cannot retain Spell/SpellLine objects across region changes.
+                SpellQueue.Clear();
+                SpellQueue.TrimExcess();
+                return;
+            }
+
             measure?.Start("GetAllUsableListSpells");
             foreach (var tuple in this.GetAllUsableListSpells(true))
             {

@@ -76,7 +76,7 @@ namespace DOL.GS.Bots
 
                 _incidents.Enqueue(row);
                 while (_incidents.Count > MaxIncidentsInMemory && _incidents.TryDequeue(out _)) { }
-                BotWrites.Enqueue(() => GameServer.Database.AddObject(row));
+                BotWrites.TryEnqueue(() => GameServer.Database.AddObject(row));
             }
             catch (Exception e)
             {

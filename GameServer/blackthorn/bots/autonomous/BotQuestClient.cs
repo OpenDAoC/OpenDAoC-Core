@@ -24,6 +24,9 @@ namespace DOL.GS.Bots
     {
         private static readonly HttpClient SharedHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
         private static readonly SemaphoreSlim RequestsInFlight = new(8);
+        // Keep thousands of bots from becoming waiting async state machines behind the eight
+        // transport slots. Callers retry through their normal pacing when admission is full.
+        private static readonly SemaphoreSlim RequestAdmission = new(128);
         private static readonly System.Text.Json.JsonSerializerOptions RecipeJsonOptions = new(System.Text.Json.JsonSerializerDefaults.Web);
         private static readonly System.Text.Json.JsonSerializerOptions QuestJsonOptions = CreateQuestJsonOptions();
         private static readonly System.Text.Json.JsonSerializerOptions CatalogJsonOptions = CreateCatalogJsonOptions();
@@ -132,27 +135,42 @@ namespace DOL.GS.Bots
             if (now >= _nextJournal)
             {
                 _nextJournal = now + (questing ? 10_000 : 60_000) + Util.Random(0, 2000);
-                Start(RequestKind.Journal, "quests/get");
+                Start(RequestKind.Journal, "quests/get", now);
             }
             else if (now >= _nextCatalog)
             {
                 _nextCatalog = now + 60_000 + Util.Random(0, 10_000);
-                Start(RequestKind.Catalog, "quests/catalog");
+                Start(RequestKind.Catalog, "quests/catalog", now);
             }
         }
 
         public bool Finish(int questId, List<string> rewards, long now)
         {
             if (_disposed || _pending != null || _action is { IsCompleted: false } || _token == null || now < _retryAt) return false;
-            Start(RequestKind.Finish, "quests/finish", new { questId, newSystem = true, selectedOptionalRewards = rewards });
-            return true;
+            return Start(RequestKind.Finish, "quests/finish", now,
+                new { questId, newSystem = true, selectedOptionalRewards = rewards });
         }
 
-        private void Start(RequestKind kind, string path, object body = null)
+        private bool Start(RequestKind kind, string path, long now, object body = null)
         {
+            if (!RequestAdmission.Wait(0))
+            {
+                _retryAt = Math.Max(_retryAt, now + 1000);
+                return false;
+            }
+
             _kind = kind;
             Requests++;
-            _pending = SendAsync(path, _token, body, _stop.Token);
+            try
+            {
+                _pending = SendAsync(path, _token, body, _stop.Token, admitted: true);
+                return true;
+            }
+            catch
+            {
+                RequestAdmission.Release();
+                throw;
+            }
         }
 
         // Economy actions share the bot's authenticated launcher session, connection pool and
@@ -166,30 +184,56 @@ namespace DOL.GS.Bots
                 if (ApiHost.algorithm == null || bot.Client?.Account == null) return false;
                 _token = LoginRouteHandler.GetOrCreateAccessToken(bot.Client.Account, "autobot", "starting bot player session");
             }
+            if (!RequestAdmission.Wait(0)) return false;
             BlackthornWebSocket.TokenXPlayer[_token] = bot;
-            action = _action = SendJsonAsync(path, _token, body, _stop.Token);
-            return true;
+            try
+            {
+                action = _action = SendJsonAsync(path, _token, body, _stop.Token, admitted: true);
+                return true;
+            }
+            catch
+            {
+                RequestAdmission.Release();
+                throw;
+            }
         }
 
-        internal async Task<Response> SendAsync(string path, string token, object body, CancellationToken cancellation)
+        internal Task<Response> SendAsync(string path, string token, object body, CancellationToken cancellation)
+            => SendAsync(path, token, body, cancellation, admitted: false);
+
+        private async Task<Response> SendAsync(string path, string token, object body, CancellationToken cancellation, bool admitted)
             => await SendAndReadAsync<Response>(path, token, body, cancellation,
-                path == "quests/catalog" ? ReadCatalogResponse : ReadQuestResponse).ConfigureAwait(false);
+                path == "quests/catalog" ? ReadCatalogResponse : ReadQuestResponse, admitted).ConfigureAwait(false);
 
         internal void ReleaseAction(Task<ActionResponse> action)
         {
             if (action.IsCompleted && ReferenceEquals(_action, action)) _action = null;
         }
 
-        internal async Task<ActionResponse> SendJsonAsync(string path, string token, object body, CancellationToken cancellation)
-            => await SendAndReadAsync(path, token, body, cancellation,
-                reader => ReadActionResponse(path, reader)).ConfigureAwait(false);
+        internal Task<ActionResponse> SendJsonAsync(string path, string token, object body, CancellationToken cancellation)
+            => SendJsonAsync(path, token, body, cancellation, admitted: false);
 
-        private async Task<T> SendAndReadAsync<T>(string path, string token, object body, CancellationToken cancellation, Func<Stream, T> read)
+        private async Task<ActionResponse> SendJsonAsync(string path, string token, object body, CancellationToken cancellation, bool admitted)
+            => await SendAndReadAsync(path, token, body, cancellation,
+                reader => ReadActionResponse(path, reader), admitted).ConfigureAwait(false);
+
+        private async Task<T> SendAndReadAsync<T>(string path, string token, object body, CancellationToken cancellation,
+            Func<Stream, T> read, bool admitted = false)
         {
-            await RequestsInFlight.WaitAsync(cancellation).ConfigureAwait(false);
+            bool admittedHere = admitted;
+            bool inFlight = false;
+            if (!admittedHere)
+            {
+                if (!RequestAdmission.Wait(0))
+                    throw new HttpRequestException("Bot request budget is busy");
+                admittedHere = true;
+            }
+
             long started = Stopwatch.GetTimestamp();
             try
             {
+                await RequestsInFlight.WaitAsync(cancellation).ConfigureAwait(false);
+                inFlight = true;
                 using HttpRequestMessage request = new(body == null ? HttpMethod.Get : HttpMethod.Post, new Uri(_address, path));
                 request.Headers.Add("BT", token);
                 if (body != null) request.Content = new StringContent(JsonConvert.SerializeObject(body), Encoding.UTF8, "application/json");
@@ -204,7 +248,8 @@ namespace DOL.GS.Bots
             finally
             {
                 LastMilliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-                RequestsInFlight.Release();
+                if (inFlight) RequestsInFlight.Release();
+                if (admittedHere) RequestAdmission.Release();
             }
         }
 

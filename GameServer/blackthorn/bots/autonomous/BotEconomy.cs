@@ -341,7 +341,13 @@ namespace DOL.GS.Bots
 
         private bool Send(string path, object body, long now, Action<JObject> completed = null)
         {
-            if (!_bot.QuestClient.TryAction(_bot, path, body, out Task<BotQuestClient.ActionResponse> task)) return false;
+            if (!_bot.QuestClient.TryAction(_bot, path, body, out Task<BotQuestClient.ActionResponse> task))
+            {
+                // A full bot request budget is expected under a large roster. Avoid retrying the
+                // same workshop step every brain tick while the transport is saturated.
+                _nextAction = Math.Max(_nextAction, now + 1000);
+                return false;
+            }
             _pending = task; _completed = completed; _path = path; Requests++;
             Status = path; _nextAction = now + 1500 + Util.Random(0, 1000);
             return true;
@@ -400,7 +406,14 @@ namespace DOL.GS.Bots
             _recipes.TrimExcess();
             _enhancementCandidates.Clear();
             _enhancementCandidates.TrimExcess();
+            _attemptedItems.Clear();
+            _attemptedItems.TrimExcess();
+            _bidIds.Clear();
+            _bidIds.TrimExcess();
+            _reservedIds.Clear();
+            _reservedIds.TrimExcess();
             _ingredientIds.Clear();
+            _ingredientIds.TrimExcess();
         }
         internal void StopVisit(long now)
         {

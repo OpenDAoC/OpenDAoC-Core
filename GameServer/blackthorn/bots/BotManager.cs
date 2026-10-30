@@ -200,7 +200,11 @@ namespace DOL.GS.Bots
 
             if (bot.Owner != null && _summoned.TryGetValue(bot.Owner.ObjectId, out List<BotPlayer> bots))
                 lock (bots)
+                {
                     bots.Remove(bot);
+                    if (bots.Count == 0)
+                        _summoned.TryRemove(bot.Owner.ObjectId, out _);
+                }
 
             if (!keepActive && bot.Profile.Active)
             {
@@ -214,6 +218,8 @@ namespace DOL.GS.Bots
         /// <summary>Takes any bot out of the world and frees its fake client, as a real disconnect would.</summary>
         internal static void RemoveFromWorld(BotPlayer bot)
         {
+            AutoBotManager.FlushCharacterSave(bot);
+            bot.Brain.Stop();
             bot.QuestClient.Dispose();
             ClientService.Instance.FakeClientsToAddToWorld.Remove(bot.Client);
             FakePlayerService.FakePlayers.Remove(bot);
