@@ -49,6 +49,7 @@ namespace DOL.GS.Spells
 				{
 					m_resTimersByLiving.Add(target, resurrectExpiredTimer);
 				}
+				GameEventMgr.AddHandler(targetPlayer, GamePlayerEvent.Released, new DOLEventHandler(PlayerReleased));
 
 				//send resurrect dialog
 				targetPlayer.Out.SendCustomDialog("Do you allow " + m_caster.GetName(0, true) + " to resurrected you\n with " + m_spell.ResurrectHealth + " percent hits/power?", new CustomDialogResponse(ResurrectResponceHandler));
@@ -86,6 +87,7 @@ namespace DOL.GS.Spells
 			{
 				resurrectExpiredTimer.Stop();
 			}
+			GameEventMgr.RemoveHandler(player, GamePlayerEvent.Released, new DOLEventHandler(PlayerReleased));
 
 			GameLiving rezzer = player.TempProperties.GetProperty<GameLiving>(RESURRECT_CASTER_PROPERTY);
 			if (!player.IsAlive)
@@ -244,9 +246,30 @@ namespace DOL.GS.Spells
 		{
 			GamePlayer player = callingTimer.Properties.GetProperty<GamePlayer>("targetPlayer");
 			if (player == null) return 0;
-			player.TempProperties.RemoveProperty(RESURRECT_CASTER_PROPERTY);
-			player.Out.SendMessage("Your resurrection spell has expired.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+			GameEventMgr.RemoveHandler(player, GamePlayerEvent.Released, new DOLEventHandler(PlayerReleased));
+			if (player.TempProperties.GetProperty<GameLiving>(RESURRECT_CASTER_PROPERTY) != null)
+			{
+				m_caster.Mana += PowerCost(player);
+				player.TempProperties.RemoveProperty(RESURRECT_CASTER_PROPERTY);
+				player.Out.SendMessage("Your resurrection spell has expired.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
 			return 0;
+		}
+
+		private void PlayerReleased(DOLEvent e, object sender, EventArgs arguments)
+		{
+			if (sender is not GamePlayer player)
+				return;
+
+			GameLiving rezzer = player.TempProperties.GetProperty<GameLiving>(RESURRECT_CASTER_PROPERTY);
+			if (rezzer == m_caster)
+			{
+				m_caster.Mana += PowerCost(player);
+				player.TempProperties.RemoveProperty(RESURRECT_CASTER_PROPERTY);
+			}
+
+			GameEventMgr.RemoveHandler(player, GamePlayerEvent.Released, new DOLEventHandler(PlayerReleased));
 		}
 
 		/// <summary>
