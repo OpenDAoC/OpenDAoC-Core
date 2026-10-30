@@ -182,6 +182,10 @@ namespace DOL.GS.Bots
             if (now - _spellsCachedAt > SpellCacheMilliseconds)
                 CacheSpells();
 
+            // Finish support casts, but abandon a PvE cast when a player attacks the party.
+            if (_bot.IsCasting && Party?.PlayerRetaliationTarget(_bot) != null
+                && _bot.TargetObject is GameNPC npc && GameServer.ServerRules.IsAllowedToAttack(_bot, npc, true))
+                _bot.castingComponent.InterruptCasting(false);
             if (_bot.IsCasting)
                 return;
 
@@ -195,7 +199,10 @@ namespace DOL.GS.Bots
                 return;
 
             long targetStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
-            _target = PickTarget(owner);
+            GameLiving selected = PickTarget(owner);
+            if (selected is GamePlayer && selected != _target && Party != null && _bot.attackComponent.AttackState)
+                _bot.attackComponent.StopAttack();
+            _target = selected;
             ECS.Debug.Diagnostics.EndPerfCounter("Bots.Target", targetStarted);
             if (_target != null)
             {
@@ -255,8 +262,12 @@ namespace DOL.GS.Bots
 
         #region Targets
 
-        private GameLiving PickTarget(GamePlayer owner)
+        internal GameLiving PickTarget(GamePlayer owner)
         {
+            // An attack on any member is the whole party's priority, even while passive or paused.
+            if (Party?.PlayerRetaliationTarget(_bot) is GamePlayer aggressor)
+                return aggressor;
+
             if (_bot.Stance == BotStance.Passive)
                 return null;
 
@@ -317,20 +328,20 @@ namespace DOL.GS.Bots
         private bool IsValidTarget(GameLiving target, GamePlayer owner)
         {
             return target != null
-                // Autonomous bots fight monsters only, never players, and not the one the party is running from.
-                && (Party == null || target is GameNPC)
+                // Autonomous bots only attack players who have attacked their party.
+                && (Party == null || target is GameNPC || Party.IsPlayerRetaliationTarget(target))
                 // Training dummies never die: a bot would hit one for ever.
                 && target is not GameTrainingDummy
                 && (Party == null || target != Party.RetreatFrom || GameLoop.GameLoopTime >= Party.RetreatUntil)
                 // Holding camp: never start a fight of its own, and leave the puller's pull alone while it
                 // is fetched (unless it comes for this bot); any other fight the group is in gets help
                 // wherever it is.
-                && (Party == null || !Party.HoldsCamp(_bot) || target.TargetObject == _bot || target == Party.CurrentSideTarget
+                && (Party == null || Party.IsPlayerRetaliationTarget(target) || !Party.HoldsCamp(_bot) || target.TargetObject == _bot || target == Party.CurrentSideTarget
                     || (Party.IsFightingUs(target) && !Party.IsBeingBroughtBack(target)))
                 && target.IsAlive
                 && target.ObjectState == GameObject.eObjectState.Active
                 && target.CurrentRegion == _bot.CurrentRegion
-                && (target.IsWithinRadius(owner, AssistRadius) || BotTrialMode.IsObjective(_bot, target) || (Party != null && Party.IsObjective(target)))
+                && (target.IsWithinRadius(owner, AssistRadius) || BotTrialMode.IsObjective(_bot, target) || (Party != null && (Party.IsObjective(target) || Party.IsPlayerRetaliationTarget(target))))
                 && GameServer.ServerRules.IsAllowedToAttack(_bot, target, true);
         }
 
@@ -545,8 +556,14 @@ namespace DOL.GS.Bots
         /// <summary>Fighting enemies within <paramref name="radius"/> of <paramref name="center"/> (the center itself if it is one and <paramref name="countCenter"/>).</summary>
         private int EnemiesNear(GameObject center, int radius, bool countCenter)
         {
-            return center.GetNPCsInRadius((ushort) Math.Max(1, radius))
-                .Count(npc => npc.IsAlive && ((countCenter && npc == center) || npc.InCombat) && GameServer.ServerRules.IsAllowedToAttack(_bot, npc, true));
+            int count = 0;
+            foreach (GameNPC npc in center.GetNPCsInRadius((ushort) Math.Max(1, radius)))
+            {
+                if (npc.IsAlive && ((countCenter && npc == center) || npc.InCombat)
+                    && GameServer.ServerRules.IsAllowedToAttack(_bot, npc, true))
+                    count++;
+            }
+            return count + (Party?.CountPlayerAggressorsNear(_bot, center, radius, countCenter) ?? 0);
         }
 
         /// <summary>

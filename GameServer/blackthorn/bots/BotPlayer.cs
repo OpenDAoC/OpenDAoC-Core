@@ -62,6 +62,12 @@ namespace DOL.GS.Bots
         internal BotQuestClient QuestClient { get; } = new();
         public BotEconomy Economy { get; }
 
+        public override void OnAttackedByEnemy(AttackData attack)
+        {
+            base.OnAttackedByEnemy(attack);
+            Party?.RecordPlayerAttack(this, attack);
+        }
+
         public override void GainExperience(GainedExperienceEventArgs arguments, bool notify = true)
         {
             BotParty party = Party;

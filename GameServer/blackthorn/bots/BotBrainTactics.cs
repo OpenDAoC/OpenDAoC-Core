@@ -489,6 +489,9 @@ namespace DOL.GS.Bots
         /// </summary>
         private bool TryFlee(GameLiving target, long elapsed)
         {
+            // A prior PvE retreat must not override the party's shared player retaliation.
+            if (Party != null && Party.IsPlayerRetaliationTarget(target))
+                return false;
             long now = GameLoop.GameLoopTime;
 
             // Something far too strong for the party is on us: everyone runs, whatever their health.

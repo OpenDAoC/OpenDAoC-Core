@@ -65,14 +65,17 @@ namespace DOL.GS.Bots
         /// <summary>May be turned off by a GM for a hunting-only comparison run.</summary>
         public bool QuestsEnabled { get; set; } = true;
 
-        public string QuestInfo => _questId == 0 ? _questStatus
+        internal bool CanQuest => ServerProperties.Properties.AUTOBOT_QUESTS_ENABLED && QuestsEnabled;
+
+        public string QuestInfo => !ServerProperties.Properties.AUTOBOT_QUESTS_ENABLED ? "questing disabled globally"
+            : _questId == 0 ? _questStatus
             : $"{_questTemplate.Name} ({_questId}): {_questStatus}; estimated {_questXpPerMinute:0} XP/min vs hunting {_huntingXpPerMinute:0}";
 
         private void UpdateQuests(long now)
         {
             if (Paused || now < _nextQuestUpdate) return;
             _nextQuestUpdate = now + 1000;
-            if (!QuestsEnabled)
+            if (!CanQuest)
             {
                 if (_questId != 0) DeferQuest(now, "questing disabled");
                 return;
@@ -332,7 +335,7 @@ namespace DOL.GS.Bots
 
         private bool DoQuest(BotBrain brain, BotPlayer leader, long elapsed, long now)
         {
-            if (_questId == 0) return false;
+            if (!CanQuest || _questId == 0) return false;
             if (UnderAttack(leader)) { brain.Halt(); return true; }
 
             // Get every eligible player onto the quest before starting combat. Followers walk with
@@ -478,7 +481,7 @@ namespace DOL.GS.Bots
 
         internal GameNPC QuestTarget(BotPlayer bot)
         {
-            if (Paused || bot != Leader || Planner.Activity != BotActivity.Questing
+            if (!CanQuest || Paused || bot != Leader || Planner.Activity != BotActivity.Questing
                 || _questTarget is not { IsAlive: true, ObjectState: GameObject.eObjectState.Active }
                 || _questTarget.CurrentRegion != bot.CurrentRegion
                 || _questCombatProgress == null || _questCombatProgress.IsGoalSatisfied(_questCombatGoal)) return null;

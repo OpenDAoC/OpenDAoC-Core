@@ -3170,8 +3170,6 @@ namespace DOL.GS.Quests
                 BTPlayer bPlayer = m_questPlayer as BTPlayer;
                 bPlayer.GiveQuest(m_startQuestOnFinish);
             }
-            if (m_questPlayer is DOL.GS.Bots.BotPlayer bot)
-                DOL.GS.Bots.AutoBotManager.Announce($"{bot.Name} has completed the quest: {Name}!");
             return true;
         }
 

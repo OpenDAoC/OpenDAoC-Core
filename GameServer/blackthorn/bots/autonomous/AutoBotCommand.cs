@@ -25,7 +25,7 @@ namespace DOL.GS.Commands
         "/autobot goto <name> - go to a bot",
         "/autobot summon <name> - bring a party to you",
         "/autobot do <name> <hunt|quest|town|trial|idle> - make a party do something now",
-        "/autobot quests <name> <on|off> - quest through the launcher API or just hunt",
+        "/autobot quests <name|all> <on|off> - toggle one party or persist the global quest switch",
         "/autobot economy <name> <on|off|crafter|adventurer> - economy activity and roles",
         "/autobot pause|resume <name> - stop or restart a party's plans (they still fight back)",
         "/autobot trials <name> <on|off> - may a group start Time Trials by itself",
@@ -229,6 +229,18 @@ namespace DOL.GS.Commands
                     break;
 
                 case "quests":
+                    if ("all".Equals(name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        string mode = Arg(args, 3);
+                        if (!"on".Equals(mode, StringComparison.OrdinalIgnoreCase) && !"off".Equals(mode, StringComparison.OrdinalIgnoreCase))
+                        { Message(player, "/autobot quests all <on|off>"); break; }
+                        bool enabled = "on".Equals(mode, StringComparison.OrdinalIgnoreCase);
+                        if (ServerProperties.Properties.TrySetPropertyValue("autobot_quests_enabled", enabled))
+                            Message(player, $"Global bot questing {(enabled ? "on (individual party settings still apply)" : "off")}; saved across restarts.");
+                        else
+                            Message(player, "Failed to save the global bot quest setting.");
+                        break;
+                    }
                     if (TryFind(player, name, out BotParty questParty))
                     {
                         questParty.QuestsEnabled = !"off".Equals(Arg(args, 3), StringComparison.OrdinalIgnoreCase);

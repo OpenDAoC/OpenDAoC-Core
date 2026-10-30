@@ -86,6 +86,14 @@ namespace DOL.GS.PacketHandler.Client.v168
             else if (player.Level == 1)
                 player.Out.SendStarterHelp();
 
+            // Temporary pre-launch notice: show on login, rather than on every region change.
+            if (checkInstanceLogin)
+            {
+                player.Out.SendMessage("Over the next few days we'll be unleashing a lot of bots into the world, they'll play the game as normal; please note:", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("these bots are ONLY for load testing purposes, we're using them to optimise the performance of the server; they will not exist on/after launch", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("If they kill your mobs over the next few days; sorry, feel free to slap them in-game", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+
             if (ServerProperties.Properties.ENABLE_DEBUG)
                 player.Out.SendMessage("Server is running in DEBUG mode!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 

@@ -931,6 +931,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("world", "autobot_max", "Most autonomous bots (/autobot) in the world at once. Each is a full player object ticked on the game loop.", 5000)]
 		public static int AUTOBOT_MAX;
 
+		[ServerProperty("world", "autobot_quests_enabled", "Allow autonomous bots to quest. False overrides individual party settings for existing, new and restored bots.", true)]
+		public static bool AUTOBOT_QUESTS_ENABLED = true;
+
 		[ServerProperty("world", "check_los_before_aggro", "Should we perform LoS checks before allowing standard NPCs to aggro from proximity.", true)]
 		public static bool CHECK_LOS_BEFORE_AGGRO;
 

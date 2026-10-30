@@ -175,10 +175,10 @@ public sealed partial class AutonomousBotWorldTests
             foreach (BotPlayer bot in party.Members)
             {
                 string announcement = $"{bot.Name} has completed the quest: {template.Name}!";
-                Assert.Single(((DummyPacketLib)gm.Out).Messages.Where(message => message.Text == announcement));
+                Assert.DoesNotContain(((DummyPacketLib)gm.Out).Messages, message => message.Text == announcement);
                 var completed = bot.GetFinishedQuests().OfType<PlayerRewardQuestProgress>().Single(quest => quest.ID == id);
                 Assert.False(completed.FinishQuest(null));
-                Assert.Single(((DummyPacketLib)gm.Out).Messages.Where(message => message.Text == announcement));
+                Assert.DoesNotContain(((DummyPacketLib)gm.Out).Messages, message => message.Text == announcement);
             }
         }
         finally
