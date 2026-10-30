@@ -23,6 +23,144 @@ public sealed partial class AutonomousBotWorldTests
     private static readonly object SetupLock = new();
     private static Region _region;
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TownErrandsSkipUnreachableNpcAndLeaveTown(bool blockedTrainer)
+    {
+        Region region = EnsureWorld();
+        long previousTime = TestWorld.GameLoopTime;
+        GamePlayer gm = TestWorld.CreatePlayer(region, 30_000, 30_000, privLevel: (uint) ePrivLevel.GM);
+        BotParty party = null;
+        GameTrainer trainer = new() { Name = "town trainer", Realm = eRealm.Albion };
+        GameMerchant merchant = new() { Name = "town merchant", Realm = eRealm.Albion };
+        try
+        {
+            TestWorld.SetGameLoopTime(1000);
+            Assert.True(AutoBotManager.TrySpawn(gm, 1, eRealm.Albion, 10, eCharacterClass.Armsman,
+                out party, out string error), error);
+            party.EconomyEnabled = false; // Exercise trainer/merchant errands independently of workshop jobs.
+            BotPlayer bot = Assert.Single(party.Members);
+            EnterWorld(bot);
+            // Same XY, different floor: walking stops but interacting is impossible.
+            TestWorld.AddNpc(trainer, region, bot.X, bot.Y, bot.Z + (blockedTrainer ? 500 : 0));
+            TestWorld.AddNpc(merchant, region, bot.X, bot.Y, bot.Z + (blockedTrainer ? 0 : 500));
+            party.Row.LevelAtLastTown = 5;
+            party.SetActivity(BotActivity.InTown, "test town visit");
+
+            void Think(int elapsed)
+            {
+                TestWorld.Tick(elapsed);
+                party.ThinkLeader(bot.Brain, elapsed);
+            }
+
+            Think(1001);
+            if (!blockedTrainer)
+            {
+                Think(4001); // Finish the reachable trainer.
+                Think(1001); // Start approaching the merchant.
+            }
+            Think((int) BotParty.TownNoProgressMilliseconds - 1);
+            Assert.Equal(BotActivity.InTown, party.Planner.Activity);
+            Assert.DoesNotContain("Can't reach", bot.Brain.LastSaid);
+            Think(1);
+            Assert.Contains(blockedTrainer ? "Can't reach town trainer" : "Can't reach town merchant", bot.Brain.LastSaid);
+
+            if (blockedTrainer)
+            {
+                Think(1001);
+                Assert.Contains("Shopping with town merchant", bot.Brain.LastSaid);
+                Think(4001);
+            }
+            Think(1001); // Finish the visit and remember its level.
+            Assert.Equal(10, party.Row.LevelAtLastTown);
+            Think(1001);
+            Assert.Equal(BotActivity.ChoosingSpot, party.Planner.Activity);
+        }
+        finally
+        {
+            if (party != null)
+                AutoBotManager.Delete(party);
+            trainer.Delete();
+            merchant.Delete();
+            TestWorld.RemovePlayer(gm);
+            TestWorld.SetGameLoopTime(previousTime);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TownErrandsResumeMerchantAfterRestAndPauseTimers(bool approachingMerchant)
+    {
+        Region region = EnsureWorld();
+        long previousTime = TestWorld.GameLoopTime;
+        GamePlayer gm = TestWorld.CreatePlayer(region, 30_000, 30_000, privLevel: (uint) ePrivLevel.GM);
+        BotParty party = null;
+        GameTrainer trainer = new() { Name = "town trainer", Realm = eRealm.Albion };
+        GameMerchant merchant = new() { Name = "town merchant", Realm = eRealm.Albion };
+        try
+        {
+            TestWorld.SetGameLoopTime(1000);
+            Assert.True(AutoBotManager.TrySpawn(gm, 1, eRealm.Albion, 10, eCharacterClass.Armsman,
+                out party, out string error), error);
+            party.EconomyEnabled = false; // Exercise trainer/merchant errands independently of workshop jobs.
+            BotPlayer bot = Assert.Single(party.Members);
+            EnterWorld(bot);
+            TestWorld.AddNpc(trainer, region, bot.X, bot.Y, bot.Z);
+            TestWorld.AddNpc(merchant, region, bot.X, bot.Y, bot.Z + (approachingMerchant ? 500 : 0));
+            party.Row.LevelAtLastTown = 5;
+            party.SetActivity(BotActivity.InTown, "test town visit");
+
+            void Think(int elapsed)
+            {
+                TestWorld.Tick(elapsed);
+                party.ThinkLeader(bot.Brain, elapsed);
+            }
+
+            Think(1001);
+            Assert.Contains("Training with town trainer", bot.Brain.LastSaid);
+            Think(4001);
+            Think(1001);
+            if (!approachingMerchant)
+                Assert.Contains("Shopping with town merchant", bot.Brain.LastSaid);
+            bot.Health = 1;
+            Think(1001);
+            Assert.Equal(BotActivity.Resting, party.Planner.Activity);
+            bot.Health = bot.MaxHealth;
+            Think(60_000);
+            Assert.Equal(BotActivity.InTown, party.Planner.Activity);
+            if (approachingMerchant)
+            {
+                // The minute spent resting does not consume the approach's progress timeout.
+                Assert.DoesNotContain("Can't reach", bot.Brain.LastSaid);
+                Think((int) BotParty.TownNoProgressMilliseconds - 1002);
+                Assert.DoesNotContain("Can't reach", bot.Brain.LastSaid);
+                Think(1);
+                Assert.Contains("Can't reach town merchant", bot.Brain.LastSaid);
+            }
+            else
+            {
+                Assert.Contains("Shopping with town merchant", bot.Brain.LastSaid);
+                Think(3001); // Finish the remaining interaction time.
+            }
+            Assert.Equal(5, party.Row.LevelAtLastTown); // The final errand still needs its own turn.
+            Think(1001);
+            Assert.Equal(10, party.Row.LevelAtLastTown);
+            Think(1001);
+            Assert.Equal(BotActivity.ChoosingSpot, party.Planner.Activity);
+        }
+        finally
+        {
+            if (party != null)
+                AutoBotManager.Delete(party);
+            trainer.Delete();
+            merchant.Delete();
+            TestWorld.RemovePlayer(gm);
+            TestWorld.SetGameLoopTime(previousTime);
+        }
+    }
+
     [Fact]
     public void CasterLoadsSpellsOnFirstThinkAndImmediatelyAfterInvalidation()
     {

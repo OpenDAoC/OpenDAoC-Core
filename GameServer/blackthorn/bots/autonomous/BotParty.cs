@@ -957,10 +957,22 @@ namespace DOL.GS.Bots
                     leader?.Brain.Say("Let's see what's over the next hill.");
                     break;
                 case BotActivity.InTown:
-                    if (before != BotActivity.Resting || Planner.ResumeAfterRest != BotActivity.InTown)
+                    if (before == BotActivity.Resting && Planner.ResumeAfterRest == BotActivity.InTown)
+                    {
+                        // Rest pauses an errand, including its approach and interaction timers.
+                        if (_townNpc != null)
+                        {
+                            _townApproachAt += spent;
+                            _townProgressAt += spent;
+                            if (_townStepAt != 0)
+                                _townStepAt += spent;
+                        }
+                    }
+                    else
                     {
                         _townStep = 0;
                         _townNpc = null;
+                        _gatherSince = -1;
                     }
                     break;
                 case BotActivity.StartingTrial:
@@ -2453,10 +2465,14 @@ namespace DOL.GS.Bots
         #region Town
 
         private const int TownSteps = 3;
+        internal const long TownNoProgressMilliseconds = 30_000;
+        internal const long TownApproachTimeoutMilliseconds = 120_000;
         private int _townStep;
         private GameNPC _townNpc;
         private long _townStepAt;
-        private long _townTravelAt;
+        private long _townApproachAt;
+        private long _townProgressAt;
+        private float _townBestDistance;
 
         /// <summary>Trainer, then merchant (new gear if it can be afforded), then done.</summary>
         private bool DoTownErrands(BotBrain brain, BotPlayer leader, long elapsed, long now)
@@ -2473,7 +2489,9 @@ namespace DOL.GS.Bots
                 {
                     _townNpc = FindTownNpc(leader, _townStep == 0 ? typeof(GameTrainer) : typeof(GameMerchant));
                     _townStepAt = 0;
-                    _townTravelAt = now;
+                    _townApproachAt = now;
+                    _townProgressAt = now;
+                    _townBestDistance = float.MaxValue;
                     if (_townNpc == null)
                     {
                         FinishTownStep(leader);
@@ -2481,9 +2499,32 @@ namespace DOL.GS.Bots
                     }
                 }
 
+                if (!_townNpc.IsAlive || _townNpc.ObjectState != GameObject.eObjectState.Active
+                    || _townNpc.CurrentRegion != leader.CurrentRegion)
+                {
+                    brain.Halt();
+                    FinishTownStep(leader);
+                    return true;
+                }
+
                 if (!leader.IsWithinRadius(_townNpc, WorldMgr.INTERACT_DISTANCE))
                 {
-                    if (now - _townTravelAt > 30_000) { FinishTownStep(leader); return false; }
+                    // Use 3D distance like the interaction check: stopping below an NPC on another
+                    // floor must count as stalled even though the walking code has reached its XY.
+                    float remaining = Vector3.Distance(new(leader.X, leader.Y, leader.Z), new(_townNpc.X, _townNpc.Y, _townNpc.Z));
+                    if (_townBestDistance - remaining >= 50)
+                    {
+                        _townBestDistance = remaining;
+                        _townProgressAt = now;
+                    }
+                    if (now - _townProgressAt >= TownNoProgressMilliseconds
+                        || now - _townApproachAt >= TownApproachTimeoutMilliseconds)
+                    {
+                        brain.Halt();
+                        brain.Say($"Can't reach {_townNpc.Name}; moving on.");
+                        FinishTownStep(leader);
+                        return true;
+                    }
                     if (!Gathered(leader, now))
                     {
                         brain.Halt();
