@@ -75,7 +75,7 @@ namespace DOL.GS.Bots
         private long _stuckCheckTime;
 
         // Spells, by what they are for. Rebuilt periodically since levels can change.
-        private long _spellsCachedAt;
+        private long? _spellsCachedAt;
         private readonly List<(Spell Spell, SpellLine Line)> _heals = new();
         private readonly List<(Spell Spell, SpellLine Line)> _groupHeals = new();
         private readonly List<(Spell Spell, SpellLine Line)> _nukes = new();
@@ -200,7 +200,7 @@ namespace DOL.GS.Bots
 
             DropUndetectablePlayerTarget();
 
-            if (now - _spellsCachedAt > SpellCacheMilliseconds)
+            if (!_spellsCachedAt.HasValue || now - _spellsCachedAt.Value >= SpellCacheMilliseconds)
                 CacheSpells();
 
             // Finish support casts, but abandon a PvE cast when a player attacks the party.
@@ -1925,7 +1925,7 @@ namespace DOL.GS.Bots
         internal void FaceObject(GameObject target) => Face(target);
 
         /// <summary>Re-reads the bot's spells on the next think, e.g. after a level up.</summary>
-        internal void ForgetSpells() => _spellsCachedAt = 0;
+        internal void ForgetSpells() => _spellsCachedAt = null;
 
         /// <summary>The last error its tick threw, for /autobot info.</summary>
         public string LastError { get; internal set; } = string.Empty;

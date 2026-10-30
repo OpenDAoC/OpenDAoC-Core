@@ -24,6 +24,55 @@ public sealed partial class AutonomousBotWorldTests
     private static Region _region;
 
     [Fact]
+    public void CasterLoadsSpellsOnFirstThinkAndImmediatelyAfterInvalidation()
+    {
+        Region region = EnsureWorld();
+        long previousTime = TestWorld.GameLoopTime;
+        string key = "bot-spell-cache-test";
+        SpellLine line = new(key, key, key, true);
+        var specLines = (Dictionary<string, List<Tuple<SpellLine, int>>>) typeof(SkillBase)
+            .GetField("m_specsSpellLines", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+        BotParty party = null;
+        SkillBase.RegisterSpellLine(line);
+        specLines.Add(key, new() { Tuple.Create(line, 0) });
+        try
+        {
+            TestWorld.SetGameLoopTime(1000);
+            GamePlayer gm = TestWorld.CreatePlayer(region, 30_000, 30_000, privLevel: (uint) ePrivLevel.GM);
+            Assert.True(AutoBotManager.TrySpawn(gm, 1, eRealm.Midgard, 45, eCharacterClass.Runemaster,
+                out party, out string error), error);
+            BotPlayer bot = Assert.Single(party.Members);
+            bot.AddSpecialization(new Specialization(key, key, 0));
+            SkillBase.AddScriptedSpell(key, new Spell(new DbSpell
+            {
+                SpellID = 990451, Name = key, Type = "DirectDamage", Target = "Enemy",
+                Damage = 100, Range = 1500
+            }, 45));
+            EnterWorld(bot);
+            bot.Brain.Tick();
+            Assert.Contains("1 nukes", bot.Brain.SpellSummary);
+
+            SkillBase.AddScriptedSpell(key, new Spell(new DbSpell
+            {
+                SpellID = 990452, Name = key + " second", Type = "DirectDamage", Target = "Enemy",
+                Damage = 50, Range = 1500
+            }, 20));
+            bot.Brain.ForgetSpells();
+            TestWorld.Tick(1000);
+            bot.Brain.Tick();
+            Assert.Contains("2 nukes", bot.Brain.SpellSummary);
+        }
+        finally
+        {
+            if (party != null)
+                AutoBotManager.Delete(party);
+            specLines.Remove(key);
+            SkillBase.UnRegisterSpellLine(key);
+            TestWorld.SetGameLoopTime(previousTime);
+        }
+    }
+
+    [Fact]
     public void SoloBotHuntsLevelsAndComesBackAfterASave()
     {
         Region region = EnsureWorld();
