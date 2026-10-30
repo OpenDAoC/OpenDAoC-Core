@@ -81,6 +81,17 @@ function failureGuidance(command: string, error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   const code = failureCode(error);
 
+  // CEF's native host is started from run_command immediately before DAoC.
+  // On Windows, CreateProcess can surface a missing/blocked dependency as the
+  // unhelpful `spawn UNKNOWN` error.  The old guidance sent players looking at
+  // the game executable even though DAoC had not been launched yet.
+  if (
+    command === "run_command" &&
+    (code === "UNKNOWN" || /spawn(?:sync)? unknown/i.test(message))
+  ) {
+    return " Check %LOCALAPPDATA%\\Blackthorn\\btui-cef, antivirus/Controlled Folder Access, and the 32-bit (x86) Microsoft Visual C++ Redistributable.";
+  }
+
   if (command === "prepare_cef_runtime") {
     if (code === "EPERM" || code === "EACCES")
       return " Windows blocked a runtime file. Close DAoC and any leftover Blackthorn/CEF processes, then check antivirus, Controlled Folder Access, and permissions for %LOCALAPPDATA%\\Blackthorn\\btui-cef.";

@@ -1263,8 +1263,13 @@ export class CefLifecycle {
         return child;
       } catch (error) {
         const delayMs = CEF_HOST_SPAWN_RETRY_DELAYS_MS[attempt];
-        if (delayMs === undefined || !this.isRetryableHostSpawnError(error))
-          throw error;
+        if (delayMs === undefined || !this.isRetryableHostSpawnError(error)) {
+          const detail = error instanceof Error ? error.message : String(error);
+          throw new Error(
+            `CEF host spawn failed: ${detail}; command=${spec.command}; cwd=${spec.cwd}`,
+            error instanceof Error ? { cause: error } : undefined,
+          );
+        }
         this.options.logger?.warn(
           "[CEF lifecycle] OS rejected the host start; retrying",
           {
