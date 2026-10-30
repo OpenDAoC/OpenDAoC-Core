@@ -38,6 +38,11 @@ namespace DOL.GS
         /// </summary>
         public static bool IsStaffExemptFromRealmTimer(GamePlayer player)
         {
+            // Server-side players (bots, /fake players) have no client files to be out of date and never
+            // switch realms: they enter RvR like staff.
+            if (player is Commands.FakePlayer)
+                return true;
+
             if (player?.Client?.Account == null)
                 return false;
 

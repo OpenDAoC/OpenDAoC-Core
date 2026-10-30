@@ -244,7 +244,6 @@ namespace Blackthorn.GS
 
         private static void OnLevelUp(DOLEvent e, object sender, EventArgs args)
         {
-            log.Info($"cqcq OnLevelUp");
             TryGrantQuest(sender as BTPlayer, announce: true);
         }
 
@@ -253,9 +252,12 @@ namespace Blackthorn.GS
             TryGrantQuest(sender as BTPlayer, announce: true);
         }
 
+        private static bool _reportedMissingTemplate;
+
         private static void TryGrantQuest(BTPlayer player, bool announce)
         {
-            if (player == null || player.Level < 5)
+            // Bots never do quests.
+            if (player == null || player.Level < 5 || player is DOL.GS.Commands.FakePlayer)
                 return;
 
             if (player.Client?.Account?.DiscordID == "BlackthornSimulator")
@@ -269,13 +271,14 @@ namespace Blackthorn.GS
             }
 
             if (player.CraftingPrimarySkill != eCraftingSkill.BasicCrafting)
-            {
-                log.Info($"Player {player.Name} already has a primary craft");
                 return;
-            }
             RewardQuestTemplate questTemplate = GameObject.DataQuestCache.FirstOrDefault(q => q.DBDataQuest?.UUID == IntroductionToCraftingQuest.uuid);
             if (questTemplate == null)
             {
+                // Once: it was logged for every level-up on the server.
+                if (_reportedMissingTemplate)
+                    return;
+                _reportedMissingTemplate = true;
                 log.Error($"Missing quest template for IntroductionToCraftingQuest {GameObject.DataQuestCache.Count} quests");
 
                 foreach (var quest in GameObject.DataQuestCache)

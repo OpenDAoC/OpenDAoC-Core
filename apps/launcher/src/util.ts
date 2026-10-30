@@ -142,6 +142,7 @@ export enum WindowType {
   ScoutReport,
   TimeTrials,
   Wiki,
+  TrainingDummy,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",

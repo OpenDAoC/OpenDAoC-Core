@@ -614,8 +614,12 @@ namespace DOL.GS
 
                 GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
 
+				// While the game runs, avoid blocking full collections where the runtime can (background GC
+				// does the work instead): /diag perf showed single gen2 pauses near a second at 2,000 players.
+				System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
+
 				if (log.IsInfoEnabled)
-					log.Info($"GarbageCollection IsServerGC: {System.Runtime.GCSettings.IsServerGC}" );
+					log.Info($"GarbageCollection IsServerGC: {System.Runtime.GCSettings.IsServerGC}, latency mode {System.Runtime.GCSettings.LatencyMode}" );
 
 				//---------------------------------------------------------------
 				//Open the server, players can now connect

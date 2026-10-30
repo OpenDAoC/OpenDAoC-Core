@@ -1,7 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.Commands;
+using DOL.GS.PacketHandler.Client.v168;
+using StateFlags = DOL.GS.PacketHandler.Client.v168.PlayerPositionUpdateHandler.StateFlags;
 
 namespace DOL.GS.Bots
 {
@@ -30,7 +34,7 @@ namespace DOL.GS.Bots
     /// specs, spells, groups and Time Trials treat it exactly like a player. It is driven by a
     /// <see cref="BotBrain"/> ticked from <see cref="BotService"/> instead of client packets.
     /// </summary>
-    public class BotPlayer : FakePlayer
+    public partial class BotPlayer : FakePlayer, IGameStaticItemOwner
     {
         public BotPlayer(GameClient client, DbCoreCharacter dbChar, DBBotProfile profile, GamePlayer owner) : base(client, dbChar)
         {
@@ -38,6 +42,7 @@ namespace DOL.GS.Bots
             Owner = owner;
             Role = Enum.TryParse(profile.Role, true, out BotRole role) ? role : BotRoles.DefaultRole((eCharacterClass) profile.ClassId);
             Brain = new BotBrain(this);
+            Economy = new BotEconomy(this);
         }
 
         public DBBotProfile Profile { get; }
@@ -45,6 +50,64 @@ namespace DOL.GS.Bots
         public BotRole Role { get; set; }
         public BotStance Stance { get; set; } = BotStance.Follow;
         public BotBrain Brain { get; }
+
+        /// <summary>The autonomous party this bot plays in; null for companions.</summary>
+        public BotParty Party { get; internal set; }
+
+        /// <summary>The saved autonomous bot; null for companions.</summary>
+        public DBAutoBot AutoBot { get; internal set; }
+
+        public bool IsAutonomous => Party != null;
+
+        internal BotQuestClient QuestClient { get; } = new();
+        public BotEconomy Economy { get; }
+
+        public override void GainExperience(GainedExperienceEventArgs arguments, bool notify = true)
+        {
+            BotParty party = Party;
+            bool hunting = arguments.XPSource == eXPSource.NPC && party?.MeasuringHunting == true;
+            long before = Experience;
+            base.GainExperience(arguments, notify);
+            if (hunting && Experience > before)
+                party.RecordHuntingExperience(Experience - before);
+        }
+
+        /// <summary>
+        /// Autonomous bots take coin, and only the items their party hands them as upgrades
+        /// (BotParty.TryLoot); the rest stays on the ground for players. Companions loot as players do.
+        /// </summary>
+        TryPickUpResult IGameStaticItemOwner.TryAutoPickUpItem(WorldInventoryItem item)
+        {
+            return IsAutonomous ? TryPickUpResult.DoesNotWant : TryAutoPickUpItem(item);
+        }
+
+        TryPickUpResult IGameStaticItemOwner.TryPickUpItem(GamePlayer source, WorldInventoryItem item)
+        {
+            // Autonomous bots only take what their party hands them as an upgrade (BotParty.TryLoot).
+            return IsAutonomous && item != AllowedPickup ? TryPickUpResult.DoesNotWant : TryPickUpItem(source, item);
+        }
+
+        /// <summary>
+        /// Level ups add stats as for players; bots don't spend spec points, so every line rises with
+        /// the level the way <see cref="BuildBody"/> sets them, and new spells and styles come in.
+        /// </summary>
+        public override void OnLevelUp(int previouslevel)
+        {
+            base.OnLevelUp(previouslevel);
+            RaiseSpecsToLevel();
+            RefreshSpecDependantSkills(false);
+            Brain.ForgetSpells();
+            Party?.OnMemberLevelled(this, previouslevel);
+        }
+
+        private void RaiseSpecsToLevel()
+        {
+            foreach (Specialization spec in GetSpecList())
+            {
+                if (spec != null)
+                    spec.Level = Math.Min((int) Level, 50);
+            }
+        }
 
         /// <summary>
         /// A real client reports whether its target is in view; bots have none, so spells and attacks would
@@ -86,8 +149,66 @@ namespace DOL.GS.Bots
             return true;
         }
 
+        public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
+        {
+            if (AutoBot != null && enemy is GameNPC)
+            {
+                AutoBot.Kills++;
+                if (Party?.Kills.Note(enemy, GameLoop.GameLoopTime) == true)
+                    Party.OnKill((GameNPC) enemy);
+            }
+            base.EnemyKilled(enemy, measure);
+        }
+
+        /// <summary>
+        /// Other clients see a player sit from the sitting flag in its position updates, which a real
+        /// client sets itself. Bots have none, so set it here and send a position update straight away.
+        /// </summary>
+        public override void Sit(bool sit)
+        {
+            base.Sit(sit);
+            if (!IsAlive)
+                return;
+
+            StateFlags flags = IsSitting ? StateFlags | PlayerPositionUpdateHandler.StateFlags.SITTING : StateFlags & ~PlayerPositionUpdateHandler.StateFlags.SITTING;
+            if (flags == StateFlags)
+                return;
+            StateFlags = flags;
+            OnPositionUpdateFromPacket(new(X, Y, Z));
+        }
+
+        /// <summary>Anyone examining a bot sees how far it is through its level; GMs see what it is up to.</summary>
+        public override System.Collections.IList GetExamineMessages(GamePlayer player)
+        {
+            System.Collections.IList list = base.GetExamineMessages(player);
+            if (player.Client.Account.PrivLevel < (uint) ePrivLevel.GM)
+                list.Add(ExperienceExamineLine());
+            return list;
+        }
+
+        protected override System.Collections.Generic.IEnumerable<string> GetDetailedExamineLines()
+        {
+            foreach (string line in base.GetDetailedExamineLines())
+                yield return line;
+
+            yield return $"Bot: {Role}{(Owner != null ? $" companion of {Owner.Name}, {Stance}" : string.Empty)}{(AutoBot != null ? $", {AutoBot.Kills} kills, {AutoBot.Deaths} deaths" : string.Empty)}.";
+            if (Party != null)
+            {
+                yield return $"Party: {Party.Describe()}";
+                yield return $"Pull: {Party.PullInfo}";
+            }
+            yield return $"Spells: {Brain.SpellSummary}. Heal: {Brain.LastHealInfo}.";
+            // What the server last told the bot, e.g. why a spell failed (its client shows nobody).
+            if (Client?.Out is DummyPacketLib packets)
+                yield return $"Heard: {string.Join(" | ", packets.RecentMessages().TakeLast(4))}";
+            yield return $"Last tactic: {(string.IsNullOrEmpty(Brain.LastTactic) ? "none" : Brain.LastTactic)}; said: \"{Brain.LastSaid}\"{(string.IsNullOrEmpty(Brain.LastError) ? string.Empty : $"; error: {Brain.LastError}")}.";
+        }
+
         public override void Die(GameObject killer)
         {
+            if (AutoBot != null)
+                AutoBot.Deaths++;
+            Party?.NoteDeath(this, killer);
             base.Die(killer);
             Brain.OnDied();
         }
@@ -150,6 +271,69 @@ namespace DOL.GS.Bots
             }
         }
 
+        /// <summary>
+        /// Bots have every line at their level by design, more than a player's spec points allow. The
+        /// player check would respec them on every load (and log a warning per bot); they keep their lines.
+        /// </summary>
+        public override int VerifySpecPoints() => 0;
+
+        /// <summary>Autonomous bots keep a real character row: level, money, specs, inventory.</summary>
+        protected override bool PersistsToDatabase => IsAutonomous && AutoBot != null;
+
+        /// <summary>
+        /// Saves the game makes on its own (level-up and the like) go to the background writer: with
+        /// thousands of bots levelling, saving on the game loop cost a second every 30 s.
+        /// </summary>
+        /// <summary>
+        /// The bot's own list spells (worked out by its brain): the game reads these to start reuse timers
+        /// after a cast, and the player list, built through shared spell line state, came out empty or
+        /// wrong for bots - Boon from Eir (15 minute reuse) was cast back to back.
+        /// </summary>
+        public override List<(SpellLine, List<Skill>)> GetAllUsableListSpells(bool update = false)
+        {
+            List<(SpellLine, List<Skill>)> own = Brain?.UsableListSpells;
+            return own is { Count: > 0 } ? own : base.GetAllUsableListSpells(update);
+        }
+
+        public override void SaveIntoDatabase()
+        {
+            if (PersistsToDatabase && BotWrites.InBackground && !BotWrites.OnWriterThread)
+            {
+                AutoBotManager.SaveCharacter(this);
+                return;
+            }
+            base.SaveIntoDatabase();
+        }
+
+        /// <summary>A new body or corrected restore position must be saved once the bot enters the world.</summary>
+        internal bool NeedsFirstSave { get; set; }
+
+        /// <summary>
+        /// A bot loaded from its saved character: it keeps its stats, specs, money and inventory. Specs
+        /// follow the level as always; armour is only made if it has none (an older bot, or lost items).
+        /// </summary>
+        internal void RestoreBody()
+        {
+            RaiseSpecsToLevel();
+            RefreshSpecDependantSkills(false);
+
+            Health = MaxHealth;
+            eInventorySlot[] armour = { eInventorySlot.HeadArmor, eInventorySlot.HandsArmor, eInventorySlot.FeetArmor,
+                eInventorySlot.TorsoArmor, eInventorySlot.LegsArmor, eInventorySlot.ArmsArmor };
+            if (armour.All(slot => Inventory.GetItem(slot) == null))
+                GenerateGear();
+            EquipBestWeapons();
+
+            if (Inventory.GetItem(eInventorySlot.RightHandWeapon) != null)
+                SwitchWeapon(eActiveWeaponSlot.Standard);
+            else if (Inventory.GetItem(eInventorySlot.TwoHandWeapon) != null)
+                SwitchWeapon(eActiveWeaponSlot.TwoHanded);
+
+            Health = MaxHealth;
+            Mana = MaxMana;
+            Endurance = MaxEndurance;
+        }
+
         /// <summary>Gives the bot the owner's level and a fresh set of gear and specs.</summary>
         internal void BuildBody(byte level)
         {
@@ -157,11 +341,7 @@ namespace DOL.GS.Bots
             ChangeClass((eCharacterClass) Profile.ClassId);
 
             // ChangeClass maxes every line at 50; keep bots to what a player of this level could have.
-            foreach (Specialization spec in GetSpecList())
-            {
-                if (spec != null)
-                    spec.Level = Math.Min((int) Level, 50);
-            }
+            RaiseSpecsToLevel();
 
             ApplyCharacterStatGrowth();
             RefreshSpecDependantSkills(false);

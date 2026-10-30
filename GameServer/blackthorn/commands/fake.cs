@@ -134,8 +134,13 @@ namespace DOL.GS.Commands
         /// <summary>Whether this fake player reads stats from the max-stat table instead of its gear.</summary>
         public virtual bool UsesMaxStats => true;
 
+        /// <summary>Fake players live in memory only, unless a subclass keeps a real character row (autonomous bots).</summary>
+        protected virtual bool PersistsToDatabase => false;
+
         public override void SaveIntoDatabase()
-        { 
+        {
+            if (PersistsToDatabase)
+                base.SaveIntoDatabase();
         }
         public void OnRez(PerformanceMeasurer measure)
         {
@@ -236,7 +241,7 @@ namespace DOL.GS.Commands
             fakeClient.Version = GameClient.eClientVersion.Version1127;
             fakeClient.ClientType = GameClient.eClientType.LabyrinthOfTheMinotaur;
             fakeClient.Account = account;
-            fakeClient.Out = new DummyPacketLib();
+            fakeClient.Out = new DummyPacketLib { Capture = false };
             fakeClient.OnConnect(sessionId);
 
             FakePlayer player = new FakePlayer(fakeClient, character);
@@ -313,6 +318,7 @@ namespace DOL.GS.Commands
                 this.ChangeBaseStat(kvp.Key, (short)kvp.Value);
             }
             this.LoadClassSpecializations(false);
+            this.Realm = randomRace.Realm;
             
             // Set all specializations to max level
             foreach (var spec in this.GetSpecList())
@@ -323,6 +329,15 @@ namespace DOL.GS.Commands
                 }
             }
             
+            GenerateGear();
+        }
+
+        /// <summary>
+        /// Replaces the fake player's gear with a fresh generated set for its class and level: armour,
+        /// necklace and cloak are equipped, weapons go to the backpack. Old equipment moves to the backpack.
+        /// </summary>
+        public void GenerateGear()
+        {
             List<eInventorySlot> bodySlots = new List<eInventorySlot>();
             bodySlots.Add(eInventorySlot.ArmsArmor);
             bodySlots.Add(eInventorySlot.FeetArmor);
@@ -341,7 +356,6 @@ namespace DOL.GS.Commands
                 this.Inventory.MoveItem((eInventorySlot)item.SlotPosition, eInventorySlot.FirstEmptyBackpack, item.Count);
             }
 
-            this.Realm = randomRace.Realm;
             eRealm realm = this.Realm;
             eCharacterClass charclass = (eCharacterClass)this.CharacterClass.ID;
             eObjectType armorType = LootGeneratorUniqueItem.GetArmorType(realm, charclass, (byte)(this.Level));
@@ -817,7 +831,7 @@ namespace DOL.GS.Commands
             SessionId sessionId = GameServer.Instance.GetNewSessionId();
             fakeClient.ClientType = GameClient.eClientType.LabyrinthOfTheMinotaur;
             fakeClient.Account = account;
-            fakeClient.Out = new DummyPacketLib();
+            fakeClient.Out = new DummyPacketLib { Capture = false };
             fakeClient.Version = GameClient.eClientVersion.Version1127;
             fakeClient.OnConnect(sessionId);
 

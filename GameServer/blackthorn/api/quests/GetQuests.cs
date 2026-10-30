@@ -421,6 +421,7 @@ namespace DOL.GS
                             id = $"quest_{quest.ID}",
                             name = $"{quest.Name}",
                             type = EMapMarkerType.QuestAccept.GetStringValue(),
+                            objectId = giver.InternalID,
                             x = markerX,
                             y = markerY,
                             z = giver.Z,
@@ -1356,35 +1357,43 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Appends the turn-in markers for a quest's givers. Owned quests carry these on top of their goal
+        /// Appends the quest's configured turn-in markers, falling back to its givers. Owned quests carry these on top of their goal
         /// markers; the quest fetch and the realtime progress push must both include them so either path
         /// yields the same marker set.
         /// </summary>
         internal static void AddQuestGiverFinishMarkers(List<BTUIMapMarker> target, PlayerRewardQuestProgress quest)
         {
-            if (target == null || quest.Givers == null)
-            {
-                return;
-            }
+            if (target == null) return;
+
+            // A quest may end at somebody other than its giver. Resolve the configured finishers
+            // from the world index so launcher navigation and headless players get the real turn-in.
+            bool addedFinisher = false;
+            if (quest.FinisherInternalIDs != null)
+                foreach (string internalId in quest.FinisherInternalIDs)
+                    addedFinisher |= AddFinishMarker(NpcMgr.GetNPCByInternalID(internalId));
+            if (addedFinisher || quest.Givers == null) return;
 
             foreach (GameObject giver in quest.Givers)
+                AddFinishMarker(giver);
+
+            bool AddFinishMarker(GameObject giver)
             {
                 if (giver?.CurrentZone == null)
-                {
-                    continue;
-                }
+                    return false;
 
                 target.Add(new BTUIMapMarker()
                 {
                     id = $"quest_{quest.ID}_finish",
                     name = $"{giver.Name}",
                     type = EMapMarkerType.QuestFinish.GetStringValue(),
+                    objectId = giver.InternalID,
                     x = giver.X - (giver.CurrentZone.XOffset),
                     y = giver.Y - (giver.CurrentZone.YOffset),
                     z = giver.Z,
                     zoneId = giver.CurrentZone.ID,
                     questId = quest.ID,
                 });
+                return true;
             }
         }
 

@@ -59,6 +59,7 @@
       <Compile Remove="IntegrationTests\**" />
       <Compile Remove="UnitTests\**" />
       <Compile Remove="TimeTrials\**" />
+      <Compile Remove="Bots\**" />
       <Compile Remove="Benchmarks\**" />
     </ItemGroup>
     <Target Name="CopyFiles" AfterTargets="AfterBuild">

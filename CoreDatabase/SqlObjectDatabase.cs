@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -103,6 +104,173 @@ namespace DOL.Database
             return rawInput.Replace("’", "\\’");
         }
         #endregion
+
+        /// <summary>
+        /// Inserts two new rows in one transaction and statement. Both must belong to the same
+        /// registered, relation-free table with non-generated primary keys. Object state and
+        /// pre-cache entries are published only after commit, so a rejected pair stays unpersisted.
+        /// </summary>
+        public bool AddObjectsAtomically(DataObject first, DataObject second)
+            => WriteRowAndPair(null, first, second);
+
+        /// <summary>
+        /// Saves one existing row and inserts a new pair in a single transaction. Only the
+        /// supplied row's mapped fields are saved; its related objects are not persisted.
+        /// A missing row or failed insert rolls back all three row writes.
+        /// </summary>
+        public bool SaveRowAndAddObjectsAtomically(DataObject row, DataObject first, DataObject second)
+            => row != null && WriteRowAndPair(row, first, second);
+
+        private bool WriteRowAndPair(DataObject row, DataObject first, DataObject second)
+        {
+            if (first == null || second == null || ReferenceEquals(first, second) || first.GetType() != second.GetType()
+                || !first.AllowAdd || !second.AllowAdd || first.IsDatabaseWriteProtected || second.IsDatabaseWriteProtected
+                || first.IsPersisted || second.IsPersisted)
+                return false;
+
+            DataTableHandler table = GetTableHandler(first.GetType());
+            if (table == null || table.HasRelations)
+                return false;
+
+            foreach (ElementBinding binding in table.FieldElementBindings)
+                if (binding.PrimaryKey?.AutoIncrement == true)
+                    return false;
+
+            DataTableHandler rowTable = null;
+            if (row != null)
+            {
+                if (!row.IsPersisted || row.IsDeleted || row.IsDatabaseWriteProtected)
+                    return false;
+                rowTable = GetTableHandler(row.GetType());
+                if (rowTable == null)
+                    return false;
+            }
+
+            bool diagnostics = DatabaseDiagnostics.IsRecordingEnabled;
+            long start = diagnostics ? MonotonicTime.NowMs : 0;
+            DbConnection connection = null;
+            DbTransaction transaction = null;
+            bool committed = false;
+            try
+            {
+                first.ObjectId ??= IdGenerator.GenerateID();
+                second.ObjectId ??= IdGenerator.GenerateID();
+                StringBuilder sql = new();
+                sql.Append("INSERT INTO `").Append(table.TableName).Append("` (");
+                int column = 0;
+                foreach (ElementBinding binding in table.FieldElementBindings)
+                {
+                    if (column++ > 0) sql.Append(',');
+                    sql.Append('`').Append(binding.ColumnName).Append('`');
+                }
+                sql.Append(") VALUES (");
+                List<QueryParameter> parameters = new(column * 2);
+                for (int rowIndex = 0; rowIndex < 2; rowIndex++)
+                {
+                    if (rowIndex > 0) sql.Append(",(");
+                    column = 0;
+                    foreach (ElementBinding binding in table.FieldElementBindings)
+                    {
+                        if (column > 0) sql.Append(',');
+                        string parameter = $"@p{rowIndex}_{column++}";
+                        sql.Append(parameter);
+                        parameters.Add(CreateQueryParameter(parameter, binding, rowIndex == 0 ? first : second));
+                    }
+                    sql.Append(')');
+                }
+
+                connection = CreateConnection(ConnectionString);
+                OpenConnection(connection);
+                transaction = connection.BeginTransaction();
+                if (row != null)
+                {
+                    List<ElementBinding> dirty = row.GetDirtyBindings(rowTable);
+                    if (dirty.Count == 0)
+                        return false;
+                    StringBuilder update = new();
+                    update.Append("UPDATE `").Append(rowTable.TableName).Append("` SET ");
+                    List<QueryParameter> updateParameters = new(dirty.Count + 1);
+                    for (int i = 0; i < dirty.Count; i++)
+                    {
+                        if (i > 0) update.Append(',');
+                        string parameter = $"@u{i}";
+                        update.Append('`').Append(dirty[i].ColumnName).Append("`=").Append(parameter);
+                        updateParameters.Add(CreateQueryParameter(parameter, dirty[i], row));
+                    }
+                    update.Append(" WHERE ");
+                    int keys = 0;
+                    foreach (ElementBinding binding in rowTable.FieldElementBindings)
+                    {
+                        if (binding.PrimaryKey == null) continue;
+                        if (keys > 0) update.Append(" AND ");
+                        string parameter = $"@k{keys++}";
+                        update.Append('`').Append(binding.ColumnName).Append("`=").Append(parameter);
+                        updateParameters.Add(CreateQueryParameter(parameter, binding, row));
+                    }
+                    if (keys == 0)
+                        return false;
+                    using DbCommand updateCommand = connection.CreateCommand();
+                    updateCommand.Transaction = transaction;
+                    updateCommand.CommandText = update.ToString();
+                    FillSQLParameter(updateParameters, updateCommand.Parameters);
+                    if (updateCommand.ExecuteNonQuery() != 1)
+                        return false;
+                }
+                using DbCommand command = connection.CreateCommand();
+                command.Transaction = transaction;
+                command.CommandText = sql.ToString();
+                FillSQLParameter(parameters, command.Parameters);
+                if (command.ExecuteNonQuery() != 2)
+                    return false;
+                transaction.Commit();
+                committed = true;
+
+                first.Dirty = second.Dirty = false;
+                first.IsPersisted = second.IsPersisted = true;
+                first.IsDeleted = second.IsDeleted = false;
+                if (row != null)
+                {
+                    row.Dirty = false;
+                    row.TakeSnapshot();
+                    if (rowTable.UsesPreCaching && rowTable.PrimaryKey != null)
+                        rowTable.SetPreCachedObject(rowTable.PrimaryKey.GetValue(row), row);
+                }
+                if (table.UsesPreCaching && table.PrimaryKey != null)
+                {
+                    table.SetPreCachedObject(table.PrimaryKey.GetValue(first), first);
+                    table.SetPreCachedObject(table.PrimaryKey.GetValue(second), second);
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"Could not insert row pair into {table.TableName}", ex);
+                // A post-commit cache failure must not tell the caller to refund a saved purchase.
+                return committed;
+            }
+            finally
+            {
+                if (transaction != null)
+                {
+                    if (!committed)
+                    {
+                        try { transaction.Rollback(); }
+                        catch (Exception ex) { if (log.IsErrorEnabled) log.Error("Could not roll back row pair", ex); }
+                    }
+                    try { transaction.Dispose(); }
+                    catch (Exception ex) { if (log.IsErrorEnabled) log.Error("Could not dispose row-pair transaction", ex); }
+                }
+                if (connection != null)
+                {
+                    try { CloseConnection(connection); }
+                    catch (Exception ex) { if (log.IsErrorEnabled) log.Error("Could not close row-pair connection", ex); }
+                }
+                if (diagnostics)
+                    DatabaseDiagnostics.Record(row == null ? table.TableName : rowTable.TableName + "+" + table.TableName,
+                        row == null ? "insert" : "transaction", MonotonicTime.NowMs - start, committed ? row == null ? 2 : 3 : 0);
+            }
+        }
 
         #region ObjectDatabase Objects Implementations
         /// <summary>

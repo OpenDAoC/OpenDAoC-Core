@@ -108,6 +108,11 @@ namespace DOL.GS.PacketHandler.Client.v168
                     foreach (string message in target.GetExamineMessages(actionSource))
                         actionSource.Out.SendMessage(message, eChatType.CT_Action, eChatLoc.CL_SystemWindow);
 
+                    // The client examines player objects on right-click instead of sending
+                    // ObjectInteractRequest. Player dummies still need their configuration menu.
+                    if (target is TrainingDummyPlayer dummy)
+                        dummy.Interact(actionSource);
+
                     // Race to 50 blocks most interaction with non-racers, so call it out in a color that stands out.
                     if (target is GamePlayer targetPlayer && CharacterModeRules.IsRaceTo50(targetPlayer))
                     {

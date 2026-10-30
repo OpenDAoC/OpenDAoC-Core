@@ -378,7 +378,8 @@ namespace DOL.GS
                     subZoneIndex = GetSubZoneOffset(line, column);
                     subZone = _subZones[subZoneIndex];
 
-                    if (subZone[objectType].Count == 0)
+                    WriteLockedLinkedList<GameObject> objects = subZone.GetObjectsIfAllocated(objectType);
+                    if (objects == null || objects.Count == 0)
                         continue;
 
                     int xLeft = column << SUBZONE_SHIFT;
@@ -393,7 +394,7 @@ namespace DOL.GS
                     // If the subzone being checked is fully enclosed within the radius and we don't care about Z, add all objects without checking the distance.
                     ignoreDistance = CheckSubZoneMaxDistance(xInZone, yInZone, xLeft, xRight, yTop, yBottom, sqRadius);
 
-                    foreach (LinkedListNode<GameObject> node in subZone[objectType])
+                    foreach (LinkedListNode<GameObject> node in objects)
                     {
                         GameObject gameObject = node.Value;
 
@@ -647,7 +648,9 @@ namespace DOL.GS
             {
                 foreach (SubZone subZone in _subZones)
                 {
-                    foreach (LinkedListNode<GameObject> node in subZone[eGameObjectType.NPC])
+                    WriteLockedLinkedList<GameObject> objects = subZone.GetObjectsIfAllocated(eGameObjectType.NPC);
+                    if (objects == null) continue;
+                    foreach (LinkedListNode<GameObject> node in objects)
                     {
                         currentNPC = (GameNPC) node.Value;
 
@@ -745,7 +748,9 @@ namespace DOL.GS
             {
                 foreach (SubZone subZone in _subZones)
                 {
-                    foreach (LinkedListNode<GameObject> node in subZone[eGameObjectType.PLAYER])
+                    WriteLockedLinkedList<GameObject> objects = subZone.GetObjectsIfAllocated(eGameObjectType.PLAYER);
+                    if (objects == null) continue;
+                    foreach (LinkedListNode<GameObject> node in objects)
                     {
                         currentPlayer = (GamePlayer)node.Value;
                         list.Add(currentPlayer);

@@ -468,13 +468,33 @@ namespace DOL.AI.Brain
                 if (player.effectListComponent.ContainsEffectForEffectType(eEffect.Shade))
                     continue;
 
-                if (Properties.CHECK_LOS_BEFORE_AGGRO)
+                if (!Properties.CHECK_LOS_BEFORE_AGGRO)
+                    AddToAggroList(player);
+                else if (player is not DOL.GS.Commands.FakePlayer)
                     SendPlayerAggroLosCheck(player, player);
                 else
-                    AddToAggroList(player);
+                {
+                    // A fake player (bot) has no client to answer the check: ask a real player nearby
+                    // instead, or aggro without one, as with LoS checks turned off.
+                    GamePlayer losChecker = FindRealPlayerNear(player);
+                    if (losChecker != null)
+                        SendPlayerAggroLosCheck(losChecker, player);
+                    else
+                        AddToAggroList(player);
+                }
 
                 // We don't know if the LoS check will be positive, so we have to ask other players
             }
+        }
+
+        private GamePlayer FindRealPlayerNear(GamePlayer target)
+        {
+            foreach (GamePlayer player in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                if (player is not DOL.GS.Commands.FakePlayer && player.ObjectState == GameObject.eObjectState.Active && player.CurrentRegion == target.CurrentRegion)
+                    return player;
+            }
+            return null;
         }
 
         protected AggroCandidateLoop<GamePlayer> BuildPlayerAggroCandidateLoop()

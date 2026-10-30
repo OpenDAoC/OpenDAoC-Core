@@ -29,6 +29,7 @@ namespace DOL.GS
         public int ClientCount => _clientCount;
         public static ClientService Instance { get; }
         public List<GameClient> FakeClientsToAddToWorld = new(); // [BT]
+        private const int FakeClientsAddedPerTick = 40;
 
         static ClientService()
         {
@@ -62,7 +63,9 @@ namespace DOL.GS
                     }
                     else
                     {
-                        foreach (GameClient client in FakeClientsToAddToWorld.ToList())
+                        // A few per tick: entering the world is costly, and hundreds of bots spawned or
+                        // restored at once stalled the game loop for seconds in one tick.
+                        foreach (GameClient client in FakeClientsToAddToWorld.Take(FakeClientsAddedPerTick).ToList())
                         {
                             if (client.Player == null)
                             {
@@ -70,7 +73,8 @@ namespace DOL.GS
                                 continue;
                             } 
                             bool added = client.Player.AddToWorld();
-                            log.Info($"Fake client added? {added}");
+                            if (log.IsDebugEnabled)
+                                log.Debug($"Fake client added? {added}");
                            // client.Player.LastPositionUpdatePoint = new(client.Player.X, client.Player.Y, client.Player.Z);
                             client.Player.LastPositionUpdateZone = client.Player.CurrentZone;
                             client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
@@ -78,7 +82,8 @@ namespace DOL.GS
                             client.Player.Mana = client.Player.MaxMana;
                             client.Player.Endurance = client.Player.MaxEndurance;
                             FakePlayerService.FakePlayers.Add(client.Player as FakePlayer);
-                            log.Info($"Spawned fake client");
+                            if (log.IsDebugEnabled)
+                                log.Debug($"Spawned fake client");
                             FakeClientsToAddToWorld.Remove(client);
                         }
                     }
