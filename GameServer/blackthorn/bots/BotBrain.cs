@@ -1785,8 +1785,10 @@ namespace DOL.GS.Bots
             _groupList.Clear();
             if (Party != null && _bot.Group != null)
             {
-                foreach (BotPlayer member in Party.Members)
+                IReadOnlyList<BotPlayer> members = Party.Members;
+                for (int i = 0; i < members.Count; i++)
                 {
+                    BotPlayer member = members[i];
                     if (member.Group == _bot.Group)
                         _groupList.Add(member);
                 }

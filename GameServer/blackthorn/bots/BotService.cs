@@ -44,8 +44,10 @@ namespace DOL.GS.Bots
             _parties.AddRange(AutoBotManager.LiveParties);
             foreach (BotParty party in _parties)
             {
-                foreach (BotPlayer bot in party.Members)
+                IReadOnlyList<BotPlayer> members = party.Members;
+                for (int i = 0; i < members.Count; i++)
                 {
+                    BotPlayer bot = members[i];
                     if (bot.ObjectState != GameObject.eObjectState.Active || !bot.JoinedOwner)
                     {
                         _settingUp.Add(bot);
@@ -65,8 +67,10 @@ namespace DOL.GS.Bots
         private static void TickParty(BotParty party)
         {
             party.AccountTime(GameLoop.GameLoopTime);
-            foreach (BotPlayer bot in party.Members)
+            IReadOnlyList<BotPlayer> members = party.Members;
+            for (int i = 0; i < members.Count; i++)
             {
+                BotPlayer bot = members[i];
                 if (bot.ObjectState == GameObject.eObjectState.Active && bot.JoinedOwner && !Instance._settingUp.Contains(bot))
                     Guarded(bot, static bot => bot.Brain.Tick());
             }
