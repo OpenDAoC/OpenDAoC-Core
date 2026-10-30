@@ -9,21 +9,20 @@ namespace Blackthorn.Bots.Tests;
 public sealed class BotJsonResponseTests
 {
     [Fact]
-    public void QuestResponseDeserializesDirectlyWithoutChangingTheQuestData()
+    public void QuestResponseKeepsDecisionDataAndSkipsUnknownEnvelopeFields()
     {
         const string json = """
             {"success":true,"playerLevel":40,"quests":[{"ID":901,"Name":"A test quest","Level":35,"Description":"A full quest response"}],"extra":{"unused":[1,2,3]}}
             """;
-        BotQuestClient.Response expected = JObject.Parse(json).ToObject<BotQuestClient.Response>()!;
         using MemoryStream reader = new(Encoding.UTF8.GetBytes(json));
         BotQuestClient.Response actual = BotQuestClient.ReadQuestResponse(reader);
         Assert.True(actual.Success);
-        Assert.Equal(JToken.FromObject(expected).ToString(), JToken.FromObject(actual).ToString());
+        AssertQuestParity(json);
         Assert.Equal(901, Assert.Single(actual.Quests).ID);
     }
 
     [Fact]
-    public void Utf8QuestReaderPreservesStepsRewardsMarkersAndDefaults()
+    public void Utf8QuestReaderPreservesDecisionFieldsAndSkipsDisplayData()
     {
         const string json = """
             {"SUCCESS":true,"quests":[{"ID":"901","Name":"Ægir’s défi","CurrentStepId":2,"ActiveStepIds":[2,3],
@@ -48,16 +47,13 @@ public sealed class BotJsonResponseTests
     [InlineData("true")]
     [InlineData("\"plain text\"")]
     [InlineData("\"2026-10-29T12:00:00Z\"")]
-    public void QuestMetadataKeepsNewtonsoftRuntimeTypes(string metadata)
+    public void QuestMetadataIsNotRetainedByBots(string metadata)
     {
         string json = "{\"success\":true,\"quests\":[{\"Markers\":[{\"metadata\":" + metadata + "}]}]}";
-        BotQuestClient.Response expected = JsonConvert.DeserializeObject<BotQuestClient.Response>(json)!;
         using MemoryStream reader = new(Encoding.UTF8.GetBytes(json));
         BotQuestClient.Response actual = BotQuestClient.ReadQuestResponse(reader);
-        object expectedMetadata = expected.Quests[0].Markers[0].metadata;
         object actualMetadata = actual.Quests[0].Markers[0].metadata;
-        Assert.Equal(expectedMetadata?.GetType(), actualMetadata?.GetType());
-        Assert.Equal(JsonConvert.SerializeObject(expected), JsonConvert.SerializeObject(actual));
+        Assert.Null(actualMetadata);
     }
 
     [Theory]
@@ -80,7 +76,36 @@ public sealed class BotJsonResponseTests
     {
         BotQuestClient.Response expected = JsonConvert.DeserializeObject<BotQuestClient.Response>(json)!;
         using MemoryStream reader = new(Encoding.UTF8.GetBytes(json));
-        Assert.Equal(JsonConvert.SerializeObject(expected), JsonConvert.SerializeObject(BotQuestClient.ReadQuestResponse(reader)));
+        var actual = BotQuestClient.ReadQuestResponse(reader);
+        Assert.Equal(expected.Success, actual.Success);
+        if (expected.Quests == null) { Assert.Null(actual.Quests); return; }
+        Assert.Equal(expected.Quests.Count, actual.Quests.Count);
+        for (int i = 0; i < expected.Quests.Count; i++)
+        {
+            var a = expected.Quests[i]; var b = actual.Quests[i];
+            Assert.Equal(a.ID, b.ID);
+            Assert.Equal(a.ActiveStepIds, b.ActiveStepIds);
+            Assert.Equal(a.ExperienceReward, b.ExperienceReward);
+            Assert.Equal(a.MinLevel, b.MinLevel);
+            Assert.Equal(a.RecommendedLevel, b.RecommendedLevel);
+            Assert.Equal(a.IsFinished, b.IsFinished);
+            Assert.Equal(a.IsLocked, b.IsLocked);
+            Assert.Equal(a.IsTimeTrial, b.IsTimeTrial);
+            Assert.Equal(a.IsAreaQuest, b.IsAreaQuest);
+            Assert.Null(b.Name); Assert.Null(b.Description); Assert.Null(b.Steps);
+            Assert.Null(b.FinalRewards); Assert.Null(b.OptionalRewards);
+            if (a.Markers == null) { Assert.Null(b.Markers); continue; }
+            Assert.Equal(a.Markers.Count, b.Markers.Count);
+            for (int j = 0; j < a.Markers.Count; j++)
+            {
+                var x = a.Markers[j]; var y = b.Markers[j];
+                Assert.Equal(x.name, y.name); Assert.Equal(x.type, y.type);
+                Assert.Equal(x.objectId, y.objectId); Assert.Equal(x.questStepId, y.questStepId);
+                Assert.Equal(x.zoneId, y.zoneId);
+                Assert.Equal(x.x, y.x); Assert.Equal(x.y, y.y); Assert.Equal(x.z, y.z);
+                Assert.Null(y.metadata); Assert.Null(y.id);
+            }
+        }
     }
 
     [Fact]

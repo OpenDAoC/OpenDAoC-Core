@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
@@ -13,49 +11,36 @@ public sealed class BotJsonBufferTests
 {
     static BotQuestClient.Response ReadQuest(string metadata)
     {
-        string json = "{\"success\":true,\"quests\":[{\"Markers\":[{\"metadata\":" + metadata + "}]}]}";
+        string json = "{\"success\":true,\"quests\":[{\"ID\":7,\"Markers\":[{\"name\":\"target\",\"metadata\":" + metadata + "}]}]}";
         using MemoryStream stream = new(Encoding.UTF8.GetBytes(json));
         return BotQuestClient.ReadQuestResponse(stream);
     }
 
-    static void AssertTree(JToken expected, JToken actual)
-    {
-        Assert.Equal(expected.Type, actual.Type);
-        Assert.Equal(((IJsonLineInfo)expected).HasLineInfo(), ((IJsonLineInfo)actual).HasLineInfo());
-        Assert.Equal(((IJsonLineInfo)expected).LineNumber, ((IJsonLineInfo)actual).LineNumber);
-        Assert.Equal(((IJsonLineInfo)expected).LinePosition, ((IJsonLineInfo)actual).LinePosition);
-        if (expected is JValue value) Assert.Equal(value.Value?.GetType(), ((JValue)actual).Value?.GetType());
-        using IEnumerator<JToken> a = expected.Children().GetEnumerator(), b = actual.Children().GetEnumerator();
-        while (a.MoveNext()) { Assert.True(b.MoveNext()); AssertTree(a.Current, b.Current); }
-        Assert.False(b.MoveNext());
-        Assert.Equal(expected.ToString(Formatting.None), actual.ToString(Formatting.None));
-    }
-
     [Theory]
-    [InlineData("{\n  \"same\": 1, \"array\": [true, null, 1.25],\n  \"same\": 2, \"date\": \"2026-10-29T12:00:00Z\"\n}")]
-    [InlineData("[1234567890123456789012345678901234567890, -0, 1e400, 1e-400, \"/Date(0)/\", {\"é\":\"雪\\nvalue\"}]")]
-    public void MetadataRetainsJsonNetTypesOrderAndLineInformation(string metadata)
+    [InlineData("{\"same\":1,\"array\":[true,null,1.25],\"same\":2}")]
+    [InlineData("[1234567890123456789012345678901234567890,1e400,\"雪\"]")]
+    public void UnusedMetadataIsSkippedWithoutNumericOrCompatibilityConversion(string metadata)
     {
-        JToken expected = JToken.Parse(metadata);
-        JToken actual = Assert.IsAssignableFrom<JToken>(ReadQuest(metadata).Quests[0].Markers[0].metadata);
-        AssertTree(expected, actual);
+        var marker = Assert.Single(Assert.Single(ReadQuest(metadata).Quests).Markers);
+        Assert.Equal("target", marker.name);
+        Assert.Null(marker.metadata);
     }
 
     [Fact]
-    public void ReusedBuffersDoNotRetainFieldsOrMutateEarlierResults()
+    public void LargeDiscardedFieldsDoNotAffectSubsequentReplies()
     {
-        string content = new('雪', 40000);
-        JToken first = (JToken)ReadQuest(JsonConvert.SerializeObject(new { large = content })).Quests[0].Markers[0].metadata;
+        var first = ReadQuest(JsonConvert.SerializeObject(new { large = new string('雪', 40000) }));
         for (int i = 0; i < 30; i++)
         {
-            JToken small = (JToken)ReadQuest("{\"small\":1}").Quests[0].Markers[0].metadata;
-            Assert.Single(small.Children()); Assert.Equal(1, (int)small["small"]!);
+            var small = ReadQuest("{\"small\":1}");
+            Assert.Null(small.Quests[0].Markers[0].metadata);
+            Assert.Equal("target", small.Quests[0].Markers[0].name);
         }
-        Assert.Equal(content, (string)first["large"]!);
+        Assert.Null(first.Quests[0].Markers[0].metadata);
     }
 
     [Fact]
-    public async Task ConcurrentQuestAndActionReadersKeepIndependentBuffers()
+    public async Task ConcurrentQuestAndActionReadersKeepIndependentResults()
     {
         Task[] tasks = new Task[8];
         for (int worker = 0; worker < tasks.Length; worker++)
@@ -67,12 +52,10 @@ public sealed class BotJsonBufferTests
                 string json = JsonConvert.SerializeObject(new { success = true, text });
                 for (int i = 0; i < 30; i++)
                 {
-                    JObject metadata = (JObject)ReadQuest(json).Quests[0].Markers[0].metadata;
-                    Assert.Equal(text, (string)metadata["text"]!);
+                    Assert.Null(ReadQuest(json).Quests[0].Markers[0].metadata);
                     using MemoryStream stream = new(Encoding.UTF8.GetBytes(json));
                     JObject action = BotQuestClient.ReadActionResponse("market/search", stream).Json;
                     Assert.Equal(text, (string)action["text"]!);
-                    Assert.NotSame(metadata, action);
                 }
             });
         }
@@ -88,7 +71,6 @@ public sealed class BotJsonBufferTests
             Assert.ThrowsAny<JsonException>(() => BotQuestClient.ReadActionResponse("market/search", stream));
         }
         using MemoryStream valid = new(Encoding.UTF8.GetBytes("{\"success\":true}"));
-        JObject result = BotQuestClient.ReadActionResponse("market/search", valid).Json;
-        Assert.Single(result.Properties()); Assert.True(result.Value<bool>("success"));
+        Assert.True(BotQuestClient.ReadActionResponse("market/search", valid).Json.Value<bool>("success"));
     }
 }

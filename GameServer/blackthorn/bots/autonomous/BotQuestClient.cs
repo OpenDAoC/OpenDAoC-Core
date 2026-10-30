@@ -7,6 +7,7 @@ using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Blackthorn.GS;
 using BlackthornLauncher;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
@@ -24,10 +25,8 @@ namespace DOL.GS.Bots
         private static readonly HttpClient SharedHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
         private static readonly SemaphoreSlim RequestsInFlight = new(8);
         private static readonly System.Text.Json.JsonSerializerOptions RecipeJsonOptions = new(System.Text.Json.JsonSerializerDefaults.Web);
-        private static readonly System.Text.Json.JsonSerializerOptions QuestJsonOptions = new(System.Text.Json.JsonSerializerDefaults.Web)
-        {
-            Converters = { new QuestMetadataConverter() }
-        };
+        private static readonly System.Text.Json.JsonSerializerOptions QuestJsonOptions = CreateQuestJsonOptions();
+        private static readonly BotQuestMarkerCache QuestMarkers = new();
         private static readonly Uri DefaultAddress = new("http://127.0.0.1:5000/");
         private readonly HttpClient _http;
         private readonly Uri _address;
@@ -205,8 +204,12 @@ namespace DOL.GS.Bots
         {
             try
             {
-                return System.Text.Json.JsonSerializer.Deserialize<Response>(stream, QuestJsonOptions)
+                Response response = System.Text.Json.JsonSerializer.Deserialize<Response>(stream, QuestJsonOptions)
                     ?? throw new JsonSerializationException("Missing quest response");
+                if (response.Quests != null)
+                    foreach (BTUIQuest quest in response.Quests)
+                        if (quest != null) quest.Markers = QuestMarkers.Share(quest.ID, quest.Markers);
+                return response;
             }
             catch (System.Text.Json.JsonException ex)
             {
@@ -214,24 +217,25 @@ namespace DOL.GS.Bots
             }
         }
 
-        private sealed class QuestMetadataConverter : System.Text.Json.Serialization.JsonConverter<object>
+        private static System.Text.Json.JsonSerializerOptions CreateQuestJsonOptions()
         {
-            public override object Read(ref System.Text.Json.Utf8JsonReader reader, Type type, System.Text.Json.JsonSerializerOptions options)
+            // The HTTP routes still return the real launcher response. A bot only retains the
+            // fields used by BotQuesting; skip rich display data before allocating its objects.
+            var resolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver();
+            resolver.Modifiers.Add(static info =>
             {
-                // Marker metadata is intentionally untyped. Keep its Json.NET objects,
-                // arrays and scalar/date semantics rather than returning JsonElements.
-                // Only this small subtree needs the compatibility reader; the full
-                // quest, step, reward and marker payload is read directly from UTF-8.
-                using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.ParseValue(ref reader);
-                using StringReader text = new(document.RootElement.GetRawText());
-                using JsonTextReader compatibility = new(text) { ArrayPool = JsonCharPool.Shared };
-                JToken token = JToken.ReadFrom(compatibility);
-                while (compatibility.Read()) { }
-                return token is JValue value ? value.Value : token;
-            }
-
-            public override void Write(System.Text.Json.Utf8JsonWriter writer, object value, System.Text.Json.JsonSerializerOptions options)
-                => throw new NotSupportedException("Quest response options are read-only");
+                if (info.Type != typeof(BTUIQuest) && info.Type != typeof(BTUIMapMarker)) return;
+                for (int i = info.Properties.Count - 1; i >= 0; i--)
+                {
+                    string name = info.Properties[i].Name;
+                    bool keep = info.Type == typeof(BTUIQuest)
+                        ? name is "id" or "activeStepIds" or "isFinished" or "isLocked" or "isTimeTrial"
+                            or "recommendedLevel" or "minLevel" or "experienceReward" or "isAreaQuest" or "markers"
+                        : name is "name" or "type" or "x" or "y" or "z" or "zoneId" or "objectId" or "questStepId";
+                    if (!keep) info.Properties.RemoveAt(i);
+                }
+            });
+            return new(System.Text.Json.JsonSerializerDefaults.Web) { TypeInfoResolver = resolver };
         }
 
         private sealed class JsonCharPool : IArrayPool<char>
@@ -288,6 +292,11 @@ namespace DOL.GS.Bots
             // Observe an in-flight failure even if this bot will never tick again.
             if (_pending != null) _ = _pending.ContinueWith(task => { _ = task.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
             if (_action != null) _ = _action.ContinueWith(task => { _ = task.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+            _pending = null;
+            _action = null;
+            Journal = Array.Empty<BTUIQuest>();
+            Catalog = Array.Empty<BTUIQuest>();
+            Ready = false;
             _stop.Dispose();
         }
     }
