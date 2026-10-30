@@ -852,6 +852,17 @@ namespace DOL.GS
                 .SelectMany(objs => objs).ToList();
         }
 
+        public static bool HasNPCs()
+        {
+            foreach (Region region in m_regions.Values)
+            {
+                GameObject[] objects = region.Objects;
+                for (int i = 0; i < objects.Length; i++)
+                    if (objects[i] is GameNPC) return true;
+            }
+            return false;
+        }
+
         public static List<GameNPC> GetNPCsByTemplateId(int templateId)
         {
             return m_regions.Values.Select(r => r.Objects.OfType<GameNPC>().Where(npc => npc.NPCTemplate != null && npc.NPCTemplate.TemplateId == templateId))

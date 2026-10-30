@@ -876,7 +876,7 @@ namespace DOL.GS.Quests
         {
             DetachFromNPCs();
 
-            if (WorldMgr.GetAllNPCs().Count == 0) return;
+            if (!WorldMgr.HasNPCs()) return;
 
             this.TriggersLoaded = true;
             this.NPCsPartOf = new();
@@ -1034,13 +1034,14 @@ namespace DOL.GS.Quests
 
                 // Get all optional rewards for this quest from the DBRewardQuestReward table
 
-                var optionalRewards = GameObject.QuestRewardCache.Where(a => IsRewardForQuest(a) && a.IsOptional).ToList();
+                var optionalRewards = GameObject.GetQuestRewards(m_questID, m_dataQuest?.UUID);
                 if (optionalRewards != null && optionalRewards.Count > 0)
                 {
                     string playerClass = player?.CharacterClass?.Name?.ToLower();
                     
                     foreach (var reward in optionalRewards)
                     {
+                        if (!reward.IsOptional) continue;
                         bool classOk = true;
                         if (!string.IsNullOrEmpty(reward.ClassRequirement))
                         {
@@ -1049,7 +1050,7 @@ namespace DOL.GS.Quests
                         }
                         if (classOk && !string.IsNullOrEmpty(reward.ItemTemplateID))
                         {
-                            DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(reward.ItemTemplateID);
+                            DbItemTemplate item = DOL.GS.Scripts.StartDbCache.GetItemTemplate(reward.ItemTemplateID);
                             if (item != null)
                             {
                                 AddRewardTemplates(m_optionalRewards, reward, item);
@@ -1069,14 +1070,15 @@ namespace DOL.GS.Quests
                 // Get all final rewards for this quest from the DBRewardQuestReward table
               //  var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>("QuestID = ? AND IsOptional = '0'", m_questID);
                // var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_questID).And(DB.Column("IsOptional").IsEqualTo(0)));
-                var finalRewards = GameObject.QuestRewardCache.Where(a => IsRewardForQuest(a) && a.IsOptional == false).ToList();
+                var finalRewards = optionalRewards;
                 if (finalRewards != null && finalRewards.Count > 0)
                 {
                     foreach (var reward in finalRewards)
                     {
+                        if (reward.IsOptional) continue;
                         if (!string.IsNullOrEmpty(reward.ItemTemplateID))
                         {
-                            DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(reward.ItemTemplateID);
+                            DbItemTemplate item = DOL.GS.Scripts.StartDbCache.GetItemTemplate(reward.ItemTemplateID);
                             if (item != null)
                             {
                                 AddRewardTemplates(m_finalRewards, reward, item);
