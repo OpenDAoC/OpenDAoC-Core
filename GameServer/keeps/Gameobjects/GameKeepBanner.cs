@@ -117,19 +117,22 @@ namespace DOL.GS.Keeps
 					Component = new GameKeepComponent();
 					Component.Keep = keep;
 
-					if (keep.Banners.ContainsKey(sKey) == false)
+					lock (keep.Banners)
 					{
-						Component.Keep.Banners.Add(sKey, this);
-						if (this.Model == AlbionGuildModel || this.Model == MidgardGuildModel || this.Model == HiberniaGuildModel)
-							BannerType = eBannerType.Guild;
-						else BannerType = eBannerType.Realm;
-						if (BannerType == eBannerType.Guild && Component.Keep.Guild != null)
-							ChangeGuild();
-						else ChangeRealm();
-						break;
+						if (keep.Banners.ContainsKey(sKey) == false)
+						{
+							Component.Keep.Banners.Add(sKey, this);
+							if (this.Model == AlbionGuildModel || this.Model == MidgardGuildModel || this.Model == HiberniaGuildModel)
+								BannerType = eBannerType.Guild;
+							else BannerType = eBannerType.Realm;
+							if (BannerType == eBannerType.Guild && Component.Keep.Guild != null)
+								ChangeGuild();
+							else ChangeRealm();
+							break;
+						}
+						else if (log.IsWarnEnabled)
+							log.Warn($"LoadFromDatabase(): KeepID {keep.KeepID} already a banner using ObjectID {sKey}");
 					}
-					else if (log.IsWarnEnabled)
-						log.Warn($"LoadFromDatabase(): KeepID {keep.KeepID} already a banner using ObjectID {sKey}");
 				}
 			}// foreach
 		}
