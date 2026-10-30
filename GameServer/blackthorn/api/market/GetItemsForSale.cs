@@ -48,6 +48,8 @@ namespace DOL.GS
             //     List<AppInventoryItem> items = MarketCache.Items.Where(A => A.OwnerID == player.ObjectId + "-forsale").Select(A => new AppInventoryItem(A)).OrderBy(a => a.secondsSinceList).ToList();
 
             List<AppInventoryItem> items = new();
+            foreach (DbInventoryItem item in MarketCache.SearchItems(new ItemQuery(Owner: player.InternalID + "-forsale")))
+                items.Add(new AppInventoryItem(item));
             log.Info($"Got {items.Count} items for sale by player");
             await c.Response.WriteAsJsonAsync(new
             {

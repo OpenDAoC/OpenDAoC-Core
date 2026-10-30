@@ -208,65 +208,49 @@ namespace DOL.GS
 			return true;
 		}
 
-		public virtual bool CheckSecondCraftingSkillRequirement(GamePlayer player, Recipe recipe)
+		public bool TryGetMissingSecondarySkill(GamePlayer player, Recipe recipe, out eCraftingSkill skill,
+            out int minimumLevel, out DbItemTemplate material)
         {
-			int minimumLevel = GetSecondaryCraftingSkillMinimumLevel(recipe);
+            minimumLevel = GetSecondaryCraftingSkillMinimumLevel(recipe);
+            skill = eCraftingSkill.NoCrafting;
+            material = null;
+            if (minimumLevel <= 0) return false;
+            foreach (Ingredient ingredient in recipe.IngredientSpan)
+            {
+                eCraftingSkill required = ingredient.Material.Model switch
+                {
+                    522 or 537 => eCraftingSkill.ClothWorking,
+                    521 => eCraftingSkill.LeatherCrafting,
+                    519 => eCraftingSkill.MetalWorking,
+                    520 => eCraftingSkill.WoodWorking,
+                    _ => eCraftingSkill.NoCrafting
+                };
+                if (required == eCraftingSkill.NoCrafting || player.GetCraftingSkillValue(required) >= minimumLevel) continue;
+                skill = required;
+                material = ingredient.Material;
+                return true;
+            }
+            return false;
+        }
 
-			if (minimumLevel <= 0)
-				return true; // no requirement needed
+        public virtual bool CheckSecondCraftingSkillRequirement(GamePlayer player, Recipe recipe)
+        {
+            if (!TryGetMissingSecondarySkill(player, recipe, out eCraftingSkill skill, out int minimumLevel, out DbItemTemplate material))
+                return true;
+            string key = skill switch
+            {
+                eCraftingSkill.ClothWorking => "NoClothworkingSkill",
+                eCraftingSkill.LeatherCrafting => "NoLeathercraftingSkill",
+                eCraftingSkill.MetalWorking => "NoMetalworkingSkill",
+                _ => "NoWoodworkingSkill"
+            };
+            player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language,
+                "AbstractCraftingSkill.CheckSecondCraftingSkillRequirement." + key, minimumLevel, material.Name),
+                eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            return false;
+        }
 
-			foreach (var ingredient in recipe.Ingredients)
-			{
-				DbItemTemplate material = ingredient.Material;
-
-				switch (material.Model)
-				{
-					case 522:   //"cloth square"
-					case 537:   //"heavy thread"
-						{
-							if (player.GetCraftingSkillValue(eCraftingSkill.ClothWorking) < minimumLevel)
-							{
-								player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CheckSecondCraftingSkillRequirement.NoClothworkingSkill", minimumLevel, material.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return false;
-							}
-							break;
-						}
-
-					case 521:   //"leather square"
-						{
-							if (player.GetCraftingSkillValue(eCraftingSkill.LeatherCrafting) < minimumLevel)
-							{
-								player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CheckSecondCraftingSkillRequirement.NoLeathercraftingSkill", minimumLevel, material.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return false;
-							}
-							break;
-						}
-
-					case 519:   //"metal bars"
-						{
-							if (player.GetCraftingSkillValue(eCraftingSkill.MetalWorking) < minimumLevel)
-							{
-								player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CheckSecondCraftingSkillRequirement.NoMetalworkingSkill", minimumLevel, material.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return false;
-							}
-							break;
-						}
-
-					case 520:   //"wooden boards"
-						{
-							if (player.GetCraftingSkillValue(eCraftingSkill.WoodWorking) < minimumLevel)
-							{
-								player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CheckSecondCraftingSkillRequirement.NoWoodworkingSkill", minimumLevel, material.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return false;
-							}
-							break;
-						}
-				}
-			}
-			return true;
-		}
-
-		public virtual bool CheckRawMaterials(GamePlayer player, Recipe recipe)
+        public virtual bool CheckRawMaterials(GamePlayer player, Recipe recipe)
         {
 			if (player.IsSimulatedPlayer) return true;
 

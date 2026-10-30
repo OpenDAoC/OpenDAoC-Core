@@ -17,7 +17,7 @@ namespace DOL.GS.Bots
     /// Role behaviour follows the companion design of OfflineDAoC's BotBrain: the healer keeps the
     /// group up first, everyone assists the owner, the tank picks up whatever is hitting others.
     /// </summary>
-    public sealed class BotBrain
+    public sealed partial class BotBrain
     {
         public const int ThinkInterval = 250;
 
@@ -28,15 +28,28 @@ namespace DOL.GS.Bots
         private const int ThreatScanRadius = 1500;
         private const int MeleeRange = 120;
         private const int HealThresholdPercent = 75;
+        private const int OutOfCombatHealPercent = 90;
+        private const int OutOfCombatHealManaPercent = 40;
         private const int EmergencyHealPercent = 45;
+        /// <summary>Hybrids heal from here when the group has no dedicated healer.</summary>
+        private const int HybridHealPercent = 60;
+        /// <summary>A healer casts damage spells only above this much power.</summary>
+        private const int HealerNukeManaPercent = 75;
+        // How far a hurt groupmate can be and still get healed (the healer walks into range): a puller
+        // hurt out at its pull is often more than 2000 away.
+        private const int HealSearchRadius = 3500;
         private const int RestBelowPercent = 60;
         private const int RestUntilPercent = 95;
         private const int StuckMilliseconds = 4000;
         private const int ReviveAfterDeathMilliseconds = 15000;
         private const int ReviveAfterCombatMilliseconds = 8000;
         private const int BuffCheckMilliseconds = 3000;
-        private const int SpellCacheMilliseconds = 30000;
-        private const int PathReplotMilliseconds = 1500;
+        // Spells change with level, specs and gear, which call ForgetSpells; the timer is only a backstop.
+        // Reading every usable skill is costly and thousands of bots did it twice a minute.
+        private const int SpellCacheMilliseconds = 300_000;
+        // Thousands of bots walking re-plan paths often enough to cost real time; a little slower is fine.
+        private const int PathReplotMilliseconds = 4000;
+        private const int PathReplotGoalMoved = 160;
 
         private readonly BotPlayer _bot;
         private long _nextThink;
@@ -74,6 +87,11 @@ namespace DOL.GS.Bots
         }
 
         private GamePlayer Owner => _bot.Owner;
+        private BotParty Party => _bot.Party;
+
+        // Who this bot keeps close to and assists: the owner for companions, the party's leader for
+        // autonomous bots (the leader itself anchors on nobody but itself).
+        private GamePlayer _anchor;
 
         public void OnTeleported()
         {
@@ -112,23 +130,46 @@ namespace DOL.GS.Bots
                 _bot.OnPositionUpdateFromPacket(new(_bot.X, _bot.Y, _bot.Z));
             }
 
+            if (_moving && _bot.IsAlive)
+                Step(now);
+
             if (now < _nextThink)
                 return;
 
             long elapsed = _lastTick == 0 ? ThinkInterval : Math.Clamp(now - _lastTick, 1, 1000);
             _lastTick = now;
-            _nextThink = now + ThinkInterval;
+            _speed = _bot.MaxSpeed;
+            _groupThisThink = null;
+            // Nothing going on: think half as often. Walking still steps every tick.
+            bool calm = Party != null && !_bot.InCombat && !Party.AnyFighting && !_bot.IsCasting;
+            _nextThink = now + (calm ? ThinkInterval * 2 : ThinkInterval);
 
-            GamePlayer owner = Owner;
-            if (owner == null || owner.ObjectState == GameObject.eObjectState.Deleted || owner.Client?.Player != owner)
+            GamePlayer owner;
+            if (Party != null)
+                owner = Party.AnchorFor(_bot);
+            else
             {
-                BotManager.Dismiss(_bot, keepActive: true);
-                return;
+                owner = Owner;
+                if (owner == null || owner.ObjectState == GameObject.eObjectState.Deleted || owner.Client?.Player != owner)
+                {
+                    BotManager.Dismiss(_bot, keepActive: true);
+                    return;
+                }
             }
+            _anchor = owner;
 
             if (!_bot.IsAlive)
             {
                 ThinkDead(now);
+                return;
+            }
+
+            // Somehow off the map (outside every zone): back home before anything else goes wrong.
+            if (Party != null && _bot.CurrentRegion != null && _bot.CurrentRegion.GetZone(_bot.X, _bot.Y) == null)
+            {
+                WorldPoint home = Party.SafeTownSpot(_bot);
+                LastTactic = "was off the map: sent home";
+                _bot.MoveTo(home.Region, (int) home.Position.X, (int) home.Position.Y, (int) home.Position.Z, _bot.Heading);
                 return;
             }
 
@@ -144,14 +185,24 @@ namespace DOL.GS.Bots
             if (_bot.IsCasting)
                 return;
 
-            if (TryHealGroup())
+            long healStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
+            bool healed = TryHealGroup();
+            ECS.Debug.Diagnostics.EndPerfCounter("Bots.Heal", healStarted);
+            if (healed)
                 return;
 
+            if (TryCureGroup())
+                return;
+
+            long targetStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
             _target = PickTarget(owner);
+            ECS.Debug.Diagnostics.EndPerfCounter("Bots.Target", targetStarted);
             if (_target != null)
             {
                 StandUp();
+                long engageStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
                 Engage(_target, elapsed);
+                ECS.Debug.Diagnostics.EndPerfCounter("Bots.Engage", engageStarted);
                 return;
             }
 
@@ -164,12 +215,39 @@ namespace DOL.GS.Bots
             if (TryResurrectGroupMember())
                 return;
 
-            if (_bot.Stance != BotStance.Stay && FollowOwner(owner, elapsed))
+            // Walking, buffing or summoning would interrupt a real crafting/enhancement timer.
+            if (_bot.IsCrafting || _bot.IsSalvagingOrRepairing || _bot.CraftTimer?.IsAlive == true)
+            {
+                Halt();
+                return;
+            }
+
+            if (owner == _bot)
+            {
+                // An autonomous party's leader: its plan says where everyone goes.
+                if (Party.ThinkLeader(this, elapsed))
+                    return;
+            }
+            else if (Party != null && Party.EconomyMovement(_bot, this, elapsed, now))
+                return;
+            else if (Party != null && Party.HoldsCamp(_bot))
+            {
+                // Hunting: wait at camp for the puller to bring the next one, as a group of players does.
+                if (HoldCamp(elapsed))
+                    return;
+            }
+            else if (_bot.Stance != BotStance.Stay && FollowOwner(owner, elapsed))
                 return;
 
             StopMoving();
 
-            if (!_bot.InCombat && TryBuffGroup(now))
+            if (!Fighting && TrySummonPet())
+                return;
+
+            if (!Fighting)
+                TryGuardHealer(now);
+
+            if (!Fighting && TryBuffGroup(now))
                 return;
 
             Rest(owner);
@@ -182,13 +260,19 @@ namespace DOL.GS.Bots
             if (_bot.Stance == BotStance.Passive)
                 return null;
 
+            // Chain pulling: while the group finishes off the last monster, the puller already fetches the
+            // next one, as players do. Waiting for every fight to end before walking out was most of the
+            // time between kills.
+            if (Party != null && Party.IsPuller(_bot) && Party.CanChainPull(_bot) && Party.NextPull(_bot, chaining: true) is GameNPC next)
+                return next;
+
             // Stick with a fight once it has started; until then the puller re-picks the nearest enemy.
-            if (IsValidTarget(_target, owner) && (_target.InCombat || !BotTrialMode.IsPuller(_bot)))
+            if (IsValidTarget(_target, owner) && !_target.IsMezzed && (_target.InCombat || !IsPuller()))
                 return _target;
 
             // Assist the owner.
-            if (owner.TargetObject is GameLiving ownerTarget && (owner.attackComponent.AttackState || owner.IsCasting || owner.InCombat)
-                && IsValidTarget(ownerTarget, owner))
+            if (owner != _bot && owner.TargetObject is GameLiving ownerTarget && (owner.attackComponent.AttackState || owner.IsCasting || owner.InCombat)
+                && IsValidTarget(ownerTarget, owner) && (Party == null || !Party.IsBeingBroughtBack(ownerTarget)))
                 return ownerTarget;
 
             // Pick up whatever is attacking the group. The tank takes what is hitting others first.
@@ -199,8 +283,10 @@ namespace DOL.GS.Bots
             // Join a fight another group member has started (e.g. the trial puller).
             foreach (GameLiving member in GroupMembers())
             {
-                if (member != _bot && member.IsAlive && member.attackComponent.AttackState
-                    && member.TargetObject is GameLiving memberTarget && IsValidTarget(memberTarget, owner))
+                // Casting at something counts: a caster nuking a monster is in a fight too.
+                if (member != _bot && member.IsAlive && (member.attackComponent.AttackState || member.IsCasting)
+                    && member.TargetObject is GameLiving memberTarget && !memberTarget.IsMezzed && IsValidTarget(memberTarget, owner)
+                    && (Party == null || !Party.IsBeingBroughtBack(memberTarget)))
                     return memberTarget;
             }
 
@@ -208,16 +294,43 @@ namespace DOL.GS.Bots
             if (BotTrialMode.IsPuller(_bot) && !AnyGroupMemberInCombat())
                 return BotTrialMode.NextObjective(_bot);
 
+            // Autonomous parties on the road: the leader takes on what it passes, the rest join in.
+            if (Party != null && Party.RoadsideTarget(_bot) is GameNPC roadside)
+                return roadside;
+
+            // Autonomous parties: followers take a monster near camp while the puller is busy.
+            if (Party != null && Party.SideTarget(_bot) is GameNPC side)
+                return side;
+
+            // Autonomous parties: the puller starts the next fight at camp.
+            if (Party != null && Party.QuestTarget(_bot) is GameNPC questTarget)
+                return questTarget;
+
+            if (Party != null && Party.IsPuller(_bot) && !Party.AnyFighting)
+                return Party.NextPull(_bot);
+
             return null;
         }
+
+        private bool IsPuller() => BotTrialMode.IsPuller(_bot) || (Party != null && Party.IsPuller(_bot));
 
         private bool IsValidTarget(GameLiving target, GamePlayer owner)
         {
             return target != null
+                // Autonomous bots fight monsters only, never players, and not the one the party is running from.
+                && (Party == null || target is GameNPC)
+                // Training dummies never die: a bot would hit one for ever.
+                && target is not GameTrainingDummy
+                && (Party == null || target != Party.RetreatFrom || GameLoop.GameLoopTime >= Party.RetreatUntil)
+                // Holding camp: never start a fight of its own, and leave the puller's pull alone while it
+                // is fetched (unless it comes for this bot); any other fight the group is in gets help
+                // wherever it is.
+                && (Party == null || !Party.HoldsCamp(_bot) || target.TargetObject == _bot || target == Party.CurrentSideTarget
+                    || (Party.IsFightingUs(target) && !Party.IsBeingBroughtBack(target)))
                 && target.IsAlive
                 && target.ObjectState == GameObject.eObjectState.Active
                 && target.CurrentRegion == _bot.CurrentRegion
-                && (target.IsWithinRadius(owner, AssistRadius) || BotTrialMode.IsObjective(_bot, target))
+                && (target.IsWithinRadius(owner, AssistRadius) || BotTrialMode.IsObjective(_bot, target) || (Party != null && Party.IsObjective(target)))
                 && GameServer.ServerRules.IsAllowedToAttack(_bot, target, true);
         }
 
@@ -227,9 +340,18 @@ namespace DOL.GS.Bots
             GameLiving best = null;
             int bestScore = int.MinValue;
 
-            foreach (GameNPC npc in _bot.GetNPCsInRadius(ThreatScanRadius))
+            // Autonomous parties share one scan per think-cycle; companions look around themselves.
+            IEnumerable<GameNPC> around = Party != null ? Party.Threats() : _bot.GetNPCsInRadius(ThreatScanRadius);
+            foreach (GameNPC npc in around)
             {
-                if (npc.TargetObject is not GameLiving victim || !members.Contains(victim) || !npc.InCombat || !IsValidTarget(npc, owner))
+                // A monster charging at the group is a threat before its first blow lands, not after.
+                if (npc.TargetObject is not GameLiving victim || !(npc.InCombat || npc.attackComponent.AttackState) || npc.IsMezzed || !IsValidTarget(npc, owner))
+                    continue;
+                // Pets count as the group: a monster on a pet is the group's fight too.
+                if (!members.Contains(victim) && !(victim is GameNPC { Brain: IControlledBrain petBrain } && members.Contains(petBrain.Owner)))
+                    continue;
+                // Only the puller's own pull is left to come to camp; anyone else under attack gets help.
+                if (Party != null && victim != _bot && Party.IsBeingBroughtBack(npc))
                     continue;
 
                 int score = -(int) _bot.GetDistanceTo(npc);
@@ -255,23 +377,58 @@ namespace DOL.GS.Bots
         {
             _bot.TargetObject = target;
 
+            if (_bot.IsSprinting)
+                _bot.Sprint(false);
+
+            if (Party != null && Party.ShouldBringBack(_bot, target, out Vector3 camp))
+            {
+                if (_bot.attackComponent.AttackState)
+                    _bot.attackComponent.StopAttack();
+                MoveTowards(camp, 100, elapsed);
+                LastTactic = $"bringing {target.Name} back to camp";
+                return;
+            }
+
+            if (TryTactics(target, elapsed))
+                return;
+
             bool caster = _bot.Role is BotRole.Caster or BotRole.Healer;
             if (_bot.Role == BotRole.Archer && TryShoot(target, elapsed))
                 return;
-            if (caster && TryDamageSpell(target, elapsed))
+            // A healer's power is for heals: it nukes only with plenty to spare. Healers spending it on
+            // damage left whole groups resting for them while the casters sat at full power.
+            bool mayNuke = _bot.Role != BotRole.Healer || _bot.ManaPercent >= HealerNukeManaPercent;
+            if (caster && mayNuke && TryDamageSpell(target, elapsed))
                 return;
 
-            // Healers, and casters only waiting on a cooldown or the interrupt lockout, hold instead of
-            // meleeing: auto-attack draws more hits, which keeps resetting the lockout. Casters melee only
-            // once they're truly out of mana for every damage spell.
-            if (_bot.Role == BotRole.Healer || (caster && HasManaForAnyDamageSpell()))
+            // Healers with damage spells, and casters only waiting on a cooldown or the interrupt lockout,
+            // hold instead of meleeing: auto-attack draws more hits, which keeps resetting the lockout.
+            // Casters melee only once they're truly out of mana for every damage spell; healers with no
+            // damage spells at all (a low level cleric) melee between heals, as a player would, rather
+            // than stand and watch.
+            // A healer out of power for every damage spell fights with its weapon too, rather than stand
+            // there being hit.
+            // A healer with power left for a heal stays out of melee as well: every blow it takes stops
+            // its next heal, and it ended up hitting monsters while the group died.
+            bool healerWithSpells = _bot.Role == BotRole.Healer && (HasManaForAnyDamageSpell() || HasManaForAnyHeal());
+            // A caster out of power in a group leaves the melee to the fighters: a robe and a staff in
+            // melee only gets it killed. It fights with its weapon alone, when no fighter in its group is
+            // left standing, or when it knows no damage spell at all yet.
+            bool knowsDamageSpells = _nukes.Count > 0 || _pbaes.Count > 0;
+            bool casterHoldsBack = caster && _bot.Role != BotRole.Healer && (HasManaForAnyDamageSpell() || (knowsDamageSpells && HasFighterStanding()));
+            if (healerWithSpells || casterHoldsBack)
             {
                 if (_bot.attackComponent.AttackState)
                     _bot.attackComponent.StopAttack();
                 StopMoving();
                 Face(target);
+                if (caster && !HasManaForAnyDamageSpell())
+                    LastTactic = NoSpellReason("holding back");
                 return;
             }
+
+            if (caster)
+                LastTactic = NoSpellReason("meleeing");
 
             int range = Math.Max(MeleeRange, _bot.attackComponent.AttackRange - 20);
             if (!_bot.IsWithinRadius(target, range))
@@ -448,6 +605,9 @@ namespace DOL.GS.Bots
                     continue;
                 if (EnemiesNear(_bot, (int) (spell.Radius * 0.7), countCenter: false) == 0)
                     continue;
+                // Area damage wakes mezzed monsters.
+                if (MezzedNear(_bot, (int) spell.Radius))
+                    continue;
                 double score = DamagePerSecond(spell) * EnemiesNear(_bot, spell.Radius, countCenter: false);
                 if (score > bestScore)
                 {
@@ -464,7 +624,12 @@ namespace DOL.GS.Bots
                     continue;
                 if (spell.SpellType == eSpellType.DamageOverTime && HasEffectOf(target, spell))
                     continue;
+                if (spell.Radius > 0 && MezzedNear(target, (int) spell.Radius))
+                    continue;
                 int hits = spell.Radius > 0 ? Math.Max(1, EnemiesNear(target, spell.Radius, countCenter: true)) : 1;
+                // Opening a pack pull: the pack isn't fighting yet, but the area nuke is what brings it all.
+                if (spell.Radius > 0 && Party != null && Party.PackPullTarget == target)
+                    hits = Math.Max(hits, Party.PackPullSize);
                 double score = DamagePerSecond(spell) * hits;
                 if (score > bestScore)
                 {
@@ -527,6 +692,27 @@ namespace DOL.GS.Bots
         {
             return spell.IsInstantCast || spell.Uninterruptible || _bot.GetInterruptRemainingDuration() <= 0
                 || EffectListService.GetAbilityEffectOnTarget(_bot, eEffect.QuickCast) != null; // Quickcast already on.
+        }
+
+        private bool HasManaForAnyHeal() =>
+            _heals.Any(heal => heal.Spell.Power <= _bot.Mana) || _groupHeals.Any(heal => heal.Spell.Power <= _bot.Mana);
+
+        /// <summary>A heal is affordable and off cooldown, and only the interrupt lockout from being hit stops it.</summary>
+        private bool HealBlockedByInterrupt() =>
+            _bot.GetInterruptRemainingDuration() > 0
+            && _heals.Any(heal => heal.Spell.Power <= _bot.Mana && _bot.GetSkillDisabledDuration(heal.Spell) <= 0);
+
+        /// <summary>A living tank or melee fighter in the bot's group, other than itself.</summary>
+        private bool HasFighterStanding() =>
+            GroupMembers().Any(member => member != _bot && member.IsAlive && member is BotPlayer { Role: BotRole.Tank or BotRole.Melee });
+
+        /// <summary>Why a caster has nothing to cast, for examine.</summary>
+        private string NoSpellReason(string doing)
+        {
+            if (_nukes.Count == 0 && _pbaes.Count == 0)
+                return $"{doing}: knows no damage spells";
+            int cheapest = _nukes.Concat(_pbaes).Min(entry => entry.Spell.Power);
+            return $"{doing}: out of power ({_bot.Mana}/{_bot.MaxMana}, cheapest nuke {cheapest})";
         }
 
         private bool HasManaForAnyDamageSpell()
@@ -623,6 +809,10 @@ namespace DOL.GS.Bots
         private void Cast(Spell spell, SpellLine line, GameLiving target)
         {
             StandUp();
+            // A spell with a cast time is interrupted by the bot's own swings: stop meleeing to cast it,
+            // as players do. Instants weave between swings.
+            if (spell.CastTime > 0 && _bot.attackComponent.AttackState)
+                _bot.attackComponent.StopAttack();
             _bot.TargetObject = target;
             if (target != null && target != _bot)
                 Face(target);
@@ -634,24 +824,36 @@ namespace DOL.GS.Bots
 
         #region Healing and support
 
+        /// <summary>What the last heal check decided and why, for examine.</summary>
+        public string LastHealInfo { get; private set; } = "not checked yet";
+
         private bool TryHealGroup()
         {
             if (_heals.Count == 0 && _groupHeals.Count == 0)
+            {
+                LastHealInfo = "knows no heals";
                 return false;
+            }
 
-            List<GameLiving> hurt = GroupMembers()
-                .Where(member => member.IsAlive && member.CurrentRegion == _bot.CurrentRegion && member.IsWithinRadius(_bot, 2000)
-                    && member.HealthPercent < HealThresholdPercent)
-                .OrderBy(member => member.HealthPercent)
-                .ToList();
-            if (hurt.Count == 0)
+            // Between fights a healer with power to spare tops everyone up, so the group can pull again at once.
+            int threshold = !Fighting && _bot.ManaPercent >= OutOfCombatHealManaPercent ? OutOfCombatHealPercent : HealThresholdPercent;
+            List<GameLiving> members = GroupMembers();
+            GameLiving patient = SelectHealPatient(_bot, members, threshold, out int hurtCount, out bool groupHasHealer);
+            if (patient == null)
+            {
+                LastHealInfo = $"nobody under {threshold}% among {members.Count} in group";
                 return false;
+            }
 
-            // Only dedicated healers top people up; hybrids step in when someone is in trouble.
-            if (_bot.Role != BotRole.Healer && hurt[0].HealthPercent > EmergencyHealPercent)
-                return false;
+            // Only dedicated healers top people up; hybrids step in when someone is in trouble, sooner
+            // when the group has no healer of its own.
+            if (_bot.Role != BotRole.Healer)
+            {
+                if (patient.HealthPercent > (groupHasHealer ? EmergencyHealPercent : HybridHealPercent))
+                    return false;
+            }
 
-            if (hurt.Count >= 3)
+            if (hurtCount >= 3)
             {
                 (Spell Spell, SpellLine Line)? groupHeal = FirstCastable(_groupHeals);
                 if (groupHeal != null)
@@ -663,9 +865,9 @@ namespace DOL.GS.Bots
             }
 
             (Spell Spell, SpellLine Line)? heal = FirstCastable(_heals);
-            if (heal == null && hurt[0].HealthPercent <= EmergencyHealPercent)
+            if (heal == null && patient.HealthPercent <= EmergencyHealPercent)
             {
-                GameLiving dying = hurt[0];
+                GameLiving dying = patient;
                 if (TryQuickcast(() =>
                 {
                     (Spell Spell, SpellLine Line)? quickHeal = FirstCastable(_heals);
@@ -677,16 +879,69 @@ namespace DOL.GS.Bots
                 }))
                     return true;
             }
+            if (heal == null && _bot.Role == BotRole.Healer && HealBlockedByInterrupt())
+            {
+                // Someone needs a heal and only the hits it is taking stop it: stop fighting, step away.
+                if (_bot.attackComponent.AttackState)
+                    _bot.attackComponent.StopAttack();
+                GameNPC attacker = _bot.GetNPCsInRadius(MeleeRange + 150).FirstOrDefault(npc => npc.IsAlive && npc.TargetObject == _bot);
+                if (attacker != null)
+                    MoveAway(attacker, 400, ThinkInterval);
+                LastTactic = "stepping back to heal";
+                return true;
+            }
             if (heal == null)
+            {
+                (Spell Spell, SpellLine Line) best = _heals.Count > 0 ? _heals[0] : _groupHeals[0];
+                LastHealInfo = $"{patient.Name} at {patient.HealthPercent}% but can't cast {best.Spell.Name}: power {best.Spell.Power}/{_bot.Mana}, "
+                    + $"cooldown {_bot.GetSkillDisabledDuration(best.Spell)}ms, interrupted {_bot.GetInterruptRemainingDuration()}ms";
                 return false;
+            }
 
-            GameLiving patient = hurt[0];
-            if (!_bot.IsWithinRadius(patient, Math.Max(300, heal.Value.Spell.Range - 50)))
-                return false;
+            LastHealInfo = $"healing {patient.Name} ({patient.HealthPercent}%) with {heal.Value.Spell.Name}";
+            int healRange = Math.Max(300, heal.Value.Spell.Range - 50);
+            if (!_bot.IsWithinRadius(patient, healRange))
+            {
+                // Go to them rather than keep fighting while they die.
+                if (_bot.attackComponent.AttackState)
+                    _bot.attackComponent.StopAttack();
+                MoveTowards(new Vector3(patient.X, patient.Y, patient.Z), healRange - 150, ThinkInterval);
+                return true;
+            }
 
             StopMoving();
             Cast(heal.Value.Spell, heal.Value.Line, patient);
             return true;
+        }
+
+        /// <summary>Keep the first member on equal health, as the stable health sort did.
+        /// Healer presence deliberately includes living members beyond healing range or in another region.</summary>
+        internal static GameLiving SelectHealPatient(BotPlayer bot, List<GameLiving> members, int threshold,
+            out int hurtCount, out bool groupHasHealer)
+        {
+            GameLiving patient = null;
+            int lowestHealth = int.MaxValue;
+            hurtCount = 0;
+            groupHasHealer = false;
+            foreach (GameLiving member in members)
+            {
+                if (!member.IsAlive)
+                    continue;
+                if (member != bot && member is BotPlayer { Role: BotRole.Healer })
+                    groupHasHealer = true;
+                if (member.CurrentRegion != bot.CurrentRegion || !member.IsWithinRadius(bot, HealSearchRadius))
+                    continue;
+                int health = member.HealthPercent;
+                if (health >= threshold)
+                    continue;
+                hurtCount++;
+                if (health < lowestHealth)
+                {
+                    patient = member;
+                    lowestHealth = health;
+                }
+            }
+            return patient;
         }
 
         private bool TryResurrectGroupMember()
@@ -763,12 +1018,22 @@ namespace DOL.GS.Bots
 
         private void Rest(GamePlayer owner)
         {
+            // Autonomous parties rest together when their plan says so, and stand when it says go.
+            if (Party != null)
+            {
+                // The whole group sits together while it rests, as players do, and gets up when it moves on.
+                bool rest = Party.Planner.Activity == BotActivity.Resting && !Fighting && !_bot.IsMoving;
+                if (rest != _bot.IsSitting)
+                    _bot.Sit(rest);
+                return;
+            }
+
             bool low = _bot.HealthPercent < RestBelowPercent || (_bot.MaxMana > 0 && _bot.ManaPercent < RestBelowPercent);
             bool full = _bot.HealthPercent >= RestUntilPercent && (_bot.MaxMana == 0 || _bot.ManaPercent >= RestUntilPercent);
 
-            if (!_bot.IsSitting && low && !_bot.InCombat && !owner.IsMoving)
+            if (!_bot.IsSitting && low && !Fighting && !owner.IsMoving)
                 _bot.Sit(true);
-            else if (_bot.IsSitting && (full || owner.IsMoving || _bot.InCombat))
+            else if (_bot.IsSitting && (full || owner.IsMoving || Fighting))
                 _bot.Sit(false);
         }
 
@@ -812,27 +1077,23 @@ namespace DOL.GS.Bots
             _shots.Clear();
             _buffs.Clear();
             _resurrect = null;
+            ClearTactical();
 
-            // List casters (wizards...) keep spells in list lines; spec-line casters (clerics, healers,
-            // hybrids) have theirs among the usable skills, paired with their line.
-            List<(Spell Spell, SpellLine Line)> all = new();
-            foreach ((SpellLine line, List<Skill> skills) in _bot.GetAllUsableListSpells(true))
-            {
-                foreach (Skill skill in skills)
-                {
-                    if (skill is Spell spell)
-                        all.Add((spell, line));
-                }
-            }
-            foreach ((Skill skill, Skill line) in _bot.GetAllUsableSkills(true))
-            {
-                if (skill is Spell spell && line is SpellLine spellLine && !all.Any(entry => entry.Spell.ID == spell.ID))
-                    all.Add((spell, spellLine));
-            }
+            // List casters (wizards...) keep spells in list lines, worked out here from the bot's specs;
+            // spec-line casters (clerics, healers, hybrids) have theirs among the usable skills, paired
+            // with their line.
+            BotSpellCatalog all = ListSpells();
+            // The game reads a player's list spells to start reuse timers (DisableSpellAndSpellsOfSameGroup):
+            // the bot's own list, so an instant heal with a 15 minute reuse isn't cast back to back.
+            UsableListSpells = all.GroupListSpells();
+            all.AppendUsableSkills(_bot.GetAllUsableSkills(true));
 
             // Keep the strongest of each kind; lower ranks are only fallbacks for mana.
-            foreach ((Spell spell, SpellLine line) in all.OrderByDescending(entry => entry.Spell.Level))
+            all.SortByLevel();
+            foreach (BotSpellCatalog.Entry entry in all.Entries)
             {
+                Spell spell = entry.Spell;
+                SpellLine line = entry.Line;
                 if (IsUsableShot(spell))
                 {
                     _shots.Add((spell, line));
@@ -866,7 +1127,9 @@ namespace DOL.GS.Bots
                             _nukes.Add((spell, line));
                         break;
                     default:
-                        if (IsUsefulBuff(spell) && !_buffs.Any(existing => existing.Spell.SpellType == spell.SpellType && existing.Spell.Target == spell.Target))
+                        if (ClassifyTactical(spell, line))
+                            break;
+                        if (IsUsefulBuff(spell) && !HasBuffKind(spell))
                             _buffs.Add((spell, line));
                         break;
                 }
@@ -888,7 +1151,51 @@ namespace DOL.GS.Bots
                 int dot = (b.Spell.SpellType == eSpellType.DamageOverTime).CompareTo(a.Spell.SpellType == eSpellType.DamageOverTime);
                 return dot != 0 ? dot : DamagePerSecond(b.Spell).CompareTo(DamagePerSecond(a.Spell));
             });
+
+            AoeRadius = 0;
+            foreach ((Spell spell, _) in _nukes)
+                if (spell.Range > 0 && spell.Radius > AoeRadius) AoeRadius = spell.Radius;
+            HasPointBlankAoe = _pbaes.Count > 0;
+
+            // A healer or caster that found nothing read its spells before they were loaded (a bot just
+            // restored or spawned): look again in a few seconds, not in five minutes. A healer with no
+            // heals in the meantime meleed while its group died.
+            bool missing = _bot.Role == BotRole.Healer ? _heals.Count == 0 && _groupHeals.Count == 0
+                : _bot.Role == BotRole.Caster && _nukes.Count == 0 && _pbaes.Count == 0;
+            if (missing)
+                _spellsCachedAt = GameLoop.GameLoopTime - SpellCacheMilliseconds + EmptySpellRetryMilliseconds;
         }
+
+        private const int EmptySpellRetryMilliseconds = 5000;
+
+        private bool HasBuffKind(Spell spell)
+        {
+            foreach ((Spell existing, _) in _buffs)
+                if (existing.SpellType == spell.SpellType && existing.Target == spell.Target) return true;
+            return false;
+        }
+
+        /// <summary>The bot's list spells by line, as the player skill list would hold them (see <see cref="BotPlayer.GetAllUsableListSpells"/>).</summary>
+        internal List<(SpellLine, List<Skill>)> UsableListSpells { get; private set; } = new();
+
+        /// <summary>The widest area nuke the bot can cast at range (0 for none): what lets it pull a pack.</summary>
+        internal int AoeRadius { get; private set; }
+
+        /// <summary>The bot has damage that hits everything around it.</summary>
+        internal bool HasPointBlankAoe { get; private set; }
+
+        /// <summary>Any area damage, at range or around itself.</summary>
+        internal bool HasAoe => AoeRadius > 0 || HasPointBlankAoe;
+
+        /// <summary>
+        /// The spells of the bot's list lines, by the same rules the player skill list uses (base lines
+        /// up to the bot's level, spec lines up to its spec; the class's own lines when it has any).
+        /// Worked out here instead of read from the player's list: that list is built by writing each
+        /// player's level into the shared spell line objects, which bots reading their spells at the
+        /// same time on the game loop's workers got wrong, and an enchanter found no spells at all.
+        /// </summary>
+        private BotSpellCatalog ListSpells() => BotSpellCatalog.Read(_bot.GetSpecList(), _bot.CharacterClass.ID, _bot.Level,
+            SkillBase.GetSpecsSpellLines, SkillBase.GetSpellList);
 
         /// <summary>
         /// Classic archery shots (the bow spec line's Archery spells, paid with endurance). Not the hybrid
@@ -934,15 +1241,38 @@ namespace DOL.GS.Bots
             if (_diedAt == 0)
                 _diedAt = now;
 
+            if (Party != null && Party.ThinkDead(_bot, now - _diedAt))
+                return;
+
             // Following an owner out of the region needs a living body.
-            bool ownerLeft = Owner.CurrentRegion != _bot.CurrentRegion && Owner.IsAlive;
+            GamePlayer anchor = _anchor ?? Owner;
+            bool ownerLeft = anchor != null && anchor != _bot && anchor.CurrentRegion != _bot.CurrentRegion && anchor.IsAlive;
             bool settled = now - _diedAt >= ReviveAfterDeathMilliseconds
                 && !AnyGroupMemberInCombatWithin(ReviveAfterCombatMilliseconds);
             if (ownerLeft || settled)
+            {
+                // An autonomous bot gets up somewhere safe, not in the camp that killed it.
+                if (Party != null && !ownerLeft)
+                {
+                    WorldPoint spot = Party.SafeSpotFor(_bot);
+                    NoteGotUp(_bot, spot);
+                    _bot.MoveTo(spot.Region, (int) spot.Position.X, (int) spot.Position.Y, (int) spot.Position.Z, _bot.Heading);
+                }
                 Revive();
+            }
         }
 
-        private void Revive()
+        /// <summary>Records where the bot gets up, relative to where it fell, for /autobot info and examine.</summary>
+        internal void NoteGotUp(BotPlayer bot, WorldPoint spot)
+        {
+            float distance = spot.Region == bot.CurrentRegionID
+                ? Vector2.Distance(new(bot.X, bot.Y), new(spot.Position.X, spot.Position.Y))
+                : float.PositiveInfinity;
+            LastTactic = float.IsPositiveInfinity(distance) ? $"got up in region {spot.Region}" : $"got up {distance:0} from where it fell";
+        }
+
+        /// <summary>Brings the bot back to life where it stands, as a resurrection would.</summary>
+        internal void Revive()
         {
             _diedAt = 0;
             _bot.TempProperties.SetProperty(GamePlayer.RESURRECT_REZ_SICK_EFFECTIVENESS, 0.0);
@@ -970,8 +1300,23 @@ namespace DOL.GS.Bots
                 return true;
             }
 
-            if (distance <= FollowDistance + (_moving ? 0 : FollowSlack))
+            // Keep running behind a leader on the move instead of stopping and starting every think,
+            // which clients show as a figure sliding without its run animation.
+            bool keepPace = _moving && owner.IsMoving && distance > FollowStopDistance(owner);
+            if (!keepPace && distance <= FollowDistance + (_moving ? 0 : FollowSlack))
                 return false;
+
+            // Keep up with a sprinting leader.
+            bool sprint = owner.IsSprinting && _bot.EndurancePercent > 15;
+            if (sprint != _bot.IsSprinting)
+                _bot.Sprint(sprint);
+
+            // On the road, walk where the leader walked: it went round what would attack.
+            if (Party?.NextFootstep(_bot) is Vector3 footstep && distance > FollowDistance * 2)
+            {
+                MoveTowards(footstep, 40, elapsed);
+                return true;
+            }
 
             // Path to the owner, not to a spot beside them: in tunnels a side spot lies inside rock and
             // snaps onto the wrong corridor. Each bot stops a little further back so they don't stack.
@@ -979,9 +1324,18 @@ namespace DOL.GS.Bots
             return true;
         }
 
+        private bool HoldCamp(long elapsed)
+        {
+            Vector3 slot = Party.CampSlot(_bot);
+            if (Vector2.Distance(new(_bot.X, _bot.Y), new(slot.X, slot.Y)) <= 120)
+                return false;
+            MoveTowards(slot, 60, elapsed);
+            return true;
+        }
+
         private int FollowStopDistance(GamePlayer owner)
         {
-            IReadOnlyList<BotPlayer> bots = BotManager.GetSummoned(owner);
+            IReadOnlyList<BotPlayer> bots = Party != null ? Party.Members : BotManager.GetSummoned(owner);
             int index = 0;
             for (int i = 0; i < bots.Count; i++)
             {
@@ -1022,12 +1376,15 @@ namespace DOL.GS.Bots
                 return;
             }
 
-            if (_path.Count == 0 || Vector3.Distance(goal, _pathGoal) > 96 || now - _pathPlottedAt > PathReplotMilliseconds)
+            // A far goal that moved a little (a walking leader, a running monster) doesn't need a new path
+            // yet: allow it to drift a quarter of the way. Replotting every 160 was the costliest pathing.
+            float goalDrift = Math.Max(PathReplotGoalMoved, Vector2.Distance(new(position.X, position.Y), new(goal.X, goal.Y)) / 4);
+            if (_path.Count == 0 || Vector3.Distance(goal, _pathGoal) > goalDrift || now - _pathPlottedAt > PathReplotMilliseconds)
             {
                 PlotPath(position, goal);
 
                 // No way to walk to the owner (e.g. they jumped down a ledge): catch up the way a stuck bot does.
-                GamePlayer owner = Owner;
+                GamePlayer owner = _anchor != _bot ? _anchor : null;
                 if (_path.Count == 0 && owner != null && owner.CurrentRegion == _bot.CurrentRegion
                     && Vector2.Distance(new(goal.X, goal.Y), new(owner.X, owner.Y)) < 400 && !_bot.IsWithinRadius(owner, 400))
                 {
@@ -1043,16 +1400,65 @@ namespace DOL.GS.Bots
             }
             else if (now - _stuckCheckTime > StuckMilliseconds)
             {
-                if (Vector3.Distance(position, _stuckCheckPosition) < 50 && Owner != null)
+                if (Vector3.Distance(position, _stuckCheckPosition) < 50)
                 {
-                    TeleportToOwner(Owner);
-                    return;
+                    if (_anchor != null && _anchor != _bot)
+                    {
+                        TeleportToOwner(_anchor);
+                        return;
+                    }
+                    // A leader has nobody to catch up with; its travel code hops it past the snag.
+                    StuckCount++;
                 }
                 _stuckCheckPosition = position;
                 _stuckCheckTime = now;
             }
 
-            float step = Math.Max(1, (int) _bot.MaxSpeed) * elapsed / 1000f;
+            _moveGoal = goal;
+            _moveStop = stopDistance;
+            _moveRequestedAt = now;
+            if (!_moving)
+                _lastStepAt = now;
+            _moving = true;
+            _speed = _bot.MaxSpeed;
+            _bot.CurrentSpeed = (short) _speed;
+            Step(now);
+        }
+
+        // Where the bot is walking to; it steps there every game tick, not only on thinks, so clients see
+        // it run smoothly instead of jumping four times a second.
+        private Vector3 _moveGoal;
+        // Max speed, read once per think: working it out every step of every bot cost real time.
+        private int _speed;
+        private int _moveStop;
+        private long _moveRequestedAt;
+        private long _lastStepAt;
+
+        /// <summary>One game tick of walking along the path. Stops when the brain no longer asks to move.</summary>
+        private void Step(long now)
+        {
+            if (!_moving)
+                return;
+
+            // The brain asks again every think while it wants to keep walking.
+            if (now - _moveRequestedAt > ThinkInterval * 2)
+            {
+                StopMoving();
+                return;
+            }
+
+            TakeReplot();
+            long elapsed = Math.Clamp(now - _lastStepAt, 0, 500);
+            _lastStepAt = now;
+            Vector3 position = new(_bot.X, _bot.Y, _bot.Z);
+
+            if (Vector2.Distance(new(position.X, position.Y), new(_moveGoal.X, _moveGoal.Y)) <= _moveStop || _path.Count == 0)
+            {
+                StopMoving();
+                return;
+            }
+
+            float step = Math.Max(1, _speed) * elapsed / 1000f;
             Vector3 next = position;
             while (step > 0 && _path.Count > 0)
             {
@@ -1071,14 +1477,10 @@ namespace DOL.GS.Bots
             }
 
             if (next == position)
-            {
-                StopMoving();
                 return;
-            }
 
             _bot.Heading = _bot.GetHeading((int) next.X, (int) next.Y);
-            _bot.CurrentSpeed = _bot.MaxSpeed;
-            _moving = true;
+            _bot.CurrentSpeed = (short) _speed;
             _bot.OnPositionUpdateFromPacket(next);
             _bot.OnHeadingPacketReceived();
         }
@@ -1087,29 +1489,155 @@ namespace DOL.GS.Bots
         public string SpellSummary => $"{_heals.Count} heals, {_groupHeals.Count} group heals, {_nukes.Count} nukes, {_pbaes.Count} pbaoe, {_shots.Count} shots, {_buffs.Count} buffs, rez: {(_resurrect != null ? "yes" : "no")}";
 
         /// <summary>What the last path request did, for /bot debug.</summary>
-        public string LastPathInfo { get; private set; } = "no path requested yet";
+        // Kept as data and only turned into text when someone looks: formatting it for every path of
+        // thousands of bots was a steady stream of garbage.
+        public string LastPathInfo => _pathNote ?? _pathResult.ToString();
+        private string _pathNote = "no path requested yet";
+        private PathInfo _pathResult;
+
+        private readonly record struct PathInfo(PathfindingStatus Status, int NodeCount, Vector3 Start, Vector3 RawGoal, Vector3 Goal, Vector3? Next)
+        {
+            public override string ToString() =>
+                $"{Status}, {NodeCount} nodes; start {Fmt(Start)}, goal {Fmt(RawGoal)}->{Fmt(Goal)}{(Next is Vector3 next ? $"; next {Fmt(next)}" : string.Empty)}";
+        }
+
+        private void NotePath(string note) => _pathNote = note;
+
+        private void NotePath(PathInfo result)
+        {
+            _pathNote = null;
+            _pathResult = result;
+        }
 
         private void PlotPath(Vector3 start, Vector3 goal)
         {
+            long pathStarted = ECS.Debug.Diagnostics.BeginPerfCounter();
+            try
+            {
+                PlotPathNow(start, goal);
+            }
+            finally
+            {
+                ECS.Debug.Diagnostics.EndPerfCounter("Bots.Path", pathStarted);
+            }
+        }
+
+        private void PlotPathNow(Vector3 start, Vector3 goal)
+        {
+            // Never walk anywhere outside every zone: that is off the map (or a hole in it), and a
+            // straight walk without a navmesh would take the bot (and its pet) there.
+            if (_bot.CurrentRegion?.GetZone((int) goal.X, (int) goal.Y) == null)
+            {
+                _pathGeneration++;
+                _path.Clear();
+                _pathGoal = goal;
+                _pathPlottedAt = GameLoop.GameLoopTime;
+                NotePath($"goal {Fmt(goal)} is off the map: not going");
+                return;
+            }
+
+            Zone zone = _bot.CurrentZone;
+            IPathfindingMgr pathing = PathfindingProvider.Instance;
+            bool navmesh = zone != null && pathing.IsAvailable && pathing.HasNavmesh(zone);
+
+            // Already walking somewhere: keep at it while the new path is found off the game loop.
+            // Tests run everything in line, as they do BotWrites.
+            if (navmesh && _path.Count > 0 && BotWrites.InBackground)
+            {
+                ReplotInBackground(pathing, zone, start, goal);
+                return;
+            }
+
+            _pathGeneration++;
             _path.Clear();
             _pathGoal = goal;
             _pathPlottedAt = GameLoop.GameLoopTime;
 
-            Zone zone = _bot.CurrentZone;
-            IPathfindingMgr pathing = PathfindingProvider.Instance;
             if (zone == null || !pathing.IsAvailable || !pathing.HasNavmesh(zone))
             {
                 // No navmesh here: walk straight.
                 _path.Add(goal);
-                LastPathInfo = $"zone {zone?.ID} (skin {zone?.ZoneSkinID}) has no navmesh: walking straight";
+                NotePath($"zone {zone?.ID} (skin {zone?.ZoneSkinID}) has no navmesh: walking straight");
                 return;
             }
 
+            List<Vector3> found = FindPath(pathing, zone, start, goal, out PathInfo info);
+            NotePath(info);
+            if (found != null) // Never cut through walls; the stuck check teleports the bot if this lasts.
+                _path.AddRange(found);
+        }
+
+        /// <summary>
+        /// A new path for a bot already walking one, found on a worker thread (navmesh queries are per
+        /// thread): thousands of bots replotting on the game loop was its biggest bot cost. The bot keeps
+        /// its old path until <see cref="TakeReplot"/> picks the new one up.
+        /// </summary>
+        private void ReplotInBackground(IPathfindingMgr pathing, Zone zone, Vector3 start, Vector3 goal)
+        {
+            if (_replotting)
+                return;
+            _replotting = true;
+            int generation = ++_pathGeneration;
+            _pathGoal = goal;
+            _pathPlottedAt = GameLoop.GameLoopTime;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    List<Vector3> found = FindPath(pathing, zone, start, goal, out PathInfo info);
+                    _replotted = new Replot(generation, found, info, null);
+                }
+                catch (Exception e)
+                {
+                    _replotted = new Replot(generation, null, default, $"replot failed: {e.Message}");
+                }
+                finally
+                {
+                    _replotting = false;
+                }
+            });
+        }
+
+        private sealed record Replot(int Generation, List<Vector3> Path, PathInfo Info, string Failure);
+        private volatile Replot _replotted;
+        private volatile bool _replotting;
+        // Bumped whenever the path is set or cleared here, so a late replot for an older goal is dropped.
+        private int _pathGeneration;
+
+        private void TakeReplot()
+        {
+            Replot replot = System.Threading.Interlocked.Exchange(ref _replotted, null);
+            if (replot == null || replot.Generation != _pathGeneration)
+                return;
+            if (replot.Failure != null)
+                NotePath(replot.Failure);
+            else
+                NotePath(replot.Info);
+            if (replot.Path is not { Count: > 0 })
+                return;
+
+            _path.Clear();
+            _path.AddRange(replot.Path);
+
+            // The path starts where the bot was when it asked; it has walked on since. Drop the corners
+            // it is already past, or it turns back to them and seems to jump about.
+            Vector3 at = new(_bot.X, _bot.Y, _bot.Z);
+            while (_path.Count >= 2 && Vector3.Distance(at, _path[1]) <= Vector3.Distance(_path[0], _path[1]))
+                _path.RemoveAt(0);
+        }
+
+        /// <summary>The navmesh path from start to goal, without the start node; null when there is none.</summary>
+        // One node buffer per thread, reused: a new 512-node array per path was most of the server's garbage.
+        [ThreadStatic]
+        private static WrappedPathfindingNode[] _nodeBuffer;
+
+        private static List<Vector3> FindPath(IPathfindingMgr pathing, Zone zone, Vector3 start, Vector3 goal, out PathInfo info)
+        {
             // Pass the real positions, as NPCs do: Detour finds the polygon under each with its own small
             // search box. Snapping with a big range first can pick a tunnel above or below in a layered
             // dungeon, and the bot then walks through rock to reach it.
             Vector3 rawGoal = goal;
-            WrappedPathfindingNode[] nodes = new WrappedPathfindingNode[512]; // Same size the NPC pathfinder uses.
+            WrappedPathfindingNode[] nodes = _nodeBuffer ??= new WrappedPathfindingNode[512]; // Same size the NPC pathfinder uses.
             PathfindingResult result = pathing.GetPathStraight(zone, start, goal, pathing.DefaultFilters, nodes);
 
             // A target standing just off the mesh (e.g. against a wall): retry with it nudged onto the mesh nearby.
@@ -1118,15 +1646,17 @@ namespace DOL.GS.Bots
                 result = pathing.GetPathStraight(zone, start, goal, pathing.DefaultFilters, nodes);
 
             // BufferTooSmall leaves the buffer unfilled, so it is a failure here, not a usable path.
-            LastPathInfo = $"{result.Status}, {result.NodeCount} nodes; start {Fmt(start)}, goal {Fmt(rawGoal)}->{Fmt(goal)}";
+            info = new PathInfo(result.Status, result.NodeCount, start, rawGoal, goal, null);
             if (result.Status is not (PathfindingStatus.PathFound or PathfindingStatus.PartialPathFound))
-                return; // Never cut through walls; the stuck check teleports the bot if this lasts.
+                return null;
 
             int count = Math.Min(result.NodeCount, nodes.Length);
+            List<Vector3> path = new(Math.Max(0, count - 1));
             for (int i = 1; i < count; i++) // Node 0 is the start.
-                _path.Add(nodes[i].Position);
-            if (_path.Count > 0)
-                LastPathInfo += $"; next {Fmt(_path[0])}";
+                path.Add(nodes[i].Position);
+            if (path.Count > 0)
+                info = info with { Next = path[0] };
+            return path;
         }
 
         /// <summary>
@@ -1164,6 +1694,7 @@ namespace DOL.GS.Bots
 
         private void ClearPath()
         {
+            _pathGeneration++;
             _path.Clear();
             _pathPlottedAt = 0;
         }
@@ -1181,10 +1712,40 @@ namespace DOL.GS.Bots
 
         #region Group helpers
 
+        private List<GameLiving> _groupThisThink;
+        private readonly List<GameLiving> _groupList = new();
+
+        /// <summary>
+        /// The bot's group, read once per think into the bot's own list. Group.GetMembersInTheGroup hands
+        /// out a list pooled for the current tick only (and was costly at this scale); autonomous bots
+        /// read their party instead.
+        /// </summary>
         private List<GameLiving> GroupMembers()
         {
-            return _bot.Group?.GetMembersInTheGroup() ?? new List<GameLiving> { _bot, Owner };
+            if (_groupThisThink != null)
+                return _groupThisThink;
+            _groupList.Clear();
+            if (Party != null && _bot.Group != null)
+            {
+                foreach (BotPlayer member in Party.Members)
+                {
+                    if (member.Group == _bot.Group)
+                        _groupList.Add(member);
+                }
+            }
+            else if (_bot.Group != null)
+                _groupList.AddRange(_bot.Group.GetMembersInTheGroup());
+            else
+            {
+                _groupList.Add(_bot);
+                if (Owner != null)
+                    _groupList.Add(Owner);
+            }
+            return _groupThisThink = _groupList;
         }
+
+        /// <summary>Autonomous bots go by whether they are really still fighting; companions keep the game's combat timer.</summary>
+        private bool Fighting => Party != null ? BotParty.IsFighting(_bot) : _bot.InCombat;
 
         private bool AnyGroupMemberInCombat()
         {
@@ -1196,8 +1757,45 @@ namespace DOL.GS.Bots
             return GroupMembers().Any(member => member != _bot && member.IsAlive && member.InCombatInLast(milliseconds));
         }
 
-        private void Say(string text)
+        #endregion
+
+        #region Autonomous party leader
+
+        /// <summary>Times the bot was stuck in place while walking with nobody to catch up with.</summary>
+        internal int StuckCount { get; set; }
+
+        internal bool IsWalking => _moving;
+
+        /// <summary>One step of walking to <paramref name="goal"/> on the navmesh.</summary>
+        internal void WalkTo(Vector3 goal, int stopDistance, long elapsed) => MoveTowards(goal, stopDistance, elapsed);
+
+        internal void Halt() => StopMoving();
+
+        /// <summary>A short step in a straight line, e.g. over a zone border where neither navmesh reaches.</summary>
+        internal void WalkStraightTo(Vector3 goal, int stopDistance, long elapsed)
         {
+            _pathGeneration++;
+            _path.Clear();
+            _path.Add(goal);
+            _pathGoal = goal;
+            _pathPlottedAt = GameLoop.GameLoopTime;
+            MoveTowards(goal, stopDistance, elapsed);
+        }
+
+        internal void FaceObject(GameObject target) => Face(target);
+
+        /// <summary>Re-reads the bot's spells on the next think, e.g. after a level up.</summary>
+        internal void ForgetSpells() => _spellsCachedAt = 0;
+
+        /// <summary>The last error its tick threw, for /autobot info.</summary>
+        public string LastError { get; internal set; } = string.Empty;
+
+        /// <summary>The last thing the bot said, for /autobot info.</summary>
+        public string LastSaid { get; private set; } = string.Empty;
+
+        internal void Say(string text)
+        {
+            LastSaid = text;
             Owner?.Out.SendMessage($"{_bot.Name} says to the group, \"{text}\"", PacketHandler.eChatType.CT_Group, PacketHandler.eChatLoc.CL_ChatWindow);
         }
 

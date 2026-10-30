@@ -157,7 +157,9 @@ namespace DOL.GS.Commands
 			HashSet<string> activeLfgCharacterIds = BuildActiveLfgCharacterIds();
 			foreach (GameClient clients in clientsList)
 			{
-				if (clients.Player != null && clients.Player is not FakePlayer && ApplyFilter(filters, clients.Player))
+				// Autonomous bots play like anyone else and are listed; other fake players are not.
+				if (clients.Player != null && (clients.Player is not FakePlayer || clients.Player is DOL.GS.Bots.BotPlayer { IsAutonomous: true })
+					&& ApplyFilter(filters, clients.Player))
 				{
 					resultCount++;
 					if (resultMessages.Count < MAX_RESULT_SIZE && resultCount >= listStart)
@@ -283,6 +285,11 @@ namespace DOL.GS.Commands
 			if (player.IsAnonymous)
 			{
 				result.Append(" <ANON>");
+			}
+			if (player is DOL.GS.Bots.BotPlayer { IsAutonomous: true })
+			{
+				result.Append(" - played ");
+				result.Append(GamePlayer.FormatPlayedTime(player.PlayedTime));
 			}
 			if (player.TempProperties.GetProperty<string>(GamePlayer.AFK_MESSAGE) != null)
 			{

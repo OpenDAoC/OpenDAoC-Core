@@ -633,7 +633,7 @@ namespace DOL.GS
                 item != null &&
                 item.IsTradable &&
                 item.SellPrice > 0 &&
-                item.OwnerLot > 0
+                (item.OwnerLot > 0 || PlayerMarketService.IsListing(item))
             );
 
             // Name filter.

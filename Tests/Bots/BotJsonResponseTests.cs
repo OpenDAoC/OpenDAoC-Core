@@ -1,0 +1,177 @@
+using System.IO;
+using System.Text;
+using DOL.GS.Bots;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace Blackthorn.Bots.Tests;
+
+public sealed class BotJsonResponseTests
+{
+    [Fact]
+    public void QuestResponseDeserializesDirectlyWithoutChangingTheQuestData()
+    {
+        const string json = """
+            {"success":true,"playerLevel":40,"quests":[{"ID":901,"Name":"A test quest","Level":35,"Description":"A full quest response"}],"extra":{"unused":[1,2,3]}}
+            """;
+        BotQuestClient.Response expected = JObject.Parse(json).ToObject<BotQuestClient.Response>()!;
+        using MemoryStream reader = new(Encoding.UTF8.GetBytes(json));
+        BotQuestClient.Response actual = BotQuestClient.ReadQuestResponse(reader);
+        Assert.True(actual.Success);
+        Assert.Equal(JToken.FromObject(expected).ToString(), JToken.FromObject(actual).ToString());
+        Assert.Equal(901, Assert.Single(actual.Quests).ID);
+    }
+
+    [Fact]
+    public void Utf8QuestReaderPreservesStepsRewardsMarkersAndDefaults()
+    {
+        const string json = """
+            {"SUCCESS":true,"quests":[{"ID":"901","Name":"Ægir’s défi","CurrentStepId":2,"ActiveStepIds":[2,3],
+            "ExperienceReward":9223372036854775806,"MoneyReward":1200,"ExpReward":1.25,"IsComplete":true,
+            "PlayerHas":true,"Zone":"Camelot","ZoneId":10,"RecommendedLevel":40,
+            "Steps":[{"ID":2,"Description":"A step","Current":1,"Max":3,"isActive":true,"GoalGroup":5,
+            "TownInfluenceRewards":[{"Name":"Camelot","Value":8}]}],
+            "Markers":[{"id":"m1","name":"Markér","type":"quest","x":120,"y":240,"z":20,"heading":65000,
+            "zoneId":10,"objectId":"npc_1","questId":901,"questStepId":2,"metadata":{"isAreaQuest":true,"nested":[1,"2026-10-29T12:00:00Z"]}}],
+            "FinalRewards":[{"id_nb":"reward","name":"Épée","utility":25.5,"level":40,"isTradable":true}],
+            "OptionalRewards":[{"id_nb":"optional","count":2}]},{"ID":902}]}
+            """;
+        AssertQuestParity(json);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[1,true,{\"key\":\"value\"}]")]
+    [InlineData("1234567890123")]
+    [InlineData("123456789012345678901234567890")]
+    [InlineData("1.25")]
+    [InlineData("true")]
+    [InlineData("\"plain text\"")]
+    [InlineData("\"2026-10-29T12:00:00Z\"")]
+    public void QuestMetadataKeepsNewtonsoftRuntimeTypes(string metadata)
+    {
+        string json = "{\"success\":true,\"quests\":[{\"Markers\":[{\"metadata\":" + metadata + "}]}]}";
+        BotQuestClient.Response expected = JsonConvert.DeserializeObject<BotQuestClient.Response>(json)!;
+        using MemoryStream reader = new(Encoding.UTF8.GetBytes(json));
+        BotQuestClient.Response actual = BotQuestClient.ReadQuestResponse(reader);
+        object expectedMetadata = expected.Quests[0].Markers[0].metadata;
+        object actualMetadata = actual.Quests[0].Markers[0].metadata;
+        Assert.Equal(expectedMetadata?.GetType(), actualMetadata?.GetType());
+        Assert.Equal(JsonConvert.SerializeObject(expected), JsonConvert.SerializeObject(actual));
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"success\":false,\"quests\":null}")]
+    public void Utf8QuestReaderPreservesEmptyAndRejectedEnvelopes(string json) => AssertQuestParity(json);
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("{\"success\":true,\"quests\":[")]
+    [InlineData("{\"quests\":[{\"ID\":{}}]}")]
+    public void InvalidQuestResponsesKeepTheTransportFailureContract(string json)
+    {
+        using MemoryStream reader = new(Encoding.UTF8.GetBytes(json));
+        Assert.ThrowsAny<JsonException>(() => BotQuestClient.ReadQuestResponse(reader));
+    }
+
+    private static void AssertQuestParity(string json)
+    {
+        BotQuestClient.Response expected = JsonConvert.DeserializeObject<BotQuestClient.Response>(json)!;
+        using MemoryStream reader = new(Encoding.UTF8.GetBytes(json));
+        Assert.Equal(JsonConvert.SerializeObject(expected), JsonConvert.SerializeObject(BotQuestClient.ReadQuestResponse(reader)));
+    }
+
+    [Fact]
+    public void RecipeResponseKeepsDecisionFieldsAndSkipsRichItemDetails()
+    {
+        const string json = """
+            {"success":true,"recipes":{"recipes":[{"id":123,"id_nb":"iron_dirk","name":"Iron Dirk","skill":115,
+            "ingredients":[{"id_nb":"tanned_leather","count":2,"unused":"detail"}],
+            "item":{"level":12,"bonus1":50,"spells":[{"description":"unused nested detail"}]}}],"ingredients":["unused catalog"]}}
+            """;
+        using MemoryStream reader = new(Encoding.UTF8.GetBytes(json));
+        JObject reply = ReadRecipeProjection(reader);
+        Assert.True(reply.Value<bool>("success"));
+        JToken recipe = Assert.Single((JArray)reply["recipes"]!["recipes"]!);
+        Assert.Equal("iron_dirk", (string)recipe["id_nb"]!);
+        Assert.Equal("Iron Dirk", (string)recipe["name"]!);
+        Assert.Equal(115, (int)recipe["skill"]!);
+        Assert.Equal(12, (int)recipe["item"]!["level"]!);
+        Assert.Equal(2, (int)Assert.Single((JArray)recipe["ingredients"]!)["count"]!);
+        Assert.Null(recipe["item"]!["bonus1"]);
+        Assert.Null(recipe["item"]!["spells"]);
+        Assert.Null(reply["recipes"]!["ingredients"]);
+    }
+
+    [Theory]
+    [InlineData("{\"success\":false,\"error\":\"rejected\"}", false)]
+    [InlineData("{\"error\":\"missing success flag\"}", null)]
+    public void RecipeResponsePreservesRejectionAndUnexpectedEnvelopes(string json, bool? success)
+    {
+        using MemoryStream reader = new(Encoding.UTF8.GetBytes(json));
+        JObject reply = ReadRecipeProjection(reader);
+        Assert.Equal(success, reply.Value<bool?>("success"));
+    }
+
+    [Theory]
+    [InlineData("{\"success\":true}")]
+    [InlineData("{\"success\":true,\"recipes\":null}")]
+    public void EmptyRecipeCatalogCanBeIndexedWithoutThrowing(string json)
+    {
+        using MemoryStream reader = new(Encoding.UTF8.GetBytes(json));
+        JObject reply = ReadRecipeProjection(reader);
+        Assert.True(reply.Value<bool>("success"));
+        Assert.Null(reply["recipes"]?["recipes"]);
+    }
+
+    [Fact]
+    public void Utf8RecipeReaderPreservesUnicodeAndNumericStrings()
+    {
+        const string json = """
+            {"success":true,"recipes":{"recipes":[{"ID_NB":"café","name":"Rune d’Ægir","skill":"115",
+            "ingredients":[{"id_nb":"leather","count":"2"}]}]}}
+            """;
+        using MemoryStream reader = new(Encoding.UTF8.GetBytes(json));
+        JToken recipe = Assert.Single((JArray)ReadRecipeProjection(reader)["recipes"]!["recipes"]!);
+        Assert.Equal("café", (string?)recipe["id_nb"]);
+        Assert.Equal("Rune d’Ægir", (string?)recipe["name"]);
+        Assert.Equal(115, (int)recipe["skill"]!);
+        Assert.Equal(2, (int)recipe["ingredients"]![0]!["count"]!);
+        Assert.Null(recipe["item"]?["level"]);
+    }
+
+    [Theory]
+    [InlineData("quests")]
+    [InlineData("craft/recipes")]
+    [InlineData("market/buy")]
+    public void ReadersRejectTrailingJson(string path)
+    {
+        using MemoryStream reader = new(Encoding.UTF8.GetBytes("{\"success\":true} {\"success\":false}"));
+        Assert.ThrowsAny<JsonException>(() => {
+            if (path == "quests") BotQuestClient.ReadQuestResponse(reader);
+            else BotQuestClient.ReadActionResponse(path, reader);
+        });
+    }
+
+    [Fact]
+    public void OtherActionResponsesKeepAllTheirFields()
+    {
+        const string json = "{\"success\":true,\"crafting\":false,\"error\":\"missing skill\",\"items\":[{\"price\":25}]}";
+        using MemoryStream reader = new(Encoding.UTF8.GetBytes(json));
+        BotQuestClient.ActionResponse reply = BotQuestClient.ReadActionResponse("craft-queue", reader);
+        Assert.Null(reply.Catalog);
+        Assert.True(reply.Success);
+        Assert.True(JToken.DeepEquals(JObject.Parse(json), reply.Json));
+    }
+
+    private static JObject ReadRecipeProjection(Stream stream)
+    {
+        BotQuestClient.ActionResponse reply = BotQuestClient.ReadActionResponse("craft/recipes", stream);
+        Assert.Null(reply.Json);
+        Assert.NotNull(reply.Catalog);
+        Assert.Equal(reply.Catalog.success, reply.Success);
+        return JObject.FromObject(reply.Catalog, JsonSerializer.Create(new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }));
+    }
+}

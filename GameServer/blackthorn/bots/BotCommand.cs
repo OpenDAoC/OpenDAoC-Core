@@ -226,7 +226,7 @@ namespace DOL.GS.Commands
             }
 
             profile.Role = role.ToString();
-            GameServer.Database.SaveObject(profile);
+            AutoBotManager.Persist(profile);
             BotPlayer bot = BotManager.FindSummoned(player, profile.Name);
             if (bot != null)
                 bot.Role = role;

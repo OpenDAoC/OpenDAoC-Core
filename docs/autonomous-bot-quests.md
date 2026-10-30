@@ -1,0 +1,47 @@
+# Autonomous bot questing
+
+Autonomous solos, duos, groups and wanderers compare quests with hunting by default and quest when they estimate it gives the best XP per minute. They use the same authenticated launcher routes as BTMap:
+
+- `GET /quests/catalog`: available quests, with the normal realm, level, prerequisite and daily-rotation filters.
+- `GET /quests/get`: each bot's journal, active step IDs and map markers.
+- `POST /quests/finish`: button turn-ins, including optional reward selection (`newSystem: true`). NPC turn-ins use the native reward-dialog event.
+
+Each bot has its own persisted player account and signed `BT` token. HTTP requests go through Kestrel, the regular handlers, rate limiting and API profiling. Bot code does not call quest-read handlers directly or issue world-data database queries from its tick. Quest-giver and turn-in markers now include `objectId`, matching objective markers.
+
+The client polls the catalog about once a minute and its journal about every 10 seconds while questing, or once a minute while hunting. Polls have jitter. Each bot has one outstanding request; all bots share an eight-request concurrency limit and a ten-second HTTP timeout. Failures, including rate limiting, cause a one-minute backoff. Pausing or disabling quests stops new requests; despawning cancels pending requests and removes the token-to-player cache entry.
+
+## Gameplay
+
+Parties rank both saved quests and new offers by remaining XP per minute. Estimates include each member's advertised reward, expected kill XP, remaining counts, all mapped travel legs, return to the finisher, journal delays and individual interactions. Hunting uses the party's actual recent NPC XP awards, including time spent resting between pulls; a conservative level-based estimate is used until thirty seconds of hunting have been observed. Zero-XP camps do not keep winning after observation. Equal positive rates favor questing. Selected quests are followed through rather than switching activities on every small estimate change.
+
+Camp selection ranks fallback tiers only when the preceding tier has no free, safe camp nearby. Full-size camps in the party's level band keep priority over smaller camps and wider level bands. If all nearby camps are taken, parties still share a nearby safe camp before seeking a distant free one. Occupancy checks and crowd scoring use direct loops without intermediate filtered lists or sorting. Camp danger checks index the same threats by region and 2,500-unit cells, then check exact distances in neighboring cells instead of searching every threat in the region for each candidate.
+
+Region scans and distance-independent rankings retain their 15-game-second cache lifetime. Concurrent misses for the same key share one computation, while independent regions, levels and party sizes compute outside the shared cache lock. The cell grid is also built once per scan. Ranking counts nearby prey and danger during the range scan, without collecting and revisiting the same neighbors or repeating their level-color checks. Per-party distance, randomness and learned scores remain separate from the shared ranking.
+
+Full-size and half-size tiers share their geometry and monster statistics because only their minimum prey count differs. Each tier filters the unsorted geometry, then applies the original score sort before assigning per-party randomness, preserving equal-score ordering. Wider level bands still get separate geometry.
+
+Learned-danger reads reuse a small per-thread key buffer and pooled storage for unusually long names, then query the existing dictionary through a span. Persisted key formatting, invariant name casing, level bands, party-size categories and thresholds are unchanged. Reads still observe current kill/death counters under the existing lock.
+
+Restoring a bot also validates that its saved coordinates belong to a loaded zone. Invalid positions and expired instances use the saved party home before constructing the player, so an invalid bind point cannot leave it permanently outside the world. The corrected character position is saved through normal persistence; identity, progression, inventory and money are retained.
+
+Each eligible member visits and accepts; members who already completed it can assist. Combat credit comes from the normal kill and group systems. Individual dialogue and turn-ins are performed for each member, so members can catch up when their progress differs. Every successful bot reward-quest completion sends a server-wide system announcement naming the bot and quest. Restoring history, polling and rejected repeat completions do not announce it again.
+
+Supported actions are mapped kills/named kills, NPC interactions, visible bracketed whisper choices, item deliveries, area travel and `/search`, plus NPC and button reward turn-ins. Invisible area starters are approached and allowed to grant their quests normally. Bots use the existing travel, combat, rest, training and resurrection behavior. They never set goal counters or grant themselves completion. A stalled quest is retained in the journal and deferred for ten minutes after three minutes without progress; the party can hunt or try another quest in the meantime.
+
+Current limits: the planner uses reward-quest templates and same-region markers. Quest Director definitions, crafting, PvP/capture objectives, item-use puzzles and dialogue without a visible choice need additional action support. Unavailable markers, unsafe targets and unsupported objectives do not grant artificial progress. New quests are selected within 20,000 world units below level 15 and 60,000 above that. This does not establish real-map navigability; that still needs a server run with real navmeshes.
+
+## Controls and diagnostics
+
+- `/autobot do <name> quest`: enable quests and look for a quest.
+- `/autobot do <name> hunt`: select a hunting camp now; automatic XP-based quest choices stay enabled.
+- `/autobot quests <name> on|off`: toggle quest/API activity for a comparison run.
+- `/autobot info <name>`: current quest, each player's request/failure counts, last request latency and API status.
+- `/autobot report [hours]`: aggregate quest API counters and per-player details in the JSON report. Regular API profiling also sees these HTTP requests.
+
+Quest toggles, like the existing trial toggle, last for the current server session. Normal character quest persistence restores journals after a restart.
+
+The API client follows a loopback `Kestrel__Endpoints__Http__Url` when configured (including Kiki's assigned API port), otherwise defaults to `http://127.0.0.1:5000/`. Set `BLACKTHORN_BOT_QUEST_API_URL` before spawning/restoring bots to explicitly choose another **loopback** HTTP(S) base URL. Set it to `off` to disable these API clients. No production load test is launched by building or running the tests.
+
+## Verification
+
+`Tests/Bots` includes planner tests, HTTP parsing/auth-header/error tests, and a local Kestrel world test using signed accounts and the real quest routes. The world test exercises solo and party acceptance, actual bot combat, and both native NPC and HTTP button turn-ins. Synthetic test-world NPCs and quests do not depend on production world anchors.

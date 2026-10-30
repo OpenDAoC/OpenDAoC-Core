@@ -453,7 +453,7 @@ namespace DOL.GS.API.Routes
             }
         }
 
-        private static string GetOrCreateAccessToken(DbAccount account, string version, string cleanupReason)
+        internal static string GetOrCreateAccessToken(DbAccount account, string version, string cleanupReason)
         {
             lock (GetTokenLock(account.Name))
             {

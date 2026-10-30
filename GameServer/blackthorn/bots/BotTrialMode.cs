@@ -94,7 +94,7 @@ namespace DOL.GS.Bots
         }
 
         /// <summary>Length of the navmesh path to <paramref name="mob"/>; unreachable is infinite. Straight distance without a navmesh.</summary>
-        private static float WalkingDistance(BotPlayer bot, GameNPC mob)
+        internal static float WalkingDistance(BotPlayer bot, GameNPC mob)
         {
             Vector3 start = new(bot.X, bot.Y, bot.Z);
             Vector3 end = new(mob.X, mob.Y, mob.Z);

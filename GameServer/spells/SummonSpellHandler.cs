@@ -76,7 +76,15 @@ namespace DOL.GS.Spells
 			Point2D point = Caster.GetPointFromHeading(Caster.Heading, 64);
 			Zone zone = Caster.CurrentRegion.GetZone(point.X, point.Y);
 
-			if (zone.IsPathfindingEnabled)
+			// The spot in front of the caster can lie outside every zone (at the edge of the map): the
+			// pet appears at the caster's feet instead.
+			if (zone == null)
+			{
+				x = Caster.X;
+				y = Caster.Y;
+				z = Caster.Z;
+			}
+			else if (zone.IsPathfindingEnabled)
 			{
 				EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
 				Vector3? closestPoint = PathfindingProvider.Instance.GetClosestPoint(zone, new(point.X, point.Y, Caster.Z), 32f, 32f, 64f, filters);

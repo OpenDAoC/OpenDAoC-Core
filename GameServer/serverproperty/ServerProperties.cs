@@ -928,6 +928,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("world", "weather_log_events", "Should weather events be shown in the Log (and on the console).", true)]
 		public static bool WEATHER_LOG_EVENTS;
 
+		[ServerProperty("world", "autobot_max", "Most autonomous bots (/autobot) in the world at once. Each is a full player object ticked on the game loop.", 5000)]
+		public static int AUTOBOT_MAX;
+
 		[ServerProperty("world", "check_los_before_aggro", "Should we perform LoS checks before allowing standard NPCs to aggro from proximity.", true)]
 		public static bool CHECK_LOS_BEFORE_AGGRO;
 

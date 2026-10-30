@@ -167,7 +167,8 @@ namespace DOL.GS
         private static IndexKeys GetIndexKeys(DbInventoryItem item)
         {
             return new(
-                GetRealmOfLot(item.OwnerLot),
+                PlayerMarketService.IsListing(item) && item.ListedRealm is >= 1 and <= 3
+                    ? (eRealm)item.ListedRealm : GetRealmOfLot(item.OwnerLot),
                 GetClientSlot(item),
                 item.IsCrafted,
                 item.Effect > 0,

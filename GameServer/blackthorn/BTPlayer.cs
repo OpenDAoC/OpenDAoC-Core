@@ -2313,8 +2313,10 @@ namespace DOL.GS
             if (Interlocked.Exchange(ref _realmSwitchingTimerUnsaved, false))
                 RealmSwitchingTimer.SaveTimer(this);
 
-            AuditLogService.Record(this, AuditLogService.PlayerProgression,
-                AuditLogService.SnapshotPlayerProgression(this));
+            // Bots save often and in their thousands; their progress isn't worth an audit trail.
+            if (this is not Commands.FakePlayer)
+                AuditLogService.Record(this, AuditLogService.PlayerProgression,
+                    AuditLogService.SnapshotPlayerProgression(this));
 
             // Logout and linkdeath save here; retry any discoveries still queued for the background writer.
             ExplorationStorageService.RequestFlush();
@@ -2913,7 +2915,8 @@ namespace DOL.GS
             base.OnLevelUp(previouslevel);
 
             OnDoAction(EPlayerAction.LevelUp, new LevelUpEventArgs(Name, Level, Realm));
-            PvPKillLogService.QueueLevelUpEvent(this);
+            if (this is not Commands.FakePlayer)
+                PvPKillLogService.QueueLevelUpEvent(this);
             
             DbBattleground thidrankiBattleground = GetThidrankiBattleground();
             if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player && IsOverThidrankiCap(thidrankiBattleground))

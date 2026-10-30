@@ -21,6 +21,7 @@ namespace DOL.GS
         public eCraftingSkill RequiredCraftingSkill { get; }
         public int Level { get; }
         public List<Ingredient> Ingredients => new List<Ingredient>(ingredients);
+        internal ReadOnlySpan<Ingredient> IngredientSpan => ingredients;
         public bool IsForUniqueProduct { get; } = false;
 
         public Recipe(DbItemTemplate product, List<Ingredient> ingredients)

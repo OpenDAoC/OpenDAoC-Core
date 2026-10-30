@@ -725,6 +725,13 @@ namespace DOL.GS
             // Snap the destination to the mesh with a generous search distance.
             Zone zone = Owner.CurrentRegion.GetZone((int) targetPos.X, (int) targetPos.Y);
 
+            // A follow target outside every zone (off the map) can't be reached.
+            if (zone == null)
+            {
+                HandleUnreachableDestination(targetPos);
+                return Properties.GAMENPC_FOLLOWCHECK_TIME;
+            }
+
             if (zone.IsPathfindingEnabled)
             {
                 if (!TrySnapFollowDestination(zone, ref targetPos))

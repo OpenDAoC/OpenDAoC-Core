@@ -183,7 +183,7 @@ namespace DOL.GS.Bots
             if (!profile.Active)
             {
                 profile.Active = true;
-                GameServer.Database.SaveObject(profile);
+                AutoBotManager.Persist(profile);
             }
 
             // ClientService adds it to the world on its next tick; BotService joins it to the group then.
@@ -205,9 +205,16 @@ namespace DOL.GS.Bots
             if (!keepActive && bot.Profile.Active)
             {
                 bot.Profile.Active = false;
-                GameServer.Database.SaveObject(bot.Profile);
+                AutoBotManager.Persist(bot.Profile);
             }
 
+            RemoveFromWorld(bot);
+        }
+
+        /// <summary>Takes any bot out of the world and frees its fake client, as a real disconnect would.</summary>
+        internal static void RemoveFromWorld(BotPlayer bot)
+        {
+            bot.QuestClient.Dispose();
             ClientService.Instance.FakeClientsToAddToWorld.Remove(bot.Client);
             FakePlayerService.FakePlayers.Remove(bot);
             bot.Group?.RemoveMember(bot);
@@ -254,13 +261,36 @@ namespace DOL.GS.Bots
 
         private static BotPlayer Build(GamePlayer owner, DBBotProfile profile)
         {
+            // Share the owner's bind point; a bot that releases ends up where its owner would.
+            BotSpawn spawn = new(owner.Realm, owner.CurrentRegionID, owner.X, owner.Y, owner.Z, owner.Heading, owner.Level, 0,
+                (ushort) owner.BindRegion, owner.BindXpos, owner.BindYpos, owner.BindZpos, (ushort) owner.BindHeading,
+                owner.Client?.Account?.Language ?? "EN");
+            return Build(profile, owner, spawn);
+        }
+
+        /// <summary>Where and how a bot comes into the world.</summary>
+        internal readonly record struct BotSpawn(eRealm Realm, ushort Region, int X, int Y, int Z, ushort Heading, byte Level, long Experience,
+            ushort BindRegion, int BindX, int BindY, int BindZ, ushort BindHeading, string Language = "EN", long Money = 0, long PlayedSeconds = 0);
+
+        /// <summary>Makes the player object for a bot: account, character, fake client and a body for its level.</summary>
+        internal static BotPlayer Build(DBBotProfile profile, GamePlayer owner, BotSpawn spawn)
+        {
+            (DbAccount account, DbCoreCharacter character) = NewRecords(profile, spawn);
+            return Attach(profile, owner, account, character, newBody: true);
+        }
+
+        /// <summary>A fresh account and character for a bot, not yet in the database.</summary>
+        internal static (DbAccount Account, DbCoreCharacter Character) NewRecords(DBBotProfile profile, BotSpawn spawn)
+        {
             DbAccount account = new()
             {
                 Name = AccountPrefix + profile.BotProfileId,
-                Password = "bot",
+                // Never a password anyone can type: the hash of a random secret (a plain value would be
+                // hashed and accepted at login).
+                Password = PacketHandler.Client.v168.LoginRequestHandler.CryptPassword(Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N")),
                 PrivLevel = (uint) ePrivLevel.Player,
-                Realm = (int) owner.Realm,
-                Language = owner.Client?.Account?.Language ?? "EN",
+                Realm = (int) spawn.Realm,
+                Language = spawn.Language,
                 CreationDate = DateTime.UtcNow,
                 LastLogin = DateTime.UtcNow
             };
@@ -269,51 +299,80 @@ namespace DOL.GS.Bots
             {
                 Name = profile.Name,
                 AccountName = account.Name,
-                Xpos = owner.X,
-                Ypos = owner.Y,
-                Zpos = owner.Z,
-                Direction = owner.Heading,
-                Region = owner.CurrentRegionID,
-                Realm = (int) owner.Realm,
+                Xpos = spawn.X,
+                Ypos = spawn.Y,
+                Zpos = spawn.Z,
+                Direction = spawn.Heading,
+                Region = spawn.Region,
+                Realm = (int) spawn.Realm,
                 GuildID = string.Empty,
-                Level = owner.Level,
+                Level = spawn.Level,
+                Experience = spawn.Experience,
                 Class = profile.ClassId,
-                LastPlayed = DateTime.UtcNow,
+                // Local time: PlayedTime counts from LastPlayed with DateTime.Now, as for real logins.
+                LastPlayed = DateTime.Now,
+                PlayedTime = spawn.PlayedSeconds,
                 CreationDate = DateTime.UtcNow,
-                // Share the owner's bind point; a bot that releases ends up where its owner would.
-                BindRegion = owner.BindRegion,
-                BindXpos = owner.BindXpos,
-                BindYpos = owner.BindYpos,
-                BindZpos = owner.BindZpos,
-                BindHeading = owner.BindHeading,
+                BindRegion = spawn.BindRegion,
+                BindXpos = spawn.BindX,
+                BindYpos = spawn.BindY,
+                BindZpos = spawn.BindZ,
+                BindHeading = spawn.BindHeading,
                 // The defaults character creation sets; without them max endurance is 0 and bows,
                 // styles and sprint never work.
                 Endurance = 100,
                 MaxEndurance = 100,
                 Concentration = 100,
-                MaxSpeed = GamePlayer.PLAYER_BASE_SPEED
+                MaxSpeed = GamePlayer.PLAYER_BASE_SPEED,
+                Mithril = Money.GetMithril(spawn.Money),
+                Platinum = Money.GetPlatinum(spawn.Money),
+                Gold = Money.GetGold(spawn.Money),
+                Silver = Money.GetSilver(spawn.Money),
+                Copper = Money.GetCopper(spawn.Money)
             };
             // Stable across summons, so Time Trial rosters and logs name the same bot each time.
             character.ObjectId = profile.BotProfileId;
+            return (account, character);
+        }
+
+        /// <summary>
+        /// Makes the player object for a bot from its account and character: fake client, the character
+        /// loaded as a player is (stats, specs, inventory), and a body. <paramref name="newBody"/> gives
+        /// it class, gear and specs for its level; otherwise it keeps what it has.
+        /// </summary>
+        internal static BotPlayer Attach(DBBotProfile profile, GamePlayer owner, DbAccount account, DbCoreCharacter character, bool newBody)
+        {
             account.Characters = new[] { character };
 
             FakeClient client = new();
             client.Version = GameClient.eClientVersion.Version1127;
             client.ClientType = GameClient.eClientType.LabyrinthOfTheMinotaur;
             client.Account = account;
-            client.Out = new DummyPacketLib();
+            // Not recording: a bot's client keeps only its last few messages.
+            client.Out = new DummyPacketLib { Capture = false };
             client.OnConnect(GameServer.Instance.GetNewSessionId());
 
             BotPlayer bot = new(client, character, profile, owner);
             client.Player = bot;
             bot.LoadFromDatabase(character);
-            bot.X = owner.X;
-            bot.Y = owner.Y;
-            bot.Z = owner.Z;
-            bot.Heading = owner.Heading;
-            bot.CurrentRegionID = owner.CurrentRegionID;
-            bot.BuildBody(owner.Level);
-            bot.Realm = owner.Realm;
+            bot.X = character.Xpos;
+            bot.Y = character.Ypos;
+            bot.Z = character.Zpos;
+            bot.Heading = (ushort) character.Direction;
+            bot.CurrentRegionID = (ushort) character.Region;
+            // Code all over reads Settings, which queries the database while there is none: a bot without a
+            // row cost a query on every read (hundreds of thousands a minute).
+            bot.Settings ??= new DBPlayerSettings { PlayerID = character.ObjectId, WorldCMMoney = 0 };
+
+            if (newBody)
+                bot.BuildBody((byte) character.Level);
+            else
+                bot.RestoreBody();
+            bot.Realm = (eRealm) character.Realm;
+            // Identity and account crafting skills are populated by LoadFromDatabase,
+            // after the player constructor. Assigning roles earlier makes every new
+            // bot hash the empty identity and misses previously learned professions.
+            bot.Economy.Initialize();
             return bot;
         }
 

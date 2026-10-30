@@ -1,0 +1,294 @@
+using System;
+using System.Buffers;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using BlackthornLauncher;
+using DOL.GS.API;
+using DOL.GS.API.Routes;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace DOL.GS.Bots
+{
+    /// <summary>
+    /// A bot's launcher session. HTTP and JSON run asynchronously; only Tick consumes results on
+    /// the game loop. Each player sends its own BT token through the real routes and rate limiter.
+    /// </summary>
+    internal sealed class BotQuestClient : IDisposable
+    {
+        private static readonly HttpClient SharedHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
+        private static readonly SemaphoreSlim RequestsInFlight = new(8);
+        private static readonly System.Text.Json.JsonSerializerOptions RecipeJsonOptions = new(System.Text.Json.JsonSerializerDefaults.Web);
+        private static readonly System.Text.Json.JsonSerializerOptions QuestJsonOptions = new(System.Text.Json.JsonSerializerDefaults.Web)
+        {
+            Converters = { new QuestMetadataConverter() }
+        };
+        private static readonly Uri DefaultAddress = new("http://127.0.0.1:5000/");
+        private readonly HttpClient _http;
+        private readonly Uri _address;
+        private readonly CancellationTokenSource _stop = new();
+        private Task<Response> _pending;
+        private RequestKind _kind;
+        private string _token;
+        private long _nextJournal;
+        private long _nextCatalog;
+        private long _retryAt;
+        private bool _disposed;
+        private bool _wasQuesting;
+        private Task<ActionResponse> _action;
+
+        private enum RequestKind { Journal, Catalog, Finish }
+
+        internal sealed class Response
+        {
+            public bool Success { get; set; }
+            public List<BTUIQuest> Quests { get; set; } = new();
+        }
+
+        internal sealed class ActionResponse
+        {
+            internal ActionResponse(JObject json) { Json = json; }
+            internal ActionResponse(RecipeReply catalog) { Catalog = catalog; }
+            internal JObject Json { get; }
+            internal RecipeReply Catalog { get; }
+            internal bool? Success => Catalog != null ? Catalog.success : Json.Value<bool?>("success");
+        }
+
+        public BotQuestClient() : this(SharedHttp, ReadAddress()) { }
+        internal BotQuestClient(HttpClient http, Uri address) { _http = http; _address = address; }
+
+        public IReadOnlyList<BTUIQuest> Journal { get; private set; } = Array.Empty<BTUIQuest>();
+        public IReadOnlyList<BTUIQuest> Catalog { get; private set; } = Array.Empty<BTUIQuest>();
+        public bool Ready { get; private set; }
+        public int Requests { get; private set; }
+        public int Failures { get; private set; }
+        public double LastMilliseconds { get; private set; }
+        public string Status { get; private set; } = "waiting for launcher API";
+        internal bool Enabled => !_disposed && _address != null;
+
+        private static Uri ReadAddress()
+            => ResolveAddress(Environment.GetEnvironmentVariable("BLACKTHORN_BOT_QUEST_API_URL"),
+                Environment.GetEnvironmentVariable("Kestrel__Endpoints__Http__Url"));
+
+        internal static Uri ResolveAddress(string configured, string localEndpoint)
+        {
+            if (string.Equals(configured, "off", StringComparison.OrdinalIgnoreCase)) return null;
+            if (string.IsNullOrWhiteSpace(configured)) configured = localEndpoint;
+            return Uri.TryCreate(configured, UriKind.Absolute, out Uri address) && address.IsLoopback
+                && (address.Scheme == "http" || address.Scheme == "https") ? address : DefaultAddress;
+        }
+
+        public void Tick(BotPlayer bot, long now, bool questing, bool allowPolling = true)
+        {
+            if (_disposed || _address == null || bot.ObjectState != GameObject.eObjectState.Active)
+                return;
+
+            if (_pending != null)
+            {
+                if (!_pending.IsCompleted) return;
+                try
+                {
+                    Response response = _pending.GetAwaiter().GetResult();
+                    if (!response.Success) throw new HttpRequestException("Quest API rejected the request");
+                    if (_kind == RequestKind.Catalog) { Catalog = response.Quests ?? new(); Ready = true; }
+                    else if (_kind == RequestKind.Journal) Journal = response.Quests ?? new();
+                    Status = "ok";
+                }
+                catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException)
+                {
+                    Failures++;
+                    // Never report tokens, response bodies or request headers in bot diagnostics.
+                    Status = "quest API unavailable or request rejected";
+                    _retryAt = now + 60_000;
+                }
+                _pending = null;
+            }
+
+            if (_action is { IsCompleted: false }) return;
+            if (now < _retryAt || bot.Client?.Account == null) return;
+            if (_token == null)
+            {
+                if (ApiHost.algorithm == null) return; // No API host in offline gameplay tests.
+                _token = LoginRouteHandler.GetOrCreateAccessToken(bot.Client.Account, "autobot", "starting bot quest session");
+                // Fake clients are not necessarily in the socket-client index. This is the normal
+                // validated token cache, not a second authentication scheme or an auth bypass.
+                BlackthornWebSocket.TokenXPlayer[_token] = bot;
+                _nextJournal = now + Util.Random(0, 10_000);
+                _nextCatalog = _nextJournal;
+            }
+            BlackthornWebSocket.TokenXPlayer[_token] = bot;
+            if (!allowPolling) return;
+
+            // Do not wait out the idle one-minute poll after accepting a new quest.
+            if (questing && !_wasQuesting) _nextJournal = Math.Min(_nextJournal, now);
+            _wasQuesting = questing;
+
+            if (now >= _nextJournal)
+            {
+                _nextJournal = now + (questing ? 10_000 : 60_000) + Util.Random(0, 2000);
+                Start(RequestKind.Journal, "quests/get");
+            }
+            else if (now >= _nextCatalog)
+            {
+                _nextCatalog = now + 60_000 + Util.Random(0, 10_000);
+                Start(RequestKind.Catalog, "quests/catalog");
+            }
+        }
+
+        public bool Finish(int questId, List<string> rewards, long now)
+        {
+            if (_disposed || _pending != null || _action is { IsCompleted: false } || _token == null || now < _retryAt) return false;
+            Start(RequestKind.Finish, "quests/finish", new { questId, newSystem = true, selectedOptionalRewards = rewards });
+            return true;
+        }
+
+        private void Start(RequestKind kind, string path, object body = null)
+        {
+            _kind = kind;
+            Requests++;
+            _pending = SendAsync(path, _token, body, _stop.Token);
+        }
+
+        // Economy actions share the bot's authenticated launcher session, connection pool and
+        // global concurrency budget. A mutation is never retried by the transport.
+        internal bool TryAction(BotPlayer bot, string path, object body, out Task<ActionResponse> action)
+        {
+            action = null;
+            if (_disposed || _address == null || _pending != null || _action is { IsCompleted: false }) return false;
+            if (_token == null)
+            {
+                if (ApiHost.algorithm == null || bot.Client?.Account == null) return false;
+                _token = LoginRouteHandler.GetOrCreateAccessToken(bot.Client.Account, "autobot", "starting bot player session");
+            }
+            BlackthornWebSocket.TokenXPlayer[_token] = bot;
+            action = _action = SendJsonAsync(path, _token, body, _stop.Token);
+            return true;
+        }
+
+        internal async Task<Response> SendAsync(string path, string token, object body, CancellationToken cancellation)
+            => await SendAndReadAsync(path, token, body, cancellation, ReadQuestResponse).ConfigureAwait(false);
+
+        internal async Task<ActionResponse> SendJsonAsync(string path, string token, object body, CancellationToken cancellation)
+            => await SendAndReadAsync(path, token, body, cancellation,
+                reader => ReadActionResponse(path, reader)).ConfigureAwait(false);
+
+        private async Task<T> SendAndReadAsync<T>(string path, string token, object body, CancellationToken cancellation, Func<Stream, T> read)
+        {
+            await RequestsInFlight.WaitAsync(cancellation).ConfigureAwait(false);
+            long started = Stopwatch.GetTimestamp();
+            try
+            {
+                using HttpRequestMessage request = new(body == null ? HttpMethod.Get : HttpMethod.Post, new Uri(_address, path));
+                request.Headers.Add("BT", token);
+                if (body != null) request.Content = new StringContent(JsonConvert.SerializeObject(body), Encoding.UTF8, "application/json");
+                using HttpResponseMessage response = await _http.SendAsync(request, cancellation).ConfigureAwait(false);
+                response.EnsureSuccessStatusCode();
+                // SendAsync buffers the response before returning, so deserializing this
+                // stream does not synchronously block a worker on network reads. Avoid
+                // the UTF-16 response copy and the quest response's large JToken tree.
+                using Stream stream = await response.Content.ReadAsStreamAsync(cancellation).ConfigureAwait(false);
+                return read(stream);
+            }
+            finally
+            {
+                LastMilliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                RequestsInFlight.Release();
+            }
+        }
+
+        internal static Response ReadQuestResponse(Stream stream)
+        {
+            try
+            {
+                return System.Text.Json.JsonSerializer.Deserialize<Response>(stream, QuestJsonOptions)
+                    ?? throw new JsonSerializationException("Missing quest response");
+            }
+            catch (System.Text.Json.JsonException ex)
+            {
+                throw new JsonSerializationException("Invalid quest response", ex);
+            }
+        }
+
+        private sealed class QuestMetadataConverter : System.Text.Json.Serialization.JsonConverter<object>
+        {
+            public override object Read(ref System.Text.Json.Utf8JsonReader reader, Type type, System.Text.Json.JsonSerializerOptions options)
+            {
+                // Marker metadata is intentionally untyped. Keep its Json.NET objects,
+                // arrays and scalar/date semantics rather than returning JsonElements.
+                // Only this small subtree needs the compatibility reader; the full
+                // quest, step, reward and marker payload is read directly from UTF-8.
+                using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.ParseValue(ref reader);
+                using StringReader text = new(document.RootElement.GetRawText());
+                using JsonTextReader compatibility = new(text) { ArrayPool = JsonCharPool.Shared };
+                JToken token = JToken.ReadFrom(compatibility);
+                while (compatibility.Read()) { }
+                return token is JValue value ? value.Value : token;
+            }
+
+            public override void Write(System.Text.Json.Utf8JsonWriter writer, object value, System.Text.Json.JsonSerializerOptions options)
+                => throw new NotSupportedException("Quest response options are read-only");
+        }
+
+        private sealed class JsonCharPool : IArrayPool<char>
+        {
+            internal static readonly JsonCharPool Shared = new();
+            public char[] Rent(int minimumLength) => ArrayPool<char>.Shared.Rent(minimumLength);
+            public void Return(char[] array) => ArrayPool<char>.Shared.Return(array);
+        }
+
+        internal static ActionResponse ReadActionResponse(string path, Stream stream)
+        {
+            if (path == "craft/recipes")
+            {
+                // Keep downloading the native API response for load testing, but do
+                // not build JTokens for thousands of unused rich item-detail fields.
+                RecipeReply reply;
+                try
+                {
+                    // The native API emits UTF-8. Skipping rich fields at the byte
+                    // level avoids allocating their unused strings and boxed numbers.
+                    reply = System.Text.Json.JsonSerializer.Deserialize<RecipeReply>(stream, RecipeJsonOptions)
+                        ?? throw new JsonSerializationException("Missing recipe response");
+                }
+                catch (System.Text.Json.JsonException ex)
+                {
+                    // Keep the transport's existing failure accounting/recovery contract.
+                    throw new JsonSerializationException("Invalid recipe response", ex);
+                }
+                // Keep recipes typed through the game-loop handoff. Materializing a
+                // JToken tree here and converting selected recipes back into objects
+                // dominated the remaining recipe-response allocations.
+                return new ActionResponse(reply);
+            }
+            using StreamReader text = new(stream, Encoding.UTF8);
+            using JsonTextReader reader = new(text) { ArrayPool = JsonCharPool.Shared };
+            JObject result = JObject.Load(reader, new JsonLoadSettings { LineInfoHandling = LineInfoHandling.Ignore });
+            while (reader.Read()) { } // Reject trailing JSON just as JObject.Parse does.
+            return new ActionResponse(result);
+        }
+
+        internal sealed class RecipeReply
+        {
+            public bool? success { get; set; }
+            public RecipeList recipes { get; set; }
+        }
+        internal sealed class RecipeList { public List<BotCraftRecipe> recipes { get; set; } }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _stop.Cancel();
+            if (_token != null) BlackthornWebSocket.TokenXPlayer.TryRemove(_token, out _);
+            // Observe an in-flight failure even if this bot will never tick again.
+            if (_pending != null) _ = _pending.ContinueWith(task => { _ = task.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+            if (_action != null) _ = _action.ContinueWith(task => { _ = task.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+            _stop.Dispose();
+        }
+    }
+}
