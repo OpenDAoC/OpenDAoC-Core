@@ -237,6 +237,8 @@ namespace DOL.GS.Bots
                 if (Party.ThinkLeader(this, elapsed))
                     return;
             }
+            else if (Party != null && Party.QuestInteractionMovement(_bot, this, elapsed))
+                return;
             else if (Party != null && Party.EconomyMovement(_bot, this, elapsed, now))
                 return;
             else if (Party != null && Party.HoldsCamp(_bot))

@@ -24,6 +24,8 @@ namespace DOL.GS.Bots
         private long _nextQuestAction;
         private int _questProgress;
         private GameNPC _questTarget;
+        private GameNPC _questInteractionNpc;
+        private BotPlayer _questInteractionMember;
         private DQRQuestGoal _questCombatGoal;
         private PlayerRewardQuestProgress _questCombatProgress;
         private string _questStatus = "looking for quests";
@@ -322,6 +324,8 @@ namespace DOL.GS.Bots
 
         private void DeferQuest(long now, string reason)
         {
+            _questInteractionNpc = null;
+            _questInteractionMember = null;
             if (_questId != 0) _deferredQuests[_questId] = now + QuestRetryMilliseconds;
             _questId = 0;
             _questTarget = null;
@@ -335,6 +339,8 @@ namespace DOL.GS.Bots
 
         private bool DoQuest(BotBrain brain, BotPlayer leader, long elapsed, long now)
         {
+            _questInteractionNpc = null;
+            _questInteractionMember = null;
             if (!CanQuest || _questId == 0) return false;
             if (UnderAttack(leader)) { brain.Halt(); return true; }
 
@@ -497,7 +503,9 @@ namespace DOL.GS.Bots
             if (!leader.IsWithinRadius(npc, 150))
                 return Travel(brain, leader, new WorldPoint(npc.CurrentRegionID, new(npc.X, npc.Y, npc.Z)), 100, elapsed, ref arrived);
             brain.Halt();
-            if (!member.IsAlive || !member.IsWithinRadius(npc, 400) || now < _nextQuestAction) return true;
+            _questInteractionNpc = npc;
+            _questInteractionMember = member;
+            if (!member.IsAlive || !member.IsWithinRadius(npc, 150) || now < _nextQuestAction) return true;
             _nextQuestAction = now + 2000;
             member.TargetObject = npc;
             member.Sit(false);
@@ -543,6 +551,25 @@ namespace DOL.GS.Bots
                 member.Notify(GamePlayerEvent.QuestRewardChosen, member,
                     new QuestRewardChosenEventArgs((ushort)npc.ObjectID, 1, (byte)Math.Min(count, choices.Length), choices));
             }
+            return true;
+        }
+
+        /// <summary>The next member must reach the NPC itself, rather than stop in follow formation.</summary>
+        internal bool QuestInteractionMovement(BotPlayer member, BotBrain brain, long elapsed)
+        {
+            GameNPC npc = _questInteractionNpc;
+            if (!CanQuest || Paused || _questId == 0 || Planner.Activity != BotActivity.Questing
+                || member != _questInteractionMember || !member.IsAlive
+                || npc is not { IsAlive: true, ObjectState: GameObject.eObjectState.Active }
+                || npc.CurrentRegion != member.CurrentRegion || Leader == null || !Leader.IsWithinRadius(npc, 150))
+                return false;
+
+            if (!member.IsWithinRadius(npc, 150))
+            {
+                member.Sit(false);
+                brain.WalkTo(new Vector3(npc.X, npc.Y, npc.Z), 100, elapsed);
+            }
+            else brain.Halt();
             return true;
         }
 

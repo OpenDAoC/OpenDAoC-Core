@@ -29,6 +29,7 @@ public sealed partial class AutonomousBotWorldTests
     [Theory]
     [InlineData(1, false)]
     [InlineData(3, true)]
+    [InlineData(8, false)]
     public void BotsDiscoverAcceptFightAndTurnInQuestsThroughLauncherHttp(int size, bool buttonFinish)
     {
         EnsureWorld();
@@ -139,6 +140,10 @@ public sealed partial class AutonomousBotWorldTests
             Assert.True(AutoBotManager.TrySpawn(gm, size, eRealm.Albion, 5, size == 1 ? eCharacterClass.Armsman : null, out party, out string message), message);
             party.TrialsEnabled = false;
             foreach (BotPlayer bot in party.Members) EnterWorld(bot);
+            // Reproduce the stationary-follow deadlock: the leader can talk, while followers
+            // are close enough to stop following it but outside the NPC's interaction radius.
+            foreach (BotPlayer bot in party.Members)
+                bot.MoveTo(region.ID, bot == party.Leader ? giver.X - 140 : giver.X - 430, giver.Y, giver.Z, 0);
             foreach (BotPlayer bot in party.Members)
             {
                 List<BTUIQuest> available = GetQuests.GetAvailableQuests(bot.Realm, bot.Level, player: bot);
