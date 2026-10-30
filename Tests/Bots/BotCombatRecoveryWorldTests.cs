@@ -161,7 +161,7 @@ public sealed partial class AutonomousBotWorldTests
         Assert.Null(BotFrontierRespawn.Select(origin, eRealm.Hibernia, new[] { enemy, besieged }, borders));
     }
     [Fact]
-    public void FrontierSpawnsAndIndividualRespawnsUseLiveKeepsAndCachedBorderTeleports()
+    public void FrontierSpawnsStayAtTheCommandPositionWhileDeathDestinationsUseKeeps()
     {
         EnsureWorld();
         Region region = TestWorld.CreateRegion(11); // Native OF zone classification.
@@ -185,10 +185,18 @@ public sealed partial class AutonomousBotWorldTests
             Assert.True(BotFrontierRespawn.TryResolve(new WorldPoint(region.ID, new(30_000, 30_000, 0)), eRealm.Albion, out WorldPoint initial));
             Assert.Equal(32_000, initial.Position.X);
             Assert.True(AutoBotManager.TrySpawn(observer, 1, eRealm.Albion, 5, eCharacterClass.Armsman, out spawned, out string message), message);
-            Assert.Equal(32_000, spawned.Row.TownX);
-            Assert.InRange(spawned.Leader.X, 31_800, 32_200);
+            Assert.Equal(30_000, spawned.Row.TownX);
+            Assert.InRange(spawned.Leader.X, 29_800, 30_200);
             manager.Keeps.Clear();
             Assert.Equal(40_000, spawned.SafeSpotFor(spawned.Leader).Position.X);
+            EnterWorld(spawned.Leader);
+            spawned.Leader.OnPositionUpdateFromPacket(new Vector3(31_000, 30_000, 0));
+            string name = spawned.Leader.Name;
+            AutoBotManager.Despawn(spawned, deactivate: true);
+            Assert.True(AutoBotManager.TryRestore(name, out message), message);
+            spawned = AutoBotManager.Find(name);
+            Assert.NotNull(spawned);
+            Assert.InRange(spawned.Leader.X, 30_800, 31_200);
         }
         finally
         {

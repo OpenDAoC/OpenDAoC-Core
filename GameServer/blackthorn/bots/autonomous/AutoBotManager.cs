@@ -126,8 +126,6 @@ namespace DOL.GS.Bots
             classes = classes.Take(size).ToList();
 
             WorldPoint spawn = location ?? new WorldPoint(where.CurrentRegionID, new(where.X, where.Y, where.Z));
-            if (BotFrontierRespawn.TryResolve(spawn, realm, out WorldPoint frontierSpawn))
-                spawn = frontierSpawn;
             ushort heading = where?.Heading ?? 0;
             DBAutoBotParty partyRow = new()
             {
@@ -350,16 +348,6 @@ namespace DOL.GS.Bots
                     character.Zpos = partyRow.TownZ;
                     character.Direction = partyRow.TownHeading;
                 }
-            }
-
-            WorldPoint savedPoint = new((ushort)character.Region, new(character.Xpos, character.Ypos, character.Zpos));
-            if (BotFrontierRespawn.TryResolve(savedPoint, (eRealm)row.Realm, out WorldPoint frontierRestore))
-            {
-                restoredPosition = true;
-                character.Region = frontierRestore.Region;
-                character.Xpos = (int)frontierRestore.Position.X;
-                character.Ypos = (int)frontierRestore.Position.Y;
-                character.Zpos = (int)frontierRestore.Position.Z;
             }
 
             BotPlayer bot = BotManager.Attach(profile, null, account, character, newBody);

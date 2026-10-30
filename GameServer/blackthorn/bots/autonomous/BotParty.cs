@@ -282,10 +282,16 @@ namespace DOL.GS.Bots
             {
                 // While hunting, a member with an area nuke pulls (the leader pulls): it can bring a few at
                 // once for the group's area damage to finish together.
-                if (Planner.Activity == BotActivity.Hunting && AoePuller() is BotPlayer aoe)
+                if (Planner.Activity == BotActivity.Hunting && AoePuller() is BotPlayer aoe && !aoe.Brain.ReturningFromFrontierRespawn)
                     return aoe;
-                return _members.FirstOrDefault(member => member.IsAlive && member.ObjectState == GameObject.eObjectState.Active)
-                    ?? _members.FirstOrDefault();
+                // A returning former leader must not pull surviving members back to its keep.
+                foreach (BotPlayer member in _members)
+                    if (member.IsAlive && member.ObjectState == GameObject.eObjectState.Active && !member.Brain.ReturningFromFrontierRespawn)
+                        return member;
+                foreach (BotPlayer member in _members)
+                    if (member.IsAlive && member.ObjectState == GameObject.eObjectState.Active)
+                        return member;
+                return _members.Length > 0 ? _members[0] : null;
             }
         }
 
@@ -2686,16 +2692,26 @@ namespace DOL.GS.Bots
         /// </summary>
         internal bool ThinkDead(BotPlayer bot, long deadMilliseconds)
         {
-            if (_members.Any(member => member.IsAlive))
-                return false;
+            foreach (BotPlayer member in _members)
+                if (member.IsAlive)
+                    return false;
 
             if (deadMilliseconds < ReleaseAfterMilliseconds)
                 return true;
 
-            // Everyone gets up together at the closest clear spot to where they fell; home only if there is none.
+            // Release together at a safe frontier keep, or at the usual clear PvE spot.
             Vector3 fell = new(bot.X, bot.Y, bot.Z);
-            WorldPoint town = BotFrontierRespawn.TryResolve(new WorldPoint(bot.CurrentRegionID, fell), bot.Realm, out WorldPoint keep)
-                ? keep : NearestSafeSpot(bot, bot.CurrentRegionID, fell) ?? SafeTownSpot(bot);
+            bool frontier = BotFrontierRespawn.IsFrontier(bot.CurrentZone);
+            WorldPoint town;
+            if (frontier)
+            {
+                if (!BotFrontierRespawn.TryResolve(new WorldPoint(bot.CurrentRegionID, fell), bot.Realm, out town))
+                {
+                    bot.Brain.WaitForFrontierRespawn();
+                    return true;
+                }
+            }
+            else town = NearestSafeSpot(bot, bot.CurrentRegionID, fell) ?? SafeTownSpot(bot);
             // The camp that wiped them is off the list for a while: they would only walk back into it.
             if (Spot != null)
             {
@@ -2703,13 +2719,10 @@ namespace DOL.GS.Bots
                 BotLearning.CampWipe(Spot, Level);
             }
             BotLearning.Record(IncidentKind.Wipe, this, bot, null, $"camp {Spot?.ToString() ?? "none"}; {Context(bot)}");
-            foreach (BotPlayer member in _members)
-                member.Brain.NoteGotUp(member, town);
             int offset = 0;
             foreach (BotPlayer member in _members)
             {
-                member.Brain.Revive();
-                member.MoveTo(town.Region, (int) town.Position.X + offset, (int) town.Position.Y, (int) town.Position.Z, (ushort) Row.TownHeading);
+                member.Brain.RespawnAt(town with { Position = town.Position + new Vector3(offset, 0, 0) }, frontier);
                 offset += 40;
             }
             SetActivity(BotActivity.Idle, "released after a wipe");

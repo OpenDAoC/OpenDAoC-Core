@@ -60,6 +60,7 @@ namespace DOL.GS.Bots
 
         private GameLiving _target;
         private long _diedAt;
+        internal bool ReturningFromFrontierRespawn { get; private set; }
         private long _nextBuffCheck;
 
         // Movement.
@@ -103,6 +104,7 @@ namespace DOL.GS.Bots
         public void OnDied()
         {
             _diedAt = GameLoop.GameLoopTime;
+            ReturningFromFrontierRespawn = false;
             _target = null;
             ClearPath();
         }
@@ -157,6 +159,9 @@ namespace DOL.GS.Bots
                 }
             }
             _anchor = owner;
+            if (ReturningFromFrontierRespawn && (owner == _bot
+                || (owner.CurrentRegion == _bot.CurrentRegion && _bot.IsWithinRadius(owner, FollowDistance + FollowSlack))))
+                ReturningFromFrontierRespawn = false;
 
             if (!_bot.IsAlive)
             {
@@ -173,7 +178,7 @@ namespace DOL.GS.Bots
                 return;
             }
 
-            if (_bot.CurrentRegion != owner.CurrentRegion)
+            if (_bot.CurrentRegion != owner.CurrentRegion && !ReturningFromFrontierRespawn)
             {
                 FollowAcrossRegions(owner);
                 return;
@@ -217,6 +222,13 @@ namespace DOL.GS.Bots
 
             if (_bot.attackComponent.AttackState)
                 _bot.attackComponent.StopAttack();
+
+            if (ReturningFromFrontierRespawn && _bot.CurrentRegion != owner.CurrentRegion)
+            {
+                StopMoving();
+                LastTactic = "waiting at the frontier respawn point to regroup";
+                return;
+            }
 
             if (_bot.Role is BotRole.Tank or BotRole.Melee or BotRole.Archer)
                 ChooseWeapon();
@@ -1311,12 +1323,21 @@ namespace DOL.GS.Bots
                 && !AnyGroupMemberInCombatWithin(ReviveAfterCombatMilliseconds);
             if (ownerLeft || settled)
             {
-                // An autonomous bot gets up somewhere safe, not in the camp that killed it.
                 if (Party != null && (!ownerLeft || BotFrontierRespawn.IsFrontier(_bot.CurrentZone)))
                 {
-                    WorldPoint spot = Party.SafeSpotFor(_bot);
-                    NoteGotUp(_bot, spot);
-                    _bot.MoveTo(spot.Region, (int) spot.Position.X, (int) spot.Position.Y, (int) spot.Position.Z, _bot.Heading);
+                    bool frontier = BotFrontierRespawn.IsFrontier(_bot.CurrentZone);
+                    WorldPoint spot;
+                    if (frontier)
+                    {
+                        if (!BotFrontierRespawn.TryResolve(new WorldPoint(_bot.CurrentRegionID, new(_bot.X, _bot.Y, _bot.Z)), _bot.Realm, out spot))
+                        {
+                            WaitForFrontierRespawn();
+                            return;
+                        }
+                    }
+                    else spot = Party.SafeSpotFor(_bot);
+                    RespawnAt(spot, frontier);
+                    return;
                 }
                 Revive();
             }
@@ -1329,6 +1350,25 @@ namespace DOL.GS.Bots
                 ? Vector2.Distance(new(bot.X, bot.Y), new(spot.Position.X, spot.Position.Y))
                 : float.PositiveInfinity;
             LastTactic = float.IsPositiveInfinity(distance) ? $"got up in region {spot.Region}" : $"got up {distance:0} from where it fell";
+        }
+
+        internal void WaitForFrontierRespawn() => LastTactic = "waiting for a safe friendly frontier keep or border keep";
+
+        internal bool RespawnAt(WorldPoint destination, bool frontier)
+        {
+            NoteGotUp(_bot, destination);
+            // MoveTo forbids a corpse changing region. Restore health for the move, then publish revival.
+            ReturningFromFrontierRespawn = frontier && Party?.Members.Count > 1;
+            _bot.Health = System.Math.Max(1, _bot.MaxHealth / 2);
+            if (!_bot.MoveTo(destination.Region, (int)destination.Position.X, (int)destination.Position.Y, (int)destination.Position.Z, _bot.Heading))
+            {
+                _bot.Health = 0;
+                ReturningFromFrontierRespawn = false;
+                LastTactic = "respawn move refused; remaining dead";
+                return false;
+            }
+            Revive();
+            return true;
         }
 
         /// <summary>Brings the bot back to life where it stands, as a resurrection would.</summary>
@@ -1354,7 +1394,7 @@ namespace DOL.GS.Bots
         private bool FollowOwner(GamePlayer owner, long elapsed)
         {
             int distance = (int) _bot.GetDistanceTo(owner);
-            if (distance > TeleportToOwnerDistance)
+            if (distance > TeleportToOwnerDistance && !ReturningFromFrontierRespawn)
             {
                 TeleportToOwner(owner);
                 return true;
@@ -1419,6 +1459,11 @@ namespace DOL.GS.Bots
 
         private void TeleportToOwner(GamePlayer owner)
         {
+            if (ReturningFromFrontierRespawn)
+            {
+                StopMoving();
+                return;
+            }
             StandUp();
             _bot.attackComponent.StopAttack();
             _bot.MoveTo(owner.CurrentRegionID, owner.X, owner.Y, owner.Z, owner.Heading);
