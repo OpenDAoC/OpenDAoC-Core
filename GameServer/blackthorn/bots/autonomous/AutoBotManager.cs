@@ -650,6 +650,46 @@ namespace DOL.GS.Bots
             }
         }
 
+        /// <summary>Cancels startup/bulk restores and takes every live party out of the world.</summary>
+        public static int DespawnAll()
+        {
+            while (_restoreQueue.TryDequeue(out string partyId))
+            {
+                DBAutoBotParty row = GameServer.Database.FindObjectByKey<DBAutoBotParty>(partyId);
+                if (row == null || !row.Active)
+                    continue;
+
+                row.Active = false;
+                BotWrites.EnqueueLatest($"autobotparty:{partyId}", () => Persist(row));
+            }
+
+            int count = 0;
+            foreach (BotParty party in Parties)
+            {
+                Despawn(party, deactivate: true);
+                count++;
+            }
+
+            return count;
+        }
+
+        /// <summary>Queues saved parties at the startup restore rate without duplicating pending work.</summary>
+        public static int QueueRestoreAll()
+        {
+            HashSet<string> queued = new(_restoreQueue, StringComparer.OrdinalIgnoreCase);
+            int count = 0;
+            foreach (DBAutoBotParty row in GameServer.Database.SelectAllObjects<DBAutoBotParty>())
+            {
+                if (_parties.ContainsKey(row.PartyId) || _deletedIds.ContainsKey(row.PartyId) || !queued.Add(row.PartyId))
+                    continue;
+
+                _restoreQueue.Enqueue(row.PartyId);
+                count++;
+            }
+
+            return count;
+        }
+
         /// <summary>Brings back a saved, inactive party by a member's name.</summary>
         public static bool TryRestore(string name, out string message)
         {
@@ -822,8 +862,16 @@ namespace DOL.GS.Bots
                 _nextRestore = now + RestoreIntervalMilliseconds;
                 try
                 {
-                    if (!_parties.ContainsKey(partyId) && !Restore(partyId, out _))
-                        log.Warn($"Autonomous party {partyId} could not be restored.");
+                    if (!_parties.ContainsKey(partyId))
+                    {
+                        if (Restore(partyId, out BotParty restored))
+                        {
+                            restored.Row.Active = true;
+                            BotWrites.EnqueueLatest($"autobotparty:{restored.Id}", () => Persist(restored.Row));
+                        }
+                        else
+                            log.Warn($"Autonomous party {partyId} could not be restored.");
+                    }
                 }
                 catch (Exception e)
                 {
