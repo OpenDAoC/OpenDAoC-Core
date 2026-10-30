@@ -42,6 +42,11 @@ namespace DOL.GS
                 return false;
             }
 
+            // Instance zones get new ids, so no navmesh file loads for them; they share the source
+            // zone's mesh. Turn pathing on so trial monsters walk around walls like they do outside.
+            foreach (Zone zone in Zones)
+                zone.IsPathfindingEnabled = PathfindingProvider.Instance.HasNavmesh(zone);
+
             if (sourceRows != null && sourceRows.RegionId != definition.SourceRegionId)
                 sourceRows = null;
             List<DbMob> sourceMobs = sourceRows?.Mobs

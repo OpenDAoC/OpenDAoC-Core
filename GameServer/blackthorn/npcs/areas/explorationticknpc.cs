@@ -429,6 +429,8 @@ public class ExplorationAreaControllerNPC : NPCArea
 
     public override void OnEnterArea(BTPlayer player)
     {
+        // Fake players and bots don't explore: no saved list, rewards or loot chests.
+        if (player is DOL.GS.Commands.FakePlayer) return;
         if (player.IsRiding || player.IsOnHorse) return;
         base.OnEnterArea(player);
 

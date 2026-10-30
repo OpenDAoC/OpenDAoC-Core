@@ -28,6 +28,15 @@ namespace DOL.Database
         private string m_endReason = string.Empty;
         private int m_forfeitedMobs;
         private long m_penaltyMilliseconds;
+        private int m_botCount;
+
+        /// <summary>How many of the participants were companion bots.</summary>
+        [DataElement(AllowDbNull = false)]
+        public int BotCount
+        {
+            get => m_botCount;
+            set { Dirty = true; m_botCount = value; }
+        }
 
         [DataElement(AllowDbNull = false, Varchar = 32)]
         public string ObjectiveType

@@ -362,7 +362,7 @@ namespace DOL.GS
         {
             get
             {
-                if ((BlackthornUtils.IsTest && this.Level == 50) || this is FakePlayer || CharacterModeRules.IsI50(this))
+                if ((BlackthornUtils.IsTest && this.Level == 50) || (this is FakePlayer fake && fake.UsesMaxStats) || CharacterModeRules.IsI50(this))
                 {
                     return m_MaxStatsIndexer;
                 }
@@ -783,7 +783,7 @@ namespace DOL.GS
                 }
             }
 
-            if (newZone?.ZoneRegion.ID == 238)
+            if (newZone?.ZoneRegion?.ID == 238)
             {
                 // Keep an existing Thidranki bolster across zone boundaries. Ending and
                 // recreating it sends unbolstered and bolstered skill lists back-to-back,
@@ -798,7 +798,7 @@ namespace DOL.GS
                     }
                 }
                 PlayerObjectCache.Clear();
-            } else if (oldZone?.ZoneRegion.ID == 238)
+            } else if (oldZone?.ZoneRegion?.ID == 238)
             {
                 // HandleZoneChange normally removes this. Keep this fallback for a real
                 // transition out of Thidranki, but retain it when entering eligible OF.
@@ -3294,6 +3294,8 @@ namespace DOL.GS
             Macros = TakeLoginRow(ref _loginMacros)?.Value ?? GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
             LoadMacroData();
 
+            // Fake players get an empty list so code reading it never meets null.
+            ExploreList = new HashSet<string>(StringComparer.Ordinal);
             if (this is FakePlayer == false)
             {
                 HashSet<string> explored = TakeLoginRow(ref _loginExplored)?.Value;
