@@ -179,6 +179,8 @@ namespace DOL.GS.Bots
                 return;
             }
 
+            DropUndetectablePlayerTarget();
+
             if (now - _spellsCachedAt > SpellCacheMilliseconds)
                 CacheSpells();
 
@@ -262,6 +264,22 @@ namespace DOL.GS.Bots
 
         #region Targets
 
+        private void DropUndetectablePlayerTarget()
+        {
+            if (_target is not GamePlayer player || (player.IsVisibleTo(_bot) && _bot.CanDetect(player)))
+                return;
+            _target = null;
+            StopMoving();
+            if (_bot.TargetObject == player)
+            {
+                _bot.attackComponent.StopAttack();
+                _bot.castingComponent.InterruptCasting(false);
+                _bot.TargetObject = null;
+            }
+            if (_bot.ControlledBrain?.Body?.TargetObject == player)
+                _bot.ControlledBrain.Disengage();
+        }
+
         internal GameLiving PickTarget(GamePlayer owner)
         {
             // Enemy players spotted by the party or attacking any member take priority over PvE.
@@ -343,6 +361,7 @@ namespace DOL.GS.Bots
                 && target.IsAlive
                 && target.ObjectState == GameObject.eObjectState.Active
                 && target.CurrentRegion == _bot.CurrentRegion
+                && (target is not GamePlayer player || (player.IsVisibleTo(_bot) && _bot.CanDetect(player)))
                 && (target.IsWithinRadius(owner, AssistRadius) || BotTrialMode.IsObjective(_bot, target) || (Party != null && (Party.IsObjective(target) || Party.IsPlayerRetaliationTarget(target) || Party.IsDefensiveThreat(target))))
                 && GameServer.ServerRules.IsAllowedToAttack(_bot, target, true);
         }

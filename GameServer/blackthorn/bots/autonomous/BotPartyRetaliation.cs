@@ -65,6 +65,7 @@ namespace DOL.GS.Bots
                 }
                 GamePlayer target = _playerRetaliationTarget;
                 return target != null && target.CurrentRegion == member.CurrentRegion
+                    && target.IsVisibleTo(member) && member.CanDetect(target)
                     && GameServer.ServerRules.IsAllowedToAttack(member, target, true) ? target : null;
             }
         }
@@ -122,6 +123,7 @@ namespace DOL.GS.Bots
                     GamePlayer player = entry.Key;
                     if (player.IsAlive && player.ObjectState == GameObject.eObjectState.Active && player.CurrentRegion == bot.CurrentRegion
                         && ((countCenter && player == center) || player.InCombat) && center.IsWithinRadius(player, radius)
+                        && player.IsVisibleTo(bot) && bot.CanDetect(player)
                         && GameServer.ServerRules.IsAllowedToAttack(bot, player, true))
                         count++;
                 }

@@ -71,3 +71,9 @@ Casters skip active DoTs that conflict under the native stacking rules: matching
 Guard player-aggro checks, including relic guards, use a nearby real client for bot line-of-sight checks when available, otherwise the existing bot-compatible direct-aggro fallback. Bots no longer need to answer a client-only check.
 
 Initial spawns, restores, individual respawns and party wipes in OF/frontier zones use the nearest loaded friendly keep in the same region that is not under siege. If none qualifies, they use the nearest loaded friendly border-keep teleport. Ownership and siege state come from the keep manager and border locations from the native teleport cache. PvE starter zones retain normal respawn behaviour even when their containing region is marked as frontier.
+
+## Bot kill rewards and individual stealth detection
+
+Eligible player kills of autonomous bots award normal realm points. The ordinary grey-con and recent-death worth rules still apply. Companion and generic fake players retain their existing zero-RP policy; this change does not add XP or bounty-point rewards for bot kills.
+
+A shared player target does not share stealth detection. Every bot must be able to see and detect that player through its own normal player detection rules before targeting, assisting, retaining a cached target or counting it for area-spell selection. A bot drops an undetectable player target, stops its attack/chase and offensive cast, and disengages its controlled pet from that target. Other group members who can legitimately detect the player at close range can continue fighting.
