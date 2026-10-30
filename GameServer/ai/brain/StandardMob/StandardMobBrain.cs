@@ -764,7 +764,12 @@ namespace DOL.AI.Brain
                     {
                         aggroAmount -= protectAmount;
 
-                        if (protectSource is GamePlayer playerProtectSource)
+                        AggroTable.AddResult protectAggroResult = _aggroTable.AddOrUpdate(protectSource, protectAmount);
+
+                        // The protection message describes the initial aggro redirection.
+                        // Do not repeat it for every subsequent damage/threat update.
+                        if ((protectAggroResult is AggroTable.AddResult.First or AggroTable.AddResult.New) &&
+                            protectSource is GamePlayer playerProtectSource)
                         {
                             string message = LanguageMgr.GetTranslation(
                                 playerProtectSource.Client.Account.Language,
@@ -773,8 +778,6 @@ namespace DOL.AI.Brain
                                 Body.GetName(0, false, playerProtectSource.Client.Account.Language, Body));
                             playerProtectSource.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         }
-
-                        _aggroTable.AddOrUpdate(protectSource, protectAmount);
                     }
                 }
             }
