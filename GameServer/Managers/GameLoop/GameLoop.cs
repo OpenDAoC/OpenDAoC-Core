@@ -258,6 +258,7 @@ namespace DOL.GS
             AddStep(ContenderService.Instance, ContenderService.Instance.Tick);
             AddStep(TaskmasterService.Instance, TaskmasterService.Instance.Tick); // [BT] disabled pending taskmaster bug patch
             AddStep(FakePlayerService.Instance, FakePlayerService.Instance.Tick);
+            AddStep(Bots.BotService.Instance, Bots.BotService.Instance.Tick);
             AddStep(BountyService.Instance, BountyService.Instance.Tick);
             AddStep(BattleGuardianService.Instance, BattleGuardianService.Instance.Tick);
             AddStep(MobDeathTrackingService.Instance, MobDeathTrackingService.Instance.Tick);

@@ -131,6 +131,9 @@ namespace DOL.GS.Commands
             set => m_fakeGuildName = value;
         }
 
+        /// <summary>Whether this fake player reads stats from the max-stat table instead of its gear.</summary>
+        public virtual bool UsesMaxStats => true;
+
         public override void SaveIntoDatabase()
         { 
         }

@@ -141,7 +141,7 @@ namespace DOL.GS.Commands
             }
 
             foreach (TimeTrialLeaderboardEntry entry in entries)
-                player.Out.SendMessage($"{entry.Rank}. {entry.LeaderName} ({entry.GroupSize}) [{string.Join(", ", entry.ParticipantNames)}] - {entry.Duration} | {entry.KilledMobs} kills"
+                player.Out.SendMessage($"{entry.Rank}. {entry.LeaderName} ({entry.GroupSize}{(entry.BotCount > 0 ? $", {entry.BotCount} bots" : "")}) [{string.Join(", ", entry.ParticipantNames)}] - {entry.Duration} | {entry.KilledMobs} kills"
                     + (entry.ObjectiveType == "wave_survival" ? $" | {entry.WavesCompleted} waves cleared" : string.Empty)
                     + (entry.ForfeitedMobs > 0 ? $" | {entry.ForfeitedMobs} forfeited (+{TimeTrialService.FormatDuration(TimeSpan.FromMilliseconds(entry.PenaltyMilliseconds))})" : string.Empty), eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }

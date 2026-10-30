@@ -399,6 +399,38 @@ namespace DOL.GS
             return reason == null;
         }
 
+        /// <summary>Whether <paramref name="player"/> is on the roster of the running trial in <paramref name="region"/>.</summary>
+        public bool IsOnRoster(GamePlayer player, Region region)
+        {
+            return player != null && IsOnRoster(player.ObjectId, region);
+        }
+
+        /// <summary>Whether the character <paramref name="characterId"/> is on the roster of the running trial in <paramref name="region"/>.</summary>
+        public bool IsOnRoster(string characterId, Region region)
+        {
+            TimeTrialRunState run = (region as TimeTrialInstance)?.Run;
+            return characterId != null && run != null && run.Status == StatusRunning && !run.Collapsed && !run.ExitRequested
+                && run.ReturnLocations.ContainsKey(characterId);
+        }
+
+        /// <summary>
+        /// The objective monsters still alive in the running trial in <paramref name="region"/>.
+        /// Game loop only, like the rest of the run state.
+        /// </summary>
+        public IEnumerable<GameNPC> GetLivingObjectives(Region region)
+        {
+            TimeTrialRunState run = (region as TimeTrialInstance)?.Run;
+            if (run == null || run.Status != StatusRunning || run.Collapsed)
+                yield break;
+
+            foreach (GameNPC mob in run.ObjectiveMobs)
+            {
+                if (mob != null && mob.IsAlive && mob.ObjectState == GameObject.eObjectState.Active
+                    && !run.KilledObjectiveMobs.Contains(mob) && !run.PendingGmKills.Contains(mob))
+                    yield return mob;
+            }
+        }
+
         /// <summary>True while <paramref name="player"/> has not yet gone in through the portal.</summary>
         public static bool IsAwaitingPortal(TimeTrialRunState run, GamePlayer player)
         {
@@ -423,6 +455,13 @@ namespace DOL.GS
             {
                 player.Out.SendMessage("The portal could not take you into your Time Trial.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return true;
+            }
+
+            // A player's bots come through the portal with them.
+            foreach (Bots.BotPlayer bot in Bots.BotManager.GetSummoned(player))
+            {
+                if (bot.IsAlive && IsAwaitingPortal(run, bot))
+                    bot.MoveTo(run.Instance.EntryLocation);
             }
             return true;
         }
@@ -864,6 +903,7 @@ namespace DOL.GS
                     DisplayName = run.DisplayName,
                     LeaderName = run.LeaderName,
                     GroupSize = run.GroupSize,
+                    BotCount = run.BotCount,
                     KilledMobs = run.KilledMobs,
                     WavesCompleted = run.WavesCompleted,
                     ObjectiveType = string.IsNullOrEmpty(run.ObjectiveType) ? leaderboardDefinition?.ObjectiveType : run.ObjectiveType,
@@ -1438,6 +1478,7 @@ namespace DOL.GS
                 LeaderCharacterId = leader.ObjectId,
                 LeaderName = leader.Name,
                 GroupSize = participants.Count,
+                BotCount = participants.Count(participant => participant is Bots.BotPlayer),
                 InstanceRegionId = instance.ID,
                 StartedAt = now,
                 CompletedAt = DateTime.MinValue,
@@ -1939,6 +1980,8 @@ namespace DOL.GS
         public string DisplayName { get; set; }
         public string LeaderName { get; set; }
         public int GroupSize { get; set; }
+        /// <summary>How many of <see cref="GroupSize"/> were companion bots; bot-assisted runs are tagged on the board.</summary>
+        public int BotCount { get; set; }
         public int KilledMobs { get; set; }
         public long DurationMilliseconds { get; set; }
         public string Duration { get; set; }
