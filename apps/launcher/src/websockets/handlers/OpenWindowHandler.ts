@@ -69,6 +69,7 @@ const WINDOW_ROUTES: Record<string, WindowRoute | undefined> = {
   TimeTrials: { path: "/btui/timetrials" },
   RealmWar: { path: "/btui/realmwar" },
   GmNpc: { path: "/btui/gmnpc" },
+  TrainingDummy: { path: "/btui/trainingdummy" },
   GMNpc: { path: "/btui/gmnpc" },
   GameNPC: { path: "/btui/gmnpc" },
   Chat: { path: "/btui/chat" },

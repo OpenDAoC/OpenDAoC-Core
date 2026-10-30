@@ -23,6 +23,10 @@ namespace DOL.GS.ServerRules
 			if (!base.IsAllowedToAttack(attacker, defender, quiet, ignoreAttackerDeath))
 				return false;
 
+			// [BT] Training dummies: any player may attack one, whatever the realms.
+			if (TrainingDummyPlayer.IsAllowedToAttack(attacker, defender) == true)
+				return true;
+
 			GameNPC npcAttacker = attacker as GameNPC;
 
 			if (npcAttacker != null && npcAttacker.Brain is IControlledBrain attackerBrain)

@@ -396,6 +396,10 @@ namespace DOL.GS.ServerRules
             if (!defender.IsAlive || (!attacker.IsAlive && !ignoreAttackerDeath))
                 return false;
 
+            // [BT] Training dummies never attack, and only players and their pets attack them.
+            if (TrainingDummyPlayer.IsAllowedToAttack(attacker, defender) == false)
+                return false;
+
             GamePlayer playerAttacker = attacker as GamePlayer;
             GamePlayer playerDefender = defender as GamePlayer;
             GameNPC npcAttacker = attacker as GameNPC;
