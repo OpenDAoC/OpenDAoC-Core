@@ -2714,13 +2714,17 @@ namespace DOL.GS.Bots
                 return null;
 
             Vector2 town = new(destination.Position.X, destination.Position.Y);
+            Vector3 position = new(leader.X, leader.Y, leader.Z);
             GameNPC best = null;
-            float bestDistance = TownSearchRadius * TownSearchRadius;
+            float bestDistance = float.MaxValue;
             foreach (GameNPC npc in WorldMgr.GetNPCsFromRegion(destination.Region))
             {
                 if (!type.IsInstanceOfType(npc) || !npc.IsAlive || npc.ObjectState != GameObject.eObjectState.Active
                     || (npc.Realm != leader.Realm && npc.Realm != eRealm.None)) continue;
-                float distance = Vector2.DistanceSquared(new(npc.X, npc.Y), town);
+                if (Vector2.DistanceSquared(new(npc.X, npc.Y), town) > TownSearchRadius * TownSearchRadius)
+                    continue;
+                // Prefer the NPC nearest the party, including height, rather than the town centre.
+                float distance = Vector3.DistanceSquared(position, new(npc.X, npc.Y, npc.Z));
                 if (distance <= bestDistance) { best = npc; bestDistance = distance; }
             }
             return best;
@@ -2854,7 +2858,7 @@ namespace DOL.GS.Bots
         internal void OnMemberLevelled(BotPlayer bot, int previousLevel)
         {
             bot.Brain.Say($"Level {bot.Level}!");
-            if (bot.Level > previousLevel && bot.Level % 10 == 0)
+            if (bot.Level > previousLevel && bot.Level is 40 or 45 or 50)
                 AutoBotManager.Announce($"{bot.Name} the {bot.CharacterClass.Name} has reached level {bot.Level}!");
             AutoBotManager.SaveBot(bot);
         }
