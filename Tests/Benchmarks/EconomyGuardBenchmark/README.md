@@ -28,6 +28,37 @@ repeatedly sweeps; it intentionally exceeds the real once-per-minute frequency.
 Its tail latencies include OS scheduling and GC and do not isolate lock wait time.
 Results are synthetic detector measurements, not a live-server capacity guarantee.
 
+## Crafting cost accounting, 2026-10-30
+
+Compared against `1832e7957c79bee07f00b2f312ca5fca5729fde5` using the same
+runtime, machine and five warmed rounds. Reproduce with `Compare.ps1 -BaselineRef
+1832e7957c -Rounds 5`. Raw reports are in
+[`results/crafting-costs-2026-10-30/`](results/crafting-costs-2026-10-30/).
+
+| Metric | 1,000 before | After | 10,000 before | After |
+| --- | ---: | ---: | ---: | ---: |
+| Gold, one producer | 213 ns | 249 ns | 780 ns | 964 ns |
+| Gold, eight producers (aggregate) | 180 ns | 148 ns | 253 ns | 281 ns |
+| XP, one producer | 280 ns | 216 ns | 1,020 ns | 681 ns |
+| Steady-state gold/XP allocations | 0 bytes | 0 bytes | 0 bytes | 0 bytes |
+| Retained detector state | 5.23 MiB | 6.31 MiB | 52.24 MiB | 63.05 MiB |
+| Summary JSON allocations/minute | 6.19 MiB | 7.57 MiB | 61.86 MiB | 75.72 MiB |
+| Audit output/minute | 0.47 MiB | 0.52 MiB | 4.71 MiB | 5.14 MiB |
+
+The new workload records an ingredient purchase followed by a fully cost-covered
+merchant sale. After priming the account/credit ring and both source counters,
+200,000 purchase/sale pairs take **1.48 microseconds/pair** at 1,000 accounts and
+**1.31 microseconds/pair** at 10,000, with **zero steady-state allocations**.
+This includes detector accounting only, excluding item lookup and merchant logic.
+
+Tracking applied costs adds an eight-byte field to each rolling bucket and recent
+event, increasing retained state and summary serialization. The 61-entry credit
+ring is allocated only for accounts that buy ingredients (about 0.52 KiB/account,
+additional to the ordinary-account retained-state numbers above). General reward
+paths remain free of per-event allocations and database queries. Timing variance
+includes cache/GC/scheduling effects; the measured XP improvement is not an intended
+optimization of the XP algorithm.
+
 ## Results, 2026-10-28
 
 .NET 10.0.12, 12 logical processors, server GC, eight producer workers. Baseline:

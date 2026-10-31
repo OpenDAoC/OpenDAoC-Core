@@ -665,12 +665,15 @@ namespace Blackthorn.GS
                 }
 
                 // Remove money from player
+                long moneyBeforePurchase = player.GetCurrentMoney();
                 if (!player.RemoveMoney(totalValue))
                 {
                     player.Out.SendMessage("Payment failed. Please try again.", 
                         eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
+
+                DOL.GS.Services.EconomyGuardService.RecordMerchantPurchase(player, template, totalValue, moneyBeforePurchase, player.GetCurrentMoney());
 
                 // Notify player
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, 

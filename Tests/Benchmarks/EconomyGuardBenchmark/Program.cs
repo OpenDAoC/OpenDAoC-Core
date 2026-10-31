@@ -121,7 +121,8 @@ var report = new
     RecordDuringSweepP99Us = Median(runs.Select(x => x.P99Us)),
     RecordDuringSweepP999Us = Median(runs.Select(x => x.P999Us)),
     RecordDuringSweepMaxUs = Median(runs.Select(x => x.MaxUs)),
-    RetainedBytes = retainedBytes
+    RetainedBytes = retainedBytes,
+    CraftingCosts = MeasureCraftingCosts(gains, rounds)
 };
 Console.WriteLine(JsonConvert.SerializeObject(report, Formatting.Indented));
 
@@ -136,6 +137,41 @@ static long AuditEnvelopeBytes(object summary)
     return Encoding.UTF8.GetByteCount(record) + 1;
 }
 static void Collect() { GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); }
+static object MeasureCraftingCosts(EconomyGain[] accounts, int rounds)
+{
+    // Keep the same harness usable against older detector sources for before/after runs.
+    if (!Enum.TryParse<EconomyGainKind>("CraftingExpense", out var expenseKind)) return null;
+    EconomyGain[] purchases = new EconomyGain[accounts.Length], sales = new EconomyGain[accounts.Length];
+    for (int i = 0; i < accounts.Length; i++)
+    {
+        purchases[i] = accounts[i] with { Kind = expenseKind, Source = (int)EMoneySource.CraftingMaterialPurchase, Amount = 2 };
+        sales[i] = accounts[i] with { Source = (int)EMoneySource.SellItem };
+    }
+    List<double> times = new(), allocations = new();
+    for (int round = -1; round < rounds; round++)
+    {
+        var detector = new EconomyExploitDetector(new());
+        // Prime account dictionaries, lazy credit rings and source counters.
+        for (int i = 0; i < accounts.Length; i++)
+        {
+            detector.Record(purchases[i], 0);
+            detector.Record(sales[i], 0);
+        }
+        Collect();
+        long allocated = GC.GetAllocatedBytesForCurrentThread(), start = Stopwatch.GetTimestamp();
+        for (int i = 0; i < 200_000; i++)
+        {
+            int index = i % accounts.Length;
+            detector.Record(purchases[index], 0);
+            detector.Record(sales[index], 0);
+        }
+        double ns = Stopwatch.GetElapsedTime(start).TotalNanoseconds / 200_000;
+        long bytes = GC.GetAllocatedBytesForCurrentThread() - allocated;
+        if (round >= 0) { times.Add(ns); allocations.Add(bytes); }
+        GC.KeepAlive(detector);
+    }
+    return new { PurchaseAndSaleNsPerPair = Median(times), SteadyStateAllocatedBytes = Median(allocations) };
+}
 static double Median(IEnumerable<double> values)
 {
     double[] sorted = values.Order().ToArray();

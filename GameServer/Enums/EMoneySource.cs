@@ -17,5 +17,6 @@ public enum EMoneySource
     SkullReward = 13,
     RealmObjective = 14,
     I50StarterGrant = 15,
+    CraftingMaterialPurchase = 16,
     Unknown = 100
 }
