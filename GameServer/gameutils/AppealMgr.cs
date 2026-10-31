@@ -1,13 +1,16 @@
+using DOL.Database;
+using DOL.GS;
+using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
+using DOL.Language;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text;
 using System.Threading;
-using DOL.Database;
-using DOL.GS.PacketHandler;
-using DOL.GS.ServerProperties;
-using DOL.Language;
+using System.Threading.Tasks;
 
 namespace DOL.GS.Appeal
 {
@@ -23,6 +26,7 @@ namespace DOL.GS.Appeal
         private static readonly ConcurrentDictionary<string, DbAppeal> _appealCache = new();
         private static readonly Lock _cacheLock = new();
         private static NotifyTimer _notifyTimer;
+        private static DiscordSummaryTimer _discordSummaryTimer;
 
         // Collections for tracking changes.
         private static readonly HashSet<DbAppeal> _appealsToSave = new();
@@ -61,6 +65,7 @@ namespace DOL.GS.Appeal
             }
 
             _notifyTimer = new NotifyTimer(); // Start the notification timer.
+            _discordSummaryTimer = new DiscordSummaryTimer();
             return true;
         }
 
@@ -232,44 +237,131 @@ namespace DOL.GS.Appeal
             player.Out.SendMessage($"[Appeals]: {LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Players.Appeal.AppealSubmitted")}", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
             player.Out.SendMessage($"[Appeals]: {LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Players.Appeal.IfYouLogOut")}", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
             player.Out.SendPlaySound(eSoundType.Craft, 0x04);
-            NotifyDiscord(appeal);
+            _ = NotifyDiscord(appeal);
             _notifyTimer.Start(1);
         }
 
-        private static void NotifyDiscord(DbAppeal appeal)
+        private static async Task NotifyDiscord(DbAppeal appeal)
         {
-            string channelId = ServerProperties.Properties.DISCORD_APPEALS_CHANNEL_ID;
-            if (string.IsNullOrWhiteSpace(channelId) || string.IsNullOrWhiteSpace(ServerProperties.Properties.DISCORD_BOT_TOKEN))
-                return;
-
-            string safeText = (appeal.Text ?? string.Empty).Replace("@", "@\u200b");
-            if (safeText.Length > 4000)
-                safeText = safeText.Substring(0, 3997) + "...";
-
-            int color = appeal.Severity switch
+            try
             {
-                (int)Severity.Critical => 0xE74C3C,
-                (int)Severity.High => 0xE67E22,
-                (int)Severity.Medium => 0xF1C40F,
-                _ => 0x3498DB
-            };
+                string channelId = ServerProperties.Properties.DISCORD_APPEALS_CHANNEL_ID;
+                if (string.IsNullOrWhiteSpace(channelId) || string.IsNullOrWhiteSpace(ServerProperties.Properties.DISCORD_BOT_TOKEN))
+                    return;
 
-            var embed = new
-            {
-                title = $"New {appeal.SeverityToName} Appeal",
-                description = safeText,
-                color,
-                fields = new[]
+                string safeText = (appeal.Text ?? string.Empty).Replace("@", "@\u200b");
+                if (safeText.Length > 4000)
+                    safeText = safeText.Substring(0, 3997) + "...";
+
+                int color = appeal.Severity switch
                 {
-                    new { name = "Player", value = appeal.Name, inline = true },
-                    new { name = "Account", value = $"`{appeal.Account}`", inline = true },
-                    new { name = "Priority", value = appeal.SeverityToName, inline = true }
-                },
-                footer = new { text = "Blackthorn • In-game Appeals" },
-                timestamp = DateTime.UtcNow.ToString("O")
-            };
+                    (int)Severity.Critical => 0xE74C3C,
+                    (int)Severity.High => 0xE67E22,
+                    (int)Severity.Medium => 0xF1C40F,
+                    _ => 0x3498DB
+                };
 
-            _ = DOL.GS.Services.DiscordService.SendEmbedToChannel(channelId, embed);
+                var embed = new
+                {
+                    title = $"New {appeal.SeverityToName} Appeal",
+                    description = safeText,
+                    color,
+                    fields = new[]
+                    {
+                new { name = "Player", value = appeal.Name, inline = true },
+                new { name = "Account", value = $"`{appeal.Account}`", inline = true },
+                new { name = "Priority", value = appeal.SeverityToName, inline = true }
+            },
+                    footer = new { text = "Blackthorn • In-game Appeals" },
+                    timestamp = DateTime.UtcNow.ToString("O")
+                };
+
+                await Services.DiscordService.SendEmbedToChannel(channelId, embed);
+            }
+            catch (Exception e)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"Failed to send Discord notification for appeal {appeal.Account}", e);
+            }
+        }
+
+        private static async Task NotifyDiscordSummary()
+        {
+            try
+            {
+                string channelId = ServerProperties.Properties.DISCORD_APPEALS_CHANNEL_ID;
+
+                if (string.IsNullOrWhiteSpace(channelId) ||
+                    string.IsNullOrWhiteSpace(ServerProperties.Properties.DISCORD_BOT_TOKEN))
+                    return;
+
+                List<DbAppeal> appeals = GetAppeals(true);
+
+                if (appeals.Count == 0)
+                    return;
+
+                var orderedAppeals = appeals
+                    .OrderByDescending(a => a.Severity)
+                    .ThenBy(a => a.Name)
+                    .ToList();
+
+                const int MAX_DESCRIPTION_LENGTH = 3900;
+
+                List<string> chunks = new();
+                StringBuilder currentChunk = new();
+
+                for (int i = 0; i < orderedAppeals.Count; i++)
+                {
+                    DbAppeal appeal = orderedAppeals[i];
+
+                    string safeName = (appeal.Name ?? "Unknown").Replace("@", "@\u200b");
+                    string safeAccount = (appeal.Account ?? "Unknown").Replace("@", "@\u200b");
+                    string safeText = (appeal.Text ?? string.Empty).Replace("@", "@\u200b");
+
+                    // Keep the summary compact. The immediate notification contains the full text.
+                    if (safeText.Length > 500)
+                        safeText = safeText.Substring(0, 497) + "...";
+
+                    string entry =
+                        $"**{i + 1}. {safeName}** — {appeal.SeverityToName}\n" +
+                        $"Account: `{safeAccount}`\n" +
+                        $"{safeText}\n\n";
+
+                    if (currentChunk.Length + entry.Length > MAX_DESCRIPTION_LENGTH &&
+                        currentChunk.Length > 0)
+                    {
+                        chunks.Add(currentChunk.ToString());
+                        currentChunk.Clear();
+                    }
+
+                    currentChunk.Append(entry);
+                }
+
+                if (currentChunk.Length > 0)
+                    chunks.Add(currentChunk.ToString());
+
+                for (int i = 0; i < chunks.Count; i++)
+                {
+                    var embed = new
+                    {
+                        title = $"Open Appeals ({appeals.Count})",
+                        description = chunks[i],
+                        color = 0x3498DB,
+                        footer = new
+                        {
+                            text = $"Blackthorn • Appeal Overview • Part {i + 1}/{chunks.Count}"
+                        },
+                        timestamp = DateTime.UtcNow.ToString("O")
+                    };
+
+                    await Services.DiscordService.SendEmbedToChannel(channelId, embed);
+                }
+            }
+            catch (Exception e)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error("Failed to send Discord appeal summary", e);
+            }
         }
 
         private static void ArchiveAppeal(DbAppeal appeal, string closedBy)
@@ -452,6 +544,42 @@ namespace DOL.GS.Appeal
                     NotifyStaffMembers(_appeals);
 
                 return INTERVAL;
+            }
+        }
+
+        private class DiscordSummaryTimer : ECSGameTimerWrapperBase
+        {
+            private static int _isSending;
+
+            private static int Inter =>
+                Math.Max(1, ServerProperties.Properties.DISCORD_APPEAL_SUMMARY_INTERVAL) * 60 * 1000;
+
+            public DiscordSummaryTimer() : base(null)
+            {
+                Start(Inter);
+            }
+
+            protected override int OnTick(ECSGameTimer timer)
+            {
+                if (!_initialized)
+                    return Inter;
+
+                if (Interlocked.Exchange(ref _isSending, 1) == 0)
+                    _ = SendSummaryAsync();
+
+                return Inter;
+            }
+
+            private static async Task SendSummaryAsync()
+            {
+                try
+                {
+                    await NotifyDiscordSummary();
+                }
+                finally
+                {
+                    Interlocked.Exchange(ref _isSending, 0);
+                }
             }
         }
 
