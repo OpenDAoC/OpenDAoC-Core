@@ -100,6 +100,11 @@ namespace DOL.GS.Bots
 
         internal static int Count(GamePlayer player, string template)
         {
+            if (player.Inventory is GameLivingInventory inventory)
+                return inventory.CountItems(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack, template,
+                    static (item, id) => MatchesId(item.Id_nb, id));
+
+            // Preserve custom IGameInventory implementations without extending their interface.
             int count = 0;
             foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                 if (MatchesId(item.Id_nb, template)) count += item.Count;

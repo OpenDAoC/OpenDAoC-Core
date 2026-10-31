@@ -409,6 +409,28 @@ namespace DOL.GS
 			return items;
 		}
 
+		/// <summary>Sum matching stack counts without allocating an inventory snapshot.</summary>
+		/// <remarks>The predicate runs under the inventory lock and must not modify inventory.</remarks>
+		internal int CountItems<TState>(eInventorySlot minSlot, eInventorySlot maxSlot, TState state,
+			Func<DbInventoryItem, TState, bool> matches)
+		{
+			minSlot = GetValidInventorySlot(minSlot);
+			maxSlot = GetValidInventorySlot(maxSlot);
+			if (minSlot == eInventorySlot.Invalid || maxSlot == eInventorySlot.Invalid)
+				return 0;
+			if (minSlot > maxSlot)
+				(minSlot, maxSlot) = (maxSlot, minSlot);
+
+			int count = 0;
+			lock (Lock)
+			{
+				for (eInventorySlot slot = minSlot; slot <= maxSlot; slot++)
+					if (m_items.TryGetValue(slot, out DbInventoryItem item) && matches(item, state))
+						count += item.Count;
+			}
+			return count;
+		}
+
 		/// <summary>
 		/// Searches for the first occurrence of an item with given
 		/// ID between specified slots
