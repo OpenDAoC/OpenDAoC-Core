@@ -1,9 +1,8 @@
 name: Electron Launcher Release
 
 on:
-  push:
-    tags:
-      - "launcher-v*"
+  # Production launcher releases are published by the pipelines repository.
+  # Keep this workflow manual for emergency/recovery builds only.
   workflow_dispatch:
 
 permissions:
@@ -157,7 +156,8 @@ jobs:
         with:
           bundle: Blackthorn-Launcher-${{ steps.version.outputs.tag }}-linux-x64.flatpak
           manifest-path: apps/launcher/flatpak/com.blackthorn.daoc.Launcher.yml
-          cache-key: flatpak-builder-${{ steps.version.outputs.tag }}
+          upload-artifact: false
+          cache-key: flatpak-builder-${{ hashFiles('apps/launcher/package-lock.json', 'apps/launcher/flatpak/com.blackthorn.daoc.Launcher.yml') }}
 
       - name: Publish OSTree repo to VPS
         if: vars.FLATPAK_REPO_URL != ''
