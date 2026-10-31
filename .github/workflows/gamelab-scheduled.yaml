@@ -1,0 +1,51 @@
+name: GameLab (scheduled)
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+      timezone: Europe/London
+  workflow_dispatch:
+
+jobs:
+  fast-gameplay:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.x.x'
+
+      - name: Prepare server configuration
+        run: |
+          mkdir -p ./CoreServer/config
+          echo "dummy" > ./CoreServer/config/serverconfig.xml
+
+      - name: Run fast GameLab regression tests
+        run: >-
+          dotnet test
+          Tests/IntegrationTests/Blackthorn.GameServer.IntegrationTests/Blackthorn.GameServer.IntegrationTests.csproj
+          --configuration Release
+          --filter FullyQualifiedName~Blackthorn.GameServer.IntegrationTests.Gameplay
+          --logger "trx;LogFileName=gamelab.trx"
+          --results-directory artifacts/gamelab/tests
+
+      - name: Run agent-facing scenario
+        run: >-
+          dotnet run
+          --project tools/Blackthorn.GameLab/Blackthorn.GameLab.Tool.csproj
+          --configuration Release
+          -- run scenarios/examples/npc-grants-item.json
+          --report artifacts/gamelab/scenario/report.json
+
+      - name: Upload GameLab reports
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: gamelab-reports
+          retention-days: 3
+          path: artifacts/gamelab
+          if-no-files-found: warn
