@@ -9,6 +9,14 @@ namespace DOL.GS.Bots
         internal WorldPoint TownDestination => _workshopTown ?? Town;
         public bool EconomyEnabled { get; set; } = true;
 
+        internal void ReleaseEconomyAfterDespawn()
+        {
+            _workshopTown = null;
+            _workshopStarted = false;
+            _workshopAt = 0;
+            _economyVisitAfter = 0;
+        }
+
         private bool WantsEconomyVisit(long now)
         {
             if (!EconomyEnabled || now < _economyVisitAfter || Paused) return false;

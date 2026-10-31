@@ -219,17 +219,25 @@ namespace DOL.GS.Bots
         internal static void RemoveFromWorld(BotPlayer bot)
         {
             AutoBotManager.FlushCharacterSave(bot);
+            bot.Economy.Stop();
             bot.Brain.Stop();
             bot.QuestClient.Dispose();
+            GetQuests.ClearPlayerQuestSnapshots(bot);
             ClientService.Instance.FakeClientsToAddToWorld.Remove(bot.Client);
             FakePlayerService.FakePlayers.Remove(bot);
             bot.Group?.RemoveMember(bot);
+            bot.ResetGroupSizeCache();
             bot.attackComponent.StopAttack();
             bot.Delete();
 
             // What a real disconnect does for the client registration and its session id.
             ClientService.Instance.OnClientDisconnect(bot.Client);
             bot.Client.SessionId.Dispose();
+
+            // Do not let any remaining diagnostic/task reference keep the removed bot's world graph alive.
+            bot.Owner = null;
+            bot.Party = null;
+            bot.AutoBot = null;
         }
 
         public static void DismissAll(GamePlayer owner, bool keepActive)
@@ -424,7 +432,10 @@ namespace DOL.GS.Bots
         private static void OnPlayerQuit(DOLEvent e, object sender, EventArgs args)
         {
             if (sender is GamePlayer owner && owner is not FakePlayer)
+            {
                 DismissAll(owner, keepActive: true);
+                BotTrialMode.SetEnabled(owner, false);
+            }
         }
     }
 }

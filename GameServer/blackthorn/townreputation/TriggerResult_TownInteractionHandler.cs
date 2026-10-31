@@ -41,10 +41,22 @@ namespace Blackthorn.GS
                 return;
             }
 
-            // Check cooldown - create unique property key combining NPC ID and Player ID
+            // Keep the per-NPC cooldown behavior, but discard expired keys first. Without this,
+            // a player that talks to many different NPCs retained one TempProperty entry forever.
+            long currentTime = GameLoop.GameLoopTime;
+            foreach (string property in player.TempProperties.GetAllProperties())
+            {
+                if (!property.StartsWith(LAST_INTERACTION_PROPERTY, StringComparison.Ordinal))
+                    continue;
+
+                long previous = player.TempProperties.GetProperty<long>(property, 0);
+                if (previous <= 0 || currentTime - previous >= INTERACTION_COOLDOWN)
+                    player.TempProperties.RemoveProperty(property);
+            }
+
+            // Check cooldown for this NPC.
             string cooldownKey = LAST_INTERACTION_PROPERTY + npc.InternalID;
             long lastInteractionTime = player.TempProperties.GetProperty<long>(cooldownKey, 0);
-            long currentTime = GameLoop.GameLoopTime;
             
             // If the cooldown hasn't expired, don't interact
             if (lastInteractionTime > 0 && (currentTime - lastInteractionTime) < INTERACTION_COOLDOWN)

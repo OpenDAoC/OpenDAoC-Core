@@ -15,7 +15,9 @@ namespace DOL.GS.Bots
     {
         private const long QuestStallMilliseconds = 3 * 60_000;
         private const long QuestRetryMilliseconds = 10 * 60_000;
+        private const long DeferredQuestPruneIntervalMilliseconds = 60_000;
         private readonly Dictionary<int, long> _deferredQuests = new();
+        private long _nextDeferredQuestPrune;
         private readonly HashSet<BotPlayer> _questParticipants = new();
         private int _questId;
         private RewardQuestTemplate _questTemplate;
@@ -77,6 +79,21 @@ namespace DOL.GS.Bots
         {
             if (Paused || now < _nextQuestUpdate) return;
             _nextQuestUpdate = now + 1000;
+            if (now >= _nextDeferredQuestPrune)
+            {
+                _nextDeferredQuestPrune = now + DeferredQuestPruneIntervalMilliseconds;
+                List<int> expired = null;
+                foreach (KeyValuePair<int, long> entry in _deferredQuests)
+                {
+                    if (entry.Value > now)
+                        continue;
+                    expired ??= new List<int>();
+                    expired.Add(entry.Key);
+                }
+                if (expired != null)
+                    foreach (int questId in expired)
+                        _deferredQuests.Remove(questId);
+            }
             if (!CanQuest)
             {
                 if (_questId != 0) DeferQuest(now, "questing disabled");

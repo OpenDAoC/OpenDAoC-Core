@@ -546,6 +546,7 @@ namespace DOL.GS.Bots
                     log.Error($"Removing autonomous bot {bot.Name} failed", e);
                 }
             }
+            party.ReleaseAfterDespawn();
             _parties.TryRemove(party.Id, out _);
 
             if (deactivate)
@@ -558,18 +559,22 @@ namespace DOL.GS.Bots
         /// <summary>Removes a party for good, rows and all.</summary>
         public static void Delete(BotParty party)
         {
+            // RemoveFromWorld detaches each bot from its database row so a removed bot
+            // cannot keep the party/database graph alive. Capture the rows first because
+            // they are still needed for the permanent delete below.
+            List<DBAutoBot> rows = party?.Members
+                .Select(bot => bot.AutoBot)
+                .OfType<DBAutoBot>()
+                .ToList() ?? new List<DBAutoBot>();
             Despawn(party, deactivate: false);
             // After the despawn's saves, on the same writer, so nothing is written back afterwards.
-            foreach (BotPlayer bot in party.Members)
+            foreach (DBAutoBot row in rows)
             {
-                if (bot.AutoBot is DBAutoBot row)
+                BotWrites.Enqueue(() =>
                 {
-                    BotWrites.Enqueue(() =>
-                    {
-                        DeleteRecords(row.AutoBotId);
-                        GameServer.Database.DeleteObject(row);
-                    });
-                }
+                    DeleteRecords(row.AutoBotId);
+                    GameServer.Database.DeleteObject(row);
+                });
             }
             DBAutoBotParty partyRow = party.Row;
             BotWrites.Enqueue(() => GameServer.Database.DeleteObject(partyRow));
@@ -844,9 +849,10 @@ namespace DOL.GS.Bots
                 int perSecond = Math.Max(1, (int) Math.Ceiling(_parties.Count / (SaveIntervalMilliseconds / 1000.0)));
                 for (int n = 0; n < perSecond && _saveQueue.TryDequeue(out string saveId); n++)
                 {
-                    // Characters are saved with every other player by the server's save timer.
+                    // Character saves are spread with the party schedule; the global world-save loop skips
+                    // autonomous bots so 10k bots do not all write at one timer boundary.
                     if (_parties.TryGetValue(saveId, out BotParty party))
-                        Save(party, characters: false);
+                        Save(party, characters: true);
                 }
             }
         }

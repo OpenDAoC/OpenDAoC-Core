@@ -17723,7 +17723,7 @@ namespace DOL.GS
             HouseUpdateCache.Clear();
             NpcInRangeCache.Clear();
             ItemInRangeCache.Clear();
-            DoorUpdateCache.Clear();
+            DoorInRangeCache.Clear();
             HouseUpdateCache.Clear();
         }
     }

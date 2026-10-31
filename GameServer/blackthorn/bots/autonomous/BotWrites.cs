@@ -30,6 +30,16 @@ namespace DOL.GS.Bots
         /// <summary>Writes waiting, for /autobot and diagnostics.</summary>
         public static int Pending => _queue.Count;
 
+        /// <summary>Newest coalesced writes waiting for their dispatch entry to run.</summary>
+        public static int LatestPending
+        {
+            get
+            {
+                lock (_latestLock)
+                    return _latest.Count;
+            }
+        }
+
         /// <summary>True on the writer thread itself, where writes run directly.</summary>
         public static bool OnWriterThread => (_thread != null && Thread.CurrentThread == _thread) || _runningWrite;
 

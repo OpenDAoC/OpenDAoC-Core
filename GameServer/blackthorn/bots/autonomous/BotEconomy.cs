@@ -17,6 +17,7 @@ namespace DOL.GS.Bots
     /// launcher requests run asynchronously and all mutations use ordinary player routes.</summary>
     public sealed partial class BotEconomy
     {
+        private const string MarketSearchResultsProperty = "MARKET_SEARCH_RESULTS";
         private enum Step { Mail, Orders, Vault, Equip, Profession, Recipes, OpenOrders,
             Fulfill, Market, Buy, PurchaseMail, List, Salvage, Sell, Enhance, EnhanceComplete, SelectRecipe, Ingredients,
             Craft, WaitCraft, Finish }
@@ -167,6 +168,12 @@ namespace DOL.GS.Bots
                 }
             }
             if (!enabled || Role == BotEconomyRole.Off || !_bot.IsAlive || _bot.InCombat || now < _nextAction) return;
+            if (_approval != null && now >= _approvalUntil)
+            {
+                _approval = null;
+                _approvalUntil = 0;
+                _approvalProvider = null;
+            }
             if (_approval != null && now < _approvalUntil)
             {
                 string approval = _approval;
@@ -239,8 +246,13 @@ namespace DOL.GS.Bots
                 case Step.Buy:
                     _shopped = true;
                     if (_purchase != null && BotEconomyPolicy.PriceWithFee(_purchase.SellPrice, Math.Max(0, ServerProperties.Properties.MARKET_FEE_PERCENT)) <= AvailableBudget)
-                        Next("market/buy", new { objectId = _purchase.ObjectId, price = _purchase.SellPrice, ownerLot = _purchase.OwnerLot }, Step.PurchaseMail, now, r => Purchases++);
-                    else _step = Step.List;
+                        Next("market/buy", new { objectId = _purchase.ObjectId, price = _purchase.SellPrice, ownerLot = _purchase.OwnerLot }, Step.PurchaseMail, now,
+                            r => { Purchases++; _bot.TempProperties.RemoveProperty(MarketSearchResultsProperty); });
+                    else
+                    {
+                        _bot.TempProperties.RemoveProperty(MarketSearchResultsProperty);
+                        _step = Step.List;
+                    }
                     break;
                 case Step.PurchaseMail:
                     Next("mail/claim-all", new { }, Step.List, now, r => EquipAfterPurchase());
@@ -414,6 +426,27 @@ namespace DOL.GS.Bots
             _reservedIds.TrimExcess();
             _ingredientIds.Clear();
             _ingredientIds.TrimExcess();
+            _requestedBy = null;
+            _enhancementTarget = null;
+            _enhancementItem = null;
+            _bot.TempProperties.RemoveProperty(MarketSearchResultsProperty);
+        }
+        /// <summary>Breaks bot-to-bot and response-state references when the bot leaves the world.</summary>
+        internal void Stop()
+        {
+            _visiting = false;
+            _pending = null;
+            _destination = null;
+            _path = null;
+            _step = default;
+            _completed = null;
+            _approval = null;
+            _approvalUntil = 0;
+            _approvalProvider = null;
+            _requestedBy = null;
+            _enhancementTarget = null;
+            _enhancementItem = null;
+            ClearVisitData();
         }
         internal void StopVisit(long now)
         {
@@ -458,7 +491,7 @@ namespace DOL.GS.Bots
         {
             _purchase = null;
             if (response["items"] is not JArray offers) return;
-            List<DbInventoryItem> cached = _bot.TempProperties.GetProperty<List<DbInventoryItem>>("MARKET_SEARCH_RESULTS");
+            List<DbInventoryItem> cached = _bot.TempProperties.GetProperty<List<DbInventoryItem>>(MarketSearchResultsProperty);
             if (cached == null) return;
             double best = 0;
             foreach (JToken offer in offers)
@@ -474,6 +507,8 @@ namespace DOL.GS.Bots
                     if (value > best) { best = value; _purchase = item; }
                 }
             }
+            if (_purchase == null)
+                _bot.TempProperties.RemoveProperty(MarketSearchResultsProperty);
         }
         private bool IsReserved(DbInventoryItem item)
         {

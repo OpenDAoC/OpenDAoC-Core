@@ -261,6 +261,76 @@ namespace DOL.GS.Bots
         internal void Remove(BotPlayer bot)
         {
             _members = _members.Where(member => member != bot).ToArray();
+            if (ReferenceEquals(bot?.Party, this))
+                bot.Party = null;
+        }
+
+        /// <summary>
+        /// Releases the world graph after a party has been despawned. The party row remains available
+        /// for persistence/restoration, but the in-memory party must not retain bots, players or NPCs.
+        /// </summary>
+        internal void ReleaseAfterDespawn()
+        {
+            _members = Array.Empty<BotPlayer>();
+            _group = null;
+            _aoePuller = null;
+            _joinTarget = null;
+            Spot = null;
+            _levels.Clear();
+            _levels.TrimExcess();
+            _restReason = string.Empty;
+            _restSpot = null;
+            _wipedAt.Clear();
+            _wipedAt.TrimExcess();
+
+            _roadside = null;
+            _roadsideIgnored.Clear();
+            _roadsideIgnored.TrimExcess();
+            _threats.Clear();
+            _threats.TrimExcess();
+            _threatSet.Clear();
+            _threatSet.TrimExcess();
+            _sideTarget = null;
+            _pullTarget = null;
+            _aggressiveAround?.Clear();
+            _aggressiveAround?.TrimExcess();
+            _aggressiveAround = null;
+            _danger = null;
+            _ranFrom = null;
+            RetreatFrom = null;
+            RetreatUntil = 0;
+            _routeDanger.Clear();
+            _routeDanger.TrimExcess();
+            _nearbyAggressive.Clear();
+            _nearbyAggressive.TrimExcess();
+            _trail.Clear();
+            _trail.TrimExcess();
+            _crossingZone = null;
+            _townNpc = null;
+            _travelProgress.Reset();
+
+            _deferredQuests.Clear();
+            _deferredQuests.TrimExcess();
+            _questParticipants.Clear();
+            _questParticipants.TrimExcess();
+            _questTemplate = null;
+            _questTarget = null;
+            _questInteractionNpc = null;
+            _questInteractionMember = null;
+            _questCombatGoal = null;
+            _questCombatProgress = null;
+            _consideredQuestIds.Clear();
+            _consideredQuestIds.TrimExcess();
+            _estimatedAlternativeGroups.Clear();
+            _estimatedAlternativeGroups.TrimExcess();
+            ReleaseEconomyAfterDespawn();
+
+            lock (_playerAggressionLock)
+            {
+                _playerAggressors?.Clear();
+                _playerAggressors = null;
+                _playerRetaliationTarget = null;
+            }
         }
 
         public int Level => MemberLevel(_members);

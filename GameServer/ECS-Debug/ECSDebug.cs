@@ -10,6 +10,7 @@ using System.Threading;
 using DOL.Database.Diagnostics;
 using DOL.Events;
 using DOL.GS;
+using DOL.GS.Bots;
 using DOL.Logging;
 using DOL.Timing;
 using ECS.Debug;
@@ -439,6 +440,8 @@ namespace ECS.Debug
                             gen2 = gcGen2Delta
                         },
                         monitorLockContention = lockContentionCount,
+                        botWritesPending = BotWrites.Pending,
+                        botWritesLatestPending = BotWrites.LatestPending,
                         databaseOperations,
                         apiEndpointRequests,
                         postedActions,
@@ -630,6 +633,8 @@ namespace ECS.Debug
                     gen2 = gcGen2Count
                 },
                 monitorLockContention = lockContentionCount,
+                    botWritesPending = BotWrites.Pending,
+                    botWritesLatestPending = BotWrites.LatestPending,
                 apiEndpointRequests,
                 postedActionsSummary,
                 longOperationsSummary

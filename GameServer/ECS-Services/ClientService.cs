@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Threading;
 using DOL.Database;
 using DOL.GS.Commands;
+using DOL.GS.Bots;
 using DOL.GS.Housing;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
@@ -748,9 +749,16 @@ namespace DOL.GS
 
             Dictionary<string, GamePlayer> uniquePlayers = new();
             List<GamePlayer> players = GetPlayers();
+            int savedPlayers = 0;
 
             foreach (GamePlayer player in players)
             {
+                // Autonomous bots have their character saves spread by AutoBotManager. Saving them
+                // again in the global world-save loop creates a large synchronized DB/allocation
+                // burst for a 10k roster and defeats the bot writer's coalescing.
+                if (player is BotPlayer { IsAutonomous: true })
+                    continue;
+
                 if (uniquePlayers.TryGetValue(player.ObjectId, out GamePlayer existingPlayer))
                 {
                     bool isSameInstance = ReferenceEquals(player, existingPlayer);
@@ -765,9 +773,10 @@ namespace DOL.GS
 
                 // Save contender progression during periodic save
                 ContenderReputation.SaveProgression(player);
+                savedPlayers++;
             }
 
-            return players.Count;
+            return savedPlayers;
         }
 
         private static void AddNpcToPlayerCache(GamePlayer player, GameNPC npc)

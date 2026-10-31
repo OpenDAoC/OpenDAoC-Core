@@ -38,10 +38,12 @@ namespace DOL.GS.Quests
         private const int IntroductionToCraftingQuestId = 22640;
 
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private const string FinishCommandHintTempKeyPrefix = "QUEST_FINISH_HINT_SENT_";
         private const int InFieldQuestMaxBubblePercent = 30;
         private const string QuestStepOwnerType = "quest_step";
         private readonly object m_questProgressLock = new();
+        // This belongs to the quest instance. Keeping it in player TempProperties created one
+        // permanent property for every quest ID a player ever touched.
+        private bool m_finishCommandHintSent;
 
         private sealed class RewardQuestStepTriggerRecord
         {
@@ -2747,13 +2749,12 @@ namespace DOL.GS.Quests
                 return;
             }
 
-            string hintKey = $"{FinishCommandHintTempKeyPrefix}{ID}";
-            if (m_questPlayer.TempProperties.GetProperty<bool>(hintKey))
+            if (m_finishCommandHintSent)
             {
                 return;
             }
 
-            m_questPlayer.TempProperties.SetProperty(hintKey, true);
+            m_finishCommandHintSent = true;
             m_questPlayer.Out.SendMessage("Quest complete! Type /finish to claim your reward.", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
         }
 
@@ -3146,8 +3147,13 @@ namespace DOL.GS.Quests
 
             List<int> questIdsToHide = m_questPlayer.TempProperties.GetProperty<List<int>>("QUEST_IDS_TO_HIDE");
             if (questIdsToHide == null) questIdsToHide = new List<int>();
-            questIdsToHide.Add(this.ID);
-            m_questPlayer.TempProperties.SetProperty("QUEST_IDS_TO_HIDE", questIdsToHide);
+            // Repeatable quests can finish many times. The ID is a set-like marker used by the
+            // launcher, so appending it on every completion retained an unbounded duplicate list.
+            if (!questIdsToHide.Contains(this.ID))
+            {
+                questIdsToHide.Add(this.ID);
+                m_questPlayer.TempProperties.SetProperty("QUEST_IDS_TO_HIDE", questIdsToHide);
+            }
 
             // TODO swap sound depending on realm
             m_questPlayer.Out.SendSoundEffect(11, 0, 0, 0, 0, 0);

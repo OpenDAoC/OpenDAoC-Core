@@ -110,6 +110,22 @@ namespace DOL.GS.Bots
             _stopped = true;
             Interlocked.Increment(ref _pathGeneration);
             Interlocked.Exchange(ref _replotted, null);
+            _path.Clear();
+            _target = null;
+            _anchor = null;
+            _groupThisThink = null;
+            _groupList.Clear();
+            _positionTarget = null;
+            _heals.Clear();
+            _groupHeals.Clear();
+            _nukes.Clear();
+            _pbaes.Clear();
+            _shots.Clear();
+            _buffs.Clear();
+            _resurrect = null;
+            ClearTactical();
+            UsableListSpells.Clear();
+            UsableListSpells.TrimExcess();
         }
 
         public void OnDied()

@@ -227,6 +227,9 @@ namespace DOL.GS
     {
         private const double ZoneBounds = 65536.0;
         private const long LevelCacheSeconds = 60;
+        // Keep only the most recently requested zone response on a player. The zone ID is part of
+        // the value and is validated below, so a key per visited zone only retained old responses.
+        private const string PlayerResponseCacheKey = "EXPLORE_POLYGON_RESPONSE";
 
         private static readonly object CacheLock = new();
         private static Dictionary<ushort, ExplorationZonePolygonCacheEntry> _zonePolygonCacheByZone = new();
@@ -1105,7 +1108,7 @@ namespace DOL.GS
             long explorationStateVersion = player?.ExplorationStateVersion ?? 0;
             long availableQuestCatalogVersion = GetQuests.AvailableQuestCatalogVersion;
             long namedRosterVersion = 0;
-            string cacheKey = $"EXPLORE_POLYGON_RESPONSE_{zoneCache.ZoneId}";
+            string cacheKey = PlayerResponseCacheKey;
 
             ExplorationPolygonPlayerResponseCacheEntry cached = player?.TempProperties.GetProperty<ExplorationPolygonPlayerResponseCacheEntry>(cacheKey);
             if (cached != null

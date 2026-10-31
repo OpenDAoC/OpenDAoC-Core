@@ -1990,11 +1990,25 @@ namespace Blackthorn.GS
                 return false;
             }
 
+            // Keep the cooldown per NPC: interacting with another NPC must still be able to provide
+            // its own objective hint immediately. Expired entries are removed below to avoid retaining
+            // one temporary property for every NPC the player has ever visited.
+            long currentTime = GameLoop.GameLoopTime;
+            foreach (string property in player.TempProperties.GetAllProperties())
+            {
+                if (!property.StartsWith(ObjectiveHintCooldownPropertyPrefix, StringComparison.Ordinal))
+                    continue;
+
+                long previous = player.TempProperties.GetProperty<long>(property, 0);
+                if (previous <= 0 || currentTime - previous >= ObjectiveHintCooldownMs)
+                    player.TempProperties.RemoveProperty(property);
+            }
+
             string npcCooldownId = string.IsNullOrEmpty(npc.InternalID)
                 ? $"runtime_{npc.ObjectID}"
                 : npc.InternalID;
             string cooldownProperty = ObjectiveHintCooldownPropertyPrefix + npcCooldownId;
-            if (player.TempProperties.GetProperty<long>(cooldownProperty, 0) > GameLoop.GameLoopTime)
+            if (player.TempProperties.GetProperty<long>(cooldownProperty, 0) > currentTime)
             {
                 return false;
             }
@@ -2005,7 +2019,7 @@ namespace Blackthorn.GS
             {
                 player.TempProperties.SetProperty(
                     cooldownProperty,
-                    GameLoop.GameLoopTime + ObjectiveHintCooldownMs);
+                    currentTime + ObjectiveHintCooldownMs);
             }
 
             return hintSent;
