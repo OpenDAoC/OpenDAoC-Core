@@ -447,10 +447,12 @@ namespace DOL.GS
 					message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.Bought", template.GetName(1, false), Money.GetString(totalValue));
 
 				// Check if player has enough money and subtract the money
+				long moneyBeforePurchase = player.GetCurrentMoney();
 				if (!player.RemoveMoney(totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
 				{
 					throw new Exception("Money amount changed while adding items.");
 				}
+				EconomyGuardService.RecordMerchantPurchase(player, template, totalValue, moneyBeforePurchase, player.GetCurrentMoney());
 
                 InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
 
@@ -529,10 +531,12 @@ namespace DOL.GS
 					message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.Bought", template.GetName(1, false), Money.GetString(totalValue));
 
 				// Check if player has enough money and subtract the money
+				long moneyBeforePurchase = player.GetCurrentMoney();
 				if (!player.RemoveMoney(totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
 				{
 					throw new Exception("Money amount changed while adding items.");
 				}
+				EconomyGuardService.RecordMerchantPurchase(player, template, totalValue, moneyBeforePurchase, player.GetCurrentMoney());
 
 
                 BTPlayer btPlayer = player as BTPlayer;
@@ -598,10 +602,12 @@ namespace DOL.GS
 					message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.Bought", template.GetName(1, false), Money.GetString(totalValue));
 
 				// Check if player has enough money and subtract the money
+				long moneyBeforePurchase = player.GetCurrentMoney();
 				if (!player.RemoveMoney(totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
 				{
 					throw new Exception("Money amount changed while adding items.");
 				}
+				EconomyGuardService.RecordMerchantPurchase(player, template, totalValue, moneyBeforePurchase, player.GetCurrentMoney());
 
 				if (auditHousingPurchase)
 				{
@@ -669,11 +675,8 @@ namespace DOL.GS
 				AddItemToBuybackList(player, item, itemValue);
 				
 				string message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerSell.GivesYou", GetName(0, true), Money.GetString(itemValue), item.GetName(0, false));
-				player.AddMoney(EMoneySource.SellItem, new
-				{
-					itemId = item.Id_nb,
-					itemName = item.Name,
-				}, itemValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+				player.AddMoney(EMoneySource.SellItem, new DOL.GS.Services.EconomyRewardSource(item.Id_nb, item.Name),
+					itemValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template, item.Count);
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, itemValue);
 				
@@ -966,10 +969,12 @@ namespace DOL.GS
 				
 				string message = $"You buy back {buybackItem.Item.GetName(0, false)} for {Money.GetString(totalValue)}.";
 				
+				long moneyBeforePurchase = player.GetCurrentMoney();
 				if (!player.RemoveMoney(totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
 				{
 					throw new Exception("Money amount changed while buying back item.");
 				}
+				EconomyGuardService.RecordMerchantPurchase(player, buybackItem.Item.Template, totalValue, moneyBeforePurchase, player.GetCurrentMoney());
 				
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
 				

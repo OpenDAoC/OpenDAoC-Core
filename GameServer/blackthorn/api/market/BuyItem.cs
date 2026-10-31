@@ -71,7 +71,7 @@ namespace DOL.GS
 
             GameLoopService.Instance.Post(static state =>
             {
-                var (Player, objectId, completionSource) = state;
+                var (Player, objectId, expectedPrice, completionSource) = state;
                 BTPlayer player = Player;
 
                 try
@@ -97,6 +97,17 @@ namespace DOL.GS
                         return;
                     } 
 
+                    if (PlayerMarketService.IsListing(item))
+                    {
+                        bool bought = PlayerMarketService.Buy(player, item, expectedPrice, out string error);
+                        completionSource.SetResult(new { success = bought, error });
+                        return;
+                    }
+                    if (item.SellPrice != expectedPrice)
+                    {
+                        completionSource.SetResult(new { success = false, error = "Price changed; search again" });
+                        return;
+                    }
                     GameConsignmentMerchant consignmentMerchant = HouseMgr.GetConsignmentByHouseNumber(item.OwnerLot);
 
                     if (consignmentMerchant == null)
@@ -238,7 +249,7 @@ namespace DOL.GS
                 {
                     completionSource.SetException(e);
                 }
-            }, (Player, dto.objectId, completionSource));
+            }, (Player, dto.objectId, dto.price, completionSource));
              
             await c.Response.WriteAsJsonAsync(await completionSource.Task);
             taskCompletionSource.SetResult();

@@ -6,6 +6,7 @@ using DOL.Database;
 using DOL.GS;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
+using DOL.Language;
 
 namespace Blackthorn.GS.QuestDirector;
 
@@ -326,9 +327,21 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
             return;
         }
 
-        if (rewardArgs.CountChosen != 1 || rewardArgs.ItemsChosen == null) return;
+        if (rewardArgs.CountChosen != 1 || rewardArgs.ItemsChosen == null ||
+            rewardArgs.ItemsChosen.Length == 0 || rewardArgs.ItemsChosen[0] < 0 ||
+            rewardArgs.ItemsChosen[0] >= OptionalRewards.Count)
+        {
+            m_questPlayer.Out.SendMessage(
+                LanguageMgr.GetTranslation(m_questPlayer.Client, "RewardQuest.Notify"),
+                eChatType.CT_System,
+                eChatLoc.CL_ChatWindow);
+            QuestDirectorJournalService.OpenRewardWindow(
+                m_questPlayer,
+                _runtime,
+                WorldMgr.GetObjectByIDFromRegion(m_questPlayer.CurrentRegionID, (ushort)rewardArgs.QuestGiverID));
+            return;
+        }
         int selectedIndex = rewardArgs.ItemsChosen[0];
-        if (selectedIndex < 0 || selectedIndex >= OptionalRewards.Count) return;
 
         QuestDirectorNpcBehaviorService.ChooseReward(
             m_questPlayer,

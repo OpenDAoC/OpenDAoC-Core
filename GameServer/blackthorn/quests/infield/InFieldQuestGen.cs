@@ -1449,6 +1449,11 @@ namespace Blackthorn.GS
 
         private static bool IsTownQuestStarterCandidate(GameNPC npc)
         {
+            if (QuestGenBase.IsKeepQuestGiver(npc))
+            {
+                return false;
+            }
+
             if (npc == null || npc.LocalTownController == null)
             {
                 return false;

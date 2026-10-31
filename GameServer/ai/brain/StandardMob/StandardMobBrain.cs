@@ -468,13 +468,33 @@ namespace DOL.AI.Brain
                 if (player.effectListComponent.ContainsEffectForEffectType(eEffect.Shade))
                     continue;
 
-                if (Properties.CHECK_LOS_BEFORE_AGGRO)
+                if (!Properties.CHECK_LOS_BEFORE_AGGRO)
+                    AddToAggroList(player);
+                else if (player is not DOL.GS.Commands.FakePlayer)
                     SendPlayerAggroLosCheck(player, player);
                 else
-                    AddToAggroList(player);
+                {
+                    // A fake player (bot) has no client to answer the check: ask a real player nearby
+                    // instead, or aggro without one, as with LoS checks turned off.
+                    GamePlayer losChecker = FindRealPlayerNear(player);
+                    if (losChecker != null)
+                        SendPlayerAggroLosCheck(losChecker, player);
+                    else
+                        AddToAggroList(player);
+                }
 
                 // We don't know if the LoS check will be positive, so we have to ask other players
             }
+        }
+
+        private GamePlayer FindRealPlayerNear(GamePlayer target)
+        {
+            foreach (GamePlayer player in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                if (player is not DOL.GS.Commands.FakePlayer && player.ObjectState == GameObject.eObjectState.Active && player.CurrentRegion == target.CurrentRegion)
+                    return player;
+            }
+            return null;
         }
 
         protected AggroCandidateLoop<GamePlayer> BuildPlayerAggroCandidateLoop()
@@ -533,6 +553,16 @@ namespace DOL.AI.Brain
 
         protected void SendPlayerAggroLosCheck(GamePlayer losChecker, GamePlayer target)
         {
+            // Guard overrides also reach this path: fake clients cannot answer a LoS request.
+            if (losChecker is DOL.GS.Commands.FakePlayer)
+            {
+                losChecker = FindRealPlayerNear(target);
+                if (losChecker == null)
+                {
+                    AddToAggroList(target);
+                    return;
+                }
+            }
             SendAggroLosCheck(losChecker, target);
             _playerAggroLosChecksThisTick++;
         }
@@ -764,7 +794,12 @@ namespace DOL.AI.Brain
                     {
                         aggroAmount -= protectAmount;
 
-                        if (protectSource is GamePlayer playerProtectSource)
+                        AggroTable.AddResult protectAggroResult = _aggroTable.AddOrUpdate(protectSource, protectAmount);
+
+                        // The protection message describes the initial aggro redirection.
+                        // Do not repeat it for every subsequent damage/threat update.
+                        if ((protectAggroResult is AggroTable.AddResult.First or AggroTable.AddResult.New) &&
+                            protectSource is GamePlayer playerProtectSource)
                         {
                             string message = LanguageMgr.GetTranslation(
                                 playerProtectSource.Client.Account.Language,
@@ -773,8 +808,6 @@ namespace DOL.AI.Brain
                                 Body.GetName(0, false, playerProtectSource.Client.Account.Language, Body));
                             playerProtectSource.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         }
-
-                        _aggroTable.AddOrUpdate(protectSource, protectAmount);
                     }
                 }
             }

@@ -364,11 +364,8 @@ namespace DOL.GS
 				string message = LanguageMgr.GetTranslation(player.Client.Account.Language,
 					"GameMerchant.OnPlayerSell.GivesYou", GetName(0, true), Money.GetString(itemValue),
 					item.GetName(0, false));
-				player.AddMoney(EMoneySource.SellItem, new
-                {
-                    itemId = item.Id_nb,
-                    itemName = item.Name,
-                }, itemValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+				player.AddMoney(EMoneySource.SellItem, new DOL.GS.Services.EconomyRewardSource(item.Id_nb, item.Name),
+                    itemValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 				
 				// Mark item as deleted in database
 				QualityAssessmentService.MarkItemAsDeleted(item);

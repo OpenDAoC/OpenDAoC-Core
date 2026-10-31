@@ -1,0 +1,221 @@
+// kiki-seed: Player dummies: change class and armor
+// env: player-dummy-fix
+// description: Seven armor presets; right-click to choose any available advanced class or override armor. Includes ordinary-player interaction and combat regression checks.
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Newtonsoft.Json.Linq;
+using DOL.GS;
+using DOL.GS.Commands;
+using Kiki;
+
+public class PlayerDummyRegression : Seed
+{
+    public override void Run(SeedContext s)
+    {
+        var spot = Location.Capital(eRealm.Albion);
+        var me = s.Character("Armsman", 50).At(spot).Gm().AutoSpec().GeneratedGear();
+        me.Player.Health = me.Player.MaxHealth;
+        // The SDK character is offline; activate it only for synchronous combat checks.
+        var sourceState = me.Player.ObjectState;
+        me.Player.ObjectState = GameObject.eObjectState.Active;
+        DummyCommandHandler.RemoveNear(spot.Region, spot.X, spot.Y, 3000);
+        var checks = new List<string>();
+        TrainingDummyPlayer first = null;
+        foreach (DummyArmor armor in Enum.GetValues(typeof(DummyArmor)))
+        {
+            var d = TrainingDummyPlayer.Spawn(armor, 50, spot.Region, spot.X + 300,
+                spot.Y + (int)armor * 150, spot.Z, 2048);
+            ClientService.Instance.FakeClientsToAddToWorld.Remove(d.Client);
+            Check(d.AddToWorld(), armor + " enters world", checks);
+            FakePlayerService.FakePlayers.Add(d);
+            if (first == null) first = d;
+            Check(d.Inventory.GetItem(eInventorySlot.TorsoArmor).Object_Type == (int)TrainingDummyPlayer.Classes[armor].armor,
+                armor + " wears correct armor", checks);
+            Check(GameServer.ServerRules.IsAllowedToAttack(me.Player, d, true), armor + " same realm attack allowed", checks);
+            Check(!GameServer.ServerRules.IsAllowedToAttack(d, me.Player, true), armor + " cannot retaliate", checks);
+            int hp = d.Health;
+            d.TakeDamage(me.Player, eDamageType.Body, 100, 20);
+            Check(d.Health == hp - 120, armor + " takes damage", checks);
+            Check(Field<long>(d, "_damage") == 120, armor + " accounts actual damage", checks);
+            var regen = typeof(GameLiving).GetField("m_healthRegenerationTimer", BindingFlags.Instance | BindingFlags.NonPublic);
+            Check(!((ECSGameTimer)regen.GetValue(d)).IsAlive, armor + " has no natural regeneration", checks);
+            d.Mana = 0;
+            d.Endurance = 0;
+            d.TakeDamage(me.Player, eDamageType.Body, d.Health + 100, 0);
+            Check(d.IsAlive && d.Health == d.MaxHealth, armor + " survives lethal damage", checks);
+            Check(d.Mana == d.MaxMana && d.Endurance == d.MaxEndurance, armor + " resets resources on defeat", checks);
+            Check(Field<int>(d, "_kills") == 1 && Field<long>(d, "_damage") == 0, armor + " resets fight counters", checks);
+            d.TakeDamage(me.Player, eDamageType.Body, 100, 0);
+            typeof(TrainingDummyPlayer).GetField("_lastHit", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(d, GameLoop.GameLoopTime - 11000);
+            typeof(TrainingDummyPlayer).GetMethod("CheckIdle", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(d, new object[] { null });
+            Check(d.Health == d.MaxHealth && Field<long>(d, "_damage") == 0, armor + " idle reset", checks);
+            var packets = (DummyPacketLib)d.Out;
+            Check(!packets.Capture && packets.UpdatedObjectIds.Count == 0, armor + " does not retain packet history", checks);
+            s.Log(d.Describe());
+        }
+        new PowersCommandHandler().OnCommand(me.Player.Client, new [] { "&powers", "damageboost", "2" });
+        int before = first.Health;
+        first.TakeDamage(me.Player, eDamageType.Body, 30, 10);
+        Check(first.Health == before - 80 && Field<long>(first, "_damage") == 80, "scaled damage accounting", checks);
+        first.Health = 60;
+        first.TakeDamage(me.Player, eDamageType.Body, 30, 10);
+        Check(first.Health == first.MaxHealth && first.IsAlive && Field<int>(first, "_kills") == 2, "scaled lethal damage never kills player", checks);
+        me.Player.GMPowers.DamageMultiplier = 1;
+        int playerX = me.Player.X, playerY = me.Player.Y;
+        me.Player.X = first.X;
+        me.Player.Y = first.Y;
+        me.Player.Client.Account.PrivLevel = 1;
+        Check(first.Interact(me.Player), "ordinary player can open interaction menu", checks);
+        Check(!ClickThroughPacket(me.Player, first, 0x6000), "left-click target packet does not open menu", checks);
+        Check(ClickThroughPacket(me.Player, first, 0xE000), "client right-click examine packet opens menu", checks);
+        Check(ClickThroughPacket(me.Player, first, 0xE000), "right-clicking same target reopens menu", checks);
+        var menuPackets = (DummyPacketLib)me.Player.Out;
+        var openingMenu = menuPackets.Messages[menuPackets.Messages.Count - 1];
+        Check(openingMenu.Text.Contains("[armor]") && openingMenu.Text.Contains("[class]") &&
+            openingMenu.Location == DOL.GS.PacketHandler.eChatLoc.CL_PopupWindow, "interaction offers clickable armor and class links", checks);
+        Check(me.Player.Whisper(first, "armor"), "standard player whisper path opens armor menu", checks);
+        Check(first.WhisperReceive(me.Player, "class"), "ordinary player opens class realm menu", checks);
+        Check(first.WhisperReceive(me.Player, "Midgard"), "ordinary player opens Midgard class choices", checks);
+        foreach (eCharacterClass id in Enum.GetValues(typeof(eCharacterClass)))
+        {
+            if (id == eCharacterClass.Unknown) continue;
+            var info = ScriptMgr.FindCharacterClass((int)id);
+            if (info == null || !info.HasAdvancedFromBaseClass() || info.EligibleRaces.Count == 0) continue;
+            Check(first.WhisperReceive(me.Player, "class " + id), id + " selected by ordinary player", checks);
+            Check(first.CharacterClass.ID == (int)id, id + " class updated", checks);
+            Check(first.Realm == info.EligibleRaces[0].Realm, id + " realm updated", checks);
+            Check(first.Inventory.GetItem(eInventorySlot.TorsoArmor).Object_Type ==
+                (int)LootGeneratorUniqueItem.GetArmorType(first.Realm, id, 50), id + " default armor equipped", checks);
+            Check(first.IsAlive && first.Health == first.MaxHealth && Field<long>(first, "_damage") == 0,
+                id + " profile ready for a fresh fight", checks);
+            Check(first.GetBaseStat(eStat.STR) == first.DBCharacter.Strength && first.GetBaseStat(eStat.DEX) == first.DBCharacter.Dexterity,
+                id + " live stats match character record", checks);
+        }
+        var selectedClass = first.CharacterClass.ID;
+        Check(first.WhisperReceive(me.Player, "armor"), "ordinary player opens armor choices", checks);
+        foreach (DummyArmor armor in Enum.GetValues(typeof(DummyArmor)))
+        {
+            Check(first.WhisperReceive(me.Player, "armor " + armor), armor + " selected independently", checks);
+            Check(first.Armor == armor && first.CharacterClass.ID == selectedClass &&
+                first.Inventory.GetItem(eInventorySlot.TorsoArmor).Object_Type == (int)TrainingDummyPlayer.Classes[armor].armor,
+                armor + " armor changes without changing class", checks);
+        }
+        Check(!first.WhisperReceive(me.Player, "class 255"), "invalid class rejected", checks);
+        Check(!first.WhisperReceive(me.Player, "class Fighter"), "base class rejected", checks);
+        Check(!first.WhisperReceive(me.Player, "armor 999"), "invalid armor rejected", checks);
+        first.TakeDamage(me.Player, eDamageType.Body, 10, 0);
+        Check(!first.WhisperReceive(me.Player, "class Wizard") && first.CharacterClass.ID == selectedClass,
+            "class changes refused during a fight", checks);
+        Check(!first.WhisperReceive(me.Player, "reset") && Field<long>(first, "_damage") == 10,
+            "reset refused during a fight", checks);
+        typeof(TrainingDummyPlayer).GetField("_lastHit", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(first, GameLoop.GameLoopTime - 11000);
+        Check(first.WhisperReceive(me.Player, "class Infiltrator"), "class change allowed after idle interval", checks);
+        Check(first.HasAbility(Abilities.Evade), "assassin receives evade ability", checks);
+        Check(first.WhisperReceive(me.Player, "class Wizard") && !first.HasAbility(Abilities.Evade),
+            "class switch removes previous defensive abilities", checks);
+        var torsoBeforeReset = first.Inventory.GetItem(eInventorySlot.TorsoArmor);
+        Check(first.WhisperReceive(me.Player, "reset") && ReferenceEquals(torsoBeforeReset, first.Inventory.GetItem(eInventorySlot.TorsoArmor)) &&
+            first.CharacterClass.ID == (int)eCharacterClass.Wizard && first.Health == first.MaxHealth,
+            "idle reset preserves class and equipment", checks);
+        me.Player.TargetObject = first;
+        var snapshot = JObject.FromObject(TrainingDummyControls.Read(me.Player, first.InternalID));
+        Check((bool)snapshot["success"] && ((JObject)snapshot["dummy"]["stats"]).Count == 8 &&
+            ((JObject)snapshot["dummy"]["resists"]).Count == 9, "BTUI returns eight stats and nine live resists", checks);
+        Check((int)snapshot["dummy"]["resists"]["Body"] == first.GetResist(eDamageType.Body), "BTUI resist equals combat resist calculation", checks);
+        Check(((JArray)snapshot["classes"]).Count == 39 && ((JArray)snapshot["armors"]).Count == 7, "BTUI exposes available class and armor choices", checks);
+        var changed = JObject.FromObject(TrainingDummyControls.Change(me.Player, new TrainingDummyChange { DummyId = first.InternalID, Action = "armor", Value = "Leather" }));
+        Check((bool)changed["success"] && first.Armor == DummyArmor.Leather && first.CharacterClass.ID == (int)eCharacterClass.Wizard,
+            "BTUI armor mutation preserves class for ordinary player", checks);
+        changed = JObject.FromObject(TrainingDummyControls.Change(me.Player, new TrainingDummyChange { DummyId = first.InternalID, Action = "class", Value = "Skald" }));
+        Check((bool)changed["success"] && first.CharacterClass.ID == (int)eCharacterClass.Skald && first.Armor == DummyArmor.Chain,
+            "BTUI class mutation updates profile and armor", checks);
+        var forged = JObject.FromObject(TrainingDummyControls.Change(me.Player, new TrainingDummyChange { DummyId = "stale-id", Action = "class", Value = "Wizard" }));
+        Check(!(bool)forged["success"] && first.CharacterClass.ID == (int)eCharacterClass.Skald, "BTUI rejects stale or forged dummy identity", checks);
+        first.TakeDamage(me.Player, eDamageType.Body, 10, 0);
+        snapshot = JObject.FromObject(TrainingDummyControls.Read(me.Player, first.InternalID));
+        Check(!(bool)snapshot["dummy"]["canConfigure"] && (int)snapshot["dummy"]["resetRemainingMs"] > 0 &&
+            (long)snapshot["dummy"]["damage"] == 10, "BTUI snapshot shows combat lock and practice damage", checks);
+        changed = JObject.FromObject(TrainingDummyControls.Change(me.Player, new TrainingDummyChange { DummyId = first.InternalID, Action = "reset" }));
+        Check(!(bool)changed["success"] && first.PracticeDamage == 10, "BTUI cannot bypass active fight lock", checks);
+        typeof(TrainingDummyPlayer).GetField("_lastHit", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(first, GameLoop.GameLoopTime - 11000);
+        changed = JObject.FromObject(TrainingDummyControls.Change(me.Player, new TrainingDummyChange { DummyId = first.InternalID, Action = "reset" }));
+        Check((bool)changed["success"] && first.PracticeDamage == 0 && first.Health == first.MaxHealth, "BTUI reset restores practice after idle", checks);
+        me.Player.X = first.X + first.InteractDistance + 1000;
+        snapshot = JObject.FromObject(TrainingDummyControls.Read(me.Player, first.InternalID));
+        changed = JObject.FromObject(TrainingDummyControls.Change(me.Player, new TrainingDummyChange { DummyId = first.InternalID, Action = "armor", Value = "Plate" }));
+        Check((bool)snapshot["success"] && !(bool)snapshot["dummy"]["canConfigure"] && !(bool)changed["success"],
+            "BTUI permits visible readout but rejects changes beyond interaction range", checks);
+        me.Player.TargetObject = null;
+        snapshot = JObject.FromObject(TrainingDummyControls.Read(me.Player, first.InternalID));
+        Check(!(bool)snapshot["success"], "BTUI clears readout when target is lost", checks);
+        Check(!ClickThroughPacket(me.Player, first, 0xE000), "right-click packet respects interaction range", checks);
+        Check(!first.Interact(me.Player) && !first.WhisperReceive(me.Player, "armor Plate"), "remote interaction and changes refused", checks);
+        me.Player.X = playerX;
+        me.Player.Y = playerY;
+        me.Player.Client.Account.PrivLevel = 2;
+        new DummyCommandHandler().OnCommand(me.Player.Client, new [] { "&dummy", "spawn", "999" });
+        checks.Add("PASS invalid numeric armor rejected without exception");
+        var outside = TrainingDummyPlayer.Spawn(DummyArmor.Cloth, 50, spot.Region, spot.X + 1900, spot.Y + 1900, spot.Z, 0);
+        DummyCommandHandler.RemoveNear(spot.Region, spot.X, spot.Y, 2000);
+        Check(outside.ObjectState != GameObject.eObjectState.Deleted, "clear uses circular radius", checks);
+        outside.Delete();
+        var pending = TrainingDummyPlayer.Spawn(DummyArmor.Cloth, 50, spot.Region, spot.X, spot.Y, spot.Z, 0);
+        pending.Delete();
+        pending.Delete();
+        Check(!ClientService.Instance.FakeClientsToAddToWorld.Contains(pending.Client), "delete cancels pending spawn", checks);
+        foreach (string result in checks) s.Log(result);
+        foreach (string result in checks)
+            if (result.StartsWith("FAIL ")) throw new SeedException(result);
+        me.Player.ObjectState = sourceState;
+        new ECSGameTimer(me.Player, timer => {
+            Console.WriteLine("DUMMY-CHECK " + (pending.Client.SessionId.Value == 0 ? "PASS" : "FAIL") + " deleted client releases session");
+            Console.WriteLine("DUMMY-CHECK " + (first.Client.SessionId.Value == 0 ? "PASS" : "FAIL") + " active dummy releases session");
+            int active = 0;
+            foreach (var dummy in TrainingDummyPlayer.All)
+                if (dummy.ObjectState == GameObject.eObjectState.Active && dummy.CurrentRegionID == spot.Region) active++;
+            Console.WriteLine("DUMMY-CHECK " + (active == 7 ? "PASS" : "FAIL") + " seven queued dummies entered world (" + active + ")");
+            return 0;
+        }, 1000);
+        DummyCommandHandler.SpawnRow(me.Player, new List<DummyArmor>((DummyArmor[])Enum.GetValues(typeof(DummyArmor))), 50);
+        me.PrivLevel(1);
+        me.OnLogin(p => p.Say("Seven player dummies are beside you. Right-click one and choose [armor] or [class]. Stop attacking for 10 seconds before changes. Seed actions can respawn them."));
+    }
+
+    private static T Field<T>(TrainingDummyPlayer dummy, string name) =>
+        (T)typeof(TrainingDummyPlayer).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(dummy);
+
+    private static bool ClickThroughPacket(GamePlayer player, GameObject target, ushort flags)
+    {
+        var output = (DummyPacketLib)player.Out;
+        int before = output.Messages.Count;
+        using (var packet = new DOL.GS.PacketHandler.GSPacketIn(4))
+        {
+            packet.WriteByte((byte)(target.ObjectID >> 8));
+            packet.WriteByte((byte)target.ObjectID);
+            packet.WriteByte((byte)(flags >> 8));
+            packet.WriteByte((byte)flags);
+            packet.Position = 0;
+            new DOL.GS.PacketHandler.Client.v168.PlayerTargetHandler().HandlePacket(player.Client, packet);
+        }
+        for (int i = before; i < output.Messages.Count; i++)
+            if (output.Messages[i].Location == DOL.GS.PacketHandler.eChatLoc.CL_PopupWindow && output.Messages[i].Text.Contains("[armor]"))
+                return true;
+        return false;
+    }
+
+    private static void Check(bool passed, string name, List<string> results)
+    {
+        results.Add((passed ? "PASS " : "FAIL ") + name);
+    }
+
+    public override void Actions(SeedActions a)
+    {
+        a.Add("Respawn seven dummies", p => {
+            DummyCommandHandler.RemoveNear(p.CurrentRegionID, p.X, p.Y, 2000);
+            DummyCommandHandler.SpawnRow(p, new List<DummyArmor>((DummyArmor[])Enum.GetValues(typeof(DummyArmor))), 50);
+            return "Seven fresh level 50 player dummies spawned. Right-click to change armor or class.";
+        });
+        a.Add("Clear nearby dummies", p => "Removed " + DummyCommandHandler.RemoveNear(p.CurrentRegionID, p.X, p.Y, 2000));
+    }
+}

@@ -120,6 +120,12 @@ const descriptors: Record<string, WindowDescriptor> = {
     height: 760,
   },
   GmNpc: { route: "/btui/gmnpc", label: "gmnpc", width: 980, height: 660 },
+  TrainingDummy: {
+    route: "/btui/trainingdummy",
+    label: "trainingdummy",
+    width: 840,
+    height: 572,
+  },
   GMNpc: { route: "/btui/gmnpc", label: "gmnpc", width: 980, height: 660 },
   GameNPC: { route: "/btui/gmnpc", label: "gmnpc", width: 980, height: 660 },
   Chat: { route: "/btui/chat", label: "chat", width: 640, height: 420 },

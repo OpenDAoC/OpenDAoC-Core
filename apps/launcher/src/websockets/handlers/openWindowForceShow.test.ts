@@ -57,6 +57,17 @@ describe("opening a CEF window that is also a toggle", () => {
     expect(lastRequest()).toEqual({ windowKey: "btmenu", action: "toggle" });
   });
 
+  it("opens the player dummy controls as a show request with its bound identity", async () => {
+    await openWindow(
+      { WindowName: "TrainingDummy" },
+      { dummyId: "dummy-a", forceShow: true },
+    );
+    expect(lastRequest()).toEqual({
+      windowKey: "trainingdummy",
+      action: "show",
+    });
+  });
+
   it("still shows a window that never opted into toggling", async () => {
     await openWindow({ WindowName: "PositiveEffects" }, undefined, {
       forceShow: true,

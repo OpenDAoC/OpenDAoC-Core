@@ -3,6 +3,15 @@
   "version": 1,
   "windows": [
     {
+      "key": "trainingdummy",
+      "path": "/btui/trainingdummy",
+      "width": 840,
+      "height": 572,
+      "x": 200,
+      "y": 60,
+      "aliases": [{ "windowName": "TrainingDummy" }]
+    },
+    {
       "key": "map",
       "path": "/btui/map",
       "width": 976,

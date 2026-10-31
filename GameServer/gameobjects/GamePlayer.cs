@@ -96,6 +96,9 @@ namespace DOL.GS
         {
             get
             {
+                // Read for every level check (LevelToUse); almost always empty, so skip the lock then.
+                if (_staticEncounterLevels.Count == 0)
+                    return 0;
                 lock (_staticEncounterLevels)
                 {
                     return _staticEncounterLevels.Count == 0 ? (byte)0 : _staticEncounterLevels.Values.Max();
@@ -5182,7 +5185,9 @@ namespace DOL.GS
                 expTotal = ExperienceForCurrentLevel - Experience;
             }
 
+            long experienceBefore = Experience;
             Experience += expTotal;
+            EconomyGuardService.RecordExperience(this, eXPSource.Quest, expTotal, experienceBefore, Experience);
 
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", expTotal.ToString("N0", System.Globalization.NumberFormatInfo.InvariantInfo)), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
@@ -5389,7 +5394,9 @@ namespace DOL.GS
 
             RecordExperienceForCurrentLevel(arguments.XPSource, finalXp, arguments);
 
+            long experienceBefore = Experience;
             Experience += finalXp;
+            EconomyGuardService.RecordExperience(this, arguments.XPSource, finalXp, experienceBefore, Experience, arguments.Source);
 
             if (finalXp >= 0)
             {
@@ -5493,7 +5500,10 @@ namespace DOL.GS
         {
             IsLevelSecondStage = false;
 
-            if (Level >= 50 && previouslevel < 50)
+            // Fake players (bots) have no saved character: keep them off milestones, level-time records and news.
+            bool realCharacter = this is not Commands.FakePlayer;
+
+            if (realCharacter && Level >= 50 && previouslevel < 50)
             {
                 RealmStandingService.AwardMilestone(
                     this,
@@ -5544,7 +5554,7 @@ namespace DOL.GS
                 Out.SendDialogBox(eDialogCode.SimpleWarning, 0, 0, 0, 0, eDialogType.Ok, true, LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnLevelUp.FreeLevelEligible"));
             }
 
-            if (Client.Account.PrivLevel == 1)
+            if (realCharacter && Client.Account.PrivLevel == 1)
             {
                 TimeSpan playedTime = TimeSpan.FromSeconds(this.PlayedTime);
                 DbTimeXLevel MaxLevelTime = new DbTimeXLevel();
@@ -5577,7 +5587,7 @@ namespace DOL.GS
                     Out.SendMessage("Congratulations on reaching level 50 in Hardcore mode!", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
                 }
 
-                if (!TempProperties.GetProperty<bool>(SUPPRESS_NEWS_PROPERTY) && GameServer.ServerRules.CanGenerateNews(this))
+                if (realCharacter && !TempProperties.GetProperty<bool>(SUPPRESS_NEWS_PROPERTY) && GameServer.ServerRules.CanGenerateNews(this))
                 {
                     string newsmessage = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnLevelUp.Reached", Name, Level, LastPositionUpdateZone.Description);
                     NewsMgr.CreateNews(newsmessage, Realm, eNewsType.PvE, true);
@@ -5618,7 +5628,8 @@ namespace DOL.GS
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnLevelUp.StatRaise"), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
 
-            AccountFriendService.TrackLevelMilestones(this, previouslevel);
+            if (realCharacter)
+                AccountFriendService.TrackLevelMilestones(this, previouslevel);
 
             CharacterClass.OnLevelUp(this, previouslevel);
             GameServer.ServerRules.OnPlayerLevelUp(this, previouslevel);
@@ -6961,9 +6972,12 @@ namespace DOL.GS
                     FrontierParticipationService.DiesToGuard(this as BTPlayer); //register participation
             }
 
+            bool frontierKillSpam = messageDistance == 0 && KillSpamSettingsService.IsFrontierKill(this, killer);
             List<GamePlayer> players;
 
-            if (messageDistance == 0)
+            if (frontierKillSpam)
+                players = ClientService.Instance.GetPlayers();
+            else if (messageDistance == 0)
             {
                 // Old Thidranki (region 238) is not included in GetPlayersInOldFrontiers, so handle it separately
                 if (CurrentRegionID == 238)
@@ -6976,6 +6990,10 @@ namespace DOL.GS
 
             foreach (GamePlayer player in players)
             {
+                // The killer's direct messages above and the victim's own death message are never muted.
+                if (frontierKillSpam && !KillSpamSettingsService.ShouldReceive(player, this))
+                    continue;
+
                 // on normal server type send messages only to the killer and dead players realm
                 // check for gameplayer is needed because killers realm don't see deaths by guards
                 if (
@@ -7655,9 +7673,8 @@ namespace DOL.GS
                     money += money * goldBonus / 100;
             }
 
-            // Gold event tracking is temporarily disabled. Do not retain transaction
-            // history (or the arbitrary object graph referenced by sourceData).
-            long newMoney = GetCurrentMoney() + money;
+            long moneyBefore = GetCurrentMoney();
+            long newMoney = moneyBefore + money;
 
             Copper = Money.GetCopper(newMoney);
             Silver = Money.GetSilver(newMoney);
@@ -7665,6 +7682,7 @@ namespace DOL.GS
             Platinum = Money.GetPlatinum(newMoney);
             Mithril = Money.GetMithril(newMoney);
 
+            EconomyGuardService.RecordMoney(this, source, money, moneyBefore, GetCurrentMoney(), sourceData);
             Out.SendUpdateMoney();
 
             if (messageFormat != null)
@@ -13435,6 +13453,8 @@ namespace DOL.GS
                     CharacterClass.Name,
                     realmRank);
                 list.Add(message);
+                foreach (string line in GetDetailedExamineLines())
+                    list.Add(line);
                 return list;
             }
 
@@ -13474,6 +13494,51 @@ namespace DOL.GS
 
             list.Add(message);
             return list;
+        }
+
+        /// <summary>How far through the current level, 0-100; 100 at the level cap.</summary>
+        public double ExperiencePercentToNextLevel
+        {
+            get
+            {
+                if (Level >= MAX_LEVEL)
+                    return 100;
+                long start = GetExperienceNeededForLevel(Level);
+                long next = GetExperienceNeededForLevel(Level + 1);
+                return next > start ? Math.Clamp((Experience - start) * 100.0 / (next - start), 0, 100) : 100;
+            }
+        }
+
+        /// <summary>A played time as players write it: "3d 12h 12m", "1h 31m", "12m".</summary>
+        public static string FormatPlayedTime(long seconds)
+        {
+            TimeSpan played = TimeSpan.FromSeconds(Math.Max(0, seconds));
+            if (played.TotalDays >= 1)
+                return $"{(int) played.TotalDays}d {played.Hours}h {played.Minutes}m";
+            if (played.TotalHours >= 1)
+                return $"{played.Hours}h {played.Minutes}m";
+            return $"{played.Minutes}m";
+        }
+
+        /// <summary>The line examine shows about level progress.</summary>
+        public string ExperienceExamineLine()
+        {
+            if (Level >= MAX_LEVEL)
+                return $"Level {Level} (max level).";
+            long start = GetExperienceNeededForLevel(Level);
+            long next = GetExperienceNeededForLevel(Level + 1);
+            return $"Level {Level}: {ExperiencePercentToNextLevel:0.0}% to level {Level + 1} ({Experience - start:N0} / {next - start:N0} xp).";
+        }
+
+        /// <summary>What a GM sees when examining a player, after the usual line.</summary>
+        protected virtual IEnumerable<string> GetDetailedExamineLines()
+        {
+            yield return ExperienceExamineLine();
+            yield return $"Played: {FormatPlayedTime(PlayedTime)}.";
+            yield return $"Health {Health}/{MaxHealth} ({HealthPercent}%), power {Mana}/{MaxMana} ({ManaPercent}%), endurance {EndurancePercent}%{(IsAlive ? string.Empty : ", dead")}{(IsSitting ? ", sitting" : string.Empty)}{(InCombat ? ", in combat" : string.Empty)}.";
+            yield return $"Realm points {RealmPoints:N0}, bounty points {BountyPoints:N0}, money {Money.GetString(GetCurrentMoney())}.";
+            yield return $"Guild: {(string.IsNullOrEmpty(GuildName) ? "none" : GuildName)}; group: {(Group == null ? "none" : $"{Group.MemberCount} members, led by {Group.Leader?.Name}")}.";
+            yield return $"In {CurrentZone?.Description ?? "?"} (region {CurrentRegionID}) at {X}, {Y}, {Z}; target: {TargetObject?.Name ?? "none"}.";
         }
 
         #endregion
@@ -13962,12 +14027,7 @@ namespace DOL.GS
             {
                 // Add to in-memory cache
                 if (m_firstTimeMobKills.Add(name))
-                {
                     added = true;
-
-                    if (log.IsDebugEnabled)
-                        log.Debug($"Player {Name} first-time kill recorded: {name}");
-                }
             }
 
             if (added)
@@ -17663,7 +17723,7 @@ namespace DOL.GS
             HouseUpdateCache.Clear();
             NpcInRangeCache.Clear();
             ItemInRangeCache.Clear();
-            DoorUpdateCache.Clear();
+            DoorInRangeCache.Clear();
             HouseUpdateCache.Clear();
         }
     }

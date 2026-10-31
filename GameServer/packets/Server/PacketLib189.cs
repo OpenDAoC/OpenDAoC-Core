@@ -25,6 +25,8 @@ namespace DOL.GS.PacketHandler
 
 		}
 
+		protected virtual byte InventoryWeaponSlots => m_gameClient.Player.VisibleActiveWeaponSlots;
+
 		public override void SendLivingEquipmentUpdate(GameLiving living)
 		{
 			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.EquipmentUpdate)))
@@ -140,7 +142,7 @@ namespace DOL.GS.PacketHandler
 				else
 					pak.WriteByte((byte)((m_gameClient.Player.IsCloakHoodUp ? 0x01 : 0x00) | (int)m_gameClient.Player.rangeAttackComponent.ActiveQuiverSlot)); //bit0 is hood up bit4 to 7 is active quiver
 																																	  // ^ in 1.89b+, 0 bit - showing hooded cloack, if not hooded not show cloack at all ?
-				pak.WriteByte(m_gameClient.Player.VisibleActiveWeaponSlots);
+				pak.WriteByte(InventoryWeaponSlots);
 				pak.WriteByte((byte)windowType);
 
 				foreach (var entry in items)
@@ -183,7 +185,7 @@ namespace DOL.GS.PacketHandler
 					pak.WriteByte((byte)((m_gameClient.Player.IsCloakHoodUp ? 0x01 : 0x00) | (int)m_gameClient.Player.rangeAttackComponent.ActiveQuiverSlot)); //bit0 is hood up bit4 to 7 is active quiver
 				}
 
-				pak.WriteByte((byte)m_gameClient.Player.VisibleActiveWeaponSlots);
+				pak.WriteByte(InventoryWeaponSlots);
 				pak.WriteByte((byte)windowType);
 
 				if (slots != null)

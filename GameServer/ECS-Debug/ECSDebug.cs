@@ -10,6 +10,7 @@ using System.Threading;
 using DOL.Database.Diagnostics;
 using DOL.Events;
 using DOL.GS;
+using DOL.GS.Bots;
 using DOL.Logging;
 using DOL.Timing;
 using ECS.Debug;
@@ -35,6 +36,7 @@ namespace ECS.Debug
         private static Utf8JsonWriter _perfJsonWriter;
         private static bool _perfOutputStreamInitialized;
         private static DateTime _perfSessionStartUtc;
+        private static long _perfSessionStartTimestamp;
         private static int _perfSessionPlayersOnlineAtStart;
         private static long _perfSessionMonstersKilled;
         private static long _perfSessionSpellsCast;
@@ -76,7 +78,9 @@ namespace ECS.Debug
         private static int _notifyProfilingIntervalRequest;
 
         public static bool CheckServiceObjectCount { get; private set; }
-        public static bool EnableTickProfiling { get; set; } = true;
+        // Off by default: two clock reads per entity per service per tick cost about a tenth of the game
+        // loop with thousands of players. /diag tick on turns it on when needed.
+        public static bool EnableTickProfiling { get; set; } = false;
         public static int LongTickThreshold { get; set; } = 25;
         public static bool IsPerfCountersEnabled => _perfCountersEnabled;
 
@@ -140,6 +144,31 @@ namespace ECS.Debug
                     stopwatch.Stop();
                     RecordCounterMeasurement(uniqueID, stopwatch.Elapsed.TotalMilliseconds);
                 }
+            }
+        }
+
+        /// <summary>A per-call timestamp for counters used concurrently by game-loop workers.</summary>
+        public static long BeginPerfCounter()
+        {
+            if (!_perfCountersEnabled) return 0;
+            if (!_perfOutputStreamInitialized)
+            {
+                lock (_perfCountersLock)
+                    if (_perfCountersEnabled && !_perfOutputStreamInitialized) InitializePerfSession();
+            }
+            return _perfCountersEnabled ? Stopwatch.GetTimestamp() : 0;
+        }
+
+        public static void EndPerfCounter(string uniqueID, long started)
+        {
+            if (started == 0 || !_perfCountersEnabled) return;
+            double elapsed = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            lock (_perfCountersLock)
+            {
+                // A worker finishing after diagnostics stop/restart must not add its
+                // previous-session sample to the new report.
+                if (_perfCountersEnabled && started >= _perfSessionStartTimestamp)
+                    RecordCounterMeasurement(uniqueID, elapsed);
             }
         }
 
@@ -411,6 +440,8 @@ namespace ECS.Debug
                             gen2 = gcGen2Delta
                         },
                         monitorLockContention = lockContentionCount,
+                        botWritesPending = BotWrites.Pending,
+                        botWritesLatestPending = BotWrites.LatestPending,
                         databaseOperations,
                         apiEndpointRequests,
                         postedActions,
@@ -478,6 +509,7 @@ namespace ECS.Debug
 
         private static void InitializePerfSession()
         {
+            _perfSessionStartTimestamp = Stopwatch.GetTimestamp();
             _perfSessionStartUtc = DateTime.UtcNow;
             _perfSessionPlayersOnlineAtStart = GetPlayersOnlineCount();
             Interlocked.Exchange(ref _perfSessionMonstersKilled, 0);
@@ -601,6 +633,8 @@ namespace ECS.Debug
                     gen2 = gcGen2Count
                 },
                 monitorLockContention = lockContentionCount,
+                    botWritesPending = BotWrites.Pending,
+                    botWritesLatestPending = BotWrites.LatestPending,
                 apiEndpointRequests,
                 postedActionsSummary,
                 longOperationsSummary

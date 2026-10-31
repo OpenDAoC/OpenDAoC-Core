@@ -37,6 +37,37 @@ namespace DOL.GS.ServerProperties
 		// categories below, or extend the category list.
 
 		#region SYSTEM / DEBUG
+
+        [ServerProperty("blackthorn", "economy_guard_enabled", "Monitor account XP and generated money rates, write audit summaries, and alert staff. Changes require restart.", true)]
+        public static bool ECONOMY_GUARD_ENABLED;
+
+        [ServerProperty("blackthorn", "economy_guard_auto_shutdown", "Arm graceful emergency shutdown and a persistent restart lock on critical absolute thresholds. Calibrate in alert-only mode before enabling. No bans or rollbacks.", false)]
+        public static bool ECONOMY_GUARD_AUTO_SHUTDOWN;
+
+        [ServerProperty("blackthorn", "economy_guard_discord_webhook_url", "Private staff Discord webhook URL for economy alerts. Empty disables Discord; local logs and staff chat remain active. Requires DiscordNotificationsEnabled in server configuration. Changes require restart.", "")]
+        public static string ECONOMY_GUARD_DISCORD_WEBHOOK_URL;
+
+        [ServerProperty("blackthorn", "economy_guard_money_warning_minute", "Generated copper per account in a rolling minute before warning (1 platinum = 10000000 copper). Transfers and GM grants excluded.", 10000000L)]
+        public static long ECONOMY_GUARD_MONEY_WARNING_MINUTE;
+
+        [ServerProperty("blackthorn", "economy_guard_money_warning_hour", "Generated copper per account in a rolling hour before warning.", 50000000L)]
+        public static long ECONOMY_GUARD_MONEY_WARNING_HOUR;
+
+        [ServerProperty("blackthorn", "economy_guard_money_critical_minute", "Generated copper per account in a rolling minute before critical alert and shutdown when armed.", 100000000L)]
+        public static long ECONOMY_GUARD_MONEY_CRITICAL_MINUTE;
+
+        [ServerProperty("blackthorn", "economy_guard_global_money_critical_minute", "Generated copper across all monitored player accounts in a rolling minute before critical alert. Calibrate for launch population before arming shutdown.", 1000000000L)]
+        public static long ECONOMY_GUARD_GLOBAL_MONEY_CRITICAL_MINUTE;
+
+        [ServerProperty("blackthorn", "economy_guard_xp_warning_minute", "XP as fractions of the current full level per account in a rolling minute before warning. Includes bonuses; levels below 10 excluded from XP rate alarms.", 1.5)]
+        public static double ECONOMY_GUARD_XP_WARNING_MINUTE;
+
+        [ServerProperty("blackthorn", "economy_guard_xp_warning_hour", "XP level fractions per account in a rolling hour before warning.", 10.0)]
+        public static double ECONOMY_GUARD_XP_WARNING_HOUR;
+
+        [ServerProperty("blackthorn", "economy_guard_xp_critical_minute", "XP level fractions per account in a rolling minute before critical alert and shutdown when armed. Levels below 10 excluded.", 10.0)]
+        public static double ECONOMY_GUARD_XP_CRITICAL_MINUTE;
+
 		/// <summary>
 		/// TempProperties to register
 		/// </summary>
@@ -896,6 +927,12 @@ namespace DOL.GS.ServerProperties
 
 		[ServerProperty("world", "weather_log_events", "Should weather events be shown in the Log (and on the console).", true)]
 		public static bool WEATHER_LOG_EVENTS;
+
+		[ServerProperty("world", "autobot_max", "Most autonomous bots (/autobot) in the world at once. Each is a full player object ticked on the game loop.", 5000)]
+		public static int AUTOBOT_MAX;
+
+		[ServerProperty("world", "autobot_quests_enabled", "Allow autonomous bots to quest. False overrides individual party settings for existing, new and restored bots.", true)]
+		public static bool AUTOBOT_QUESTS_ENABLED = true;
 
 		[ServerProperty("world", "check_los_before_aggro", "Should we perform LoS checks before allowing standard NPCs to aggro from proximity.", true)]
 		public static bool CHECK_LOS_BEFORE_AGGRO;

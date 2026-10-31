@@ -421,6 +421,7 @@ namespace DOL.GS
                             id = $"quest_{quest.ID}",
                             name = $"{quest.Name}",
                             type = EMapMarkerType.QuestAccept.GetStringValue(),
+                            objectId = giver.InternalID,
                             x = markerX,
                             y = markerY,
                             z = giver.Z,
@@ -579,9 +580,6 @@ namespace DOL.GS
             long questStateVersion = player.QuestStateVersion;
             long explorationStateVersion = player.ExplorationStateVersion;
             long catalogVersion = Volatile.Read(ref _availableQuestCatalogVersion);
-            ushort currentRegionId = player.CurrentRegionID;
-            int currentX = player.X;
-            int currentY = player.Y;
             int effectivePlayerLevel = player.LevelToUse;
             EBolsterType bolsterType = player.BolsterType;
             AvailableQuestResponseSnapshot cachedSnapshot = player.TempProperties.GetProperty<AvailableQuestResponseSnapshot>(PlayerAvailableQuestSnapshotCacheKey);
@@ -593,10 +591,7 @@ namespace DOL.GS
                 && cachedSnapshot.PlayerLevel == playerLevel
                 && cachedSnapshot.EffectivePlayerLevel == effectivePlayerLevel
                 && cachedSnapshot.BolsterType == bolsterType
-                && cachedSnapshot.CapQuestXpToPlayerLevel == capQuestXpToPlayerLevel
-                && cachedSnapshot.CurrentRegionId == currentRegionId
-                && cachedSnapshot.CurrentX == currentX
-                && cachedSnapshot.CurrentY == currentY)
+                && cachedSnapshot.CapQuestXpToPlayerLevel == capQuestXpToPlayerLevel)
             {
                 return cachedSnapshot;
             }
@@ -618,9 +613,6 @@ namespace DOL.GS
                 effectivePlayerLevel,
                 bolsterType,
                 capQuestXpToPlayerLevel,
-                currentRegionId,
-                currentX,
-                currentY,
                 availableQuests);
 
             if (snapshot.QuestStateVersion == player.QuestStateVersion
@@ -630,6 +622,19 @@ namespace DOL.GS
             }
 
             return snapshot;
+        }
+
+        /// <summary>
+        /// Releases per-player launcher snapshots when a bot leaves the world. These snapshots are
+        /// intentionally retained while a player is active, but must not survive a bot lifecycle.
+        /// </summary>
+        internal static void ClearPlayerQuestSnapshots(BTPlayer player)
+        {
+            if (player == null)
+                return;
+
+            player.TempProperties.RemoveProperty(PlayerQuestSnapshotCacheKey);
+            player.TempProperties.RemoveProperty(PlayerAvailableQuestSnapshotCacheKey);
         }
 
         private static bool IsDynamicTimedQuestExpired(EQuestType questType, DateTime endTime)
@@ -1018,9 +1023,6 @@ namespace DOL.GS
                 int effectivePlayerLevel,
                 EBolsterType bolsterType,
                 bool capQuestXpToPlayerLevel,
-                ushort currentRegionId,
-                int currentX,
-                int currentY,
                 List<BTUIQuest> availableQuests)
             {
                 QuestStateVersion = questStateVersion;
@@ -1031,9 +1033,6 @@ namespace DOL.GS
                 EffectivePlayerLevel = effectivePlayerLevel;
                 BolsterType = bolsterType;
                 CapQuestXpToPlayerLevel = capQuestXpToPlayerLevel;
-                CurrentRegionId = currentRegionId;
-                CurrentX = currentX;
-                CurrentY = currentY;
                 AvailableQuests = availableQuests;
             }
 
@@ -1045,9 +1044,6 @@ namespace DOL.GS
             public int EffectivePlayerLevel { get; }
             public EBolsterType BolsterType { get; }
             public bool CapQuestXpToPlayerLevel { get; }
-            public ushort CurrentRegionId { get; }
-            public int CurrentX { get; }
-            public int CurrentY { get; }
             public List<BTUIQuest> AvailableQuests { get; }
         }
 
@@ -1356,35 +1352,43 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Appends the turn-in markers for a quest's givers. Owned quests carry these on top of their goal
+        /// Appends the quest's configured turn-in markers, falling back to its givers. Owned quests carry these on top of their goal
         /// markers; the quest fetch and the realtime progress push must both include them so either path
         /// yields the same marker set.
         /// </summary>
         internal static void AddQuestGiverFinishMarkers(List<BTUIMapMarker> target, PlayerRewardQuestProgress quest)
         {
-            if (target == null || quest.Givers == null)
-            {
-                return;
-            }
+            if (target == null) return;
+
+            // A quest may end at somebody other than its giver. Resolve the configured finishers
+            // from the world index so launcher navigation and headless players get the real turn-in.
+            bool addedFinisher = false;
+            if (quest.FinisherInternalIDs != null)
+                foreach (string internalId in quest.FinisherInternalIDs)
+                    addedFinisher |= AddFinishMarker(NpcMgr.GetNPCByInternalID(internalId));
+            if (addedFinisher || quest.Givers == null) return;
 
             foreach (GameObject giver in quest.Givers)
+                AddFinishMarker(giver);
+
+            bool AddFinishMarker(GameObject giver)
             {
                 if (giver?.CurrentZone == null)
-                {
-                    continue;
-                }
+                    return false;
 
                 target.Add(new BTUIMapMarker()
                 {
                     id = $"quest_{quest.ID}_finish",
                     name = $"{giver.Name}",
                     type = EMapMarkerType.QuestFinish.GetStringValue(),
+                    objectId = giver.InternalID,
                     x = giver.X - (giver.CurrentZone.XOffset),
                     y = giver.Y - (giver.CurrentZone.YOffset),
                     z = giver.Z,
                     zoneId = giver.CurrentZone.ID,
                     questId = quest.ID,
                 });
+                return true;
             }
         }
 

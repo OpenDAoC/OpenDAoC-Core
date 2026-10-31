@@ -2829,14 +2829,6 @@ namespace DOL.GS.Spells
 				GamePlayer playerOwner = npcCasterBrain.GetPlayerOwner();
 				playerOwner?.MessageToSelf(message, type);
 			}
-
-			if (Caster is FakePlayer fp)
-			{
-				foreach (GamePlayer p in fp.GetPlayersInRadius(500))
-				{
-					p.Out.SendMessage($"{fp.Name} has a message for you: {message}", type, eChatLoc.CL_ChatWindow);
-				}
-			}
 		}
 
 		/// <summary>

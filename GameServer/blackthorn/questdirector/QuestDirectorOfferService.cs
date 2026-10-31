@@ -125,21 +125,14 @@ public static class QuestDirectorOfferService
                 questStepId = index + 1
             }, points);
         }
-        List<QuestDirectorRewardItem> visibleRewards = offer.Rewards.Items
-            .Where(reward => string.IsNullOrWhiteSpace(reward.ClassName) || QuestDirectorConditionEvaluator.MatchesClass(player, reward.ClassName))
-            .ToList();
-        string[] itemIds = visibleRewards.Select(reward => reward.ItemId).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        if (itemIds.Length > 0)
+        foreach (QuestDirectorRewardItem reward in offer.Rewards.Items)
         {
-            Dictionary<string, DbItemTemplate> templates = GameServer.Database
-                .SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsIn(itemIds))
-                .ToDictionary(item => item.Id_nb, StringComparer.OrdinalIgnoreCase);
-            foreach (QuestDirectorRewardItem reward in visibleRewards)
-                if (templates.TryGetValue(reward.ItemId, out DbItemTemplate item))
-                {
-                    if (reward.Choice) template.OptionalRewards.Add(item);
-                    else template.FinalRewards.Add(item);
-                }
+            if (!string.IsNullOrWhiteSpace(reward.ClassName) && !QuestDirectorConditionEvaluator.MatchesClass(player, reward.ClassName))
+                continue;
+            DbItemTemplate item = DOL.GS.Scripts.StartDbCache.GetItemTemplate(reward.ItemId);
+            if (item == null) continue;
+            if (reward.Choice) template.OptionalRewards.Add(item);
+            else template.FinalRewards.Add(item);
         }
         template.NumOptionalRewardsChoice = template.OptionalRewards.Count > 0 ? (byte)1 : (byte)0;
         return template;
@@ -295,7 +288,7 @@ public static class QuestDirectorOfferService
             QuestDirectorObjective objective = step.Objectives[objectiveIndex];
             if (objective.Type.Equals("kill", StringComparison.OrdinalIgnoreCase) && objective.Match.Equals("name", StringComparison.OrdinalIgnoreCase))
             {
-                GameNPC[] named = WorldMgr.GetNPCsByName(objective.Target);
+                GameNPC[] named = NpcMgr.GetNPCsByName(objective.Target);
                 for (int npcIndex = 0; npcIndex < named.Length; npcIndex++) AddPoint(named[npcIndex], points, seen);
                 if (named.Length == 0 && QuestDirectorMapAnchorCache.TryGetByName(objective.Target, out BTUIQuestMapPoint[] cachedNamed))
                     for (int pointIndex = 0; pointIndex < cachedNamed.Length; pointIndex++) AddPoint(cachedNamed[pointIndex], points, seen);

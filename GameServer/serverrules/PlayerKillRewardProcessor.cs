@@ -87,7 +87,9 @@ namespace DOL.GS
 
                 if (_killedPlayer is FakePlayer)
                 {
-                    baseRpReward = 0;
+                    // Autonomous bots are PvP opponents; retain their normal RP value.
+                    if (_killedPlayer is not Bots.BotPlayer { IsAutonomous: true })
+                        baseRpReward = 0;
                     baseBpReward = 0;
                     baseXpReward = 0;
                 }

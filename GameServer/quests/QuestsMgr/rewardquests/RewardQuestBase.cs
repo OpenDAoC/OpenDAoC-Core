@@ -38,10 +38,12 @@ namespace DOL.GS.Quests
         private const int IntroductionToCraftingQuestId = 22640;
 
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private const string FinishCommandHintTempKeyPrefix = "QUEST_FINISH_HINT_SENT_";
         private const int InFieldQuestMaxBubblePercent = 30;
         private const string QuestStepOwnerType = "quest_step";
         private readonly object m_questProgressLock = new();
+        // This belongs to the quest instance. Keeping it in player TempProperties created one
+        // permanent property for every quest ID a player ever touched.
+        private bool m_finishCommandHintSent;
 
         private sealed class RewardQuestStepTriggerRecord
         {
@@ -876,7 +878,7 @@ namespace DOL.GS.Quests
         {
             DetachFromNPCs();
 
-            if (WorldMgr.GetAllNPCs().Count == 0) return;
+            if (!WorldMgr.HasNPCs()) return;
 
             this.TriggersLoaded = true;
             this.NPCsPartOf = new();
@@ -1034,13 +1036,14 @@ namespace DOL.GS.Quests
 
                 // Get all optional rewards for this quest from the DBRewardQuestReward table
 
-                var optionalRewards = GameObject.QuestRewardCache.Where(a => IsRewardForQuest(a) && a.IsOptional).ToList();
+                var optionalRewards = GameObject.GetQuestRewards(m_questID, m_dataQuest?.UUID);
                 if (optionalRewards != null && optionalRewards.Count > 0)
                 {
                     string playerClass = player?.CharacterClass?.Name?.ToLower();
                     
                     foreach (var reward in optionalRewards)
                     {
+                        if (!reward.IsOptional) continue;
                         bool classOk = true;
                         if (!string.IsNullOrEmpty(reward.ClassRequirement))
                         {
@@ -1049,7 +1052,7 @@ namespace DOL.GS.Quests
                         }
                         if (classOk && !string.IsNullOrEmpty(reward.ItemTemplateID))
                         {
-                            DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(reward.ItemTemplateID);
+                            DbItemTemplate item = DOL.GS.Scripts.StartDbCache.GetItemTemplate(reward.ItemTemplateID);
                             if (item != null)
                             {
                                 AddRewardTemplates(m_optionalRewards, reward, item);
@@ -1069,14 +1072,15 @@ namespace DOL.GS.Quests
                 // Get all final rewards for this quest from the DBRewardQuestReward table
               //  var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>("QuestID = ? AND IsOptional = '0'", m_questID);
                // var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_questID).And(DB.Column("IsOptional").IsEqualTo(0)));
-                var finalRewards = GameObject.QuestRewardCache.Where(a => IsRewardForQuest(a) && a.IsOptional == false).ToList();
+                var finalRewards = optionalRewards;
                 if (finalRewards != null && finalRewards.Count > 0)
                 {
                     foreach (var reward in finalRewards)
                     {
+                        if (reward.IsOptional) continue;
                         if (!string.IsNullOrEmpty(reward.ItemTemplateID))
                         {
-                            DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(reward.ItemTemplateID);
+                            DbItemTemplate item = DOL.GS.Scripts.StartDbCache.GetItemTemplate(reward.ItemTemplateID);
                             if (item != null)
                             {
                                 AddRewardTemplates(m_finalRewards, reward, item);
@@ -2636,15 +2640,20 @@ namespace DOL.GS.Quests
                     {
                         if (OptionalRewards.Count > 0)
                         {
+                            if (rewardArgs.ItemsChosen == null ||
+                                rewardArgs.CountChosen != NumOptionalRewardsChoice ||
+                                rewardArgs.CountChosen > rewardArgs.ItemsChosen.Length ||
+                                rewardArgs.CountChosen > OptionalRewards.Count)
+                            {
+                                QuestPlayer.Out.SendMessage(LanguageMgr.GetTranslation(QuestPlayer.Client, "RewardQuest.Notify"), eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                                if (giver != null)
+                                    QuestPlayer.Out.SendQuestRewardWindow(giver, QuestPlayer, (PlayerRewardQuestProgress)this);
+                                return;
+                            }
+
                             for (int reward = 0; reward < rewardArgs.CountChosen; ++reward)
                             {
                                 m_optionalRewardChoice.Add(OptionalRewards[rewardArgs.ItemsChosen[reward]]);
-                            }
-
-                            if (NumOptionalRewardsChoice > 0 && rewardArgs.CountChosen <= 0)
-                            {
-                                QuestPlayer.Out.SendMessage(LanguageMgr.GetTranslation(QuestPlayer.Client, "RewardQuest.Notify"), eChatType.CT_System, eChatLoc.CL_ChatWindow);
-                                return;
                             }
                         }
                         FinishQuest(null);
@@ -2740,13 +2749,12 @@ namespace DOL.GS.Quests
                 return;
             }
 
-            string hintKey = $"{FinishCommandHintTempKeyPrefix}{ID}";
-            if (m_questPlayer.TempProperties.GetProperty<bool>(hintKey))
+            if (m_finishCommandHintSent)
             {
                 return;
             }
 
-            m_questPlayer.TempProperties.SetProperty(hintKey, true);
+            m_finishCommandHintSent = true;
             m_questPlayer.Out.SendMessage("Quest complete! Type /finish to claim your reward.", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
         }
 
@@ -3139,8 +3147,13 @@ namespace DOL.GS.Quests
 
             List<int> questIdsToHide = m_questPlayer.TempProperties.GetProperty<List<int>>("QUEST_IDS_TO_HIDE");
             if (questIdsToHide == null) questIdsToHide = new List<int>();
-            questIdsToHide.Add(this.ID);
-            m_questPlayer.TempProperties.SetProperty("QUEST_IDS_TO_HIDE", questIdsToHide);
+            // Repeatable quests can finish many times. The ID is a set-like marker used by the
+            // launcher, so appending it on every completion retained an unbounded duplicate list.
+            if (!questIdsToHide.Contains(this.ID))
+            {
+                questIdsToHide.Add(this.ID);
+                m_questPlayer.TempProperties.SetProperty("QUEST_IDS_TO_HIDE", questIdsToHide);
+            }
 
             // TODO swap sound depending on realm
             m_questPlayer.Out.SendSoundEffect(11, 0, 0, 0, 0, 0);

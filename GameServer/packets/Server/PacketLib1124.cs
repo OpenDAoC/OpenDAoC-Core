@@ -30,6 +30,21 @@ namespace DOL.GS.PacketHandler
 			icons = 1;
 		}
 
+		protected override byte InventoryWeaponSlots => GetInventoryWeaponSlots(m_gameClient.Player);
+
+		internal static byte GetInventoryWeaponSlots(GameLiving living)
+		{
+			byte slots = living.VisibleActiveWeaponSlots;
+			// The client's inventory highlights ranged only when the LEFT nibble is 3.
+			// One-handed thrown weapons use F3 in gameplay; advertise 33 to the inventory
+			// without changing active weapons, bonuses, or observer equipment packets.
+			if (living.ActiveWeaponSlot == eActiveWeaponSlot.Distance
+				&& living.ActiveWeapon?.Object_Type == (int)eObjectType.Thrown)
+				return (byte)((slots & 0x0F) | 0x30);
+
+			return slots;
+		}
+
 		public override void SendKeepInfo(IGameKeep keep)
 		{
 			if (m_gameClient.Player == null)

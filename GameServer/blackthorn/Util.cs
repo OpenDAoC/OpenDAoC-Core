@@ -557,20 +557,13 @@ namespace DOL.GS
             }
             else if (GlobalConstants.IsWeapon(item.Object_Type))
             {
-                List<eObjectType> weaponTypes = new();
-                switch (realm)
-                {
-                    case eRealm.Albion:
-                        weaponTypes = GeneratedUniqueItem.GetAlbionWeaponTypes(characterClass);
-                        break;
-                    case eRealm.Midgard:
-                        weaponTypes = GeneratedUniqueItem.GetMidgardWeaponTypes(characterClass);
-                        break;
-                    case eRealm.Hibernia:
-                        weaponTypes = GeneratedUniqueItem.GetHiberniaWeaponTypes(characterClass);
-                        break;
-                }
-                if (!weaponTypes.Contains((eObjectType)item.Object_Type))
+                // Left axes use Axe proficiency when wielded in the main hand.
+                // The loot generator only rolls them for Left Axe classes, so its
+                // list alone is not an equipment entitlement check.
+                eObjectType weaponType = (eObjectType)item.Object_Type;
+                if (weaponType == eObjectType.LeftAxe)
+                    weaponType = eObjectType.Axe;
+                if (!ClassWeaponTypeLookup.Contains(realm, characterClass, weaponType))
                     return false;
 
                 return item.Object_Type != (int)eObjectType.Shield ||

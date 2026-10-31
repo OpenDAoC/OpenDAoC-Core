@@ -1922,7 +1922,12 @@ export function LoggedInView({
 
             {recommendedFriends.length > 0 && (
               <div className="li-friends-section">
-                <div className="li-section-label">Recommended</div>
+                <div
+                  className="li-section-label"
+                  title="Players you grouped with in the last 24 hours. Grouping together again renews the recommendation."
+                >
+                  Recently grouped with
+                </div>
                 {recommendedFriends.map((friend) => {
                   const recommendationKey = getFriendSelectionKey(friend);
                   const recommendationLabel =

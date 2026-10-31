@@ -742,6 +742,12 @@ namespace DOL.GS
 
 		protected static List<DBRewardQuestReward> m_questRewardCache = null;
 		private static DBRewardQuestReward[] _questRewardCacheSnapshot = Array.Empty<DBRewardQuestReward>();
+		private static QuestRewardIndex _questRewardIndex = new(Array.Empty<DBRewardQuestReward>());
+
+		public static IReadOnlyList<DBRewardQuestReward> GetQuestRewards(int questId, string questCode)
+		{
+			return Volatile.Read(ref _questRewardIndex).GetRewards(questId, questCode);
+		}
 
 		public static IReadOnlyList<DBRewardQuestReward> QuestRewardCache
 		{
@@ -1177,7 +1183,9 @@ namespace DOL.GS
 
 		private static void PublishQuestRewardCacheSnapshotNoLock()
 		{
-			Volatile.Write(ref _questRewardCacheSnapshot, m_questRewardCache?.ToArray() ?? Array.Empty<DBRewardQuestReward>());
+			DBRewardQuestReward[] snapshot = m_questRewardCache?.ToArray() ?? Array.Empty<DBRewardQuestReward>();
+			Volatile.Write(ref _questRewardIndex, new QuestRewardIndex(snapshot));
+			Volatile.Write(ref _questRewardCacheSnapshot, snapshot);
 		}
 
 		private static long LoadDataQuestsIntoNpcs(IReadOnlyCollection<GameNPC> npcs, IReadOnlyList<RewardQuestTemplate> questTemplates)

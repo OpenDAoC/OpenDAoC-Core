@@ -20,7 +20,8 @@ namespace DOL.GS
 		private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(typeof(AccountFriendService));
 		private const int MaxFriendActivityItems = 20;
 		private const int MaxRecommendedFriends = 10;
-		private const int RecommendedFriendExpiryHours = 48;
+		// Recommendations last one day from the most recent shared group session.
+		private const int RecommendedFriendExpiryHours = 24;
 		private const int AccountHomeCacheSeconds = 600;
 		private const int SocialFriendSnapshotCacheSeconds = 1800;
 		private const long SocialFriendSnapshotPruneIntervalMs = 300000;

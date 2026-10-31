@@ -491,7 +491,7 @@ namespace DOL.GS
 
         public override long GetNavigationRevision(Zone zone)
         {
-            if (zone == null || !Volatile.Read(ref _navMeshes).TryGetValue(zone.ID, out NavMeshEntry entry))
+            if (!TryGetEntry(zone, out NavMeshEntry entry, out _))
                 return 0;
 
             return Volatile.Read(ref entry.Revision);
@@ -499,7 +499,7 @@ namespace DOL.GS
 
         private static void IncrementNavigationRevision(Zone zone)
         {
-            if (Volatile.Read(ref _navMeshes).TryGetValue(zone.ID, out NavMeshEntry entry))
+            if (TryGetEntry(zone, out NavMeshEntry entry, out _))
                 Interlocked.Increment(ref entry.Revision);
         }
 
@@ -559,7 +559,7 @@ namespace DOL.GS
 
         private static bool TryGetMesh(Zone zone, out DetourNavMesh mesh)
         {
-            if (Volatile.Read(ref _navMeshes).TryGetValue(zone.ID, out NavMeshEntry entry))
+            if (TryGetEntry(zone, out NavMeshEntry entry, out _))
             {
                 mesh = entry.Mesh;
                 return true;
@@ -569,19 +569,47 @@ namespace DOL.GS
             return false;
         }
 
+        /// <summary>
+        /// The navmesh entry a zone uses, and the id it is stored under. Instance zones (e.g. Time Trials)
+        /// get new ids but are copies of the zone they were made from, so they share its mesh.
+        /// </summary>
+        private static bool TryGetEntry(Zone zone, out NavMeshEntry entry, out ushort key)
+        {
+            entry = null;
+            key = 0;
+            if (zone == null)
+                return false;
+
+            Dictionary<ushort, NavMeshEntry> navMeshes = Volatile.Read(ref _navMeshes);
+            if (navMeshes.TryGetValue(zone.ID, out entry))
+            {
+                key = zone.ID;
+                return true;
+            }
+
+            if (zone.ZoneSkinID != zone.ID && navMeshes.TryGetValue(zone.ZoneSkinID, out entry))
+            {
+                key = zone.ZoneSkinID;
+                return true;
+            }
+
+            return false;
+        }
+
         private static bool TryGetQuery(Zone zone, out DetourNavMeshQuery query)
         {
-            if (!TryGetMesh(zone, out DetourNavMesh mesh))
+            if (!TryGetEntry(zone, out NavMeshEntry entry, out ushort key))
             {
                 query = null;
                 return false;
             }
 
-            if (!_navmeshQueries.Value.TryGetValue(zone.ID, out query) || !ReferenceEquals(query.Mesh, mesh))
+            DetourNavMesh mesh = entry.Mesh;
+            if (!_navmeshQueries.Value.TryGetValue(key, out query) || !ReferenceEquals(query.Mesh, mesh))
             {
                 query?.Dispose();
                 query = mesh.CreateQuery();
-                _navmeshQueries.Value[zone.ID] = query;
+                _navmeshQueries.Value[key] = query;
             }
 
             return true;
@@ -746,7 +774,7 @@ namespace DOL.GS
             if (zone == null)
                 return false;
 
-            return Volatile.Read(ref _navMeshes).ContainsKey(zone.ID);
+            return TryGetEntry(zone, out _, out _);
         }
 
         public static void GetLoadedNavMeshStats(out int loadedCount, out long sourceBytes)

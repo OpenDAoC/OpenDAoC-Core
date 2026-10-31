@@ -28,6 +28,10 @@ namespace DOL.GS
                  
                 Parallel.ForEach(FakePlayers, fakePlayer =>
                 {
+                    // Bots are driven by BotService; this loop's free mana and auto-revive would cheat for them.
+                    if (fakePlayer is Bots.BotPlayer)
+                        return;
+
                     using (var measure = BTUtils.MeasurePerformance($"FakePlayerTick_{fakePlayer.Name}", 10))
                     {
                         if (!fakePlayer.IsAlive)

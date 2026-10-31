@@ -10,6 +10,13 @@ vi.mock("./FogOfWarOverlay", () => ({
   default: () => <div data-testid="fog-target" />,
 }));
 
+vi.mock("../components/MapMarker", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../components/MapMarker")>()),
+  default: ({ marker }: { marker: MapMarker }) => (
+    <div data-testid={`marker-${marker.id}`} />
+  ),
+}));
+
 const currentMap = { ZoneID: 1 } as MapZone;
 const quest = {
   id: 7,
@@ -50,6 +57,7 @@ const renderMap = (
     west: MapZone[];
     east: MapZone[];
   } = { north: [], south: [], west: [], east: [] },
+  markers: MapMarker[] = [],
 ) => {
   render(
     <SingleZoneMap
@@ -60,7 +68,7 @@ const renderMap = (
       showTownNames={false}
       showKeepNames={false}
       showDungeonNames={false}
-      mapMarkersToDraw={[]}
+      mapMarkersToDraw={markers}
       onSelectMarker={vi.fn()}
       heatmapMarkers={[marker]}
       singleTargetQuestMarkers={[]}
@@ -85,6 +93,14 @@ const renderMap = (
   );
   return onPingToGroup;
 };
+
+it("only draws location markers on their own zone map", () => {
+  const local = { ...marker, id: "local", type: "SharedLocation" } as MapMarker;
+  const capital = { ...local, id: "capital-tome", zoneId: 201 };
+  renderMap(vi.fn(), undefined, [local, capital]);
+  expect(screen.getByTestId("marker-local")).toBeInTheDocument();
+  expect(screen.queryByTestId("marker-capital-tome")).not.toBeInTheDocument();
+});
 
 describe("SingleZoneMap connected zone labels", () => {
   it("lays west-edge zone labels out vertically, reading bottom-to-top", () => {

@@ -26,3 +26,6 @@ jobs:
 
       - name: Test time trials
         run: dotnet test Tests/TimeTrials/TimeTrials.Tests.csproj --configuration Release
+
+      - name: Test bots
+        run: dotnet test Tests/Bots/Bots.Tests.csproj --configuration Release

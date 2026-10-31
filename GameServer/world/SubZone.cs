@@ -10,7 +10,8 @@ namespace DOL.GS
     public class SubZone
     {
         private static int _nextId = 0;
-        private readonly WriteLockedLinkedList<GameObject>[] _objects = new WriteLockedLinkedList<GameObject>[Enum.GetValues<eGameObjectType>().Length];
+        private static readonly int ObjectTypeCount = Enum.GetValues<eGameObjectType>().Length;
+        private readonly WriteLockedLinkedList<GameObject>[] _objects = new WriteLockedLinkedList<GameObject>[ObjectTypeCount];
         private readonly int _id; // Internal ID for locking order, non-deterministic.
 
         public Zone ParentZone { get; }
@@ -19,9 +20,6 @@ namespace DOL.GS
         {
             _id = Interlocked.Increment(ref _nextId);
             ParentZone = parentZone;
-
-            for (int i = 0; i < _objects.Length; i++)
-                _objects[i] = new();
         }
 
         public void AddObject(LinkedListNode<GameObject> node)
@@ -29,7 +27,7 @@ namespace DOL.GS
             if (node.Value.SubZoneObject.CurrentSubZone == this)
                 throw new ArgumentException("Object already in this subzone", nameof(node));
 
-            _objects[(int) node.Value.GameObjectType].AddLast(node, OnAddObject, this);
+            this[node.Value.GameObjectType].AddLast(node, OnAddObject, this);
 
             static void OnAddObject(LinkedListNode<GameObject> node, SubZone subZone)
             {
@@ -42,7 +40,7 @@ namespace DOL.GS
             if (node.Value.SubZoneObject.CurrentSubZone != this)
                 throw new ArgumentException("Object not in this subzone", nameof(node));
 
-            _objects[(int) node.Value.GameObjectType].Remove(node, OnRemoveObject);
+            this[node.Value.GameObjectType].Remove(node, OnRemoveObject);
 
             static void OnRemoveObject(LinkedListNode<GameObject> node)
             {
@@ -62,7 +60,7 @@ namespace DOL.GS
                 throw new ArgumentException("Cannot move object to the same subzone", nameof(otherSubZone));
 
             eGameObjectType objectType = node.Value.GameObjectType;
-            WriteLockedLinkedList<GameObject>.Move(node, otherSubZone._objects[(int) objectType], _objects[(int) objectType], otherSubZone._id, _id, OnMoveObject, this);
+            WriteLockedLinkedList<GameObject>.Move(node, otherSubZone[objectType], this[objectType], otherSubZone._id, _id, OnMoveObject, this);
 
             static void OnMoveObject(LinkedListNode<GameObject> node, SubZone subZone)
             {
@@ -70,7 +68,21 @@ namespace DOL.GS
             }
         }
 
-        public WriteLockedLinkedList<GameObject> this[eGameObjectType objectType] => _objects[(int) objectType];
+        // Queries must not populate empty categories. Published lists are never
+        // replaced, so readers and moves keep the same list and lock identities.
+        internal WriteLockedLinkedList<GameObject> GetObjectsIfAllocated(eGameObjectType objectType)
+            => Volatile.Read(ref _objects[(int) objectType]);
+
+        public WriteLockedLinkedList<GameObject> this[eGameObjectType objectType]
+        {
+            get
+            {
+                WriteLockedLinkedList<GameObject> objects = GetObjectsIfAllocated(objectType);
+                if (objects != null) return objects;
+                WriteLockedLinkedList<GameObject> created = new();
+                return Interlocked.CompareExchange(ref _objects[(int) objectType], created, null) ?? created;
+            }
+        }
     }
 
     // This class serves two purposes:

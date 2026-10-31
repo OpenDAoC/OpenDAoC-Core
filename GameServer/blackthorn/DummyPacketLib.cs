@@ -48,9 +48,32 @@ namespace DOL.GS
 
         public bool AutoRespondToDialogs { get; set; } = true;
 
+        /// <summary>
+        /// Keep everything sent, for tests. Off for bots: they live for hours and every update, message
+        /// and sound piled up in these lists for good. With it off only the last few messages are kept.
+        /// </summary>
+        public bool Capture { get; set; } = true;
+
+        private const int RecentMessageCount = 10;
+        private readonly Queue<string> _recentMessages = new();
+
+        /// <summary>The last few chat messages, newest last (also when not capturing).</summary>
+        public string[] RecentMessages()
+        {
+            lock (_recentMessages)
+                return _recentMessages.ToArray();
+        }
+
         public void SendMessage(string msg, eChatType type, eChatLoc loc)
         {
-            Messages.Add(new DummyPacketMessage(msg ?? string.Empty, type, loc));
+            lock (_recentMessages)
+            {
+                _recentMessages.Enqueue(msg ?? string.Empty);
+                if (_recentMessages.Count > RecentMessageCount)
+                    _recentMessages.Dequeue();
+            }
+            if (Capture)
+                Messages.Add(new DummyPacketMessage(msg ?? string.Empty, type, loc));
             // if (log.IsDebugEnabled)
             //     log.Debug(string.Format("({0}, {1}): {2}", type, loc, msg));
         }
@@ -65,7 +88,7 @@ namespace DOL.GS
             if (msg == null)
                 msg = "(null)";
             var dialog = new DummyPacketDialog(msg, callback);
-            Dialogs.Add(dialog);
+            if (Capture) Dialogs.Add(dialog);
             if (callback == null)
             {
                 // if (log.IsDebugEnabled)
@@ -142,7 +165,7 @@ namespace DOL.GS
         public void SendSpellCastAnimation(GameLiving spellCaster, ushort spellID, ushort castingTime) { }
         public void SendSpellEffectAnimation(GameObject spellCaster, GameObject spellTarget, ushort spellid, ushort boltTime, bool noSound, byte success)
         {
-            Effects.Add(new DummyPacketEffect(spellCaster?.ObjectID ?? 0, spellTarget?.ObjectID ?? 0, spellid, success));
+            if (Capture) Effects.Add(new DummyPacketEffect(spellCaster?.ObjectID ?? 0, spellTarget?.ObjectID ?? 0, spellid, success));
         }
         public void SendRiding(GameObject rider, GameObject steed, bool dismount) { }
         public void SendFindGroupWindowUpdate(GamePlayer[] list) { }
@@ -176,8 +199,8 @@ namespace DOL.GS
         public void SendEncumbrance() { }
         public void SendAddFriends(string[] friendNames) { }
         public void SendRemoveFriends(string[] friendNames) { }
-        public void SendTimerWindow(string title, int seconds) { TimerWindows.Add(new DummyTimerWindow(title, seconds, false)); }
-        public void SendCloseTimerWindow() { TimerWindows.Add(new DummyTimerWindow(string.Empty, 0, true)); }
+        public void SendTimerWindow(string title, int seconds) { if (Capture) TimerWindows.Add(new DummyTimerWindow(title, seconds, false)); }
+        public void SendCloseTimerWindow() { if (Capture) TimerWindows.Add(new DummyTimerWindow(string.Empty, 0, true)); }
         public void SendTrainerWindow() { }
         public void SendCustomTrainerWindow(int type, List<Tuple<Specialization, List<Tuple<Skill, byte>>>> tree) { }
         public void SendChampionTrainerWindow(int type) { }
@@ -188,7 +211,7 @@ namespace DOL.GS
         public void SendClearAllIcons(ref int lastUpdateEffectsCount) { }
         public void SendLevelUpSound() { }
         public void SendRegionEnterSound(byte soundId) { }
-        public void SendSoundEffect(ushort soundId, ushort zoneId, ushort x, ushort y, ushort z, ushort radius) { Sounds.Add(new DummyPacketSound("effect", soundId)); }
+        public void SendSoundEffect(ushort soundId, ushort zoneId, ushort x, ushort y, ushort z, ushort radius) { if (Capture) Sounds.Add(new DummyPacketSound("effect", soundId)); }
         public void SendDebugMessage(string format, params object[] parameters) { }
         public void SendDebugPopupMessage(string format, params object[] parameters) { }
         public void SendEmblemDialogue() { }
@@ -197,22 +220,22 @@ namespace DOL.GS
         public void SendObjectDelete(GameObject obj)
         {
             if (obj?.ObjectID > 0)
-                DeletedObjectIds.Add(obj.ObjectID);
+                if (Capture) DeletedObjectIds.Add(obj.ObjectID);
         }
         public void SendObjectDelete(ushort oid)
         {
             if (oid > 0)
-                DeletedObjectIds.Add(oid);
+                if (Capture) DeletedObjectIds.Add(oid);
         }
-        public void SendObjectUpdate(GameObject obj, bool udp = true) { RecordObject(UpdatedObjectIds, obj); }
-        public void SendObjectRemove(GameObject obj) { RecordObject(RemovedObjectIds, obj); }
-        public void SendObjectCreate(GameObject obj) { RecordObject(CreatedObjectIds, obj); }
+        public void SendObjectUpdate(GameObject obj, bool udp = true) { if (Capture) RecordObject(UpdatedObjectIds, obj); }
+        public void SendObjectRemove(GameObject obj) { if (Capture) RecordObject(RemovedObjectIds, obj); }
+        public void SendObjectCreate(GameObject obj) { if (Capture) RecordObject(CreatedObjectIds, obj); }
         public void SendQuestListUpdate() { QuestUpdateCount++; }
         public void SendQuestUpdate(AbstractQuest quest) { QuestUpdateCount++; }
         public void SendQuestRemove(byte index) { QuestUpdateCount++; }
         public void SendConcentrationList() { }
         public void SendUpdateCraftingSkills() { }
-        public void SendChangeTarget(GameObject newTarget) { TargetObjectIds.Add(newTarget?.ObjectID ?? 0); }
+        public void SendChangeTarget(GameObject newTarget) { if (Capture) TargetObjectIds.Add(newTarget?.ObjectID ?? 0); }
         public void SendChangeGroundTarget(int x, int y, int z) { }
         public void SendPetWindow(GameLiving pet, ePetWindowAction windowAction, eAggressionState aggroState, eWalkState walkState) { }
         public void SendKeepInfo(IGameKeep keep) { }
@@ -228,7 +251,7 @@ namespace DOL.GS
         public void SendKeepDoorUpdate(GameKeepDoor door) { }
         public void SendClearKeepComponentHookPoint(IGameKeepComponent component, int selectedHookPointIndex) { }
         public void SendHookPointStore(GameKeepHookPoint hookPoint) { }
-        public void SendPlaySound(eSoundType soundType, ushort soundID) { Sounds.Add(new DummyPacketSound(soundType.ToString(), soundID)); }
+        public void SendPlaySound(eSoundType soundType, ushort soundID) { if (Capture) Sounds.Add(new DummyPacketSound(soundType.ToString(), soundID)); }
         public void SendNPCsQuestEffect(GameNPC npc, eQuestIndicator indicator) { }
         public void SendMasterLevelWindow(byte ml) { }
         public void SendHexEffect(GamePlayer player, byte effect1, byte effect2, byte effect3, byte effect4, byte effect5) { }
@@ -294,18 +317,22 @@ namespace DOL.GS
         /// both dual weapons hit animation
         /// </summary>
         public int BothDualWeaponHit { get { return 0; } }
-        public void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, RewardQuestTemplate quest) { }
-        public void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, PlayerRewardQuestProgress quest) { }
+        // The real packet library stores the dialog's quest here before accepting a response.
+        // Headless players need the same state; deciding whether to accept remains their job.
+        public void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, RewardQuestTemplate quest)
+            => player.TempProperties.SetProperty(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY, quest);
+        public void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, PlayerRewardQuestProgress quest)
+            => player.TempProperties.SetProperty(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY, quest);
 
         private void RecordInventory(string kind, IEnumerable<int> slots)
         {
-            InventoryUpdates.Add(new DummyInventoryUpdate(kind, slots?.ToArray() ?? Array.Empty<int>()));
+            if (Capture) InventoryUpdates.Add(new DummyInventoryUpdate(kind, slots?.ToArray() ?? Array.Empty<int>()));
         }
 
         private static void RecordObject(List<ushort> destination, GameObject obj)
         {
             if (obj?.ObjectID > 0)
-                destination.Add(obj.ObjectID);
+                destination.Add(obj.ObjectID); // Callers check Capture.
         }
     }
 

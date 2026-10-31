@@ -35,6 +35,7 @@ const FloatingUiPositionEditor = lazy(
   () => import("./btui/floating-ui/position-editor"),
 );
 const GmNpcWindow = lazy(() => import("./btui/gmnpc"));
+const TrainingDummyWindow = lazy(() => import("./btui/trainingdummy"));
 const GroupWindow = lazy(() => import("./btui/group"));
 const GuildContainer = lazy(() => import("./btui/guild/container"));
 const GuildFinderContainer = lazy(() => import("./btui/guildfinder/container"));
@@ -144,6 +145,11 @@ const router = wrapCreateBrowserRouterV7(createBrowserRouter)([
   {
     path: "/btui/group",
     element: isBTUIRuntime ? <GroupWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/trainingdummy",
+    element: isBTUIRuntime ? <TrainingDummyWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {

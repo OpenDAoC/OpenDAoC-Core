@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Optimize>true</Optimize>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <EconomyDetectorSource Condition="'$(EconomyDetectorSource)' == ''">$(MSBuildThisFileDirectory)../../../GameServer/blackthorn/services/EconomyExploitDetector.cs</EconomyDetectorSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Compile the production sources directly so Release measurements do not use a Debug server DLL. -->
+    <Compile Include="$(EconomyDetectorSource)" Link="EconomyExploitDetector.cs" />
+    <Compile Include="../../../GameServer/Enums/EMoneySource.cs" Link="EMoneySource.cs" />
+    <Compile Include="../../../GameServer/Enums/eXPSource.cs" Link="eXPSource.cs" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+  </ItemGroup>
+</Project>

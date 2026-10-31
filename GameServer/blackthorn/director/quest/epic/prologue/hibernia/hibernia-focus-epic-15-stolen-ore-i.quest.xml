@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-focus-epic-15-stolen-ore-i"
-       version="9"
+       version="10"
        name="Epic - Stolen Ore I"
        startNpcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
        minLevel="15"
@@ -196,9 +196,7 @@
                              count="1" />
                 <give-item itemId="hibernia_focus_epic_15_ore_sample"
                            count="1" />
-                <give-item itemId="dbe_596950"
-                           count="1" />
-                <message>Chief Proinnsias returns Cucugar's Ore Sample and gives you the Ore Necklace.</message>
+                <message>Chief Proinnsias returns Cucugar's Ore Sample and records the Ore Necklace as your class reward.</message>
             </on-complete>
         </step>
         <step id="show-proinnsias-the-ore-hero"
@@ -233,9 +231,7 @@
                              count="1" />
                 <give-item itemId="hibernia_focus_epic_15_ore_sample"
                            count="1" />
-                <give-item itemId="dbe_77356"
-                           count="1" />
-                <message>Chief Proinnsias returns Cucugar's Ore Sample and gives you the Ore Bow.</message>
+                <message>Chief Proinnsias returns Cucugar's Ore Sample and records the Ore Bow as your class reward.</message>
             </on-complete>
         </step>
         <step id="show-proinnsias-the-ore-ranger"
@@ -270,9 +266,7 @@
                              count="1" />
                 <give-item itemId="hibernia_focus_epic_15_ore_sample"
                            count="1" />
-                <give-item itemId="dbe_341324"
-                           count="1" />
-                <message>Chief Proinnsias returns Cucugar's Ore Sample and gives you the Ore Ring.</message>
+                <message>Chief Proinnsias returns Cucugar's Ore Sample and records the Ore Ring as your class reward.</message>
             </on-complete>
         </step>
         <step id="show-proinnsias-the-ore-warden"
@@ -307,9 +301,7 @@
                              count="1" />
                 <give-item itemId="hibernia_focus_epic_15_ore_sample"
                            count="1" />
-                <give-item itemId="dbe_178010"
-                           count="1" />
-                <message>Chief Proinnsias returns Cucugar's Ore Sample and gives you the Silver Threaded Forest Cloak.</message>
+                <message>Chief Proinnsias returns Cucugar's Ore Sample and records the Silver Threaded Forest Cloak as your class reward.</message>
             </on-complete>
         </step>
         <step id="deliver-the-ore-to-dera">
@@ -342,9 +334,9 @@
         </step>
     </steps>
                 <rewards experience="367680" money="0" realmPoints="0" bountyPoints="0">
-            <item itemId="hibernia_focus_epic_15_ore_ring" count="1" class="50" />
-            <item itemId="hibernia_focus_epic_15_stolen_ore_i_usable_44" count="1" class="44" />
-            <item itemId="hibernia_focus_epic_15_ore_necklace" count="1" class="40" />
-            <item itemId="hibernia_focus_epic_15_silver_threaded_forest_cloak" count="1" class="46" />
+            <item itemId="dbe_341324" count="1" class="50" />
+            <item itemId="dbe_77356" count="1" class="44" />
+            <item itemId="dbe_596950" count="1" class="40" />
+            <item itemId="dbe_178010" count="1" class="46" />
         </rewards>
 </quest>

@@ -362,7 +362,7 @@ namespace DOL.GS
         {
             get
             {
-                if ((BlackthornUtils.IsTest && this.Level == 50) || this is FakePlayer || CharacterModeRules.IsI50(this))
+                if ((BlackthornUtils.IsTest && this.Level == 50) || (this is FakePlayer fake && fake.UsesMaxStats) || CharacterModeRules.IsI50(this))
                 {
                     return m_MaxStatsIndexer;
                 }
@@ -783,7 +783,7 @@ namespace DOL.GS
                 }
             }
 
-            if (newZone?.ZoneRegion.ID == 238)
+            if (newZone?.ZoneRegion?.ID == 238)
             {
                 // Keep an existing Thidranki bolster across zone boundaries. Ending and
                 // recreating it sends unbolstered and bolstered skill lists back-to-back,
@@ -798,7 +798,7 @@ namespace DOL.GS
                     }
                 }
                 PlayerObjectCache.Clear();
-            } else if (oldZone?.ZoneRegion.ID == 238)
+            } else if (oldZone?.ZoneRegion?.ID == 238)
             {
                 // HandleZoneChange normally removes this. Keep this fallback for a real
                 // transition out of Thidranki, but retain it when entering eligible OF.
@@ -1272,6 +1272,8 @@ namespace DOL.GS
 
             if (e == GamePlayerEvent.GameEntered)
             {
+                // Resolve account preferences at login, never during a kill broadcast.
+                _ = AccountSettings;
                 // Not held here: saved effects are restored just after this, and a downlevel started
                 // first would meet the one restored. The objective sweep holds them moments later.
                 RealmPointSharingPolicy.PayPending(this);
@@ -1868,6 +1870,8 @@ namespace DOL.GS
         }
 
         DBAccountSettings m_accountSettings;
+        public KillSpamMode KillSpamMode => KillSpamSettingsService.Normalize(m_accountSettings?.KillSpamMode ?? 0);
+
         public DBAccountSettings AccountSettings
         {
             get
@@ -2309,8 +2313,10 @@ namespace DOL.GS
             if (Interlocked.Exchange(ref _realmSwitchingTimerUnsaved, false))
                 RealmSwitchingTimer.SaveTimer(this);
 
-            AuditLogService.Record(this, AuditLogService.PlayerProgression,
-                AuditLogService.SnapshotPlayerProgression(this));
+            // Bots save often and in their thousands; their progress isn't worth an audit trail.
+            if (this is not Commands.FakePlayer)
+                AuditLogService.Record(this, AuditLogService.PlayerProgression,
+                    AuditLogService.SnapshotPlayerProgression(this));
 
             // Logout and linkdeath save here; retry any discoveries still queued for the background writer.
             ExplorationStorageService.RequestFlush();
@@ -2542,6 +2548,13 @@ namespace DOL.GS
                 {
                     receivedEntryMessage = true;
 
+                    if (this is not Commands.FakePlayer)
+                    {
+                        Out.SendMessage("Over the next few days we'll be unleashing a lot of bots into the world, they'll play the game as normal; please note:", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage("these bots are ONLY for load testing purposes, we're using them to optimise the performance of the server; they will not exist on/after launch", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage("If they kill your mobs over the next few days; sorry, feel free to slap them in-game", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                    }
+
                     int accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
 
                     int latestLauncher = LauncherVersionTimer.LauncherVersion;
@@ -2648,7 +2661,10 @@ namespace DOL.GS
                     Settings.ExplorationExpThisLevel += arguments.ExpTotal;
                     break;
             }
-            if (arguments.Source != null && arguments.Source is GameNPC npc && arguments.XPSource == eXPSource.NPC)
+            if (Level < MAX_LEVEL &&
+                arguments.Source != null &&
+                arguments.Source is GameNPC npc &&
+                arguments.XPSource == eXPSource.NPC)
             {
                 string firstKillKey = npc.GetFirstKillTrackingKey(this);
                 if (!this.HasPlayerKilledMob(firstKillKey))
@@ -2906,7 +2922,8 @@ namespace DOL.GS
             base.OnLevelUp(previouslevel);
 
             OnDoAction(EPlayerAction.LevelUp, new LevelUpEventArgs(Name, Level, Realm));
-            PvPKillLogService.QueueLevelUpEvent(this);
+            if (this is not Commands.FakePlayer)
+                PvPKillLogService.QueueLevelUpEvent(this);
             
             DbBattleground thidrankiBattleground = GetThidrankiBattleground();
             if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player && IsOverThidrankiCap(thidrankiBattleground))
@@ -3287,6 +3304,8 @@ namespace DOL.GS
             Macros = TakeLoginRow(ref _loginMacros)?.Value ?? GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
             LoadMacroData();
 
+            // Fake players get an empty list so code reading it never meets null.
+            ExploreList = new HashSet<string>(StringComparer.Ordinal);
             if (this is FakePlayer == false)
             {
                 HashSet<string> explored = TakeLoginRow(ref _loginExplored)?.Value;

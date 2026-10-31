@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Threading;
 using DOL.Database;
 using DOL.GS.Commands;
+using DOL.GS.Bots;
 using DOL.GS.Housing;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
@@ -29,6 +30,7 @@ namespace DOL.GS
         public int ClientCount => _clientCount;
         public static ClientService Instance { get; }
         public List<GameClient> FakeClientsToAddToWorld = new(); // [BT]
+        private const int FakeClientsAddedPerTick = 40;
 
         static ClientService()
         {
@@ -62,7 +64,9 @@ namespace DOL.GS
                     }
                     else
                     {
-                        foreach (GameClient client in FakeClientsToAddToWorld.ToList())
+                        // A few per tick: entering the world is costly, and hundreds of bots spawned or
+                        // restored at once stalled the game loop for seconds in one tick.
+                        foreach (GameClient client in FakeClientsToAddToWorld.Take(FakeClientsAddedPerTick).ToList())
                         {
                             if (client.Player == null)
                             {
@@ -70,7 +74,8 @@ namespace DOL.GS
                                 continue;
                             } 
                             bool added = client.Player.AddToWorld();
-                            log.Info($"Fake client added? {added}");
+                            if (log.IsDebugEnabled)
+                                log.Debug($"Fake client added? {added}");
                            // client.Player.LastPositionUpdatePoint = new(client.Player.X, client.Player.Y, client.Player.Z);
                             client.Player.LastPositionUpdateZone = client.Player.CurrentZone;
                             client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
@@ -78,7 +83,8 @@ namespace DOL.GS
                             client.Player.Mana = client.Player.MaxMana;
                             client.Player.Endurance = client.Player.MaxEndurance;
                             FakePlayerService.FakePlayers.Add(client.Player as FakePlayer);
-                            log.Info($"Spawned fake client");
+                            if (log.IsDebugEnabled)
+                                log.Debug($"Spawned fake client");
                             FakeClientsToAddToWorld.Remove(client);
                         }
                     }
@@ -743,9 +749,16 @@ namespace DOL.GS
 
             Dictionary<string, GamePlayer> uniquePlayers = new();
             List<GamePlayer> players = GetPlayers();
+            int savedPlayers = 0;
 
             foreach (GamePlayer player in players)
             {
+                // Autonomous bots have their character saves spread by AutoBotManager. Saving them
+                // again in the global world-save loop creates a large synchronized DB/allocation
+                // burst for a 10k roster and defeats the bot writer's coalescing.
+                if (player is BotPlayer { IsAutonomous: true })
+                    continue;
+
                 if (uniquePlayers.TryGetValue(player.ObjectId, out GamePlayer existingPlayer))
                 {
                     bool isSameInstance = ReferenceEquals(player, existingPlayer);
@@ -760,9 +773,10 @@ namespace DOL.GS
 
                 // Save contender progression during periodic save
                 ContenderReputation.SaveProgression(player);
+                savedPlayers++;
             }
 
-            return players.Count;
+            return savedPlayers;
         }
 
         private static void AddNpcToPlayerCache(GamePlayer player, GameNPC npc)
@@ -783,7 +797,10 @@ namespace DOL.GS
         {
             lock (player.PlayerObjectCache.ItemUpdateCacheLock)
             {
-                player.PlayerObjectCache.ItemUpdateCache[item] = new(GameLoop.GameLoopTime, false);
+                if (player.PlayerObjectCache.ItemUpdateCache.TryGetValue(item, out CachedItemValues cachedItemValues))
+                    cachedItemValues.LastUpdateTime = GameLoop.GameLoopTime;
+                else
+                    player.PlayerObjectCache.ItemUpdateCache[item] = new(GameLoop.GameLoopTime, false);
             }
         }
 

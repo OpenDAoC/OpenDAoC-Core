@@ -33,3 +33,32 @@ test("native command errors expose filesystem details and CEF guidance", async (
     unregister();
   }
 });
+
+test("run_command gives CEF recovery guidance for spawn UNKNOWN", async () => {
+  const unregister = registerCommand("run_command", async () => {
+    throw new Error("Starting the in-game UI runtime failed", {
+      cause: Object.assign(new Error("spawn UNKNOWN"), {
+        code: "UNKNOWN",
+        syscall: "spawn",
+      }),
+    });
+  });
+
+  try {
+    await assert.rejects(
+      invokeCommand("run_command", {}, 1),
+      (error: unknown) => {
+        assert(error instanceof Error);
+        assert.match(error.message, /spawn UNKNOWN/);
+        assert.match(
+          error.message,
+          /32-bit \(x86\).*Visual C\+\+ Redistributable/,
+        );
+        assert.doesNotMatch(error.message, /configured game folder/);
+        return true;
+      },
+    );
+  } finally {
+    unregister();
+  }
+});

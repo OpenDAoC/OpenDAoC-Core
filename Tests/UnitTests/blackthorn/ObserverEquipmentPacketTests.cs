@@ -8,6 +8,32 @@ namespace Blackthorn.UnitTests;
 public sealed class ObserverEquipmentPacketTests
 {
     [Theory]
+    [InlineData(eObjectType.Thrown, 0, eActiveWeaponSlot.Distance, 0xF3, 0x33)]
+    [InlineData(eObjectType.Thrown, 1, eActiveWeaponSlot.Distance, 0x33, 0x33)]
+    [InlineData(eObjectType.Thrown, 0, eActiveWeaponSlot.Standard, 0xF0, 0xF0)]
+    [InlineData(eObjectType.Longbow, 1, eActiveWeaponSlot.Distance, 0x33, 0x33)]
+    [InlineData(eObjectType.Instrument, 0, eActiveWeaponSlot.Distance, 0xF3, 0xF3)]
+    public void InventoryMask_HighlightsThrownWithoutChangingGameplayOrObserverMask(
+        eObjectType type, int hand, eActiveWeaponSlot activeSlot, int gameplayMask, int inventoryMask)
+    {
+        var living = new TestLiving { Inventory = new TestInventory() };
+        AddItem(living, eInventorySlot.RightHandWeapon, eObjectType.SlashingWeapon, 100);
+        DbInventoryItem ranged = AddItem(living, eInventorySlot.DistanceWeapon, type, 638);
+        ranged.Hand = hand;
+        living.SwitchWeapon(activeSlot);
+
+        Assert.Equal(inventoryMask, PacketLib1124.GetInventoryWeaponSlots(living));
+        Assert.Equal(gameplayMask, living.VisibleActiveWeaponSlots);
+        Assert.Equal(hand, ranged.Hand);
+        if (type == eObjectType.Thrown)
+        {
+            using var packet = new GSTCPPacketOut().Init((byte)eServerPackets.EquipmentUpdate);
+            PacketLib1124.WriteLivingEquipmentUpdate(packet, living);
+            Assert.Equal(gameplayMask, packet.ToArray()[5]);
+        }
+    }
+
+    [Theory]
     [InlineData(eActiveWeaponSlot.TwoHanded, eObjectType.Instrument, 0x12, 12, 13)]
     [InlineData(eActiveWeaponSlot.Standard, eObjectType.Instrument, 0x10, 12, 13)]
     [InlineData(eActiveWeaponSlot.Distance, eObjectType.Instrument, 0x22, 13, 12)]

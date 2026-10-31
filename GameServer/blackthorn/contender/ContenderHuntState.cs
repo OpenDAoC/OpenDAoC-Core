@@ -188,7 +188,11 @@ namespace DOL.GS
         {
             lock (_bountyLock)
             {
-                return _bounties.FirstOrDefault(bounty => bounty.Contains(contender));
+                foreach (ContenderBounty bounty in _bounties)
+                    if (bounty.Contains(contender))
+                        return bounty;
+
+                return null;
             }
         }
 
@@ -197,8 +201,15 @@ namespace DOL.GS
             lock (_bountyLock)
             {
                 // Check both normal and stealth bounties
-                return _bounties.Any(bounty => bounty.Contains(player)) ||
-                       _bounties.Any(bounty => bounty.PreyUnit != null && bounty.PreyUnit.Contains(player));
+                foreach (ContenderBounty bounty in _bounties)
+                    if (bounty.Contains(player))
+                        return true;
+
+                foreach (ContenderBounty bounty in _bounties)
+                    if (bounty.PreyUnit != null && bounty.PreyUnit.Contains(player))
+                        return true;
+
+                return false;
             }
         }
 
@@ -211,7 +222,11 @@ namespace DOL.GS
             lock (_bountyLock)
             {
                 // Check both normal and stealth bounties
-                return _bounties.Any(bounty => bounty.Contains(player));
+                foreach (ContenderBounty bounty in _bounties)
+                    if (bounty.Contains(player))
+                        return true;
+
+                return false;
             }
         }
 

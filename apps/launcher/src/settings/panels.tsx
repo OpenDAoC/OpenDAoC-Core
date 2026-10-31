@@ -92,6 +92,7 @@ import {
   type PlayerSettingPatch,
 } from "./playerSettings";
 import { FloatingUiEditor } from "./floatingUiEditor";
+import { KillSpamSetting } from "./KillSpamSetting";
 import { useSettingsRefresh } from "./refresh";
 import {
   SettingRow,
@@ -341,6 +342,9 @@ function GameplayPanel({ config, onConfigChange }: ConfigPanelProps) {
 
       <SettingsSectionLabel>Rumors</SettingsSectionLabel>
       <QuestRumorsSetting />
+
+      <SettingsSectionLabel>Realm combat</SettingsSectionLabel>
+      <KillSpamSetting />
 
       <SettingsSectionLabel>Inventory window</SettingsSectionLabel>
       <SettingRow

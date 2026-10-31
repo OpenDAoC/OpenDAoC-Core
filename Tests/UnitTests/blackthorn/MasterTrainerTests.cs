@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Reflection;
+using Blackthorn.GS;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.PacketHandler;
@@ -194,6 +196,35 @@ public sealed class MasterTrainerTests
         Assert.Equal(50, character.BaseConstitution);
         Assert.Equal(70, character.BaseQuickness);
         Assert.False(I50StatRepair.TryRepair(player, out _));
+    }
+
+    [Fact]
+    public void I50ResourceGrantUsesTheExplicitAuditedProvisioningSource()
+    {
+        var player = new ProvisioningPlayer();
+        typeof(MasterTrainer).GetMethod("GrantI50Resources", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, [player]);
+        Assert.Equal(EMoneySource.I50StarterGrant, player.GrantedSource);
+        Assert.Equal(Money.GetMoney(0, 100, 0, 0, 0), player.GrantedMoney);
+    }
+
+    [Fact]
+    public void AlreadyActivatedI50DoesNotGrantMoneyAgain()
+    {
+        var player = new ProvisioningPlayer();
+        player.SetCharacterMode(CharacterMode.I50, true);
+        typeof(MasterTrainer).GetMethod("OnI50Response", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, [player, (byte)1]);
+        Assert.Equal(0, player.GrantedMoney);
+    }
+
+    private sealed class ProvisioningPlayer : GamePlayer
+    {
+        public ProvisioningPlayer() : base(CreateTestClient(), new DbCoreCharacter { Race = (int)eRace.Norseman, Level = 1 }) { }
+        public EMoneySource GrantedSource { get; private set; }
+        public long GrantedMoney { get; private set; }
+        public override void AddMoney(EMoneySource source, long money) { GrantedSource = source; GrantedMoney += money; }
+        public override int GetCraftingSkillValue(eCraftingSkill skill) => 1300;
     }
 
     private static GameClient CreateTestClient()

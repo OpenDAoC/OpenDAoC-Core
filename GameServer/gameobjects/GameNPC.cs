@@ -2185,6 +2185,48 @@ namespace DOL.GS
 			Brain?.Start();
 		}
 
+		internal void EquipLootEquipment(LootListSet lootSet)
+		{
+			if (lootSet == null ||
+				(NpcTemplateMgr.eBodyType)BodyType is not (NpcTemplateMgr.eBodyType.Humanoid or NpcTemplateMgr.eBodyType.Undead))
+				return;
+
+			BlackthornNpcInventory newInventory = null;
+			bool addedEquipment = false;
+			foreach (LootListSetItem drop in lootSet.Items)
+			{
+				DbItemTemplate item = drop.Item;
+				// Loot can fill empty equipment slots, but must not add helmets or ranged weapons.
+				if (item == null || item.Item_Type == (int)eInventorySlot.HeadArmor ||
+					item.Item_Type == (int)eInventorySlot.DistanceWeapon ||
+					!(GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsArmor(item.Object_Type)))
+					continue;
+
+				eInventorySlot slot = (eInventorySlot)item.Item_Type;
+				if ((newInventory ?? Inventory)?.GetItem(slot) != null)
+					continue;
+
+				if (newInventory == null)
+				{
+					newInventory = new BlackthornNpcInventory();
+					if (Inventory != null)
+					{
+						foreach (DbInventoryItem equippedItem in Inventory.AllItems)
+							newInventory.AddNPCEquipment((eInventorySlot)equippedItem.SlotPosition, equippedItem.Model, equippedItem.Color,
+								equippedItem.Effect, equippedItem.Extension, equippedItem.Emblem, equippedItem.Object_Type);
+					}
+				}
+
+				addedEquipment |= newInventory.AddNPCEquipment(slot, item.Model, item.Color, item.Effect, item.Extension, item.Emblem, item.Object_Type);
+			}
+
+			if (addedEquipment)
+			{
+				Inventory = newInventory;
+				BroadcastLivingEquipmentUpdate();
+			}
+		}
+
 		/// <summary>
 		/// Adds the npc to the world
 		/// </summary>
@@ -2266,74 +2308,7 @@ namespace DOL.GS
 			this.m_IsEligibleQuestGiver = RoamingQuestManager.IsEligibleQuestGiver(this);
 
 
-			if (IsNamed || true)
-			{
-				var lootSet = LootGeneratorTemplateSets.GetSetForName(LootListID);
-				List<DbItemTemplate> drops = new();
-				if (lootSet != null)
-				{
-					drops.AddRange(lootSet.Items.Select(a => a.Item).ToList());
-				}
-				drops = drops.Where(a => a != null).ToList();
-
-
-				/*
-				List<int> currentEquippedSlots = new List<int>();
-				if ( this.Inventory is GameNpcInventoryTemplate oldEquipInventory)
-				{
-					currentEquippedSlots = oldEquipInventory.VisibleItems.Select(A => A.SlotPosition).ToList();
-
-                } 
-
-                foreach (var f in currentEquippedSlots)
-				{
-				}*/
-
-				List<NpcTemplateMgr.eBodyType> equipBodyTypes = new List<NpcTemplateMgr.eBodyType>()
-				{
-					NpcTemplateMgr.eBodyType.Humanoid,
-					NpcTemplateMgr.eBodyType.Undead
-				};
-				if (drops.Count > 0 && equipBodyTypes.Contains((NpcTemplateMgr.eBodyType)	BodyType))
-				{
-					BlackthornNpcInventory newInventory = new BlackthornNpcInventory();
-					if (this.Inventory is GameNpcInventoryTemplate || this.Inventory is GameNPCInventory)
-					{
-						//this.Say($"I have {this.Inventory.AllItems.Count} this.Inventory.AllItems");
-
-                        foreach (var item in this.Inventory.AllItems)
-						{
-							//item.Color = 74;
-							newInventory.AddNPCEquipment((eInventorySlot)item.SlotPosition, item.Model, item.Color, item.Effect, item.Extension, objectType: item.Object_Type);
-                        }
-					}   
-
-                    if (this.Inventory is GameNpcInventoryTemplate == false)
-					{
-                        this.Inventory = new GameNpcInventoryTemplate();
-                    } 
-					foreach (DbItemTemplate item in drops)
-					{
-                      //  item.Color = 74;
-                        if (newInventory.GetItem((eInventorySlot)item.Item_Type) != null)
-						{
-							//this.Say($"Skipping {(eInventorySlot)item.Item_Type}");
-							continue;
-						}
-						if (item.Item_Type == (int)eInventorySlot.DistanceWeapon) continue;
-						if (item.Item_Type != (int)eInventorySlot.HeadArmor) continue;
-						if (GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsArmor(item.Object_Type))
-						{
-                            newInventory.AddNPCEquipment((eInventorySlot)item.Item_Type, item.Model, item.Color, item.Effect, item.Extension, objectType: item.Object_Type);
-						}
-					}
-				
-					this.Inventory = newInventory;
-					//Say($"{drops.Count} drops");
-
-					this.BroadcastLivingEquipmentUpdate();
-				}
-			}
+			EquipLootEquipment(LootGeneratorTemplateSets.GetSetForName(LootListID));
 
 			if (IsStealthed)
 				WasStealthed = true;
@@ -2852,7 +2827,12 @@ namespace DOL.GS
 						GetAggroLevelString(player, false),
 						extra);
 
-						if (this is not GameSummonedPet && Brain is not IControlledBrain && !player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetConLevel(this) >= (int)ConColor.Green)
+						if (player.Level < GamePlayer.MAX_LEVEL &&
+							this is not GameSummonedPet &&
+							Brain is not IControlledBrain &&
+							!player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) &&
+							GameServer.ServerRules.IsAllowedToAttack(player, this, true) &&
+							player.GetConLevel(this) >= (int)ConColor.Green)
 						{
 							message += $" This monster will grant First Kill experience.";
 						}

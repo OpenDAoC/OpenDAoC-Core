@@ -256,6 +256,8 @@ namespace Blackthorn.GS
 
         public static bool IsQuestGiverOk(GameNPC npc)
         {
+            if (npc == null || IsKeepQuestGiver(npc)) return false;
+
             List<Type> ignoreList = new List<Type>()
             {
                 typeof(GameGuard),
@@ -266,7 +268,6 @@ namespace Blackthorn.GS
                 typeof(TeleportPoint),
                 typeof(RoamingScoutNPC)
             };
-            if (npc is GameKeepGuard) return false;
             if (npc.Brain != null && npc.Brain is ControlledMobBrain) return false;
 
 
@@ -282,6 +283,37 @@ namespace Blackthorn.GS
             if (flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS)) return false;
 
             return true;
+        }
+
+        /// <summary>
+        /// Keep staff must not offer generated quests, even when their keep has no registered area.
+        /// </summary>
+        public static bool IsKeepQuestGiver(GameNPC npc)
+        {
+            if (npc == null) return false;
+            if (npc is GameKeepGuard || npc is RelicTempleLord) return true;
+
+            // Some production supply masters are plain GameNPCs (e.g. Dun Scathaig's Warden).
+            if (string.Equals(npc.GuildName, "Supply Master", StringComparison.OrdinalIgnoreCase)) return true;
+
+            // GameSupplyMaster is loaded from server scripts, so it cannot be referenced directly.
+            for (Type type = npc.GetType(); type != null; type = type.BaseType)
+            {
+                if (type.FullName == "DOL.GS.GameSupplyMaster") return true;
+            }
+
+            return IsInsideKeep(npc);
+        }
+
+        public static bool IsInsideKeep(GameNPC npc)
+        {
+            var areas = npc?.CurrentAreas;
+            if (areas == null) return false;
+            foreach (IArea area in areas)
+            {
+                if (area is KeepArea) return true;
+            }
+            return false;
         }
 
         #endregion

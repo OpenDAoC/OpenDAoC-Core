@@ -50,6 +50,11 @@ namespace DOL.GS
 
         public void RecordPosition(Vector3 position)
         {
+            // Fake players (bots) are moved by the server and never validated: recording their every
+            // step cost real time with thousands of them.
+            if (_player is Commands.FakePlayer)
+                return;
+
             long timestamp = MonotonicTime.NowMs;
 
             if (_pausedUntil > timestamp)
@@ -83,6 +88,11 @@ namespace DOL.GS
 
         public void ValidateMovement()
         {
+            // Fake players (bots) are moved by the server, not a client; catching up and getting unstuck
+            // would read as speed hacks and teleport them back.
+            if (_player is Commands.FakePlayer)
+                return;
+
             double timeDiff = _current.Timestamp - _previous.Timestamp;
 
             // Skip if timestamps are invalid (should not happen).

@@ -215,6 +215,15 @@ namespace DOL.Database
 			set { Dirty = true;m_charges1 = value; }
 		}
 
+        private int m_listedRealm;
+        /// <summary>Realm of a launcher market listing that has no housing lot.</summary>
+        [DataElement(AllowDbNull = false)]
+        public int ListedRealm
+        {
+            get => m_listedRealm;
+            set { Dirty = true; m_listedRealm = value; }
+        }
+
         protected long m_ListedTime;
         [DataElement(AllowDbNull = false)]
         public virtual long ListedTime
@@ -404,6 +413,7 @@ namespace DOL.Database
 			m_poisonSpellID = dbInventoryItem.PoisonSpellID;
 			m_experience = dbInventoryItem.Experience;
 			m_ownerLot = dbInventoryItem.OwnerLot;
+			m_listedRealm = dbInventoryItem.ListedRealm;
 			m_ListedTime = dbInventoryItem.ListedTime; // [BT] Stuff
 			ItemData = dbInventoryItem.ItemData;
 		}
