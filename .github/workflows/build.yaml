@@ -6,6 +6,10 @@ on:
     paths-ignore:
       - 'apps/launcher/**'
 
+concurrency:
+  group: build-solution-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: blacksmith-2vcpu-ubuntu-2404
