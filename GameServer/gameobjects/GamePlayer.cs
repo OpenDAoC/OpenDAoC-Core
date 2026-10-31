@@ -1368,8 +1368,24 @@ namespace DOL.GS
         }
 
         protected QuitTimer _quitTimer;
+        private int _quitLifecycleNotified;
         public event EventHandler<GamePlayerEvent> GamePlayerQuit;
         public event EventHandler<EventArgs> GamePlayerQuitCancelled;
+
+        /// <summary>
+        /// Runs the same player-removal notifications as an immediate logout without invoking
+        /// the client-facing quit path. Bot clients use this before Delete so global and per-player
+        /// cleanup handlers cannot retain a bot after it leaves the world.
+        /// </summary>
+        internal void NotifyQuitLifecycle()
+        {
+            if (Interlocked.Exchange(ref _quitLifecycleNotified, 1) != 0)
+                return;
+
+            RaidEncounter.OnPlayerQuit(this);
+            Notify(GamePlayerEvent.Quit, this);
+            OnGamePlayerQuit();
+        }
 
         private int OnQuitTimerEnd()
         {
@@ -1670,9 +1686,7 @@ namespace DOL.GS
             }
             else
             {
-                RaidEncounter.OnPlayerQuit(this);
-                Notify(GamePlayerEvent.Quit, this);
-                OnGamePlayerQuit();
+                NotifyQuitLifecycle();
                 AuditMgr.AddAuditEntry(Client, AuditType.Character, AuditSubtype.CharacterLogout, "", Name);
                 Delete();
             }

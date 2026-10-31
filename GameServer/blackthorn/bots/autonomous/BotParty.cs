@@ -2663,7 +2663,9 @@ namespace DOL.GS.Bots
         private void LootDrops(BotPlayer leader)
         {
 
-            foreach (GameStaticItem floor in leader.GetItemsInRadius(LootRadius).ToList())
+            // GetItemsInRadius returns a game-loop pooled snapshot. Do not copy it again for every
+            // party every two seconds; taking an item changes the world, not this returned list.
+            foreach (GameStaticItem floor in leader.GetItemsInRadius(LootRadius))
             {
                 if (floor is not WorldInventoryItem drop || drop.Item == null || drop.ObjectState != GameObject.eObjectState.Active)
                     continue;

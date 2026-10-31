@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 
@@ -129,9 +128,9 @@ namespace DOL.GS
 
         public void StopPickupTimer()
         {
-            foreach (GamePlayer player in Owners.OfType<GamePlayer>())
+            foreach (IGameStaticItemOwner owner in Owners)
             {
-                if (player.ObjectState is eObjectState.Active)
+                if (TryGetGamePlayerOwner(owner, out GamePlayer player) && player.ObjectState is eObjectState.Active)
                     player.Out.SendMessage($"You may now pick up {Name}!", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             }
 

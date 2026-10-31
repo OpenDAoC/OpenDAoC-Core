@@ -246,6 +246,7 @@ namespace DOL.GS.Bots
             Try("stopping the brain", () => bot.Brain.Stop());
             Try("disposing the quest client", () => bot.QuestClient.Dispose());
             Try("clearing quest snapshots", () => GetQuests.ClearPlayerQuestSnapshots(bot));
+            Try("notifying player quit handlers", () => bot.NotifyQuitLifecycle());
             Try("removing the queued fake client", () =>
             {
                 if (client != null)
@@ -392,36 +393,64 @@ namespace DOL.GS.Bots
         {
             account.Characters = new[] { character };
 
-            FakeClient client = new();
-            client.Version = GameClient.eClientVersion.Version1127;
-            client.ClientType = GameClient.eClientType.LabyrinthOfTheMinotaur;
-            client.Account = account;
-            // Not recording: a bot's client keeps only its last few messages.
-            client.Out = new DummyPacketLib { Capture = false };
-            client.OnConnect(GameServer.Instance.GetNewSessionId());
+            FakeClient client = null;
+            try
+            {
+                client = new FakeClient();
+                client.Version = GameClient.eClientVersion.Version1127;
+                client.ClientType = GameClient.eClientType.LabyrinthOfTheMinotaur;
+                client.Account = account;
+                // Not recording: a bot's client keeps only its last few messages.
+                client.Out = new DummyPacketLib { Capture = false };
+                client.OnConnect(GameServer.Instance.GetNewSessionId());
 
-            BotPlayer bot = new(client, character, profile, owner);
-            client.Player = bot;
-            bot.LoadFromDatabase(character);
-            bot.X = character.Xpos;
-            bot.Y = character.Ypos;
-            bot.Z = character.Zpos;
-            bot.Heading = (ushort) character.Direction;
-            bot.CurrentRegionID = (ushort) character.Region;
-            // Code all over reads Settings, which queries the database while there is none: a bot without a
-            // row cost a query on every read (hundreds of thousands a minute).
-            bot.Settings ??= new DBPlayerSettings { PlayerID = character.ObjectId, WorldCMMoney = 0 };
+                BotPlayer bot = new(client, character, profile, owner);
+                client.Player = bot;
+                bot.LoadFromDatabase(character);
+                bot.X = character.Xpos;
+                bot.Y = character.Ypos;
+                bot.Z = character.Zpos;
+                bot.Heading = (ushort) character.Direction;
+                bot.CurrentRegionID = (ushort) character.Region;
+                // Code all over reads Settings, which queries the database while there is none: a bot without a
+                // row cost a query on every read (hundreds of thousands a minute).
+                bot.Settings ??= new DBPlayerSettings { PlayerID = character.ObjectId, WorldCMMoney = 0 };
 
-            if (newBody)
-                bot.BuildBody((byte) character.Level);
-            else
-                bot.RestoreBody();
-            bot.Realm = (eRealm) character.Realm;
-            // Identity and account crafting skills are populated by LoadFromDatabase,
-            // after the player constructor. Assigning roles earlier makes every new
-            // bot hash the empty identity and misses previously learned professions.
-            bot.Economy.Initialize();
-            return bot;
+                if (newBody)
+                    bot.BuildBody((byte) character.Level);
+                else
+                    bot.RestoreBody();
+                bot.Realm = (eRealm) character.Realm;
+                // Identity and account crafting skills are populated by LoadFromDatabase,
+                // after the player constructor. Assigning roles earlier makes every new
+                // bot hash the empty identity and misses previously learned professions.
+                bot.Economy.Initialize();
+                return bot;
+            }
+            catch
+            {
+                // OnConnect posts an asynchronous registration. If construction fails after the
+                // player is attached, clean that partial player too before disposing the session.
+                if (client != null)
+                {
+                    if (client.Player is BotPlayer partialBot)
+                    {
+                        try
+                        {
+                            RemoveFromWorld(partialBot);
+                        }
+                        catch (Exception cleanupException)
+                        {
+                            log.Error($"Failed to clean up partial bot {partialBot.Name}", cleanupException);
+                        }
+                    }
+
+                    ClientService.Instance.FakeClientsToAddToWorld.Remove(client);
+                    client.SessionId?.Dispose();
+                }
+
+                throw;
+            }
         }
 
         private static bool IsValidName(string name)

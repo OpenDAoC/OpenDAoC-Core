@@ -182,7 +182,7 @@ namespace DOL.GS
             CurrentRegion = sourceMob.CurrentRegion;
 
             // Set the intended player as the only owner
-            Owners.Add(intendedPlayer);
+            AddOwner(intendedPlayer);
 
             GenerateChestLoot();
         }
@@ -601,4 +601,4 @@ namespace DOL.GS
             return player != null ? CreateForPlayer(mob, killer, player) : null;
         }
     }
-} 
+}

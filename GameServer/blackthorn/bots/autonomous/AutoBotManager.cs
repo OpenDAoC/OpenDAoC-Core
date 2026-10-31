@@ -740,6 +740,9 @@ namespace DOL.GS.Bots
         /// <summary>Cancels startup/bulk restores and takes every live party out of the world.</summary>
         public static int DespawnAll()
         {
+            // No queued party move can remain valid once every live party is being removed.
+            _moves.Clear();
+
             while (_restoreQueue.TryDequeue(out string partyId))
             {
                 DBAutoBotParty row = GameServer.Database.FindObjectByKey<DBAutoBotParty>(partyId);
@@ -756,6 +759,8 @@ namespace DOL.GS.Bots
                 Despawn(party, deactivate: true);
                 count++;
             }
+
+            _moves.Clear();
 
             return count;
         }
@@ -848,6 +853,10 @@ namespace DOL.GS.Bots
             {
                 try
                 {
+                    if (move.Bot?.ObjectState != GameObject.eObjectState.Active ||
+                        move.From == null || !_parties.ContainsKey(move.From.Id))
+                        continue;
+
                     if (move.To != null)
                         Join(move.From, move.To);
                     else

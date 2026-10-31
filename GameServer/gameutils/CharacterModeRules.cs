@@ -129,7 +129,12 @@ namespace DOL.GS
             if (item.IsOwner(player))
                 return true;
 
-            GamePlayer playerOwner = item.Owners.OfType<GamePlayer>().FirstOrDefault();
+            GamePlayer playerOwner = null;
+            foreach (IGameStaticItemOwner owner in item.Owners)
+            {
+                if (GameStaticItemTimed.TryGetGamePlayerOwner(owner, out playerOwner))
+                    break;
+            }
 
             if (playerOwner != null)
                 return CanInteract(player, playerOwner, quiet);
