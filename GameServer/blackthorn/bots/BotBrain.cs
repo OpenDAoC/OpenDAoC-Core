@@ -769,7 +769,14 @@ namespace DOL.GS.Bots
         }
 
         private bool HasManaForAnyHeal() =>
-            _heals.Any(heal => heal.Spell.Power <= _bot.Mana) || _groupHeals.Any(heal => heal.Spell.Power <= _bot.Mana);
+            HasManaForAnySpell(_heals) || HasManaForAnySpell(_groupHeals);
+
+        private bool HasManaForAnySpell(List<(Spell Spell, SpellLine Line)> spells)
+        {
+            foreach (var entry in spells)
+                if (entry.Spell.Power <= _bot.Mana) return true;
+            return false;
+        }
 
         /// <summary>A heal is affordable and off cooldown, and only the interrupt lockout from being hit stops it.</summary>
         private bool HealBlockedByInterrupt() =>
@@ -791,7 +798,7 @@ namespace DOL.GS.Bots
 
         private bool HasManaForAnyDamageSpell()
         {
-            return _nukes.Any(entry => entry.Spell.Power <= _bot.Mana) || _pbaes.Any(entry => entry.Spell.Power <= _bot.Mana);
+            return HasManaForAnySpell(_nukes) || HasManaForAnySpell(_pbaes);
         }
 
         /// <summary>Casters: cast the best damage spell, walking into range first. False if none is castable.</summary>

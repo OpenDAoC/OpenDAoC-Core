@@ -1339,8 +1339,11 @@ namespace DOL.GS.Bots
                 GameNPC { Brain: DOL.AI.Brain.IControlledBrain pet } => pet.Owner is BotPlayer { Party: var owner } && owner == this,
                 _ => false
             };
-            return onUs || _members.Any(member => member.IsAlive && member.TargetObject == target
-                && (member.attackComponent.AttackState || member.IsCasting));
+            if (onUs) return true;
+            foreach (BotPlayer member in _members)
+                if (member.IsAlive && member.TargetObject == target
+                    && (member.attackComponent.AttackState || member.IsCasting)) return true;
+            return false;
         }
 
         /// <summary>How far from camp followers go for a monster of their own while the puller is busy.</summary>
