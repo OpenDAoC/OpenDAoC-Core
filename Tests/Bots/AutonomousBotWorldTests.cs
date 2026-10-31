@@ -876,6 +876,8 @@ public sealed partial class AutonomousBotWorldTests
     public void WanderersJoinANearbyGroupOfTheirLevelWithRoom()
     {
         Region region = EnsureWorld();
+        ICollection<BotParty> beforeSpawns = AutoBotManager.LiveParties;
+        int beforeSpawnCount = beforeSpawns.Count;
         List<GamePlayer> gms = new();
         GamePlayer Gm(int x, int y)
         {
@@ -914,6 +916,10 @@ public sealed partial class AutonomousBotWorldTests
             EnterWorld(wanderer.Members[0]);
         }
 
+        Assert.Equal(beforeSpawnCount, beforeSpawns.Count);
+        Assert.DoesNotContain(open, beforeSpawns);
+        ICollection<BotParty> beforeJoins = AutoBotManager.LiveParties;
+
         for (int step = 0; step < 20 * 60 && bots.Any(bot => bot.Party != open); step++)
         {
             TestWorld.Tick(50);
@@ -934,6 +940,8 @@ public sealed partial class AutonomousBotWorldTests
         // Their own parties are gone, from the world and the database.
         foreach (BotParty wanderer in wanderers)
         {
+            Assert.Contains(wanderer, beforeJoins);
+            Assert.DoesNotContain(wanderer, AutoBotManager.LiveParties);
             Assert.DoesNotContain(wanderer, AutoBotManager.Parties);
             Assert.Null(GameServer.Database.FindObjectByKey<DBAutoBotParty>(wanderer.Id));
         }
@@ -945,9 +953,14 @@ public sealed partial class AutonomousBotWorldTests
 
         // After a restart they are still in the group.
         string name = bots[0].Name;
+        ICollection<BotParty> beforeDespawn = AutoBotManager.LiveParties;
         AutoBotManager.Despawn(open, deactivate: true);
+        Assert.Contains(open, beforeDespawn);
+        Assert.DoesNotContain(open, AutoBotManager.LiveParties);
         Assert.True(AutoBotManager.TryRestore(name, out message), message);
         BotParty restored = AutoBotManager.Find(name);
+        Assert.Contains(restored, AutoBotManager.LiveParties);
+        Assert.DoesNotContain(restored, beforeDespawn);
         Assert.Equal(open.Id, restored.Id);
         Assert.Equal(5, restored.Members.Count);
         foreach (BotPlayer member in restored.Members)
@@ -956,6 +969,7 @@ public sealed partial class AutonomousBotWorldTests
 
         // One outlevels the group by a long way and goes off on its own again.
         BotPlayer drifter = restored.Members.First(member => member.AutoBot.Wanderer);
+        ICollection<BotParty> beforeLeave = AutoBotManager.LiveParties;
         drifter.Level = 25;
         for (int step = 0; step < 20 * 10 && drifter.Party == restored; step++)
         {
@@ -964,6 +978,8 @@ public sealed partial class AutonomousBotWorldTests
         }
 
         BotParty alone = drifter.Party;
+        Assert.Contains(alone, AutoBotManager.LiveParties);
+        Assert.DoesNotContain(alone, beforeLeave);
         Assert.NotSame(restored, alone);
         Assert.True(alone.IsWanderer);
         Assert.Same(drifter, Assert.Single(alone.Members));
