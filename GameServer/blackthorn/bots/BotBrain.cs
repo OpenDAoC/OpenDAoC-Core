@@ -1639,7 +1639,11 @@ namespace DOL.GS.Bots
             while (step > 0 && _path.Count > 0)
             {
                 Vector3 waypoint = _path[0];
-                float distance = Vector3.Distance(next, waypoint);
+                // Ground travel spends its movement budget in XY. A height difference
+                // at a mesh corner must not shrink horizontal progress to zero.
+                float distance = Vector2.Distance(new(next.X, next.Y), new(waypoint.X, waypoint.Y));
+                if (distance == 0) // Preserve the speed limit for purely vertical segments.
+                    distance = Vector3.Distance(next, waypoint);
                 if (distance <= step)
                 {
                     next = waypoint;
