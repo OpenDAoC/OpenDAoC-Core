@@ -429,7 +429,7 @@ namespace DOL.GS.Bots
             _requestedBy = null;
             _enhancementTarget = null;
             _enhancementItem = null;
-            _bot.TempProperties.RemoveProperty(MarketSearchResultsProperty);
+            _bot?.TempProperties.RemoveProperty(MarketSearchResultsProperty);
         }
         /// <summary>Breaks bot-to-bot and response-state references when the bot leaves the world.</summary>
         internal void Stop()
