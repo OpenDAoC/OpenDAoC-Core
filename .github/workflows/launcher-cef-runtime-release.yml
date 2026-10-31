@@ -88,4 +88,4 @@ jobs:
           name: btui-cef-windows-x86-${{ inputs.version }}
           path: apps/launcher/dist/btui-cef/*
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3

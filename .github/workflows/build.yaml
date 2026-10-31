@@ -1,14 +1,19 @@
-﻿name: Build Solution
+name: Build Solution
 
 on:
   workflow_dispatch:
   push:
     paths-ignore:
-      - 'GameServer/blackthorn/director/**'
+      - 'apps/launcher/**'
+
+concurrency:
+  group: build-solution-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 30
     steps:
       - name: Checkout code
         uses: actions/checkout@v7

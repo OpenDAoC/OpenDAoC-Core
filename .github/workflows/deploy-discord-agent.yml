@@ -20,8 +20,8 @@ concurrency:
 jobs:
   build-and-push:
     name: Build and push image
-    runs-on: ubuntu-latest
-    environment: production
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -47,8 +47,8 @@ jobs:
           context: ./tools/blackthorn-discord-agent
           file: ./tools/blackthorn-discord-agent/Dockerfile
           push: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=discord-agent
+          cache-to: type=gha,scope=discord-agent,mode=min
           tags: |
             ghcr.io/${{ steps.vars.outputs.owner }}/blackthorn-discord-agent:${{ github.sha }}
             ghcr.io/${{ steps.vars.outputs.owner }}/blackthorn-discord-agent:latest
