@@ -14,7 +14,12 @@ namespace DOL.GS.Bots
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        private static readonly BlockingCollection<Action> _queue = new();
+        // A database outage must apply backpressure instead of retaining an unlimited chain of
+        // closures, rows and bot graphs. State snapshots use EnqueueLatest; this limit protects
+        // the remaining ordered writes (deletes, party moves and lifecycle persistence).
+        private const int QueueCapacity = 8192;
+        private static readonly BlockingCollection<Action> _queue =
+            new(new ConcurrentQueue<Action>(), QueueCapacity);
         private static readonly Dictionary<string, Action> _latest = new(StringComparer.Ordinal);
         private static readonly Lock _latestLock = new();
         private static readonly Lock _startLock = new();
@@ -23,6 +28,7 @@ namespace DOL.GS.Bots
         private static bool _runningWrite;
         private const int BestEffortQueueLimit = 4096;
         private static int _bestEffortPending;
+        private static long _lastOverflowWarningTicks;
 
         /// <summary>False runs every write at once on the caller's thread (tests, shutdown).</summary>
         public static bool InBackground { get; set; } = true;
@@ -52,7 +58,15 @@ namespace DOL.GS.Bots
             }
 
             EnsureThread();
-            _queue.Add(write);
+            if (_queue.TryAdd(write))
+                return;
+
+            // Critical writes cannot be dropped. Running the overflow write synchronously keeps
+            // persistence correct while bounding memory; this path is only reached when the DB
+            // writer is already saturated, where unbounded queuing would eventually exhaust the
+            // process anyway.
+            WarnQueueOverflow();
+            Run(write);
         }
 
         /// <summary>
@@ -77,11 +91,15 @@ namespace DOL.GS.Bots
             try
             {
                 EnsureThread();
-                _queue.Add(() =>
+                if (!_queue.TryAdd(() =>
                 {
                     try { Run(write); }
                     finally { Interlocked.Decrement(ref _bestEffortPending); }
-                });
+                }))
+                {
+                    Interlocked.Decrement(ref _bestEffortPending);
+                    return false;
+                }
                 return true;
             }
             catch
@@ -123,14 +141,20 @@ namespace DOL.GS.Bots
 
             try
             {
-                _queue.Add(() =>
+                if (_queue.TryAdd(() =>
                 {
                     Action current = null;
                     lock (_latestLock)
                         _latest.Remove(key, out current);
                     if (current != null)
                         Run(current);
-                });
+                }))
+                    return;
+
+                // A coalesced snapshot is safe to execute immediately: it is the newest state
+                // for its stable key and replacing it would only lose persistence progress.
+                RunLatest(key);
+                WarnQueueOverflow();
             }
             catch (InvalidOperationException)
             {
@@ -141,6 +165,17 @@ namespace DOL.GS.Bots
                 if (current != null)
                     Run(current);
             }
+        }
+
+        private static void WarnQueueOverflow()
+        {
+            long now = DateTime.UtcNow.Ticks;
+            long previous = Interlocked.Read(ref _lastOverflowWarningTicks);
+            if (now - previous < TimeSpan.TicksPerMinute ||
+                Interlocked.CompareExchange(ref _lastOverflowWarningTicks, now, previous) != previous)
+                return;
+
+            log.Warn($"Autonomous bot database queue reached its {QueueCapacity} item limit; applying synchronous backpressure.");
         }
 
         /// <summary>Runs and removes the newest write for a key before its owner is disposed.</summary>

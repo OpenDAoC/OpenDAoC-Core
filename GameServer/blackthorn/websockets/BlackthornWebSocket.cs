@@ -286,6 +286,21 @@ namespace BlackthornLauncher
 
             // Also clean zombie launcher mappings (tokens without valid clients or current access tokens)
             CleanupZombieSockets();
+
+            CleanupExpiredAccountTokens(DateTime.UtcNow);
+        }
+
+        private static void CleanupExpiredAccountTokens(DateTime now)
+        {
+            foreach (KeyValuePair<string, CachedAccessToken> pair in AccountTokenCache)
+            {
+                if (pair.Value.ExpiresAtUtc <= now
+                    && AccountTokenCache.TryGetValue(pair.Key, out CachedAccessToken current)
+                    && ReferenceEquals(current, pair.Value))
+                {
+                    AccountTokenCache.TryRemove(pair.Key, out _);
+                }
+            }
         }
 
         /// <summary>
@@ -360,6 +375,8 @@ namespace BlackthornLauncher
                     log.Debug($"Cleaned up token on client disconnect for {client.Account.Name}");
                 }
             }
+
+            CleanupExpiredAccountTokens(DateTime.UtcNow);
         }
 
         protected override void OnOpen()

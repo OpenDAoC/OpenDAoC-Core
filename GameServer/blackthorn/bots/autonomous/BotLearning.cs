@@ -226,7 +226,11 @@ namespace DOL.GS.Bots
         private static DBAutoBotMob Mob(string name, int level, int size)
         {
             string kind = SizeKind(size);
-            string key = $"{name.ToLowerInvariant()}|{level / 5}|{kind}";
+            // The display name is already capped at 64 characters. Use that same bounded value
+            // for the learning key so procedural or otherwise unique monster names cannot grow this
+            // process-wide dictionary with an unbounded amount of string data.
+            string keyName = Truncate(name, 64).ToLowerInvariant();
+            string key = $"{keyName}|{level / 5}|{kind}";
             if (!_mobs.TryGetValue(key, out DBAutoBotMob mob))
             {
                 mob = new DBAutoBotMob { MobKey = key, Name = Truncate(name, 64), LevelBand = level / 5, SizeKind = kind };
@@ -260,6 +264,14 @@ namespace DOL.GS.Bots
         {
             if (string.IsNullOrEmpty(name))
                 return false;
+
+            // Mob() stores a bounded name in its key. Keep the lookup identical for unusually long
+            // names; the common short-name path below remains allocation-free.
+            if (name.Length > 64)
+            {
+                string boundedName = Truncate(name, 64).ToLowerInvariant();
+                return IsKnownKillerKey($"{boundedName}|{partyLevel / 5}|{SizeKind(partySize)}".AsSpan());
+            }
 
             // Persisted keys stay unchanged. Read them through a span so every
             // monster examined during targeting/camp searches needn't allocate

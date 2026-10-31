@@ -55,6 +55,9 @@ namespace DOL.GS.Bots
             new(Math.Max(16, Environment.ProcessorCount * 2));
 
         private readonly BotPlayer _bot;
+        // Replot workers use this weak reference so a removed bot is not kept alive by a
+        // finishing navmesh query. Reuse the wrapper to avoid allocating one per replot.
+        private readonly WeakReference<BotBrain> _selfReference;
         private long _nextThink;
         private long _lastTick;
         private long _lastPositionBroadcast;
@@ -88,6 +91,7 @@ namespace DOL.GS.Bots
         public BotBrain(BotPlayer bot)
         {
             _bot = bot;
+            _selfReference = new(this);
         }
 
         private GamePlayer Owner => _bot.Owner;
@@ -116,6 +120,7 @@ namespace DOL.GS.Bots
             _groupThisThink = null;
             _groupList.Clear();
             _positionTarget = null;
+            _nearbyPlayerThreat = null;
             _heals.Clear();
             _groupHeals.Clear();
             _nukes.Clear();
@@ -1776,27 +1781,31 @@ namespace DOL.GS.Bots
             int generation = ++_pathGeneration;
             _pathGoal = goal;
             _pathPlottedAt = GameLoop.GameLoopTime;
+            // The worker must not keep a removed bot (and its whole player/world graph) alive
+            // merely because a navmesh query is still finishing.
+            WeakReference<BotBrain> brainReference = _selfReference;
             try
             {
                 System.Threading.Tasks.Task.Run(() =>
                 {
                     try
                     {
-                        if (_stopped)
+                        if (!brainReference.TryGetTarget(out BotBrain brain) || brain._stopped)
                             return;
 
                         List<Vector3> found = FindPath(pathing, zone, start, goal, out PathInfo info);
-                        if (!_stopped)
-                            _replotted = new Replot(generation, found, info, null);
+                        if (brainReference.TryGetTarget(out brain) && !brain._stopped)
+                            brain._replotted = new Replot(generation, found, info, null);
                     }
                     catch (Exception e)
                     {
-                        if (!_stopped)
-                            _replotted = new Replot(generation, null, default, $"replot failed: {e.Message}");
+                        if (brainReference.TryGetTarget(out BotBrain brain) && !brain._stopped)
+                            brain._replotted = new Replot(generation, null, default, $"replot failed: {e.Message}");
                     }
                     finally
                     {
-                        _replotting = false;
+                        if (brainReference.TryGetTarget(out BotBrain brain))
+                            brain._replotting = false;
                         ReplotAdmission.Release();
                     }
                 });

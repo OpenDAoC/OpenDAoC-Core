@@ -218,26 +218,60 @@ namespace DOL.GS.Bots
         /// <summary>Takes any bot out of the world and frees its fake client, as a real disconnect would.</summary>
         internal static void RemoveFromWorld(BotPlayer bot)
         {
-            AutoBotManager.FlushCharacterSave(bot);
-            bot.Economy.Stop();
-            bot.Brain.Stop();
-            bot.QuestClient.Dispose();
-            GetQuests.ClearPlayerQuestSnapshots(bot);
-            ClientService.Instance.FakeClientsToAddToWorld.Remove(bot.Client);
-            FakePlayerService.FakePlayers.Remove(bot);
-            bot.Group?.RemoveMember(bot);
-            bot.ResetGroupSizeCache();
-            bot.attackComponent.StopAttack();
-            bot.Delete();
+            if (bot == null)
+                return;
+
+            GameClient client = bot.Client;
+            Exception firstFailure = null;
+
+            // Cleanup must be best-effort and continue after one subsystem fails. The old linear
+            // sequence could leave a removed bot rooted in a global client/player collection when
+            // any earlier stop or save operation threw.
+            void Try(string operation, Action action)
+            {
+                try
+                {
+                    action();
+                }
+                catch (Exception e)
+                {
+                    firstFailure ??= e;
+                    log.Error($"Removing bot {bot.Name} failed during {operation}", e);
+                }
+            }
+
+            Try("flushing the character save", () => AutoBotManager.FlushCharacterSave(bot));
+            Try("stopping the economy", () => bot.Economy.Stop());
+            Try("cancelling enhancement requests", () => EnhancementRequestService.CancelForPlayer(bot));
+            Try("stopping the brain", () => bot.Brain.Stop());
+            Try("disposing the quest client", () => bot.QuestClient.Dispose());
+            Try("clearing quest snapshots", () => GetQuests.ClearPlayerQuestSnapshots(bot));
+            Try("removing the queued fake client", () =>
+            {
+                if (client != null)
+                    ClientService.Instance.FakeClientsToAddToWorld.Remove(client);
+            });
+            Try("removing the fake player", () => FakePlayerService.FakePlayers.Remove(bot));
+            Try("removing the group member", () => bot.Group?.RemoveMember(bot));
+            Try("resetting the group-size cache", () => bot.ResetGroupSizeCache());
+            Try("stopping the attack", () => bot.attackComponent?.StopAttack());
+            Try("deleting the player", () => bot.Delete());
 
             // What a real disconnect does for the client registration and its session id.
-            ClientService.Instance.OnClientDisconnect(bot.Client);
-            bot.Client.SessionId.Dispose();
+            Try("disconnecting the client", () =>
+            {
+                if (client != null)
+                    ClientService.Instance.OnClientDisconnect(client);
+            });
+            Try("disposing the session id", () => client?.SessionId?.Dispose());
 
             // Do not let any remaining diagnostic/task reference keep the removed bot's world graph alive.
-            bot.Owner = null;
-            bot.Party = null;
-            bot.AutoBot = null;
+            Try("clearing the owner", () => bot.Owner = null);
+            Try("clearing the party", () => bot.Party = null);
+            Try("clearing the database row", () => bot.AutoBot = null);
+
+            if (firstFailure != null)
+                throw new InvalidOperationException($"Bot {bot.Name} could not be removed cleanly.", firstFailure);
         }
 
         public static void DismissAll(GamePlayer owner, bool keepActive)

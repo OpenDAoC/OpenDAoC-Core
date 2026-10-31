@@ -377,6 +377,7 @@ namespace DOL.GS.Bots
             if (_path == "market/buy")
             {
                 _purchase = null;
+                _bot.TempProperties.RemoveProperty(MarketSearchResultsProperty);
                 // Step.PurchaseMail already follows the attempted purchase. A single
                 // mail/inventory reconciliation also handles a partial server result.
                 Status = "market offer unavailable; continuing workshop";

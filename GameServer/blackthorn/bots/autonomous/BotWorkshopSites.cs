@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading;
 
 namespace DOL.GS.Bots
 {
@@ -10,7 +11,9 @@ namespace DOL.GS.Bots
     {
         private const int SearchRadius = 6000;
         private const long RefreshMilliseconds = 60_000;
+        private const long PruneMilliseconds = 60_000;
         private static readonly ConcurrentDictionary<Region, RegionSites> Regions = new();
+        private static long _nextPrune;
 
         private sealed class RegionSites
         {
@@ -95,6 +98,7 @@ namespace DOL.GS.Bots
 
         private static RegionSites Get(Region region, long now)
         {
+            Prune(now);
             RegionSites sites = Regions.GetOrAdd(region, static _ => new());
             lock (sites.Gate)
             {
@@ -109,6 +113,19 @@ namespace DOL.GS.Bots
                 sites.Stations = stations.ToArray(); sites.Merchants = merchants.ToArray();
                 sites.RefreshAt = now + RefreshMilliseconds;
                 return sites;
+            }
+        }
+
+        private static void Prune(long now)
+        {
+            long next = Volatile.Read(ref _nextPrune);
+            if (now < next || Interlocked.CompareExchange(ref _nextPrune, now + PruneMilliseconds, next) != next)
+                return;
+
+            foreach (Region cached in Regions.Keys)
+            {
+                if (!ReferenceEquals(WorldMgr.GetRegion(cached.ID), cached))
+                    Regions.TryRemove(cached, out _);
             }
         }
 

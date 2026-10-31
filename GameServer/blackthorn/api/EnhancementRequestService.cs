@@ -142,6 +142,37 @@ namespace DOL.GS
             return declinedRequest != null;
         }
 
+        /// <summary>
+        /// Removes requests owned by a player immediately instead of waiting for another request
+        /// operation to run the expiry sweep. This is especially important for autonomous bots:
+        /// the static request table otherwise keeps both player object graphs alive after despawn.
+        /// </summary>
+        public static void CancelForPlayer(BTPlayer player)
+        {
+            if (player == null)
+                return;
+
+            List<BTPlayer> affected = new();
+            lock (SyncRoot)
+            {
+                foreach (KeyValuePair<string, EnhancementRequest> pair in Requests.ToList())
+                {
+                    EnhancementRequest request = pair.Value;
+                    if (request.EnhancerPlayer != player && request.TargetPlayer != player)
+                        continue;
+
+                    if (request.EnhancerPlayer != player)
+                        affected.Add(request.EnhancerPlayer);
+                    if (request.TargetPlayer != player)
+                        affected.Add(request.TargetPlayer);
+                    Requests.Remove(pair.Key);
+                }
+            }
+
+            if (affected.Count > 0)
+                NotifyChanged(affected.ToArray());
+        }
+
         private static void PruneExpiredLocked()
         {
             DateTime now = DateTime.UtcNow;

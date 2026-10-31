@@ -147,6 +147,9 @@ namespace DOL.GS
             foreach (var qq in btFinishedQuests)
             {
                 qq.IsFinished = true;
+                if (qq.Steps == null)
+                    continue;
+
                 foreach (var step in qq.Steps)
                 {
                     step.isComplete = true;
