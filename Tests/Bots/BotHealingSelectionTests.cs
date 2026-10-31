@@ -31,6 +31,44 @@ public sealed partial class AutonomousBotWorldTests
     }
 
     [Fact]
+    public void ResurrectionSelectsFirstDeadHumanInRegionAndWithinRadius()
+    {
+        Region region = EnsureWorld();
+        using var bot = new HealFixture(region);
+        using var deadBot = new HealFixture(region) { Alive = false };
+        var first = new ResurrectionFixture(region) { X = bot.X + 1500 };
+        var second = new ResurrectionFixture(region);
+        var members = new List<GameLiving> { null, new GameNPC(), deadBot, first, second };
+        Assert.Same(first, BotBrain.SelectResurrectionTarget(bot, members));
+        first.X++;
+        Assert.Same(second, BotBrain.SelectResurrectionTarget(bot, members));
+        first.X = bot.X;
+        members.Reverse();
+        Assert.Same(second, BotBrain.SelectResurrectionTarget(bot, members));
+        second.Alive = true;
+        Assert.Same(first, BotBrain.SelectResurrectionTarget(bot, members));
+        first.CurrentRegion = null;
+        Assert.Null(BotBrain.SelectResurrectionTarget(bot, members));
+        first.CurrentRegion = region;
+        first.Z = 1501;
+        Assert.Null(BotBrain.SelectResurrectionTarget(bot, members));
+    }
+
+    sealed class ResurrectionFixture : GamePlayer
+    {
+        public ResurrectionFixture(Region region) : base(
+            new FakeClient { Account = new DbAccount { Name = "Resfixture", Realm = 1,
+                Language = "EN", CustomParams = Array.Empty<DbAccountXCustomParam>() } },
+            new DbCoreCharacter { Name = "Resfixture", Realm = 1, Class = (int)eCharacterClass.Armsman, Level = 1 })
+        {
+            CurrentRegion = region;
+            X = Y = 40_000;
+        }
+        public bool Alive { get; set; }
+        public override bool IsAlive => Alive;
+    }
+
+    [Fact]
     public void HealingKeepsFirstEqualHealthPatientAndReadsCurrentHealthAndOrder()
     {
         Region region = EnsureWorld();

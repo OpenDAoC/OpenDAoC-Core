@@ -792,7 +792,11 @@ namespace DOL.GS.Bots
         {
             if (_nukes.Count == 0 && _pbaes.Count == 0)
                 return $"{doing}: knows no damage spells";
-            int cheapest = _nukes.Concat(_pbaes).Min(entry => entry.Spell.Power);
+            int cheapest = int.MaxValue;
+            foreach (var entry in _nukes)
+                cheapest = Math.Min(cheapest, entry.Spell.Power);
+            foreach (var entry in _pbaes)
+                cheapest = Math.Min(cheapest, entry.Spell.Power);
             return $"{doing}: out of power ({_bot.Mana}/{_bot.MaxMana}, cheapest nuke {cheapest})";
         }
 
@@ -919,6 +923,20 @@ namespace DOL.GS.Bots
 
         /// <summary>What the last heal check decided and why, for examine.</summary>
         public string LastHealInfo { get; private set; } = "not checked yet";
+        private string _noHealPatientInfo;
+        private int _noHealPatientThreshold;
+        private int _noHealPatientGroupCount;
+
+        private string NoHealPatientInfo(int threshold, int groupCount)
+        {
+            if (_noHealPatientInfo == null || _noHealPatientThreshold != threshold || _noHealPatientGroupCount != groupCount)
+            {
+                _noHealPatientThreshold = threshold;
+                _noHealPatientGroupCount = groupCount;
+                _noHealPatientInfo = $"nobody under {threshold}% among {groupCount} in group";
+            }
+            return _noHealPatientInfo;
+        }
 
         private bool TryHealGroup()
         {
@@ -934,7 +952,7 @@ namespace DOL.GS.Bots
             GameLiving patient = SelectHealPatient(_bot, members, threshold, out int hurtCount, out bool groupHasHealer);
             if (patient == null)
             {
-                LastHealInfo = $"nobody under {threshold}% among {members.Count} in group";
+                LastHealInfo = NoHealPatientInfo(threshold, members.Count);
                 return false;
             }
 
@@ -1044,9 +1062,7 @@ namespace DOL.GS.Bots
                 return false;
 
             // Bots get themselves back up; real players get the resurrection prompt.
-            GamePlayer dead = GroupMembers().OfType<GamePlayer>()
-                .FirstOrDefault(member => member is not BotPlayer && !member.IsAlive
-                    && member.CurrentRegion == _bot.CurrentRegion && member.IsWithinRadius(_bot, 1500));
+            GamePlayer dead = SelectResurrectionTarget(_bot, GroupMembers());
             if (dead == null)
                 return false;
 
@@ -1059,6 +1075,17 @@ namespace DOL.GS.Bots
             StopMoving();
             Cast(_resurrect.Value.Spell, _resurrect.Value.Line, dead);
             return true;
+        }
+
+        internal static GamePlayer SelectResurrectionTarget(BotPlayer bot, List<GameLiving> members)
+        {
+            foreach (GameLiving member in members)
+            {
+                if (member is GamePlayer player && player is not BotPlayer && !player.IsAlive
+                    && player.CurrentRegion == bot.CurrentRegion && player.IsWithinRadius(bot, 1500))
+                    return player;
+            }
+            return null;
         }
 
         private bool TryBuffGroup(long now)
