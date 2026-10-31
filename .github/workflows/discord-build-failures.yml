@@ -11,7 +11,7 @@ on:
 jobs:
   notify:
     if: ${{ github.event.workflow_run.conclusion == 'failure' }}
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     steps:
       - name: Send failure notification
         env:

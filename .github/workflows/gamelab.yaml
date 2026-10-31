@@ -1,19 +1,14 @@
 name: GameLab
 
 on:
+  schedule:
+    - cron: "0 0 * * *"
+      timezone: Europe/London
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'GameServer/**'
-      - 'Tests/GameLab/**'
-      - 'Tests/IntegrationTests/Blackthorn.GameServer.IntegrationTests/**'
-      - 'tools/Blackthorn.GameLab/**'
-      - 'scenarios/**'
-      - '.github/workflows/gamelab.yaml'
 
 jobs:
   fast-gameplay:
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
