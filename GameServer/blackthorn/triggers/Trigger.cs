@@ -30,7 +30,7 @@ namespace DOL.GS
         [StringValue("npc")]
         NPC = 3,
     }
-    public class Trigger : IPooledList<Trigger>
+    public class Trigger : ITickPooledList<Trigger>
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         

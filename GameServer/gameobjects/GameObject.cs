@@ -1487,7 +1487,7 @@ namespace DOL.GS
 
 		#region ObjectsInRadius
 
-		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, int radiusToCheck, bool ignoreCache = false) where T : GameObject, IPooledList<T>
+		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, int radiusToCheck, bool ignoreCache = false) where T : GameObject, ITickPooledList<T>
 		{
 			List<T> result = GameLoop.GetListForTick<T>();
 

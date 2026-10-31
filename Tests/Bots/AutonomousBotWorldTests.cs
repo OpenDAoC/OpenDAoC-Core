@@ -1115,8 +1115,10 @@ public sealed partial class AutonomousBotWorldTests
                 // xUnit may move the next synchronous test to another worker after an async
                 // test completes. The simulation's pools are thread-static, even though the
                 // test world itself is shared, so initialize this caller's pools as well.
-                ((GameLoopThreadPool)typeof(GameLoop).GetField("_threadPool", BindingFlags.NonPublic | BindingFlags.Static)!
-                    .GetValue(null)!).Init();
+                TickExecutor callerExecutor = new SerialTickExecutor(new TickExecutorInitParams(static _ => { }, static () => GameLoop.GameLoopTime));
+                callerExecutor.Start();
+                typeof(GameLoop).GetField("_tickExecutor", BindingFlags.NonPublic | BindingFlags.Static)!
+                    .SetValue(null, callerExecutor);
                 ClearMonsters();
                 return _region;
             }
@@ -1128,9 +1130,9 @@ public sealed partial class AutonomousBotWorldTests
             GameLiving.LoadCalculators();
             SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells, true);
             WorldMgr.Init([]);
-            GameLoopThreadPool threadPool = new GameLoopThreadPoolSingleThreaded();
-            threadPool.Init();
-            typeof(GameLoop).GetField("_threadPool", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, threadPool);
+            TickExecutor threadPool = new SerialTickExecutor(new TickExecutorInitParams(static _ => { }, static () => GameLoop.GameLoopTime));
+            threadPool.Start();
+            typeof(GameLoop).GetField("_tickExecutor", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, threadPool);
             ClientService.Instance.BeginTick();
             // Loading a character looks up its house.
             typeof(DOL.GS.Housing.HouseMgr).GetField("_houseList", BindingFlags.NonPublic | BindingFlags.Static)!

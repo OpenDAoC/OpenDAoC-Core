@@ -27,7 +27,7 @@ namespace DOL.GS.Keeps
 	/// <summary>
 	/// A keepComponent
 	/// </summary>
-	public class GameKeepComponent : GameLiving, IComparable, IGameKeepComponent, IPooledList<GameKeepComponent>
+	public class GameKeepComponent : GameLiving, IComparable, IGameKeepComponent, ITickPooledList<GameKeepComponent>
 	{
 		private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 		internal const string GuardLordKey = "DOL.GS.Keeps.GuardLord";
