@@ -53,6 +53,13 @@ namespace DOL.GS
         private bool _lowPowerRvrEpisodeActive;
         private bool _lowEnduranceRvrEpisodeActive;
 
+        // Living objects keep players here while they are eligible for XP/combat credit.
+        // The inverse index makes disconnect cleanup proportional to the player's actual
+        // combat relationships instead of scanning every NPC in the world.
+        private readonly Lock _xpGainerSourcesLock = new();
+        private readonly HashSet<GameLiving> _xpGainerSources = new();
+        private bool _xpGainerCleanupStarted;
+
         private const int SECONDS_TO_QUIT_ON_LINKDEATH = 30; 
         public ePlayerSimType PlayerSimType
         {
@@ -80,6 +87,39 @@ namespace DOL.GS
             bool isRvR = CurrentRegion?.IsRvR == true;
             if (RvrResourceDepletionTracker.ShouldRecord(ref _lowEnduranceRvrEpisodeActive, current, maximum, isRvR))
                 RvrResourceDepletionTracker.RecordEndurance(this, current, maximum);
+        }
+
+        internal bool TryAddXPGainer(GameLiving source, double damageAmount)
+        {
+            lock (_xpGainerSourcesLock)
+            {
+                if (_xpGainerCleanupStarted)
+                    return false;
+
+                source.AddXPGainerEntry(this, damageAmount);
+                _xpGainerSources.Add(source);
+                return true;
+            }
+        }
+
+        internal void RemoveXPGainerSource(GameLiving source)
+        {
+            lock (_xpGainerSourcesLock)
+                _xpGainerSources.Remove(source);
+        }
+
+        private void RemoveFromXPGainers()
+        {
+            GameLiving[] sources;
+            lock (_xpGainerSourcesLock)
+            {
+                _xpGainerCleanupStarted = true;
+                sources = _xpGainerSources.ToArray();
+                _xpGainerSources.Clear();
+            }
+
+            foreach (GameLiving source in sources)
+                source.RemoveXPGainer(this);
         }
 
         public bool HasMeleeStyles()
@@ -1440,6 +1480,7 @@ namespace DOL.GS
                 movementComponent.UseSafePosition = false;
             }
 
+            RemoveFromXPGainers();
             PlayerObjectCache.Clear();
             attackComponent.StopAttack();
             Stealth(false);
@@ -2995,10 +3036,7 @@ namespace DOL.GS
             if (Health >= maxHealth)
             {
                 Health = maxHealth;
-                lock (XpGainersLock)
-                {
-                    m_xpGainers.Clear();
-                }
+                ClearXPGainers();
                 m_AoEDotDamageReceived = 0;
 
                 return 0;

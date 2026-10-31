@@ -29,6 +29,8 @@ namespace DOL.GS.Friends
 		/// Players Indexed Friends Offline Status Cache.
 		/// </summary>
 		private ConcurrentDictionary<GamePlayer, FriendStatus[]> PlayersFriendsStatusCache { get; set; } = new();
+		private readonly object _cacheLock = new();
+		private readonly Dictionary<GamePlayer, object> _cacheLoads = new();
 
 		/// <summary>
 		/// Server Database Reference.
@@ -68,9 +70,19 @@ namespace DOL.GS.Friends
 		public async Task AddPlayerFriendsListToCache(GamePlayer player)
 		{
 			ArgumentNullException.ThrowIfNull(player);
+			if (!IsPlaying(player))
+				return;
 
 			string[] friends = player.SerializedFriendsList;
-			PlayersFriendsListsCache.TryAdd(player, friends);
+			object loadToken = new();
+			lock (_cacheLock)
+			{
+				if (!IsPlaying(player))
+					return;
+
+				_cacheLoads[player] = loadToken;
+				PlayersFriendsListsCache.TryAdd(player, friends);
+			}
 
 			if (friends.Length == 0)
 				return;
@@ -78,7 +90,18 @@ namespace DOL.GS.Friends
 
 			IList<DbCoreCharacter> offlineFriends = await DOLDB<DbCoreCharacter>.SelectObjectsAsync(DB.Column("Name").IsIn(friends));
 			FriendStatus[] offlineFriendStatus = offlineFriends.Select(chr => new FriendStatus(chr.Name, chr.Level, chr.Class, chr.LastPlayed)).ToArray();
-			PlayersFriendsStatusCache.TryAdd(player, offlineFriendStatus);
+
+			lock (_cacheLock)
+			{
+				// Quit can happen while the database request is awaiting. Do not reinsert
+				// the disconnected player, or a full GamePlayer graph stays rooted here.
+				if (!_cacheLoads.TryGetValue(player, out object currentToken) ||
+				    !ReferenceEquals(currentToken, loadToken) ||
+				    !IsPlaying(player))
+					return;
+
+				PlayersFriendsStatusCache.TryAdd(player, offlineFriendStatus);
+			}
 		}
 
 		/// <summary>
@@ -90,9 +113,17 @@ namespace DOL.GS.Friends
 			if (player == null)
 				throw new ArgumentNullException(nameof(player));
 
-			PlayersFriendsListsCache.TryRemove(player, out _);
-			PlayersFriendsStatusCache.TryRemove(player, out _);
+			lock (_cacheLock)
+			{
+				_cacheLoads.Remove(player);
+				PlayersFriendsListsCache.TryRemove(player, out _);
+				PlayersFriendsStatusCache.TryRemove(player, out _);
+			}
 		}
+
+		private static bool IsPlaying(GamePlayer player) =>
+			player.ObjectState == GameObject.eObjectState.Active &&
+			player.Client?.ClientState == GameClient.eClientState.Playing;
 
 		/// <summary>
 		/// Add a Friend Entry to GamePlayer Friends List.

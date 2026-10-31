@@ -4504,10 +4504,7 @@ namespace DOL.GS
 
 			XpChargeService.Instance.NotifyMobDying(this);
 
-			lock (XpGainersLock)
-			{	
-				XPGainers.Clear();
-			}
+			ClearXPGainers();
 			LastKilledTime = TimeProvider.System.GetUtcNow().ToUnixTimeSeconds();
 			Delete();
 			TempProperties.RemoveAllProperties();

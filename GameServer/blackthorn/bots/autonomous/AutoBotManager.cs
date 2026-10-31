@@ -290,6 +290,7 @@ namespace DOL.GS.Bots
                 return null;
             }
 
+            List<DBAutoBot> failedRows = new();
             foreach (DBAutoBot row in rows.OrderBy(row => row.PartySlot))
             {
                 try
@@ -300,11 +301,31 @@ namespace DOL.GS.Bots
                 {
                     LastError = $"{row.Name}: {e.GetType().Name}: {e.Message}";
                     log.Error($"Failed to build autonomous bot {row.Name}", e);
+                    failedRows.Add(row);
+                }
+            }
+
+            if (newBots)
+            {
+                foreach (DBAutoBot row in failedRows)
+                {
+                    BotWrites.Enqueue(() =>
+                    {
+                        DeleteRecords(row.AutoBotId);
+                        GameServer.Database.DeleteObject(row);
+                    });
                 }
             }
 
             if (party.Members.Count == 0)
+            {
+                // A new party that could not build any member must not leave its rows behind
+                // to be restored later. Restore failures keep their saved rows for a retry.
+                if (newBots)
+                    BotWrites.Enqueue(() => GameServer.Database.DeleteObject(partyRow));
+
                 return null;
+            }
 
             if (party.IsDedicatedCrafter) party.ConfigureDedicatedCrafter();
 
@@ -391,39 +412,59 @@ namespace DOL.GS.Bots
                 }
             }
 
-            BotPlayer bot = BotManager.Attach(profile, null, account, character, newBody);
-            bot.AutoBot = row;
-            // A real character keeps a real settings row, as players get at login.
-            if (!bot.Settings.IsPersisted)
-                GameServer.Database.AddObject(bot.Settings);
-            bot.NeedsFirstSave = newBody || restoredPosition;
-
-            if (newBody)
+            BotPlayer bot = null;
+            try
             {
-                // Keep the look it was first given; ChangeClass picks a random race.
-                if (row.Model != 0)
+                bot = BotManager.Attach(profile, null, account, character, newBody);
+                bot.AutoBot = row;
+                // A real character keeps a real settings row, as players get at login.
+                if (!bot.Settings.IsPersisted)
+                    GameServer.Database.AddObject(bot.Settings);
+                bot.NeedsFirstSave = newBody || restoredPosition;
+
+                if (newBody)
                 {
-                    bot.Race = (short) row.Race;
-                    bot.Model = (ushort) row.Model;
-                }
-                else
-                {
-                    row.Race = bot.Race;
-                    row.Model = bot.Model;
+                    // Keep the look it was first given; ChangeClass picks a random race.
+                    if (row.Model != 0)
+                    {
+                        bot.Race = (short) row.Race;
+                        bot.Model = (ushort) row.Model;
+                    }
+                    else
+                    {
+                        row.Race = bot.Race;
+                        row.Model = bot.Model;
+                    }
+
+                    // The player Model setter only saves for GMs; write the look to the character directly.
+                    character.Race = bot.Race;
+                    character.CurrentModel = bot.Model;
+                    character.CreationModel = bot.Model;
                 }
 
-                // The player Model setter only saves for GMs; write the look to the character directly.
-                character.Race = bot.Race;
-                character.CurrentModel = bot.Model;
-                character.CreationModel = bot.Model;
+                if (newBot)
+                {
+                    row.Experience = bot.GetExperienceNeededForLevel(bot.Level);
+                    bot.Experience = row.Experience;
+                }
+                return bot;
             }
-
-            if (newBot)
+            catch
             {
-                row.Experience = bot.GetExperienceNeededForLevel(bot.Level);
-                bot.Experience = row.Experience;
+                if (bot != null)
+                {
+                    try
+                    {
+                        BotManager.RemoveFromWorld(bot);
+                    }
+                    catch (Exception cleanupError)
+                    {
+                        log.Error($"Cleaning up failed autonomous bot {row.Name} failed", cleanupError);
+                    }
+                }
+
+                throw;
             }
-            return bot;
         }
 
         private static string GenerateName(eRealm realm, HashSet<string> taken)

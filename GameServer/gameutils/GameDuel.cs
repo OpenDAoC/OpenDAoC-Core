@@ -51,10 +51,7 @@ namespace DOL.GS
                 player.LastAttackTickPvP = player.TempProperties.GetProperty<long>(DUEL_PREVIOUS_LASTATTACKTICKPVP);
                 player.LastAttackedByEnemyTickPvP = player.TempProperties.GetProperty<long>(DUEL_PREVIOUS_LASTATTACKEDBYENEMYTICKPVP);
 
-                lock (player.XpGainersLock)
-                {
-                    player.XPGainers.Clear();
-                }
+                player.ClearXPGainers();
 
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "GamePlayer.DuelStop.DuelEnds"), eChatType.CT_Emote, eChatLoc.CL_SystemWindow);
                 StopEffects(player, partner);

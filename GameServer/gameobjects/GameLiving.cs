@@ -2088,10 +2088,16 @@ namespace DOL.GS
 		/// <param name="damageAmount">the amount of damage, float because for groups it can be split</param>
 		public virtual void AddXPGainer(GameLiving xpGainer, double damageAmount)
 		{
-			lock (XpGainersLock)
+			if (xpGainer is GamePlayer player)
 			{
-				m_xpGainers[xpGainer] = m_xpGainers.TryGetValue(xpGainer, out double value) ? value + damageAmount : damageAmount;
+				// Keep an inverse index so a disconnect can remove this player from only the
+				// living objects that reference it. The per-player lock makes cleanup atomic
+				// with adding the XP entry, so a late hit cannot re-root a deleted player.
+				if (!player.TryAddXPGainer(this, damageAmount))
+					return;
 			}
+			else
+				AddXPGainerEntry(xpGainer, damageAmount);
 
 			// Track player participants in current combat session
 			AddCombatSessionParticipant(xpGainer);
@@ -2108,6 +2114,57 @@ namespace DOL.GS
 			{
 				Services.PvPFightTrackingService.OnGroupPvPDamage(gfAttacker, gfDefender, damageAmount);
 			}
+		}
+
+		internal void AddXPGainerEntry(GameLiving xpGainer, double damageAmount)
+		{
+			lock (XpGainersLock)
+			{
+				m_xpGainers[xpGainer] = m_xpGainers.TryGetValue(xpGainer, out double value) ? value + damageAmount : damageAmount;
+			}
+		}
+
+		internal void RemoveXPGainer(GameLiving xpGainer)
+		{
+			if (xpGainer == null)
+				return;
+
+			lock (XpGainersLock)
+				m_xpGainers.Remove(xpGainer);
+
+			if (xpGainer is GamePlayer player)
+			{
+				player.RemoveXPGainerSource(this);
+				lock (CombatSessionLock)
+					m_combatSessionParticipants.Remove(player);
+			}
+		}
+
+		/// <summary>
+		/// Clears XP and combat-session references while also releasing the inverse player index.
+		/// </summary>
+		public void ClearXPGainers()
+		{
+			List<GamePlayer> players = null;
+			lock (XpGainersLock)
+			{
+				foreach (GameLiving xpGainer in m_xpGainers.Keys)
+				{
+					if (xpGainer is GamePlayer player)
+						(players ??= new List<GamePlayer>()).Add(player);
+				}
+
+				m_xpGainers.Clear();
+			}
+
+			lock (CombatSessionLock)
+				m_combatSessionParticipants.Clear();
+
+			if (players == null)
+				return;
+
+			foreach (GamePlayer player in players)
+				player.RemoveXPGainerSource(this);
 		}
 
 		// Temporary locks to help a little with the race condition mess around health, endurance, and power.
@@ -2220,9 +2277,7 @@ namespace DOL.GS
 			if (this is not GamePlayer)
 			{
 				lock (CombatSessionLock)
-				{
 					m_combatSessionParticipants.Clear();
-				}
 			}
 
 			List<GamePlayer> playerAttackers = new();
@@ -2844,15 +2899,7 @@ namespace DOL.GS
 			{
 				Health = maxHealth;
 
-				lock (XpGainersLock)
-				{
-					m_xpGainers.Clear();
-                }
-
-				lock (CombatSessionLock)
-				{
-					m_combatSessionParticipants.Clear();
-				}
+				ClearXPGainers();
 
                 m_AoEDotDamageReceived = 0;
 
@@ -3105,10 +3152,7 @@ namespace DOL.GS
 
 					// We clean all damage dealers if we are fully healed, no special XP calculations need to be done.
 					// May prevent players from gaining RPs after this living was healed to full?
-					lock (XpGainersLock)
-					{
-						m_xpGainers.Clear();
-					}
+					ClearXPGainers();
 					m_AoEDotDamageReceived = 0;
 
                 }
@@ -4106,6 +4150,7 @@ namespace DOL.GS
 			if (!base.RemoveFromWorld())
 				return false;
 
+			ClearXPGainers();
 			attackComponent.StopAttack();
 
 			foreach (GameObject attacker in attackComponent.AttackerTracker.Attackers)

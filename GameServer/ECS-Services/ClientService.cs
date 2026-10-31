@@ -71,11 +71,58 @@ namespace DOL.GS
                             if (client.Player == null)
                             {
                                 log.Error($"FakeClient player is null, skipping");
+                                FakeClientsToAddToWorld.Remove(client);
+                                OnClientDisconnect(client);
+                                client.SessionId?.Dispose();
                                 continue;
-                            } 
-                            bool added = client.Player.AddToWorld();
+                            }
+
+                            bool added;
+                            try
+                            {
+                                added = client.Player.AddToWorld();
+                            }
+                            catch (Exception e)
+                            {
+                                added = false;
+                                log.Error($"Failed to add fake client {client.Player.Name} to the world", e);
+                            }
+
                             if (log.IsDebugEnabled)
                                 log.Debug($"Fake client added? {added}");
+
+                            if (!added)
+                            {
+                                // BotService owns bot retry/failure handling. Mark the failed
+                                // first attempt so it can retry once and then dispose the bot.
+                                if (client.Player is BotPlayer bot)
+                                    bot.PendingWorldAdd = true;
+                                else
+                                {
+                                    GamePlayer player = client.Player;
+                                    try
+                                    {
+                                        player.Delete();
+                                    }
+                                    catch (Exception e)
+                                    {
+                                        log.Error($"Failed to clean up fake client {player.Name}", e);
+                                    }
+
+                                    if (player is FakePlayer fakePlayer)
+                                        FakePlayerService.FakePlayers.Remove(fakePlayer);
+
+                                    if (player is not TrainingDummyPlayer)
+                                    {
+                                        OnClientDisconnect(client);
+                                        client.SessionId?.Dispose();
+                                    }
+                                }
+
+                                FakeClientsToAddToWorld.Remove(client);
+                                continue;
+                            }
+
                            // client.Player.LastPositionUpdatePoint = new(client.Player.X, client.Player.Y, client.Player.Z);
                             client.Player.LastPositionUpdateZone = client.Player.CurrentZone;
                             client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
@@ -221,6 +268,12 @@ namespace DOL.GS
 
         public void OnClientConnect(GameClient client)
         {
+            // A fake client can be disposed before its posted connect callback runs.
+            // Do not resurrect a deleted client in the service store in that case.
+            if (client?.SessionId == null || client.SessionId.Value == 0 ||
+                client.Player?.ObjectState == GameObject.eObjectState.Deleted)
+                return;
+
             GameClient registeredClient = _clientsBySessionId[client.SessionId.Value];
 
             if (registeredClient != null && log.IsWarnEnabled)
@@ -245,6 +298,9 @@ namespace DOL.GS
 
         public void OnClientDisconnect(GameClient client)
         {
+            if (client?.SessionId == null || client.SessionId.Value == 0)
+                return;
+
             GameClient registeredClient = _clientsBySessionId[client.SessionId.Value];
 
             if (registeredClient == null && log.IsWarnEnabled)

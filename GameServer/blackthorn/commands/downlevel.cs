@@ -322,10 +322,7 @@ namespace DOL.GS.Commands
                 npc.EffectList.CancelAll();
                 npc.effectListComponent.CancelAll();
 
-                lock (npc.XpGainersLock)
-                {
-                    npc.XPGainers.Clear();
-                }
+                npc.ClearXPGainers();
 
                 npc.Health = npc.MaxHealth;
                 npc.Mana = npc.MaxMana;
