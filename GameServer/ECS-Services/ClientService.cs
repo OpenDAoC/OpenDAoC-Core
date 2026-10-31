@@ -215,7 +215,10 @@ namespace DOL.GS
                         // The client state changes to WorldEnter in `WorldInitRequestHandler`, and to Playing in `GameOpenRequestHandler`
                         // However, the change to `WorldInitRequestHandler` happens a little too late, and sending object updates during a loading screen can cause the client to crash.
                         // For this reason, we also check the player's object state.
-                        if (player != null && client.Player.ObjectState is GameObject.eObjectState.Active && GameServiceUtils.ShouldTick(player.NextWorldUpdate))
+                        if (player != null
+                            && player is not BotPlayer
+                            && client.Player.ObjectState is GameObject.eObjectState.Active
+                            && GameServiceUtils.ShouldTick(player.NextWorldUpdate))
                         {
                             UpdateWorld(player);
                             player.NextWorldUpdate = GameLoop.GameLoopTime + Properties.WORLD_PLAYER_UPDATE_INTERVAL;
@@ -878,6 +881,12 @@ namespace DOL.GS
 
         private static void AddObjectToPlayerCache(GamePlayer player, GameObject gameObject)
         {
+            // Bots use direct world queries and have no rendered client. Keeping the normal
+            // visibility cache for them retains every NPC/item/door/house they pass while
+            // providing no gameplay value.
+            if (player is BotPlayer)
+                return;
+
             // Doesn't handle houses. They aren't 'GameObject'.
             switch (gameObject.GameObjectType)
             {
@@ -1050,13 +1059,16 @@ namespace DOL.GS
                     inRangeSet.Add(npc);
             }
 
-            foreach (var pair in npcUpdateCache)
+            List<GameNPC> removedNpcs = null;
+            foreach (GameNPC cachedNpc in npcUpdateCache.Keys)
             {
-                GameNPC cachedNpc = pair.Key;
-
                 if (!inRangeSet.Contains(cachedNpc))
-                    npcUpdateCache.Remove(cachedNpc);
+                    (removedNpcs ??= GameLoop.GetListForTick<GameNPC>()).Add(cachedNpc);
             }
+
+            if (removedNpcs != null)
+                foreach (GameNPC cachedNpc in removedNpcs)
+                    npcUpdateCache.Remove(cachedNpc);
 
             GameObject targetObject = player.TargetObject;
             GameNPC pet = player.ControlledBrain?.Body; 
@@ -1092,13 +1104,16 @@ namespace DOL.GS
                     inRangeSet.Add(item);
             }
 
-            foreach (var item in itemUpdateCache)
+            List<GameStaticItem> removedItems = null;
+            foreach (GameStaticItem cachedItem in itemUpdateCache.Keys)
             {
-                GameStaticItem cachedItem = item.Key;
-
                 if (!inRangeSet.Contains(cachedItem))
-                    itemUpdateCache.Remove(cachedItem);
+                    (removedItems ??= GameLoop.GetListForTick<GameStaticItem>()).Add(cachedItem);
             }
+
+            if (removedItems != null)
+                foreach (GameStaticItem cachedItem in removedItems)
+                    itemUpdateCache.Remove(cachedItem);
 
             foreach (GameStaticItem itemInRange in inRangeSet)
             {
@@ -1124,13 +1139,16 @@ namespace DOL.GS
                     inRangeSet.Add(door);
             }
 
-            foreach (var door in doorUpdateCache)
+            List<GameDoorBase> removedDoors = null;
+            foreach (GameDoorBase doorInCache in doorUpdateCache.Keys)
             {
-                GameDoorBase doorInCache = door.Key;
-
                 if (!inRangeSet.Contains(doorInCache))
-                    doorUpdateCache.Remove(doorInCache);
+                    (removedDoors ??= GameLoop.GetListForTick<GameDoorBase>()).Add(doorInCache);
             }
+
+            if (removedDoors != null)
+                foreach (GameDoorBase doorInCache in removedDoors)
+                    doorUpdateCache.Remove(doorInCache);
 
             foreach (GameDoorBase doorInRange in inRangeSet)
             {
@@ -1156,13 +1174,16 @@ namespace DOL.GS
 
             HouseMgr.AddHousesInViewRange(player, inRangeSet);
 
-            foreach (var house in houseUpdateCache)
+            List<House> removedHouses = null;
+            foreach (House houseInCache in houseUpdateCache.Keys)
             {
-                House houseInCache = house.Key;
-
                 if (!inRangeSet.Contains(houseInCache))
-                    houseUpdateCache.Remove(houseInCache);
+                    (removedHouses ??= GameLoop.GetListForTick<House>()).Add(houseInCache);
             }
+
+            if (removedHouses != null)
+                foreach (House houseInCache in removedHouses)
+                    houseUpdateCache.Remove(houseInCache);
 
             foreach (House house in inRangeSet)
             {

@@ -2,6 +2,7 @@ using Blackthorn.GS;
 using BlackthornLauncher;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.Bots;
 using DOL.GS.Quests;
 using Microsoft.AspNetCore.Http;
 using System.Collections.Generic;
@@ -31,9 +32,21 @@ namespace DOL.GS
                 return;
             }
 
-            // Owned and finished ids come from the same QuestStateVersion-keyed snapshot that
-            // /quests/get serves, rather than rebuilding every owned quest's journal entry here.
-            GetQuests.QuestResponseSnapshot questSnapshot = GetQuests.GetPlayerQuestSnapshot(player);
+            HashSet<int> ownedQuestIds;
+            HashSet<int> finishedQuestIds;
+            if (player is BotPlayer)
+            {
+                // Bots already hold a compact projected journal. Do not build and retain a
+                // second full BTUIQuest graph just to obtain these two id sets.
+                GetQuests.GetPlayerQuestIds(player, out ownedQuestIds, out finishedQuestIds);
+            }
+            else
+            {
+                // Human players reuse the same QuestStateVersion-keyed snapshot that /quests/get serves.
+                GetQuests.QuestResponseSnapshot questSnapshot = GetQuests.GetPlayerQuestSnapshot(player);
+                ownedQuestIds = questSnapshot.OwnedQuestIds;
+                finishedQuestIds = questSnapshot.FinishedQuestIds;
+            }
 
             bool capQuestXpToPlayerLevel = player.BolsterType == EBolsterType.OldFrontiers && player.Level < player.LevelToUse;
             List<BTUIQuest> quests = GetQuests.GetAvailableQuests(
@@ -41,8 +54,8 @@ namespace DOL.GS
                 player.Level,
                 capQuestXpToPlayerLevel,
                 player,
-                questSnapshot.OwnedQuestIds,
-                questSnapshot.FinishedQuestIds);
+                ownedQuestIds,
+                finishedQuestIds);
 
             await c.Response.WriteAsJsonAsync(new
             {

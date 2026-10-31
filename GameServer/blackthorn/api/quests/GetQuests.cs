@@ -4,6 +4,7 @@ using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.Bots;
 using DOL.GS.Quests;
 using log4net;
 using Microsoft.AspNetCore.Http;
@@ -585,7 +586,10 @@ namespace DOL.GS
             long catalogVersion = Volatile.Read(ref _availableQuestCatalogVersion);
             int effectivePlayerLevel = player.LevelToUse;
             EBolsterType bolsterType = player.BolsterType;
-            AvailableQuestResponseSnapshot cachedSnapshot = player.TempProperties.GetProperty<AvailableQuestResponseSnapshot>(PlayerAvailableQuestSnapshotCacheKey);
+            bool cacheSnapshot = player is not BotPlayer;
+            AvailableQuestResponseSnapshot cachedSnapshot = cacheSnapshot
+                ? player.TempProperties.GetProperty<AvailableQuestResponseSnapshot>(PlayerAvailableQuestSnapshotCacheKey)
+                : null;
             if (cachedSnapshot != null
                 && cachedSnapshot.QuestStateVersion == questStateVersion
                 && cachedSnapshot.ExplorationStateVersion == explorationStateVersion
@@ -618,7 +622,8 @@ namespace DOL.GS
                 capQuestXpToPlayerLevel,
                 availableQuests);
 
-            if (snapshot.QuestStateVersion == player.QuestStateVersion
+            if (cacheSnapshot
+                && snapshot.QuestStateVersion == player.QuestStateVersion
                 && snapshot.ExplorationStateVersion == player.ExplorationStateVersion)
             {
                 player.TempProperties.SetProperty(PlayerAvailableQuestSnapshotCacheKey, snapshot);
@@ -638,6 +643,41 @@ namespace DOL.GS
 
             player.TempProperties.RemoveProperty(PlayerQuestSnapshotCacheKey);
             player.TempProperties.RemoveProperty(PlayerAvailableQuestSnapshotCacheKey);
+        }
+
+        /// <summary>
+        /// Gets the quest ids needed to filter a catalog without constructing the full launcher
+        /// journal. Bots already keep a compact projected journal, so retaining a second full
+        /// BTUIQuest graph in TempProperties is unnecessary.
+        /// </summary>
+        internal static void GetPlayerQuestIds(
+            BTPlayer player,
+            out HashSet<int> ownedQuestIds,
+            out HashSet<int> finishedQuestIds)
+        {
+            ownedQuestIds = new HashSet<int>();
+            finishedQuestIds = new HashSet<int>();
+            List<int> questIdsToHide = player.TempProperties.GetProperty<List<int>>("QUEST_IDS_TO_HIDE");
+
+            foreach (AbstractQuest quest in player.QuestList.Keys)
+            {
+                if (quest is PlayerRewardQuestProgress rewardQuest && rewardQuest.Category != "ingameonly")
+                    ownedQuestIds.Add(rewardQuest.ID);
+            }
+
+            foreach (AbstractQuest quest in player.GetFinishedQuests())
+            {
+                if (quest is not PlayerRewardQuestProgress rewardQuest)
+                    continue;
+
+                finishedQuestIds.Add(rewardQuest.ID);
+                if (questIdsToHide?.Contains(rewardQuest.ID) == true
+                    || INTRODUCTION_QUEST_IDs.Contains(rewardQuest.ID)
+                    || string.Equals(rewardQuest.Category, "Introduction", StringComparison.OrdinalIgnoreCase))
+                {
+                    ownedQuestIds.Add(rewardQuest.ID);
+                }
+            }
         }
 
         private static bool IsDynamicTimedQuestExpired(EQuestType questType, DateTime endTime)
@@ -896,7 +936,10 @@ namespace DOL.GS
         internal static QuestResponseSnapshot GetPlayerQuestSnapshot(BTPlayer player)
         {
             long questStateVersion = player.QuestStateVersion;
-            QuestResponseSnapshot cachedSnapshot = player.TempProperties.GetProperty<QuestResponseSnapshot>(PlayerQuestSnapshotCacheKey);
+            bool cacheSnapshot = player is not BotPlayer;
+            QuestResponseSnapshot cachedSnapshot = cacheSnapshot
+                ? player.TempProperties.GetProperty<QuestResponseSnapshot>(PlayerQuestSnapshotCacheKey)
+                : null;
             if (cachedSnapshot?.QuestStateVersion == questStateVersion)
             {
                 return cachedSnapshot;
@@ -919,7 +962,7 @@ namespace DOL.GS
             }
 
             QuestResponseSnapshot snapshot = new(questStateVersion, playerQuests, ownedQuestIds, finishedQuestIds);
-            if (snapshot.QuestStateVersion == player.QuestStateVersion)
+            if (cacheSnapshot && snapshot.QuestStateVersion == player.QuestStateVersion)
             {
                 player.TempProperties.SetProperty(PlayerQuestSnapshotCacheKey, snapshot);
             }
