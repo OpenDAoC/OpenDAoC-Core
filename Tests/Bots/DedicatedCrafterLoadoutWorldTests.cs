@@ -86,6 +86,6 @@ public sealed partial class AutonomousBotWorldTests
             Level = 1, DPS_AF = 1, SPD_ABS = 30, Weight = weight, Price = 1, IsTradable = false, MaxCount = 1
         };
         Assert.True(GameServer.Database.AddObject(template));
-        return GameInventoryItem.Create<DbItemUnique>(template);
+        return GameInventoryItem.Create(template);
     }
 }
