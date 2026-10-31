@@ -71,6 +71,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 3
           name: playwright-pr-failures
           path: apps/launcher/artifacts/playwright
           if-no-files-found: ignore

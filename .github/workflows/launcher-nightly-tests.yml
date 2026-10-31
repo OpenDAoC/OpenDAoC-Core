@@ -80,7 +80,7 @@ jobs:
             apps/launcher/artifacts/coverage/frontend
             apps/launcher/artifacts/playwright
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 3
 
   electron:
     name: Packaged Electron smoke
@@ -108,7 +108,7 @@ jobs:
           name: launcher-electron-failures
           path: apps/launcher/artifacts
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 3
 
   native:
     name: Native BTUI protocol

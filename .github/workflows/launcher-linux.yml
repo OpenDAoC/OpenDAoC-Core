@@ -57,6 +57,7 @@ jobs:
       - name: Upload Linux launcher artifacts
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 3
           name: blackthorn-launcher-linux-${{ github.ref_name }}
           path: |
             apps/launcher/artifacts/electron/**/*.AppImage
@@ -149,6 +150,7 @@ jobs:
       - name: Upload Flatpak artifact
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 3
           name: blackthorn-launcher-flatpak-${{ github.ref_name }}
           path: Blackthorn-Launcher-*.flatpak
           if-no-files-found: error
