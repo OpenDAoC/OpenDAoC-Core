@@ -1,10 +1,9 @@
-﻿name: Build Solution
+name: Build Solution
 
 on:
   workflow_dispatch:
   push:
     paths-ignore:
-      - 'GameServer/blackthorn/director/**'
       - 'apps/launcher/**'
 
 jobs:
