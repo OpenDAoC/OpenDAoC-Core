@@ -1,0 +1,89 @@
+name: Sync OpenDAoC Core
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
+
+concurrency:
+  group: sync-opendaoc-core
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Configure Git remotes
+        shell: bash
+        run: |
+          git config user.name 'opendaoc-sync[bot]'
+          git config user.email 'opendaoc-sync[bot]@users.noreply.github.com'
+          git remote add upstream https://github.com/OpenDAoC/OpenDAoC-Core.git
+          git fetch --no-tags origin master
+          git fetch --no-tags upstream master
+          git checkout -B automation/upstream-sync origin/master
+
+      - name: Merge upstream changes
+        shell: bash
+        run: |
+          set +e
+          git merge --no-commit --no-ff upstream/master
+          merge_status=$?
+
+          if [ "$merge_status" -ne 0 ]; then
+            conflicts=$(git diff --name-only --diff-filter=U)
+            {
+              echo '## OpenDAoC Core synchronization needs manual conflict resolution'
+              echo
+              echo 'The scheduled merge could not be completed automatically.'
+              echo
+              echo 'Conflicting files:'
+              echo '```text'
+              echo "$conflicts"
+              echo '```'
+              echo
+              echo 'Resolve the conflicts on a local integration branch, build, test, and merge the result into master.'
+            } >> "$GITHUB_STEP_SUMMARY"
+            git merge --abort || true
+            exit "$merge_status"
+          fi
+
+      - name: Prepare build configuration
+        shell: bash
+        run: echo 'dummy' > CoreServer/config/serverconfig.xml
+
+      - name: Build GameServer
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.x.x'
+
+      - name: Compile merged code
+        run: dotnet build GameServer/GameServer.csproj --configuration Release
+
+      - name: Open or update synchronization PR
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/upstream-sync
+          base: master
+          delete-branch: false
+          title: 'Sync changes from OpenDAoC-Core'
+          commit-message: 'Sync changes from OpenDAoC-Core'
+          body: |
+            Automated synchronization from `OpenDAoC/OpenDAoC-Core:master`.
+
+            The merge completed cleanly and the GameServer project compiled successfully.
+            Please review Blackthorn-specific gameplay, bot, packet, and database changes before merging.
+          labels: |
+            upstream-sync
