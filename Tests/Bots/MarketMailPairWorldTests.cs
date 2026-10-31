@@ -47,7 +47,7 @@ public sealed partial class AutonomousBotWorldTests
             Assert.NotNull(actual); Assert.Equal(expected.OwnerID, actual.OwnerID);
             Assert.Equal(expected.SenderID, actual.SenderID); Assert.Equal(expected.Title, actual.Title);
             Assert.Equal(expected.Text, actual.Text); Assert.Equal(expected.Money, actual.Money);
-            Assert.Equal(expected.ItemID, actual.ItemID); Assert.Equal(expected.SentTime, actual.SentTime);
+            Assert.Equal(expected.ItemID, actual.ItemID); Assert.Equal(expected.SentTime, actual.SentTime.ToUniversalTime());
             Assert.False(actual.IsClaimed);
         }
         database.DeleteObject(buyer); database.DeleteObject(seller);

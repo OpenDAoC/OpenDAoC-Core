@@ -160,8 +160,8 @@ public sealed class BotJsonResponseTests
             """;
         using MemoryStream reader = new(Encoding.UTF8.GetBytes(json));
         JToken recipe = Assert.Single((JArray)ReadRecipeProjection(reader)["recipes"]!["recipes"]!);
-        Assert.Equal("café", (string?)recipe["id_nb"]);
-        Assert.Equal("Rune d’Ægir", (string?)recipe["name"]);
+        Assert.Equal("café", (string)recipe["id_nb"]);
+        Assert.Equal("Rune d’Ægir", (string)recipe["name"]);
         Assert.Equal(115, (int)recipe["skill"]!);
         Assert.Equal(2, (int)recipe["ingredients"]![0]!["count"]!);
         Assert.Null(recipe["item"]?["level"]);

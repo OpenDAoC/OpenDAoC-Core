@@ -55,7 +55,7 @@ public sealed partial class AutonomousBotWorldTests
     }
 
     [Fact]
-    public void BotLevelAnnouncementsOnlyBroadcastMultiplesOfTenAndStillSaveEveryLevel()
+    public void BotLevelAnnouncementsOnlyBroadcastMilestonesAndStillSaveEveryLevel()
     {
         Region region = EnsureWorld();
         GamePlayer gm = CreateQuestObserver(region);
@@ -75,9 +75,9 @@ public sealed partial class AutonomousBotWorldTests
                 Assert.Equal($"Level {level}!", bot.Brain.LastSaid);
             }
             string[] announcements = packets.Messages.Where(m => m.Text.Contains("has reached level")).Select(m => m.Text).ToArray();
-            Assert.Equal(new[] { 10, 20, 30, 40, 50 }.Select(level => $"{bot.Name} the {bot.CharacterClass.Name} has reached level {level}!"), announcements);
+            Assert.Equal(new[] { 40, 45, 50 }.Select(level => $"{bot.Name} the {bot.CharacterClass.Name} has reached level {level}!"), announcements);
             party.OnMemberLevelled(bot, 50);
-            Assert.Equal(5, packets.Messages.Count(m => m.Text.Contains("has reached level")));
+            Assert.Equal(3, packets.Messages.Count(m => m.Text.Contains("has reached level")));
         }
         finally
         {
