@@ -797,7 +797,10 @@ namespace DOL.GS
         {
             lock (player.PlayerObjectCache.ItemUpdateCacheLock)
             {
-                player.PlayerObjectCache.ItemUpdateCache[item] = new(GameLoop.GameLoopTime, false);
+                if (player.PlayerObjectCache.ItemUpdateCache.TryGetValue(item, out CachedItemValues cachedItemValues))
+                    cachedItemValues.LastUpdateTime = GameLoop.GameLoopTime;
+                else
+                    player.PlayerObjectCache.ItemUpdateCache[item] = new(GameLoop.GameLoopTime, false);
             }
         }
 

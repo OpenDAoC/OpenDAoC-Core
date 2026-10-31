@@ -30,7 +30,7 @@ namespace DOL.GS.Commands
         "/autobot pause|resume <name> - stop or restart a party's plans (they still fight back)",
         "/autobot trials <name> <on|off> - may a group start Time Trials by itself",
         "/autobot despawn <name|all> - take out of the world, keep saved (not respawned at startup)",
-        "/autobot restore <name> - bring a despawned party back",
+        "/autobot restore <name|all> - bring back one party, or queue all saved parties; restored parties return at startup",
         "/autobot delete <name> - remove a party for good",
         "/autobot delete startedabove <level> - remove for good every party spawned above that level",
         "/autobot save - save every party now")]
@@ -251,13 +251,8 @@ namespace DOL.GS.Commands
                 case "despawn":
                     if ("all".Equals(name, StringComparison.OrdinalIgnoreCase))
                     {
-                        int count = 0;
-                        foreach (BotParty party in AutoBotManager.Parties)
-                        {
-                            AutoBotManager.Despawn(party, deactivate: true);
-                            count++;
-                        }
-                        Message(player, $"Despawned {count} parties. /autobot restore <name> brings one back.");
+                        int count = AutoBotManager.DespawnAll();
+                        Message(player, $"Despawned {count} parties and cancelled pending restores. /autobot restore <name|all> brings them back.");
                     }
                     else if (TryFind(player, name, out BotParty despawned))
                     {
@@ -267,6 +262,12 @@ namespace DOL.GS.Commands
                     break;
 
                 case "restore":
+                    if ("all".Equals(name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        int count = AutoBotManager.QueueRestoreAll();
+                        Message(player, $"Queued {count} saved parties for restore (up to four per second, within the bot limit). Online and already queued parties skipped. Restored parties return at startup; failures are logged.");
+                        break;
+                    }
                     AutoBotManager.TryRestore(name ?? string.Empty, out string restored);
                     Message(player, restored);
                     break;

@@ -554,7 +554,7 @@ namespace DOL.GS
 				newItem.Count = -countToAdd;
 				lastCraftedItem = newItem; // Track for final messages
 
-				// Insert DBItemData record when item is crafted if its an equipable item (Might need more checks here still)
+				// Keep crafting metadata with its item; inventory persistence saves this relation.
 				if (!string.IsNullOrEmpty(newItem.Id_nb) && newItem.Item_Type >= (int)eInventorySlot.MinEquipable && newItem.Item_Type <= (int)eInventorySlot.MaxEquipable)
 				{
 					DbItemData itemData = newItem.ItemData;
@@ -578,7 +578,7 @@ namespace DOL.GS
 						}
 						newItem.ItemData = itemData;
 						
-						GameServer.Database.AddObject(itemData);
+						itemData.Dirty = true;
 					}
 					else
 					{

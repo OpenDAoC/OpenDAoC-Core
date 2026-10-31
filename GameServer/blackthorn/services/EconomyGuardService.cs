@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using DOL.Database;
 using DOL.GS.Bots;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -20,6 +22,7 @@ public static class EconomyGuardService
     private static readonly Logger Log = LoggerManager.Create(typeof(EconomyGuardService));
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(3) };
     private static EconomyExploitDetector _detector;
+    private static HashSet<string> _craftingMaterials = new(StringComparer.OrdinalIgnoreCase);
     private static EconomyAlertPipeline _alerts;
     private static Timer _timer;
     private static string _root;
@@ -65,6 +68,8 @@ public static class EconomyGuardService
                 XpCriticalMinute = Properties.ECONOMY_GUARD_XP_CRITICAL_MINUTE
             };
             options.Validate();
+            // Static recipe membership is loaded once, never queried on merchant/gameplay paths.
+            _craftingMaterials = BuildCraftingMaterialIds(GameServer.Database.SelectAllObjects<DbCraftedXItem>());
             _autoShutdown = Properties.ECONOMY_GUARD_AUTO_SHUTDOWN;
             _webhook = Properties.ECONOMY_GUARD_DISCORD_WEBHOOK_URL?.Trim();
             if (!string.IsNullOrEmpty(_webhook) && !IsDiscordWebhook(_webhook))
@@ -93,6 +98,8 @@ public static class EconomyGuardService
     {
         EconomyExploitDetector detector = Volatile.Read(ref _detector);
         if (detector == null || amount <= 0 || source == EMoneySource.GMCommand || !IsPlayer(player)) return;
+        // Incoming money cannot mint expense credit, even if a caller supplies the expense label.
+        if (source == EMoneySource.CraftingMaterialPurchase) source = EMoneySource.Unknown;
         EconomyGainKind kind = EconomyExploitDetector.ClassifyMoney(source);
         // Unknown enum values collapse to Unknown so source counters remain bounded.
         int sourceId = Enum.IsDefined(source) ? (int)source : (int)EMoneySource.Unknown;
@@ -100,6 +107,27 @@ public static class EconomyGuardService
         if (sourceData is EconomyRewardSource origin)
             gain = gain with { OriginId = origin.Id, OriginName = origin.Name };
         Publish(detector.Record(gain, Environment.TickCount64));
+    }
+
+    internal static HashSet<string> BuildCraftingMaterialIds(IEnumerable<DbCraftedXItem> ingredients)
+    {
+        HashSet<string> ids = new(StringComparer.OrdinalIgnoreCase);
+        foreach (DbCraftedXItem ingredient in ingredients)
+            if (ingredient.Count > 0 && !string.IsNullOrWhiteSpace(ingredient.IngredientId_nb))
+                ids.Add(ingredient.IngredientId_nb);
+        return ids;
+    }
+
+    // Called only after a successful gold payment. Failed/free purchases, non-gold
+    // currencies, ordinary shopping and player-to-player payments create no credit.
+    public static void RecordMerchantPurchase(GamePlayer player, DbItemTemplate item, long paid, long before, long after)
+    {
+        EconomyExploitDetector detector = Volatile.Read(ref _detector);
+        if (detector == null || paid <= 0 || before < paid || after != before - paid || item == null || !IsPlayer(player) ||
+            string.IsNullOrEmpty(item.Id_nb) || !_craftingMaterials.Contains(item.Id_nb)) return;
+        EconomyGain expense = Gain(player, EconomyGainKind.CraftingExpense, (int)EMoneySource.CraftingMaterialPurchase,
+            paid, 0, before, after) with { OriginId = item.Id_nb, OriginName = item.Name };
+        Publish(detector.Record(expense, Environment.TickCount64));
     }
 
     public static void RecordExperience(GamePlayer player, eXPSource source, long amount, long before, long after, GameLiving origin = null)

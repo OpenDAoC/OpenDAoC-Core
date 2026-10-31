@@ -753,25 +753,34 @@ public sealed class AutoBotPersistenceTests
             Deaths = 4
         };
 
-        Assert.True(GameServer.Database.AddObject(party));
-        Assert.True(GameServer.Database.AddObject(bot));
+        try
+        {
+            Assert.True(GameServer.Database.AddObject(party));
+            Assert.True(GameServer.Database.AddObject(bot));
 
-        DBAutoBotParty loadedParty = GameServer.Database.FindObjectByKey<DBAutoBotParty>(party.PartyId);
-        DBAutoBot loaded = GameServer.Database.SelectObjects<DBAutoBot>(DB.Column(nameof(DBAutoBot.PartyId)).IsEqualTo(party.PartyId)).Single();
+            DBAutoBotParty loadedParty = GameServer.Database.FindObjectByKey<DBAutoBotParty>(party.PartyId);
+            DBAutoBot loaded = GameServer.Database.SelectObjects<DBAutoBot>(DB.Column(nameof(DBAutoBot.PartyId)).IsEqualTo(party.PartyId)).Single();
 
-        Assert.Equal(party.Kind, loadedParty.Kind);
-        Assert.Equal(15, loadedParty.LevelAtLastTown);
-        Assert.True(loadedParty.Active);
-        Assert.Equal(bot.Name, loaded.Name);
-        Assert.Equal(17, loaded.Level);
-        Assert.Equal(123_456_789, loaded.Experience);
-        Assert.Equal(98_765, loaded.Money);
-        Assert.Equal((700_000, 800_000, 4000, 1024), (loaded.X, loaded.Y, loaded.Z, loaded.Heading));
-        Assert.Equal((3, 155, 2), (loaded.Race, loaded.Model, loaded.PartySlot));
-        Assert.Equal((321, 4), (loaded.Kills, loaded.Deaths));
+            Assert.Equal(party.Kind, loadedParty.Kind);
+            Assert.Equal(15, loadedParty.LevelAtLastTown);
+            Assert.True(loadedParty.Active);
+            Assert.Equal(bot.Name, loaded.Name);
+            Assert.Equal(17, loaded.Level);
+            Assert.Equal(123_456_789, loaded.Experience);
+            Assert.Equal(98_765, loaded.Money);
+            Assert.Equal((700_000, 800_000, 4000, 1024), (loaded.X, loaded.Y, loaded.Z, loaded.Heading));
+            Assert.Equal((3, 155, 2), (loaded.Race, loaded.Model, loaded.PartySlot));
+            Assert.Equal((321, 4), (loaded.Kills, loaded.Deaths));
 
-        loaded.Level = 18;
-        Assert.True(AutoBotManager.Persist(loaded));
-        Assert.Equal(18, GameServer.Database.FindObjectByKey<DBAutoBot>(bot.AutoBotId).Level);
+            loaded.Level = 18;
+            Assert.True(AutoBotManager.Persist(loaded));
+            Assert.Equal(18, GameServer.Database.FindObjectByKey<DBAutoBot>(bot.AutoBotId).Level);
+        }
+        finally
+        {
+            // Bulk restore tests share this database and must not queue these fixture rows.
+            GameServer.Database.DeleteObject(bot);
+            GameServer.Database.DeleteObject(party);
+        }
     }
 }

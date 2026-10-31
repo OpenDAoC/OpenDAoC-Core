@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Threading;
 using DOL.Database;
 using DOL.Events;
 
@@ -27,29 +28,69 @@ namespace DOL.GS.Bots
         private const int RestoreIntervalMilliseconds = 250;
 
         private static readonly ConcurrentDictionary<string, BotParty> _parties = new(StringComparer.OrdinalIgnoreCase);
+        // All roster writes go through RegisterParty/UnregisterParty to invalidate this snapshot.
+        private static readonly object _partiesSnapshotLock = new();
+        private static ICollection<BotParty> _partiesSnapshot;
         private static readonly ConcurrentQueue<string> _restoreQueue = new();
         private static long _nextSave;
         private static long _nextRestore;
 
-        public static IReadOnlyList<BotParty> Parties => _parties.Values.OrderBy(party => party.Row.CreatedAt).ToList();
+        public static IReadOnlyList<BotParty> Parties => LiveParties.OrderBy(party => party.Row.CreatedAt).ToList();
 
-        public static IEnumerable<BotPlayer> AllBots => _parties.Values.SelectMany(party => party.Members);
+        public static IEnumerable<BotPlayer> AllBots => LiveParties.SelectMany(party => party.Members);
 
         /// <summary>Every party, unordered: for the per-tick loop.</summary>
-        internal static ICollection<BotParty> LiveParties => _parties.Values;
+        internal static ICollection<BotParty> LiveParties
+        {
+            get
+            {
+                ICollection<BotParty> snapshot = Volatile.Read(ref _partiesSnapshot);
+                if (snapshot != null)
+                    return snapshot;
+
+                lock (_partiesSnapshotLock)
+                {
+                    snapshot = _partiesSnapshot;
+                    if (snapshot == null)
+                    {
+                        snapshot = _parties.Values;
+                        Volatile.Write(ref _partiesSnapshot, snapshot);
+                    }
+                    return snapshot;
+                }
+            }
+        }
+
+        private static void RegisterParty(BotParty party)
+        {
+            lock (_partiesSnapshotLock)
+            {
+                _parties[party.Id] = party;
+                Volatile.Write(ref _partiesSnapshot, null);
+            }
+        }
+
+        private static void UnregisterParty(string partyId)
+        {
+            lock (_partiesSnapshotLock)
+            {
+                if (_parties.TryRemove(partyId, out _))
+                    Volatile.Write(ref _partiesSnapshot, null);
+            }
+        }
 
         /// <summary>The last reason a bot could not be built, for the GM who asked.</summary>
         public static string LastError { get; private set; } = string.Empty;
 
-        public static int BotCount => _parties.Values.Sum(party => party.Members.Count);
+        public static int BotCount => LiveParties.Sum(party => party.Members.Count);
 
         /// <summary>A party by a member's name or the start of its id.</summary>
         public static BotParty Find(string nameOrId)
         {
             if (string.IsNullOrWhiteSpace(nameOrId))
                 return null;
-            return _parties.Values.FirstOrDefault(party => party.Members.Any(member => member.Name.Equals(nameOrId, StringComparison.OrdinalIgnoreCase)))
-                ?? _parties.Values.FirstOrDefault(party => party.Id.StartsWith(nameOrId, StringComparison.OrdinalIgnoreCase));
+            return LiveParties.FirstOrDefault(party => party.Members.Any(member => member.Name.Equals(nameOrId, StringComparison.OrdinalIgnoreCase)))
+                ?? LiveParties.FirstOrDefault(party => party.Id.StartsWith(nameOrId, StringComparison.OrdinalIgnoreCase));
         }
 
         public static BotPlayer FindBot(string name)
@@ -267,7 +308,7 @@ namespace DOL.GS.Bots
 
             if (party.IsDedicatedCrafter) party.ConfigureDedicatedCrafter();
 
-            _parties[party.Id] = party;
+            RegisterParty(party);
             foreach (BotPlayer bot in party.Members)
                 ClientService.Instance.FakeClientsToAddToWorld.Add(bot.Client);
             return party;
@@ -547,7 +588,7 @@ namespace DOL.GS.Bots
                 }
             }
             party.ReleaseAfterDespawn();
-            _parties.TryRemove(party.Id, out _);
+            UnregisterParty(party.Id);
 
             if (deactivate)
             {
@@ -591,7 +632,7 @@ namespace DOL.GS.Bots
         {
             int count = 0;
             HashSet<string> live = new(StringComparer.OrdinalIgnoreCase);
-            foreach (BotParty party in _parties.Values.ToList())
+            foreach (BotParty party in LiveParties)
             {
                 live.Add(party.Id);
                 if (party.Row.StartLevel > level)
@@ -653,6 +694,46 @@ namespace DOL.GS.Bots
             {
                 log.Error($"Deleting autonomous bot {characterId}'s records failed", e);
             }
+        }
+
+        /// <summary>Cancels startup/bulk restores and takes every live party out of the world.</summary>
+        public static int DespawnAll()
+        {
+            while (_restoreQueue.TryDequeue(out string partyId))
+            {
+                DBAutoBotParty row = GameServer.Database.FindObjectByKey<DBAutoBotParty>(partyId);
+                if (row == null || !row.Active)
+                    continue;
+
+                row.Active = false;
+                BotWrites.EnqueueLatest($"autobotparty:{partyId}", () => Persist(row));
+            }
+
+            int count = 0;
+            foreach (BotParty party in Parties)
+            {
+                Despawn(party, deactivate: true);
+                count++;
+            }
+
+            return count;
+        }
+
+        /// <summary>Queues saved parties at the startup restore rate without duplicating pending work.</summary>
+        public static int QueueRestoreAll()
+        {
+            HashSet<string> queued = new(_restoreQueue, StringComparer.OrdinalIgnoreCase);
+            int count = 0;
+            foreach (DBAutoBotParty row in GameServer.Database.SelectAllObjects<DBAutoBotParty>())
+            {
+                if (_parties.ContainsKey(row.PartyId) || _deletedIds.ContainsKey(row.PartyId) || !queued.Add(row.PartyId))
+                    continue;
+
+                _restoreQueue.Enqueue(row.PartyId);
+                count++;
+            }
+
+            return count;
         }
 
         /// <summary>Brings back a saved, inactive party by a member's name.</summary>
@@ -749,7 +830,7 @@ namespace DOL.GS.Bots
                 || !BotParty.CanJoin(bot.Level, group.Members.Select(member => (int) member.Level).ToList(), MaxPartySize))
                 return false;
 
-            _parties.TryRemove(wanderer.Id, out _);
+            UnregisterParty(wanderer.Id);
             wanderer.Remove(bot);
             group.Join(bot);
 
@@ -800,7 +881,7 @@ namespace DOL.GS.Bots
 
             BotParty wanderer = new(partyRow);
             wanderer.Add(bot);
-            _parties[wanderer.Id] = wanderer;
+            RegisterParty(wanderer);
             BotWrites.Enqueue(() => GameServer.Database.AddObject(partyRow));
             if (row != null)
                 BotWrites.EnqueueLatest($"autobot:{row.AutoBotId}", () => Persist(row));
@@ -819,7 +900,7 @@ namespace DOL.GS.Bots
 
             ApplyMoves();
             BotLearning.Tick(now);
-            BotEvolution.Tick(now, _parties.Values);
+            BotEvolution.Tick(now, LiveParties);
             BotReport.Tick(now);
 
             if (now >= _nextRestore && _restoreQueue.TryDequeue(out string partyId))
@@ -827,8 +908,16 @@ namespace DOL.GS.Bots
                 _nextRestore = now + RestoreIntervalMilliseconds;
                 try
                 {
-                    if (!_parties.ContainsKey(partyId) && !Restore(partyId, out _))
-                        log.Warn($"Autonomous party {partyId} could not be restored.");
+                    if (!_parties.ContainsKey(partyId))
+                    {
+                        if (Restore(partyId, out BotParty restored))
+                        {
+                            restored.Row.Active = true;
+                            BotWrites.EnqueueLatest($"autobotparty:{restored.Id}", () => Persist(restored.Row));
+                        }
+                        else
+                            log.Warn($"Autonomous party {partyId} could not be restored.");
+                    }
                 }
                 catch (Exception e)
                 {
@@ -884,7 +973,7 @@ namespace DOL.GS.Bots
         {
             // Finish what is queued, then save everyone at once on this thread.
             BotWrites.Shutdown();
-            foreach (BotParty party in _parties.Values)
+            foreach (BotParty party in LiveParties)
                 Save(party);
         }
 
