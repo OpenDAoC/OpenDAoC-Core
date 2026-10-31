@@ -737,9 +737,11 @@ namespace DOL.GS.Bots
             {
                 if (npc is not GameMerchant merchant || merchant.TradeItems == null || merchant.ClassType != typeof(GameMerchant).FullName) continue;
                 List<BuyCraftIngredientsDtoIngredient> supplied = new();
+                List<MerchantRow> stock = null;
                 foreach (BuyCraftIngredientsDtoIngredient ingredient in missing)
                 {
-                    foreach (MerchantRow row in merchant.TradeItems.GetAllMerchantData())
+                    stock ??= merchant.TradeItems.GetAllMerchantData();
+                    foreach (MerchantRow row in stock)
                         if (string.Equals(row.DbItemTemplate?.Id_nb, ingredient.id_nb, StringComparison.OrdinalIgnoreCase)) { supplied.Add(ingredient); break; }
                 }
                 if (supplied.Count == 0) continue;
