@@ -20,9 +20,9 @@ namespace DOL.GS.Tests
             SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells, true);
             WorldMgr.Init([]);
 
-            GameLoopThreadPool threadPool = new GameLoopThreadPoolSingleThreaded();
-            threadPool.Init();
-            typeof(GameLoop).GetField("_threadPool", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, threadPool);
+            TickExecutor threadPool = new SerialTickExecutor(new TickExecutorInitParams(static _ => { }, static () => GameLoop.GameLoopTime));
+            threadPool.Start();
+            typeof(GameLoop).GetField("_tickExecutor", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, threadPool);
             ClientService.Instance.BeginTick();
         }
     }

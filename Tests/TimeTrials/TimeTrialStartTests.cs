@@ -97,9 +97,9 @@ public sealed class TimeTrialStartTests
             GameLiving.LoadCalculators();
             SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells, true);
             WorldMgr.Init([]);
-            GameLoopThreadPool threadPool = new GameLoopThreadPoolSingleThreaded();
-            threadPool.Init();
-            typeof(GameLoop).GetField("_threadPool", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, threadPool);
+            TickExecutor threadPool = new SerialTickExecutor(new TickExecutorInitParams(static _ => { }, static () => GameLoop.GameLoopTime));
+            threadPool.Start();
+            typeof(GameLoop).GetField("_tickExecutor", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, threadPool);
             ClientService.Instance.BeginTick();
 
             var regionData = new RegionData { Id = SourceRegionId, Name = "tt-source", Description = "tt-source", Mobs = Array.Empty<DbMob>() };
