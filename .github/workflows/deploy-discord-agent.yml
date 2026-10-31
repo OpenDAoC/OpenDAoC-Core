@@ -21,7 +21,6 @@ jobs:
   build-and-push:
     name: Build and push image
     runs-on: blacksmith-2vcpu-ubuntu-2404
-    environment: production
     steps:
       - name: Checkout
         uses: actions/checkout@v4
