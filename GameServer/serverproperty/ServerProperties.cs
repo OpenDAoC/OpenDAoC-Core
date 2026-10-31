@@ -3768,6 +3768,8 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "discord_commands_channel_id", "Discord channel ID where commands are allowed (empty = allow in all channels)", "")]
         public static string DISCORD_COMMANDS_CHANNEL_ID;
 
+        [ServerProperty("discord", "DISCORD_APPEAL_SUMMARY_INTERVAL", "Interval in minutes for Discord appeal summaries.", 30)]
+        public static int DISCORD_APPEAL_SUMMARY_INTERVAL;
 
         [ServerProperty("blackthorn", "realm_standing_enabled", "Enable the realm standing system, its rank bonuses and its realm restrictions.", true)]
         public static bool REALM_STANDING_ENABLED;
