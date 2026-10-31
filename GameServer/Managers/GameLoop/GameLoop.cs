@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
+using Blackthorn.GS;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using DOL.Logging;
